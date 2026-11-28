@@ -2,7 +2,6 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -18,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-28"
-      last_verification_note: "Figures in this record were produced by operator-run commands on 2026-11-28; no independent reproduction is claimed."
+      last_verification_note: "Session record captures the supplied Owner decisions and AI-visible output; execution claims are limited to operator-reported output."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,12 +30,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Record for AID-2026-349; this record does not establish normative requirements or acceptance."
-    canonical_scope_id: "ai-development/aid-2026-349-record"
+    canonical_scope: "Session input and output evidence for AID-2026-349."
+    canonical_scope_id: "ai-development/aid-2026-349-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-349"
-      - "dangling reference"
-      - "memory-runtime"
+      - "fail-closed"
+      - "bilingual document group"
+      - "DM-12"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -44,66 +44,73 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-349 — Session evidence
+# Session Evidence — AID-2026-349
 
 ## Session role / use case
 
-**Session role:** IMPLEMENTER.
+This AI session supplied governance and CI design decisions, implementation requirements, fixture requirements, acceptance criteria, and the requested work-item delivery records for AID-2026-349. The authorized operator performed the repository changes and validation commands and supplied the resulting execution output. This record distinguishes user-supplied execution evidence from AI-visible design output.
 
-**Use case:** Apply the already-accepted disclosure pattern to the two memory-runtime
-documents that still present the Phase 3.5 forget-suppression contract as an existing file, and
-add the disclosure sentence to their four mirrors.
+AI session ID: `6b08ffa5-bccc-83ec-ae24-ea58c1d913b9`
 
-## Session identification
+Repository: `oahcom/AiMemoryBrainArchitecture`
 
-- Work item: `AID-2026-349`.
-- Tracking issue: `#1564`.
-- Repository: `oahcom/AiMemoryBrainArchitecture`.
-- Branch: `fix/2026-11-28-aid349-dangling-runtime-refs`.
-- Implementing AI session identifier: `6b0a73b9-597c-83ec-979e-e5346ab1f9f6`.
-- Session role: `IMPLEMENTER`.
+Work Item: `AID-2026-349`
 
-## Executed prompt snapshot
+Issue: `#1237`
 
-- Recorded snapshot destination: `14-ai-development/work-items/AID-2026-349/prompt-v1.md`.
-- Recorded byte count and SHA-256 are pinned in `manifest.yaml`.
-- Executed prompt provenance: `NOT_VERIFIED`.
-- Session reference status: `RECORDED`.
+Branch: `fix/2026-11-28-aid349-ac3-failclosed-fixtures`
 
-## Execution scope
+Base branch: `main`
 
-Six `REPLACE` blocks: two canonical sentences and four mirror sentences.
+Base commit: `f0843a8f3`
 
-## Execution constraints
-
-- Do not restore the missing file.
-- Do not add normative content; reuse the disclosure wording already accepted in runtime-overview.md.
-- All three sides must change in one pull request, because the bilingual gate rejects an unpaired change.
-- `OLD` must be verbatim and match exactly once.
+Date: `2026-11-28`
 
 ## Actual AI input
 
-The requester supplied:
+The user supplied the following established facts and decisions:
 
-- The two canonical sentences verbatim, with line numbers.
-- The statement that the four mirrors carry the same claim without the disclosure clause, correcting an earlier assumption that the mirrors had no corresponding sentence.
-- The already-accepted disclosure pattern from `runtime-overview.md`.
-- The bilingual pairing constraint.
+1. The work item identifier is AID-2026-349. The previously planned identifier is unavailable because it is already occupied in the repository.
+2. The task is based on `main` at `f0843a8f3`, uses branch `fix/2026-11-28-aid349-ac3-failclosed-fixtures`, is dated 2026-11-28, is classified `GOV/CI`, has risk `R2`, and relates to issue `#1237`.
+3. Owner decision A was selected: DM-12 is a source/mirror group-closure rule. This work must not promote existing `Non-Canonical` documents or change their canonical authority.
+4. A shared `scripts/gov_doc_fail_closed.py` helper was implemented. It exposes `validate_group(root, registered_files) -> list[str]`, reuses `read_metadata()`, `check_document()`, and `check_scope_and_relations()` from `check_document_management`, rejects symlinks and non-regular files, checks readability and metadata validity, and avoids running the relationship graph when the registered group is incomplete.
+5. Only `DM-12 ` relationship diagnostics are converted to `FAIL_CLOSED:` diagnostics by the shared helper.
+6. Both checker APIs use the keyword-only signature `check(root: Path, *, require_group_closure: bool = False) -> tuple[int, list[str]]`. The default is false to preserve the existing content-only fixture behavior. The explicit CI flag makes group closure mandatory in production CI.
+7. Both CLIs expose `--require-group-closure`, and the two checker commands in `.github/workflows/bilingual-docs.yml` pass that flag.
+8. The four fail-closed categories are missing member, unreadable member, unclassified or invalid metadata, and source/mirror mutual closure mismatch.
+9. The unreadable fixture simulates `PermissionError` with `unittest.mock.patch` applied only to the selected `Path.read_text` target; it does not depend on `chmod`.
+10. The relationship mismatch fixture changes the English `component-map.md` mirror's `bilingual_counterpart.source` to the existing but incorrect `01-system-architecture/system-boundaries.md` source.
+11. The new fixture file contains eight cases: positive complete-group coverage and missing/unclassified negative coverage for both checker groups, plus unreadable and source/mirror mismatch negative coverage for the owner-namespace group.
+12. The two existing checker test files were not modified; their body-only fixtures remain compatible through the default false setting.
 
 ## AI-visible output
 
-The authoring session returned six `REPLACE` blocks, one per file, and a judgement that the
-mirror-side fix is a disclosure addition rather than new translation. The operator applied all
-six; each `OLD` matched exactly once and `git diff --numstat` reports one insertion and one
-deletion per file.
+The AI supplied the following design and delivery content during this session:
 
-## Verification and status
+- A shared-helper design that reuses the repository's existing document-management parser and DM-12 relationship checker rather than introducing a second metadata parser.
+- The checker compatibility decision: `require_group_closure` defaults to false for direct legacy fixture calls, while the CI invocations must explicitly pass `--require-group-closure`.
+- The four fail-closed categories and the required fixture behavior, including targeted `PermissionError` simulation and an existing-but-wrong source relationship.
+- A proposed test-method implementation for the unreadable and source/mirror mismatch fixtures.
+- A correction to the work-item change inventory: the final `scope.files_changed` list contains nine paths, comprising five implementation/CI/test paths and the four AID-2026-349 work-item records. The two existing checker test files are not changed and are excluded.
+- The current manifest, prompt, session evidence, evidence, and PR-body delivery text.
 
-- `check_bilingual_docs.py`: PASS (6 changed paths).
-- `check_document_management.py --require-changed origin/main`: PASS (incremental).
-- Measurements E1–E5 in `evidence.md`.
+The AI-visible output describes the design and supplied records. It does not independently establish repository state, branch contents, commit identity, or CI execution.
 
-Recorded status: pull request PENDING, CI NOT_CLAIMED, review NOT_ASSIGNED, acceptance
-NOT_ASSIGNED, prompt provenance NOT_VERIFIED.
+## Operator-reported implementation and validation
+
+The operator reports that all implementation changes were applied and that the following checks passed:
+
+- The combined pytest command reported 36 passed in 0.35 seconds.
+- The owner-namespace checker with `--require-group-closure` reported `OWNER NAMESPACE: PASS (15 registered documents scanned)` and exit 0.
+- The governance-operation traceability checker with `--require-group-closure` reported `GOVERNANCE OPERATION TRACEABILITY: PASS (7 operations x 3 mirrors)` and exit 0.
+
+The exact supplied stdout is preserved in `evidence.md`. These are operator-reported results, not commands executed by the AI session.
+
+## Provenance
+
+executed_prompt_provenance: NOT_VERIFIED
+
+session_reference_status: RECORDED
