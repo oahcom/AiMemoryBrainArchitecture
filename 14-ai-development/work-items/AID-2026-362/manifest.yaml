@@ -1,0 +1,108 @@
+work_item_id: AID-2026-362
+title: "Restore top-level and historical prompt digest verification in the manifest blob-pin checker"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change extends the existing read-only manifest blob-pin checker to
+  recognize historical and top-level prompt digest declarations. Incorrect
+  interpretation could either miss a declared integrity mismatch or create
+  false findings against historical records. The change is constrained to
+  the checker and its tests; it does not modify existing manifests or the
+  baseline.
+status: DISPATCHED
+id_status: PROVISIONAL
+
+ownership:
+  sponsor: USER-PRINCIPAL-DELEGATED
+  owner: NOT_ASSIGNED
+  implementing_party: "AI-assisted author-side output; coordinator execution pending"
+
+date: "2026-11-27"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f0843a8f38a420883921cfda96b515204967f885"
+
+issue_refs:
+  - "#1463"
+
+scope:
+  in_scope:
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+  out_of_scope:
+    - "All existing work-item manifests"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "GitHub Actions workflows and required check contexts"
+    - "Branch protection, rulesets, and repository settings"
+    - "Any unrelated checker, ledger, or baseline migration"
+  change_constraints:
+    - "Do not modify any existing manifest."
+    - "Do not add or expand baseline entries."
+    - "Preserve the current append-only ledger model."
+    - "Historical prompt declarations must not silently authorize ledger repinning."
+    - "Do not treat prose fields as structured digest declarations."
+
+contract:
+  current_prompt_declarations:
+    - "Recognize top-level prompt_sha256 and prompt_bytes declarations."
+    - "Retain recognition of the current nested prompt declaration."
+    - "Verify declared digest and byte count against the corresponding prompt file."
+  historical_prompt_declarations:
+    - "Recognize prompt_sha256_v1 and prompt_bytes_v1 as a historical pair."
+    - "Recognize prompt_original_payload_sha256 and prompt_original_payload_bytes as a historical pair."
+    - "Resolve historical prompt content against the prompt-v1.md snapshot associated with the manifest."
+    - "Require the digest and byte-count declarations in each historical pair to be structurally complete."
+    - "Treat a pair whose two values are both NOT_VERIFIED as unverified rather than as a verified pin."
+    - "Treat a one-sided declaration or mixed verified/NOT_VERIFIED pair as incomplete."
+    - "Do not include historical-only mismatches in the current ledger repin identity set."
+  negative_constraints:
+    - "Do not interpret prompt_digest_correction prose as a digest declaration."
+    - "Do not convert an unquoted YAML numeric scalar into a valid digest string."
+    - "Do not weaken existing incomplete, mismatch, or path-missing behavior."
+    - "Do not update the baseline to accommodate newly discovered findings."
+
+evidence:
+  session_evidence: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+  execution_status: NOT_RUN
+  test_status: NOT_RUN
+  ci_status: NOT_RUN
+  independent_review_status: NOT_RECORDED
+  owner_acceptance_status: NOT_RECORDED
+
+documentation:
+  work_item_record: "14-ai-development/work-items/AID-2026-362/manifest.yaml"
+  session_evidence: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+
+session_evidence:
+  role: "AI-assisted author-side implementation output; not coordinator execution or approval"
+  issue_refs:
+    - "#1463"
+  implementing_ai_session: NOT_RECORDED
+  executed_prompt_snapshot_file: NOT_RECORDED
+  executed_prompt_sha256: NOT_VERIFIED
+  executed_prompt_bytes: NOT_VERIFIED
+  executed_prompt_provenance: NOT_VERIFIED
+  session_reference_status: NOT_VERIFIED
+  session_evidence_ref: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+
+implementation:
+  status: AUTHOR_OUTPUT_ONLY
+  summary: >-
+    Author-side patch output for the prompt digest shape migration from the
+    historical checker assumptions to the current append-only ledger checker.
+    The proposed change is limited to the checker and its unittest module.
+    Coordinator application readback, execution, CI, independent review,
+    merge, and Owner acceptance have not occurred.
+  files_changed:
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+  files_not_changed:
+    - "All existing work-item manifests"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - ".github/workflows/repository-hygiene.yml"
+  tests: NOT_RUN
+  test_results: NOT_RECORDED
+  ci_results: NOT_RECORDED
+  independent_review: NOT_RECORDED
+  owner_acceptance: NOT_RECORDED
