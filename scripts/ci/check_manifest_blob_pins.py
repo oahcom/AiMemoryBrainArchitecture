@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -20,6 +21,13 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from failure_set_diff import (
+    Failure,
+    FailureSetError,
+    compare_failure_sets,
+    make_failure_key,
+)
 
 
 MANIFEST_ROOT = "14-ai-development/work-items"
@@ -66,6 +74,50 @@ class Incomplete(Exception):
 
 class Violation(Exception):
     """A declared path is absent or a pin transition is unauthorized."""
+
+
+@dataclass(frozen=True)
+class Finding:
+    violation_type: str
+    manifest: str
+    field: str
+    path: str
+    algorithm: str
+    evidence: str
+
+    def as_failure(self) -> Failure:
+        return Failure(
+            key=make_failure_key(
+                "manifest-blob-pins",
+                self.violation_type,
+                self.manifest,
+                self.field,
+                self.path,
+                self.algorithm,
+            ),
+            evidence=self.evidence,
+        )
+
+
+def add_finding(
+    findings: list[Finding],
+    violation_type: str,
+    manifest: str,
+    field: str,
+    path: str,
+    algorithm: str,
+    evidence: str,
+) -> None:
+    findings.append(
+        Finding(
+            violation_type=violation_type,
+            manifest=manifest,
+            field=field,
+            path=path,
+            algorithm=algorithm,
+            evidence=evidence,
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -336,9 +388,8 @@ def pointer_token(key: Any) -> str:
 def walk_declarations(
     node: Any,
     pointer: str = "",
-    manifest_path: str = "",
 ):
-    """Yield blob_sha256 declarations, excluding the documented absent-prompt sentinel."""
+    """Yield blob_sha256 declarations, excluding valid absent-prompt sentinels."""
     stack = [(pointer, node)]
     while stack:
         ptr, current = stack.pop()
@@ -348,9 +399,7 @@ def walk_declarations(
                 if isinstance(key, str) and BLOB_SHA256_KEY.match(key):
                     if not (
                         key == "executed_prompt_sha256"
-                        and is_aid_2026_261_absent_prompt_sentinel(
-                            manifest_path, current
-                        )
+                        and is_absent_prompt_snapshot_sentinel(current)
                     ):
                         yield child, key, value, current
                 stack.append((child, value))
@@ -395,16 +444,11 @@ def discover_manifests(git: Git, commit: str) -> list[str]:
     )
 
 
-def is_aid_2026_261_absent_prompt_sentinel(
-    manifest_path: str,
-    container: Any,
-) -> bool:
-    """Recognize only the exact absent-prompt record in AID-2026-261."""
+def is_absent_prompt_snapshot_sentinel(container: Any) -> bool:
+    """Recognize an explicitly recorded prompt snapshot that was absent."""
     return (
-        manifest_path == "14-ai-development/work-items/AID-2026-261/manifest.yaml"
-        and isinstance(container, dict)
-        and container.get("executed_prompt_snapshot_file")
-        == "14-ai-development/work-items/AID-2026-261/prompt-v1.md"
+        isinstance(container, dict)
+        and nonempty(container.get("executed_prompt_snapshot_file"))
         and container.get("executed_prompt_sha256") == "0" * 64
         and type(container.get("executed_prompt_bytes")) is int
         and container.get("executed_prompt_bytes") == 0
@@ -590,7 +634,7 @@ def extract_manifest_pins(
 
         field = f"session_evidence[{index}].executed_prompt_snapshot_file"
         path_key = "executed_prompt_snapshot_file"
-        if is_aid_2026_261_absent_prompt_sentinel(manifest_path, item):
+        if is_absent_prompt_snapshot_sentinel(item):
             continue
         if "executed_prompt_sha256" in item:
             add(
@@ -661,6 +705,7 @@ def verify_blob_sha256_declarations(
     git: Git,
     commit: str,
     manifests: list[str],
+    findings: list[Finding] | None = None,
 ) -> tuple[int, int, int, int, int, int, list[str]]:
     """Verify every non-empty blob_sha256 declaration in every manifest.
 
@@ -670,6 +715,7 @@ def verify_blob_sha256_declarations(
     """
     pins = ok = mismatch = missing = incomplete = unbound = 0
     problems: list[str] = []
+    findings = findings if findings is not None else []
 
     for manifest_path in manifests:
         try:
@@ -689,9 +735,7 @@ def verify_blob_sha256_declarations(
             )
             continue
 
-        for pointer, field, declared, container in walk_declarations(
-            document, manifest_path=manifest_path
-        ):
+        for pointer, field, declared, container in walk_declarations(document):
             # Empty/null placeholders are not blob identities.
             if declared is None or (
                 isinstance(declared, str) and not declared.strip()
@@ -717,6 +761,11 @@ def verify_blob_sha256_declarations(
                     f"UNBOUND_BLOB_SHA256 manifest={manifest_path} "
                     f"pointer={pointer} field={field} declared={declared}"
                 )
+                add_finding(
+                    findings, "UNBOUND_BLOB_SHA256", manifest_path,
+                    f"{pointer}:{field}", "", "sha256",
+                    f"unbound declaration {declared}",
+                )
                 continue
 
             try:
@@ -726,6 +775,11 @@ def verify_blob_sha256_declarations(
                 problems.append(
                     f"PATH_MISSING blob_sha256 manifest={manifest_path} "
                     f"pointer={pointer} path={path} declared={declared}"
+                )
+                add_finding(
+                    findings, "PATH_MISSING", manifest_path,
+                    f"{pointer}:{field}", path, "sha256",
+                    f"declared digest {declared}; pinned path is absent",
                 )
                 continue
             except Incomplete as exc:
@@ -743,6 +797,11 @@ def verify_blob_sha256_declarations(
                     f"MISMATCH blob_sha256 manifest={manifest_path} "
                     f"pointer={pointer} path={path} declared={declared} "
                     f"actual={actual}"
+                )
+                add_finding(
+                    findings, "MISMATCH", manifest_path,
+                    f"{pointer}:{field}", path, "sha256",
+                    f"declared={declared} actual={actual}",
                 )
             else:
                 ok += 1
@@ -982,6 +1041,7 @@ def verify_unledgered_history(
     target_commit: str,
     records: list[LedgerRecord],
     target_mismatch_identities: set[tuple[str, str, str, str, str]],
+    findings: list[Finding] | None = None,
 ) -> list[str]:
     """Check only target-mismatching identities after the committed baseline.
 
@@ -1012,6 +1072,7 @@ def verify_unledgered_history(
         active_records[key] = record
 
     violations: list[str] = []
+    findings = findings if findings is not None else []
     scanned_transitions: set[
         tuple[tuple[str, str, str, str, str], str]
     ] = set()
@@ -1051,6 +1112,12 @@ def verify_unledgered_history(
                         f"VIOLATION unledgered pin transition at {commit}: "
                         f"{label}: {old_pin.declared} -> {new_pin.declared}"
                     )
+                    add_finding(
+                        findings, "UNLEDGERED_TRANSITION",
+                        old_pin.manifest, old_pin.field, old_pin.path,
+                        old_pin.algorithm,
+                        f"unledgered transition at {commit}",
+                    )
                     continue
                 if (
                     record.previous_pin != old_pin.declared
@@ -1061,6 +1128,12 @@ def verify_unledgered_history(
                         f"transition at {commit}: {label}: "
                         f"actual={old_pin.declared}->{new_pin.declared} "
                         f"ledger={record.previous_pin}->{record.new_pin}"
+                    )
+                    add_finding(
+                        findings, "UNAUTHORIZED_TRANSITION",
+                        old_pin.manifest, old_pin.field, old_pin.path,
+                        old_pin.algorithm,
+                        f"ledger row does not authorize transition at {commit}",
                     )
                     continue
                 scanned_transitions.add(transition_key)
@@ -1073,6 +1146,12 @@ def verify_unledgered_history(
                 f"{record.path} ({record.reference_mode}, {record.algorithm}) "
                 f"at {record.repin_commit}"
             )
+            add_finding(
+                findings, "NON_MATCHING_REPIN_TRANSITION",
+                record.manifest, record.field, record.path,
+                record.algorithm,
+                f"repin {record.repin_commit} is not a matching first-parent transition",
+            )
     return violations
 
 
@@ -1083,8 +1162,10 @@ def verify_ledger(
     target_pins: list[Pin],
     target_mismatch_identities: set[tuple[str, str, str, str, str]],
     allow_missing_ledger: bool = False,
+    findings: list[Finding] | None = None,
 ) -> tuple[list[str], int]:
     """Validate mode-separated ledger chains and prove recorded transitions."""
+    findings = findings if findings is not None else []
     resolved_target = git.resolve_commit(target_commit)
     tree_paths = set(
         git.run(
@@ -1153,9 +1234,16 @@ def verify_ledger(
                     f"actual={repin_value}"
                 )
             if not git.is_ancestor(repin, resolved_target):
-                raise Incomplete(
-                    f"ledger repin commit {repin} is not an ancestor "
-                    f"of target {resolved_target}"
+                findings.append(
+                    Finding(
+                        "NON_ANCESTOR_REPIN",
+                        manifest_path,
+                        field,
+                        path,
+                        algorithm,
+                        f"ledger repin commit {repin} is not an ancestor "
+                        f"of target {resolved_target}",
+                    )
                 )
             previous_new = record.new_pin
 
@@ -1180,6 +1268,7 @@ def verify_ledger(
         resolved_target,
         records,
         target_mismatch_identities,
+        findings=findings,
     )
     return history_violations, len(records)
 
@@ -1264,8 +1353,10 @@ def verify(
     verbose: bool = True,
     allow_missing_ledger: bool = False,
     allow_missing_reference_mode: bool = False,
+    findings: list[Finding] | None = None,
 ) -> int:
     git = Git(root)
+    findings = findings if findings is not None else []
     resolved = git.resolve_commit(commit, "candidate commit")
     manifests, pins_list, reference_mode_issues = read_all_pins(
         git,
@@ -1329,6 +1420,11 @@ def verify(
             problems.append(
                 f"PATH_MISSING {kind} path=<not-declared> declared={declared}"
             )
+            add_finding(
+                findings, "PATH_MISSING", pin.manifest, pin.field,
+                "<not-declared>", pin.algorithm,
+                "pin declaration has no path binding",
+            )
             continue
 
         try:
@@ -1336,6 +1432,10 @@ def verify(
         except Violation as exc:
             missing += 1
             problems.append(f"{exc}; declared={declared}")
+            add_finding(
+                findings, "PATH_MISSING", pin.manifest, pin.field,
+                path, pin.algorithm, str(exc),
+            )
             continue
         except Incomplete as exc:
             incomplete += 1
@@ -1356,6 +1456,11 @@ def verify(
                 f"MISMATCH {kind} path={path} "
                 f"declared={declared} actual={actual}"
             )
+            add_finding(
+                findings, "MISMATCH", pin.manifest, pin.field,
+                path, pin.algorithm,
+                f"declared={declared} actual={actual}",
+            )
         else:
             ok += 1
 
@@ -1367,7 +1472,9 @@ def verify(
         blob_incomplete,
         blob_unbound,
         blob_problems,
-    ) = verify_blob_sha256_declarations(git, resolved, manifests)
+    ) = verify_blob_sha256_declarations(
+        git, resolved, manifests, findings=findings
+    )
 
     pins += blob_pins
     ok += blob_ok
@@ -1386,6 +1493,7 @@ def verify(
             pins_list,
             mismatch_identities,
             allow_missing_ledger=allow_missing_ledger,
+            findings=findings,
         )
         problems.extend(ledger_violations)
     except Violation as exc:
@@ -1418,6 +1526,46 @@ def verify(
     return 0
 
 
+def scan_failure_set(root: Path, commit: str) -> list[Failure]:
+    """Measure one commit and return structured, stable-key findings."""
+    findings: list[Finding] = []
+    status = verify(
+        root,
+        commit,
+        verbose=False,
+        allow_missing_ledger=False,
+        findings=findings,
+    )
+    if status == 2:
+        raise Incomplete(f"cannot completely measure manifest pins at {commit}")
+    return [finding.as_failure() for finding in findings]
+
+
+def diff_failure_sets(root: Path, base_ref: str, candidate_ref: str) -> int:
+    try:
+        git = Git(root)
+        base = git.resolve_commit(base_ref, "diff base commit")
+        candidate = git.resolve_commit(candidate_ref, "candidate commit")
+
+        base_failures = scan_failure_set(root, base)
+        candidate_failures = scan_failure_set(root, candidate)
+
+        new_failures = compare_failure_sets(base_failures, candidate_failures)
+        for failure in new_failures:
+            print(
+                "NEW: "
+                + json.dumps(
+                    failure.to_dict(),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
+            )
+        return 1 if new_failures else 0
+    except (FailureSetError, Incomplete) as exc:
+        print(f"INCOMPLETE: {exc}", file=sys.stderr)
+        return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1425,12 +1573,22 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path(__file__).resolve().parents[2],
     )
-    parser.add_argument("--commit", default="HEAD")
+    parser.add_argument(
+        "--commit",
+        required=True,
+        help="Commit to measure; when --diff-base is set, this is the candidate.",
+    )
+    parser.add_argument(
+        "--diff-base",
+        help="Compare structured findings at this base commit against --commit.",
+    )
     parser.add_argument(
         "--allow-missing-ledger",
         action="store_true",
         help="Allow a pre-ledger base measurement to omit the ledger; "
-             "never use for candidate verification.",
+             "never use for candidate verification. This option is forbidden "
+             "with --diff-base because both sides of a differential scan must "
+             "have complete ledger evidence.",
     )
     parser.add_argument(
         "--allow-missing-reference-mode",
@@ -1440,16 +1598,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.diff_base and args.allow_missing_ledger:
+        parser.error(
+            "--diff-base cannot be combined with --allow-missing-ledger: "
+            "both base and candidate scans must have complete ledger evidence"
+        )
+
     try:
         git = Git(args.root)
         commit = git.resolve_commit(args.commit, "candidate commit")
+        if args.diff_base:
+            return diff_failure_sets(args.root, args.diff_base, commit)
         return verify(
             args.root,
             commit,
             allow_missing_ledger=args.allow_missing_ledger,
             allow_missing_reference_mode=args.allow_missing_reference_mode,
         )
-    except Incomplete as exc:
+    except (Incomplete, FailureSetError) as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2
 

@@ -1,0 +1,208 @@
+work_item_id: AID-2026-402
+prompt_sha256: "ced75c3ba60c5c516e719d366de02d4cdaafe6d83dd3a746166de91bcd14a579"
+prompt_file: "14-ai-development/work-items/AID-2026-402/prompt-v1.md"
+prompt_file_blob_sha: "bbf220c1d77267030d6517534c5b0d6616aabbd4"
+
+title: "Fix memory-context ChangeSet immutable binding and duplicate membership validation"
+class: MEMORY-CONTEXT/DATA-INTEGRITY
+risk: R2
+risk_rationale: >-
+  This work repairs two integrity defects in the memory-context ChangeSet
+  implementation. ReplaceEntry must not change the immutable memory identity
+  or memory-version identity bound to an existing entry. ChangeSet validation
+  must reject duplicate memory-version memberships, independently of entry ID
+  uniqueness. Failure of either invariant can permit inconsistent memory
+  context state or duplicate membership to be committed. These are
+  security-relevant data-integrity boundaries and warrant R2 classification.
+  The change is deliberately restricted to the two identified implementation
+  locations and their four focused regression tests. It does not change
+  persistence schemas, runtime authorization, CI workflows, checker
+  implementations or bilingual documentation baselines.
+
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1cc1c7636b4288bc580361dd7ab4e0b94140f180"
+tracking_issue: "#1607"
+
+scope:
+  summary: >-
+    Repair two memory-context ChangeSet integrity defects in
+    crates/memory-context/src/lib.rs. H1 prevents ReplaceEntry from changing
+    the immutable memory_id or memory_version_id associated with an existing
+    entry. H2 extends validate_unique_entries to reject duplicate
+    (memory_id, memory_version_id) memberships independently of entry_id
+    uniqueness. Add four focused regression tests covering immutable memory
+    identity, immutable memory-version identity, valid content replacement
+    with preserved binding, and duplicate membership rejection during
+    commit. Preserve the existing implementation and test behavior outside
+    this boundary.
+
+  in_scope:
+    - "In apply_operations, reject ReplaceEntry when the replacement entry changes the existing memory_id."
+    - "In apply_operations, reject ReplaceEntry when the replacement entry changes the existing memory_version_id."
+    - "Return ContextError::ImmutableMemoryVersion when either immutable binding changes."
+    - "In validate_unique_entries, maintain a HashSet of entry IDs and reject duplicate IDs with ContextError::DuplicateEntryId."
+    - "In validate_unique_entries, maintain a separate HashSet of (memory_id, memory_version_id) memberships."
+    - "Reject duplicate memory-version membership with ContextError::DuplicateMembership."
+    - "Preserve valid ReplaceEntry operations that update entry content without changing immutable memory bindings."
+    - "Add replace_entry_rejects_memory_id_change."
+    - "Add replace_entry_rejects_memory_version_id_change."
+    - "Add replace_entry_preserves_memory_binding_while_updating_content."
+    - "Add commit_rejects_duplicate_memory_version_membership."
+    - "Preserve existing rollback, duplicate membership and superseded snapshot behavior."
+    - "Register AID-2026-402 with five required work-item records and one INDEX.md row."
+
+  files_in_scope:
+    - "crates/memory-context/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-402/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-402/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md"
+    - "14-ai-development/work-items/AID-2026-402/evidence.md"
+    - "14-ai-development/work-items/AID-2026-402/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+
+  files_out_of_scope:
+    - "All memory-context files other than crates/memory-context/src/lib.rs."
+    - "memory-domain implementation and contracts."
+    - "memory-runtime implementation and retrieval paths."
+    - "Database schemas and persistence migrations."
+    - "CI workflows and workflow behavior."
+    - "Checker implementations."
+    - "Bilingual documentation baselines."
+    - "Branch protection and required status-check configuration."
+    - "Production deployment and runtime authorization integration."
+
+  change_boundary: >-
+    The implementation change is restricted to crates/memory-context/src/lib.rs.
+    It contains the H1 immutable ReplaceEntry binding guard, the H2
+    duplicate-membership validation, and four regression tests. No other
+    implementation file is authorized to change. Governance registration
+    adds the five AID-2026-402 records and one INDEX row. The branch is
+    uncommitted and is intended to be rebased onto the declared base SHA.
+    No commit SHA or post-rebase Head SHA is asserted.
+
+evidence:
+  - "Repository: oahcom/AiMemoryBrainArchitecture."
+  - "Working tree: D:\\code\\wt-changeset."
+  - "Branch: feat/aid-changeset-holes."
+  - "Task-start base commit: a4550edc7b847318797de8e1caba221b8da1660f."
+  - "The implementation branch is uncommitted and is to be rebased onto the declared base."
+  - "git diff --stat: crates/memory-context/src/lib.rs | 114 +++++++++++++++++++++++++++++++++++++++; 1 file changed, 114 insertions(+)."
+  - "H1: apply_operations ReplaceEntry branch, measured at lines 2255-2259."
+  - "H1 rejects a replacement when either memory_id or memory_version_id differs from the existing entry."
+  - "H1 returns ContextError::ImmutableMemoryVersion."
+  - "H2: validate_unique_entries, measured at lines 2192-2208."
+  - "H2 retains duplicate entry_id rejection through ContextError::DuplicateEntryId."
+  - "H2 independently rejects duplicate (memory_id, memory_version_id) membership through ContextError::DuplicateMembership."
+  - "Four new tests: replace_entry_rejects_memory_id_change, replace_entry_rejects_memory_version_id_change, replace_entry_preserves_memory_binding_while_updating_content, commit_rejects_duplicate_memory_version_membership."
+  - "The four test bodies were inserted unchanged from the previously supplied test definitions."
+  - "The fifth test commit_rejects_replace_entry_creating_duplicate_membership was removed under DECISION: A."
+  - "cargo test -p memory-context --lib: 89 passed, 0 failed."
+  - "The test command was run with four unreferenced dev-dependencies temporarily commented out because the local machine has no C compiler and libsqlite3-sys could not otherwise build."
+  - "The four dev-dependency entries were restored after testing."
+  - "After restoration, git status showed only M crates/memory-context/src/lib.rs."
+  - "Mutation negative control H1: deleting the three-line immutable binding guard caused replace_entry_rejects_memory_id_change and replace_entry_rejects_memory_version_id_change to fail; the other tests passed."
+  - "Mutation negative control H2: replacing the duplicate-membership rejection with let _ = memberships.insert(membership); caused commit_rejects_duplicate_memory_version_membership to fail."
+  - "Both mutation experiments followed delete implementation, run tests, observe failure, restore implementation."
+  - "Existing rollback_replaces_changed_entry_with_target_revision remained green."
+  - "Existing duplicate_memory_version_membership_is_rejected remained green."
+  - "Both existing superseded snapshot tests remained green."
+  - "The supplied test results are local operator measurements, not GitHub Actions results or an independent rerun."
+  - "No implementation source SHA-256 was supplied."
+  - "No implementation commit, PR number, merge commit or CI run was supplied."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-402/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-402/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md"
+    relationship: evidence
+    path_must_exist_in_git_tree: true
+  - path: "14-ai-development/work-items/AID-2026-402/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-402/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-context/src/lib.rs"
+    relationship: implementation
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    H1 and H2 have been implemented in crates/memory-context/src/lib.rs.
+    H1 rejects ReplaceEntry operations that change memory_id or
+    memory_version_id while preserving valid content-only replacements.
+    H2 rejects duplicate (memory_id, memory_version_id) membership while
+    preserving the existing duplicate entry ID check. Four focused
+    regression tests were added. cargo test -p memory-context --lib
+    reported 89 passed and 0 failed under the documented local test
+    environment. Two mutation negative controls demonstrated that removal
+    of H1 and H2 causes their corresponding regression tests to fail.
+    The fifth test was deliberately removed under the following decision:
+    第五项 `commit_rejects_replace_entry_creating_duplicate_membership` 已按你的 DECISION: A 删除。
+    The implementation remains uncommitted and unpushed.
+
+  pull_request: PENDING
+  ci_status: NOT_RUN
+
+  files_changed:
+    - "crates/memory-context/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-402/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-402/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md"
+    - "14-ai-development/work-items/AID-2026-402/evidence.md"
+    - "14-ai-development/work-items/AID-2026-402/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+
+  tests:
+    - "cargo test -p memory-context --lib"
+    - "replace_entry_rejects_memory_id_change"
+    - "replace_entry_rejects_memory_version_id_change"
+    - "replace_entry_preserves_memory_binding_while_updating_content"
+    - "commit_rejects_duplicate_memory_version_membership"
+    - "rollback_replaces_changed_entry_with_target_revision"
+    - "duplicate_memory_version_membership_is_rejected"
+    - "Both existing superseded snapshot tests"
+    - "H1 mutation negative control: remove immutable binding guard and verify both immutable-binding tests fail."
+    - "H2 mutation negative control: remove duplicate-membership rejection and verify duplicate-membership test fails."
+    - "python scripts/check_document_management.py --require-changed"
+    - "python scripts/check_document_management.py --strict"
+    - "python scripts/check_traceability.py"
+    - "python scripts/check_line_endings.py"
+    - "python scripts/check_repository_hygiene.py"
+    - "git diff --check"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1607"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md
+    executed_prompt_sha256: "63ceae19d10435b6c8d826d7758bbb1fbb02b95dec84ec789eb9b2ca94a38a2d"
+    executed_prompt_bytes: 31368
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-402/session-evidence.md
+
+findings:
+  - commit_absent
+
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

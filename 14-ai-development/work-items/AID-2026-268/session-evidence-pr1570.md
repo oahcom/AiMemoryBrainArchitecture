@@ -51,6 +51,10 @@ Date: 2026-11-28
 AI session: ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3  
 Session role: PR evidence review and governance record
 
+## Machine identity declaration
+
+implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
+
 ## Session role / use case
 
 This session records the AI-assisted review and governance decisions for PR #1570:
@@ -133,3 +137,7 @@ This record covers only the AI-assisted governance review and evidence preparati
 It does not claim coverage of any changes outside PR #1570. It does not claim that all 22 CI checks passed, that the PR was merged, that the change was accepted on main, or that Issue #1350's complete closure criteria have been satisfied.
 
 The reported checker result is a measurement for the stated commit argument. It is not a substitute for final exact-head CI, independent review, or post-merge verification on the resulting main revision.
+
+```
+implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
+```

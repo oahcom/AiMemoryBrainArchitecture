@@ -2191,9 +2191,14 @@ pub fn commit_change_set(
 
 fn validate_unique_entries(entries: &[ContextEntryVersion]) -> Result<(), ContextError> {
     let mut ids = HashSet::new();
+    let mut memberships = HashSet::new();
     for entry in entries {
         if !ids.insert(entry.entry_id.clone()) {
             return Err(ContextError::DuplicateEntryId);
+        }
+        let membership = (entry.memory_id.clone(), entry.memory_version_id.clone());
+        if !memberships.insert(membership) {
+            return Err(ContextError::DuplicateMembership);
         }
     }
     Ok(())
@@ -2243,6 +2248,11 @@ fn apply_operations(
                 };
                 if entries[index].revision != *expected_revision {
                     return Err(ContextError::InvalidEntryRevision);
+                }
+                if entries[index].memory_id != entry.memory_id
+                    || entries[index].memory_version_id != entry.memory_version_id
+                {
+                    return Err(ContextError::ImmutableMemoryVersion);
                 }
                 entries[index] = entry.clone();
             }
@@ -3093,6 +3103,110 @@ mod version_tests {
         };
         value.payload_hash = value.compute_payload_hash().unwrap();
         value
+    }
+
+    // replace_entry_rejects_memory_id_change
+    #[test]
+    fn replace_entry_rejects_memory_id_change() {
+        let original = entry("a", "original", 1);
+        let mut replacement = entry("a", "updated", 2);
+        replacement.memory_id = oid("memory-other");
+
+        let change_set = prepared_change_set(vec![ContextOperation::ReplaceEntry {
+            operation_id: "replace".into(),
+            entry: replacement,
+            expected_revision: 1,
+        }]);
+
+        let current = [original.clone()];
+        assert!(matches!(
+            commit_change_set(
+                &head(),
+                change_set,
+                &current,
+                &mut IdempotencyLog::default(),
+                7,
+                metadata(&[original]),
+            ),
+            Err(ContextError::ImmutableMemoryVersion)
+        ));
+    }
+
+    // replace_entry_rejects_memory_version_id_change
+    #[test]
+    fn replace_entry_rejects_memory_version_id_change() {
+        let original = entry("a", "original", 1);
+        let mut replacement = entry("a", "updated", 2);
+        replacement.memory_version_id = oid("memory-version-other");
+
+        let change_set = prepared_change_set(vec![ContextOperation::ReplaceEntry {
+            operation_id: "replace".into(),
+            entry: replacement,
+            expected_revision: 1,
+        }]);
+
+        let current = [original.clone()];
+        assert!(matches!(
+            commit_change_set(
+                &head(),
+                change_set,
+                &current,
+                &mut IdempotencyLog::default(),
+                7,
+                metadata(&[original]),
+            ),
+            Err(ContextError::ImmutableMemoryVersion)
+        ));
+    }
+
+    // replace_entry_preserves_memory_binding_while_updating_content
+    #[test]
+    fn replace_entry_preserves_memory_binding_while_updating_content() {
+        let original = entry("a", "original", 1);
+        let replacement = entry("a", "updated", 2);
+
+        let change_set = prepared_change_set(vec![ContextOperation::ReplaceEntry {
+            operation_id: "replace".into(),
+            entry: replacement.clone(),
+            expected_revision: 1,
+        }]);
+
+        let outcome = commit_change_set(
+            &head(),
+            change_set,
+            std::slice::from_ref(&original),
+            &mut IdempotencyLog::default(),
+            7,
+            metadata(&[replacement]),
+        );
+
+        assert!(outcome.is_ok());
+    }
+
+    // commit_rejects_duplicate_memory_version_membership
+    #[test]
+    fn commit_rejects_duplicate_memory_version_membership() {
+        let original = entry("a", "original", 1);
+        let mut duplicate = original.clone();
+        duplicate.entry_id = oid("b");
+
+        let change_set = prepared_change_set(vec![ContextOperation::AddEntry {
+            operation_id: "add".into(),
+            entry: duplicate,
+        }]);
+
+        let current = [original.clone()];
+        assert!(matches!(
+            commit_change_set(
+                &head(),
+                change_set,
+                &current,
+                &mut IdempotencyLog::default(),
+                7,
+                metadata(&[original]),
+            ),
+            Err(ContextError::DuplicateMembership)
+        ));
     }
 
     #[test]

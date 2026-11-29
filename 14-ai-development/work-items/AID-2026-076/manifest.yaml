@@ -75,6 +75,14 @@ implementation:
     immutability work item, which merged as PR #1241 and never mentions this file. Corrected by
     AID-2026-116.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-076/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-076/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-076/session-evidence-1074.md
+    - .github/workflows/session-evidence.yml
+    - scripts/check_session_evidence_workflow_shape.py
+    - scripts/test_check_session_evidence_workflow_shape.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: "Independent review has not been recorded. A same-session review of a self-authored guard and its tests cannot supply independence, so none is claimed. The three reverts are the evidence that the tests bind the behaviour, and they are reproducible from the record."

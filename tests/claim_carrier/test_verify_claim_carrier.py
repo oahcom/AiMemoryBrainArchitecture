@@ -72,7 +72,9 @@ class CarrierTest(unittest.TestCase):
 
     def test_mutation_not_reproducible_without_note_fails(self):
         data = load()
-        claim(data, "C-02")["note"] = ""
+        # Any NOT_REPRODUCIBLE row: C5 requires the note that explains why.
+        row = next(c for c in data["claims"] if c["verdict"] == "NOT_REPRODUCIBLE")
+        row["note"] = ""
         self.assertIn("C5_VERDICT_CONSISTENCY", rules(validate(REPO_ROOT, data)))
 
     def test_mutation_anchor_rows_mismatch_fails(self):

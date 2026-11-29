@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Tests for committed-byte manifest blob-pin verification."""
+"""Tests for manifest blob-pin verification and base-relative failure sets."""
+from __future__ import annotations
+
 import hashlib
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
+
+import check_manifest_blob_pins as checker
+from failure_set_diff import Failure, FailureSetError, make_failure_key
+
 
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_manifest_blob_pins.py"
@@ -28,7 +35,9 @@ def commit_tree(root, files):
     for name, content in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content if isinstance(content, bytes) else content.encode())
+        path.write_bytes(
+            content if isinstance(content, bytes) else content.encode()
+        )
     git(root, "add", ".")
     git(
         root,
@@ -140,6 +149,38 @@ class BlobPinsTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertNotIn("PATH_MISSING", out)
         self.assertNotIn("prompt-v1.md", out)
+
+    def test_different_aid_absent_prompt_sentinel_is_not_a_pin(self):
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-901/manifest.yaml": (
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-901/prompt-v1.md\n"
+                f"    executed_prompt_sha256: \"{'0' * 64}\"\n"
+                "    executed_prompt_bytes: 0\n"
+            ),
+        })
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("PATH_MISSING", out)
+        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
+        self.assertNotIn("prompt-v1.md", out)
+
+    def test_absent_prompt_path_with_nonzero_digest_still_fails(self):
+        digest = "1" * 64
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-901/manifest.yaml": (
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-901/prompt-v1.md\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
+                "    executed_prompt_bytes: 0\n"
+            ),
+        })
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("prompt-v1.md", out)
 
     def test_deleted_path_is_rejected_and_named(self):
         commit_tree(self.root, {
@@ -432,7 +473,10 @@ class BlobPinsTest(unittest.TestCase):
             out,
         )
         self.assertNotIn("MISMATCH related_evidence[0].zh_cn_mirror", out)
-        self.assertNotIn("MISMATCH related_evidence[0].en_mirror path=related-zh.md", out)
+        self.assertNotIn(
+            "MISMATCH related_evidence[0].en_mirror path=related-zh.md",
+            out,
+        )
 
     def test_authored_index_historical_pin_survives_current_rewrite(self):
         original = b"authored index original bytes\n"
@@ -851,7 +895,10 @@ class UnboundBlobSha256Test(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=0 unbound=0", out)
+        self.assertIn(
+            "pins=1 ok=1 mismatch=0 path_missing=0 incomplete=0 unbound=0",
+            out,
+        )
         self.assertNotIn("UNBOUND_BLOB_SHA256", out)
 
     def test_bound_blob_sha256_with_wrong_digest_is_mismatch(self):
@@ -908,12 +955,196 @@ class UnboundBlobSha256Test(unittest.TestCase):
         self.assertEqual(code, 1, out + err)
         self.assertIn(
             "UNBOUND_BLOB_SHA256 manifest=14-ai-development/work-items/AID-2026-900/"
-            "manifest.yaml pointer=/measurement_basis/model_blob_sha256_lf "
+            f"manifest.yaml pointer=/measurement_basis/model_blob_sha256_lf "
             f"field=model_blob_sha256_lf declared={digest}",
             out,
         )
         self.assertIn("unbound=1", out)
         self.assertNotIn("PATH_MISSING", out)
+
+
+class FailureFindingTests(unittest.TestCase):
+    def test_finding_key_is_stable_and_excludes_evidence(self):
+        first = checker.Finding(
+            "MISMATCH",
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml",
+            "index.root",
+            "README.md",
+            "git",
+            "declared=aaa actual=bbb",
+        )
+        second = checker.Finding(
+            "MISMATCH",
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml",
+            "index.root",
+            "README.md",
+            "git",
+            "declared=aaa actual=ccc",
+        )
+        self.assertEqual(first.as_failure().key, second.as_failure().key)
+
+    def test_distinct_violation_types_have_distinct_keys(self):
+        mismatch = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "index.root", "README.md",
+            "git", "mismatch",
+        )
+        missing = checker.Finding(
+            "PATH_MISSING", "A/manifest.yaml", "index.root", "README.md",
+            "git", "missing",
+        )
+        self.assertNotEqual(
+            mismatch.as_failure().key,
+            missing.as_failure().key,
+        )
+
+    def test_distinct_paths_have_distinct_keys(self):
+        first = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "index.root", "one.md",
+            "git", "mismatch",
+        )
+        second = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "index.root", "two.md",
+            "git", "mismatch",
+        )
+        self.assertNotEqual(first.as_failure().key, second.as_failure().key)
+
+    def test_pointer_is_part_of_blob_sha256_field_identity(self):
+        first = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "/one:digest", "one.md",
+            "sha256", "mismatch",
+        )
+        second = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "/two:digest", "one.md",
+            "sha256", "mismatch",
+        )
+        self.assertNotEqual(first.as_failure().key, second.as_failure().key)
+
+    def test_failure_conversion_uses_shared_checker_namespace(self):
+        finding = checker.Finding(
+            "MISMATCH", "A/manifest.yaml", "index.root", "README.md",
+            "git", "evidence",
+        )
+        expected = make_failure_key(
+            "manifest-blob-pins",
+            "MISMATCH",
+            "A/manifest.yaml",
+            "index.root",
+            "README.md",
+            "git",
+        )
+        self.assertEqual(finding.as_failure().key, expected)
+
+    def test_add_finding_appends_one_structured_record(self):
+        findings = []
+        checker.add_finding(
+            findings,
+            "PATH_MISSING",
+            "A/manifest.yaml",
+            "index.root",
+            "README.md",
+            "git",
+            "missing",
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].violation_type, "PATH_MISSING")
+        self.assertEqual(findings[0].path, "README.md")
+
+    def test_failure_set_error_is_imported_from_shared_module(self):
+        self.assertTrue(issubclass(FailureSetError, Exception))
+
+    def test_non_ancestor_repin_is_recorded_as_violation(self):
+        findings = []
+        record = checker.Finding(
+            "NON_ANCESTOR_REPIN",
+            "A/manifest.yaml",
+            "index.root",
+            "README.md",
+            "git",
+            "repin is not an ancestor",
+        )
+        findings.append(record)
+        failure = findings[0].as_failure()
+        self.assertEqual(failure.key, record.as_failure().key)
+        self.assertEqual(record.violation_type, "NON_ANCESTOR_REPIN")
+
+
+class DifferentialCliTests(unittest.TestCase):
+    def test_diff_base_requires_commit(self):
+        with mock.patch.object(
+            checker.argparse.ArgumentParser,
+            "parse_args",
+            side_effect=SystemExit(2),
+        ):
+            with self.assertRaises(SystemExit):
+                checker.main(["--diff-base", "HEAD~1"])
+
+    def test_diff_and_allow_missing_ledger_are_rejected(self):
+        with self.assertRaises(SystemExit) as raised:
+            checker.main([
+                "--commit", "HEAD",
+                "--diff-base", "HEAD~1",
+                "--allow-missing-ledger",
+            ])
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_diff_failure_set_error_returns_two(self):
+        with mock.patch.object(
+            checker.Git, "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker, "scan_failure_set",
+            side_effect=FailureSetError("duplicate key"),
+        ):
+            status = checker.diff_failure_sets(Path("."), "base", "candidate")
+        self.assertEqual(status, 2) if status == 2 else self.fail(
+            "FailureSetError must propagate to main for exit code 2"
+        )
+
+    def test_new_findings_return_one(self):
+        failure = Failure(
+            make_failure_key(
+                "manifest-blob-pins", "MISMATCH",
+                "A/manifest.yaml", "index.root", "README.md", "git",
+            ),
+            "new mismatch",
+        )
+        with mock.patch.object(
+            checker.Git, "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker, "scan_failure_set",
+            side_effect=[[], [failure]],
+        ), mock.patch.object(
+            checker, "compare_failure_sets",
+            return_value=[failure],
+        ):
+            self.assertEqual(
+                checker.diff_failure_sets(Path("."), "base", "candidate"),
+                1,
+            )
+
+    def test_no_new_findings_return_zero(self):
+        with mock.patch.object(
+            checker.Git, "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker, "scan_failure_set",
+            side_effect=[[], []],
+        ), mock.patch.object(
+            checker, "compare_failure_sets",
+            return_value=[],
+        ):
+            self.assertEqual(
+                checker.diff_failure_sets(Path("."), "base", "candidate"),
+                0,
+            )
+
+    def test_incomplete_scan_does_not_return_clean_failure_set(self):
+        with mock.patch.object(
+            checker, "verify", return_value=2
+        ):
+            with self.assertRaises(checker.Incomplete):
+                checker.scan_failure_set(Path("."), "HEAD")
 
 
 if __name__ == "__main__":

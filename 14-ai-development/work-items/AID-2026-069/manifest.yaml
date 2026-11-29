@@ -59,6 +59,14 @@ implementation:
   pull_request: NONE
   merge_commit_sha: NOT_MERGED
   note: "Registration only. The four files in scope are unchanged at this branch's head."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-069/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-069/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-069/session-evidence-r45.md
+    - crates/memory-storage/src/lib.rs
+    - crates/memory-storage-sqlite/src/lib.rs
+    - crates/memory-store/src/lib.rs
+    - crates/memory-store/tests/cross_crate_contract.rs
 
 review:
   status: NOT_ASSIGNED

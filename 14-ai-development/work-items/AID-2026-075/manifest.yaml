@@ -107,6 +107,14 @@ implementation:
   pull_request: NOT_OPENED
   merge_commit_sha: NOT_MERGED
   note: "Registered, not implemented. The manifest is the authorization record stage one runs under; nothing in scripts/ci, tests/ or .github/workflows is written yet, and the observation-mode check does not exist."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-075/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-075/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-075/session-evidence-262.md
+    - scripts/ci/
+    - tests/
+    - .github/workflows/
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED
