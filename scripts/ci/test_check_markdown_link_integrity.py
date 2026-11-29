@@ -62,6 +62,18 @@ class MarkdownExtractionTests(unittest.TestCase):
             {"source.md\tmissing.md"},
         )
 
+    def test_unquoted_trailing_text_is_not_a_link(self):
+        markdown = (
+            "Write it as [file name](documentation-gaps 里) in prose.\n"
+            "[quoted](missing.md \"title\")\n"
+            "[single](missing2.md 'title')\n"
+            "[paren](missing3.md (title))\n"
+        )
+        self.assertEqual(
+            extract_markdown_references(markdown),
+            {"missing.md", "missing2.md", "missing3.md"},
+        )
+
     def test_reference_definitions_are_extracted(self):
         markdown = (
             "[example]: missing.md \"title\"\n"

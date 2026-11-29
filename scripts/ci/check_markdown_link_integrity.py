@@ -23,7 +23,8 @@ GIT_TEXT_ENCODING = "utf-8"
 FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE_RE = re.compile(r"(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
 INLINE_LINK_RE = re.compile(
-    r"\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+[^\n)]*?)?\s*\)"
+    r"\]\(\s*(<[^>\n]*>|[^\s)]+)"
+    r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^()\n]*\)))?\s*\)"
 )
 REFERENCE_DEF_RE = re.compile(
     r"^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|[^\s]+)",
