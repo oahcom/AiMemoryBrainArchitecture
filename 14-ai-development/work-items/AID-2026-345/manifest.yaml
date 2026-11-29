@@ -198,6 +198,10 @@ documentation:
     relationship: evidence
   - path: 01-system-architecture/ATTENTION-COST-001.zh-CN.md
     relationship: evidence
+  - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.en.md
+    relationship: evidence
+  - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.zh-CN.md
+    relationship: evidence
   - path: scripts/ci/aid_2026_345_carrier_validation.py
     relationship: code
   - path: 14-ai-development/work-items/AID-2026-345/claim-carrier.en.md

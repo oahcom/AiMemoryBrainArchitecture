@@ -7,6 +7,7 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -449,6 +450,108 @@ def render_yaml(document: dict) -> bytes:
     return text.encode("utf-8")
 
 
+def patch_yaml_scalar_line(
+    original_bytes: bytes,
+    pointer: str,
+    expected_current: str,
+    replacement: str,
+) -> bytes:
+    """Replace one authorized YAML scalar while preserving all other bytes."""
+    if pointer != "/implementation/status":
+        raise ProposalError(
+            f"line patch does not support pointer {pointer!r}"
+        )
+
+    if expected_current != "MERGED" or replacement != "IMPLEMENTED":
+        raise ProposalError("unauthorized implementation status line patch")
+
+    try:
+        source = original_bytes.decode("utf-8")
+        root = yaml.compose(source, Loader=yaml.SafeLoader)
+    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise ProposalError(f"cannot locate YAML scalar: {exc}") from exc
+
+    if not isinstance(root, yaml.MappingNode):
+        raise ProposalError("YAML root must be a mapping")
+
+    def unique_mapping_value(mapping: Any, key: str) -> yaml.Node:
+        if not isinstance(mapping, yaml.MappingNode):
+            raise ProposalError(f"{key!r} parent is not a mapping")
+
+        matches = []
+        for key_node, value_node in mapping.value:
+            if (
+                isinstance(key_node, yaml.ScalarNode)
+                and key_node.tag == "tag:yaml.org,2002:str"
+                and key_node.value == key
+            ):
+                matches.append(value_node)
+
+        if len(matches) != 1:
+            raise ProposalError(
+                f"expected exactly one YAML key {key!r}, found {len(matches)}"
+            )
+
+        return matches[0]
+
+    implementation_node = unique_mapping_value(root, "implementation")
+    status_node = unique_mapping_value(implementation_node, "status")
+
+    if not isinstance(status_node, yaml.ScalarNode):
+        raise ProposalError("implementation.status must be a scalar")
+
+    if status_node.tag != "tag:yaml.org,2002:str":
+        raise ProposalError("implementation.status must be a string scalar")
+
+    if status_node.value != expected_current:
+        raise ProposalError(
+            f"implementation.status changed: expected {expected_current!r}, "
+            f"found {status_node.value!r}"
+        )
+
+    start = status_node.start_mark.index
+    end = status_node.end_mark.index
+    token = source[start:end]
+
+    if "\n" in token or "\r" in token:
+        raise ProposalError("multiline status scalar is not supported")
+
+    # Preserve the original quoting style. Only the scalar content changes.
+    if len(token) >= 2 and token[0] == token[-1] and token[0] in {"'", '"'}:
+        replacement_token = token[0] + replacement + token[-1]
+    else:
+        replacement_token = replacement
+
+    line_start = source.rfind("\n", 0, start) + 1
+    line_end = source.find("\n", end)
+    if line_end < 0:
+        line_end = len(source)
+
+    prefix = source[line_start:start]
+    suffix = source[end:line_end]
+
+    # This rejects aliases, anchors, flow mappings, and nonstandard
+    # locations because the scalar must directly follow "status:".
+    if not re.fullmatch(r"[ \t]*status[ \t]*:[ \t]*", prefix):
+        raise ProposalError(
+            "status scalar is not a uniquely patchable mapping-line value"
+        )
+
+    if not re.fullmatch(r"[ \t]*(?:\#.*)?\r?", suffix):
+        raise ProposalError(
+            "unexpected text after implementation.status scalar"
+        )
+
+    byte_start = len(source[:start].encode("utf-8"))
+    byte_end = len(source[:end].encode("utf-8"))
+
+    return (
+        original_bytes[:byte_start]
+        + replacement_token.encode("utf-8")
+        + original_bytes[byte_end:]
+    )
+
+
 def write_file(path: Path, content: bytes) -> None:
     path.write_bytes(content)
 
@@ -543,32 +646,92 @@ def prepare_manifest(
                 f"at {pointer}"
             )
 
+    # Reconstruct the candidate document using the existing semantic operation.
     for pointer, value in authorized.items():
         apply_value(proposed, pointer, value)
 
-    after_bytes = render_yaml(proposed)
+    # Preserve the Stage-1 hash contract: proposed_sha256 is the hash of
+    # the canonical safe_dump() representation, not the final patched bytes.
+    canonical_bytes = render_yaml(proposed)
+    parsed_canonical = load_yaml_bytes(
+        canonical_bytes, f"canonical proposed {relative}"
+    )
+
+    if semantic_projection(original, set(authorized)) != semantic_projection(
+        parsed_canonical, set(authorized)
+    ):
+        raise ProposalError(
+            f"{relative}: canonical YAML round-trip changed "
+            "an unauthorized semantic field"
+        )
+
+    for pointer, expected in authorized.items():
+        actual = get_pointer(parsed_canonical, pointer)
+        if actual != expected:
+            raise ProposalError(
+                f"{relative}: canonical pointer mismatch at {pointer}"
+            )
+
+    canonical_hash = sha256_bytes(canonical_bytes)
+    if item.get("proposed_sha256") != canonical_hash:
+        raise ProposalError(
+            f"{relative}: proposed_sha256 mismatch: "
+            f"proposal={item.get('proposed_sha256')}, "
+            f"recomputed={canonical_hash}"
+        )
+
+    # Only the exact, source-authorized MERGED -> IMPLEMENTED migration
+    # uses byte-level patching. All other authorized operations retain
+    # the existing canonical renderer.
+    status_only = (
+        set(authorized) == {"/implementation/status"}
+        and proposed_count > 0
+        and all(
+            entry["finding"].get("rule") == "implementation.status.enum"
+            and entry["finding"].get("pointer") == "/implementation/status"
+            and entry["operation"].get("type") == "set_nested_key"
+            and entry["operation"].get("path")
+            == ["implementation", "status"]
+            and entry.get("source")
+            == {
+                "type": "existing_manifest_value",
+                "pointer": "/implementation/status",
+                "value": "MERGED",
+            }
+            and entry.get("proposed_value") == "IMPLEMENTED"
+            for _, entry in proposed_entries
+        )
+    )
+
+    if status_only:
+        after_bytes = patch_yaml_scalar_line(
+            original_bytes,
+            "/implementation/status",
+            "MERGED",
+            "IMPLEMENTED",
+        )
+    else:
+        after_bytes = canonical_bytes
+
+    # Validate the actual bytes that will be written.
     parsed_after = load_yaml_bytes(after_bytes, f"proposed {relative}")
 
     if semantic_projection(original, set(authorized)) != semantic_projection(
         parsed_after, set(authorized)
     ):
         raise ProposalError(
-            f"{relative}: YAML round-trip changed an unauthorized semantic field"
+            f"{relative}: final YAML changed an unauthorized semantic field"
         )
 
     for pointer, expected in authorized.items():
         actual = get_pointer(parsed_after, pointer)
         if actual != expected:
             raise ProposalError(
-                f"{relative}: post-serialization pointer mismatch at {pointer}"
+                f"{relative}: final pointer mismatch at {pointer}"
             )
 
+    # This is the hash of the actual output bytes and is used by commit_batch().
     after_hash = sha256_bytes(after_bytes)
-    if item.get("proposed_sha256") != after_hash:
-        raise ProposalError(
-            f"{relative}: proposed_sha256 mismatch: "
-            f"proposal={item.get('proposed_sha256')}, recomputed={after_hash}"
-        )
 
     return {
         "manifest": relative,
