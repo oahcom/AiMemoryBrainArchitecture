@@ -267,3 +267,10 @@ That is the problem AI Memory Brain is being designed to solve.
 > **如果明天更换一个 Agent 或模型，它积累的有价值记忆能否仍然正确、受治理、可审计，并被下一个系统继续使用？**
 
 AI Memory Brain 正是围绕这个问题而设计。
+
+### Session identity checks
+
+Pull requests run both the Session identity ratchet and Session identity
+preflight checks. The ratchet rejects identity violations not covered by
+the accepted baseline; preflight checks whether the proposed change
+introduces session-identity inventory changes relative to the base branch.
