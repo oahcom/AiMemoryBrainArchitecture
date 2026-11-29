@@ -181,7 +181,8 @@ implementation:
 
 session_evidence:
   - role: IMPLEMENTER
-    issue_refs: []
+    issue_refs:
+      - "#1607"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md
     executed_prompt_sha256: "63ceae19d10435b6c8d826d7758bbb1fbb02b95dec84ec789eb9b2ca94a38a2d"
