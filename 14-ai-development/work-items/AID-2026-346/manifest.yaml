@@ -77,7 +77,7 @@ implementation:
     - "python scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt (89 baselined, 0 new)"
     - "python scripts/ci/check_session_identity.py --preflight --base-ref 29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3 (PASS)"
 
-review_contract:
+review:
   required: true
   status: PENDING
   implementation_identity: "6b0a78a3-b0d4-83ec-b2a0-8f1fdce1a5ea"
