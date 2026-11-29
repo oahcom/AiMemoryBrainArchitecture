@@ -243,3 +243,16 @@ Executed prompt provenance remains `NOT_VERIFIED`.
 The operator-reported tests and both checker runs pass with group closure explicitly enabled. The implementation and local validation evidence are therefore recorded as reported above.
 
 The work item remains in progress pending committed-file pinning, pull request creation or confirmation, and any repository-required final CI and manifest-schema checks. No PR number, URL, commit SHA, or unobserved CI result is asserted here.
+
+## 7. Merge record
+
+PR #1561, `ci(governance): require fail-closed bilingual group validation (AID-2026-362)`, was squash-merged into `main`.
+
+- Merge commit: `d1cd6f374c16c3cf71c7ed0bba69d509cb3e831f`
+- Merged at: `2026-11-29T04:21:59Z`
+- Pre-merge PR head: `1242a5d63`
+- Pre-merge CI: all 20 check-runs completed with zero failures. All 16 required contexts passed, including `Repository hygiene (hard gate)`, `Session Evidence`, `GOV-DOC-001 structural checks`, `GOV-DOC-002 metadata checks`, and `Branch freshness vs base`.
+- Post-merge main: at `b4aebbd9b`, all 15 reported check-runs completed with zero failures.
+- Merged repository state: `scripts/gov_doc_fail_closed.py` and all four files under `14-ai-development/work-items/AID-2026-362/` are present on `main`.
+
+The merge records implementation integration and the reported CI results. It does not constitute Owner acceptance. The independent exact-Head review has not been assigned or recorded; the manifest review declaration therefore remains `PENDING`, with `reviewer_identity: NOT_ASSIGNED`. No review pass or Owner acceptance is asserted by this merge record.
