@@ -18,7 +18,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Prompt snapshot assembled from the task declaration supplied for AID-2026-419. Complete-file digest, byte count and Git blob identity require local computation."
     usage_status: Active
-    modification_status: Active
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null

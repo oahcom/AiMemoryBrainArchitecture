@@ -18,7 +18,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "This record describes the implementing AI session input and drafted outputs. Repository test execution and branch operations are recorded as supplied execution evidence and are not attributed to this AI session. Full CI success, independent review, Owner acceptance and merge are not established."
     usage_status: Active
-    modification_status: Active
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null

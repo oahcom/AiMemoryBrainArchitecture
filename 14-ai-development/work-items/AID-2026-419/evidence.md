@@ -18,7 +18,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "This record preserves supplied implementation and local test evidence. It does not claim independent re-execution, successful full CI, independent review, Owner acceptance or merge."
     usage_status: Active
-    modification_status: Active
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null
