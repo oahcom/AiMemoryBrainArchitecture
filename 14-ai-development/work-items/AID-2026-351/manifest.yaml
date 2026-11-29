@@ -32,7 +32,7 @@ scope:
   in_scope:
     - "scripts/ci/check_markdown_link_integrity.py: the shrink-only ratchet."
     - "scripts/ci/test_check_markdown_link_integrity.py: 15 pure-function tests."
-    - "scripts/ci/baselines/dangling-markdown-refs.txt: the frozen 20-entry baseline."
+    - "scripts/ci/baselines/dangling-markdown-refs.txt: the frozen baseline, 18 entries at landing."
     - ".github/workflows/markdown-link-integrity.yml: the workflow that runs them."
     - "Wire the two new self-tests of AID-2026-347 into bilingual-docs.yml and repository-hygiene.yml so check_test_reachability.py stays green."
     - "Register the work item and its INDEX.md row."
@@ -49,7 +49,7 @@ evidence:
   - "Measured on origin/main: 1549 Markdown files, 792 path-shaped links, 20 dangling after fenced code and inline code spans are excluded."
   - "The earlier 2320 figure was produced by resolving every relative link from the repository root; it counted correct relative links as dangling."
   - "check_markdown_link_integrity.py --tree HEAD: PASS (20 pre-existing dangling references)."
-  - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 15 tests, OK."
+  - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 16 tests, OK."
   - "check_test_reachability.py: 89 test files, 89 reachable, 0 unreachable."
   - "check_repository_hygiene.py --base <origin/main> --head HEAD: exit 0."
 
@@ -61,6 +61,8 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-351/evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-351/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-351/session-evidence-2.md"
     relationship: evidence
 
 acceptance_criteria:
@@ -105,10 +107,15 @@ acceptance_criteria:
     expected_result: "89/89 reachable; hygiene exit 0."
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent review has not been assigned or recorded. No independent
-    reviewer approval or review completion is claimed.
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 acceptance:
   status: NOT_ASSIGNED
@@ -136,8 +143,8 @@ implementation:
     - ".github/workflows/bilingual-docs.yml"
     - ".github/workflows/repository-hygiene.yml"
   tests:
-    - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 15 tests, OK."
-    - "check_markdown_link_integrity.py --tree HEAD: PASS (20 pre-existing)."
+    - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 16 tests, OK."
+    - "check_markdown_link_integrity.py --tree HEAD: PASS (18 pre-existing)."
     - "check_test_reachability.py: 89/89 reachable."
     - "check_repository_hygiene.py: exit 0."
 
@@ -161,4 +168,4 @@ session_evidence:
     executed_prompt_bytes: 4473
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: "RECORDED"
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-351/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-351/session-evidence-2.md
