@@ -1,6 +1,6 @@
 {
   "declarations": 2,
-  "governed_documents": 1357,
+  "governed_documents": 1360,
   "index_version": 1,
   "marker": "<!-- GENERATED FILE: DO NOT EDIT. Regenerate with: python scripts/supersession_index.py --write -->",
   "superseded_by": {
