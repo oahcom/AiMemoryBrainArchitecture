@@ -1,0 +1,120 @@
+
+work_item_id: AID-2026-416
+title: "Expose captured prompt-to-commit trace checker failures in CI logs"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Adds a subprocess wrapper and offline regression tests so checker stdout, stderr, and exit status remain visible when a captured checker fails. Existing checker criteria and generated artifact paths remain unchanged."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: b6196c47da929d137e751671787484e489d7d23b
+
+scope:
+  objective: >-
+    Make failures from the four prompt-to-commit trace checker invocations in
+    the auditable snapshot-generation step visible in GitHub Actions logs,
+    without discarding their captured stdout artifacts or changing checker
+    policy. A non-zero checker must expose stdout, stderr, and its exit code,
+    preserve the stdout capture file, and cause the workflow step to fail
+    with the original exit status.
+  in_scope:
+    - "scripts/ci/run_captured.py"
+    - "scripts/ci/test_run_captured.py"
+    - ".github/workflows/gates.yml"
+    - "14-ai-development/work-items/AID-2026-416/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing scripts/ci/check_prompt_commit_trace.py"
+    - "Changing prompt-to-commit trace policy or ratchet criteria"
+    - "Changing the meaning or schema of generated JSON artifacts"
+    - "Removing stdout redirection or discarding captured artifacts"
+    - "Continuing after a checker returns non-zero"
+    - "Using || true or any other failure suppression"
+    - "Changing branch protection, required contexts, or merge-queue policy"
+    - "Repairing other workflow steps with similar capture patterns"
+  contract:
+    - "The wrapper receives an output-file path, -- separator, and command."
+    - "The child process stdout is written byte-for-byte to the output file."
+    - "A child process stderr stream is forwarded to stderr when the child succeeds."
+    - "A non-zero child exit prints both captured stdout and stderr to the job log."
+    - "A non-zero child exit prints the exact child exit code."
+    - "A non-zero child exit causes the wrapper to exit with that same code."
+    - "A successful child exit does not duplicate captured stdout into the job log."
+    - "A successful child exit still forwards stderr."
+    - "The wrapper does not interpret, rewrite, or validate checker JSON."
+    - "The four existing output paths remain unchanged."
+    - "The checker policy and exact failure-set ratchet remain unchanged."
+    - "Offline unittest coverage exercises both successful and failing child processes."
+    - "The new unittest module is explicitly invoked by the gates workflow run block."
+
+evidence: "14-ai-development/work-items/AID-2026-416/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-416/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-416/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/run_captured.py"
+    relationship: implementation
+  - path: "scripts/ci/test_run_captured.py"
+    relationship: evidence
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+    implementing_ai_session: "6b0bd471-41f8-83ea-b6d5-dee2d9c47362"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-416/prompt-v1.md"
+    executed_prompt_sha256: "e27ea3bb6f0d2cce638778b19cabd92547e389eba472f4d6f9780addac2a0ba8"
+    executed_prompt_bytes: 4931
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-416/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-416/prompt-v1.md"
+prompt_sha256: "e27ea3bb6f0d2cce638778b19cabd92547e389eba472f4d6f9780addac2a0ba8"
+prompt_file_blob_sha: "11cabb4c45c55d97205331ec0299d33fa833a485"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity supplied for this session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The proposed implementation adds a byte-preserving captured-command
+    wrapper, offline subprocess regression tests, and workflow wiring for all
+    four prompt-to-commit trace checker calls. The coordinator must apply the
+    blocks, execute the tests, and verify the resulting workflow before this
+    record can claim execution or CI success. No independent review or Owner
+    acceptance is claimed.
+  files_changed:
+    - "scripts/ci/run_captured.py"
+    - "scripts/ci/test_run_captured.py"
+    - ".github/workflows/gates.yml"
+    - "14-ai-development/work-items/AID-2026-416/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-416/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-416/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  pull_request: PENDING
+  ci_status: NOT_CLAIMED
+  tests:
+    - "NOT_RUN: python -m unittest scripts.ci.test_run_captured -v"
+    - "NOT_RUN: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v"
+    - "NOT_RUN: python scripts/ci/check_test_reachability.py"
+    - "NOT_RUN: gates.yml Prompt-to-commit trace ratchet workflow execution"

@@ -1,0 +1,9 @@
+# AID-2026-034 historical findings.
+# Record key: pull_request.merge_commit_sha (the commit landed on main).
+# Check-run lookup anchor: pull_request.head.sha, never merge_commit_sha or first-parent.
+# A finding is evaluated against completed Check Runs on the PR head with completed_at <= merged_at.
+# Required-context inventory: scripts/ci/config/main-required-contexts.json.
+# Baseline is shrink-only: existing findings may be retired, but new findings may not be added.
+# Historical evidence: GitHub REST measurements supplied for PR #1543 and PR #1550.
+RED_REQUIRED_MERGE 87e83795dbef99dff98a0d48d6fed28e3a768578 Repository hygiene (hard gate) failure 2026-11-28T06:23:05Z 2026-11-28T07:28:11Z
+RED_REQUIRED_MERGE 0194920a0b5e9c297d5baf92b236741386260404 Repository hygiene (hard gate) failure 2026-11-28T06:27:59Z 2026-11-28T07:28:16Z

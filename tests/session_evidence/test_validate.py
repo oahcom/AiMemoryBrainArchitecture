@@ -865,8 +865,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         self.assertEqual(run_validator(), 0)
 
@@ -1309,8 +1309,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 0, output)
@@ -1333,8 +1333,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 1, output)
@@ -1358,8 +1358,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 1, output)
@@ -1416,8 +1416,8 @@ Session evidence reference(s):
         self.install_world(world)
         self.patch_validate("gh_api", api)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 0, output)
@@ -1738,54 +1738,113 @@ evidence.md
     # Direct tests of GitHub API response handling
     # -----------------------------------------------------------------------
 
-    def test_gh_compare_paths_rejects_truncated_response(self):
-        self.patch_validate(
-            "gh_api",
-            lambda path: {
-                "truncated": True,
-                "files": [{"filename": "a.md"}],
-            },
+    def test_gh_pr_files_paths_rejects_invalid_input_and_responses(self):
+        endpoint = (
+            f"/repos/{REPOSITORY}/pulls/101/files?per_page=100"
         )
-        with self.assertRaises(validate.ValidationError) as caught:
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            )
-        self.assertIn("truncated", str(caught.exception))
 
-    def test_gh_compare_paths_rejects_file_limit(self):
-        files = [
-            {"filename": f"f{i}.md"}
-            for i in range(300)
-        ]
-        self.patch_validate(
-            "gh_api",
-            lambda path: {"files": files},
-        )
-        with self.assertRaises(validate.ValidationError) as caught:
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            )
-        self.assertIn("300", str(caught.exception))
+        for invalid_number in (0, -1, True, "101"):
+            with self.subTest(pr_number=invalid_number):
+                with self.assertRaises(validate.ValidationError):
+                    validate.gh_pr_files_paths(
+                        REPOSITORY,
+                        invalid_number,
+                    )
 
-    def test_gh_compare_paths_returns_changed_paths(self):
-        self.patch_validate(
-            "gh_api",
-            lambda path: {
-                "files": [
-                    {"filename": "14-ai-development/x.md"},
-                    {"filename": "scripts/y.py"},
+        invalid_responses = (
+            None,
+            "not a response",
+            {"items": "not a list"},
+            {"items": [{}]},
+            {"items": [{"filename": ""}]},
+            {
+                "items": [
+                    {
+                        "filename": "new-name.md",
+                        "status": "renamed",
+                    }
                 ]
             },
-        )
-        self.assertEqual(
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            ),
             {
-                "14-ai-development/x.md",
-                "scripts/y.py",
+                "items": [],
+                "truncated": True,
             },
         )
+
+        for response in invalid_responses:
+            with self.subTest(response=response):
+                with mock.patch.object(
+                    validate,
+                    "gh_api",
+                    return_value=response,
+                ) as api:
+                    with self.assertRaises(
+                        validate.ValidationError
+                    ):
+                        validate.gh_pr_files_paths(
+                            REPOSITORY,
+                            101,
+                        )
+
+                    api.assert_called_once_with(endpoint)
+
+    def test_gh_pr_files_paths_rejects_file_limit(self):
+        files = [
+            {
+                "filename": f"f{i}.md",
+                "status": "modified",
+            }
+            for i in range(3000)
+        ]
+
+        self.patch_validate(
+            "gh_api",
+            lambda path: {"items": files},
+        )
+
+        with self.assertRaises(validate.ValidationError) as caught:
+            validate.gh_pr_files_paths(REPOSITORY, 101)
+
+        self.assertIn("3000", str(caught.exception))
+        self.assertIn("truncated", str(caught.exception))
+
+    def test_gh_pr_files_paths_returns_changed_and_renamed_paths(self):
+        endpoint = (
+            f"/repos/{REPOSITORY}/pulls/101/files?per_page=100"
+        )
+
+        files = [
+            {
+                "filename": "14-ai-development/x.md",
+                "status": "modified",
+            },
+            {
+                "filename": "docs/new-name.md",
+                "previous_filename": "docs/old-name.md",
+                "status": "renamed",
+            },
+            {
+                "filename": "scripts/y.py",
+                "status": "added",
+            },
+        ]
+
+        with mock.patch.object(
+            validate,
+            "gh_api",
+            return_value={"items": files},
+        ) as api:
+            self.assertEqual(
+                validate.gh_pr_files_paths(REPOSITORY, 101),
+                {
+                    "14-ai-development/x.md",
+                    "docs/new-name.md",
+                    "docs/old-name.md",
+                    "scripts/y.py",
+                },
+            )
+
+        api.assert_called_once_with(endpoint)
 
     def test_gh_tree_rejects_truncated_tree(self):
         self.patch_validate(
@@ -1816,8 +1875,8 @@ evidence.md
         )
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST},
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1838,8 +1897,8 @@ evidence.md
         )
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1852,8 +1911,8 @@ evidence.md
         _install_manifest_text(world, _legacy_manifest_text())
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST},
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1871,23 +1930,23 @@ evidence.md
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         self.assertEqual(run_validator(), 0)
 
-    def test_truncated_compare_fails_closed(self):
+    def test_pr_files_failure_fails_closed(self):
         world = make_valid_world()
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
 
-        def truncated_compare(repo, base_sha, head_sha):
+        def unavailable_pr_files(repo, pr_number):
             raise validate.ValidationError(
                 "unable to determine changed paths: "
-                "GitHub compare result is truncated"
+                "GitHub pull request files result reached the 3000-file limit and may be truncated"
             )
 
-        self.patch_validate("gh_compare_paths", truncated_compare)
+        self.patch_validate("gh_pr_files_paths", unavailable_pr_files)
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
         self.assertIn("MISSING:", output)
