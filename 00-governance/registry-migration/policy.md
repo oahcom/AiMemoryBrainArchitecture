@@ -50,8 +50,8 @@ document_metadata:
 
 **Version:** 1.1  
 **Policy baseline:** p72 §2 and §3; p74 registry adjudication  
-**Source tree for this migration run:** `efbdebfa`  
-**Scope:** 140 work-item manifests: 139 AID records and 1 FIX record
+**Source tree for this migration run:** `3b2456d288cffcea04328e6f8736b2032ff38579`  
+**Scope:** 175 work-item manifests: 174 AID records and 1 FIX record
 
 ## 1. Non-negotiable migration rules
 
