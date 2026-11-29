@@ -300,6 +300,69 @@ class CarrierRulesTest(unittest.TestCase):
             )
             self.assert_rule(data, "R10_QUOTE_MATCHES_LINE", root=root)
 
+    def run_cli(self, root, data):
+        """Run the validator the way CI runs it, from inside the fixture root."""
+        (root / "carrier-data.yaml").write_text(
+            yaml.safe_dump(data, allow_unicode=True), encoding="utf-8"
+        )
+        return subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "ci" / "aid_2026_345_carrier_validation.py"),
+                "--root",
+                str(root),
+                "--data",
+                "carrier-data.yaml",
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_negative_r10_fabricated_quote_exits_1(self):
+        """A variant: a claimed PATH_LINE whose quote was never in the file."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "source.md").write_text(
+                "The real source line.\n", encoding="utf-8"
+            )
+            data = self.path_line_fixture(
+                root,
+                "source.md:1",
+                "A fabricated quotation that never appeared in the file.",
+            )
+
+            result = self.run_cli(root, data)
+
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("R10_QUOTE_MATCHES_LINE", result.stdout)
+
+    def test_negative_r11_declared_no_evidence_but_search_hits_exits_1(self):
+        """B variant: NO_EVIDENCE_FOUND declared while git grep does match."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            subprocess.run(
+                ["git", "init", "-q"], cwd=root, check=True, capture_output=True
+            )
+            (root / "hits.md").write_text("needle-in-fixture\n", encoding="utf-8")
+            subprocess.run(
+                ["git", "add", "-A"], cwd=root, check=True, capture_output=True
+            )
+
+            data = valid_data()
+            data["risks"][0] = {
+                "id": "R-01",
+                "evidence_state": "NO_EVIDENCE_FOUND",
+                "search_command": 'git grep -n "needle-in-fixture" -- .',
+                "search_scope": "fixture repository root",
+                "search_executed": True,
+            }
+
+            result = self.run_cli(root, data)
+
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("expected zero", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
