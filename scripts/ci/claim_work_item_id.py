@@ -16,11 +16,13 @@ Execution order (p76 section 1):
      and never rewrites, overwrites or deletes it;
   6. delete the candidate ref; a failed cleanup is candidate litter only.
 
-Exit codes: 0 CLAIMED, 3 ALREADY_CLAIMED, 2 ERROR (nothing was decided).
+Exit codes: 0 CLAIMED, 3 ALREADY_CLAIMED, 4 ID_ALREADY_PRESENT_IN_BASE_TREE,
+2 ERROR (nothing was decided).
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -28,6 +30,7 @@ import secrets
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
@@ -42,6 +45,26 @@ EXIT_ALREADY_CLAIMED = 3
 
 class ApiError(RuntimeError):
     """The API could not answer; no verdict may be reported."""
+
+
+class IdAlreadyPresentInTree(RuntimeError):
+    """The id is already occupied by the authoritative tree.
+
+    Raised before any candidate commit, candidate ref or claim ref exists, so a
+    rejected request leaves no trace on the server.
+    """
+
+
+EXIT_ID_ALREADY_PRESENT_IN_TREE = 4
+TREE_MANIFEST_ROOT = "14-ai-development/work-items"
+TREE_INDEX_PATH = f"{TREE_MANIFEST_ROOT}/INDEX.md"
+TREE_MANIFEST_RE = re.compile(
+    rf"^{TREE_MANIFEST_ROOT}/AID-[0-9]{{4}}-[0-9]{{3}}/manifest\.ya?ml$"
+)
+DECLARED_ID_RE = re.compile(r"^work_item_id:\s*[\"']?(AID-[0-9]{4}-[0-9]{3})[\"']?\s*$", re.M)
+INDEX_ID_RE = re.compile(
+    r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
+)
 
 
 def utc_now() -> datetime:
@@ -180,6 +203,84 @@ def resolve_base_commit(api, base_ref: str) -> str:
     return data["object"]["sha"]
 
 
+def base_tree_entries(api, base_sha: str) -> dict[str, str]:
+    """Every blob path in the base commit's tree, or an error.
+
+    A truncated listing is not a partial answer: it is an unreadable tree, and
+    the claim must not proceed on it.
+    """
+    status, commit = api.call("GET", api.repo_path(f"/git/commits/{base_sha}"))
+    if status != 200 or not isinstance(commit, dict):
+        raise ApiError(f"cannot read base commit {base_sha}: HTTP {status}")
+    tree_sha = commit["tree"]["sha"]
+    status, data = api.call("GET", api.repo_path(f"/git/trees/{tree_sha}?recursive=1"))
+    if status != 200 or not isinstance(data, dict):
+        raise ApiError(f"cannot read base tree {tree_sha}: HTTP {status}")
+    if data.get("truncated"):
+        raise ApiError(
+            f"base tree {tree_sha} listing is truncated; the tree cannot be "
+            "inspected completely, so no occupancy verdict is possible"
+        )
+    entries: dict[str, str] = {}
+    for item in data.get("tree", []):
+        if item.get("type") == "blob":
+            entries[item["path"]] = item["sha"]
+    return entries
+
+
+def _blob_text(api, blob_sha: str) -> str:
+    status, data = api.call("GET", api.repo_path(f"/git/blobs/{blob_sha}"))
+    if status != 200 or not isinstance(data, dict):
+        raise ApiError(f"cannot read blob {blob_sha}: HTTP {status}")
+    try:
+        return base64.b64decode(data.get("content", "")).decode("utf-8", "replace")
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ApiError(f"cannot decode blob {blob_sha}: {exc}") from exc
+
+
+def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
+    """Refuse an id the authoritative tree already owns.
+
+    Three independent signals, any one of which is enough: the canonical
+    manifest path exists, some manifest declares the id (even under a different
+    directory), or INDEX already registers it.
+    """
+    entries = base_tree_entries(api, base_sha)
+
+    canonical = f"{TREE_MANIFEST_ROOT}/{work_item_id}/manifest.yaml"
+    if canonical in entries:
+        raise IdAlreadyPresentInTree(
+            f"ID_ALREADY_PRESENT_IN_BASE_TREE: {work_item_id} "
+            f"(canonical manifest {canonical} exists at base {base_sha})"
+        )
+
+    manifests = sorted(path for path in entries if TREE_MANIFEST_RE.match(path))
+
+    def declared_id(path: str) -> tuple[str, str | None]:
+        match = DECLARED_ID_RE.search(_blob_text(api, entries[path]))
+        return path, (match.group(1) if match else None)
+
+    if manifests:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for path, declared in pool.map(declared_id, manifests):
+                if declared == work_item_id:
+                    raise IdAlreadyPresentInTree(
+                        f"ID_ALREADY_PRESENT_IN_BASE_TREE: {work_item_id} "
+                        f"(declared by {path} at base {base_sha})"
+                    )
+
+    index_sha = entries.get(TREE_INDEX_PATH)
+    if index_sha is not None:
+        registered = {
+            match.group(1) for match in INDEX_ID_RE.finditer(_blob_text(api, index_sha))
+        }
+        if work_item_id in registered:
+            raise IdAlreadyPresentInTree(
+                f"ID_ALREADY_PRESENT_IN_BASE_TREE: {work_item_id} "
+                f"(registered in {TREE_INDEX_PATH} at base {base_sha})"
+            )
+
+
 def publish_candidate(api, *, base_sha: str, record_path: str, record_text: str, message: str) -> str:
     """Step 2: build the commit and make its objects exist on GitHub."""
     status, base_commit = api.call("GET", api.repo_path(f"/git/commits/{base_sha}"))
@@ -280,6 +381,21 @@ def claim(
     candidate_ref = CANDIDATE_REF_PREFIX + f"{work_item_id}-{nonce[:12]}"
 
     base_sha = resolve_base_commit(api, base_ref)
+
+    # Tree preflight: an id the authoritative tree already owns can never be
+    # claimed, no matter how many create-only requests race for it. This runs
+    # before any blob, tree, commit or candidate ref exists.
+    try:
+        check_id_absent_from_tree(api, base_sha=base_sha, work_item_id=work_item_id)
+    except IdAlreadyPresentInTree as exc:
+        return EXIT_ID_ALREADY_PRESENT_IN_TREE, {
+            "result": "ID_ALREADY_PRESENT_IN_BASE_TREE",
+            "work_item_id": work_item_id,
+            "base_ref": base_ref,
+            "base_sha": base_sha,
+            "reason": str(exc),
+        }
+
     candidate_sha = publish_candidate(
         api,
         base_sha=base_sha,
@@ -397,6 +513,10 @@ def main(argv: list[str] | None = None) -> int:
         if report["result"] == "CLAIMED":
             print(f"claim_commit: {report['claim_commit']}")
             print(f"expires_at: {report['expires_at']}")
+        elif report["result"] == "ID_ALREADY_PRESENT_IN_BASE_TREE":
+            print(f"base_sha: {report.get('base_sha')}")
+            print(f"reason: {report.get('reason')}")
+            print("no candidate ref, claim ref or claim commit was created")
         else:
             existing = report.get("existing", {})
             print(f"existing_ref_sha: {existing.get('sha')}")

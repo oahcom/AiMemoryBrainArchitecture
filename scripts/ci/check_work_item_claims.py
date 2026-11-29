@@ -8,10 +8,14 @@ that rule is not reimplemented here (p76 section 5).
 
 Verdicts (p76 section 4), never merged into one vague "duplicate":
 
-  CLAIM_VALID    exit 0  ref, record, identity binding and status all valid
-  UNCLAIMED_ID   exit 1  the candidate introduces an id with no claim ref
-  CLAIM_INVALID  exit 1  the ref exists but the record cannot authorise this use
-  INCOMPLETE     exit 2  refs could not be listed or read; uniqueness unproven
+  CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
+  UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
+  CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
+  CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
+                              is already on the base tree, the candidate carries
+                              no (or more than one) manifest, the directory and the
+                              declared id differ, or the target path is wrong
+  INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
 
 A 404, a network error or an API permission error is never interpreted as
 "unclaimed": only a complete listing may produce UNCLAIMED_ID.
@@ -32,6 +36,10 @@ MANIFEST_RE = re.compile(
 )
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
+INDEX_PATH = "14-ai-development/work-items/INDEX.md"
+INDEX_LINK_RE = re.compile(
+    r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
+)
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
 TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED"})
 TIMEOUT = 120
@@ -196,14 +204,22 @@ def validate_record(
     return problems
 
 
-def manifest_ids_at(tree: str) -> dict[str, str]:
-    """Map AID -> manifest path for one tree."""
+def manifest_map_at(
+    tree: str,
+) -> tuple[dict[str, list[str]], list[tuple[str, str, str]]]:
+    """Map declared AID -> manifest paths, plus directory/declaration mismatches.
+
+    The id is read from the manifest content, never from the directory name. A
+    manifest whose directory disagrees with the id it declares is reported, and
+    a manifest with no usable id is reported too: neither may hide a duplicate.
+    """
     listing = try_git(
         "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", MANIFEST_ROOT
     )
     if listing is None or listing.returncode:
         raise Incomplete(f"cannot list {MANIFEST_ROOT} on {tree}")
-    ids: dict[str, str] = {}
+    ids: dict[str, list[str]] = {}
+    mismatches: list[tuple[str, str, str]] = []
     for path in listing.stdout.split("\0"):
         if not path or not MANIFEST_RE.match(path):
             continue
@@ -215,20 +231,51 @@ def manifest_ids_at(tree: str) -> dict[str, str]:
         except yaml.YAMLError as exc:
             raise Incomplete(f"{path} on {tree} is not valid YAML: {exc}") from exc
         work_item_id = data.get("work_item_id") if isinstance(data, dict) else None
-        if isinstance(work_item_id, str) and AID_RE.match(work_item_id):
-            ids.setdefault(work_item_id, path)
+        directory_id = MANIFEST_RE.match(path).group("dir")
+        if not isinstance(work_item_id, str) or not AID_RE.match(work_item_id):
+            mismatches.append((path, repr(work_item_id), directory_id))
+            continue
+        ids.setdefault(work_item_id, []).append(path)
+        if work_item_id != directory_id:
+            mismatches.append((path, work_item_id, directory_id))
+    return ids, mismatches
+
+
+def manifest_ids_at(tree: str) -> dict[str, str]:
+    """Map AID -> first manifest path for one tree."""
+    ids, _ = manifest_map_at(tree)
+    return {work_item_id: paths[0] for work_item_id, paths in ids.items()}
+
+
+def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
+    result = try_git("diff", "--name-status", "--no-renames", base, head)
+    if result is None or result.returncode:
+        raise Incomplete(f"cannot diff {base}..{head}")
+    changed: list[tuple[str, str]] = []
+    for line in result.stdout.splitlines():
+        fields = line.split("\t")
+        if len(fields) == 2 and fields[0] in {"A", "M", "D"}:
+            changed.append((fields[0], fields[1]))
+    return changed
+
+
+def added_index_ids(base: str, head: str) -> set[str]:
+    """AIDs registered by INDEX lines this change adds.
+
+    The real AID-2026-382 accident registered an id in INDEX while its manifest
+    was already on main. Reading added INDEX lines is what lets the checker see
+    that shape even when no second manifest path is added.
+    """
+    result = try_git("diff", "--unified=0", base, head, "--", INDEX_PATH)
+    if result is None or result.returncode:
+        raise Incomplete(f"cannot diff {INDEX_PATH} between {base} and {head}")
+    ids: set[str] = set()
+    for line in result.stdout.splitlines():
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        for match in INDEX_LINK_RE.finditer(line):
+            ids.add(match.group(1))
     return ids
-
-
-def changed_manifest_ids(base: str, head: str) -> dict[str, str]:
-    """Ids introduced or re-identified by this change."""
-    base_ids = manifest_ids_at(base)
-    head_ids = manifest_ids_at(head)
-    return {
-        work_item_id: path
-        for work_item_id, path in head_ids.items()
-        if base_ids.get(work_item_id) != path
-    }
 
 
 def _check(
@@ -248,20 +295,59 @@ def _check(
     claims = list_claim_refs(remote)
     fetch_claim_refs(remote, claims)
 
-    if verify_all:
-        targets = manifest_ids_at(head)
-    else:
-        targets = changed_manifest_ids(base, head)
+    base_ids, _ = manifest_map_at(base)
+    head_ids, head_mismatches = manifest_map_at(head)
+    changed = changed_paths(base, head)
+    index_added = added_index_ids(base, head)
+
+    touched: set[str] = set()
+    for _, path in changed:
+        match = MANIFEST_RE.match(path)
+        if match:
+            touched.add(match.group("dir"))
+
+    introduced = set(head_ids) - set(base_ids)
+    duplicated = {key for key, paths in head_ids.items() if len(paths) > 1}
 
     violations: list[str] = []
     checked = 0
-    for work_item_id, manifest_path in sorted(targets.items()):
-        ref_sha = claims.get(work_item_id)
-        if ref_sha is None:
+
+    # A manifest whose directory and declared id disagree is a tree fact this
+    # change introduced or modified; a pre-existing one is not this PR's fault.
+    changed_set = {path for _, path in changed}
+    for path, declared, directory in head_mismatches:
+        if path in changed_set:
             violations.append(
-                f"UNCLAIMED_ID {work_item_id} ({manifest_path}): no "
-                f"{CLAIM_REF_PREFIX}{work_item_id}; claim the id before adding "
-                "the record"
+                f"CLAIM_TREE_MISMATCH {directory} path={path}: manifest declares "
+                f"{declared} under directory {directory}"
+            )
+
+    candidates = introduced | duplicated | (index_added & set(head_ids)) | (touched & set(head_ids))
+    for work_item_id in sorted(candidates):
+        paths = head_ids.get(work_item_id, [])
+        ref_sha = claims.get(work_item_id)
+        in_base = work_item_id in base_ids
+        if ref_sha is None:
+            if not in_base:
+                violations.append(
+                    f"UNCLAIMED_ID {work_item_id} ({paths[0] if paths else 'no manifest'}): "
+                    f"no {CLAIM_REF_PREFIX}{work_item_id}; claim the id before "
+                    "adding the record"
+                )
+            continue
+        if in_base:
+            violations.append(
+                f"CLAIM_TREE_MISMATCH {work_item_id} "
+                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the id is "
+                f"already present in the base tree at {base_ids[work_item_id]}; a "
+                "claim cannot authorise an id the tree already owns"
+            )
+            continue
+        if len(paths) != 1:
+            violations.append(
+                f"CLAIM_TREE_MISMATCH {work_item_id} "
+                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the "
+                f"candidate tree carries {len(paths)} manifests for this id"
             )
             continue
         record, reason = read_record(ref_sha, work_item_id)
@@ -269,6 +355,16 @@ def _check(
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
                 f"commit={ref_sha}: {reason}"
+            )
+            continue
+        canonical_path = f"{MANIFEST_ROOT}/{work_item_id}/manifest.yaml"
+        target = record.get("target")
+        if not isinstance(target, dict) or target.get("manifest_path") != canonical_path:
+            declared = target.get("manifest_path") if isinstance(target, dict) else target
+            violations.append(
+                f"CLAIM_TREE_MISMATCH {work_item_id} "
+                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: claim target "
+                f"is {declared!r}, the candidate manifest is {canonical_path!r}"
             )
             continue
         problems = validate_record(
@@ -282,9 +378,40 @@ def _check(
             continue
         checked += 1
 
+    # A claim this change touches must correspond to a manifest the change
+    # introduces; a claim whose manifest is absent (or deleted) is a mismatch.
+    for work_item_id in sorted((touched | index_added) & set(claims) - set(head_ids)):
+        violations.append(
+            f"CLAIM_TREE_MISMATCH {work_item_id} "
+            f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={claims[work_item_id]}: a "
+            "claim exists but the candidate tree has no manifest for it"
+        )
+
     if verify_all:
-        for work_item_id in sorted(set(claims) - set(manifest_ids_at(head))):
-            # A claim without a manifest is legal only for a tombstone.
+        for work_item_id, paths in sorted(head_ids.items()):
+            ref_sha = claims.get(work_item_id)
+            if ref_sha is None:
+                violations.append(
+                    f"UNCLAIMED_ID {work_item_id} ({paths[0]}): no "
+                    f"{CLAIM_REF_PREFIX}{work_item_id}"
+                )
+                continue
+            record, reason = read_record(ref_sha, work_item_id)
+            if record is None:
+                violations.append(
+                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
+                    f"commit={ref_sha}: {reason}"
+                )
+                continue
+            problems = validate_record(
+                record, work_item_id=work_item_id, ref_sha=ref_sha, pull_request=None
+            )
+            if problems:
+                violations.append(
+                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
+                    f"commit={ref_sha}: {'; '.join(problems)}"
+                )
+        for work_item_id in sorted(set(claims) - set(head_ids)):
             record, reason = read_record(claims[work_item_id], work_item_id)
             if record is None:
                 violations.append(

@@ -1,0 +1,168 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Every number below was produced in this working tree by the quoted command; no CI result or merge SHA is claimed."
+    usage_status: Active
+    modification_status: Active-Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Execution and audit evidence for AID-2026-383 tree-aware work-item ID occupancy."
+    canonical_scope_id: "ai-development/aid-2026-383-execution-evidence"
+    canonical_scope_keywords:
+      - "AID-2026-383"
+      - "aid-claims"
+      - "tree occupancy"
+      - "CLAIM_TREE_MISMATCH"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
+---
+
+# The accident this work item answers
+
+On this branch the first round claimed `AID-2026-382` (HTTP 201) while
+`origin/main` already carried
+`14-ai-development/work-items/AID-2026-382/manifest.yaml` with
+`scope.issue: "#1517"`. Nothing in the writer looked at the tree: a create-only
+ref is atomic only against other refs, never against a path that already exists
+in the base commit. The claim was legal by the rule that was written and wrong by
+the rule that was meant.
+
+Two defects, one cause:
+
+| # | Defect | Before | After |
+|---:|---|---|---|
+| 1 | Writer | asked only whether the claim ref existed | reads the authoritative base tree after `base_sha` and before publishing anything; exits 4 with zero side effects |
+| 2 | Checker | validated claim records; never compared them to the tree | invariants A/B/C plus `CLAIM_TREE_MISMATCH`, in both directions |
+
+# Writer: occupancy is a preflight, not a cleanup
+
+`check_id_absent_from_tree` runs between `resolve_base_commit` and
+`publish_candidate`. Three independent signals, any one of which refuses the id:
+
+1. the canonical path `<work-item-root>/<ID>/manifest.yaml` is a blob in the base tree;
+2. some `*/manifest.yaml` in the base tree declares `work_item_id: <ID>`, wherever it lives;
+3. `14-ai-development/work-items/INDEX.md` already links the id.
+
+`base_tree_entries` raises `ApiError` on a non-200, on an unreadable commit, and
+on `truncated: true`. A truncated listing is not a partial answer: it is an
+unreadable tree, and no occupancy verdict is guessed from it. Blob reads are
+fanned out over a small thread pool; an undecodable blob is an error, not an
+empty manifest.
+
+A refusal returns `EXIT_ID_ALREADY_PRESENT_IN_TREE = 4` and
+`{"result": "ID_ALREADY_PRESENT_IN_BASE_TREE", ...}` before any blob, tree,
+commit, candidate ref or claim ref exists. The CLI prints the base SHA, the
+reason, and the sentence that no candidate ref, claim ref or claim commit was
+created.
+
+# Checker: the claim and the tree must agree in both directions
+
+`manifest_map_at` returns `id -> paths` plus the directory/declaration
+disagreements for a tree. The candidate set is the union of introduced paths, ids
+declared by more than one path, ids added to `INDEX.md`, and the id implied by
+each changed path's directory. `CLAIM_TREE_MISMATCH` (exit 1) covers:
+
+- **A**: an id the base tree already owns receives a claim;
+- **B**: a claim exists and the candidate tree carries no manifest for it, or more than one;
+- **C**: the directory, the declared `work_item_id` and the claim's `target.manifest_path` disagree.
+
+`UNCLAIMED_ID` (a manifest with no claim) and `CLAIM_INVALID` (an unreadable or
+unauthorised record) keep their own verdicts; the exit codes stay 0/1/2.
+
+# The ten cases
+
+| # | Test | Input | Expected | Actual |
+|---:|---|---|---|---|
+| 1 | `test_claim_rejected_when_manifest_exists_in_base_tree` | base tree carries `AID-2026-382/manifest.yaml` and its INDEX row, no claim ref | exit 4, `ID_ALREADY_PRESENT_IN_BASE_TREE`, zero create calls, no claim ref | pass |
+| 2 | `test_claim_rejected_when_index_already_registers_id` | only the INDEX row exists | exit 4, reason names `INDEX.md`, zero create calls | pass |
+| 3 | `test_claim_rejected_when_manifest_declares_id_under_wrong_directory` | `AID-2026-999/manifest.yaml` declares `AID-2026-382` | exit 4, reason names the declaring path | pass |
+| 4 | `test_claim_rejected_when_tree_response_is_truncated` | `truncated: true` | `ApiError`, zero create calls | pass |
+| 5 | `test_checker_rejects_claim_for_existing_base_manifest` | base owns 382, claim exists, PR registers it again | exit 1, `CLAIM_TREE_MISMATCH` | pass |
+| 6 | `test_checker_rejects_claim_without_candidate_manifest` | claim exists, candidate deleted the manifest | exit 1, `CLAIM_TREE_MISMATCH` | pass |
+| 7 | `test_checker_rejects_manifest_without_claim` | new manifest, no claim | exit 1, `UNCLAIMED_ID` | pass |
+| 8 | `test_checker_rejects_manifest_directory_id_mismatch` | directory 999, declared 381 | exit 1, `CLAIM_TREE_MISMATCH` | pass |
+| 9 | `test_checker_rejects_claim_target_path_mismatch` | claim target points at another path | exit 1, `CLAIM_TREE_MISMATCH` | pass |
+| 10 | `test_checker_accepts_one_new_manifest_with_matching_claim` | one new manifest, matching claim | exit 0, `PASS` | pass |
+
+Cases 1 and 5 are the real accident: base already owns the id, a claim exists,
+the PR registers it again.
+
+# Test output
+
+```
+python scripts/ci/test_claim_work_item_id.py
+...
+Ran 27 tests in 59.606s
+
+OK
+```
+
+The 17 pre-existing cases stay green; the ten above are additive.
+
+# Claim ref
+
+```
+CLAIMED AID-2026-383
+claim_ref: refs/heads/aid-claims/AID-2026-383
+create_status: 201
+claim_commit: 8539298179a1263793b2f8c19a3f414855b5976b
+expires_at: 2026-12-13T06:34:04Z
+```
+
+`refs/heads/aid-claims/AID-2026-382` was `aca8d9991f1a26f744563cfc149bbb3196453cd3`
+before and after this claim; it is a tombstone and is never moved, rewritten or
+deleted. 382 is never reissued.
+
+# Validation run in this working tree
+
+| Command | Result |
+|---|---|
+| `python scripts/ci/check_work_item_claims.py --base-ref origin/main --head-ref HEAD --pull-request 1599 --repository oahcom/AiMemoryBrainArchitecture` | `PASS`, `claim_refs=2 checked=1 violations=0 mode=changed` |
+| `python scripts/ci/check_work_item_uniqueness.py --base origin/main --head HEAD` | `PASS`, `introduced=1 duplicate_declarations=0` |
+| `python scripts/ci/check_repository_hygiene.py --base <origin/main sha> --head <head sha>` | exit 0; `directories=191 linked=191`; `manifests=180 violations=0`; 11 new paths admitted |
+| `python scripts/ci/check_line_endings.py` | 2224 files, 0 violations |
+| `python scripts/ci/check_manifest_blob_pins.py` | `pins=332 ok=332 mismatch=0 path_missing=0` |
+| `python scripts/ci/check_work_item_manifest_schema.py --all-manifests` | exit 0 (diagnostic); no finding mentions AID-2026-383 |
+| `python scripts/ci/check_session_identity.py` | 90 violations, 89 baselined, 1 new — the new one is `AID-2026-268`, main's own `FIX-268-IDENTITY` line, not this change |
+
+`check_repository_hygiene.py` refuses `--base origin/main` and `--head HEAD`: it
+demands full 40-character SHAs. The command was therefore run with both SHAs
+resolved. The verdict is the same one the workflow reaches.
+
+# Not claimed
+
+No CI result, merge SHA, Owner acceptance or independent review is asserted.
+`implementing_ai_session` is `NOT_RECORDED`. Branch protection, required
+contexts, the merge queue and the legacy `work-item-claims` file ledger are
+untouched. AID-2026-382 is never reissued; `refs/heads/aid-claims/AID-2026-382`
+stays exactly where it is.
