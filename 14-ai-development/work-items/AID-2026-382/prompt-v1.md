@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Task input for AID-2026-381: the remaining merge-group member binding clauses."
-    canonical_scope_id: "ai-development/aid-2026-381-prompt-snapshot"
+    canonical_scope: "Task input for AID-2026-382: the remaining merge-group member binding clauses."
+    canonical_scope_id: "ai-development/aid-2026-382-prompt-snapshot"
     canonical_scope_keywords:
-      - "AID-2026-381"
+      - "AID-2026-382"
       - "merge-group candidate"
       - "prompt snapshot"
     canonical_conflict_status: None
@@ -46,7 +46,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-381-PROMPT v1 — merge-group candidate round 2
+# AID-2026-382-PROMPT v1 — merge-group candidate round 2
 
 ## Authoritative specification
 
@@ -85,7 +85,7 @@ document_metadata:
 6. 改造 `.github/workflows/session-evidence.yml` 与 `.github/workflows/bilingual-docs.yml`
    接入共享解析器；不碰 `document-management.yml` 与 `gates.yml`。
 7. push（不 force）并开 PR，标题
-   `fix(ci): validate the whole merge-group candidate and every candidate PR (AID-2026-381)`；
+   `fix(ci): validate the whole merge-group candidate and every candidate PR (AID-2026-382)`；
    body 含 `AI-assisted work: YES`、`Work Item ID:`、`Related issues:` + 三列映射表、
    `Session evidence reference(s)`；`implementing_ai_session` 必须是 `NOT_RECORDED`；
    `Related issue(s)` 必须是 Issue。

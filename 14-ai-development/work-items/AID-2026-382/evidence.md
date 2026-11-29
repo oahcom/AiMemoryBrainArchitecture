@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Execution and audit evidence for the AID-2026-381 merge-group member binding."
-    canonical_scope_id: "ai-development/aid-2026-381-execution-evidence"
+    canonical_scope: "Execution and audit evidence for the AID-2026-382 merge-group member binding."
+    canonical_scope_id: "ai-development/aid-2026-382-execution-evidence"
     canonical_scope_keywords:
-      - "AID-2026-381"
+      - "AID-2026-382"
       - "merge-group candidate"
       - "GAP-03"
       - "GAP-04"

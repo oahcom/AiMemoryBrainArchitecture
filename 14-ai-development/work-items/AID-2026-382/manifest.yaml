@@ -1,4 +1,4 @@
-work_item_id: AID-2026-381
+work_item_id: AID-2026-382
 title: "Bind every merge-group member PR and the run environment to the candidate tree"
 class: GATE/TEST
 risk: R1
@@ -33,10 +33,10 @@ scope:
     - "INCOMPLETE (exit 2) and VIOLATION (exit 1) are separate verdicts; an incomplete member prevents a PRESENT total."
     - "A member PR that now targets another branch is a confirmed base mismatch (VIOLATION); a closed PR, a moved head, an unreadable body, or a run environment that disagrees with the event is INCOMPLETE."
     - "Member verdict lines never carry the AI-SESSION-EVIDENCE prefix; only the total verdict line does."
-evidence: 14-ai-development/work-items/AID-2026-381/evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
-prompt_sha256: "8ded597dca8c5c0818c1b0d83c9bd3f53a2e14549fd84c9f06af73baa36a1aca"
-prompt_file_blob_sha: "383b80ab2a84ccab521095d59d596d282401feef"
+evidence: 14-ai-development/work-items/AID-2026-382/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
+prompt_file_blob_sha: "8d0aafa66af68baef3a083fd079540f03ccbe7b4"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/governance/merge_group/candidate.py
@@ -53,20 +53,20 @@ documentation:
     relationship: reference
   - path: tests/merge_group/test_validate_integration.py
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-381/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-382/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-381/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-382/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
     relationship: evidence
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1517"
     implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-381/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
-    executed_prompt_sha256: "8ded597dca8c5c0818c1b0d83c9bd3f53a2e14549fd84c9f06af73baa36a1aca"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    executed_prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
     executed_prompt_bytes: 5023
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
@@ -86,10 +86,10 @@ implementation:
     - tests/merge_group/test_candidate.py
     - tests/merge_group/test_validate_integration.py
     - 14-ai-development/work-items/INDEX.md
-    - 14-ai-development/work-items/AID-2026-381/manifest.yaml
-    - 14-ai-development/work-items/AID-2026-381/evidence.md
-    - 14-ai-development/work-items/AID-2026-381/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-382/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-382/evidence.md
+    - 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-382/prompt-v1.md
   tests:
     - "python -m unittest discover -s tests/merge_group -p \"test_*.py\" -v"
     - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\""
