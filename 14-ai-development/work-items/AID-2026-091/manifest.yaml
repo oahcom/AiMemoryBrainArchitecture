@@ -50,7 +50,7 @@ acceptance_criteria:
   - {id: AP-11, criterion: "EN/ZH-CN semantic parity."}
   - {id: AP-12, criterion: "Decision comments posted; all Issues remain OPEN."}
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: impl/2026-11-26-applied-evidence-contract
   pull_request: 1242
   merge_commit_sha: 1e7f4d0a7baf06103dc3bd504293e25e53bd24c2
