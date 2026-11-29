@@ -203,30 +203,123 @@ jobs:
       - name: Bind the verdict to the body it judged
         if: always()
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
+
+          # Preserve the existing single-PR body binding.
+          # On merge_group this resolves to the tail PR, retaining the
+          # legacy anchor while the complete member list is anchored below.
           if [ -z "${PR_NUMBER:-}" ]; then
             PR_NUMBER=$(printf '%s' "$GITHUB_REF" | sed -n 's#.*/pr-\([0-9]\+\)-.*#\1#p')
           fi
+
+          if [ -z "${PR_NUMBER:-}" ]; then
+            echo "::error::Cannot resolve PR number for body binding"
+            exit 1
+          fi
+
           if ! digest=$(
-            curl -sS -f \
-              -H "Authorization: Bearer $GITHUB_TOKEN" \
+            curl -fsSL \
+              -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
-            | python3 -c 'import hashlib,json,sys; print(hashlib.sha256((json.load(sys.stdin).get("body") or "").encode("utf-8")).hexdigest())'
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            python3 -c '
+          import hashlib
+          import json
+          import sys
+
+          body = json.load(sys.stdin).get("body") or ""
+          if not isinstance(body, str):
+              raise SystemExit("PR body is not a string")
+          print(hashlib.sha256(body.encode("utf-8")).hexdigest())
+          '
           ); then
-            echo "::error::could not compute the PR body digest; the verdict cannot be bound to the text it judged" >&2
+            echo "::error::could not compute the PR body digest"
             exit 1
           fi
+
           if ! printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
-            echo "::error::PR body digest is not 64 lowercase hex characters: $digest" >&2
+            echo "::error::Invalid PR body SHA-256"
             exit 1
           fi
+
           echo "AI-SESSION-EVIDENCE-BODY-SHA256: $digest" >> "$GITHUB_STEP_SUMMARY"
+
+          # merge_group must persist every member's digest, not merely
+          # the tail PR's digest. candidate.py is the authoritative source.
+          if [ "${GITHUB_EVENT_NAME:-}" = "merge_group" ]; then
+            MEMBERS_FILE="$RUNNER_TEMP/merge-group-members.json"
+
+            if [ ! -s "$MEMBERS_FILE" ]; then
+              echo "::error::QUEUE_MEMBERSHIP_INCOMPLETE: missing merge-group-members.json"
+              exit 2
+            fi
+
+            python3 - "$MEMBERS_FILE" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import re
+          import sys
+
+          path = sys.argv[1]
+
+
+          def incomplete(message):
+              print(
+                  f"QUEUE_MEMBERSHIP_INCOMPLETE: {message}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(2)
+
+
+          try:
+              with open(path, "r", encoding="utf-8") as stream:
+                  payload = json.load(stream)
+          except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+              incomplete(f"cannot read member manifest: {exc}")
+
+          members = payload.get("members") if isinstance(payload, dict) else None
+
+          if not isinstance(members, list) or not members:
+              incomplete("missing or empty members list")
+
+          anchors = []
+          seen = set()
+
+          for member in members:
+              if not isinstance(member, dict):
+                  incomplete("invalid member record")
+
+              number = member.get("number")
+              digest = member.get("body_sha256")
+
+              if (
+                  not isinstance(number, int)
+                  or isinstance(number, bool)
+                  or number <= 0
+              ):
+                  incomplete("invalid member PR number")
+
+              if number in seen:
+                  incomplete(f"duplicate member PR number #{number}")
+
+              seen.add(number)
+
+              if not isinstance(digest, str) or re.fullmatch(
+                  r"[0-9a-f]{64}", digest
+              ) is None:
+                  incomplete(f"missing or invalid body_sha256 for PR #{number}")
+
+              anchors.append(
+                  f"AI-SESSION-EVIDENCE-MEMBER-BODY-SHA256: PR #{number}: {digest}"
+              )
+
+          for anchor in anchors:
+              print(anchor)
+          PY
+          fi
 
       - name: Ensure job summary contains a verdict
         if: always()

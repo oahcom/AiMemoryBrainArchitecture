@@ -665,6 +665,75 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("PASS", output)
 
+    def test_legacy_aid_only_manifest_can_be_updated(self):
+        path = "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        self.fixture.write(path, "aid: AID-2026-381\ntitle: before\n")
+        self.base = self.fixture.commit("legacy aid-only base")
+
+        self.fixture.write(path, "aid: AID-2026-381\ntitle: after\n")
+        head = self.fixture.commit("update legacy manifest")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("declares None", output)
+
+    def test_legacy_aid_only_manifest_with_matching_directory_has_no_mismatch(self):
+        path = "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        self.fixture.write(path, "aid: AID-2026-381\ntitle: t\n")
+        self.base = self.fixture.commit("legacy aid-only manifest on base")
+
+        self.fixture.write(path, "aid: AID-2026-381\ntitle: t2\n")
+        head = self.fixture.commit("edit legacy aid-only manifest")
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_matching_work_item_id_and_aid_are_accepted(self):
+        path = "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        self.fixture.write(
+            path, "work_item_id: AID-2026-381\naid: AID-2026-381\ntitle: t\n"
+        )
+        self.base = self.fixture.commit("matching identity fields on base")
+
+        self.fixture.write(
+            path, "work_item_id: AID-2026-381\naid: AID-2026-381\ntitle: t2\n"
+        )
+        head = self.fixture.commit("edit matching identity fields")
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_conflicting_work_item_id_and_aid_are_rejected(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            "work_item_id: AID-2026-381\naid: AID-2026-382\ntitle: t\n",
+        )
+        head = self.fixture.commit("conflicting identity fields")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("identity conflict", output)
+
+    def test_manifest_without_both_identity_fields_is_rejected(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            "title: t\n",
+        )
+        head = self.fixture.commit("manifest without identity")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_new_legacy_aid_only_id_still_requires_claim(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            "aid: AID-2026-381\ntitle: t\n",
+        )
+        head = self.fixture.commit("new legacy aid-only manifest")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("UNCLAIMED_ID", output)
+
 
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
