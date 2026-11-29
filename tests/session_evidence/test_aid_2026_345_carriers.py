@@ -232,6 +232,35 @@ class CarrierRulesTest(unittest.TestCase):
             errors,
         )
 
+    def test_negative_module_evidence_quote_drift(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "source.md").write_text("line one\nline two\n", encoding="utf-8")
+            data = valid_data()
+            module = data["modules"][0]
+            module.pop("evidence_gap")
+            module["evidence"] = [
+                {
+                    "path_line": "source.md:2",
+                    "quote": "line one",
+                    "supports": (
+                        "change_surface: fixture. coupling: fixture. "
+                        "irreversibility: fixture. concurrency_state: fixture."
+                    ),
+                }
+            ]
+            self.assert_rule(data, "R10_QUOTE_MATCHES_LINE", root=root)
+
+    def test_negative_module_primary_quote_drift(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "source.md").write_text("line one\nline two\n", encoding="utf-8")
+            data = valid_data()
+            module = data["modules"][0]
+            module["path_line"] = "source.md:2"
+            module["quote"] = "line one"
+            self.assert_rule(data, "R10_QUOTE_MATCHES_LINE", root=root)
+
     def test_negative_r7_false_pending_state(self):
         data = valid_data()
         data["statuses"]["ac8_independent_review"] = "APPROVED"
