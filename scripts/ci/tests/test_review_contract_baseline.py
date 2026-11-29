@@ -345,6 +345,24 @@ class ReviewBaselineTreeTests(unittest.TestCase):
         git(self.repo, "init", "-q")
         git(self.repo, "config", "user.name", "Review Baseline Test")
         git(self.repo, "config", "user.email", "review@example.invalid")
+        frozen = (
+            hygiene.REVIEW_CONTRACT_FREEZE_COMMIT,
+            hygiene.REVIEW_CONTRACT_FROZEN_FINDING_COUNT,
+        )
+        self.addCleanup(self.restore_freeze, frozen)
+
+    @staticmethod
+    def restore_freeze(frozen):
+        (
+            hygiene.REVIEW_CONTRACT_FREEZE_COMMIT,
+            hygiene.REVIEW_CONTRACT_FROZEN_FINDING_COUNT,
+        ) = frozen
+
+    def freeze(self, commit, count):
+        """Anchor bootstrap to a fixture snapshot instead of the real one."""
+        hygiene.REVIEW_CONTRACT_FREEZE_COMMIT = commit
+        hygiene.REVIEW_CONTRACT_FROZEN_FINDING_COUNT = count
+        return commit
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -409,8 +427,11 @@ class ReviewBaselineTreeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.check(base, head)
 
-    def test_bootstrap_transition_accepts_exactly_the_base_debt(self):
-        base = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
+    def test_bootstrap_transition_accepts_exactly_the_frozen_debt(self):
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
         head = self.commit({
             MANIFEST: "work_item_id: AID-2026-001\n",
             hygiene.REVIEW_BASELINE_PATH: baseline_text(
@@ -418,9 +439,96 @@ class ReviewBaselineTreeTests(unittest.TestCase):
             ),
         })
 
-        self.assertEqual(self.check(base, head), [])
+        self.assertEqual(self.check(freeze, head), [])
 
     def test_bootstrap_transition_rejects_a_missing_entry(self):
+        freeze = self.freeze(
+            self.commit({
+                MANIFEST: "work_item_id: AID-2026-001\n",
+                OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            }),
+            2,
+        )
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        violations = self.check(freeze, head)
+        self.assertTrue(
+            any("was left out of the baseline" in line for line in violations),
+            violations,
+        )
+
+    def test_bootstrap_transition_rejects_an_entry_that_is_not_frozen_debt(self):
+        freeze = self.freeze(self.commit({MANIFEST: VALID_REVIEW}), 0)
+        head = self.commit({
+            MANIFEST: VALID_REVIEW,
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        violations = self.check(freeze, head)
+        self.assertTrue(
+            any("is not in the frozen debt snapshot" in line for line in violations),
+            violations,
+        )
+
+    def test_bootstrap_transition_rejects_a_post_freeze_violation(self):
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        violations = self.check(freeze, head)
+        self.assertTrue(
+            any(
+                "appeared after the freeze commit" in line
+                for line in violations
+            ),
+            violations,
+        )
+
+    # The decisive counterexample: the base branch already carried a violation
+    # introduced after the freeze, but the head repaired it. Bootstrap must not
+    # punish the repair merely because the base tree was dirty.
+    def test_post_freeze_violation_repaired_in_head_passes(self):
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
+        base = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+        })
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: VALID_REVIEW,
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        self.assertEqual(self.check(base, head), [])
+
+    # The defect this anchor exists for: a violation that landed on main after
+    # the freeze must never be absorbed just because it sits in the base tree.
+    def test_post_freeze_violation_present_on_base_is_not_grandfathered(self):
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
         base = self.commit({
             MANIFEST: "work_item_id: AID-2026-001\n",
             OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
@@ -435,45 +543,75 @@ class ReviewBaselineTreeTests(unittest.TestCase):
 
         violations = self.check(base, head)
         self.assertTrue(
-            any("was left out of the baseline" in line for line in violations),
-            violations,
-        )
-
-    def test_bootstrap_transition_rejects_an_entry_that_is_not_debt(self):
-        base = self.commit({MANIFEST: VALID_REVIEW})
-        head = self.commit({
-            MANIFEST: VALID_REVIEW,
-            hygiene.REVIEW_BASELINE_PATH: baseline_text(
-                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            any(
+                "appeared after the freeze commit" in line
+                for line in violations
             ),
-        })
-
-        violations = self.check(base, head)
-        self.assertTrue(
-            any("is not a finding of the base tree" in line for line in violations),
             violations,
         )
 
-    def test_bootstrap_transition_rejects_a_new_violation(self):
-        base = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
+    # A second post-freeze violation is caught the same way as the first.
+    def test_second_post_freeze_violation_is_rejected(self):
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
         head = self.commit({
             MANIFEST: "work_item_id: AID-2026-001\n",
             OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            "14-ai-development/work-items/AID-2026-003/manifest.yaml": (
+                "work_item_id: AID-2026-003\n"
+            ),
             hygiene.REVIEW_BASELINE_PATH: baseline_text(
                 [(MANIFEST, "REVIEW_NODE_MISSING")]
             ),
         })
 
-        violations = self.check(base, head)
-        self.assertTrue(
-            any("not historical debt" in line for line in violations),
-            violations,
+        violations = self.check(freeze, head)
+        self.assertEqual(
+            sum(
+                "appeared after the freeze commit" in line
+                for line in violations
+            ),
+            2,
         )
+
+    # A snapshot that does not reproduce its recorded size is INCOMPLETE, not
+    # "close enough" -- an unreadable history must never read as green.
+    def test_freeze_snapshot_of_the_wrong_size_is_incomplete(self):
+        freeze = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
+        self.freeze(freeze, 1137)
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        with self.assertRaises(RuntimeError) as raised:
+            self.check(freeze, head)
+        self.assertIn("freeze snapshot is incomplete", str(raised.exception))
+
+    def test_absent_freeze_commit_is_incomplete(self):
+        self.freeze("0" * 40, 1137)
+        base = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+        })
+
+        with self.assertRaises(RuntimeError):
+            self.check(base, head)
 
     # The AC4 manifest-schema grandfather report is a different gate's input.
     # Its presence must not decide review-contract bootstrap mode.
     def test_bootstrap_ignores_the_ac4_schema_baseline(self):
-        base = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
+        freeze = self.freeze(
+            self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
+            1,
+        )
         head = self.commit({
             MANIFEST: "work_item_id: AID-2026-001\n",
             hygiene.REVIEW_BASELINE_PATH: baseline_text(
@@ -486,7 +624,7 @@ class ReviewBaselineTreeTests(unittest.TestCase):
             ),
         })
 
-        self.assertEqual(self.check(base, head), [])
+        self.assertEqual(self.check(freeze, head), [])
 
     def test_ordinary_ratchet_ignores_the_ac4_schema_baseline(self):
         base = self.commit({

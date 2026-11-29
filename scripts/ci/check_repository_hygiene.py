@@ -78,7 +78,10 @@ from pathlib import Path, PurePosixPath
 # (scripts/ci/baselines/review-contract.txt) instead of treating the base
 # tree's findings as a silent grandfather set. The bare `review: PENDING`
 # scalar stops being compliant, every finding carries a stable violation code,
-# and the baseline may only shrink (AID-2026-361 follow-up).
+# and the baseline may only shrink (AID-2026-361 follow-up). Bootstrap is
+# anchored to the immutable freeze commit recorded beside the baseline, so a
+# violation introduced on main after the freeze stays a regression instead of
+# becoming history.
 CHECK_VERSION = "2026-11-29.4"
 
 # Repository-root-relative paths, written with a leading slash.
@@ -1110,6 +1113,13 @@ REVIEW_BASELINE_VERSION = 1
 # nothing else: a name does not decide a file's duty, its consumers and their
 # data contract do.
 REVIEW_CONTRACT_ENFORCED_BY = "Repository hygiene (hard gate)"
+# The debt boundary is a moment, not a moving branch. Bootstrap compares the
+# inventory with the findings of this immutable snapshot; a violation that
+# lands on main afterwards is a regression, not newly discovered history.
+REVIEW_CONTRACT_FREEZE_COMMIT = (
+    "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+)
+REVIEW_CONTRACT_FROZEN_FINDING_COUNT = 1137
 REVIEW_CONTRACT_FIELDS = frozenset({
     "required",
     "status",
@@ -1816,31 +1826,52 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
     violations = []
 
     if baseline_base is None:
-        # One-time bootstrap transition: the baseline first lands in this
-        # change, and it must be exactly the base tree's debt -- no more, no
-        # less -- with no new violation riding along. Bootstrap eligibility is
-        # decided by this baseline alone; the AC4 schema grandfather report is
-        # an independent gate input and neither helps nor blocks it.
-        for path, code in sorted(baseline_head - findings_base):
-            violations.append(
-                f"review baseline bootstrap: '{path}': {code} is not a "
-                "finding of the base tree"
+        # One-time bootstrap transition. The debt boundary is the immutable
+        # freeze commit, never the moving base branch: deriving history from
+        # today's main would silently grandfather every violation that landed
+        # after the freeze. A snapshot that cannot be scanned or does not
+        # reproduce its recorded size is INCOMPLETE (exit 2) -- there is no
+        # fallback to base-tree findings. The AC4 schema grandfather report is
+        # an independent gate input and neither helps nor blocks bootstrap.
+        freeze_commit = resolve_commit(
+            root,
+            REVIEW_CONTRACT_FREEZE_COMMIT,
+            "review contract freeze commit",
+        )
+        freeze_findings = _review_findings(
+            root,
+            freeze_commit,
+            tree_paths(root, freeze_commit),
+        )
+        if len(freeze_findings) != REVIEW_CONTRACT_FROZEN_FINDING_COUNT:
+            raise RuntimeError(
+                "review-contract freeze snapshot is incomplete: "
+                f"{freeze_commit} yields {len(freeze_findings)} findings, "
+                f"expected {REVIEW_CONTRACT_FROZEN_FINDING_COUNT}"
             )
-        for path, code in sorted(findings_base - baseline_head):
+
+        for path, code in sorted(freeze_findings - baseline_head):
             violations.append(
                 f"review baseline bootstrap: '{path}': {code} was left out "
                 "of the baseline"
             )
-        for path, code in sorted(findings_head - baseline_head):
+        for path, code in sorted(baseline_head - freeze_findings):
             violations.append(
-                f"review baseline bootstrap: '{path}': {code} is a new "
-                "violation, not historical debt"
+                f"review baseline bootstrap: '{path}': {code} is not in the "
+                "frozen debt snapshot"
+            )
+        for path, code in sorted(findings_head - freeze_findings):
+            violations.append(
+                f"review baseline bootstrap: '{path}': {code} appeared after "
+                "the freeze commit and is not historical debt"
             )
 
         print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
         print(f"review_contract_base={base_commit}")
         print(f"review_contract_head={head_commit}")
+        print(f"review_contract_freeze={freeze_commit}")
         print(f"review_contract_bootstrap_entries={len(baseline_head)}")
+        print(f"review_contract_freeze_findings={len(freeze_findings)}")
         print(f"review_contract_base_findings={len(findings_base)}")
         print(f"review_contract_head_findings={len(findings_head)}")
         print("review_contract_scan_complete=true")
