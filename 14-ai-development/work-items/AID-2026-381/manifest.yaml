@@ -20,6 +20,12 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "3b2456d288cffcea04328e6f8736b2032ff38579"
 tracking_issue: "#1464"
+prompt_id: AID-2026-381-PROMPT
+prompt_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+prompt_status: FROZEN
+prompt_sha256: f0418255189558a4b1e44fe62fa8aedbc1e6a60e5d27b9e59373cb423377063b
+prompt_file_blob_sha: 11970f711665e7b743bf24a6144557b00ba2389c
+prompt_commit_trace_initial_registration: true
 
 scope:
   summary: >-
