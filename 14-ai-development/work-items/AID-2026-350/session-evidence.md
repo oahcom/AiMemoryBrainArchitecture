@@ -63,6 +63,10 @@ request that names one decision question per defect.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
 - Branch: `docs/2026-11-28-aid350-runtime-invariant-decision-request`.
 - Implementing AI session identifier: `6b0a7419-b758-83ec-af7d-dbf83b616505`.
+
+```
+implementing_ai_session: 6b0a7419-b758-83ec-af7d-dbf83b616505
+```
 - Session role: `IMPLEMENTER`.
 
 ## Executed prompt snapshot
