@@ -19,6 +19,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "73b3ebbee1a77b05e361990e0fd9f0911e00f097"
 tracking_issue: "#1569"
+prompt_file: "14-ai-development/work-items/AID-2026-350/prompt-v1.md"
+prompt_sha256: "90b75eecfda9bace96aabd21732e69f7df07c1330971060e16fdea7c6964438b"
+prompt_file_blob_sha: "f88766deae8b7309ded01a6224b39edd8f12a020"
 
 scope:
   summary: >-
@@ -119,9 +122,9 @@ implementation:
     document_metadata and retargeted the file into the work-item directory so
     that the document is governed without creating a new top-level normative
     document.
-  pull_request: PENDING
-  merge_commit: ""
-  implementation_commit: "538980961d7f76bac61fa508762fdc15f65dbc1c"
+  pull_request: "1640"
+  merge_commit_sha: "be7f4a76abca77ff1c2b7fb0978b48f9d5f92e09"
+  implementation_commit_sha: "be7f4a76abca77ff1c2b7fb0978b48f9d5f92e09"
   ci_status: NOT_CLAIMED
   files_changed:
     - "14-ai-development/work-items/AID-2026-350/decision-request.md"
