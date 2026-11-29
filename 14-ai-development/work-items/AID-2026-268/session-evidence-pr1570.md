@@ -44,7 +44,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session evidence 鈥?AID-2026-268 / PR #1570
+# Session evidence — AID-2026-268 / PR #1570
 
 Attribution: user-authorized operator (delegated by account owner)  
 Date: 2026-11-28  

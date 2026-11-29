@@ -15,7 +15,6 @@ status: VERIFIED
 
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-implementing_ai_session: Current ChatGPT delivery session; platform session identifier NOT_EXPOSED
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -33,7 +32,7 @@ prompt_status: FROZEN
 prompt_sha256: 599deef702e35c30e7e89785dc86b996e040e056787ca3114f2d9bab78f027bc
 prompt_bytes: 1875
 prompt_file_blob_sha: 78c5afc27e20b6ca9274187aba35cb4ac4d1fe37
-prompt_file_commit_sha: NOT_SEPARATELY_COMMITTED (same commit as registration package)
+prompt_file_commit_sha: 1a5342421a9d8314dc1ecc2d050a8f75452c3fc3
 
 prompt_provenance_tier: T1
 prompt_provenance_note: >-
@@ -68,8 +67,9 @@ implementation:
   branch: ai/AID-2026-041/IO-bilingual-legacy
   pull_request: 521
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/521
-  implementation_commit_sha: c2162667b1424ad74dcb34ab0ff1ab640ac35a46
+  implementation_commit_sha: 1a5342421a9d8314dc1ecc2d050a8f75452c3fc3
   merge_commit_sha: 1a5342421a9d8314dc1ecc2d050a8f75452c3fc3
+  merge_commit_kind: SQUASH_MERGED
 
 authorization:
   registration_write: USER-PRINCIPAL-DELEGATED (limited to this AID registration package)
@@ -111,3 +111,14 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-041/prompt-v1.md
+    executed_prompt_sha256: 599deef702e35c30e7e89785dc86b996e040e056787ca3114f2d9bab78f027bc
+    executed_prompt_bytes: 1875
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-041/session-evidence.md

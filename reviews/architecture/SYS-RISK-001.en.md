@@ -102,11 +102,11 @@ Probability bands: High = root cause is explicit or many unsynchronized dependen
 | R-02 | **Conflicting claims may be silently overwritten if a conflict-resolution proposal is treated as canonical authority without explicit delegation.** | B, D, E, F, G, C | Medium–High / Catastrophic / **Critical** | Conflicting claims, source retraction, temporal correction, uncertain inference or identity merge. Wrong assertion can become canonical, contaminate retrieval/context and be difficult to retract. | B must decide normative Fact/Claim/Evidence/Confidence/valid-time/recorded-time semantics, provenance, correction and contradiction rules; downstream owners must explicitly adopt the exact decision. | B (domain authority), D/E/F/G (adoption), A (cross-owner verification) | The cited interaction entry classifies candidate claims, canonical candidates, evidence, conflict sets and resolution proposals as work-item state, not final canonical authority unless delegated explicitly. It does not establish the Fact/Claim semantic distinction or the current status of a Fact/Claim ADR. Residual risk: ontology evolution and migration. Evidence: `01-system-architecture/component-interactions.md:138` — "\| Consolidation & Conflict \| Candidate claims, canonical candidates, evidence \| Consolidation proposal, conflict set, resolution proposal \| Work-item state; not final canonical authority unless delegated explicitly \| Silently overwrite conflicting claims \|" | **BLOCKS canonical schema freeze and semantic conformance.** |
 | R-03 | **Forget/revocation lacks end-to-end no-resurrection proof.** Multiple lifecycle, derivative, cache, restore and backup paths must honor one revocation/fence state. | I, D, Storage, E, F, G, H, C | Medium–High / Catastrophic / **Critical** | Forget races with publication, projection rebuild, cache refill, replay, backup restore or delayed provider result. Deleted/revoked data may reappear or remain retrievable. | Define one authoritative forget state and monotonic fence; enumerate every copy/derivative/consumer; require fail-closed checks at read, write, replay, restore and reindex; specify retention/backup crypto-erasure and proof receipts; define ordering against in-flight provider operations. | I (global policy/authorization), D (canonical fence), Storage (durable ordering), E/F/G/C/H (consumer-specific enforcement) | Contracts and participant artifacts exist, but no complete end-to-end proof across all paths was verified. Supported scope: The cited line supports that one durable canonical transaction/serializable commit makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. Unsupported remainder: The cited line does not prove complete end-to-end no-resurrection behavior across lifecycle, derivatives, caches, restore and backup paths. Residual risk: external backups and provider retention are operationally difficult. Evidence: `03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **BLOCKS Forget/restore security gate and production data-handling approval.** |
 | R-04 | **Applied/publication/provider outcome may have split authority.** Receipt, participant intent, provider side-effect and canonical publication are distinct facts but their terminal proof chain may not be unified. | C, D, E, G, H, Storage, I | High / Severe / **High** | Timeout after provider side effect; duplicate callback; lost receipt; partial participant commit; delivery acknowledged without canonical apply. System may report false success or repeat irreversible side effects. | Specify separate state machines and authoritative evidence for provider outcome, publication, canonical commit, delivery and applied acknowledgement; bind idempotency key, attempt identity, revision, principal and causal receipt; define UNKNOWN/IN_DOUBT and reconciliation semantics. | C (provider truth), D (canonical publication), E (orchestration), G (delivery/applied), H (wire), Storage (durability) | Candidate schemas/contracts exist; exact cross-owner terminal mapping and end-to-end fault proof not established. Supported scope: The cited line supports that an asynchronous Adapter Applied acknowledgement may be delayed and that state must not be inferred from it; the other cited line supports that an Adapter failure produces no Applied acknowledgement and requires retry/reconcile. Unsupported remainder: These lines do not establish a unified cross-owner terminal proof chain, nor a complete terminal-state mapping and fault proof across Provider outcome, Publication, Canonical commit, Delivery and Applied acknowledgement. Residual risk: provider APIs with weak idempotency guarantees. Evidence: `01-system-architecture/data-flows.md:230` — "\| Adapter Applied acknowledgement \| Async report after boundary application \| Exact context/version/boundary evidence \| Report may be delayed; state not inferred \|" <br> Evidence: `01-system-architecture/component-interactions.md:274` — "\| Adapter failure \| No Applied acknowledgement; retry/reconcile later \|" | **BLOCKS end-to-end write/apply acceptance and external side-effect workflows.** |
-| R-05 | **Cross-owner BMCP/Adapter interactions may become incompatible when message, authorization, capability, acknowledgement, error, or compatibility contracts diverge.** | C, D, E, H, I, Storage, A | High / Severe / **High** | One owner validates schema N while another emits N+1; an old approval is incorrectly assumed to cover a successor. Can cause silent field loss, incompatible state interpretation or authorization bypass. | Maintain one machine-checkable release/binding manifest listing exact artifact Blob, schema revision, validator revision, owner disposition and compatibility range; require fresh owner adoption and negative/positive vectors on any Blob change. | H (wire schema), C (outcome schema), Storage (bundle manifest), each adopting Owner, A (governance) | The cited completion-contract line records source-revision provenance. The cited interaction entry identifies BMCP/Adapter message-envelope, authentication, capability-negotiation, acknowledgement-state, error-code and compatibility concerns. Neither cited line establishes a concrete exact-version mismatch. Residual risk: coordinated rollout/skew. Evidence: `01-system-architecture/forget-fence-and-completion-contract.md:53` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> Evidence: `01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **BLOCKS contract freeze and multi-owner release.** |
+| R-05 | **Cross-owner BMCP/Adapter interactions may become incompatible when message, authorization, capability, acknowledgement, error, or compatibility contracts diverge.** | C, D, E, H, I, Storage, A | High / Severe / **High** | One owner validates schema N while another emits N+1; an old approval is incorrectly assumed to cover a successor. Can cause silent field loss, incompatible state interpretation or authorization bypass. | Maintain one machine-checkable release/binding manifest listing exact artifact Blob, schema revision, validator revision, owner disposition and compatibility range; require fresh owner adoption and negative/positive vectors on any Blob change. | H (wire schema), C (outcome schema), Storage (bundle manifest), each adopting Owner, A (governance) | The cited completion-contract line records source-revision provenance. The cited interaction entry identifies BMCP/Adapter message-envelope, authentication, capability-negotiation, acknowledgement-state, error-code and compatibility concerns. Neither cited line establishes a concrete exact-version mismatch. Residual risk: coordinated rollout/skew. Evidence: `01-system-architecture/forget-fence-and-completion-contract.md:54` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> Evidence: `01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **BLOCKS contract freeze and multi-owner release.** |
 | R-06 | **Identity, scope, principal, actor and environment are not proven as one end-to-end security context.** Policy ownership and per-boundary enforcement may be distributed. | B, C, D, E, F, G, H, I, Storage | Medium / Catastrophic / **High** | Delegation, tenant switch, async job, replay, restore or confused-deputy path loses or substitutes principal/scope/actor/environment. Cross-user or cross-tenant data access may occur. | Define canonical identity tuple and trust transitions; cryptographically bind principal/scope/actor/environment to requests, receipts, events and derived objects; specify delegation, revocation, service identity and non-bypass enforcement at every protected boundary. | I (security authority), B (identity semantics), C/H (ingress/wire), D/E/F/G/Storage (enforcement) | I authorization artifacts and allowlists exist, but this assessment did not verify every path or adversarial confused-deputy proof. Supported scope: The cited line requires identity, Scope, Permission, schema and resource-limit checks at every external boundary. Unsupported remainder: The cited line does not prove a unified end-to-end security context, does not provide adversarial confused-deputy analysis, and does not prove that every delegation, async, replay and restore path preserves that context. Residual risk: credential lifecycle and external identity provider compromise. Evidence: `01-system-architecture/component-interactions.md:52` — "- Every external boundary performs identity, Scope, Permission, schema, and resource-limit checks." | **BLOCKS security architecture acceptance and tenant-isolation claims.** |
 | R-07 | **Recovery/replay/cursor/revision/manifest semantics can diverge.** Durable ordering, recovery cutoff, replay position and projection revision need one consistent model. | Storage, D, E, F, G, H, I | Medium–High / Severe / **High** | Crash after durable append but before projection; stale cursor; partial manifest; replay across forget fence; duplicate/out-of-order event. Can lose, duplicate or resurrect state. | Specify event identity and ordering scope; durable commit point; cursor monotonicity; revision/manifest binding; replay idempotency; recovery cutoff; rebuild-from-authority rules; handling of gaps and poison events. | Storage (durable log/manifest), D (canonical revision), E (compiler/replay orchestration), F/G (projections/context), H (wire) | Phase 2 identifies incomplete reference-model evidence for publication/Forget/recovery. Newer recovery-join artifacts exist, but full crash/replay model not verified. Supported scope: The cited line requires async work to be observable, retryable and replay-safe, and requires accepted source data not to be lost because a downstream stage is unavailable. Unsupported remainder: The cited line does not establish recovery cutoffs, cursor/revision/manifest consistency, or a crash/replay model. Residual risk: storage-engine and replica failure behavior. Evidence: `01-system-architecture/data-flows.md:54` — "8. Async work must be observable, retryable, and replay-safe; accepted source data must not be lost because a downstream stage is unavailable." | **BLOCKS recovery correctness gate and disaster-recovery acceptance.** |
-| R-08 | **Authorization and policy TOCTOU across async publication.** Authorization may be checked at admission but become invalid before publication or restore. | I, C, D, E, Storage, H | Medium–High / Severe / **High** | Revoke/permission change races with queued or in-flight work; stale authorization receipt accepted after expiry or policy epoch change. Unauthorized publication/provider action occurs. | Define policy epoch and receipt validity; serialize or atomically validate authorization against publication; specify revocation cutover and in-flight cancellation/compensation semantics; fail closed when policy authority unavailable. | I (policy), D/Storage (linearization), C/E/H (execution boundary) | Authorization receipt contracts are present in branch evidence; no complete TOCTOU interleaving proof verified. Supported scope: The cited line expressly requires a versioned authorization or revocation record and enforcement evidence from each affected boundary, and expressly states that a policy record alone is not proof of enforcement. Unsupported remainder: The cited line does not establish an actual TOCTOU interleaving proof, nor the ordering of authorization checks and revocation across admission, publication, restore and in-flight work. Residual risk: external side effect cannot always be compensated. Evidence: `01-system-architecture/system-boundaries.md:239` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **BLOCKS revocation-sensitive publication and provider egress.** |
-| R-09 | **Operational architecture and disaster recovery are under-specified relative to safety claims.** No selected physical topology or proven operational recovery model. | Storage, I, D, A; all runtime owners | Medium / Severe / **High** | Region loss, key loss, coordinator outage, partial restore, operator error, schema rollback or prolonged partition. Service may be unavailable or restore unsafe data. | After L1 topology decision, define deployment units, failure domains, RPO/RTO, key custody/rotation, backup/restore ordering, failover fencing, observability, runbooks and tested restore drills. | Storage (platform topology), I (key/security policy), A (operational gate), service owners | Supporting lines were found and adopted: `01-system-architecture/system-quality-attributes.md:153`, `:239`, `:253`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`; `reviews/architecture/SYS-RISK-001.en.md:109`, `:836`. These support the operational-readiness and disaster-recovery gap, but do not prove a selected deployment architecture, a complete operational recovery model, or tested production recovery. The 392 keyword matches are not 392 independent evidence items, and the search is not an exhaustive proof that no deployment or recovery model exists. This is a later L4 gate, not a reason to reject a coherent L1 design by itself. | **BLOCKS production deployment and operational readiness.** |
+| R-08 | **Authorization and policy TOCTOU across async publication.** Authorization may be checked at admission but become invalid before publication or restore. | I, C, D, E, Storage, H | Medium–High / Severe / **High** | Revoke/permission change races with queued or in-flight work; stale authorization receipt accepted after expiry or policy epoch change. Unauthorized publication/provider action occurs. | Define policy epoch and receipt validity; serialize or atomically validate authorization against publication; specify revocation cutover and in-flight cancellation/compensation semantics; fail closed when policy authority unavailable. | I (policy), D/Storage (linearization), C/E/H (execution boundary) | Authorization receipt contracts are present in branch evidence; no complete TOCTOU interleaving proof verified. Supported scope: The cited line expressly requires a versioned authorization or revocation record and enforcement evidence from each affected boundary, and expressly states that a policy record alone is not proof of enforcement. Unsupported remainder: The cited line does not establish an actual TOCTOU interleaving proof, nor the ordering of authorization checks and revocation across admission, publication, restore and in-flight work. Residual risk: external side effect cannot always be compensated. Evidence: `01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **BLOCKS revocation-sensitive publication and provider egress.** |
+| R-09 | **Operational architecture and disaster recovery are under-specified relative to safety claims.** The available evidence has not established a deployment topology and operational recovery model commensurate with the safety claims. | Storage, I, D, A; all runtime owners | Medium / Severe / **High** | Region loss, key loss, coordinator outage, partial restore, operator error, schema rollback or prolonged partition. Service may be unavailable or restore unsafe data. | After L1 topology decision, define deployment units, failure domains, RPO/RTO, key custody/rotation, backup/restore ordering, failover fencing, observability, runbooks and tested restore drills. | Storage (platform topology), I (key/security policy), A (operational gate), service owners | Supporting lines were found and adopted: `01-system-architecture/system-quality-attributes.md:153`, `:239`, `:253`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`; `reviews/architecture/SYS-RISK-001.en.md:109`, `:836`. These support the operational-readiness and disaster-recovery gap, but do not prove a selected deployment architecture, a complete operational recovery model, or tested production recovery. The 392 keyword matches are not 392 independent evidence items, and the search is not an exhaustive proof that no deployment or recovery model exists. This is a later L4 gate, not a reason to reject a coherent L1 design by itself. | **BLOCKS production deployment and operational readiness.** |
 | R-10 | **Governance/contract complexity may exceed engineering value.** Many owners, phases, exact-version manifests and cross-review gates can create a second system whose maintenance cost exceeds the product. | A–I, Storage, engineering governance | Medium / High / **High** | Repeated successor manifests and local amendments without executable conformance; review queues grow; owners optimize document status over product invariants; implementation stalls or forks. | Measure governance cost and defect-prevention yield; consolidate duplicate state machines and artifacts; define a minimal normative core, machine-checkable contracts and risk-proportionate gates; establish deprecation/expiry for candidate docs. Do not weaken safety invariants to reduce paperwork. | A (governance), all Owners (contract simplification), engineering lead (delivery economics) | Phase 2 evidence ledger itself warns that branch artifacts and candidates must be re-pinned; extensive cross-owner exact binding is ongoing. Actual cost/benefit is NOT PROVEN without delivery and defect data. Supported scope: The cited line states that IR transformation complexity reduction is not proven and notes that IR may reduce repeated interpretation while adding stages and version-governance cost. Unsupported remainder: The cited line does not prove that governance/contract complexity exceeds engineering value; that comparison still lacks actual delivery, maintenance and defect-prevention data. Residual risk: under-governance if simplification is excessive. Evidence: `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` — "1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost." | **Blocks sustainable delivery; does not alone invalidate core correctness.** |
 
 ## 5. Root-first ordering and answers to the required questions
@@ -1064,13 +1064,230 @@ Allowed verdict values:
 
 **The material available for this pass does not include a complete historical eight-column baseline or its prior baseline. The current verdict is therefore `BASELINE_NOT_AVAILABLE`; `PRESERVED` or `PASS` must not be written.**
 
-### 26.4 Required corrections not closed by this revision
+### 26.4 Required corrections — closure status after the AC8 findings pass
 
-- **Correction 3 (strengthen R3 so `NO_EVIDENCE_FOUND` requires verifiable search evidence)** — not applied. It is a validator logic change and no implementation text was produced for it. The live checker is `scripts/ci/aid_2026_345_carrier_validation.py`.
-- **Correction 4 (negative test for a fabricated `NO_EVIDENCE_FOUND` declaration)** — not applied, for the same reason.
-- **Correction 5 (checker success wording)** — not applied. The correction targets `scripts/ci/check_aid_2026_293_carriers.py`, which is not present on `main`; the live successor prints its success line at `scripts/ci/aid_2026_345_carrier_validation.py:625`. That output is recorded verbatim in `14-ai-development/work-items/AID-2026-345/manifest.yaml:158-161` and `:259-262`, which this change set does not modify, so the wording was left unchanged rather than making the recorded outputs stale.
-- **Corrections 7 and 8 (full-document bilingual parity, historical score preservation)** — the method and verdict rules are recorded in §26.2 and §26.3; no parity verdict is asserted here. The historical eight-column verdict is `BASELINE_NOT_AVAILABLE` because no complete historical baseline was available.
+This subsection records the implementation and documentation status of required corrections 3–9 following the six-finding AC8 review. Status statements are limited to changes and evidence recorded in this revision.
+
+#### Correction 3 — Executable retrieval evidence for R3
+
+The effective AID-2026-345 validator enforces executable retrieval for the `NO_EVIDENCE_FOUND` (B) variant through R11.
+
+The `validate()` function unconditionally invokes `validate_no_evidence_search(risk, rid, root)` for every risk at `scripts/ci/aid_2026_345_carrier_validation.py:531`. The R11 implementation is at `scripts/ci/aid_2026_345_carrier_validation.py:192-416`. It executes and validates the declared Git search rather than accepting the declaration as evidence. Its checks include the required `git grep` command, `-n`, exactly one `--`, repository-relative pathspecs without `..`, the permitted revision form, timeout, empty stderr, and the required zero-hit exit condition.
+
+The A variant has a different evidence contract. Its `PATH_LINE` branch at `scripts/ci/aid_2026_345_carrier_validation.py:493-500` invokes `validate_source_evidence` at line 500. The implementation at `scripts/ci/aid_2026_345_carrier_validation.py:68-189` opens the referenced source, checks the referenced line range, and compares the normalized source line against the declared quote. These checks implement R8, R9 and R10.
+
+R3 itself performs only field checks for the `NO_EVIDENCE_FOUND` variant at `scripts/ci/aid_2026_345_carrier_validation.py:501-510`. Executable enforcement for that variant is supplied by R11.
+
+Consequently, the A variant is a recomputable source citation, not a retrieval declaration, and does not require a separate search operation. The B variant is an executable retrieval declaration enforced by R11. Their combined validation does not provide a path by which either variant can pass solely on the basis of an unverified declaration.
+
+#### Correction 4 — CLI-level negative tests
+
+Two CLI-level negative tests have been added to `tests/session_evidence/test_aid_2026_345_carriers.py`:
+
+- `test_negative_r10_fabricated_quote_exits_1`: declares a `PATH_LINE` citation with a fabricated quote and asserts that the CLI returns exit code `1`.
+- `test_negative_r11_declared_no_evidence_but_search_hits_exits_1`: declares `NO_EVIDENCE_FOUND` while the executable search returns matching lines and asserts that the CLI returns exit code `1`.
+
+These tests exercise the CLI exit contract rather than relying only on in-process `validate()` assertions. Exit code `1`, rather than `2`, is asserted for both negative cases.
+
+#### Correction 5 — Successful-output wording and manifest contract
+
+The effective validator's successful output remains unchanged:
+
+- `scripts/ci/aid_2026_345_carrier_validation.py:642` — `AID-2026-345 CARRIER CHECK PASS`
+- `scripts/ci/aid_2026_345_carrier_validation.py:643` — `R1-R12: 12/12 structural and source-evidence rules satisfied`
+
+These exact strings are recorded in the work-item manifest:
+
+- `14-ai-development/work-items/AID-2026-345/manifest.yaml:170-172`, under `local_carrier_check`.
+- `14-ai-development/work-items/AID-2026-345/manifest.yaml:288-290`, under `AC6 local carrier checker`.
+
+The recorded successful output is therefore an explicit compatibility contract. Any future change to either output string must update the manifest's corresponding verbatim records in the same change. Otherwise, the recorded output will no longer represent the validator's actual output.
+
+Two references in the previous version of this subsection were incorrect and are corrected here: the successful output is at `scripts/ci/aid_2026_345_carrier_validation.py:642-643`, not line `625`; the corresponding manifest records are at `:170-172` and `:288-290`, not `:158-161` and `:259-262`.
+
+The manifest is not modified by this revision.
+
+#### Correction 6 — R-09 risk-title evidence strength
+
+The R-09 risk-root-cause wording is revised to state that the available evidence has not established a deployment topology and operational recovery model commensurate with the safety claims.
+
+The revised wording removes the unsupported implication that the absence of a selected physical topology has been independently established. The corresponding post-change R-09 entry is recorded in §27.
+
+#### Correction 7 — Bilingual cell-level comparison
+
+The bilingual comparison of the ten risk-register rows and nine columns has been executed cell by cell, without sampling.
+
+The comparison covers EN §4 lines `101-110` and ZH §4 lines `101-110`, for a total of 90 cells. The result is 88 `PASS`, 2 `DIFF`, and 0 `MISSING`.
+
+The two differences and their proposed Chinese alignment corrections are documented in §26.5 and the corresponding R-01 and R-08 entries.
+
+The comparison also identified a citation-line defect affecting four occurrences of the R-08 evidence reference. The incorrect `system-boundaries.md:239` reference is corrected to `system-boundaries.md:240`.
+
+The post-application bilingual comparison returned 90 PASS, 0 DIFF, and 0 MISSING. All evidence paths, line numbers and quotations were also verified. The final parity status is `FULL_PARITY_PASS`.
+
+#### Correction 8 — Historical eight-column score baseline
+
+`BASELINE_NOT_AVAILABLE` remains unchanged.
+
+A complete historical baseline was not obtained. Therefore, preservation of the historical eight-column scores cannot be established, and no `PRESERVED` determination is made.
+
+No change is made to the historical-baseline status or to the work-item manifest.
+
 - **Correction 9 (refresh the `Reviewed objects` table)** — applied to `reviews/architecture/SYS-RISK-001-REVIEW.md`, not to this register.
+
+### 26.5 Bilingual cell-level comparison result (required correction 7)
+
+#### Comparison method and scope
+
+A direct, cell-by-cell comparison was performed between:
+
+- English risk register: `reviews/architecture/SYS-RISK-001.en.md`, §4, lines `101-110`.
+- Chinese risk register: `reviews/architecture/SYS-RISK-001.zh-CN.md`, §4, lines `101-110`.
+
+The comparison covers ten risk rows (R-01 through R-10) and nine corresponding columns:
+
+1. ID
+2. Risk / root cause
+3. Affected components
+4. Probability / impact / level
+5. Trigger and failure consequence
+6. Required mitigation / architecture decision
+7. Owner
+8. Verification evidence and residual risk
+9. Blocking gate
+
+The comparison was performed on all 10 × 9 = 90 cells. No sampling was used.
+
+#### Cell-level comparison matrix
+
+The following matrix records the actual comparison results before application and independent re-verification of the two alignment corrections.
+
+| ID | Risk / root cause | Affected components | Probability / impact / level | Trigger and failure consequence | Required mitigation / architecture decision | Owner | Verification evidence and residual risk | Blocking gate |
+|---|---|---|---|---|---|---|---|---|
+| R-01 | PASS | PASS | PASS | PASS | DIFF | PASS | PASS | PASS |
+| R-02 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-03 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-04 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-05 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-06 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-07 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-08 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | DIFF |
+| R-09 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-10 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+
+Comparison totals:
+
+| Result | Count |
+|---|---:|
+| PASS | 88 |
+| DIFF | 2 |
+| MISSING | 0 |
+| Total | 90 |
+
+#### Difference 1 — R-01 mitigation cell
+
+Location:
+
+- English: `reviews/architecture/SYS-RISK-001.en.md:101`, sixth column.
+- Chinese: `reviews/architecture/SYS-RISK-001.zh-CN.md:101`, sixth column.
+
+English wording:
+
+`Select and approve one topology (e.g. a single serializable authority domain or a durable linearizable coordinator)`
+
+Chinese wording before correction:
+
+`选择并批准一种拓扑（例如每个 Canonical Memory 权威域采用 Serializable Transaction，或使用持久化线性协调器）`
+
+The two examples do not describe equivalent topology scopes. The English wording identifies one serializable authority domain. The Chinese wording instead suggests using a separate Serializable Transaction for each Canonical Memory authority domain.
+
+The Chinese mitigation cell is aligned to the English wording in this revision:
+
+`选择并批准一种拓扑（例如单一可序列化权威域，或使用持久化线性协调器）`
+
+#### Difference 2 — R-08 blocking-gate cell
+
+Location:
+
+- English: `reviews/architecture/SYS-RISK-001.en.md:108`, ninth column.
+- Chinese: `reviews/architecture/SYS-RISK-001.zh-CN.md:108`, ninth column.
+
+English wording:
+
+`BLOCKS revocation-sensitive publication and provider egress.`
+
+Chinese wording before correction:
+
+`阻塞敏感发布与 Provider Egress。`
+
+The Chinese wording omits the `revocation-` qualifier and therefore broadens the gate beyond the English wording.
+
+The Chinese blocking-gate cell is aligned to the English wording in this revision:
+
+`阻塞撤销敏感型发布与 Provider Egress。`
+
+#### Citation-line defect — R-08 evidence reference
+
+The comparison identified an independent citation defect in the R-08 verification-evidence cell.
+
+The reference `01-system-architecture/system-boundaries.md:239` points to a table separator line:
+
+`|---|---|---|---|---|`
+
+The actual cited authorization-and-revocation entry is at:
+
+`01-system-architecture/system-boundaries.md:240`
+
+The correct line is independently corroborated by `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:240`.
+
+The incorrect reference occurs four times:
+
+- English §4: line `108`.
+- English §27: line `1373`.
+- Chinese §4: line `108`.
+- Chinese §27: line `1372`.
+
+All four occurrences are corrected from `system-boundaries.md:239` to `system-boundaries.md:240`.
+
+This citation defect is not a bilingual `DIFF`: both language versions contained the same incorrect line reference. It is an evidence-reference defect shared by both versions.
+
+#### Source-quote verification
+
+The eleven evidence references in the §4 register were independently recalculated using the same normalization rules as R10.
+
+Each reference was checked against the complete referenced source line. Where a cell contains multiple references separated by `<br>`, each reference was checked individually.
+
+Result: all 11 references have quotes that are character-for-character equal to their referenced source lines after the specified normalization.
+
+This result does not eliminate the separate R-08 line-number defect described above; that defect is corrected by changing the reference from line `239` to line `240`.
+
+#### Final comparison disposition
+
+The initial 90-cell comparison recorded 88 `PASS`, 2 `DIFF`, and 0 `MISSING`. The two differences were identified in the R-01 mitigation cell and the R-08 blocking-gate cell.
+
+Both corrections have now been applied to the English and Chinese risk registers:
+
+- R-01, sixth column: the Chinese topology example now corresponds to `a single serializable authority domain`, and the mitigation wording is aligned with the English text.
+- R-08, ninth column: the Chinese blocking-gate wording now restores the `revocation-` qualifier.
+
+After these corrections were applied, the complete 90-cell comparison was executed again using the same comparison script and normalization rules, without sampling.
+
+The post-application result is:
+
+| Result | Count |
+|---|---:|
+| PASS | 90 |
+| DIFF | 0 |
+| MISSING | 0 |
+| Total | 90 |
+
+The evidence-reference verification was also completed. All 11 unique §4 evidence references (12 reference segments after splitting `<br>` entries) returned `QUOTE_OK`. Each normalized quotation matches its referenced source line character for character. The four R-08 citation occurrences now reference `01-system-architecture/system-boundaries.md:240`.
+
+The final comparison disposition is:
+
+`FULL_PARITY_PASS`
+
+This determination is supported by the post-application result of 90 `PASS`, 0 `DIFF`, and 0 `MISSING`, together with the completed verification of every evidence path, line number, and quotation. The initial 88/2/0 result remains recorded as the historical result of the first comparison; it is superseded for final parity determination by the completed post-application comparison.
 
 ## 27. Revision log
 
@@ -1123,7 +1340,7 @@ Changed: Column 2 no longer asserts concrete H 1.2.12/1.2.11 and CSubmitOutcome 
 Post-change line: `105`
 
 ```text
-| R-05 | **Cross-owner BMCP/Adapter interactions may become incompatible when message, authorization, capability, acknowledgement, error, or compatibility contracts diverge.** | C, D, E, H, I, Storage, A | High / Severe / **High** | One owner validates schema N while another emits N+1; an old approval is incorrectly assumed to cover a successor. Can cause silent field loss, incompatible state interpretation or authorization bypass. | Maintain one machine-checkable release/binding manifest listing exact artifact Blob, schema revision, validator revision, owner disposition and compatibility range; require fresh owner adoption and negative/positive vectors on any Blob change. | H (wire schema), C (outcome schema), Storage (bundle manifest), each adopting Owner, A (governance) | The cited completion-contract line records source-revision provenance. The cited interaction entry identifies BMCP/Adapter message-envelope, authentication, capability-negotiation, acknowledgement-state, error-code and compatibility concerns. Neither cited line establishes a concrete exact-version mismatch. Residual risk: coordinated rollout/skew. Evidence: `01-system-architecture/forget-fence-and-completion-contract.md:53` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> Evidence: `01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **BLOCKS contract freeze and multi-owner release.** |
+| R-05 | **Cross-owner BMCP/Adapter interactions may become incompatible when message, authorization, capability, acknowledgement, error, or compatibility contracts diverge.** | C, D, E, H, I, Storage, A | High / Severe / **High** | One owner validates schema N while another emits N+1; an old approval is incorrectly assumed to cover a successor. Can cause silent field loss, incompatible state interpretation or authorization bypass. | Maintain one machine-checkable release/binding manifest listing exact artifact Blob, schema revision, validator revision, owner disposition and compatibility range; require fresh owner adoption and negative/positive vectors on any Blob change. | H (wire schema), C (outcome schema), Storage (bundle manifest), each adopting Owner, A (governance) | The cited completion-contract line records source-revision provenance. The cited interaction entry identifies BMCP/Adapter message-envelope, authentication, capability-negotiation, acknowledgement-state, error-code and compatibility concerns. Neither cited line establishes a concrete exact-version mismatch. Residual risk: coordinated rollout/skew. Evidence: `01-system-architecture/forget-fence-and-completion-contract.md:54` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> Evidence: `01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **BLOCKS contract freeze and multi-owner release.** |
 ```
 
 ### R-06 — correction 2, explicit scope split
@@ -1153,7 +1370,7 @@ Changed: Evidence cell now states the supported scope (versioned authorization/r
 Post-change line: `108`
 
 ```text
-| R-08 | **Authorization and policy TOCTOU across async publication.** Authorization may be checked at admission but become invalid before publication or restore. | I, C, D, E, Storage, H | Medium–High / Severe / **High** | Revoke/permission change races with queued or in-flight work; stale authorization receipt accepted after expiry or policy epoch change. Unauthorized publication/provider action occurs. | Define policy epoch and receipt validity; serialize or atomically validate authorization against publication; specify revocation cutover and in-flight cancellation/compensation semantics; fail closed when policy authority unavailable. | I (policy), D/Storage (linearization), C/E/H (execution boundary) | Authorization receipt contracts are present in branch evidence; no complete TOCTOU interleaving proof verified. Supported scope: The cited line expressly requires a versioned authorization or revocation record and enforcement evidence from each affected boundary, and expressly states that a policy record alone is not proof of enforcement. Unsupported remainder: The cited line does not establish an actual TOCTOU interleaving proof, nor the ordering of authorization checks and revocation across admission, publication, restore and in-flight work. Residual risk: external side effect cannot always be compensated. Evidence: `01-system-architecture/system-boundaries.md:239` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **BLOCKS revocation-sensitive publication and provider egress.** |
+| R-08 | **Authorization and policy TOCTOU across async publication.** Authorization may be checked at admission but become invalid before publication or restore. | I, C, D, E, Storage, H | Medium–High / Severe / **High** | Revoke/permission change races with queued or in-flight work; stale authorization receipt accepted after expiry or policy epoch change. Unauthorized publication/provider action occurs. | Define policy epoch and receipt validity; serialize or atomically validate authorization against publication; specify revocation cutover and in-flight cancellation/compensation semantics; fail closed when policy authority unavailable. | I (policy), D/Storage (linearization), C/E/H (execution boundary) | Authorization receipt contracts are present in branch evidence; no complete TOCTOU interleaving proof verified. Supported scope: The cited line expressly requires a versioned authorization or revocation record and enforcement evidence from each affected boundary, and expressly states that a policy record alone is not proof of enforcement. Unsupported remainder: The cited line does not establish an actual TOCTOU interleaving proof, nor the ordering of authorization checks and revocation across admission, publication, restore and in-flight work. Residual risk: external side effect cannot always be compensated. Evidence: `01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **BLOCKS revocation-sensitive publication and provider egress.** |
 ```
 
 ### R-09 — correction 6, description rewrite
@@ -1163,7 +1380,7 @@ Changed: The evidence cell no longer claims NO_SUPPORTING_LINE. It now adopts th
 Post-change line: `109`
 
 ```text
-| R-09 | **Operational architecture and disaster recovery are under-specified relative to safety claims.** No selected physical topology or proven operational recovery model. | Storage, I, D, A; all runtime owners | Medium / Severe / **High** | Region loss, key loss, coordinator outage, partial restore, operator error, schema rollback or prolonged partition. Service may be unavailable or restore unsafe data. | After L1 topology decision, define deployment units, failure domains, RPO/RTO, key custody/rotation, backup/restore ordering, failover fencing, observability, runbooks and tested restore drills. | Storage (platform topology), I (key/security policy), A (operational gate), service owners | Supporting lines were found and adopted: `01-system-architecture/system-quality-attributes.md:153`, `:239`, `:253`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`; `reviews/architecture/SYS-RISK-001.en.md:109`, `:836`. These support the operational-readiness and disaster-recovery gap, but do not prove a selected deployment architecture, a complete operational recovery model, or tested production recovery. The 392 keyword matches are not 392 independent evidence items, and the search is not an exhaustive proof that no deployment or recovery model exists. This is a later L4 gate, not a reason to reject a coherent L1 design by itself. | **BLOCKS production deployment and operational readiness.** |
+| R-09 | **Operational architecture and disaster recovery are under-specified relative to safety claims.** The available evidence has not established a deployment topology and operational recovery model commensurate with the safety claims. | Storage, I, D, A; all runtime owners | Medium / Severe / **High** | Region loss, key loss, coordinator outage, partial restore, operator error, schema rollback or prolonged partition. Service may be unavailable or restore unsafe data. | After L1 topology decision, define deployment units, failure domains, RPO/RTO, key custody/rotation, backup/restore ordering, failover fencing, observability, runbooks and tested restore drills. | Storage (platform topology), I (key/security policy), A (operational gate), service owners | Supporting lines were found and adopted: `01-system-architecture/system-quality-attributes.md:153`, `:239`, `:253`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`; `reviews/architecture/SYS-RISK-001.en.md:109`, `:836`. These support the operational-readiness and disaster-recovery gap, but do not prove a selected deployment architecture, a complete operational recovery model, or tested production recovery. The 392 keyword matches are not 392 independent evidence items, and the search is not an exhaustive proof that no deployment or recovery model exists. This is a later L4 gate, not a reason to reject a coherent L1 design by itself. | **BLOCKS production deployment and operational readiness.** |
 ```
 
 ### R-10 — correction 2, explicit scope split
@@ -1174,4 +1391,37 @@ Post-change line: `110`
 
 ```text
 | R-10 | **Governance/contract complexity may exceed engineering value.** Many owners, phases, exact-version manifests and cross-review gates can create a second system whose maintenance cost exceeds the product. | A–I, Storage, engineering governance | Medium / High / **High** | Repeated successor manifests and local amendments without executable conformance; review queues grow; owners optimize document status over product invariants; implementation stalls or forks. | Measure governance cost and defect-prevention yield; consolidate duplicate state machines and artifacts; define a minimal normative core, machine-checkable contracts and risk-proportionate gates; establish deprecation/expiry for candidate docs. Do not weaken safety invariants to reduce paperwork. | A (governance), all Owners (contract simplification), engineering lead (delivery economics) | Phase 2 evidence ledger itself warns that branch artifacts and candidates must be re-pinned; extensive cross-owner exact binding is ongoing. Actual cost/benefit is NOT PROVEN without delivery and defect data. Supported scope: The cited line states that IR transformation complexity reduction is not proven and notes that IR may reduce repeated interpretation while adding stages and version-governance cost. Unsupported remainder: The cited line does not prove that governance/contract complexity exceeds engineering value; that comparison still lacks actual delivery, maintenance and defect-prevention data. Residual risk: under-governance if simplification is excessive. Evidence: `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` — "1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost." | **Blocks sustainable delivery; does not alone invalidate core correctness.** |
+```
+
+### AC8 findings pass — six-finding disposition and bilingual alignment corrections
+
+This revision addresses the six findings recorded in the third-round AC8 review.
+
+Changes recorded in this revision:
+
+1. Correction 3: Documented the effective R3/R11 division of responsibility. R11 executes and validates `NO_EVIDENCE_FOUND` searches for every risk; R3's `PATH_LINE` branch invokes R8/R9/R10 source-evidence recomputation. R3's `NO_EVIDENCE_FOUND` branch performs field checks only.
+2. Correction 4: Added two CLI-level negative tests: `test_negative_r10_fabricated_quote_exits_1` and `test_negative_r11_declared_no_evidence_but_search_hits_exits_1`. Both assert exit code `1`.
+3. Correction 5: Documented the existing successful-output strings as a compatibility contract. Corrected the validator references to `scripts/ci/aid_2026_345_carrier_validation.py:642-643` and the manifest references to `manifest.yaml:170-172` and `manifest.yaml:288-290`. The validator output and manifest were not changed.
+4. Correction 6: Reworded the R-09 risk-root-cause statement to describe what the available evidence has not established, rather than asserting that no physical topology has been selected.
+5. Correction 7: Recorded the 90-cell bilingual comparison, its two identified differences, the corresponding Chinese alignment corrections, the four R-08 citation-line corrections, and the 11 independently recalculated source quotes.
+6. Correction 8: Retained `BASELINE_NOT_AVAILABLE` because a complete historical baseline was not obtained. No `PRESERVED` determination is made.
+
+The two original bilingual differences and the post-application result are documented in §26.5. The final comparison disposition recorded there is `FULL_PARITY_PASS`.
+
+The R-08 evidence reference is corrected from `01-system-architecture/system-boundaries.md:239` to `01-system-architecture/system-boundaries.md:240` in both language versions and their corresponding revision-log snapshots.
+
+Separately, the R-05 evidence reference `01-system-architecture/forget-fence-and-completion-contract.md:53` is corrected to `:54` in both language versions and their revision-log snapshots. A source-file line shift on main moved the cited line; the citation-recomputation test at `tests/session_evidence/test_aid_2026_345_register_quotes.py` identified it, and the two language versions had remained identical while the citation drifted.
+
+The following are the complete post-change English register rows for R-08 and R-09.
+
+Post-change line: `108`
+
+```text
+| R-08 | **Authorization and policy TOCTOU across async publication.** Authorization may be checked at admission but become invalid before publication or restore. | I, C, D, E, Storage, H | Medium–High / Severe / **High** | Revoke/permission change races with queued or in-flight work; stale authorization receipt accepted after expiry or policy epoch change. Unauthorized publication/provider action occurs. | Define policy epoch and receipt validity; serialize or atomically validate authorization against publication; specify revocation cutover and in-flight cancellation/compensation semantics; fail closed when policy authority unavailable. | I (policy), D/Storage (linearization), C/E/H (execution boundary) | Authorization receipt contracts are present in branch evidence; no complete TOCTOU interleaving proof verified. Supported scope: The cited line expressly requires a versioned authorization or revocation record and enforcement evidence from each affected boundary, and expressly states that a policy record alone is not proof of enforcement. Unsupported remainder: The cited line does not establish an actual TOCTOU interleaving proof, nor the ordering of authorization checks and revocation across admission, publication, restore and in-flight work. Residual risk: external side effect cannot always be compensated. Evidence: `01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **BLOCKS revocation-sensitive publication and provider egress.** |
+```
+
+Post-change line: `109`
+
+```text
+| R-09 | **Operational architecture and disaster recovery are under-specified relative to safety claims.** The available evidence has not established a deployment topology and operational recovery model commensurate with the safety claims. | Storage, I, D, A; all runtime owners | Medium / Severe / **High** | Region loss, key loss, coordinator outage, partial restore, operator error, schema rollback or prolonged partition. Service may be unavailable or restore unsafe data. | After L1 topology decision, define deployment units, failure domains, RPO/RTO, key custody/rotation, backup/restore ordering, failover fencing, observability, runbooks and tested restore drills. | Storage (platform topology), I (key/security policy), A (operational gate), service owners | Supporting lines were found and adopted: `01-system-architecture/system-quality-attributes.md:153`, `:239`, `:253`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`; `reviews/architecture/SYS-RISK-001.en.md:109`, `:836`. These support the operational-readiness and disaster-recovery gap, but do not prove a selected deployment architecture, a complete operational recovery model, or tested production recovery. The 392 keyword matches are not 392 independent evidence items, and the search is not an exhaustive proof that no deployment or recovery model exists. This is a later L4 gate, not a reason to reject a coherent L1 design by itself. | **BLOCKS production deployment and operational readiness.** |
 ```
