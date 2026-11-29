@@ -639,6 +639,7 @@ documentation:
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
+      - "#1350"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-001/prompt-v2.md
     executed_prompt_sha256: c49b09af16fd34941926665b450b8cd0788283240f4b31b2877695bc5b8b1cb7
