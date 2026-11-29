@@ -1,0 +1,108 @@
+work_item_id: AID-2026-382
+title: "Bind every merge-group member PR and the run environment to the candidate tree"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Extends the existing read-only merge-group candidate resolver and the
+  merge-group branch of the verdict script with run-environment consistency,
+  branch-scoped queue reads and per-member PR identity checks. It does not
+  change branch protection, the merge queue configuration, any required
+  context, the single-pull-request path, or any other workflow.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f732d3a4cc91a2c9a1e24c5b104dc34768899af8"
+scope:
+  objective: >-
+    Close the remaining GAP-03/GAP-04 clauses on top of the merged candidate
+    resolver: decide the three candidate relations on the candidate tree, read
+    the merge queue of the actual target branch, prove that GITHUB_SHA and
+    GITHUB_REF match the merge-group event, and bind every member PR body, head,
+    state and base branch to the queue record before validating it against the
+    candidate tree.
+  issue: "#1517"
+  decisions:
+    - "Ancestry is decided through the GitHub Compare API because the verdict job checks out the base with a shallow history."
+    - "INCOMPLETE (exit 2) and VIOLATION (exit 1) are separate verdicts; an incomplete member prevents a PRESENT total."
+    - "A member PR that now targets another branch is a confirmed base mismatch (VIOLATION); a closed PR, a moved head, an unreadable body, or a run environment that disagrees with the event is INCOMPLETE."
+    - "Member verdict lines never carry the AI-SESSION-EVIDENCE prefix; only the total verdict line does."
+evidence: 14-ai-development/work-items/AID-2026-382/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
+prompt_file_blob_sha: "8d0aafa66af68baef3a083fd079540f03ccbe7b4"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/governance/merge_group/candidate.py
+    relationship: implementation
+  - path: scripts/governance/session_evidence/validate.py
+    relationship: implementation
+  - path: .github/workflows/session-evidence.yml
+    relationship: implementation
+  - path: .github/workflows/bilingual-docs.yml
+    relationship: implementation
+  - path: tests/merge_group/fixtures.py
+    relationship: reference
+  - path: tests/merge_group/test_candidate.py
+    relationship: reference
+  - path: tests/merge_group/test_validate_integration.py
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-382/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1517"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    executed_prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
+    executed_prompt_bytes: 5023
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Reads Repository.mergeQueue(branch:) for the merge-group target branch,
+    requires GITHUB_SHA/GITHUB_REF to equal merge_group.head_sha/head_ref,
+    binds each queue member to its current PR state, base branch and head, and
+    records body SHA-256, head SHA, PR number and verdict for every member. The
+    single-pull-request path keeps its previous semantics.
+  files_changed:
+    - scripts/governance/merge_group/candidate.py
+    - scripts/governance/session_evidence/validate.py
+    - .github/workflows/session-evidence.yml
+    - .github/workflows/bilingual-docs.yml
+    - tests/merge_group/test_candidate.py
+    - tests/merge_group/test_validate_integration.py
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-382/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-382/evidence.md
+    - 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+  tests:
+    - "python -m unittest discover -s tests/merge_group -p \"test_*.py\" -v"
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\""
+    - "python scripts/check_session_evidence_workflow_shape.py"
+    - "python scripts/ci/check_test_reachability.py"
+    - "python scripts/ci/check_line_endings.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not been performed; implementation session identity is not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
