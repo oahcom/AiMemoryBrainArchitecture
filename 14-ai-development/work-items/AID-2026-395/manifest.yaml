@@ -163,6 +163,7 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs:
       - "#1600"
+      - "#1613"
     implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-395/prompt-v1.md
     executed_prompt_sha256: 923ece495cefab528417becf67b16f333445b6bde8b0be405e33ae643cf8105f
