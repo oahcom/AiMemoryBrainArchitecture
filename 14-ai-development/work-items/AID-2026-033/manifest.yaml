@@ -1,0 +1,159 @@
+work_item_id: AID-2026-033
+prompt_sha256: 6831deca7cb77588bfcea053de750706244e9ba319f98daaa9d9df87dad8c111
+prompt_file: "14-ai-development/work-items/AID-2026-033/prompt-v1.md"
+prompt_file_blob_sha: 11e93b9bc3206756db2d3fb051d7d0372c990e5f
+prompt_commit_trace_initial_registration: true
+
+title: "Change required manifest blob-pin checks to base-relative failure-set differences"
+class: CI/QUALITY
+risk: R2
+risk_rationale: >-
+  This work changes the interpretation of a required CI gate from an absolute
+  candidate-tree verdict to a base-relative structured failure-set comparison.
+  An incorrect failure identity, incomplete base measurement, or incorrect
+  candidate comparison could either create false regressions or fail to detect
+  newly introduced violations. The change is constrained to the existing
+  repository-hygiene job's base and candidate measurement steps and the
+  manifest blob-pin checker. It does not add a required context, modify
+  unrelated jobs or work items, or change gate_ratchet.py shrink-only behavior.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "a4550edc7b847318797de8e1caba221b8da1660f"
+tracking_issue: "#1576"
+
+scope:
+  summary: >-
+    Change required manifest blob-pin pull-request gating to compare
+    independently measured structured failure sets for the base and candidate,
+    reporting only candidate-introduced findings while preserving absolute
+    mode and the existing downstream ratchet authority.
+  in_scope:
+    - "Add structured failure-set comparison using stable failure keys."
+    - "Add --diff-base REF to scripts/ci/check_manifest_blob_pins.py; require --commit and reject --allow-missing-ledger in differential mode."
+    - "Return exit 1 and emit NEW JSON records when candidate-only findings exist; return exit 0 when no new findings exist; fail closed with exit 2 when either side is incomplete or cannot be resolved."
+    - "Treat non-ancestor ledger pins as violations without weakening unrelated Incomplete handling."
+    - "Update the existing repository-hygiene required job's base and candidate measurement steps and preserve step 7 as the final ratchet authority."
+    - "Preserve absolute checker mode when --diff-base is absent."
+    - "Preserve all 17 existing manifest blob-pin tests and add 14 differential tests."
+  files_out_of_scope:
+    - "Adding a new required status context."
+    - "Changing unrelated required jobs or unrelated work items."
+    - "Changing gate_ratchet.py shrink-only behavior."
+    - "Claiming GitHub Actions CI success, independent review, or Owner acceptance."
+  change_boundary: >-
+    The workflow change is limited to the two relevant measurement steps in
+    the existing required repository-hygiene job. It adds no required context,
+    does not change unrelated work items, and does not alter the downstream
+    gate_ratchet.py shrink-only decision semantics.
+
+evidence:
+  - "Issue #1576: Change required manifest blob-pin checks to base-relative failure-set differences (AID-2026-033)."
+  - "Incident date: 2026-11-28; 22 consecutive red runs; 19 of 20 open PRs blocked for approximately 155 minutes."
+  - "Pre-rebase task starting base: 96e01d9d04717b2b110ac33317b05e5b60480aa0; final implementation parent after rebase: a4550edc7b847318797de8e1caba221b8da1660f."
+  - "Implementation session: conv_id 6b0a8957-c720-83ec-8fe7-d8ec3acf3572; session identity RECORDED."
+  - "Readable prompt archive prompt-v1.md: 214965 bytes; SHA-256 6831deca7cb77588bfcea053de750706244e9ba319f98daaa9d9df87dad8c111; provenance NOT_VERIFIED."
+  - "Exact sent prompt snapshot prompt-v1-executed.md: 215003 bytes; SHA-256 ed16ee9bd43904e26931e52e5f90e63be734684a56464dee464150d19bd0f845; provenance NOT_VERIFIED."
+  - "Unit tests: test_failure_set_diff ran 10 tests, exit 0, OK."
+  - "Unit tests: test_check_manifest_blob_pins ran 46 tests, exit 0, OK; 17 tests already present on main before the rebase, 14 differential tests added by this work, and 15 additional tests introduced upstream after the rebase."
+  - "failure_set_diff.py --self-check: exit 0, PASS."
+  - "Differential acceptance: f0843a8f against 0194920a returned exit 1 with exactly 4 NEW findings: 2 NON_ANCESTOR_REPIN and 2 NON_MATCHING_REPIN_TRANSITION."
+  - "Differential acceptance: 0194920a against itself returned exit 0."
+  - "Historical deadlock acceptance: f0843a8f against itself returned exit 0."
+  - "Absolute mode: --commit origin/main returned exit 1 with the same 2 PATH_MISSING findings as main; no new absolute-mode violations were introduced."
+  - "CLI validation: --diff-base without --commit returned exit 2."
+  - "CLI validation: --diff-base combined with --allow-missing-ledger returned exit 2 with the complete-ledger-evidence diagnostic."
+  - "CLI validation: unresolved candidate ref returned exit 2 with INCOMPLETE: candidate commit cannot be resolved."
+  - "CLI validation: unresolved base ref returned exit 2 with INCOMPLETE: diff base commit cannot be resolved."
+  - "Equivalent gate_ratchet step-7 invocation: exit 0; base 2, candidate 2, added 0, removed 0, regressions 0, remaining_fixed 0."
+  - "Mutation M1: replacing set(candidate) - set(base) with set(candidate) caused test_candidate_addition_is_red, test_empty_difference, and test_line_number_is_not_part_of_identity to fail."
+  - "Mutation M2: replacing the difference with an unconditional empty list caused test_candidate_addition_is_red, test_different_subjects_are_distinct, test_different_violation_types_are_distinct, and test_new_failure_is_detected to fail."
+  - "Restored failure_set_diff.py was byte-identical to the verified version; SHA-256 BFF7A0A1C30035549425F859B5335E211BA7B5AB0189D9FD4487917DA85BF54D; tests green after restoration."
+  - "Manifest parser: exit 0; 173 manifests found, 173 parsed, 0 failed."
+  - "Bilingual-doc gate: no new violations; main baseline 89 violations, 89 baselined, 0 new."
+  - "Repository-hygiene shell syntax: bash -n on the extracted 47-line script returned exit 0."
+  - "GitHub Actions CI has not been run; independent review and Owner acceptance are NOT_ASSIGNED."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-033/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-033/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-033/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-033/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-033/prompt-v1-executed.md"
+    relationship: evidence
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: implementation
+  - path: "scripts/ci/failure_set_diff.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: code
+  - path: "scripts/ci/test_failure_set_diff.py"
+    relationship: code
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented base-relative structured failure-set comparison for manifest
+    blob-pin checks, integrated it into the existing repository-hygiene job's
+    base and candidate measurement steps, and added differential tests while
+    retaining all 17 pre-existing manifest blob-pin tests. Local verification
+    completed successfully. GitHub Actions CI, independent review, and Owner
+    acceptance remain uncompleted.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "scripts/ci/failure_set_diff.py"
+    - "scripts/ci/test_failure_set_diff.py"
+  tests:
+    - "python -m unittest test_failure_set_diff — exit 0; Ran 10 tests; OK."
+    - "python -m unittest test_check_manifest_blob_pins — exit 0; Ran 46 tests; OK; 17 tests already present on main before the rebase, 14 differential tests added by this work, and 15 additional tests introduced upstream after the rebase."
+    - "python scripts/ci/failure_set_diff.py --self-check — exit 0; PASS."
+    - "python scripts/ci/check_manifest_blob_pins.py --commit f0843a8f --diff-base 0194920a — exit 1; exactly 4 NEW findings: 2 NON_ANCESTOR_REPIN and 2 NON_MATCHING_REPIN_TRANSITION."
+    - "python scripts/ci/check_manifest_blob_pins.py --commit 0194920a --diff-base 0194920a — exit 0."
+    - "python scripts/ci/check_manifest_blob_pins.py --commit f0843a8f --diff-base f0843a8f — exit 0; historical deadlock-closure acceptance."
+    - "python scripts/ci/check_manifest_blob_pins.py --commit origin/main — exit 1; 2 existing PATH_MISSING findings, matching main."
+    - "CLI rejection: --diff-base without --commit — exit 2; argparse requires --commit."
+    - "CLI rejection: --diff-base with --allow-missing-ledger — exit 2; both base and candidate scans require complete ledger evidence."
+    - "CLI incomplete candidate ref: nonexistent-ref — exit 2; INCOMPLETE: candidate commit cannot be resolved."
+    - "CLI incomplete base ref: nonexistent-ref — exit 2; INCOMPLETE: diff base commit cannot be resolved."
+    - "Equivalent gate_ratchet step-7 invocation — exit 0; base 2, candidate 2, added 0, removed 0, regressions 0, remaining_fixed 0."
+    - "Mutation M1 — 3 failures: test_candidate_addition_is_red, test_empty_difference, test_line_number_is_not_part_of_identity."
+    - "Mutation M2 — 4 failures: test_candidate_addition_is_red, test_different_subjects_are_distinct, test_different_violation_types_are_distinct, test_new_failure_is_detected."
+    - "Restored failure_set_diff.py — byte-identical; SHA-256 BFF7A0A1C30035549425F859B5335E211BA7B5AB0189D9FD4487917DA85BF54D; tests green after restoration."
+    - "python scripts/ci/check_manifest_parse.py — exit 0; 173 manifests found, 173 parsed, 0 failed."
+    - "python scripts/ci/check_bilingual_docs.py — no new violations; baseline 89 / 89 baselined / 0 new."
+    - "bash -n on extracted 47-line repository-hygiene shell script — exit 0."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1576"
+    implementing_ai_session: "6b0a8957-c720-83ec-8fe7-d8ec3acf3572"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-033/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-033/prompt-v1-executed.md"
+    executed_prompt_sha256: ed16ee9bd43904e26931e52e5f90e63be734684a56464dee464150d19bd0f845
+    executed_prompt_bytes: 215003
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+review: PENDING

@@ -194,6 +194,10 @@ documentation:
     relationship: reference
   - path: reviews/architecture/SYS-RISK-001-REVIEW.zh-CN.md
     relationship: reference
+  - path: 01-system-architecture/ATTENTION-COST-001.en.md
+    relationship: evidence
+  - path: 01-system-architecture/ATTENTION-COST-001.zh-CN.md
+    relationship: evidence
   - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.en.md
     relationship: evidence
   - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.zh-CN.md
