@@ -63,6 +63,17 @@ implementation:
   pull_request: ASSIGNED_AT_OPEN
   merge_commit_sha: NOT_MERGED
   note: "The pull request number cannot be written into the commit that opens it, so the INDEX row carries the merge commit once one exists."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-074/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-074/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-074/session-evidence-1029.md
+    - scripts/check_declared_check_contexts.py
+    - scripts/test_check_declared_check_contexts.py
+    - .github/workflows/repository-hygiene.yml
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - 14-ai-development/work-items/AID-2026-059/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-061/session-evidence-wo01.md
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED

@@ -70,6 +70,16 @@ implementation:
   pull_request: NONE
   merge_commit_sha: NOT_MERGED
   note: "Registration only. The six files in scope are unchanged at this branch's head."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-066/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-066/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-066/session-evidence-r44.md
+    - crates/memory-context/src/lib.rs
+    - crates/brain-cli/src/main.rs
+    - crates/memory-storage-sqlite/src/lib.rs
+    - crates/agent-integration/src/lib.rs
+    - crates/memory-context/tests/forget_excludes_from_context.rs
+    - crates/memory-context/tests/e2e_store_to_context.rs
 
 review:
   status: NOT_ASSIGNED

@@ -80,6 +80,13 @@ implementation:
   merged_head_sha: a0bb69d68448089a5455caa80462325c7409eefa
   merged_at_utc: "2026-11-26T12:26:48Z"
   note: "Audit evidence package merged; source Owner exact-version acceptance remains NOT_RECORDED, so Issue #1197 stays OPEN."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-106/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-106/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md
+    - docs/en/14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md
+    - docs/zh-CN/14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
 acceptance:

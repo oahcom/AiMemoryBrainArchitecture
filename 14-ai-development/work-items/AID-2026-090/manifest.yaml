@@ -50,6 +50,14 @@ implementation:
   branch: impl/2026-11-26-context-version-immutability
   pull_request: 1241
   merge_commit_sha: 72c9e68a158a5a0a00936fc7fc0adfc1fa024b5c
+  files_changed:
+    - 06-memory-context/context-version-immutability-decision.md
+    - docs/en/06-memory-context/context-version-immutability-decision.md
+    - docs/zh-CN/06-memory-context/context-version-immutability-decision.md
+    - 14-ai-development/work-items/AID-2026-090/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-090/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-090/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
 review: PENDING
 acceptance: PENDING
 session_evidence:
