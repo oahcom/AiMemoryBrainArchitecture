@@ -197,3 +197,96 @@ Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨
 | `reviews/architecture/SYS-RISK-001.zh-CN.md` | `f362764aefb392aa1c945d87e9e040926a66a043` |
 
 此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
+
+## 第 3 轮 — AC8 整改复核（2026-11-29）— 结论 ACCEPT_WITH_FINDINGS
+
+第 C 轮记录的六条 finding 在分支 `fix/262-ac8-findings-2026-11-29` 上处理，交付为 PR #1630。本轮按**交付字节**重新请求评审，不复用第 C 轮的字节。
+
+### 1. REVIEWED OBJECTS
+
+PR #1630 head `17cc5b920` 的交付字节：
+
+| 文件 | Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+| `scripts/ci/aid_2026_345_carrier_validation.py` | `49ddfd12be5e1510d156148fac6e2c6b5f1f3b0a` |
+| `tests/session_evidence/test_aid_2026_345_carriers.py` | `1413d999dcee063e0f6b0a895d3448a5221b2b69` |
+
+### 2. 首次复核请求 — 回复引用了改动前字节
+
+首次回复的 `REVIEWED OBJECTS` 表列出 `66d0737e4780fa3dca1705bc6a2ae5dd1446af53` 与 `f362764aefb392aa1c945d87e9e040926a66a043`。这两者是 `origin/main` 的字节，即本轮改动前的字节；其 finding 内容也重复第 C 轮原文（包括「成功行仍指向 `:625`」这一已不成立的判断）。因此该回复不构成本轮对交付字节的评审，不记为本轮结论。
+
+### 3. 按交付字节重出的结论
+
+在点名交付 Blob 后，评审回复原文：
+
+```text
+**本轮已按 PR #1630 的 head `17cc5b920` 重新读取，不沿用上一轮字节。** 三个 Blob SHA 均与本次指定值一致：
+
+## 1. REVIEWED OBJECTS
+
+| 文件 | 实际读取的 Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+
+## 2. Findings 1–6
+
+1. **OPEN** — R3/R11 的职责划分在登记册中已具体记录：EN `SYS-RISK-001.en.md:1073-1081`。但本轮三个已读 Blob 不包含 `scripts/ci/aid_2026_345_carrier_validation.py`，因此我不能从实际读取的实现字节确认 `:531`、`:500-510` 及 `:68-189` 的执行行为。登记册中的说明本身不能替代实现核验。
+
+2. **OPEN** — EN `SYS-RISK-001.en.md:1083-1091` 列出了两条 CLI 负例测试及 exit `1` 断言；但实际测试实现位于 `tests/session_evidence/test_aid_2026_345_carriers.py`，不在本轮三个已读 Blob 中。第三个已读 Blob 是 `test_aid_2026_345_register_quotes.py`，不能证明那两条 CLI 负例存在并执行。
+
+3. **CLOSED** — EN `SYS-RISK-001.en.md:1096-1106` 已将成功输出引用更正为 `aid_2026_345_carrier_validation.py:642-643`，并将 Manifest 引用更正为 `:170-172`、`:288-290`；`:1106` 明确说明旧版 `:625` 和旧 Manifest 行号已纠正。此项关闭的是登记册中的错误引用修正；本轮没有读取 validator 或 manifest Blob，故不把它扩大解释为独立验证了输出与 Manifest 的运行时一致性。
+
+4. **CLOSED** — EN `SYS-RISK-001.en.md:1160-1178` 给出 90 格逐格矩阵及初次 `88 PASS / 2 DIFF / 0 MISSING`；`:1264-1287` 记录两格修正后的 `90 PASS / 0 DIFF / 0 MISSING` 和 `FULL_PARITY_PASS`。中文对应结果见 ZH `SYS-RISK-001.zh-CN.md:1250-1290`。本轮读取的两份登记册字节中，最终结果和 §27 的引用一致。
+
+5. **OPEN** — EN `SYS-RISK-001.en.md:1130-1136` 明确保留 `BASELINE_NOT_AVAILABLE`，并明确说无法建立历史八列分数是否保留，也不作 `PRESERVED` 判定。缺失的具体内容是完整历史八列基线及其可比较数据；当前字节没有提供它们。因此这项历史分数保留核验仍未完成。
+
+6. **CLOSED** — EN `SYS-RISK-001.en.md:109` 已改为 “Operational architecture and disaster recovery are under-specified relative to safety claims”；ZH `SYS-RISK-001.zh-CN.md:109` 已改为“相对于安全声明，运维架构和灾难恢复定义不足”。两处都不再把“引用证据未建立拓扑”写成“已证明不存在已选拓扑”。
+
+## 3. Disposition
+
+**DISPOSITION: `ACCEPT_WITH_FINDINGS`**
+
+**REMAINING: 2**
+
+仍开放的两项是 Finding 1（R3/R11 实现行为未由本轮读取的实现 Blob 直接核验）和 Finding 2（两条 CLI 负例测试的测试实现未包含在本轮读取的 Blob 中）；另有 Finding 5 的历史基线仍不可用。
+```
+
+### 4. Finding 1 与 Finding 2 — 补交实现字节后关闭
+
+上述回复中这两条仍为 OPEN，唯一理由是本轮提交未包含 `scripts/ci/aid_2026_345_carrier_validation.py` 与 `tests/session_evidence/test_aid_2026_345_carriers.py`。补交这两个 Blob 及实际执行输出后重新判定。
+
+评审回复原文：
+
+```text
+1. **Finding 1 — CLOSED**
+   - `scripts/ci/aid_2026_345_carrier_validation.py:493-510`：R3 的 `PATH_LINE` 分支调用 `validate_source_evidence`；`NO_EVIDENCE_FOUND` 分支检查检索命令、范围及 `search_executed is True`。
+   - 同文件 `:192-215`：R11 对 `NO_EVIDENCE_FOUND` 执行式零命中检索进行校验。
+   - 同文件 `:68-73`：来源证据校验声明了路径、行号或整行引文无效时 fail closed 的语义。
+   - 同文件 `:531`：每个 risk 均调用 `validate_no_evidence_search`。
+   - 成功输出位置为同文件 `:642-643`，与登记材料所引位置一致。
+
+2. **Finding 2 — CLOSED**
+   - `tests/session_evidence/test_aid_2026_345_carriers.py:303-320`：`run_cli` 通过子进程实际运行 validator，并捕获输出及退出码。
+   - 同文件 `:322-338`：伪造 `PATH_LINE` 引文的负向测试，断言退出码为 `1` 且包含 `R10_QUOTE_MATCHES_LINE`。
+   - 同文件 `:340-364`：声明 `NO_EVIDENCE_FOUND` 但检索命中的负向测试，断言退出码为 `1` 且输出包含 `expected zero`。
+   - 提供的执行记录显示 150 项测试通过；validator 实际运行输出 PASS、退出码 `0`。
+
+3. **DISPOSITION:** `ACCEPT_WITH_FINDINGS`
+
+   **REMAINING:** `1` — 仍 OPEN：
+   - **Finding 5**：`BASELINE_NOT_AVAILABLE`；历史八列基线及可比较数据仍不可用，历史分数是否保留尚未得到证明。
+```
+
+### 5. 结果
+
+- Finding 1、2、3、4、6：`CLOSED`。
+- Finding 5：`OPEN`。`BASELINE_NOT_AVAILABLE` 原样保留；未取得完整历史八列基线，因此不作 `PRESERVED` 判定。
+- 结论：`ACCEPT_WITH_FINDINGS`。
+- 剩余 finding 数：1（仅 finding 5）。
+
+结论与剩余数为评审方给出。本记录不把它表述为 Owner 接受，本记录也不合并 PR #1630。
