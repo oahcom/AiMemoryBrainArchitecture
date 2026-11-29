@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -413,3 +415,140 @@ def test_merged_implementation_status_is_mapped_only_for_exact_pointer(
     assert entry["status"] == "BLOCKED"
     assert entry["proposed_value"] is None
     assert "outside schema enum" in entry["reason"]
+
+
+def git_root(tmp_path, stamp="2026-11-27T12:34:56+00:00"):
+    """Create a repository whose single commit added the test manifest."""
+    root = tmp_path / "repo"
+    manifest = root / "14-ai-development/work-items/AID-TEST/manifest.yaml"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "work_item_id: AID-TEST\n"
+        "title: Test\n"
+        "repository: oahcom/example\n",
+        encoding="utf-8",
+    )
+
+    environment = dict(
+        os.environ,
+        GIT_AUTHOR_DATE=stamp,
+        GIT_COMMITTER_DATE=stamp,
+        GIT_AUTHOR_NAME="test",
+        GIT_AUTHOR_EMAIL="test@example.invalid",
+        GIT_COMMITTER_NAME="test",
+        GIT_COMMITTER_EMAIL="test@example.invalid",
+    )
+
+    relative = manifest.relative_to(root).as_posix()
+    subprocess.run(["git", "init", "-q", str(root)], check=True, env=environment)
+    subprocess.run(
+        ["git", "-C", str(root), "add", "--", relative],
+        check=True,
+        env=environment,
+    )
+    subprocess.run(
+        ["git", "-C", str(root), "commit", "-q", "-m", "add"],
+        check=True,
+        env=environment,
+    )
+    sha = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment,
+    ).stdout.strip()
+    reported = subprocess.run(
+        ["git", "-C", str(root), "show", "-s", "--format=%cI", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment,
+    ).stdout.strip()
+    return root, manifest, sha, reported
+
+
+def test_date_is_derived_from_the_unique_first_add_commit(tmp_path):
+    root, manifest, sha, reported = git_root(tmp_path)
+
+    proposals = autofill.build_proposals(
+        root,
+        [
+            finding(
+                "14-ai-development/work-items/AID-TEST/manifest.yaml",
+                "top_level.date.required",
+                "/date",
+                message="missing required top-level key: date",
+            ),
+        ],
+        SCHEMA,
+    )
+
+    entry = proposals["manifests"][0]["findings"][0]
+    assert entry["status"] == "PROPOSED"
+    assert entry["proposed_value"] == "2026-11-27"
+    assert entry["operation"] == {
+        "type": "insert_top_level_key",
+        "key": "date",
+        "value": "2026-11-27",
+    }
+    assert entry["source"] == {
+        "type": "git_first_add_commit",
+        "path": "14-ai-development/work-items/AID-TEST/manifest.yaml",
+        "first_add_commit": sha,
+        "committer_timestamp": reported,
+        "utc_date": "2026-11-27",
+    }
+
+
+def test_date_without_a_first_add_commit_stays_blocked(tmp_path):
+    make_root(
+        tmp_path / "plain",
+        "work_item_id: AID-TEST\n"
+        "title: Test\n",
+    )
+
+    proposals = autofill.build_proposals(
+        tmp_path / "plain",
+        [
+            finding(
+                "14-ai-development/work-items/AID-TEST/manifest.yaml",
+                "top_level.date.required",
+                "/date",
+                message="missing required top-level key: date",
+            ),
+        ],
+        SCHEMA,
+    )
+
+    entry = proposals["manifests"][0]["findings"][0]
+    assert entry["status"] == "BLOCKED"
+    assert entry["proposed_value"] is None
+    assert "first-add commit" in entry["reason"]
+
+
+def test_insert_top_level_key_sets_only_the_date():
+    document = {"work_item_id": "AID-TEST", "title": "Test"}
+
+    autofill.apply_operation(
+        document,
+        {
+            "type": "insert_top_level_key",
+            "key": "date",
+            "value": "2026-11-27",
+        },
+    )
+
+    assert document == {
+        "work_item_id": "AID-TEST",
+        "title": "Test",
+        "date": "2026-11-27",
+    }
+
+
+def test_insert_top_level_key_rejects_another_key():
+    with pytest.raises(ValueError, match="unsupported top-level insertion key"):
+        autofill.apply_operation(
+            {"work_item_id": "AID-TEST"},
+            {"type": "insert_top_level_key", "key": "evidence", "value": "x"},
+        )
