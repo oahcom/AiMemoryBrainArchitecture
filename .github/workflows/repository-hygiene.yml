@@ -65,6 +65,7 @@ jobs:
           python3 scripts/ci/check_manifest_parse.py
 
       - name: Measure manifest blob-pin baseline and negative sample
+        id: resolve-manifest-blob-pin-base
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
@@ -73,6 +74,7 @@ jobs:
           set -euo pipefail
           BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
           echo "Resolved merge-candidate base: $BASE_SHA"
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
 
           set +e
 
@@ -106,9 +108,9 @@ jobs:
             exit 1
           fi
 
-      - name: Ratchet manifest blob pins
+      - name: Ratchet manifest blob-pin mismatches and missing paths
         env:
-          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASELINE_REF: ${{ steps.resolve-manifest-blob-pin-base.outputs.base_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -122,7 +124,25 @@ jobs:
             --baseline scripts/ci/baselines/manifest-blob-pins.txt \
             --baseline-ref "$BASELINE_REF" \
             --format schema \
-            --command "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD | sed -n '/^MISMATCH /p; /^PATH_MISSING /p; /^INCOMPLETE /p; /^UNBOUND_BLOB_SHA256 /p'"
+            --command "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD | sed -n '/^MISMATCH /p; /^PATH_MISSING /p'"
+
+      - name: Ratchet manifest blob-pin unresolved source references
+        env:
+          BASELINE_REF: ${{ steps.resolve-manifest-blob-pin-base.outputs.base_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          git fetch --no-tags origin "$BASELINE_REF"
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-id manifest-blob-pins-unresolved \
+            --baseline scripts/ci/baselines/manifest-blob-pins-unresolved.txt \
+            --baseline-ref "$BASELINE_REF" \
+            --format schema \
+            --command "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD | sed -n '/^INCOMPLETE UNRESOLVED(/p'"
 
       - name: Self-check manifest blob pin verification
         run: |
@@ -135,7 +155,6 @@ jobs:
           python3 -m unittest \
             scripts/ci/test_resolve_manifest_blob_pin_base.py \
             scripts/ci/test_assert_manifest_blob_pin_negative.py
-
       - name: Self-check the line-ending gate
         run: python3 scripts/test_check_line_endings.py
 

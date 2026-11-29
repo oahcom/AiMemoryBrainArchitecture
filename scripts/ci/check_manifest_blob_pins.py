@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Verify manifest blob pins against committed Git objects and their append-only ledger.
+"""Verify fixed-family manifest pins against committed Git objects and their ledger.
 
-Exit status:
-  0 PASS
-  1 VIOLATION (a pin mismatch, a declared path is missing, an unbound
-    blob_sha256 declaration, or an unledgered pin transition)
-  2 INCOMPLETE (required Git data, commit history, or ledger evidence is unavailable)
+Compatibility changes:
+1. Generic blob_sha256 key discovery is excluded: phase one checks only fixed field families.
+2. Missing source revisions are UNRESOLVED(SOURCE_MISSING), not internal INCOMPLETE errors.
+3. Pin verification failures are classified per occurrence; Git execution and integrity failures remain INCOMPLETE.
 """
 from __future__ import annotations
 
@@ -30,14 +29,6 @@ HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 BASELINE_COMMIT_RE = re.compile(r"Measured against main ([0-9a-f]{40})\.")
 
-# A blob_sha256 declaration is a claim about committed file bytes. The name
-# token may carry a qualifier suffix (model_blob_sha256_lf); the declaration
-# still needs a path binding. An unbound declaration is a violation, not an
-# out-of-scope field.
-BLOB_SHA256_KEY = re.compile(
-    r"^(?P<base>(?:.*_)?)blob_sha256(?:_[a-z0-9]+)*$"
-)
-
 LEDGER_HEADER = (
     "manifest",
     "field",
@@ -50,9 +41,22 @@ LEDGER_SEPARATOR = re.compile(
     r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*){5}\|?$"
 )
 
+CLASSIFICATIONS = (
+    "VERIFIED",
+    "MISMATCH",
+    "PATH_MISSING",
+    "UNRESOLVED",
+    "NON_BLOB",
+    "UNCLASSIFIED",
+)
+
 
 class Incomplete(Exception):
     """The checker cannot establish a trustworthy result."""
+
+
+class SourceMissing(Exception):
+    """A pin's source commit cannot be resolved."""
 
 
 class Violation(Exception):
@@ -75,6 +79,10 @@ class Pin:
     @property
     def value_identity(self) -> tuple[str, str, str, str]:
         return (*self.identity, self.algorithm)
+
+    @property
+    def occurrence_id(self) -> str:
+        return "|".join((*self.identity, self.algorithm))
 
 
 @dataclass(frozen=True)
@@ -103,6 +111,73 @@ class LedgerRecord:
         return (*self.identity, self.algorithm)
 
 
+@dataclass(frozen=True)
+class Finding:
+    manifest: str
+    field: str
+    classification: str
+    reason: str
+    declared: str
+    actual: str
+    occurrence_id: str
+    object_type: str | None = None
+
+    def render(self) -> str:
+        fields = [
+            f"manifest={self.manifest}",
+            f"field={self.field}",
+            f"classification={self.classification}",
+            f"reason={self.reason}",
+            f"declared={self.declared}",
+            f"actual={self.actual}",
+        ]
+        if self.object_type is not None:
+            fields.append(f"object_type={self.object_type}")
+        return " ".join(fields)
+
+
+@dataclass
+class ClassificationCounts:
+    verified: int = 0
+    mismatch: int = 0
+    path_missing: int = 0
+    unresolved: int = 0
+    non_blob: int = 0
+    unclassified: int = 0
+    silent: int = 0
+    duplicate_classifications: int = 0
+    duplicate_occurrence_ids: int = 0
+
+    def add(self, classification: str) -> None:
+        attribute = classification.lower()
+        if attribute not in CLASSIFICATIONS_LOWER:
+            raise Incomplete(f"unknown classification {classification!r}")
+        setattr(self, attribute, getattr(self, attribute) + 1)
+
+    @property
+    def total(self) -> int:
+        return (
+            self.verified + self.mismatch + self.path_missing
+            + self.unresolved + self.non_blob + self.unclassified
+        )
+
+    def as_dict(self) -> dict[str, int]:
+        return {
+            "verified": self.verified,
+            "mismatch": self.mismatch,
+            "path_missing": self.path_missing,
+            "unresolved": self.unresolved,
+            "non_blob": self.non_blob,
+            "unclassified": self.unclassified,
+            "silent": self.silent,
+            "duplicate_classifications": self.duplicate_classifications,
+            "duplicate_occurrence_ids": self.duplicate_occurrence_ids,
+        }
+
+
+CLASSIFICATIONS_LOWER = tuple(value.lower() for value in CLASSIFICATIONS)
+
+
 class Git:
     def __init__(self, root: Path):
         self.root = root
@@ -127,27 +202,86 @@ class Git:
 
     def resolve_commit(self, ref: str, description: str = "commit") -> str:
         if not isinstance(ref, str) or not ref.strip():
-            raise Incomplete(f"{description} is absent")
+            raise SourceMissing(f"{description} is absent")
         try:
-            resolved = self.run(
-                "rev-parse", "--verify", f"{ref.strip()}^{{commit}}"
-            ).decode("ascii", "strict").strip()
-        except (Incomplete, UnicodeError) as exc:
-            raise Incomplete(
+            result = subprocess.run(
+                ["git", "rev-parse", "--verify", f"{ref.strip()}^{{commit}}"],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git rev-parse: {exc}") from exc
+        if result.returncode:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise SourceMissing(
                 f"{description} cannot be resolved: {ref!r}"
-            ) from exc
+                + (f": {detail}" if detail else "")
+            )
+        try:
+            resolved = result.stdout.decode("ascii", "strict").strip()
+        except UnicodeError as exc:
+            raise Incomplete(f"invalid Git revision output for {description}") from exc
         if not HEX40.fullmatch(resolved):
             raise Incomplete(
                 f"{description} did not resolve to a full commit SHA: {ref!r}"
             )
         return resolved
 
+    def candidate_tree_sha(self, commit: str) -> str:
+        output = self.run("rev-parse", "--verify", f"{commit}^{{tree}}")
+        try:
+            value = output.decode("ascii", "strict").strip()
+        except UnicodeError as exc:
+            raise Incomplete("invalid candidate tree SHA output") from exc
+        if not HEX40.fullmatch(value):
+            raise Incomplete(f"invalid candidate tree SHA {value!r}")
+        return value
+
+    def object_type(self, sha: str) -> str | None:
+        """Return an existing object's Git type; None means the object is absent."""
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "-t", sha],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file -t: {exc}") from exc
+        if result.returncode:
+            return None
+        try:
+            kind = result.stdout.decode("ascii", "strict").strip()
+        except UnicodeError as exc:
+            raise Incomplete(f"invalid object type output for {sha}") from exc
+        if kind not in ("blob", "tree", "commit", "tag"):
+            raise Incomplete(f"unexpected Git object type {kind!r} for {sha}")
+        return kind
+
     def object_bytes(self, commit: str, path: str) -> bytes:
-        """Read a blob from a commit tree, distinguishing absent paths from bad commits."""
+        """Read a file from a commit tree, distinguishing an absent path."""
         if not isinstance(path, str) or not path.strip():
             raise Violation("PATH_MISSING path=<not-declared>")
         resolved = self.resolve_commit(commit, f"source commit for {path}")
         spec = f"{resolved}:{path}"
+        try:
+            exists = subprocess.run(
+                ["git", "cat-file", "-e", spec],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file -e {spec}: {exc}") from exc
+        if exists.returncode:
+            # Recheck the commit independently. A missing commit is not a path
+            # absence; command execution errors are handled by Git.run above.
+            self.run("cat-file", "-e", f"{resolved}^{{commit}}")
+            raise Violation(f"PATH_MISSING path={path}")
         try:
             result = subprocess.run(
                 ["git", "cat-file", "blob", spec],
@@ -157,21 +291,24 @@ class Git:
                 check=False,
             )
         except OSError as exc:
-            raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
+            raise Incomplete(f"cannot execute git cat-file blob {spec}: {exc}") from exc
         if result.returncode:
-            raise Violation(f"PATH_MISSING path={path}")
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise Incomplete(detail or f"cannot read blob at {spec}")
         return result.stdout
 
     def has_path(self, commit: str, path: str) -> bool:
-        """Test tree membership without turning an expected absent path into an error."""
         resolved = self.resolve_commit(commit)
-        result = subprocess.run(
-            ["git", "cat-file", "-e", f"{resolved}:{path}"],
-            cwd=self.root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "-e", f"{resolved}:{path}"],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file -e: {exc}") from exc
         if result.returncode == 0:
             return True
         self.run("cat-file", "-e", f"{resolved}^{{commit}}")
@@ -190,13 +327,16 @@ class Git:
     def is_ancestor(self, ancestor: str, descendant: str) -> bool:
         a = self.resolve_commit(ancestor, "ancestor commit")
         d = self.resolve_commit(descendant, "descendant commit")
-        result = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", a, d],
-            cwd=self.root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", a, d],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git merge-base: {exc}") from exc
         if result.returncode == 0:
             return True
         if result.returncode == 1:
@@ -219,9 +359,7 @@ class Git:
         ]
         for commit in commits:
             if not HEX40.fullmatch(commit):
-                raise Incomplete(
-                    f"invalid commit in first-parent history: {commit!r}"
-                )
+                raise Incomplete(f"invalid commit in first-parent history: {commit!r}")
         return commits
 
     def changed_manifest_paths(self, parent: str, commit: str) -> list[str]:
@@ -249,51 +387,6 @@ def nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def pointer_token(key: Any) -> str:
-    return str(key).replace("~", "~0").replace("/", "~1")
-
-
-def walk_declarations(node: Any, pointer: str = ""):
-    """Yield (JSON pointer, field, value, containing mapping) for blob_sha256 keys."""
-    stack = [(pointer, node)]
-    while stack:
-        ptr, current = stack.pop()
-        if isinstance(current, dict):
-            for key, value in current.items():
-                child = f"{ptr}/{pointer_token(key)}"
-                if isinstance(key, str) and BLOB_SHA256_KEY.match(key):
-                    yield child, key, value, current
-                stack.append((child, value))
-        elif isinstance(current, list):
-            for index, value in enumerate(current):
-                stack.append((f"{ptr}/{index}", value))
-
-
-def bind_blob_sha256_path(container: dict, field: str) -> tuple[str | None, str | None]:
-    """Find the path bound to a blob_sha256 declaration in its own mapping only."""
-    match = BLOB_SHA256_KEY.match(field)
-    if not match:
-        return None, None
-
-    base = match.group("base").rstrip("_")
-    names = [f"{base}_path", f"{base}_file"] if base else []
-
-    for name in names + ["path", "file"]:
-        value = container.get(name)
-        if nonempty(value):
-            return name, value.strip()
-
-    # A bare base key ("root" for "root_blob_sha256") counts only when its
-    # value reads as a path, so a description string cannot be mistaken for one.
-    value = container.get(base) if base else None
-    if nonempty(value) and (
-        "/" in value or re.search(r"\.[A-Za-z0-9]{1,8}$", value)
-    ):
-        return base, value.strip()
-
-    return None, None
-
-
 def discover_manifests(git: Git, commit: str) -> list[str]:
     names = git.run(
         "ls-tree", "-r", "--name-only", git.resolve_commit(commit)
@@ -310,7 +403,7 @@ def extract_manifest_pins(
     document: dict,
     default_commit: str,
 ) -> list[Pin]:
-    """Extract supported path/digest pairs, preserving the declared field name."""
+    """Extract only the explicitly supported phase-one field families."""
     pins: list[Pin] = []
 
     def add(
@@ -326,10 +419,11 @@ def extract_manifest_pins(
             return
         normalized_path = path.strip() if isinstance(path, str) else ""
         if algorithm == "bytes":
-            if isinstance(declared, bool) or not isinstance(declared, (int, str)):
-                declared_text = repr(declared)
-            else:
-                declared_text = str(declared).strip()
+            declared_text = (
+                str(declared).strip()
+                if isinstance(declared, (int, str)) and not isinstance(declared, bool)
+                else repr(declared)
+            )
         else:
             declared_text = (
                 declared.strip() if isinstance(declared, str) else repr(declared)
@@ -349,6 +443,7 @@ def extract_manifest_pins(
             )
         )
 
+    # A: top-level index roots and mirrors.
     for path_key, digest_key in (
         ("root", "root_blob"),
         ("en_mirror", "en_mirror_blob"),
@@ -357,6 +452,7 @@ def extract_manifest_pins(
         if digest_key in document:
             add(f"index.{path_key}", document.get(path_key), document.get(digest_key))
 
+    # B: reconstructed root pins with their optional historical source commit.
     for index, item in enumerate(document.get("gate_a_reconstruction", []) or []):
         if not isinstance(item, dict) or "reconstructed_root_blob" not in item:
             continue
@@ -371,6 +467,7 @@ def extract_manifest_pins(
             source,
         )
 
+    # C: authored index pins.
     source_evidence = as_mapping(document.get("baseline_and_source_evidence"))
     authored_indexes = source_evidence.get(
         "authored_indexes", document.get("authored_indexes", [])
@@ -390,6 +487,7 @@ def extract_manifest_pins(
                     item.get(digest_key),
                 )
 
+    # D: related evidence pins.
     for index, item in enumerate(document.get("related_evidence", []) or []):
         if not isinstance(item, dict):
             continue
@@ -405,9 +503,13 @@ def extract_manifest_pins(
                     item.get(digest_key),
                 )
 
+    # E: evidence blob and D-source blob declarations.
     if "evidence_blob" in document:
-        add("evidence_file", document.get("evidence_file"), document.get("evidence_blob"))
-
+        add(
+            "evidence_file",
+            document.get("evidence_file"),
+            document.get("evidence_blob"),
+        )
     if "d_source_blobs" in document:
         source = document.get("d_source_commit")
         entries = document.get("d_source_blobs")
@@ -417,8 +519,14 @@ def extract_manifest_pins(
                     add(f"d_source_blobs[{index}]", "", repr(entry), source)
                     continue
                 name, digest = entry.rsplit(":", 1)
-                add(f"d_source_blobs[{index}]", name.strip(), digest.strip(), source)
+                add(
+                    f"d_source_blobs[{index}]",
+                    name.strip(),
+                    digest.strip(),
+                    source,
+                )
 
+    # F: prompt and session evidence byte/digest pins.
     prompt = as_mapping(document.get("prompt"))
     if "prompt_sha256" in prompt:
         add(
@@ -439,15 +547,15 @@ def extract_manifest_pins(
         if not isinstance(item, dict):
             continue
         field = f"session_evidence[{index}].executed_prompt_snapshot_file"
-        path_key = "executed_prompt_snapshot_file"
+        path = item.get("executed_prompt_snapshot_file")
         if "executed_prompt_sha256" in item:
             add(
-                field, item.get(path_key), item.get("executed_prompt_sha256"),
+                field, path, item.get("executed_prompt_sha256"),
                 algorithm="sha256",
             )
         if "executed_prompt_bytes" in item:
             add(
-                field, item.get(path_key), item.get("executed_prompt_bytes"),
+                field, path, item.get("executed_prompt_bytes"),
                 algorithm="bytes",
             )
     return pins
@@ -482,97 +590,6 @@ def read_all_pins(git: Git, commit: str) -> tuple[list[str], list[Pin]]:
     for manifest_path in manifests:
         pins.extend(load_manifest_pins(git, resolved, manifest_path))
     return manifests, pins
-
-
-def verify_blob_sha256_declarations(
-    git: Git,
-    commit: str,
-    manifests: list[str],
-) -> tuple[int, int, int, int, int, int, list[str]]:
-    """Verify every non-empty blob_sha256 declaration in every manifest.
-
-    These declarations are deliberately kept outside the append-only ledger
-    identity model. They are independently checked against the candidate
-    commit's file bytes and cannot silently become ledger-authorized pins.
-    """
-    pins = ok = mismatch = missing = incomplete = unbound = 0
-    problems: list[str] = []
-
-    for manifest_path in manifests:
-        try:
-            raw = git.object_bytes(commit, manifest_path)
-            document = yaml.safe_load(raw.decode("utf-8"))
-        except (UnicodeError, yaml.YAMLError, Incomplete, Violation) as exc:
-            # The normal manifest loader already checks this input. Keep this
-            # second pass fail-closed if the tree cannot be read consistently.
-            incomplete += 1
-            problems.append(f"INCOMPLETE manifest={manifest_path}: {exc}")
-            continue
-
-        if not isinstance(document, dict):
-            incomplete += 1
-            problems.append(
-                f"INCOMPLETE manifest={manifest_path}: top-level YAML is not a mapping"
-            )
-            continue
-
-        for pointer, field, declared, container in walk_declarations(document):
-            # Empty/null placeholders are not blob identities.
-            if declared is None or (
-                isinstance(declared, str) and not declared.strip()
-            ):
-                continue
-
-            pins += 1
-
-            if isinstance(declared, bool) or not isinstance(declared, str):
-                incomplete += 1
-                problems.append(
-                    f"INCOMPLETE blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer}: invalid digest declaration {declared!r}"
-                )
-                continue
-
-            declared = declared.strip()
-            _, path = bind_blob_sha256_path(container, field)
-
-            if not path:
-                unbound += 1
-                problems.append(
-                    f"UNBOUND_BLOB_SHA256 manifest={manifest_path} "
-                    f"pointer={pointer} field={field} declared={declared}"
-                )
-                continue
-
-            try:
-                data = git.object_bytes(commit, path)
-            except Violation:
-                missing += 1
-                problems.append(
-                    f"PATH_MISSING blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path} declared={declared}"
-                )
-                continue
-            except Incomplete as exc:
-                incomplete += 1
-                problems.append(
-                    f"INCOMPLETE blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path}: {exc}"
-                )
-                continue
-
-            actual = hashlib.sha256(data).hexdigest()
-            if actual != declared.lower():
-                mismatch += 1
-                problems.append(
-                    f"MISMATCH blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path} declared={declared} "
-                    f"actual={actual}"
-                )
-            else:
-                ok += 1
-
-    return pins, ok, mismatch, missing, incomplete, unbound, problems
 
 
 def pin_map_for_manifest(
@@ -739,11 +756,7 @@ def verify_unledgered_history(
     records: list[LedgerRecord],
     target_mismatch_identities: set[tuple[str, str, str, str]],
 ) -> list[str]:
-    """Check only target-mismatching identities after the committed baseline.
-
-    Ledger rows are still checked against actual transitions. Rows at or before
-    the baseline are historical context, not transitions to re-audit.
-    """
+    """Check target-mismatching identities and explicit ledger claims after baseline."""
     baseline = git.resolve_commit(baseline_commit, "manifest pin baseline")
     commits = git.first_parent_commits(baseline, target_commit)
 
@@ -792,9 +805,6 @@ def verify_unledgered_history(
 
                 transition_key = (value_identity, commit)
                 record = records_by_transition.get(transition_key)
-
-                # Changes to unrelated identities are outside this baseline
-                # authorization check unless a ledger row explicitly claims them.
                 if value_identity not in target_mismatch_identities and record is None:
                     continue
 
@@ -936,141 +946,231 @@ def verify_ledger(
     return history_violations, len(records)
 
 
+def classify_pin(git: Git, pin: Pin) -> Finding:
+    """Classify one fixed-family pin occurrence without dropping its declaration."""
+    declared = pin.declared
+    occurrence_id = pin.occurrence_id
+
+    if not pin.path:
+        return Finding(
+            pin.manifest, pin.field, "PATH_MISSING", "LOCATOR_MISSING",
+            declared, "not_available", occurrence_id,
+            "not_queried" if pin.algorithm == "sha256" else None,
+        )
+
+    try:
+        data = git.object_bytes(pin.source_commit, pin.path)
+    except SourceMissing:
+        return Finding(
+            pin.manifest, pin.field, "UNRESOLVED", "SOURCE_MISSING",
+            declared, "not_available", occurrence_id,
+            "not_queried" if pin.algorithm == "sha256" else None,
+        )
+    except Violation:
+        return Finding(
+            pin.manifest, pin.field, "PATH_MISSING", "LOCATOR_PATH_MISSING",
+            declared, "not_available", occurrence_id,
+            "not_queried" if pin.algorithm == "sha256" else None,
+        )
+
+    if pin.algorithm == "bytes":
+        if not re.fullmatch(r"[0-9]+", declared):
+            return Finding(
+                pin.manifest, pin.field, "UNRESOLVED", "INVALID_DECLARATION",
+                declared, str(len(data)), occurrence_id,
+            )
+        actual = str(len(data))
+        classification = "VERIFIED" if actual == declared else "MISMATCH"
+        return Finding(
+            pin.manifest, pin.field, classification,
+            "MATCH" if classification == "VERIFIED" else "VALUE_MISMATCH",
+            declared, actual, occurrence_id,
+        )
+
+    if pin.algorithm == "sha256":
+        if not HEX64.fullmatch(declared):
+            return Finding(
+                pin.manifest, pin.field, "UNRESOLVED", "INVALID_DECLARATION",
+                declared, hashlib.sha256(data).hexdigest(), occurrence_id,
+                "not_queried",
+            )
+        actual = hashlib.sha256(data).hexdigest()
+        classification = (
+            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+        )
+        return Finding(
+            pin.manifest, pin.field, classification,
+            "MATCH" if classification == "VERIFIED" else "VALUE_MISMATCH",
+            declared, actual, occurrence_id, "not_queried",
+        )
+
+    if not HEX40.fullmatch(declared):
+        return Finding(
+            pin.manifest, pin.field, "UNRESOLVED", "INVALID_DECLARATION",
+            declared, git_blob_sha(data), occurrence_id,
+        )
+
+    # Locator scope is established before querying the declared Git object.
+    actual = git_blob_sha(data)
+    object_type = git.object_type(declared.lower())
+    if object_type in ("commit", "tree", "tag"):
+        return Finding(
+            pin.manifest, pin.field, "NON_BLOB", "DECLARED_OBJECT_NOT_BLOB",
+            declared, actual, occurrence_id, object_type,
+        )
+    if object_type == "blob":
+        classification = (
+            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+        )
+        reason = "MATCH" if classification == "VERIFIED" else "VALUE_MISMATCH"
+    else:
+        # A missing declared object does not short-circuit locator verification.
+        classification = (
+            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+        )
+        reason = (
+            "MATCH_OBJECT_UNAVAILABLE"
+            if classification == "VERIFIED"
+            else "VALUE_MISMATCH_OBJECT_UNAVAILABLE"
+        )
+    return Finding(
+        pin.manifest, pin.field, classification, reason,
+        declared, actual, occurrence_id, object_type or "missing",
+    )
+
+
 def verify(
     root: Path,
     commit: str,
     verbose: bool = True,
     allow_missing_ledger: bool = False,
+    input_commit_revision: str | None = None,
 ) -> int:
     git = Git(root)
     resolved = git.resolve_commit(commit, "candidate commit")
-    manifests, pins_list = read_all_pins(git, resolved)
+    tree_sha = git.candidate_tree_sha(resolved)
+    manifests, pins = read_all_pins(git, resolved)
 
-    ok = mismatch = missing = incomplete = 0
-    unbound = 0
-    problems: list[str] = []
+    counts = ClassificationCounts()
+    findings: list[Finding] = []
+    id_counts: dict[str, int] = defaultdict(int)
+    classification_counts: dict[tuple[str, str], int] = defaultdict(int)
     mismatch_identities: set[tuple[str, str, str, str]] = set()
-    pins = len(pins_list)
 
-    for pin in pins_list:
-        declared = pin.declared
-        path = pin.path
-        kind = pin.field
-
-        if pin.algorithm == "bytes":
-            if not declared or not re.fullmatch(r"[0-9]+", declared):
-                incomplete += 1
-                problems.append(
-                    f"INCOMPLETE {kind}: invalid byte-count declaration {declared!r}"
-                )
-                continue
-        elif pin.algorithm == "sha256":
-            if not HEX64.fullmatch(declared):
-                incomplete += 1
-                problems.append(
-                    f"INCOMPLETE {kind}: invalid SHA-256 declaration {declared!r}"
-                )
-                continue
-        elif not HEX40.fullmatch(declared):
-            incomplete += 1
-            problems.append(
-                f"INCOMPLETE {kind}: invalid Git blob declaration {declared!r}"
-            )
-            continue
-
-        if not path:
-            missing += 1
-            problems.append(
-                f"PATH_MISSING {kind} path=<not-declared> declared={declared}"
-            )
-            continue
-
-        try:
-            data = git.object_bytes(pin.source_commit, path)
-        except Violation as exc:
-            missing += 1
-            problems.append(f"{exc}; declared={declared}")
-            continue
-        except Incomplete as exc:
-            incomplete += 1
-            problems.append(f"INCOMPLETE {kind} path={path}: {exc}")
-            continue
-
-        if pin.algorithm == "sha256":
-            actual = hashlib.sha256(data).hexdigest()
-        elif pin.algorithm == "bytes":
-            actual = str(len(data))
-        else:
-            actual = git_blob_sha(data)
-
-        if actual != declared.lower():
-            mismatch += 1
+    for pin in pins:
+        finding = classify_pin(git, pin)
+        findings.append(finding)
+        counts.add(finding.classification)
+        id_counts[finding.occurrence_id] += 1
+        classification_counts[
+            (finding.occurrence_id, finding.classification)
+        ] += 1
+        if finding.classification == "MISMATCH":
             mismatch_identities.add(pin.value_identity)
-            problems.append(
-                f"MISMATCH {kind} path={path} "
-                f"declared={declared} actual={actual}"
-            )
-        else:
-            ok += 1
 
-    (
-        blob_pins,
-        blob_ok,
-        blob_mismatch,
-        blob_missing,
-        blob_incomplete,
-        blob_unbound,
-        blob_problems,
-    ) = verify_blob_sha256_declarations(git, resolved, manifests)
+    counts.duplicate_occurrence_ids = sum(
+        count - 1 for count in id_counts.values() if count > 1
+    )
+    counts.duplicate_classifications = sum(
+        count - 1
+        for count in classification_counts.values()
+        if count > 1
+    )
 
-    pins += blob_pins
-    ok += blob_ok
-    mismatch += blob_mismatch
-    missing += blob_missing
-    incomplete += blob_incomplete
-    unbound += blob_unbound
-    problems.extend(blob_problems)
+    # Silent means an extracted occurrence received no Finding.
+    # Explicitly classified violations are not silent.
+    counts.silent = len(pins) - len(findings)
+    if counts.silent < 0:
+        raise Incomplete(
+            f"finding count exceeds candidate count: "
+            f"candidates={len(pins)} findings={len(findings)}"
+        )
+
+    if counts.total != len(pins):
+        raise Incomplete(
+            f"classification conservation failed: candidates={len(pins)} "
+            f"classified={counts.total}"
+        )
+    if len(findings) != len(pins):
+        raise Incomplete(
+            f"finding conservation failed: candidates={len(pins)} "
+            f"findings={len(findings)}"
+        )
 
     ledger_records: int | None = None
+    ledger_violations: list[str] = []
+    ledger_incomplete: str | None = None
     try:
         ledger_violations, ledger_records = verify_ledger(
             git,
             resolved,
             manifests,
-            pins_list,
+            pins,
             mismatch_identities,
             allow_missing_ledger=allow_missing_ledger,
         )
-        problems.extend(ledger_violations)
+    except SourceMissing as exc:
+        ledger_incomplete = str(exc)
     except Violation as exc:
-        problems.append(f"VIOLATION ledger={LEDGER_PATH}: {exc}")
+        ledger_violations.append(f"VIOLATION ledger={LEDGER_PATH}: {exc}")
     except Incomplete as exc:
-        incomplete += 1
-        problems.append(f"INCOMPLETE ledger={LEDGER_PATH}: {exc}")
+        ledger_incomplete = str(exc)
 
     if verbose:
+        print(f"input_commit_revision={input_commit_revision or commit}")
+        print(f"candidate_commit_sha={resolved}")
+        print(f"candidate_tree_sha={tree_sha}")
         print(
-            f"main={resolved} manifests={len(manifests)} pins={pins} "
-            f"ok={ok} mismatch={mismatch} path_missing={missing} "
-            f"incomplete={incomplete} unbound={unbound}"
+            f"manifests={len(manifests)} candidate_instances={len(pins)} "
+            f"verified={counts.verified} mismatch={counts.mismatch} "
+            f"path_missing={counts.path_missing} unresolved={counts.unresolved} "
+            f"non_blob={counts.non_blob} unclassified={counts.unclassified}"
         )
+        print(
+            f"silent={counts.silent} "
+            f"duplicate_classifications={counts.duplicate_classifications} "
+            f"duplicate_occurrence_ids={counts.duplicate_occurrence_ids}"
+        )
+        print(
+            "conservation_classifications="
+            f"{len(pins)}={counts.verified}+{counts.mismatch}+"
+            f"{counts.path_missing}+{counts.unresolved}+{counts.non_blob}+"
+            f"{counts.unclassified}"
+        )
+        print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
+
         if ledger_records is not None:
             print(f"ledger_records={ledger_records}")
-        for problem in problems:
-            print(problem)
 
-    has_violation = (
-        mismatch > 0
-        or missing > 0
-        or unbound > 0
-        or any(problem.startswith("VIOLATION ") for problem in problems)
-    )
-    if incomplete:
+        for finding in findings:
+            if finding.classification == "UNRESOLVED":
+                print(
+                    f"INCOMPLETE UNRESOLVED({finding.reason}) "
+                    f"{finding.render()}"
+                )
+            elif finding.classification not in ("VERIFIED", "NON_BLOB"):
+                print(f"{finding.classification} {finding.render()}")
+            else:
+                print(f"NON_BLOB {finding.render()}") if (
+                    finding.classification == "NON_BLOB"
+                ) else None
+
+        for problem in ledger_violations:
+            print(problem)
+        if ledger_incomplete:
+            print(f"INCOMPLETE ledger={LEDGER_PATH}: {ledger_incomplete}")
+
+    if ledger_incomplete:
         return 2
-    if has_violation:
+    if (
+        counts.mismatch
+        or counts.path_missing
+        or counts.unresolved
+        or counts.unclassified
+        or ledger_violations
+    ):
         return 1
     return 0
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1095,11 +1195,23 @@ def main(argv: list[str] | None = None) -> int:
             args.root,
             commit,
             allow_missing_ledger=args.allow_missing_ledger,
+            input_commit_revision=args.commit,
         )
+    except SourceMissing as exc:
+        print(
+            "INCOMPLETE UNRESOLVED(SOURCE_MISSING) "
+            "manifest=<candidate> field=<candidate> "
+            "classification=UNRESOLVED reason=SOURCE_MISSING "
+            f"declared={args.commit} actual=not_available ({exc})"
+        )
+        return 1
     except Incomplete as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2
 
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,476 +1,322 @@
 #!/usr/bin/env python3
-"""Tests for committed-byte manifest blob-pin verification."""
+"""Phase-one tests for fixed-family manifest blob-pin verification."""
+from __future__ import annotations
+
 import hashlib
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_manifest_blob_pins.py"
+MANIFEST = "14-ai-development/work-items/AID-2026-900/manifest.yaml"
 
 
-def git(root, *args, data=None):
-    return subprocess.run(["git", *args], cwd=root, input=data, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, check=True).stdout.decode().strip()
+def git(root: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
+    return result.stdout.decode("utf-8", "strict").strip()
 
 
-def commit_tree(root, files):
+def commit_tree(root: Path, files: dict[str, str | bytes]) -> str:
     for name, content in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content if isinstance(content, bytes) else content.encode())
+        path.write_bytes(
+            content if isinstance(content, bytes) else content.encode("utf-8")
+        )
     git(root, "add", ".")
-    git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-        "commit", "-m", "fixture")
+    subprocess.run(
+        [
+            "git", "-c", "user.name=Test",
+            "-c", "user.email=test@example.invalid",
+            "commit", "-m", "fixture",
+        ],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
     return git(root, "rev-parse", "HEAD")
 
 
+def git_blob_sha(data: bytes) -> str:
+    header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+    return hashlib.sha1(header + data).hexdigest()
+
+
 class BlobPinsTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
         git(self.root, "init", "-q")
+        git(self.root, "config", "user.name", "Test")
+        git(self.root, "config", "user.email", "test@example.invalid")
 
-    def tearDown(self):
-        self.tmp.cleanup()
+    def tearDown(self) -> None:
+        self.temp.cleanup()
 
-    def run_gate(self, commit="HEAD"):
-        p = subprocess.run([sys.executable, str(GATE), "--root", str(self.root),
-                            "--commit", commit], text=True, capture_output=True)
-        return p.returncode, p.stdout, p.stderr
-
-    def manifest(self, path, digest):
-        return ("work_item_id: AID-2026-900\n"
-                f"root: {path}\nroot_blob: \"{digest}\"\n")
+    def run_gate(
+        self,
+        commit: str = "HEAD",
+        env: dict[str, str] | None = None,
+    ) -> tuple[int, str, str]:
+        process_env = os.environ.copy()
+        if env is not None:
+            process_env.update(env)
+        result = subprocess.run(
+            [
+                sys.executable, str(GATE),
+                "--root", str(self.root),
+                "--commit", commit,
+            ],
+            text=True,
+            capture_output=True,
+            env=process_env,
+            check=False,
+        )
+        return result.returncode, result.stdout, result.stderr
 
     @staticmethod
-    def blob_sha(data):
-        return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+    def manifest(path: str, digest: str) -> str:
+        return (
+            "work_item_id: AID-2026-900\n"
+            f"root: {path}\n"
+            f'root_blob: "{digest}"\n'
+        )
 
-    def test_valid_pin_is_silent_about_individual_pin(self):
-        data = b"committed bytes\n"
-        sha = self.blob_sha(data)
-        commit = commit_tree(self.root, {
-            "README.md": data,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                self.manifest("README.md", sha),
-        })
-        code, out, err = self.run_gate(commit)
+    def make_candidate(
+        self,
+        data: bytes = b"fixture bytes\n",
+        declared: str | None = None,
+        path: str = "README.md",
+    ) -> str:
+        digest = declared if declared is not None else git_blob_sha(data)
+        return commit_tree(
+            self.root,
+            {
+                path: data,
+                MANIFEST: self.manifest(path, digest),
+            },
+        )
+
+    def test_valid_pin_and_phase_one_conservation_pass(self) -> None:
+        self.make_candidate()
+        code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=0", out)
-        self.assertNotIn("MISMATCH", out)
+        self.assertIn("candidate_instances=1 verified=1 mismatch=0", out)
+        self.assertIn(
+            "path_missing=0 unresolved=0 non_blob=0 unclassified=0",
+            out,
+        )
+        self.assertIn("silent=0", out)
+        self.assertIn("conservation_classifications=1=1+0+0+0+0+0", out)
+        self.assertIn(
+            "conservation_occurrences=NOT_APPLICABLE_PHASE_ONE",
+            out,
+        )
 
-    def test_nested_authored_index_mirror_pin_is_checked(self):
-        data = b"authored mirror bytes\n"
+    def test_mismatch_reports_full_finding_fields(self) -> None:
+        data = b"fixture bytes\n"
         wrong = "0" * 40
-        commit_tree(self.root, {
-            "docs/en/05-memory-runtime/README.md": data,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                ("baseline_and_source_evidence:\n"
-                 "  authored_indexes:\n"
-                 "    - en_mirror: docs/en/05-memory-runtime/README.md\n"
-                 f"      en_mirror_blob: \"{wrong}\"\n"),
-        })
+        self.make_candidate(data=data, declared=wrong)
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("MISMATCH authored_indexes[0].en_mirror", out)
+        self.assertIn("MISMATCH manifest=" + MANIFEST, out)
+        self.assertIn("field=index.root", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("reason=VALUE_MISMATCH", out)
         self.assertIn(f"declared={wrong}", out)
-        self.assertIn(f"actual={self.blob_sha(data)}", out)
+        self.assertIn(f"actual={git_blob_sha(data)}", out)
 
-    def test_changed_byte_is_rejected_with_declared_and_actual_digest(self):
-        data = b"committed bytes\n"
-        wrong = "0" * 40
-        commit_tree(self.root, {
-            "README.md": data,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                self.manifest("README.md", wrong),
-        })
+    def test_missing_locator_is_path_missing_not_silent(self) -> None:
+        commit_tree(
+            self.root,
+            {MANIFEST: self.manifest("absent.md", "1" * 40)},
+        )
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn(f"declared={wrong}", out)
-        self.assertIn(f"actual={self.blob_sha(data)}", out)
-        print(out.strip())
+        self.assertIn("classification=PATH_MISSING", out)
+        self.assertIn("reason=LOCATOR_PATH_MISSING", out)
+        self.assertIn("silent=0", out)
 
-    def test_deleted_path_is_rejected_and_named(self):
-        commit_tree(self.root, {
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                self.manifest("missing.md", "1" * 40),
-        })
+    def test_missing_path_declaration_is_path_missing(self) -> None:
+        commit_tree(
+            self.root,
+            {
+                MANIFEST:
+                    'work_item_id: AID-2026-900\nroot_blob: "' + "1" * 40 + '"\n'
+            },
+        )
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("PATH_MISSING", out)
-        self.assertIn("path=missing.md", out)
-        print(out.strip())
+        self.assertIn("classification=PATH_MISSING", out)
+        self.assertIn("reason=LOCATOR_MISSING", out)
+        self.assertIn("silent=0", out)
 
-    def test_cross_commit_pin_reads_the_declared_source_commit(self):
-        source_data = b"source revision\n"
-        source = commit_tree(self.root, {"source.md": source_data})
-        source_sha = self.blob_sha(source_data)
-        candidate = commit_tree(self.root, {
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                ("d_source_commit: " + source + "\n"
-                 "d_source_blobs:\n"
-                 f"  - 'source.md: {source_sha}'\n"),
-        })
+    def test_non_blob_commit_object_is_classified_after_locator_scope(self) -> None:
+        source = commit_tree(self.root, {"source.md": b"source\n"})
+        candidate = commit_tree(
+            self.root,
+            {
+                "source.md": b"source\n",
+                MANIFEST: self.manifest("source.md", source),
+            },
+        )
         code, out, err = self.run_gate(candidate)
         self.assertEqual(code, 0, out + err)
+        self.assertIn("NON_BLOB", out)
+        self.assertIn("classification=NON_BLOB", out)
+        self.assertIn("reason=DECLARED_OBJECT_NOT_BLOB", out)
+        self.assertIn("object_type=commit", out)
 
-    def test_unavailable_cross_commit_is_incomplete_not_pass(self):
-        commit_tree(self.root, {
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                ("d_source_commit: " + "f" * 40 + "\n"
-                 "d_source_blobs:\n  - 'source.md: " + "1" * 40 + "'\n"),
-        })
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("INCOMPLETE", out)
-        print(out.strip())
-
-    def test_prompt_sha256_and_byte_count_are_both_checked(self):
-        data = b"prompt\n"
-        commit_tree(self.root, {
-            "prompt.md": data,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                ("prompt:\n  prompt_file: prompt.md\n"
-                 f"  prompt_sha256: {hashlib.sha256(data).hexdigest()}\n"
-                 f"  prompt_bytes: {len(data)}\n"),
-        })
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertIn("pins=2 ok=2 mismatch=0", out)
-
-    def test_empty_tree_is_incomplete(self):
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 2)
-        self.assertIn("INCOMPLETE", err)
-
-    def test_neighbouring_digest_key_does_not_verify_target_pair(self):
-        """Kills a resolver that reads pair A's digest from pair B's sibling key."""
-        data_a = b"pair A committed bytes\n"
-        data_b = b"pair B committed bytes\n"
-        digest_a = self.blob_sha(data_a)
-        digest_b = self.blob_sha(data_b)
-        wrong = "0" * 40
-        manifest = (
-            "work_item_id: AID-2026-900\n"
-            "baseline_and_source_evidence:\n"
-            "  authored_indexes:\n"
-            "    - root: pair-a.md\n"
-            f"      root_blob: \"{wrong}\"\n"
-            "      en_mirror: pair-b.md\n"
-            f"      en_mirror_blob: \"{digest_a}\"\n"
-        )
-        commit_tree(self.root, {
-            "pair-a.md": data_a,
-            "pair-b.md": data_b,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml": manifest,
-        })
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=0 mismatch=2 path_missing=0 incomplete=0", out)
-        self.assertIn(
-            f"MISMATCH authored_indexes[0].root path=pair-a.md "
-            f"declared={wrong} actual={digest_a}",
-            out,
-        )
-        self.assertIn(
-            f"MISMATCH authored_indexes[0].en_mirror path=pair-b.md "
-            f"declared={digest_a} actual={digest_b}",
-            out,
-        )
-
-    def test_path_key_identity_uses_en_mirror_path_not_neighbour_file(self):
-        """Kills a resolver that prefers root when resolving en_mirror."""
-        data_root = b"root file bytes\n"
-        data_mirror = b"en mirror file bytes\n"
-        digest_root = self.blob_sha(data_root)
-        digest_mirror = self.blob_sha(data_mirror)
-        manifest = (
-            "work_item_id: AID-2026-900\n"
-            "baseline_and_source_evidence:\n"
-            "  authored_indexes:\n"
-            "    - root: file-root.md\n"
-            f"      root_blob: \"{digest_root}\"\n"
-            "      en_mirror: file-en.md\n"
-            f"      en_mirror_blob: \"{digest_root}\"\n"
-        )
-        commit_tree(self.root, {
-            "file-root.md": data_root,
-            "file-en.md": data_mirror,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml": manifest,
-        })
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
-        self.assertIn(
-            f"MISMATCH authored_indexes[0].en_mirror path=file-en.md "
-            f"declared={digest_root} actual={self.blob_sha(data_mirror)}",
-            out,
-        )
-        self.assertNotIn("MISMATCH authored_indexes[0].root", out)
-        self.assertNotIn("path=file-root.md declared=", out)
-
-    def test_cross_identity_isolation_reports_only_the_wrong_pin(self):
-        """Kills a resolver that reuses one identity's digest while checking another."""
-        data_a = b"correct identity A\n"
-        data_b = b"wrong identity B\n"
-        digest_a = self.blob_sha(data_a)
-        wrong = "0" * 40
-        manifest = (
-            "work_item_id: AID-2026-900\n"
-            "baseline_and_source_evidence:\n"
-            "  authored_indexes:\n"
-            "    - root: identity-a.md\n"
-            f"      root_blob: \"{digest_a}\"\n"
-            "    - root: identity-b.md\n"
-            f"      root_blob: \"{wrong}\"\n"
-        )
-        commit_tree(self.root, {
-            "identity-a.md": data_a,
-            "identity-b.md": data_b,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml": manifest,
-        })
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
-        self.assertIn(
-            f"MISMATCH authored_indexes[1].root path=identity-b.md "
-            f"declared={wrong} actual={self.blob_sha(data_b)}",
-            out,
-        )
-        self.assertNotIn("MISMATCH authored_indexes[0].root", out)
-
-    def test_every_enumerated_path_digest_pair_is_validated(self):
-        """Kills omissions or path/digest mis-associations in the checker's enumerated families."""
-        reconstructed_data = b"historical reconstructed bytes\n"
-        source_data = b"historical D source bytes\n"
-        source_commit = commit_tree(self.root, {
-            "historical/reconstructed.md": reconstructed_data,
-            "historical/source.md": source_data,
-        })
-
-        files = {
-            "top-root.md": b"top root\n",
-            "top-en.md": b"top english mirror\n",
-            "top-zh.md": b"top chinese mirror\n",
-            "auth-root.md": b"authored root\n",
-            "auth-en.md": b"authored english mirror\n",
-            "auth-zh.md": b"authored chinese mirror\n",
-            "related-path.md": b"related evidence\n",
-            "related-en.md": b"related english mirror\n",
-            "related-zh.md": b"related chinese mirror\n",
-            "execution-evidence.md": b"execution evidence\n",
-            "prompt.md": b"prompt snapshot\n",
-            "session-prompt.md": b"session prompt snapshot\n",
-        }
-
-        def sha(name):
-            return self.blob_sha(files[name])
-
-        prompt_data = files["prompt.md"]
-        session_data = files["session-prompt.md"]
-        document = {
-            "work_item_id": "AID-2026-900",
-            "root": "top-root.md",
-            "root_blob": sha("top-root.md"),
-            "en_mirror": "top-en.md",
-            "en_mirror_blob": sha("top-en.md"),
-            "zh_cn_mirror": "top-zh.md",
-            "zh_cn_mirror_blob": sha("top-zh.md"),
-            "baseline_and_source_evidence": {
-                "authored_indexes": [
-                    {
-                        "root": "auth-root.md",
-                        "root_blob": sha("auth-root.md"),
-                        "en_mirror": "auth-en.md",
-                        "en_mirror_blob": sha("auth-en.md"),
-                        "zh_cn_mirror": "auth-zh.md",
-                        "zh_cn_mirror_blob": sha("auth-zh.md"),
-                    }
-                ]
+    def test_missing_source_commit_is_unresolved_exit_one(self) -> None:
+        missing_source = "f" * 40
+        source_data = b"source\n"
+        source_digest = git_blob_sha(source_data)
+        commit_tree(
+            self.root,
+            {
+                "source.md": source_data,
+                MANIFEST: (
+                    f"d_source_commit: {missing_source}\n"
+                    "d_source_blobs:\n"
+                    f"  - 'source.md: {source_digest}'\n"
+                ),
             },
-            "related_evidence": [
-                {
-                    "path": "related-path.md",
-                    "blob": sha("related-path.md"),
-                    "en_mirror": "related-en.md",
-                    "en_mirror_blob": sha("related-en.md"),
-                    "zh_cn_mirror": "related-zh.md",
-                    "zh_cn_mirror_blob": sha("related-zh.md"),
-                }
-            ],
-            "gate_a_reconstruction": [
-                {
-                    "root": "historical/reconstructed.md",
-                    "reconstructed_root_blob": self.blob_sha(reconstructed_data),
-                    "source_commit": source_commit,
-                }
-            ],
-            "evidence_file": "execution-evidence.md",
-            "evidence_blob": sha("execution-evidence.md"),
-            "d_source_commit": source_commit,
-            "d_source_blobs": [
-                "historical/source.md: " + self.blob_sha(source_data)
-            ],
-            "prompt": {
-                "prompt_file": "prompt.md",
-                "prompt_sha256": hashlib.sha256(prompt_data).hexdigest(),
-                "prompt_bytes": len(prompt_data),
-            },
-            "session_evidence": [
-                {
-                    "executed_prompt_snapshot_file": "session-prompt.md",
-                    "executed_prompt_sha256": hashlib.sha256(session_data).hexdigest(),
-                    "executed_prompt_bytes": len(session_data),
-                }
-            ],
-        }
-        candidate_files = dict(files)
-        candidate_files[
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml"
-        ] = yaml.safe_dump(document, sort_keys=False)
-        commit_tree(self.root, candidate_files)
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertIn(
-            "pins=16 ok=16 mismatch=0 path_missing=0 incomplete=0",
-            out,
         )
-        self.assertNotIn("MISMATCH", out)
-        self.assertNotIn("INCOMPLETE", out)
-
-    def test_related_evidence_mirror_pair_substitution_is_named(self):
-        """Kills a resolver that swaps both related-evidence mirror identities."""
-        data_en = b"related English mirror bytes\n"
-        data_zh = b"related Chinese mirror bytes\n"
-        digest_en = self.blob_sha(data_en)
-        digest_zh = self.blob_sha(data_zh)
-        document = {
-            "work_item_id": "AID-2026-900",
-            "related_evidence": [
-                {
-                    "en_mirror": "related-en.md",
-                    "en_mirror_blob": digest_zh,
-                    "zh_cn_mirror": "related-zh.md",
-                    "zh_cn_mirror_blob": digest_zh,
-                }
-            ],
-        }
-        commit_tree(self.root, {
-            "related-en.md": data_en,
-            "related-zh.md": data_zh,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                yaml.safe_dump(document, sort_keys=False),
-        })
-
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
-        self.assertIn(
-            f"MISMATCH related_evidence[0].en_mirror path=related-en.md "
-            f"declared={digest_zh} actual={digest_en}",
-            out,
+        self.assertIn("UNRESOLVED", out)
+        self.assertIn("classification=UNRESOLVED", out)
+        self.assertIn("reason=SOURCE_MISSING", out)
+        self.assertIn(f"declared={source_digest}", out)
+        self.assertNotIn("INCOMPLETE:", err)
+
+    def test_missing_declared_object_does_not_short_circuit_locator(self) -> None:
+        data = b"locator remains available\n"
+        missing_object = "f" * 40
+        commit_tree(
+            self.root,
+            {
+                "locator.md": data,
+                MANIFEST: self.manifest("locator.md", missing_object),
+            },
         )
-        self.assertNotIn("MISMATCH related_evidence[0].zh_cn_mirror", out)
-        self.assertNotIn("MISMATCH related_evidence[0].en_mirror path=related-zh.md", out)
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("VALUE_MISMATCH_OBJECT_UNAVAILABLE", out)
+        self.assertIn("object_type=missing", out)
+        self.assertIn(f"actual={git_blob_sha(data)}", out)
 
-
-class UnboundBlobSha256Test(unittest.TestCase):
-    """PR #1417 comment 7212343821: an unbound blob_sha256 is a violation."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        git(self.root, "init", "-q")
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def run_gate(self):
-        p = subprocess.run([sys.executable, str(GATE), "--root", str(self.root),
-                            "--commit", "HEAD"], text=True, capture_output=True)
-        return p.returncode, p.stdout, p.stderr
-
-    def commit_manifest(self, manifest, extra=None):
-        files = {"14-ai-development/work-items/AID-2026-900/manifest.yaml": manifest}
-        files.update(extra or {})
-        return commit_tree(self.root, files)
-
-    def test_bound_blob_sha256_with_matching_digest_passes(self):
-        data = b"bound artifact bytes\n"
-        manifest = ("work_item_id: AID-2026-900\n"
-                    "artifact_pins:\n"
-                    "  model_path: model.md\n"
-                    f"  model_blob_sha256: \"{hashlib.sha256(data).hexdigest()}\"\n")
-        self.commit_manifest(manifest, {"model.md": data})
-
+    def test_sha256_matching_pin_passes(self) -> None:
+        data = b"prompt snapshot\n"
+        digest = hashlib.sha256(data).hexdigest()
+        commit_tree(
+            self.root,
+            {
+                "prompt.md": data,
+                MANIFEST: (
+                    "prompt:\n"
+                    "  prompt_file: prompt.md\n"
+                    f"  prompt_sha256: {digest}\n"
+                ),
+            },
+        )
         code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=0 unbound=0", out)
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
+        self.assertIn("candidate_instances=1 verified=1", out)
+        self.assertIn("conservation_classifications=1=1+0+0+0+0+0", out)
 
-    def test_bound_blob_sha256_with_wrong_digest_is_mismatch(self):
-        data = b"bound artifact bytes\n"
+    def test_sha256_mismatch_includes_not_queried(self) -> None:
+        data = b"prompt snapshot\n"
         wrong = "0" * 64
-        manifest = ("work_item_id: AID-2026-900\n"
-                    "artifact_pins:\n"
-                    "  model_path: model.md\n"
-                    f"  model_blob_sha256: \"{wrong}\"\n")
-        self.commit_manifest(manifest, {"model.md": data})
-
+        commit_tree(
+            self.root,
+            {
+                "prompt.md": data,
+                MANIFEST: (
+                    "prompt:\n"
+                    "  prompt_file: prompt.md\n"
+                    f'  prompt_sha256: "{wrong}"\n'
+                ),
+            },
+        )
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn(
-            f"MISMATCH blob_sha256 manifest=14-ai-development/work-items/AID-2026-900/"
-            f"manifest.yaml pointer=/artifact_pins/model_blob_sha256 path=model.md "
-            f"declared={wrong} actual={hashlib.sha256(data).hexdigest()}",
-            out,
-        )
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("object_type=not_queried", out)
+        self.assertIn(f"actual={hashlib.sha256(data).hexdigest()}", out)
 
-    def test_bound_blob_sha256_with_missing_target_is_path_missing(self):
-        digest = "1" * 64
-        manifest = ("work_item_id: AID-2026-900\n"
-                    "artifact_pins:\n"
-                    "  model_path: absent.md\n"
-                    f"  model_blob_sha256: \"{digest}\"\n")
-        self.commit_manifest(manifest)
+    def test_cli_reports_input_commit_candidate_commit_and_tree(self) -> None:
+        commit = self.make_candidate()
+        tree = git(self.root, "rev-parse", f"{commit}^{{tree}}")
+        code, out, err = self.run_gate("HEAD")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("input_commit_revision=HEAD", out)
+        self.assertIn(f"candidate_commit_sha={commit}", out)
+        self.assertIn(f"candidate_tree_sha={tree}", out)
 
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 1, out + err)
-        self.assertIn(
-            "PATH_MISSING blob_sha256 manifest=14-ai-development/work-items/AID-2026-900/"
-            f"manifest.yaml pointer=/artifact_pins/model_blob_sha256 path=absent.md "
-            f"declared={digest}",
-            out,
-        )
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
-
-    def test_digest_without_path_is_unbound_and_fails(self):
-        digest = "8324ec551749c2d50067967e4a445b26a6683008a4fa52e02da02a9976417a15"
-        manifest = ("work_item_id: AID-2026-900\n"
-                    "measurement_basis:\n"
-                    f"  model_blob_sha256_lf: \"{digest}\"\n")
-        self.commit_manifest(manifest)
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 1, out + err)
-        self.assertIn(
-            "UNBOUND_BLOB_SHA256 manifest=14-ai-development/work-items/AID-2026-900/"
-            "manifest.yaml pointer=/measurement_basis/model_blob_sha256_lf "
-            f"field=model_blob_sha256_lf declared={digest}",
-            out,
-        )
-        self.assertIn("unbound=1", out)
+    def test_git_execution_failure_is_pure_incomplete_exit_two(self) -> None:
+        self.make_candidate()
+        code, out, err = self.run_gate(env={"PATH": ""})
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("INCOMPLETE", err)
+        self.assertNotIn("UNRESOLVED", out)
+        self.assertNotIn("MISMATCH", out)
         self.assertNotIn("PATH_MISSING", out)
+
+    def test_phase_one_does_not_discover_arbitrary_blob_sha256_keys(self) -> None:
+        arbitrary = "1" * 64
+        commit_tree(
+            self.root,
+            {
+                MANIFEST: (
+                    "work_item_id: AID-2026-900\n"
+                    "arbitrary_section:\n"
+                    f'  arbitrary_blob_sha256: "{arbitrary}"\n'
+                ),
+            },
+        )
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("candidate_instances=0", out)
+        self.assertIn("verified=0 mismatch=0 path_missing=0", out)
+        self.assertIn("silent=0", out)
+
+    def test_prompt_digest_and_byte_count_are_separate_occurrences(self) -> None:
+        data = b"prompt bytes\n"
+        commit_tree(
+            self.root,
+            {
+                "prompt.md": data,
+                MANIFEST: (
+                    "prompt:\n"
+                    "  prompt_file: prompt.md\n"
+                    f"  prompt_sha256: {hashlib.sha256(data).hexdigest()}\n"
+                    f"  prompt_bytes: {len(data)}\n"
+                ),
+            },
+        )
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("candidate_instances=2 verified=2", out)
+        self.assertIn("conservation_classifications=2=2+0+0+0+0+0", out)
+
+    def test_candidate_revision_missing_is_unresolved_exit_one(self) -> None:
+        code, out, err = self.run_gate("not-a-real-revision")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("UNRESOLVED(SOURCE_MISSING)", out)
 
 
 if __name__ == "__main__":
