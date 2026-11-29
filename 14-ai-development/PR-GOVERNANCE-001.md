@@ -281,7 +281,6 @@ Session Evidence
 Session Evidence self-test (base)
 Session Evidence self-test (head)
 rust-workspace-test
-Session identity preflight
 Session identity ratchet
 Session identity preflight
 Protection fingerprint
