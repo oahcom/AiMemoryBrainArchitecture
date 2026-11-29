@@ -131,6 +131,23 @@ def merge_group_subscription(text: str) -> tuple[int, bool] | None:
             if line.strip().startswith("types:"):
                 value = line.split("types:", 1)[1].strip()
                 items = re.findall(r"[A-Za-z_][\w-]*", value)
+                if not items:
+                    # Block-sequence form, which is ordinary YAML:
+                    #     merge_group:
+                    #       types:
+                    #         - checks_requested
+                    # Only the inline form was read here, so a correct
+                    # block-form subscription was reported as "does not request
+                    # checks_requested" and blocked every pull request whose
+                    # producer used it.
+                    types_indent = child_indent
+                    for item_line in stripped[child + 1:end]:
+                        if not item_line.strip():
+                            continue
+                        item_indent = len(item_line) - len(item_line.lstrip())
+                        if item_indent <= types_indent:
+                            break
+                        items.extend(re.findall(r"[A-Za-z_][\w-]*", item_line))
                 types_ok = "checks_requested" in items
                 break
         return offset + 1, types_ok

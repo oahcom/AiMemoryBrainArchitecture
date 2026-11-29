@@ -72,8 +72,14 @@ class CarrierTest(unittest.TestCase):
 
     def test_mutation_not_reproducible_without_note_fails(self):
         data = load()
-        # Any NOT_REPRODUCIBLE row: C5 requires the note that explains why.
-        row = next(c for c in data["claims"] if c["verdict"] == "NOT_REPRODUCIBLE")
+        # The row is constructed here rather than taken from the shipped carrier:
+        # C-26 and C-28 are excluded from the denominator, so no shipped row
+        # carries this verdict any more, while C5 still requires a note for any
+        # row that does.
+        row = claim(data, "C-01")
+        row["verdict"] = "NOT_REPRODUCIBLE"
+        row["path_line"] = "NO_PATH"
+        row["quote"] = ""
         row["note"] = ""
         self.assertIn("C5_VERDICT_CONSISTENCY", rules(validate(REPO_ROOT, data)))
 
