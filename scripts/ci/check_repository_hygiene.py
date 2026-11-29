@@ -57,13 +57,6 @@ from pathlib import Path, PurePosixPath
 # `(manifest_path, violation_code)` identities (AID-2026-361). The admission
 # rules above are unchanged.
 #
-# 2026-11-29.3 is a rule change on the review contract: the nine-key node is
-# validated against an explicit historical-debt baseline
-# (scripts/ci/baselines/review-contract.txt) instead of treating the base
-# tree's findings as a silent grandfather set. The bare `review: PENDING`
-# scalar stops being compliant, every finding carries a stable violation code,
-# and the baseline may only shrink (AID-2026-361 follow-up).
-#
 # 2026-11-29.1 is a rule change on one exact path: the #262 AC6 claim carrier
 # `reviews/architecture/claim-verification/claims.yaml` is admitted so the
 # review it records can be re-run from the tree. Sibling YAML in the same
@@ -75,7 +68,18 @@ from pathlib import Path, PurePosixPath
 # This is an exact-path rule, not a directory allowance. Other JSON
 # files under `.governance/` remain refused. The change does not alter
 # the verdict for any previously admitted or rejected path.
-CHECK_VERSION = "2026-11-29.3"
+#
+# 2026-11-29.3 is a rule change on one exact configuration path:
+# `scripts/ci/config/main-required-contexts.json` is admitted for the
+# required-context inventory. Arbitrary JSON files remain refused.
+#
+# 2026-11-29.4 is a rule change on the review contract: the nine-key node is
+# validated against an explicit historical-debt baseline
+# (scripts/ci/baselines/review-contract.txt) instead of treating the base
+# tree's findings as a silent grandfather set. The bare `review: PENDING`
+# scalar stops being compliant, every finding carries a stable violation code,
+# and the baseline may only shrink (AID-2026-361 follow-up).
+CHECK_VERSION = "2026-11-29.4"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -124,6 +128,7 @@ ALLOWED_CONFIG_PATHS = frozenset({
     "Cargo.toml",
     "Dockerfile",
     "Makefile",
+    "scripts/ci/config/main-required-contexts.json",
     "package.json",
     "pyproject.toml",
     "pytest.ini",
