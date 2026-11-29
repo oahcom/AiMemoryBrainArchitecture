@@ -225,6 +225,9 @@ def manifest_map_at(
     The id is read from the manifest content, never from the directory name. A
     manifest whose directory disagrees with the id it declares is reported, and
     a manifest with no usable id is reported too: neither may hide a duplicate.
+    The canonical work_item_id field takes precedence; legacy manifests may use
+    aid as an alias when work_item_id is absent. If both fields are present,
+    they must declare the same identity.
     """
     listing = try_git(
         "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", MANIFEST_ROOT
@@ -244,13 +247,34 @@ def manifest_map_at(
         except yaml.YAMLError as exc:
             raise Incomplete(f"{path} on {tree} is not valid YAML: {exc}") from exc
         work_item_id = data.get("work_item_id") if isinstance(data, dict) else None
+        legacy_aid = data.get("aid") if isinstance(data, dict) else None
         directory_id = MANIFEST_RE.match(path).group("dir")
-        if not isinstance(work_item_id, str) or not AID_RE.match(work_item_id):
-            mismatches.append((path, repr(work_item_id), directory_id))
+
+        if work_item_id is not None and legacy_aid is not None:
+            if work_item_id != legacy_aid:
+                mismatches.append(
+                    (
+                        path,
+                        f"identity conflict: work_item_id={work_item_id!r}, "
+                        f"aid={legacy_aid!r}",
+                        directory_id,
+                    )
+                )
+                continue
+
+        declared_id = work_item_id if work_item_id is not None else legacy_aid
+
+        if (
+            not isinstance(declared_id, str)
+            or not declared_id
+            or not AID_RE.match(declared_id)
+        ):
+            mismatches.append((path, repr(declared_id), directory_id))
             continue
-        ids.setdefault(work_item_id, []).append(path)
-        if work_item_id != directory_id:
-            mismatches.append((path, work_item_id, directory_id))
+
+        ids.setdefault(declared_id, []).append(path)
+        if declared_id != directory_id:
+            mismatches.append((path, declared_id, directory_id))
     return ids, mismatches
 
 
