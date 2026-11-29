@@ -175,3 +175,135 @@ This evidence/manifest refresh itself follows the exact-Head validation above an
 ## Session record
 
 See `session-evidence.md` for Session role / use case, Actual AI input, and AI-visible output.
+
+## Corrective record — nonexistent prompt snapshot declaration
+
+### Problem identification
+
+A subsequent audit of the AID-2026-261 manifest identified an inaccurate prompt-snapshot declaration.
+
+The manifest declared:
+
+- executed_prompt_snapshot_file:
+  14-ai-development/work-items/AID-2026-261/prompt-v1.md
+- executed_prompt_sha256: 64 zero characters
+- executed_prompt_bytes: 0
+
+The declared file does not exist and has never existed.
+
+The original manifest also explicitly recorded:
+
+- prompt_status: NOT_RECORDED
+- executed_prompt_provenance: NOT_VERIFIED
+- session_reference_status: NOT_RECORDED
+
+The accompanying manifest comment described the absent path and zero values as sentinels.
+
+### Root cause
+
+scripts/ci/check_manifest_blob_pins.py extracts prompt snapshot pins whenever executed_prompt_snapshot_file is present together with executed_prompt_sha256 or executed_prompt_bytes.
+
+Consequently, the manifest generated two PATH_MISSING records for the same nonexistent prompt path.
+
+The problem was not a checker defect or an incorrectly configured baseline. The manifest declared blob identities for a file that had never been recorded.
+
+### Corrective decision
+
+The correction removes the three declarations:
+
+- executed_prompt_snapshot_file
+- executed_prompt_sha256
+- executed_prompt_bytes
+
+The following evidence states are retained unchanged:
+
+- prompt_status: NOT_RECORDED
+- executed_prompt_provenance: NOT_VERIFIED
+- session_reference_status: NOT_RECORDED
+
+No prompt file is created.
+No historical prompt content is reconstructed.
+No digest or byte count is invented.
+No checker exception or work-item-specific sentinel exemption is introduced.
+
+This is an evidence-integrity correction: the manifest must not declare a prompt artifact that never existed.
+
+### Baseline disposition
+
+The two corresponding PATH_MISSING entries are removed from:
+
+scripts/ci/baselines/manifest-blob-pins.txt
+
+The entries are retired because their manifest declarations no longer exist.
+
+Their removal follows the BASELINE_STALE rule. It does not authorize a general exemption for missing prompt snapshots, zero digests, or zero-byte declarations.
+
+The baseline header is updated to describe this disposition.
+
+### Local verification
+
+The corrective branch was tested locally.
+
+Manifest blob-pin checker:
+
+python scripts/ci/check_manifest_blob_pins.py --commit HEAD
+
+Result:
+
+rc=0
+manifests=172
+pins=306
+ok=306
+mismatch=0
+path_missing=0
+incomplete=0
+unbound=0
+
+Checker unit tests:
+
+cd scripts/ci && python -m unittest test_check_manifest_blob_pins
+
+Result:
+
+rc=0
+18 tests OK
+
+Historical negative control:
+
+python scripts/ci/assert_manifest_blob_pin_negative.py --commit 9a2063ae1fa5d905b3817cd4eddba065a06daa73
+
+Result:
+
+rc=0
+
+Baseline ratchet:
+
+rc=0
+base=2 candidate=0 added=0 removed=2
+current=0 regressions=0 remaining_fixed=0
+
+Repository hygiene:
+
+rc=0
+violations=0
+new-file admission passed: 3 new path(s) checked
+
+Session identity:
+
+rc=0
+
+### Platform limitation
+
+At the time of this correction, GitHub Actions was experiencing degraded performance and startup_failure responses.
+
+No workflow success, required-check completion, merge, or Owner acceptance is inferred from the local verification results.
+
+The local verification above is not a substitute for subsequent platform-side validation.
+
+### Record integrity boundary
+
+This correction preserves the historical fact that the original prompt payload was not recorded as a repository artifact.
+
+It corrects the manifest rather than retroactively manufacturing evidence.
+
+The original Work Item identity AID-2026-261 remains unchanged.
