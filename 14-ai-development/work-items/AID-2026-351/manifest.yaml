@@ -1,0 +1,171 @@
+work_item_id: AID-2026-351
+title: "Add a shrink-only ratchet for dangling Markdown relative links"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  Adds a new enforcement gate, a frozen baseline and a new workflow. The gate
+  only fails: a reference outside the baseline fails the run, and a baseline
+  entry that stops dangling also fails until it is removed. It cannot make an
+  existing run pass. No runtime, wire schema or product behaviour changes, and
+  no existing gate, baseline or allowlist is modified.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f732d3a4cc91a2c9a1e24c5b104dc34768899af8"
+tracking_issue: "#1575"
+
+scope:
+  summary: >-
+    Markdown files carry 792 path-shaped relative links; 20 of them resolve to a
+    path that does not exist in the tree, or escape the repository root. Nothing
+    checked this, so the set could only grow. The new checker reads Git objects
+    only, compares the current dangling set against a frozen baseline, and
+    refuses to let the baseline grow. The 20 pre-existing entries are recorded
+    rather than fixed, so the gate can land without a 20-file documentation
+    change.
+  in_scope:
+    - "scripts/ci/check_markdown_link_integrity.py: the shrink-only ratchet."
+    - "scripts/ci/test_check_markdown_link_integrity.py: 15 pure-function tests."
+    - "scripts/ci/baselines/dangling-markdown-refs.txt: the frozen baseline, 18 entries at landing."
+    - ".github/workflows/markdown-link-integrity.yml: the workflow that runs them."
+    - "Wire the two new self-tests of AID-2026-347 into bilingual-docs.yml and repository-hygiene.yml so check_test_reachability.py stays green."
+    - "Register the work item and its INDEX.md row."
+  files_out_of_scope:
+    - "Fixing any of the 20 pre-existing dangling references."
+    - "Any existing gate, baseline or allowlist."
+    - "Runtime code, wire schemas and product behaviour."
+  change_boundary: >-
+    Three new files under scripts/ci/, one new workflow, one two-line wiring
+    addition to two existing workflows, and the work-item registration.
+
+evidence:
+  - "Issue #1575: Markdown relative links can dangle without any gate noticing."
+  - "Measured on origin/main: 1549 Markdown files, 792 path-shaped links, 20 dangling after fenced code and inline code spans are excluded."
+  - "The earlier 2320 figure was produced by resolving every relative link from the repository root; it counted correct relative links as dangling."
+  - "check_markdown_link_integrity.py --tree HEAD: PASS (20 pre-existing dangling references)."
+  - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 16 tests, OK."
+  - "check_test_reachability.py: 89 test files, 89 reachable, 0 unreachable."
+  - "check_repository_hygiene.py --base <origin/main> --head HEAD: exit 0."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-351/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-351/prompt-v2.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-351/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-351/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-351/session-evidence-2.md"
+    relationship: evidence
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      A dangling relative link that is not in the baseline fails the gate.
+    measurement: >-
+      Add a link to a nonexistent file in any Markdown file and run:
+      python scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    expected_result: "exit 1 with a named ::error:: line."
+
+  - id: AC2
+    description: >-
+      A baseline entry that stops dangling fails until it is removed, so the
+      baseline can only shrink.
+    measurement: >-
+      Create the file named by any baseline entry and run the same command.
+    expected_result: "exit 1 asking for that entry to be removed."
+
+  - id: AC3
+    description: >-
+      A missing, empty or duplicated baseline is INCOMPLETE rather than a silent
+      pass.
+    measurement: >-
+      Empty scripts/ci/baselines/dangling-markdown-refs.txt and run the gate.
+    expected_result: "exit 2."
+
+  - id: AC4
+    description: >-
+      Fenced code blocks and inline code spans are not treated as links.
+    measurement: >-
+      python -m unittest scripts.ci.test_check_markdown_link_integrity
+    expected_result: "15 tests pass, including the fence and inline-code cases."
+
+  - id: AC5
+    description: >-
+      No existing gate regresses and every new test file is executed by a
+      workflow.
+    measurement: >-
+      python scripts/ci/check_test_reachability.py
+      python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD
+    expected_result: "89/89 reachable; hygiene exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The checker, its tests, the baseline and the workflow were authored in the
+    recorded AI session and applied mechanically. Four correction rounds were
+    needed: two implementation bugs found by the generated tests, one wrong test
+    expectation found by reasoning about posixpath.normpath, and one missing
+    test-reachability wiring. The baseline was then regenerated by the checker's
+    own --write-baseline, which shrank it from 21 to 20 entries.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: "6cc01b8c01fc387465232ae5e791b0d4e4723933"
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/check_markdown_link_integrity.py"
+    - "scripts/ci/test_check_markdown_link_integrity.py"
+    - "scripts/ci/baselines/dangling-markdown-refs.txt"
+    - ".github/workflows/markdown-link-integrity.yml"
+    - ".github/workflows/bilingual-docs.yml"
+    - ".github/workflows/repository-hygiene.yml"
+  tests:
+    - "python -m unittest scripts.ci.test_check_markdown_link_integrity: 16 tests, OK."
+    - "check_markdown_link_integrity.py --tree HEAD: PASS (18 pre-existing)."
+    - "check_test_reachability.py: 89/89 reachable."
+    - "check_repository_hygiene.py: exit 0."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1575"
+    implementing_ai_session: 6b0aa073-d588-83ec-b6de-13b834ebf259
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-351/prompt-v1.md
+    executed_prompt_sha256: c52e5ff5dff726cc3dc64480174b459c7169a15832f036f7b2524eadcee9185e
+    executed_prompt_bytes: 7792
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: "RECORDED"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-351/session-evidence.md
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1575"
+    implementing_ai_session: 6b0aa073-d588-83ec-b6de-13b834ebf259
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-351/prompt-v2.md
+    executed_prompt_sha256: 4618d1a8fd70898a0f1dd2422db39b28112358a2ff6250b9f3432ed70434a24e
+    executed_prompt_bytes: 4473
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: "RECORDED"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-351/session-evidence-2.md
