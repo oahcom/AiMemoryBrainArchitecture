@@ -1,0 +1,3 @@
+14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/manifest.yaml
+14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/prompt-v1.md
+14-ai-development/work-items/AID-2026-330/prompt-v1.md	AID-2026-287/manifest.yaml
