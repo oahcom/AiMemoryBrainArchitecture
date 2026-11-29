@@ -198,6 +198,10 @@ session_evidence:
 evidence_file: "14-ai-development/work-items/AID-2026-100/evidence-source-restore.md"
 evidence_blob: "935da5214f9d9660fe5bbf3d1b647f1917719b8d"
 
+documentation:
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: implementation
+
 formal_registration:
   status: "COMPLETED_ON_CANDIDATE_BRANCH_WITH_BOUNDED_IDENTIFIER_SCAN"
   index_entry_verified: true

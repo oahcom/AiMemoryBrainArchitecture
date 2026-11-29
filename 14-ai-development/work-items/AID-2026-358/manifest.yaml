@@ -21,6 +21,13 @@ repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: cb5b3dcd23ff86e10a354bb27b668dce19e95f62
+
+prompt_file: "14-ai-development/work-items/AID-2026-358/prompt-v1.md"
+prompt_sha256: "20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5"
+prompt_bytes: 9114
+prompt_file_blob_sha: "9c24fcddd5502b8868d2291580c82f9ccb98f547"
+prompt_commit_trace_initial_registration: true
+
 scope:
   objective: >-
     Give every one of the 93 declarations named by the Owner ruling a terminal
@@ -57,6 +64,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: implementation
 evidence:
   record: "14-ai-development/work-items/AID-2026-358/evidence.md"
   session: "14-ai-development/work-items/AID-2026-358/session-evidence.md"
@@ -69,7 +78,7 @@ session_evidence:
     executed_prompt_sha256: "20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5"
     executed_prompt_bytes: 9114
     executed_prompt_provenance: "NOT_VERIFIED"
-    session_reference_status: "RECORDED"
+    session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-358/session-evidence.md"
 implementation:
   status: IMPLEMENTED
@@ -98,3 +107,13 @@ implementation:
     - "python scripts/ci/check_repository_hygiene.py --base cb5b3dcd23ff86e10a354bb27b668dce19e95f62 --head HEAD"
     - "python scripts/check_bilingual_docs.py"
     - "negative control on a temporary branch: one flipped digest nibble -> exit 1"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_AVAILABLE"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs: []
+  blocker_reason:
+  exception_ref:
+  reviewed_base_sha:
+  reviewed_head_sha:

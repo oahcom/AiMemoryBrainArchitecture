@@ -50,10 +50,10 @@ blob-pin gate change, for Issue #1350, on a delegated task.
 
 - Implementing session: an `opencode` 2.4 subagent session, model route
   `9router_hermes`. The platform exposes no stable session identifier, so
-  `session_reference_status: RECORDED` refers to **this file**, not to a
-  platform id.
+  `session_reference_status: NOT_RECORDED` reflects the absence of a
+  platform-verifiable identifier.
 - Prompt: the three dispatch turns are preserved in `prompt-v1.md` (9114
-  bytes, SHA-256 `5771c25c5dbc299bd6ed7cc4ffe0a05dd810a820929d35daca39a62f9d03318a`).
+  bytes, SHA-256 `20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5`).
   The snapshot is a structured transcription of the task text, so
   `executed_prompt_provenance: NOT_VERIFIED`.
 - Environment: Windows host, PowerShell 5.1, Windows `git`, `python` 3.x.
@@ -61,10 +61,35 @@ blob-pin gate change, for Issue #1350, on a delegated task.
   commands that are written for the Linux runner were run locally as their
   Windows equivalents (`python` for `python3`, no `sed`/`sh` pipeline).
 
+## Actual AI input
+
+NOT_RECORDED
+
+The platform does not expose a replayable, verbatim full transcript of the
+original AI-visible input for this implementation session. The file
+`prompt-v1.md` is a structured transcription of the three dispatch turns,
+not a platform-exported original input transcript. Its SHA-256 and byte
+count identify the available snapshot, but do not establish that it is a
+verbatim platform record. Therefore the original complete AI input cannot
+be supplied or independently verified.
+
+## AI-visible output
+
+NOT_RECORDED
+
+The platform does not expose a replayable, verbatim full transcript of the
+original AI-visible output for this implementation session. The file
+`evidence.md` is a retrospective record of implementation actions and
+supporting evidence, not an exported transcript of the model's original
+outputs. It must not be represented as a verbatim AI-visible output record.
+Therefore the original complete AI-visible output cannot be supplied or
+independently verified.
+
 ## What the session did
 
 1. Enumerated the declared `session_evidence` digests and byte counts across
-   all 132 manifests, computing each against `git cat-file blob` at
+   all 132 manifests, computing each against
+   `git cat-file blob` at
    `cb5b3dcd23ff86e10a354bb27b668dce19e95f62`. Result: 40 entries whose
    digest **and** byte count disagreed, all by exactly 58 bytes, plus the
    `AID-2026-261` entry whose path does not exist.
