@@ -1,0 +1,171 @@
+
+work_item_id: AID-2026-417
+title: "Record Owner decision requests for three governance gate defects"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Documentation-only. The change records three measured governance defects,
+  names exactly one Owner decision question for each, and lists the consequences
+  of the available options. It makes no decision, changes no implementation,
+  changes no gate, and asserts no approval. All three governance changes remain
+  frozen pending explicit Owner decisions.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b6196c47da929d137e751671787484e489d7d23b"
+tracking_issue: "NOT_RECORDED"
+
+prompt_file: "14-ai-development/work-items/AID-2026-417/prompt-v1.md"
+prompt_sha256: "68b3f29db54996a84357538e09f0f54fb127931c268c0939a17a6cb615b93c8d"
+prompt_file_blob_sha: "048f49b3af55c6b094f5978484f1e961b47bf84b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    DEF-gates-22, DEF-gates-23 and DEF-gates-25 have measured evidence of
+    governance inconsistencies whose resolution depends on an explicit Owner
+    decision about authority, historical debt visibility, or intended branch
+    protection state. This work records those facts and decision questions
+    in-tree as one Informative decision request, rather than leaving the
+    blocking rationale only in an out-of-tree conversation.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-417/decision-request.md: the Informative decision request."
+    - "14-ai-development/work-items/AID-2026-417/manifest.yaml: work-item metadata and evidence references."
+    - "14-ai-development/work-items/AID-2026-417/session-evidence.md: implementing session record."
+    - "14-ai-development/work-items/INDEX.md: one work-item registration/existence row."
+  files_out_of_scope:
+    - "Any change to scripts/, workflows, branch protection, or claim refs."
+    - "Any change to refs/heads/work-item-claims or refs/heads/aid-claims/."
+    - "Any implementation of DEF-gates-22, DEF-gates-23, or DEF-gates-25."
+    - "Any modification of historical NO_TRACE records or baselines."
+    - "Any claim that an Owner decision, approval, review, or acceptance has been made."
+  change_boundary: >-
+    One Informative decision-request document, its work-item manifest,
+    its session-evidence record, and one INDEX row. No normative requirement,
+    no gate change, no branch-protection write, no claim-ledger mutation,
+    and no implementation change.
+
+evidence:
+  - "Operator-reported base: main at b6196c47da929d137e751671787484e489d7d23b."
+  - "DEF-gates-22: scripts/ci/check_work_item_uniqueness.py reads refs/heads/work-item-claims and the YAML ledger at 14-ai-development/work-items/registry/work-item-claims.yaml; this context is required."
+  - "DEF-gates-22: PR #1640 used scripts/ci/claim_work_item.py --id AID-2026-350 --pull-request 1640; claim succeeded with commit e6a377d1dfb2871f337686fb46c38fd886c5d6f7."
+  - "DEF-gates-22: scripts/ci/check_work_item_claims.py reads refs/heads/aid-claims/<AID>; this context is non-required."
+  - "DEF-gates-22: PR #1640 output reported UNCLAIMED_ID AID-2026-350, missing refs/heads/aid-claims/AID-2026-350, base 15fb2013..., head 017f48c7..., claim_refs=3, checked=0, violations=1, mode=changed."
+  - "DEF-gates-22: operator reports 190 work items and 3 refs under aid-claims/."
+  - "DEF-gates-23: Prompt-to-commit trace (ratchet) is non-required."
+  - "DEF-gates-23: PR #1640 reported RATCHET NEW_FINDINGS:AID-2026-350:NO_TRACE with base 15fb2013 not containing the item."
+  - "DEF-gates-23: post-merge run with base 9ff0221f1 and head b6196c47 reported PRIMARY NO_TRACE=181 / TRACEABLE=15 / EXIT=0 and no RATCHET line because the base already contained the item."
+  - "DEF-gates-25: 14-ai-development/PR-GOVERNANCE-001.md states strict: true and 16 platform-required contexts, with 17 declared contexts and Protection fingerprint not platform-required."
+  - "DEF-gates-25: operator-reported GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection returned strict: false and 17 required contexts."
+  - "DEF-gates-25: declared-check-contexts block contains 19 entries: 17 required contexts, Protection fingerprint, and Work-item claim uniqueness."
+  - "DEF-gates-25: scripts/check_declared_check_contexts.py checks context-name set inclusion (required ⊆ declared ⊆ produced), not strict or prose count assertions."
+  - "All measurements above are operator-provided; independent runtime reproduction is not claimed."
+
+documentation:
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: code
+  - path: "scripts/ci/claim_work_item.py"
+    relationship: code
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: code
+  - path: "scripts/check_declared_check_contexts.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-417/decision-request.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-417/session-evidence.md"
+    relationship: evidence
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      Each of the three governance defects has exactly one named Owner
+      decision question.
+    measurement: >-
+      Open 14-ai-development/work-items/AID-2026-417/decision-request.md
+      and count the "待 Owner 裁决的问题" headings.
+    expected_result: "Exactly three, one per defect."
+
+  - id: AC2
+    description: >-
+      The decision request remains Informative and asserts no decision,
+      approval, or implementation authorization.
+    measurement: >-
+      Inspect document_metadata.authority.normative_status and the full
+      document text, including the options and freeze declaration.
+    expected_result: >-
+      normative_status is Informative; no option is represented as selected;
+      no Owner decision, approval, or implementation authorization is claimed.
+
+  - id: AC3
+    description: >-
+      The recorded measurements preserve the supplied numbers, paths,
+      identifiers, and distinctions between required and non-required checks.
+    measurement: >-
+      Compare the three sections against the operator-provided evidence
+      recorded in this manifest.
+    expected_result: >-
+      No supplied count, path, commit identifier, check-required status,
+      or reported output is changed or represented as independently verified.
+
+  - id: AC4
+    description: >-
+      The work-item record is structurally valid and introduces no
+      implementation or gate change.
+    measurement: >-
+      Run:
+      python scripts/check_document_management.py --require-changed origin/main
+      BASE_SHA=origin/main HEAD_SHA=HEAD PR_BODY="BILINGUAL-MANIFEST: COMPLETE" python scripts/check_bilingual_docs.py
+    expected_result: "Both PASS; no implementation or gate changes."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The Informative decision request and associated work-item records are
+    authored for operator application. No repository write, commit, PR,
+    CI execution, independent review, or Owner acceptance is claimed here.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-417/decision-request.md"
+    - "14-ai-development/work-items/AID-2026-417/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-417/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Not run; operator application and repository CI remain pending."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+    implementing_ai_session: 6b0bd471-41f8-83ea-b6d5-dee2d9c47362
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-417/prompt-v1.md"
+    executed_prompt_sha256: "68b3f29db54996a84357538e09f0f54fb127931c268c0939a17a6cb615b93c8d"
+    executed_prompt_bytes: 12091
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-417/session-evidence.md"
