@@ -188,7 +188,7 @@ Current I-owned outcomes:
 
 ## Phase 3.5 governance alignment
 
-The authoritative Phase 3.5 I-owned mapping and its decision approval status have not been restored as submitted normative documents. Their historical references are `phase-3.5-global-identity-forget-governance.md` and `governance-decision-register.md`; both are unsubmitted and not restored. See [documentation gaps](../../governance/documentation-gaps.md) and [AID-2026-107 evidence](../../14-ai-development/work-items/AID-2026-107/evidence.md).
+The authoritative Phase 3.5 I-owned mapping and its decision approval status have not been restored as submitted normative documents. Their historical references are `phase-3.5-global-identity-forget-governance.md` and `governance-decision-register.md`; both are unsubmitted and not restored. See [documentation gaps](../../governance/documentation-gaps.md) and [AID-2026-107 evidence](../../../14-ai-development/work-items/AID-2026-107/evidence.md).
 
 - Principal/Issuer/ProducerIdentity/AdapterIdentity are authenticated and issuer-bound; ActorRef/ScopeRef remain B-owned typed references.
 - Every protected operation revalidates current authorization at its boundary; old Context, cached ALLOW, lease or session is not a perpetual grant.
