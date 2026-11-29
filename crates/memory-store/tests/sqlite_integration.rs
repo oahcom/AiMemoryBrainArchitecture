@@ -1,5 +1,4 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
-use memory_storage::StorageError;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, MemoryStoreError, RevisionWrite};
 

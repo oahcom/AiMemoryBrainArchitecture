@@ -246,16 +246,16 @@ claims:
       判定针对 R29 的 C3 归因：`InvalidReference`（11）与 `IdempotencyConflict`（10）都存在，`AlreadyExists` 在 crates/ 内 0 命中。方向对、主体错，与复核一致。
   - id: C-21
     assertion: |
-      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:298`）与"INSERT 撞主键"（`:317`）。
-    path_line: "crates/memory-storage-sqlite/src/lib.rs:298"
+      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:302`）与"INSERT 撞主键"（`:321`）。
+    path_line: "crates/memory-storage-sqlite/src/lib.rs:302"
     quote: "            return Err(StorageError::InvalidReference);"
     verdict: VERIFIED
     note: |
       create 的 `current_version_id` 非空即返回 InvalidReference。
   - id: C-22
     assertion: |
-      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:298`）与"INSERT 撞主键"（`:317`）。
-    path_line: "crates/memory-storage-sqlite/src/lib.rs:317"
+      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:302`）与"INSERT 撞主键"（`:321`）。
+    path_line: "crates/memory-storage-sqlite/src/lib.rs:321"
     quote: "            .map_err(|_| StorageError::InvalidReference)?;"
     verdict: VERIFIED
     note: |
