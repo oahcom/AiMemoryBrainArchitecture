@@ -163,6 +163,10 @@ session_evidence:
     issue_refs:
       - "#1021"
     implementing_ai_session: "6b093317-85b8-83ec-9aa9-91b47ca5f770"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-415/prompt-v1.md"
+    executed_prompt_sha256: "659da6a0278af60e612fe3ecd3261a572aafc8431907f4d814c9ea8ef10ddf17"
+    executed_prompt_bytes: 12917
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-415/session-evidence.md"
 
