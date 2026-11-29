@@ -89,7 +89,11 @@ acceptance:
       *_blob_sha256 declarations recognized by the checker, must be
       independently validated against the committed bytes at its own
       bound path. Unbound declarations, missing paths, and mismatches
-      must fail closed.
+      must fail closed. The checker must continue to report every such
+      finding without suppression. The only issue-specific accepted
+      exceptions are the two exact AID-2026-261 sentinel findings
+      explicitly accepted by the Owner on Issue #1350; this acceptance
+      does not change checker behavior or finding status.
     - >-
       The manifest-blob-pins ratchet must remain monotonic and reject
       newly introduced violations. A baseline must not convert a
@@ -112,7 +116,13 @@ acceptance:
       Final stage-one acceptance requires complete PASS evidence for
       the checker, ledger verification, baseline ratchet, applicable
       repository gates, and independent exact-Head review, with all
-      evidence bound to the same accepted main revision.
+      evidence bound to the same accepted main revision. Checker
+      findings must be fully accounted for: no unaccepted violation
+      may remain. The only accepted findings permitted by the
+      Issue #1350 Owner decision are the two exact AID-2026-261
+      sentinel PATH_MISSING findings. Their presence must be reported
+      transparently and must not be described as checker PASS or
+      exit status 0.
 
   historical_required:
     - >-
@@ -169,10 +179,28 @@ acceptance:
       Stage one may be considered for closure only when the canonical
       pin ledger is complete, historical ledger-governed transitions
       are verified, no unledgered transitions exist, candidate blob
-      declarations pass committed-byte verification, no MISMATCH,
-      PATH_MISSING, UNBOUND_BLOB_SHA256, or INCOMPLETE findings remain,
-      the manifest-blob-pins ratchet passes, and all acceptance
-      evidence corresponds to the same actual main revision.
+      declarations pass committed-byte verification, no unaccepted
+      MISMATCH, PATH_MISSING, UNBOUND_BLOB_SHA256, or INCOMPLETE
+      findings remain, the manifest-blob-pins ratchet passes without
+      masking or deleting accepted findings, and all acceptance
+      evidence corresponds to the same actual main revision. The
+      only accepted findings are the two exact AID-2026-261 sentinel
+      PATH_MISSING findings explicitly accepted by the Owner on
+      Issue #1350. Both findings must remain visible in checker
+      output and must not be represented as repaired or as checker
+      PASS.
+
+    issue_specific_exceptions:
+      - issue: "#1350"
+        decision: "ACCEPTED"
+        findings:
+          - "PATH_MISSING: AID-2026-261 prompt-v1.md, all-zero SHA-256"
+          - "PATH_MISSING: AID-2026-261 prompt-v1.md, bytes=0"
+        decision_scope: "Issue #1350 stage-one closure only"
+        repair_status: "NOT_REPAIRED"
+        checker_behavior: "UNCHANGED"
+        occurrence_level_discovery: "WITHDRAWN"
+        decision_reference: "Issue #1350 Owner decision comment 7250750748"
 
     adjudication_record: >-
       The closure decision on issue #1350 dated 2026-11-28T04:57:25Z
