@@ -26,7 +26,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-27"
 repository: oahcom/chatgpt-session-ops
 base_branch: main
-base_commit_sha: "ea7bdd36607bcf99d8b68ccd647f4ee2ea7639e5"
+base_commit_sha: "5bb09bdf668003f14281f4166973d8e3b04ada88"
 pull_request: 161
 pull_request_url: https://github.com/oahcom/chatgpt-session-ops/pull/161
 
