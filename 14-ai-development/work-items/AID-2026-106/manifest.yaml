@@ -74,7 +74,7 @@ findings:
     severity: HIGH
     statement: Accountable/dependent Owner exact-version acceptance is not recorded.
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1291
   merge_commit_sha: 2d52b0c81dc1b779e49516fceb69d89cdc1d9c31
   merged_head_sha: a0bb69d68448089a5455caa80462325c7409eefa

@@ -65,7 +65,7 @@ acceptance_criteria:
     criterion: "Decision comments are posted to #1125 and #1211 and both Issues remain OPEN."
     measurement: "Comment IDs and post-write state readback."
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: docs/forget-fence-authority-2026-11-26
   pull_request: 1232
   merge_commit_sha: d914e8a1f8a1ba24c21c41a9249489d544388185

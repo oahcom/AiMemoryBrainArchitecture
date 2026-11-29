@@ -55,7 +55,7 @@ acceptance:
   B3: "DONE - the deliberately-failing-head experiment was executed on 2026-11-25 against a configuration that requires rust-workspace-test: pull request #1038, branch governance/wo01c-failing-head at head b5cf4f25, required check rust-workspace-test failed (check run 138943464904), and PUT /repos/oahcom/AiMemoryBrainArchitecture/pulls/1038/merge returned 405 Required status check \"rust-workspace-test\" is failing while GET on the same pull request reported mergeable: true with mergeable_state: blocked. Section 7's previously unproven half now carries that dated result, carried by pull request #1040, merge commit 6358232963460e993ff3bf4f7cdeb71a3ede15bd, merged 2026-11-25T03:08:47Z. The 405 text is quoted from section 7 as recorded there; it was NOT re-executed for this manifest, because the pull request is closed and the endpoint no longer returns the failing-check verdict."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1027
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1027
   implementation_commit_sha: 8ef5ef90931b516f6730dfc4f826b2316774a351
