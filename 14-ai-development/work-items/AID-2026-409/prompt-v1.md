@@ -1,4 +1,56 @@
-# Executed Prompt Snapshot — AID-2026-405
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "Reconstructed execution prompt snapshot for Issue #1350 acceptance conditions 4.5 and 4.4. Prompt digest and Git blob digest are operator-calculated from the final file bytes."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Reconstructed execution prompt snapshot recording the acceptance conditions for Issue #1350."
+    canonical_scope_id: "ai-development/aid-2026-409-prompt"
+    canonical_scope_keywords:
+      - "AID-2026-409"
+      - "issue-1350"
+      - "acceptance-conditions"
+      - "owner-disposition"
+      - "no-scope"
+      - "unverifiable"
+      - "independent-ledgers"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
+---
+
+# Executed Prompt Snapshot — AID-2026-409
 
 ## Purpose
 

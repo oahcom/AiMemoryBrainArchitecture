@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-405/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-409/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,7 +31,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "AI session evidence for Issue #1350 acceptance conditions 4.5 and 4.4"
-    canonical_scope_id: "ai-development/aid-2026-405-session-evidence"
+    canonical_scope_id: "ai-development/aid-2026-409-session-evidence"
     canonical_scope_keywords:
       - "issue-1350"
       - "owner-disposition"
@@ -48,7 +48,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Session evidence — AID-2026-405
+# Session evidence — AID-2026-409
 
 Attribution: user-authorized operator (delegated by account owner)
 
@@ -60,7 +60,7 @@ Base commit: `695040001604bc7555a4cb763b1fe370b021b740`
 
 Issue: #1350
 
-Work item: AID-2026-405
+Work item: AID-2026-409
 
 Session role: Governance decision, document authorship, ledger design,
 and test specification.
@@ -133,9 +133,9 @@ The authorized execution scope is limited to the following artifacts:
 - `scripts/ci/ledgers/no-scope.md`
 - `scripts/ci/ledgers/unverifiable.md`
 - `scripts/ci/test_scope_classification_ledgers.py`
-- `14-ai-development/work-items/AID-2026-405/prompt-v1.md`
-- `14-ai-development/work-items/AID-2026-405/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-405/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-409/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-409/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-409/manifest.yaml`
 - `14-ai-development/work-items/INDEX.md`, if registration is due.
 
 The existing checker and ratchet implementation are not changed by
