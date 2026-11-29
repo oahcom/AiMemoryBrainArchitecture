@@ -485,10 +485,11 @@ class RepositoryHygieneTests(unittest.TestCase):
 
     def test_deleted_review_baseline_is_incomplete(self):
         base = self.seed_base()
-        head = self.commit(
-            {"README.md": "Head repository content\n"},
-            with_baseline=False,
-        )
+        self.commit({"README.md": "Head repository content\n"})
+        (self.repo / check_repository_hygiene.REVIEW_BASELINE_PATH).unlink()
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "delete baseline")
+        head = git(self.repo, "rev-parse", "HEAD")
 
         result = self.run_checker(base, head)
         self.assertEqual(result.returncode, 2, msg=result.stdout + result.stderr)
