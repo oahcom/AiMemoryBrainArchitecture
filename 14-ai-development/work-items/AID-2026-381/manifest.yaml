@@ -35,8 +35,8 @@ scope:
     - "Member verdict lines never carry the AI-SESSION-EVIDENCE prefix; only the total verdict line does."
 evidence: 14-ai-development/work-items/AID-2026-381/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
-prompt_sha256: "802d649078bc54a7f35737fb2d84759c453dad7b3f022a4c0b83906c3450f280"
-prompt_file_blob_sha: "830fc14546cca9f7de2e9aaf44325f4b3e3243cc"
+prompt_sha256: "8ded597dca8c5c0818c1b0d83c9bd3f53a2e14549fd84c9f06af73baa36a1aca"
+prompt_file_blob_sha: "383b80ab2a84ccab521095d59d596d282401feef"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/governance/merge_group/candidate.py
@@ -66,10 +66,10 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-381/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
-    executed_prompt_sha256: "802d649078bc54a7f35737fb2d84759c453dad7b3f022a4c0b83906c3450f280"
-    executed_prompt_bytes: 3526
+    executed_prompt_sha256: "8ded597dca8c5c0818c1b0d83c9bd3f53a2e14549fd84c9f06af73baa36a1aca"
+    executed_prompt_bytes: 5023
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
 implementation:
   status: IN_PROGRESS
   summary: >-
