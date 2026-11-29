@@ -1,0 +1,78 @@
+work_item_id: AID-2026-346
+title: "Add a required Session identity preflight for new and modified work-item identities"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Adds one read-only pull-request check that parses YAML and compares two Git trees. It
+  writes no repository file, changes no branch protection, ruleset, required context or
+  merge-queue configuration, and leaves the existing session identity ratchet, its
+  baseline and every historical manifest untouched.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f732d3a4cc91a2c9a1e24c5b104dc34768899af8"
+scope:
+  objective: >-
+    Judge only the session_evidence entries a pull request adds or whose identity fields
+    it modifies, so a new illegal identity is blocked before merge while the 89 historical
+    baseline entries never block an unrelated pull request.
+  issue: "NONE"
+  decisions:
+    - "The preflight reuses is_parseable_session, _entry_violations and SENTINELS from scripts/ci/check_session_identity.py; no second regex exists."
+    - "A RECORDED identifier must be attested by an implementing_ai_session line inside the entry's own session_evidence_ref; format alone is not proof of identity."
+    - "SENTINELS keeps NOT_RECORDED, NOT_AVAILABLE and NOT_EXPOSED_BY_PLATFORM in stage 1; tightening them is stage 2, after the three historical aliases are migrated."
+    - "The baseline may only shrink and this change does not touch it."
+evidence: 14-ai-development/work-items/AID-2026-346/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-346/prompt-v1.md
+prompt_sha256: "e4ab3ed9972c267d7312961f264b6c1e232e3a00263bbf7d407469f34422c2a5"
+prompt_file_blob_sha: "c43eab4ae43a59610ab5a59bc4180c36bcc26e6a"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/check_session_identity.py
+    relationship: implementation
+  - path: .github/workflows/session-identity-ratchet.yml
+    relationship: implementation
+  - path: scripts/ci/test_check_session_identity.py
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-346/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-346/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-346/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+    implementing_ai_session: 6b0a78a3-b0d4-83ec-b2a0-8f1fdce1a5ea
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-346/prompt-v1.md
+    executed_prompt_sha256: e4ab3ed9972c267d7312961f264b6c1e232e3a00263bbf7d407469f34422c2a5
+    executed_prompt_bytes: 8102
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-346/session-evidence.md
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds the --preflight mode, the new required job and 41 tests. The judgement logic is
+    shared with the ratchet; the preflight only narrows the scope to changed entries and
+    adds the evidence-attestation invariant for RECORDED identifiers.
+  files_changed:
+    - .github/workflows/session-identity-ratchet.yml
+    - scripts/ci/check_session_identity.py
+    - scripts/ci/test_check_session_identity.py
+    - 14-ai-development/work-items/AID-2026-346/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-346/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-346/evidence.md
+    - 14-ai-development/work-items/AID-2026-346/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python -m unittest discover -s scripts/ci -p 'test_check_session_identity.py' -v (41 tests, OK)"
+    - "python scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt (89 baselined, 0 new)"
+    - "python scripts/ci/check_session_identity.py --preflight --base-ref 29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3 (PASS)"
