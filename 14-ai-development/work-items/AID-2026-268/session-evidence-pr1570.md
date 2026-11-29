@@ -44,12 +44,16 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session evidence — AID-2026-268 / PR #1570
+# Session evidence 鈥?AID-2026-268 / PR #1570
 
 Attribution: user-authorized operator (delegated by account owner)  
 Date: 2026-11-28  
 AI session: ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3  
 Session role: PR evidence review and governance record
+
+## Machine identity declaration
+
+implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
 
 ## Session role / use case
 

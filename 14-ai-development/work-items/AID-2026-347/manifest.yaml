@@ -178,3 +178,26 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: "RECORDED"
     session_evidence_ref: 14-ai-development/work-items/AID-2026-347/session-evidence-2.md
+
+# Initial registration only:
+# permits this newly introduced Work Item to enter main before its
+# implementation commit is reachable from the target branch.
+prompt_file: "14-ai-development/work-items/AID-2026-347/prompt-v1.md"
+
+# SHA-256 of the exact prompt-v1.md bytes.
+# The checker independently recalculates this from both the head file
+# and the immutable Git blob.
+prompt_sha256: "01e5a8b0589716c2c0b24207b7510c11d84d870491b16a174cb56e77cf36a496"
+
+# Git blob object ID of the exact same prompt-v1.md bytes.
+# This is a blob OID, not a commit SHA.
+prompt_file_blob_sha: "ee23317c398b7e360e4ae4c572918d430d991a5b"
+
+# Explicitly declares this as the narrowly scoped first-registration state.
+prompt_commit_trace_initial_registration: true
+
+# IMPORTANT:
+# Do not add prompt_file_commit_sha here.
+# Do not add implementation.implementation_commit_sha here.
+# Do not add implementation.merge_commit_sha here.
+# The initial-registration exception rejects those pins.
