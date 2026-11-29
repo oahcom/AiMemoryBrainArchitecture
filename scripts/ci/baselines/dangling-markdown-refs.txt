@@ -9,7 +9,6 @@
 05-memory-runtime/working-set-and-cache.md	phase-3.5-forget-suppression-and-cursor-consumption.md
 14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/manifest.yaml
 14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/prompt-v1.md
-14-ai-development/work-items/AID-2026-321/session-evidence.md	AID-2026-321/manifest.yaml
 14-ai-development/work-items/AID-2026-330/prompt-v1.md	AID-2026-287/manifest.yaml
 docs/en/01-system-architecture/forget-fence-and-completion-contract.md	forget-fence-operation-and-publication-gate.md
 docs/en/03-memory-brain/README.md	forget-fence-and-completion-contract.md
