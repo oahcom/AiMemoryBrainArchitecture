@@ -98,6 +98,10 @@ The authored output for this work item consists of:
 
 # Nine session identity fields
 
+```
+implementing_ai_session: 6b0bd471-41f8-83ea-b6d5-dee2d9c47362
+```
+
 | Field | Recorded value |
 |---|---|
 | `role` | `authoring` |
