@@ -1,0 +1,98 @@
+work_item_id: AID-2026-396
+title: "Add an offline preflight for Session Evidence pull-request body validation"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Adds an offline preflight and regression tests for an existing Session
+  Evidence gate. The preflight reuses the production parser and regular-file
+  validator rather than implementing a parallel interpretation of the
+  contract. It does not change the authoritative Session Evidence gate,
+  GitHub workflows, branch protection, required contexts, or runtime
+  authorization. Its purpose is to detect PR body formatting and local
+  evidence-path failures before opening a pull request.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "148655417d42c5da63180af9d178deda7c33112c"
+scope:
+  objective: >-
+    Provide an offline command that checks whether a proposed pull-request
+    body satisfies the existing Session Evidence body-parsing requirements
+    and whether every declared evidence path resolves to a regular,
+    non-empty file in the local working tree. Reuse the authoritative
+    parser functions from scripts/governance/session_evidence/validate.py.
+    Read the work-item claim ledger from refs/remotes/origin/work-item-claims
+    when that ref exists. Report one line per violation and return a
+    nonzero exit status for nonconformant input.
+  issue: "#1684"
+  decisions:
+    - "The existing Session Evidence parser remains authoritative."
+    - "The preflight imports _extract_field, _parse_status, _parse_reference_lines, _validate_regular_file, parse_related_issues, and parse_pr_issue_table."
+    - "The preflight performs no network access."
+    - "Evidence paths are checked against the local working tree and must resolve to regular, non-empty files."
+    - "The claim ledger is read from refs/remotes/origin/work-item-claims when available."
+    - "The command accepts --body, --work-item, --pull-request, and --repo-root."
+    - "Exit code 0 means local preflight passed; exit code 1 means one or more violations were found."
+    - "The preflight does not replace or weaken the authoritative Session Evidence CI gate."
+    - "The implementation is limited to two new Python files."
+evidence: 14-ai-development/work-items/AID-2026-396/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-396/prompt-v1.md
+prompt_sha256: "51263b8dfff2aeb68d8b5c27dbc3b9cc4d1de5832a04d4eccb795e034297236a"
+prompt_file_blob_sha: "a35d80e376f9ecb497663d25b8a9b0b6ce02cf82"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/precheck_pr_body.py
+    relationship: implementation
+  - path: scripts/ci/test_precheck_pr_body.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-396/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-396/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-396/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-396/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-396/prompt-v1.md
+    executed_prompt_sha256: "51263b8dfff2aeb68d8b5c27dbc3b9cc4d1de5832a04d4eccb795e034297236a"
+    executed_prompt_bytes: 5932
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds an offline Session Evidence PR-body preflight that imports the
+    authoritative parser and validation functions, validates local evidence
+    files, and reads the remote-tracking work-item claims ledger when
+    available. Adds eleven regression tests covering conformant and
+    nonconformant body inputs.
+  files_changed:
+    - scripts/ci/precheck_pr_body.py
+    - scripts/ci/test_precheck_pr_body.py
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-396/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-396/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-396/evidence.md
+    - 14-ai-development/work-items/AID-2026-396/session-evidence.md
+  tests:
+    - "python -X utf8 -m unittest scripts.ci.test_precheck_pr_body"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review has been performed; implementing AI session identity and executed-prompt provenance are not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
