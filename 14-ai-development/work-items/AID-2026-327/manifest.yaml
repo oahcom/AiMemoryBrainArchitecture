@@ -46,10 +46,10 @@ session_evidence:
     session_reference_status: NOT_RECORDED
 implementation:
   status: IMPLEMENTED
-  implementation_commit_sha: "3cdbf702bde3149cb0d9041dc48289637699e7ac"
-  merge_commit_sha: ""
-  merge_commit_kind: PR_HEAD_TRACE_TARGET_NOT_MERGED
-  summary: "Documentation-only decision recording in the canonical System Boundaries source and EN/ZH-CN mirrors. No executable behavior or downstream D/F/G consumer document was changed."
+  implementation_commit_sha: "c895d2ee722f963ae3e2e9ed994462b0ed172257"
+  merge_commit_sha: "c895d2ee722f963ae3e2e9ed994462b0ed172257"
+  merge_commit_kind: SQUASH_MERGED
+  summary: "Documentation-only decision recording in the canonical System Boundaries source and EN/ZH-CN mirrors. No executable behavior or downstream D/F/G consumer document was changed. The original branch commit 3cdbf702bde3149cb0d9041dc48289637699e7ac was superseded by squash integration; the implementation commit on main is c895d2ee722f963ae3e2e9ed994462b0ed172257, so both commit fields point to that commit."
   files_changed:
     - "01-system-architecture/system-boundaries.md"
     - "docs/en/01-system-architecture/system-boundaries.md"

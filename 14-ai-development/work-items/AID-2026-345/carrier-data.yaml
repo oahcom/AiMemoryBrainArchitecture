@@ -87,7 +87,10 @@ modules:
   - path_line: 01-system-architecture/component-interactions.md:240
     quote: '- Forget creates a durable governance job/fence before asynchronous derivative cleanup.'
     supports: 'concurrency_state: 持久化 governance job/fence 与异步 derivative cleanup 之间存在明确先后关系，说明治理状态必须跨异步清理过程维持。'
-  evidence_gap: 'EVIDENCE_GAP: irreversibility: 检索已执行（git grep on origin/main，184 命中），已逐条检查候选行 1–2，无一行支撑该维度；未穷尽全部 184 命中。'
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:78
+    quote: '3. **Physical erasure:** irreversible removal from storage, backups, external recipients or provider-controlled systems under I''s policy and evidence rules. D does not perform or prove it.'
+    supports: 'irreversibility: 该行明确将 Physical erasure 定义为从存储、备份、外部接收方或供应商控制系统中不可逆地移除数据（irreversible removal）；一旦执行，删除动作无法通过常规回退恢复，错误删除的补偿代价真实存在，因此直接支撑该维度。'
+  evidence_gap: null
 - id: B
   scores:
     change_surface: 5
@@ -161,13 +164,13 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 05-memory-runtime/working-set-and-cache.md:74
+  path_line: 05-memory-runtime/working-set-and-cache.md:75
   quote: '- Query Cache: query fingerprint + principal/scope/environment + policy/Forget epoch + retrieval config + index watermarks + consistency fence.'
   evidence:
-  - path_line: 05-memory-runtime/working-set-and-cache.md:74
+  - path_line: 05-memory-runtime/working-set-and-cache.md:75
     quote: '- Query Cache: query fingerprint + principal/scope/environment + policy/Forget epoch + retrieval config + index watermarks + consistency fence.'
     supports: 'change_surface: Query Cache 的有效性涉及 query、principal/scope/environment、policy/Forget epoch、retrieval config、index watermarks 和 consistency fence 多个维度。coupling: 缓存结果同时依赖授权状态、Forget 状态、检索配置和索引水位。'
-  - path_line: 05-memory-runtime/working-set-and-cache.md:152
+  - path_line: 05-memory-runtime/working-set-and-cache.md:153
     quote: '- **Forget:** immediately deny target and descendant/lineage reads; evict or quarantine hot-memory/entity/query/index-derived entries; remove or render inaccessible matching Working Set refs/snippets; cancel in-flight retrieval/fills; recheck at fill publication and final return.'
     supports: 'irreversibility: Forget 要求立即拒绝目标及 lineage 读取，并清除或隔离派生缓存与 Working Set 内容，体现对既有派生状态的强制抑制。concurrency_state: 必须取消 in-flight retrieval/fills，并在 fill publication 和 final return 再次检查，明确处理并发检索与 Forget 的竞争。'
   evidence_gap: null

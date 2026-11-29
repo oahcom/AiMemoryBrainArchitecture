@@ -548,6 +548,24 @@ def validate(data: Any, root: Path | None = None) -> list[str]:
         # or explicitly identified as an evidence gap.
         errors.extend(validate_module_dimension_coverage(module, mid))
 
+        # R8/R9/R10 apply to module-level evidence as well. Without this,
+        # module pointers were only shape-checked and silently drifted when
+        # a source file above them gained or lost a line.
+        module_evidence = module.get("evidence")
+        if isinstance(module_evidence, list):
+            for index, entry in enumerate(module_evidence):
+                errors.extend(
+                    validate_source_evidence(entry, f"{mid}.evidence[{index}]", root)
+                )
+        if module.get("quote") is not None or is_path_line(module.get("path_line")):
+            errors.extend(
+                validate_source_evidence(
+                    {"path_line": module.get("path_line"), "quote": module.get("quote")},
+                    mid,
+                    root,
+                )
+            )
+
         scores = module.get("scores")
         if not isinstance(scores, dict) or set(scores) != DIMENSIONS:
             errors.append(issue("R5_FOUR_DIMENSION_SCORES", mid,
