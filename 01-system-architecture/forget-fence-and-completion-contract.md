@@ -2,6 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -200,7 +201,7 @@ ForgetOperation state is not Memory lifecycle. D operation phases are Requested,
 
 ## 10. Phase 3.5 operation-level atomicity contract
 
-[forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) is normative for D semantics of CR-P1-01 / D-REV-P1-003. It refines, and does not weaken, §§3–9 above.
+[forget-fence-operation-and-publication-gate.md](../03-memory-brain/forget-fence-operation-and-publication-gate.md) is normative for D semantics of CR-P1-01 / D-REV-P1-003. It refines, and does not weaken, §§3–9 above.
 
 Normative operations: RegisterProducerClass, RegisterProducerWork, InstallForgetFence, CaptureProducerRegistrationHighWater, RegisterDerivedDependency, PublishDerivedIfFenceCurrent, CompleteProducerWork, ResolveProducerWork and ReconcileForgetBarrier. Inputs, outputs, idempotency keys, errors and linearization points are in the operation contract.
 
@@ -222,7 +223,7 @@ D operation semantics and required race outcomes are DECIDED as a domain contrac
 
 ## Phase 3.6 normative addendum — atomicity boundary
 
-D-owned operation-level Phase 3.6 linearization, Producer Work state machine, Fence/Permission dual-validation rules, implementation-neutral Storage semantic requirements, 12-case Fault/Race Proof Matrix and D/E/Storage OPEN Decision Register are specified in [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md), Phase 3.6 — Forget Fence Linearization & Atomicity Semantics.
+D-owned operation-level Phase 3.6 linearization, Producer Work state machine, Fence/Permission dual-validation rules, implementation-neutral Storage semantic requirements, 12-case Fault/Race Proof Matrix and D/E/Storage OPEN Decision Register are specified in [forget-fence-operation-and-publication-gate.md](../03-memory-brain/forget-fence-operation-and-publication-gate.md), Phase 3.6 — Forget Fence Linearization & Atomicity Semantics.
 
 The unique safety invariant is: no derivative may become retrievable, deliverable, indexable, inferable or otherwise visible unless its logical Producer Work is durably registered and accounted for by every applicable Forget barrier, its complete dependency lineage is durable, and the final visibility commit validates the latest applicable D ForgetFence and current I authorization/PermissionEpoch for the authenticated Principal and exact Scope. Unknown or stale evidence is non-visible.
 

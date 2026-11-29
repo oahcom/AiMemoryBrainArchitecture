@@ -2,6 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -207,7 +208,7 @@ Memory Lifecycle 仅包含 Candidate、Consolidated、Active、Superseded、Arch
 
 ### Forget 权威边界
 
-D 对持久化 ForgetOperation 身份、目标引用、抑制 Fence/Generation、Canonical 依赖清单、Producer Registration Barrier、目标进度证据和 Canonical Domain 抑制证明拥有权威。D 不授权操作、不决定 Retention/Backup/外部接收方策略、不证明远端物理擦除，也不宣布全系统 Forget 完成。I 提供治理授权和完成策略。E/F/G/H 拥有各自本地执行与确认机制。详细契约见 [forget-fence-and-completion-contract.md](forget-fence-and-completion-contract.md)。
+D 对持久化 ForgetOperation 身份、目标引用、抑制 Fence/Generation、Canonical 依赖清单、Producer Registration Barrier、目标进度证据和 Canonical Domain 抑制证明拥有权威。D 不授权操作、不决定 Retention/Backup/外部接收方策略、不证明远端物理擦除，也不宣布全系统 Forget 完成。I 提供治理授权和完成策略。E/F/G/H 拥有各自本地执行与确认机制。详细契约见 [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md)。
 
 ### Fact/Claim
 
