@@ -1402,8 +1402,7 @@ mod tests {
 
         assert_eq!(three_scope_s1_only.scope_refs, vec![s1.clone()]);
         assert_eq!(
-            three_scope_s1_only.scope_refs,
-            two_scope_s1_only.scope_refs,
+            three_scope_s1_only.scope_refs, two_scope_s1_only.scope_refs,
             "one hidden scope and two hidden scopes must produce the same projection"
         );
     }
