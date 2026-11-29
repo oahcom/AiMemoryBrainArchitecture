@@ -49,11 +49,24 @@ document_metadata:
 
 # Session Evidence — AID-2026-401
 
+## Session role / use case
+
+- Role: implementation.
+- Use case: implement the Stage 1 memory authorization core as a standalone Rust crate and register it in the workspace for AID-2026-401.
+
+## Actual AI input
+
+The transmitted prompt is the snapshot at `14-ai-development/work-items/AID-2026-401/prompt-v1-executed.md` (49,587 bytes, SHA-256 `fe4ce541b4604db49324ce499a8248867cdb97e01adb49589ec406450c299ce7`). Its bytes are pinned in the manifest and are not reproduced here.
+
+## AI-visible output
+
+The implementing session returned the Stage 1 authorization crate, `crates/memory-authorization/src/lib.rs` with its tests, as carried by the pull request head. The delivered bytes are the visible output; no chat transcript is retained.
+
 ## 1. Work-item identity
 
 - Work Item: `AID-2026-401`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Tracking Issue: `PENDING`
+- Tracking Issue: `#1605`
 - Role: `IMPLEMENTER`
 
 ## 2. Session identity
