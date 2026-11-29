@@ -1520,6 +1520,23 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
+    # M24: the #262 AC6 claim carrier is admitted by exact path.
+    def test_claim_carrier_data_is_admitted(self):
+        base = self.seed_base()
+        path = "reviews/architecture/claim-verification/claims.yaml"
+        head = self.commit({path: "version: 1\nclaims: []\n"})
+
+        self.assert_admission_passes(base, head)
+
+    # M25: a sibling YAML in the same directory is still refused. The rule is an
+    # exact path, not a directory allowance.
+    def test_other_yaml_beside_claim_carrier_data_is_rejected(self):
+        base = self.seed_base()
+        path = "reviews/architecture/claim-verification/claims-extra.yaml"
+        head = self.commit({path: "version: 1\n"})
+
+        self.assert_admission_fails(base, head, path)
+
     # M22: nesting is not the registry shape. work-items/<ID>/nested/ is one
     # directory deeper than a manifest may live.
     def test_nested_work_item_manifest_is_rejected(self):
@@ -1877,7 +1894,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-28.4 "
+            "Work-item manifest consistency version=2026-11-29.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -1922,7 +1939,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-28.4 "
+            "Work-item manifest consistency version=2026-11-29.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -1971,7 +1988,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-28.4 "
+            "Work-item manifest consistency version=2026-11-29.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
