@@ -182,6 +182,17 @@ review:
     Independent review has not been assigned or recorded. No reviewer approval
     or review completion is claimed.
 
+review_contract:
+  required: true
+  status: PENDING
+  implementation_identity: "CLAIM-LEDGER (delegated sub-agent)"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs: []
+  blocker_reason:
+  exception_ref:
+  reviewed_base_sha:
+  reviewed_head_sha:
+
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""
