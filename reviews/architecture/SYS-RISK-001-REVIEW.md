@@ -4,8 +4,9 @@
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Tracking issue: #262 (AC8 — Owner review of the final assessment result)
 - Reviewer session: `6b0a4c67-d6e4-83ec-b877-6696d8452de8` (independent reviewer; not the producer of AID-2026-345)
-- Final disposition: **ACCEPT_WITH_FINDINGS** — six open findings remain; AC8 stays `OUT-OF-SCOPE(dev-baseline)`
-- Rounds recorded: 3 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed)
+- Final disposition: **ACCEPT_WITH_FINDINGS** — one open finding remains (finding 5, `BASELINE_NOT_AVAILABLE`); AC8 stays `OUT-OF-SCOPE(dev-baseline)`
+- Rounds recorded: 4 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed); round 3 re-reviewed the AC8 findings pass at PR #1630 head `17cc5b920` (ACCEPT_WITH_FINDINGS; findings 1–4 and 6 closed; finding 5 open)
+- Round 4 (§E) closes the boundary D-06 left open. The reviewer's re-judgment on finding 5 is **`NOT_APPLICABLE`**, the disposition is **`ACCEPT`**, and `REMAINING` is **`0`**; finding 5's `BASELINE_NOT_AVAILABLE` wording is unchanged. The reviewer's two replies are quoted verbatim in §E.6.
 - Authority: the round bodies are the reviewer's replies, stored verbatim. The sender's wrapper line (`# reply for <conv> (prompt <file>)`) is stripped; the document-level headings (`## A.` / `## B.` / `## C.`) and the round-1 `Reviewed objects` table (replaced by the reviewer's own required correction 9) are editorial.
 
 ## A. Round 1 — independent review of `b8e71782a` (2026-11-28) — disposition REJECT
@@ -400,3 +401,247 @@ Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨
 | `reviews/architecture/SYS-RISK-001.zh-CN.md` | `f362764aefb392aa1c945d87e9e040926a66a043` |
 
 此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
+
+## D. Round 3 — re-review of the AC8 findings pass (2026-11-29) — disposition ACCEPT_WITH_FINDINGS
+
+PR #1630 was merged as squash `c67ef50ae` before this record landed. The re-review had already been completed against head `17cc5b920`; this section is that review's record, added afterwards. The PR body's statement that the review was recorded here was therefore ahead of the tree at merge time.
+
+The six findings recorded in Round C were addressed on branch `fix/262-ac8-findings-2026-11-29`, delivered as PR #1630. The review was re-requested against the delivered bytes rather than the Round C bytes.
+
+### 1. REVIEWED OBJECTS
+
+Delivered bytes at PR #1630 head `17cc5b920`:
+
+| File | Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+| `scripts/ci/aid_2026_345_carrier_validation.py` | `49ddfd12be5e1510d156148fac6e2c6b5f1f3b0a` |
+| `tests/session_evidence/test_aid_2026_345_carriers.py` | `1413d999dcee063e0f6b0a895d3448a5221b2b69` |
+
+### 2. First re-request — response cited the pre-change bytes
+
+The first response returned a disposition whose `REVIEWED OBJECTS` table listed `66d0737e4780fa3dca1705bc6a2ae5dd1446af53` and `f362764aefb392aa1c945d87e9e040926a66a043`. Those are the `origin/main` blobs, i.e. the bytes before this pass, and its findings repeated the Round C text (including the claim that the success line still pointed at `:625`). The response was therefore not a review of the delivered bytes and is not recorded as this round's disposition.
+
+### 3. Re-issued disposition against the delivered register bytes
+
+Verbatim response to the re-request that named the delivered blobs:
+
+```text
+**本轮已按 PR #1630 的 head `17cc5b920` 重新读取，不沿用上一轮字节。** 三个 Blob SHA 均与本次指定值一致：
+
+## 1. REVIEWED OBJECTS
+
+| 文件 | 实际读取的 Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+
+## 2. Findings 1–6
+
+1. **OPEN** — R3/R11 的职责划分在登记册中已具体记录：EN `SYS-RISK-001.en.md:1073-1081`。但本轮三个已读 Blob 不包含 `scripts/ci/aid_2026_345_carrier_validation.py`，因此我不能从实际读取的实现字节确认 `:531`、`:500-510` 及 `:68-189` 的执行行为。登记册中的说明本身不能替代实现核验。
+
+2. **OPEN** — EN `SYS-RISK-001.en.md:1083-1091` 列出了两条 CLI 负例测试及 exit `1` 断言；但实际测试实现位于 `tests/session_evidence/test_aid_2026_345_carriers.py`，不在本轮三个已读 Blob 中。第三个已读 Blob 是 `test_aid_2026_345_register_quotes.py`，不能证明那两条 CLI 负例存在并执行。
+
+3. **CLOSED** — EN `SYS-RISK-001.en.md:1096-1106` 已将成功输出引用更正为 `aid_2026_345_carrier_validation.py:642-643`，并将 Manifest 引用更正为 `:170-172`、`:288-290`；`:1106` 明确说明旧版 `:625` 和旧 Manifest 行号已纠正。此项关闭的是登记册中的错误引用修正；本轮没有读取 validator 或 manifest Blob，故不把它扩大解释为独立验证了输出与 Manifest 的运行时一致性。
+
+4. **CLOSED** — EN `SYS-RISK-001.en.md:1160-1178` 给出 90 格逐格矩阵及初次 `88 PASS / 2 DIFF / 0 MISSING`；`:1264-1287` 记录两格修正后的 `90 PASS / 0 DIFF / 0 MISSING` 和 `FULL_PARITY_PASS`。中文对应结果见 ZH `SYS-RISK-001.zh-CN.md:1250-1290`。本轮读取的两份登记册字节中，最终结果和 §27 的引用一致。
+
+5. **OPEN** — EN `SYS-RISK-001.en.md:1130-1136` 明确保留 `BASELINE_NOT_AVAILABLE`，并明确说无法建立历史八列分数是否保留，也不作 `PRESERVED` 判定。缺失的具体内容是完整历史八列基线及其可比较数据；当前字节没有提供它们。因此这项历史分数保留核验仍未完成。
+
+6. **CLOSED** — EN `SYS-RISK-001.en.md:109` 已改为 “Operational architecture and disaster recovery are under-specified relative to safety claims”；ZH `SYS-RISK-001.zh-CN.md:109` 已改为“相对于安全声明，运维架构和灾难恢复定义不足”。两处都不再把“引用证据未建立拓扑”写成“已证明不存在已选拓扑”。
+
+## 3. Disposition
+
+**DISPOSITION: `ACCEPT_WITH_FINDINGS`**
+
+**REMAINING: 2**
+
+仍开放的两项是 Finding 1（R3/R11 实现行为未由本轮读取的实现 Blob 直接核验）和 Finding 2（两条 CLI 负例测试的测试实现未包含在本轮读取的 Blob 中）；另有 Finding 5 的历史基线仍不可用。
+```
+
+### 4. Findings 1 and 2 — implementation bytes supplied, findings closed
+
+Findings 1 and 2 remained open in the response above only because the submission had not included `scripts/ci/aid_2026_345_carrier_validation.py` and `tests/session_evidence/test_aid_2026_345_carriers.py`. Those two blobs and the executed command output were supplied, and the findings were re-judged.
+
+Verbatim response:
+
+```text
+1. **Finding 1 — CLOSED**
+   - `scripts/ci/aid_2026_345_carrier_validation.py:493-510`：R3 的 `PATH_LINE` 分支调用 `validate_source_evidence`；`NO_EVIDENCE_FOUND` 分支检查检索命令、范围及 `search_executed is True`。
+   - 同文件 `:192-215`：R11 对 `NO_EVIDENCE_FOUND` 执行式零命中检索进行校验。
+   - 同文件 `:68-73`：来源证据校验声明了路径、行号或整行引文无效时 fail closed 的语义。
+   - 同文件 `:531`：每个 risk 均调用 `validate_no_evidence_search`。
+   - 成功输出位置为同文件 `:642-643`，与登记材料所引位置一致。
+
+2. **Finding 2 — CLOSED**
+   - `tests/session_evidence/test_aid_2026_345_carriers.py:303-320`：`run_cli` 通过子进程实际运行 validator，并捕获输出及退出码。
+   - 同文件 `:322-338`：伪造 `PATH_LINE` 引文的负向测试，断言退出码为 `1` 且包含 `R10_QUOTE_MATCHES_LINE`。
+   - 同文件 `:340-364`：声明 `NO_EVIDENCE_FOUND` 但检索命中的负向测试，断言退出码为 `1` 且输出包含 `expected zero`。
+   - 提供的执行记录显示 150 项测试通过；validator 实际运行输出 PASS、退出码 `0`。
+
+3. **DISPOSITION:** `ACCEPT_WITH_FINDINGS`
+
+   **REMAINING:** `1` — 仍 OPEN：
+   - **Finding 5**：`BASELINE_NOT_AVAILABLE`；历史八列基线及可比较数据仍不可用，历史分数是否保留尚未得到证明。
+```
+
+### 5. Result
+
+- Findings 1, 2, 3, 4 and 6: `CLOSED`.
+- Finding 5: `OPEN`. `BASELINE_NOT_AVAILABLE` was retained unchanged; no historical eight-column baseline was obtained, so no `PRESERVED` determination is made.
+- Disposition: `ACCEPT_WITH_FINDINGS`.
+- Remaining findings: 1 (finding 5 only).
+
+The disposition and the remaining count are the reviewer's. This record does not restate them as an Owner acceptance, and PR #1630 is not merged by this record.
+
+## E. Round 4 — the D-06 boundary: a repository-wide search for the eight-column baseline (2026-11-29)
+
+Owner ruling D-06 (issue #262 comment `7252151622`) re-classified finding 5 as `NOT_APPLICABLE` on the strength of a scan confined to `reviews/architecture/SYS-RISK-001.en.md` and its `.zh-CN.md` counterpart. D-06 §4 states its limit explicitly: if an eight-column score table exists in **another** file — an AC4 carrier, or a deleted report — D-06's evidence does not cover it, and finding 5 returns to `OPEN`. This section closes that boundary.
+
+`BASELINE_NOT_AVAILABLE` is left byte-identical in both register files. Nothing in this section rewrites it, and nothing in this section re-classifies finding 5: that is the reviewer's call, recorded verbatim in §6.
+
+### 1. Criterion, its blind spot, and the controls
+
+D-06's criterion: a table row carrying **≥10 cells of which ≥5 are single numbers** (`^-?\d+(?:\.\d+)?$`, after stripping `*`, backticks and spaces).
+
+That threshold has a blind spot, raised by the reviewer of this section's first submission and accepted here: an exactly eight-column row has **8 cells**, so a literal eight-column score table is excluded by `≥10` before the numeric test runs. Every threshold from 6 cells up is therefore reported below, and every hit class is enumerated by hand rather than only counted.
+
+Detector controls:
+
+| Control | Input | Result |
+|---|---|---|
+| Positive | synthetic row, 10 cells, 9 single numbers | 1 hit |
+| Negative | synthetic row, 10 cells, 0 numbers | 0 hits |
+| Threshold | synthetic row, 9 cells, 8 numbers | 1 hit at `cells≥9 & nums≥5`, 0 at `cells≥10` — i.e. the D-06 threshold does drop it |
+| Not blind to wide rows | `SYS-RISK-001.en.md` at `origin/main` | 33 rows with ≥10 cells, 0 of them with ≥5 numeric cells |
+
+### 2. Scope scanned
+
+Scan date 2026-11-29; `origin/main` = `349e840281b2af99b944bac6e9a5eea738ab0040`.
+
+| Scope | Paths | Blobs (all revisions) |
+|---|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | 1 | 21 |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | 1 | 21 |
+| `14-ai-development/work-items/AID-2026-345/**` | 7 | 42 |
+| `reviews/architecture/*.md` | 19 | 87 |
+| `reviews/**/*.md` | 408 | 1,467 |
+| `14-ai-development/work-items/**` | 1,316 | 5,568 |
+| paths deleted at some point (`--diff-filter=D`, 459 names) | 447 | 1,409 |
+| paths whose name contains score / baseline / matrix / rating / grade | 123 | 495 |
+| **entire repository (every object reachable from any ref)** | **4,034** | **15,329** |
+
+Blob accounting: 54,920 objects carry a path, of which 15,329 are blobs and the remainder are trees. 15,320 blobs are valid UTF-8 and were scanned as text. The other 9 are not valid UTF-8 (five `.pyc`, three `.log`, one `.md`, one `.txt`); all nine were rescanned with `gb18030` and `latin-1` fallbacks and produced 0 candidates. No `.xlsx`, `.xls`, `.docx`, `.doc`, `.pdf`, `.ods` or `.csv` exists anywhere in the reachable history, so no binary office document can be hiding a score table.
+
+Commands — every number above comes from these:
+
+```text
+git rev-list --all --objects
+    54,920 path-bearing objects; 15,329 blobs
+git log --all --diff-filter=D --name-only --pretty=format:
+    459 deleted path names (447 still have a reachable blob)
+git ls-tree -r --name-only origin/main 14-ai-development/work-items/AID-2026-345/
+    7 paths
+git ls-tree -r --name-only origin/main reviews/architecture/
+    19 .md files
+```
+
+Pinned re-run, so the number does not drift with other lanes' pushes: `git rev-list f31cd40ec --objects` (the base this section was written on) gives 2,850 paths / 8,257 blobs.
+
+### 3. Results at every width, and what the hits are
+
+| Threshold | Rows | What the rows are |
+|---|---:|---|
+| `cells ≥ 6 & nums ≥ 4` | 392 | 139 six-cell + 17 seven-cell + 7 eight-cell + 108 nine-cell + 121 eleven-cell |
+| `cells ≥ 8 & nums ≥ 4` | 236 | 7 + 108 + 121 |
+| `cells ≥ 8 & nums ≥ 5` | 108 | the nine-cell rows only |
+| `cells ≥ 10 & nums ≥ 5` (D-06) | **0** | — |
+
+Enumerated by hand, the 236 rows at `cells ≥ 8 & nums ≥ 4` are:
+
+- **7 eight-cell rows**, all in `14-ai-development/work-items/AID-2026-012/session-evidence.md:40-49`. Columns are round id, timestamp, file name, byte counts, epoch, HTTP status, capture state — a capture log, not a score matrix.
+- **108 nine-cell rows**, all in nine files: `14-ai-development/work-items/AID-2026-190|191|198/evidence.md` and their `docs/en` and `docs/zh-CN` mirrors, 12 rows each. Columns are path, character count, character count, ratio, mirror path, byte count — the bilingual parity table, not a score matrix.
+- **121 eleven-cell rows**, all in `14-ai-development/work-items/AID-2026-358/evidence.md`. Columns are key, counts and blob SHAs — manifest parity counts, four numbers per row.
+
+Two further shape checks, because an eight-column score could also be a bare numeric row or a structured file:
+
+| Check | Result |
+|---|---|
+| rows of exactly 8 numeric cells, anywhere in reachable history | **0** |
+| blobs with ≥4 `score|weight|probability|impact|severity|rating|grade|points: <number>` lines (YAML/JSON/TOML carriers) | **0** |
+| Markdown table headers with ≥7 columns containing a score word | 117 rows over 12 paths — registers and indices with categorical columns (severity/grade/status), no numeric score matrix among them |
+
+The only numeric score matrix in the repository is `reviews/complexity/architecture-complexity-assessment.en.md:86-97` and its `.zh-CN.md` mirror: ten module rows × **four** score columns (change surface, coupling, irreversibility, concurrency/state). It is four columns, not eight, and §26.3 point 3 explicitly excludes the added four-dimension scores from the historical eight columns.
+
+### 4. On D-06's `revisions 11`
+
+Re-running the criterion over `SYS-RISK-001.en.md`'s own history reproduces 0 candidates, but not the literal `11`: 7 commits touch that path on `main` (9 distinct blobs), and 27 commits / 21 distinct blobs across all refs. Each of those counts yields 0 candidates, so the D-06 conclusion is unchanged, and this re-check is wider than D-06's, not narrower. `SYS-RISK-001.zh-CN.md` gives the same 9 / 21 / 0.
+
+### 5. What this establishes
+
+- An eight-column score table has **no carrier anywhere in the reachable history**: 15,329 blobs, every width from 6 cells up enumerated, hits at the eight-column shape = 0, structured score keys = 0, binary carriers = 0.
+- D-06's stated boundary — "only `SYS-RISK-001.en.md` and its `.zh-CN.md` counterpart were scanned" — is therefore closed by this section: no file outside those two carries the table either.
+- `BASELINE_NOT_AVAILABLE` remains a factual statement in both register files and is not edited here.
+
+What this does not establish: it does not re-classify finding 5 by itself, and it does not claim the eight-column form is the only admissible comparison basis.
+
+### 6. Reviewer disposition
+
+Recorded verbatim, in the order the two submissions were made.
+
+### 6.1 First submission — the ≥10-cell blind spot (finding 5 still `OPEN`)
+
+The section above was first submitted with only the D-06 `cells ≥ 10 & nums ≥ 5` threshold. The reviewer rejected that as insufficient and named the reason precisely: an eight-column row has 8 cells, so the threshold excludes the target shape before the numeric test runs. Verbatim reply:
+
+```text
+1. **Finding 5 — OPEN**
+
+   本轮扫描显著扩大了 D-06 的覆盖范围，但还不足以排除历史八列基线存在于其他载体中的可能性。关键缺口是判据与待查对象之间不匹配：
+
+   - 待排除的对象是“八列”分数表。
+   - 实际候选判据要求 Markdown 表行 **至少 10 个单元格**，并且至少 5 格为单个数字。
+   - 因此，恰好 8 格或 9 格的表行会被直接排除；你提供的阈值反例也确认了 9 格、8 个数字仍计为 0 命中。
+
+   所以，`15,329 blobs / 0 hits` 证明的是：按当前 ≥10 格判据，没有找到候选行；它尚不能证明八列基线不存在于全部历史载体中。扫描范围扩大并不能弥补这个判据盲区。
+
+   要支持改判，至少需要补充覆盖 **8 格及 9 格表行** 的扫描，并说明八列基线的结构判定方式确实不会漏掉目标表；若目标也可能以非 Markdown 表格形式保存，还需覆盖相应载体格式。现有扫描对非 UTF-8 文件的兜底处理和对可达历史对象的覆盖是有价值的，但不能替代这项证明。
+
+2. **DISPOSITION:** `ACCEPT_WITH_FINDINGS`
+
+3. **REMAINING:** `1` — 仍 OPEN：
+   - **Finding 5** — 历史八列基线是否存在及其分数是否保留，尚未得到充分证明。
+```
+
+### 6.2 Resubmission after the blind spot was fixed — finding 5 `NOT_APPLICABLE`, `ACCEPT`, `REMAINING: 0`
+
+Every threshold from 6 cells up was then reported and each hit class was enumerated by hand (§3), plus the structured-key and bare-numeric-row sweeps. Verbatim reply:
+
+```text
+1. **Finding 5 — `NOT_APPLICABLE`**
+
+   本轮已补足上一轮指出的判据盲区，证据足以支持改判：
+
+   - **八列及以上的 Markdown 表格**：`cells ≥ 8 & nums ≥ 4` 共 236 行，已逐类全部归属到捕获日志、双语字数对照表和 Manifest 一致性计数表；没有历史八列分数矩阵。
+   - **更宽的候选范围**：`cells ≥ 6 & nums ≥ 4` 的 392 行也已分类；没有发现遗漏的八列评分载体。
+   - **数字行形状**：全量可达历史中，恰好 8 个数字单元格的行数为 0。
+   - **结构化键值载体**：YAML/JSON/TOML 中符合所述评分键模式的候选 blob 为 0。
+   - **评分词表头**：117 行、12 个路径均已识别为登记册或索引分类字段，没有数字评分矩阵。
+   - 唯一找到的数字评分矩阵是四个评分维度，不是历史八列；登记册 §26.3 也明确区分两者。
+
+   因此，D-06 原先留下的“其他文件或已删除报告可能承载八列基线”的边界，已由这轮更宽的历史扫描和逐类核验补齐。`BASELINE_NOT_AVAILABLE` 的措辞仍可保留：它描述的是历史八列基线不可获得，而不是证明历史分数已保留。Finding 5 不再构成待修复的交付缺陷，判为 `NOT_APPLICABLE`。
+
+2. **DISPOSITION:** `ACCEPT`
+
+3. **REMAINING:** `0` — 无仍 OPEN 的 finding。
+```
+
+### 6.3 Result
+
+- Finding 5: `NOT_APPLICABLE` — the reviewer's re-judgment, not the sender's.
+- Disposition: `ACCEPT`.
+- Remaining findings: **0**.
+- AC8's review disposition is now an `ACCEPT` with no remaining findings. This record does not restate it as an Owner acceptance, does not edit issue #262, and does not merge anything.
+- `BASELINE_NOT_AVAILABLE` keeps its original wording in both register files; the reviewer's re-judgment is about the finding's premise, not about that verdict line.

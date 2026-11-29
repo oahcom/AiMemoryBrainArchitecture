@@ -60,6 +60,12 @@ implementation:
   pull_request: ASSIGNED_AT_OPEN
   merge_commit_sha: NOT_MERGED
   note: "The tests land in this branch. The pull request number cannot be written into the commit that opens it, so the INDEX row carries the merge commit once one exists."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-073/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-073/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-073/session-evidence-1045.md
+    - scripts/test_check_session_evidence_workflow_shape.py
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED

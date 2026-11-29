@@ -71,6 +71,7 @@ implementation:
   governance_scope_declaration_changes: 1
   schema_changes: 0
   tests_added: 0
+  summary: Publish a reviewable candidate physical transaction, durability, visibility, recovery and anti-rollback contract for F8 Storage Atomicity.
 acceptance:
   status: "PENDING"
   authority: "Storage/Consistency, D, E and G for their respective boundaries; A coordinates"

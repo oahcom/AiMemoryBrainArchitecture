@@ -11,7 +11,6 @@ status: MERGED
 
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-implementing_ai_session: "ChatGPT delivery session (acct2), platform session identifier NOT_EXPOSED"
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -28,6 +27,8 @@ prompt_file: 14-ai-development/work-items/AID-2026-049/prompt-v1.md
 prompt_status: FROZEN
 prompt_sha256: c4be14e26f2aa7a64edcae1b12ebcb896382865a83ced0987ec00e1e584c096a
 prompt_bytes: 31989
+prompt_file_blob_sha: "813bdc787374e9fec5a94ae38740cd6daf391aba"
+prompt_file_commit_sha: "8a599491ffbd09b8efc3ff5f201c2831ed660d2c"
 
 prompt_provenance_tier: T1
 prompt_provenance_note: "Frozen from the Owner-dispatched task in this session. Raw platform payload bytes and the session identifier are not exposed; the SHA-256 identifies the committed prompt-v1.md bytes, which include the two source files handed to the delivery session as read-only input."
@@ -65,8 +66,9 @@ implementation:
   branch: feat/context-sufficiency-report-fields-2026-11-22
   pull_request: 678
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/678
-  implementation_commit_sha: e7f2a3fc250284ad8db7a154601399f04e20af79
+  implementation_commit_sha: 8a599491ffbd09b8efc3ff5f201c2831ed660d2c
   merge_commit_sha: 8a599491ffbd09b8efc3ff5f201c2831ed660d2c
+  merge_commit_kind: SQUASH_MERGED
 
 authorization:
   registration_write: "USER-PRINCIPAL-DELEGATED (limited to this AID registration package)"
@@ -128,3 +130,14 @@ documentation:
     relationship: reference
   - path: "06-memory-context/context-implementation-coverage.zh-CN.md"
     relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-049/prompt-v1.md
+    executed_prompt_sha256: c4be14e26f2aa7a64edcae1b12ebcb896382865a83ced0987ec00e1e584c096a
+    executed_prompt_bytes: 31989
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-049/session-evidence.md
