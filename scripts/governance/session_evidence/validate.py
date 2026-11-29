@@ -567,16 +567,20 @@ def _parse_reference_lines(
         flags=re.IGNORECASE,
     )
     lines = [
-        line.strip().strip("`").strip()
+        line.strip()
         for line in normalised.splitlines()
         if line.strip()
     ]
 
     refs = []
     for line in lines:
+        # Markdown list markers are presentation, not part of the path.
+        # Remove them before stripping inline-code delimiters so a line
+        # such as "- `path`" is normalised to "path".
         line = re.sub(r"^[-*]\s+", "", line).strip()
         if line.startswith("|"):
             line = line.strip("|").strip()
+        line = line.strip("`").strip()
 
         if line.upper() == "N/A":
             if len(lines) != 1:
