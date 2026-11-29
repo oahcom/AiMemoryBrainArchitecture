@@ -617,6 +617,43 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("PASS", output)
 
+    def test_checker_ignores_manifests_inherited_from_base(self):
+        """A merged-in base manifest is not this change's registration."""
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        fork = self.fixture.commit("fork")
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
+        )
+        self.fixture.commit("main registers 382 after the fork")
+        self.fixture.git("checkout", "-q", "-b", "topic", fork)
+        self.fixture.claim("AID-2026-383", record_for("AID-2026-383"))
+        # The branch carries main's files unchanged, as a merge would.
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-383/manifest.yaml",
+            manifest("AID-2026-383"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n"
+            "| [AID-2026-383](AID-2026-383/manifest.yaml) | t |\n",
+        )
+        head = self.fixture.commit("add 383")
+        code, output = self.check(head, base_ref="main")
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
     def test_checker_accepts_one_new_manifest_with_matching_claim(self):
         self.fixture.claim("AID-2026-381", record_for("AID-2026-381"))
         self.fixture.write(

@@ -272,23 +272,74 @@ def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
     return changed
 
 
-def added_index_ids(base: str, head: str) -> set[str]:
-    """AIDs registered by INDEX lines this change adds.
-
-    The real AID-2026-382 accident registered an id in INDEX while its manifest
-    was already on main. Reading added INDEX lines is what lets the checker see
-    that shape even when no second manifest path is added.
-    """
-    result = try_git("diff", "--unified=0", base, head, "--", INDEX_PATH)
+def blob_map(tree: str) -> dict[str, str]:
+    """Every blob path -> sha for one tree."""
+    result = try_git("ls-tree", "-r", "--full-tree", tree)
     if result is None or result.returncode:
-        raise Incomplete(f"cannot diff {INDEX_PATH} between {base} and {head}")
-    ids: set[str] = set()
+        raise Incomplete(f"cannot list the tree of {tree}")
+    blobs: dict[str, str] = {}
     for line in result.stdout.splitlines():
-        if not line.startswith("+") or line.startswith("+++"):
-            continue
-        for match in INDEX_LINK_RE.finditer(line):
-            ids.add(match.group(1))
-    return ids
+        meta, _, path = line.partition("\t")
+        fields = meta.split()
+        if len(fields) >= 3 and fields[1] == "blob":
+            blobs[path] = fields[2]
+    return blobs
+
+
+def touched_paths(base: str, head: str, fork: str) -> list[str]:
+    """Paths whose content this change actually altered.
+
+    Name-status alone cannot tell the candidate's own edit from a path the base
+    added and the branch merely merged in, or from a path the base edited and
+    the branch never saw: in both cases the diff lists the path. Comparing the
+    blob at the head against the base and against the fork separates them -- a
+    path this change really touched matches neither.
+    """
+    head_blobs = blob_map(head)
+    base_blobs = blob_map(base)
+    fork_blobs = blob_map(fork)
+    touched: set[str] = set()
+    for path, sha in head_blobs.items():
+        if sha != base_blobs.get(path) and sha != fork_blobs.get(path):
+            touched.add(path)
+    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
+        touched.add(path)
+    return sorted(touched)
+
+
+def index_rows_at(tree: str) -> dict[str, set[str]]:
+    """AID -> the exact INDEX lines that register it, for one tree."""
+    listing = try_git("ls-tree", tree, "--", INDEX_PATH)
+    if listing is None or listing.returncode:
+        raise Incomplete(f"cannot list {INDEX_PATH} at {tree}")
+    if not listing.stdout.strip():
+        return {}
+    rows: dict[str, set[str]] = {}
+    for line in git("show", f"{tree}:{INDEX_PATH}").splitlines():
+        match = INDEX_LINK_RE.search(line)
+        if match:
+            rows.setdefault(match.group(1), set()).add(line.strip())
+    return rows
+
+
+def added_index_ids(base: str, head: str, fork: str) -> set[str]:
+    """AIDs whose INDEX registration this change actually authored.
+
+    A row inherited from the base is not this change's doing: a stale branch
+    that merges main carries main's rows into the candidate tree, and counting
+    those would blame the pull request for a registration somebody else made.
+    The accident this check exists for added its own row, which differs from the
+    one already on the base, so the row text -- not the id -- is what decides.
+    """
+    base_rows = index_rows_at(base)
+    head_rows = index_rows_at(head)
+    fork_rows = index_rows_at(fork)
+    return {
+        work_item_id
+        for work_item_id, rows in head_rows.items()
+        if (rows - base_rows.get(work_item_id, set()))
+        and (rows - fork_rows.get(work_item_id, set()))
+    }
 
 
 def _check(
@@ -311,11 +362,11 @@ def _check(
     base_ids, _ = manifest_map_at(base)
     head_ids, head_mismatches = manifest_map_at(head)
     fork = merge_base(base, head)
-    changed = changed_paths(fork, head)
-    index_added = added_index_ids(fork, head)
+    changed = touched_paths(base, head, fork)
+    index_added = added_index_ids(base, head, fork)
 
     touched: set[str] = set()
-    for _, path in changed:
+    for path in changed:
         match = MANIFEST_RE.match(path)
         if match:
             touched.add(match.group("dir"))
@@ -328,7 +379,7 @@ def _check(
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
-    changed_set = {path for _, path in changed}
+    changed_set = {path for path in changed}
     for path, declared, directory in head_mismatches:
         if path in changed_set:
             violations.append(

@@ -114,25 +114,28 @@ unauthorised record) keep their own verdicts; the exit codes stay 0/1/2.
 | 9 | `test_checker_rejects_claim_target_path_mismatch` | claim target points at another path | exit 1, `CLAIM_TREE_MISMATCH` | pass |
 | 10 | `test_checker_accepts_one_new_manifest_with_matching_claim` | one new manifest, matching claim | exit 0, `PASS` | pass |
 | 11 | `test_checker_ignores_base_edits_to_an_untouched_manifest` | branch behind base; base edited `AID-2026-381` after the fork | exit 0, `PASS` (no false `CLAIM_TREE_MISMATCH`) | pass |
+| 12 | `test_checker_ignores_manifests_inherited_from_base` | base added `AID-2026-382` after the fork; the branch carries it unchanged | exit 0, `PASS` (the inherited id is not this change's registration) | pass |
 
 Cases 1 and 5 are the real accident: base already owns the id, a claim exists,
-the PR registers it again. Case 11 is an eleventh case, beyond the ten: this
-change's own pull request hit it, because `git diff base head` on a stale branch
-reports the base's newer commits as if the candidate reverted them. The checker
-now diffs `merge-base(base, head)..head`; `base_ids` still comes from the base
-tip, which is what "the tree already owns it" means.
+the PR registers it again. Cases 11 and 12 are two extra cases beyond the ten,
+because this change's own pull request hit both: a branch that lags main looks,
+to a plain `git diff base head`, as if it had edited every manifest main changed
+and reverted every path main added. The checker now compares blob identities
+against both the base tip and the merge base, so only content this change really
+altered counts as touched, and an INDEX row counts only when the candidate's
+text differs from both.
 
 # Test output
 
 ```
 python scripts/ci/test_claim_work_item_id.py
 ...
-Ran 28 tests in 63.687s
+Ran 29 tests in 75.252s
 
 OK
 ```
 
-The 17 pre-existing cases stay green; the eleven above are additive.
+The 17 pre-existing cases stay green; the twelve above are additive.
 
 # Claim ref
 
