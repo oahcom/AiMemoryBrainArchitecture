@@ -5,7 +5,7 @@ registry:
   canonical_path: 14-ai-development/work-items/registry/work-item-claims.yaml
   policy: atomic-single-owner
   created_at: '2026-11-28T04:53:18Z'
-  updated_at: '2026-11-29T08:40:40Z'
+  updated_at: '2026-11-29T08:49:53Z'
 claims:
 - work_item_id: AID-2026-001
   status: MERGED
@@ -3522,11 +3522,11 @@ claims:
 - work_item_id: AID-2026-408
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 1670
   owner_work_item: AID-2026-408
   claimed_at: '2026-11-29T08:00:21Z'
-  updated_at: '2026-11-29T08:00:21Z'
-  expires_at: '2026-12-13T08:00:21Z'
+  updated_at: '2026-11-29T08:49:53Z'
+  expires_at: '2026-12-13T08:49:53Z'
   head_sha: null
   merge_commit_sha: null
   reservation:
@@ -3534,10 +3534,15 @@ claims:
     ref: refs/heads/work-item-claims
     ref_commit_sha: null
   evidence:
-  - type: manual
-    reference: Ratchet complete extraction coverage for prompt digest declarations
-    description: Authoritative claim request
-  history: []
+  - type: pull-request
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1670
+    description: Authoritative claim request; pull request attached after the claim was created
+  history:
+  - previous_status: CLAIMED
+    previous_pull_request: null
+    previous_owner_work_item: AID-2026-408
+    released_at: '2026-11-29T08:00:21Z'
+    reason: attach the opened pull request to the existing claim
 - work_item_id: AID-2026-409
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
