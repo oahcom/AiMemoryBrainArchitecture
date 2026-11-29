@@ -81,7 +81,7 @@ review:
   report_ref: ""
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: feat/799-session-evidence-gate
   pull_request: 965
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/965
