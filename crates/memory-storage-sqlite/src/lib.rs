@@ -341,11 +341,16 @@ impl MemoryStorage for SqliteMemoryStorage {
         if Self::is_fenced(&self.connection, "Memory", memory_id.as_str())? {
             return Ok(None);
         }
-        let memory: Memory = Self::decode(&memory_json)?;
+        let mut memory: Memory = Self::decode(&memory_json)?;
         memory.validate().map_err(|_| StorageError::InvalidSchema)?;
         if &memory.memory_id != memory_id {
             return Err(StorageError::InvalidSchema);
         }
+        // Disclose only the scopes the caller actually holds. The intersection is
+        // non-empty because `scope_allowed` already succeeded, so the reduced
+        // value still satisfies `Memory::validate`.
+        memory.scope_refs.retain(|stored| scope.contains(stored));
+        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
         Ok(Some(memory))
     }
 
@@ -1343,6 +1348,65 @@ mod tests {
             updated_at: "now".into(),
         }
     }
+    #[test]
+    fn read_memory_reduces_scope_refs_to_the_callers_scopes() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+
+        let s1 = scope();
+        let s2 = ScopeRef {
+            scope_id: id("s2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s2".into(),
+        };
+        let s3 = ScopeRef {
+            scope_id: id("s3"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s3".into(),
+        };
+
+        let mut two_scope_memory = memory();
+        two_scope_memory.scope_refs = vec![s1.clone(), s2.clone()];
+        store
+            .create_memory(two_scope_memory, &[s1.clone(), s2.clone()])
+            .unwrap();
+
+        let two_scope_s1_only = store
+            .read_memory(&id("m1"), std::slice::from_ref(&s1))
+            .unwrap()
+            .unwrap();
+        assert_eq!(two_scope_s1_only.scope_refs, vec![s1.clone()]);
+
+        let both = store
+            .read_memory(&id("m1"), &[s1.clone(), s2.clone()])
+            .unwrap()
+            .unwrap();
+        assert_eq!(both.scope_refs, vec![s1.clone(), s2.clone()]);
+
+        let s2_only = store
+            .read_memory(&id("m1"), std::slice::from_ref(&s2))
+            .unwrap()
+            .unwrap();
+        assert_eq!(s2_only.scope_refs, vec![s2.clone()]);
+
+        let mut three_scope_memory = memory();
+        three_scope_memory.memory_id = id("m2");
+        three_scope_memory.scope_refs = vec![s1.clone(), s2.clone(), s3.clone()];
+        store
+            .create_memory(three_scope_memory, &[s1.clone(), s2.clone(), s3.clone()])
+            .unwrap();
+
+        let three_scope_s1_only = store
+            .read_memory(&id("m2"), std::slice::from_ref(&s1))
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(three_scope_s1_only.scope_refs, vec![s1.clone()]);
+        assert_eq!(
+            three_scope_s1_only.scope_refs, two_scope_s1_only.scope_refs,
+            "one hidden scope and two hidden scopes must produce the same projection"
+        );
+    }
+
     fn version(idv: &str, n: u64, parent: Option<&str>) -> MemoryVersion {
         MemoryVersion {
             memory_version_id: id(idv),
