@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "The prompt body is the operator's own message to the Owner session, reproduced as sent; it is not a platform conversation export and its transmission provenance remains NOT_VERIFIED."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # 112 — `/date` batch: Stage-2 writer does not exist yet
 
 Ruling 111 accepted as written. `/date`, 71 records, `merge_method: merge`.

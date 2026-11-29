@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "Session identity was supplied for this record. The prompt snapshot is the operator's own message and the quoted output is the Owner session's reply; neither is a platform export. Execution measurements are recorded as observed locally."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # Session evidence — AID-2026-411
 
 implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
@@ -7,8 +27,8 @@ implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
 - Related Issue: #1521
 - Base commit: `15fb2013c2dcf4a3ea8fdd6b301197de3b50cbb8`
 - Executed prompt snapshot: `14-ai-development/work-items/AID-2026-411/prompt-v1.md`
-  (4464 bytes, SHA-256 `abb8407c8dee1d6fae7a2a9e0198253771745e319060376497ab632385dfe6f9`,
-  blob `45297ff8fccf29232891b3fc430ccc59d009fcc5`)
+  (5127 bytes, SHA-256 `fa7fee0770348c9bc7c4bd148e4c70b330d144f4d82a4521a64505b3c5b070c0`,
+  blob `beb7a9cd7c9109c6c370fdffafd1803b44aaad98`)
 - Prompt provenance: NOT_VERIFIED
 
 ## Session role / use case
