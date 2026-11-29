@@ -32,9 +32,9 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Session provenance for AID-2026-358"
-    canonical_scope_id: "ai-development/aid-2026-302-session"
+    canonical_scope_id: "ai-development/aid-2026-358-session"
     canonical_scope_keywords:
-      - "aid-2026-302"
+      - "aid-2026-358"
       - "session"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
@@ -43,7 +43,7 @@ document_metadata:
 
 # Session evidence — AID-2026-358
 
-## Role
+## Session role / use case
 
 `IMPLEMENTATION_SESSION`: data repair of 93 declared pin fields, plus the
 blob-pin gate change, for Issue #1350, on a delegated task.
@@ -53,19 +53,36 @@ blob-pin gate change, for Issue #1350, on a delegated task.
   identifier. The descriptive session context is recorded in this file, but
   `session_reference_status: NOT_RECORDED` means that no stable platform
   session identifier is available as a recorded reference.
-- Prompt: the three dispatch turns are preserved in `prompt-v1.md` (9114
-  bytes, SHA-256
-  `20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5`).
-  The committed Git blob is
-  `9c24fcddd5502b8868d2291580c82f9ccb98f547`. The snapshot is a structured
-  transcription of the task text, so
-  `executed_prompt_provenance: NOT_VERIFIED`.
 - Environment: Windows host, PowerShell 5.1, Windows `git`, `python` 3.x.
   No WSL, no `bash -lc`, no distribution `python3`/`git`; the two workflow
   commands that are written for the Linux runner were run locally as their
   Windows equivalents (`python` for `python3`, no `sed`/`sh` pipeline).
 
-## What the session did
+## Actual AI input
+
+NOT_RECORDED
+
+The original platform-delivered input was not retained as a verbatim,
+byte-for-byte source record. The three dispatch turns are preserved in
+`prompt-v1.md` (9114 bytes, SHA-256
+`20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5`).
+The committed Git blob is
+`9c24fcddd5502b8868d2291580c82f9ccb98f547`. That file is a structured
+transcription of the task text, not a verified verbatim capture of the
+original platform-delivered input. Accordingly,
+`executed_prompt_provenance: NOT_VERIFIED`.
+
+## AI-visible output
+
+NOT_RECORDED
+
+A verbatim transcript or export of the AI-visible response stream was not
+retained in this session evidence record. The implementation activities
+and results below are a retrospective summary, not a verbatim transcript
+of the AI-visible output. They must not be interpreted as original model
+responses or as independently verified execution logs.
+
+## Retrospective implementation summary
 
 1. Enumerated the declared `session_evidence` digests and byte counts across
    all 132 manifests, computing each against `git cat-file blob` at
