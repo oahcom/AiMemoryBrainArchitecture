@@ -1,8 +1,56 @@
-# AID-2026-409 — Implement repository-qualified manifest base-pointer validation
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "Specification registered; implementation not started; independent review pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "manifest-base-pointer"
+      - "cross-repository-validation"
+      - "pr-merge-ref"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
+---
+
+# AID-2026-411 — Implement repository-qualified manifest base-pointer validation
 
 ## Role and authority boundary
 
-You are the implementation session for AID-2026-409 in
+You are the implementation session for AID-2026-411 in
 oahcom/AiMemoryBrainArchitecture.
 
 The accepted specification is the design recorded in this Work Item and

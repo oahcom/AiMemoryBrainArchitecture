@@ -1,8 +1,56 @@
-# Session evidence — AID-2026-409
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "Specification registered; implementation not started; independent review pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "manifest-base-pointer"
+      - "cross-repository-validation"
+      - "session-evidence"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
+---
+
+# Session evidence — AID-2026-411
 
 ## Session
 
-- Work Item: `AID-2026-409`
+- Work Item: `AID-2026-411`
 - Session role: `SPECIFICATION_SESSION`
 - Session identity: `NOT_RECORDED`
 - Platform session identifier: `NOT_RECORDED`
@@ -15,7 +63,7 @@
 ## Session role / use case
 
 - Session role: `SPECIFICATION_SESSION`.
-- Use case: Adjudicate the repository-qualified manifest base-pointer validation design for AID-2026-409; settle the Git-only PR merge-ref first-parent strategy; define repository identity restrictions, isolated Git object-database behavior, ancestry targets, bounded deepening, ref-stability retry, fail-closed classification, baseline ordering, and offline test requirements; and author the implementation prompt and Work Item evidence wording.
+- Use case: Adjudicate the repository-qualified manifest base-pointer validation design for AID-2026-411; settle the Git-only PR merge-ref first-parent strategy; define repository identity restrictions, isolated Git object-database behavior, ancestry targets, bounded deepening, ref-stability retry, fail-closed classification, baseline ordering, and offline test requirements; and author the implementation prompt and Work Item evidence wording.
 - This session performed specification design and governance/document wording only.
 - This session did not implement or modify `scripts/ci/check_manifest_base_pointers.py`.
 - This session did not create or modify implementation test code.
