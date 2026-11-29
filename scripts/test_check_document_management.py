@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import errno
 import io
+import json
 import os
 import re
 import shutil
@@ -78,8 +79,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 386 executed and skipped test cases.
-EXPECTED_AGGREGATE = 386
+# Aggregate contract: 392 executed and skipped test cases.
+EXPECTED_AGGREGATE = 392
 
 
 def doc(body: str) -> str:
@@ -5350,6 +5351,71 @@ def run_steward_baseline_ratchet() -> None:
         record("DM-15b new missing path fails",
                bool(steward_baseline_errors(root, ["a.md", "b.md"])))
 
+    # A census written at an older commit must still be compared. The pin
+    # equality test this replaces returned no error whenever `pin != HEAD^1`,
+    # so a drifted census was accepted at every commit except the one that
+    # wrote it (issue #266 AC3: recorded 566, measured 529, no error).
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "pinned"
+        root.mkdir()
+        _git(root, "init", "-q")
+        _git(root, "config", "user.email", "gate@example.invalid")
+        _git(root, "config", "user.name", "gate")
+        (root / "seed.txt").write_text("one\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "one")
+        first = _git(root, "rev-parse", "HEAD")
+        (root / "seed.txt").write_text("two\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "two")
+        # A third commit so the recorded pin is not HEAD^1: with two commits
+        # the pin would equal HEAD^1 and the removed escape hatch would have
+        # fired anyway, making this case unable to detect the defect.
+        (root / "seed.txt").write_text("three\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "three")
+        baseline = root / "14-ai-development/reports/steward-adoption-baseline.json"
+        baseline.parent.mkdir(parents=True)
+        baseline.write_text(
+            '{"pin":"%s","governed":1,"classified":1,"present":0,"missing":["a.md"]}'
+            % first,
+            encoding="utf-8",
+        )
+        record("DM-15b a census pinned to an older commit is still compared",
+               bool(steward_baseline_errors(root, [])))
+        record("DM-15b an older-pin census that matches still passes",
+               steward_baseline_errors(root, ["a.md"]) == [])
+
+
+def run_normative_status_census() -> None:
+    """`--list-missing --json` emits the AC2 coverage split (issue #266)."""
+    print("normative status census")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        lines = _gate_lines(root, "--list-missing", "--json")
+        payload = next(
+            (json.loads(line) for line in lines if line.startswith("{")), None
+        )
+        record("census is valid JSON", payload is not None, f"  output: {lines!r}")
+        if payload is None:
+            return
+        counts = payload.get("normative_status")
+        record(
+            "census reports the normative/informative split",
+            isinstance(counts, dict) and set(counts) == {"Normative", "Informative"},
+            f"  normative_status: {counts!r}",
+        )
+        record(
+            "census split sums to the classified count",
+            isinstance(counts, dict) and sum(counts.values()) == payload["classified"],
+            f"  split={counts!r} classified={payload.get('classified')!r}",
+        )
+        record(
+            "census keeps the steward keys the workflow consumes",
+            {"pin", "governed", "classified", "present", "missing"} <= set(payload),
+            f"  keys: {sorted(payload)!r}",
+        )
+
 
 def run_steward_assignment() -> None:
     """DM-15: newly added governed documents need a steward; legacy files remain
@@ -5621,6 +5687,7 @@ def main() -> int:
         run_m02_optional_approval_identity_fields,
         run_steward_assignment,
         run_steward_baseline_ratchet,
+        run_normative_status_census,
         run_security_readme_canonical_status,
         run_count_vocabulary,
         run_skip_boundary,
