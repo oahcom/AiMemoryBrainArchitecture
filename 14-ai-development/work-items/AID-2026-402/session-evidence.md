@@ -46,11 +46,24 @@ document_metadata:
 
 # Session Evidence — AID-2026-402
 
+## Session role / use case
+
+- Role: implementation.
+- Use case: close the two memory-context ChangeSet integrity holes recorded as H1 (a `ReplaceEntry` must not change an entry's memory binding) and H2 (`validate_unique_entries` must reject duplicate `(memory_id, memory_version_id)` membership across the staged entry set) for AID-2026-402.
+
+## Actual AI input
+
+The transmitted prompt is the snapshot at `14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md` (31,368 bytes, SHA-256 `63ceae19d10435b6c8d826d7758bbb1fbb02b95dec84ec789eb9b2ca94a38a2d`). Its bytes are pinned in the manifest and are not reproduced here.
+
+## AI-visible output
+
+The implementing session returned the two ChangeSet integrity guards and their four regression tests as applied to `crates/memory-context/src/lib.rs`. The delivered bytes are the code in the pull request head; no chat transcript is retained.
+
 ## 1. Work-item identity
 
 - Work Item: `AID-2026-402`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Tracking Issue: `PENDING`
+- Tracking Issue: `#1607`
 - Role: `IMPLEMENTER`
 
 ## 2. Session identity
@@ -66,8 +79,8 @@ No session identifier is inferred or fabricated.
 
 - Executed prompt snapshot file: `14-ai-development/work-items/AID-2026-402/prompt-v1-executed.md`
 - Executed prompt source: `_scratch/lcs/changeset-fix-r1.md`
-- Executed prompt SHA-256: NOT_RECORDED
-- Executed prompt bytes: NOT_RECORDED
+- Executed prompt SHA-256: `63ceae19d10435b6c8d826d7758bbb1fbb02b95dec84ec789eb9b2ca94a38a2d`
+- Executed prompt bytes: 31368
 - Executed prompt provenance: NOT_VERIFIED
 
 The snapshot assembly instruction is:
