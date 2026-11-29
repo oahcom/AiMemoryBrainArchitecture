@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-386/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Execution evidence for the path-independent absent-prompt sentinel predicate, its two checker call sites, regression tests, and measured validation results for AID-2026-383."
+    canonical_scope: "Execution evidence for the path-independent absent-prompt sentinel predicate, its two checker call sites, regression tests, and measured validation results for AID-2026-386."
     canonical_scope_id: "ai-development/aid-2026-383-execution-evidence"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-386"
       - "manifest blob pins"
       - "path-independent sentinel predicate"
       - "sentinel regression tests"
@@ -48,7 +48,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-383 — implementation evidence
+# AID-2026-386 — implementation evidence
 
 ## Finding
 

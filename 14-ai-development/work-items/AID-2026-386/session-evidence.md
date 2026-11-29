@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-386/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-383 implementation session."
+    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation session."
     canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-386"
       - "implementation session"
       - "session input and output"
       - "prompt sentinel"
@@ -50,7 +50,7 @@ document_metadata:
 
 # Session role / use case
 
-Implementation session for AID-2026-383: correct the manifest blob-pin
+Implementation session for AID-2026-386: correct the manifest blob-pin
 checker so that recognition of a legitimate absent-prompt sentinel is
 path-independent, while an absent prompt path with a nonzero digest
 continues to fail closed.
@@ -58,7 +58,7 @@ continues to fail closed.
 # Actual AI input
 
 The session received the task specification and implementation context
-supplied for AID-2026-383. The supplied material described:
+supplied for AID-2026-386. The supplied material described:
 
 - The path-specific AID-2026-261 manifest and snapshot exemptions in
   the merged checker.

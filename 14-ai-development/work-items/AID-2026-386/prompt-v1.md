@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-386/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Task input for AID-2026-383: fail-closed recognition of explicitly unrecorded prompt snapshots."
+    canonical_scope: "Task input for AID-2026-386: fail-closed recognition of explicitly unrecorded prompt snapshots."
     canonical_scope_id: "ai-development/aid-2026-383-prompt-snapshot"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-386"
       - "manifest blob pins"
       - "unrecorded prompt snapshot"
     canonical_conflict_status: None
@@ -46,7 +46,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-383-PROMPT v1 — unrecorded prompt snapshot sentinel
+# AID-2026-386-PROMPT v1 — unrecorded prompt snapshot sentinel
 
 ## Authoritative task
 
