@@ -101,6 +101,12 @@ BODY_DIGEST_HEX_RE = re.compile(
     r"""^\s*if\s+!\s*printf\s+'%s'\s+"\$digest"\s+\|\s+"""
     r"""grep\s+-Eq\s+'\^\[0-9a-f\]\{64\}\$';\s*then\s*$"""
 )
+REQUIRED_MEMBER_DIGEST_INPUT = re.compile(
+    r'(?m)^\s*MEMBERS_FILE="\$RUNNER_TEMP/merge-group-members\.json"\s*$'
+)
+REQUIRED_MEMBER_DIGEST_ANCHOR = re.compile(
+    r'(?m)^\s*f"AI-SESSION-EVIDENCE-MEMBER-BODY-SHA256: PR #\{number\}: \{digest\}"\s*$'
+)
 
 
 class JobBlock(NamedTuple):
@@ -410,6 +416,16 @@ def _body_digest_violations(blocks: dict[str, JobBlock]) -> list[str]:
         found.append(
             f"PR body digest contract: {BODY_DIGEST_STEP_NAME!r} must validate "
             f"64 lowercase hexadecimal characters (line {hex_line})"
+        )
+
+    if REQUIRED_MEMBER_DIGEST_INPUT.search(step.text) is None:
+        found.append(
+            "session-evidence.yml missing merge-group member digest input"
+        )
+
+    if REQUIRED_MEMBER_DIGEST_ANCHOR.search(step.text) is None:
+        found.append(
+            "session-evidence.yml missing per-member digest anchor"
         )
 
     return found

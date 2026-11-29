@@ -10,6 +10,9 @@ from pathlib import Path
 from unittest import mock
 
 from scripts.governance.session_evidence import validate
+from scripts.governance.session_evidence.validate import (
+    IncompleteValidationError,
+)
 from tests.session_evidence import support
 
 from tests.merge_group.fixtures import (
@@ -276,8 +279,20 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         """
         world = self._make_cumulative_world()
         members = [
-            self._member(1, 101, HEAD_1, world["body_101"]),
-            self._member(2, 102, HEAD_2, world["body_102"]),
+            self._member(
+                1,
+                101,
+                HEAD_1,
+                world["body_101"],
+                hashlib.sha256(world["body_101"].encode("utf-8")).hexdigest(),
+            ),
+            self._member(
+                2,
+                102,
+                HEAD_2,
+                world["body_102"],
+                hashlib.sha256(world["body_102"].encode("utf-8")).hexdigest(),
+            ),
         ]
 
         exit_code, stdout, summary, run_checks = self._run_merge_group(
@@ -353,8 +368,20 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         """
         world = self._make_cumulative_world(invalid_first_body=True)
         members = [
-            self._member(1, 101, HEAD_1, world["body_101"]),
-            self._member(2, 102, HEAD_2, world["body_102"]),
+            self._member(
+                1,
+                101,
+                HEAD_1,
+                world["body_101"],
+                hashlib.sha256(world["body_101"].encode("utf-8")).hexdigest(),
+            ),
+            self._member(
+                2,
+                102,
+                HEAD_2,
+                world["body_102"],
+                hashlib.sha256(world["body_102"].encode("utf-8")).hexdigest(),
+            ),
         ]
 
         exit_code, stdout, summary, run_checks = self._run_merge_group(
@@ -524,8 +551,20 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         """
         world = self._make_cumulative_world()
         members = [
-            self._member(1, 101, HEAD_1, world["body_101"]),
-            self._member(2, 102, HEAD_2, world["body_102"]),
+            self._member(
+                1,
+                101,
+                HEAD_1,
+                world["body_101"],
+                hashlib.sha256(world["body_101"].encode("utf-8")).hexdigest(),
+            ),
+            self._member(
+                2,
+                102,
+                HEAD_2,
+                world["body_102"],
+                hashlib.sha256(world["body_102"].encode("utf-8")).hexdigest(),
+            ),
         ]
 
         exit_code, stdout, summary, _ = self._run_merge_group(
@@ -573,6 +612,90 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
             f"PR #102: PRESENT: head={HEAD_2} body_sha256={digest_102}",
             summary,
         )
+
+    def test_two_members_only_tail_has_digest_is_incomplete(self):
+        import hashlib
+
+        from scripts.governance.session_evidence.validate import (
+            _validate_member_body_digest,
+        )
+
+        first_body = "first member body"
+        tail_body = "tail member body"
+
+        members = [
+            self._member(
+                position=0,
+                number=1234,
+                head_sha="a" * 40,
+                body=first_body,
+            ),
+            self._member(
+                position=1,
+                number=1235,
+                head_sha="b" * 40,
+                body=tail_body,
+                body_sha256=hashlib.sha256(
+                    tail_body.encode("utf-8")
+                ).hexdigest(),
+            ),
+        ]
+
+        with self.assertRaisesRegex(
+            IncompleteValidationError,
+            "QUEUE_MEMBERSHIP_INCOMPLETE",
+        ):
+            for member in members:
+                _validate_member_body_digest(
+                    member=member,
+                    number=member["number"],
+                    body=member["body"],
+                )
+
+    def test_all_members_with_matching_digests_are_accepted(self):
+        import hashlib
+
+        from scripts.governance.session_evidence.validate import (
+            _validate_member_body_digest,
+        )
+
+        bodies = [
+            "first member body",
+            "tail member body",
+        ]
+
+        members = [
+            self._member(
+                position=0,
+                number=1234,
+                head_sha="a" * 40,
+                body=bodies[0],
+                body_sha256=hashlib.sha256(
+                    bodies[0].encode("utf-8")
+                ).hexdigest(),
+            ),
+            self._member(
+                position=1,
+                number=1235,
+                head_sha="b" * 40,
+                body=bodies[1],
+                body_sha256=hashlib.sha256(
+                    bodies[1].encode("utf-8")
+                ).hexdigest(),
+            ),
+        ]
+
+        self.assertEqual(len(members), 2)
+
+        for member in members:
+            with self.subTest(number=member["number"]):
+                self.assertIsNone(
+                    _validate_member_body_digest(
+                        member=member,
+                        number=member["number"],
+                        body=member["body"],
+                    )
+                )
 
 class _StringIO:
     """Minimal write-only stdout collector."""
