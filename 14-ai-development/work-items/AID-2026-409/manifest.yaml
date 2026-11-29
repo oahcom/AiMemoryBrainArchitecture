@@ -1,0 +1,123 @@
+work_item_id: AID-2026-409
+title: "Validate manifest base pointers through git-only PR refs"
+class: GOVERNANCE/CI
+risk: R2
+risk_rationale: >-
+  This work changes a governance CI checker that decides whether declared
+  manifest base commits are valid in their declared repositories and in the
+  history of the corresponding pull-request base. Incorrect classification
+  could accept an unverified cross-repository pointer or reject a valid
+  historical base. The implementation therefore receives R2 classification.
+  The scope is limited to repository-qualified Git evidence, fail-closed
+  classification, deterministic offline tests, and the checker’s baseline
+  decision ordering. It does not authorize changes to existing work-item
+  claims, the base-pointer baseline, pull request #161, branch protection,
+  merge-queue settings, or unrelated repository records.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-head review has not been recorded; implementation has not started and the PR has no submitted reviews."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: be7f4a76abca77ff1c2b7fb0978b48f9d5f92e09
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+prompt_file: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
+prompt_sha256: "1393ff52f8aa6952674df1e85b05228518ac5b0eb1d837ca84c002721fee5bcf"
+prompt_file_blob_sha: "2c992a4552efe9dbadd541639a987a84f3f994a0"
+prompt_commit_trace_initial_registration: true
+findings:
+  - commit_absent
+scope:
+  summary: >-
+    Extend scripts/ci/check_manifest_base_pointers.py to validate a manifest's
+    base_commit_sha in the repository declared by that manifest. For
+    cross-repository declarations, use an isolated temporary bare Git object
+    database, the declared repository's PR merge ref, the merge ref's first
+    parent as the PR base commit, and the declared base branch. Require the
+    manifest base commit to be an ancestor of the PR base commit. Preserve
+    same-repository behavior, classify unverifiable evidence as INCOMPLETE,
+    and ensure hard INCOMPLETE results are returned before baseline comparison.
+    Add deterministic offline tests. No implementation or test execution is
+    claimed by this registration.
+
+  in_scope:
+    - "Extend scripts/ci/check_manifest_base_pointers.py with repository-qualified commit validation."
+    - "Parse and normalize only explicitly supported GitHub owner/repository, HTTPS, SSH, and git@github.com repository identities."
+    - "Reject malformed explicit repository declarations and unexpected hosts or protocols without silently falling back to the local repository."
+    - "Use an isolated temporary bare Git object database for cross-repository validation."
+    - "Fetch only explicit required refs over Git HTTPS, with tag fetching disabled."
+    - "Fetch refs/pull/<PR_NUMBER>/merge and identify its first parent as the PR base commit and its second parent as the PR head."
+    - "Fetch refs/heads/<base_branch> and verify that the PR base commit is an ancestor of the declared base branch tip."
+    - "Verify that manifest base_commit_sha resolves to a commit and is an ancestor of the PR base commit."
+    - "Use bounded incremental deepening when shallow history prevents an ancestry conclusion."
+    - "Treat a shallow negative ancestry result as INCOMPLETE until history is complete or the configured bound is exhausted."
+    - "Recheck PR merge-ref identity and retry a bounded number of times when the remote ref changes during validation."
+    - "Classify confirmed malformed declarations as INVALID, confirmed ancestry or branch contradictions as POLICY, and unverifiable Git/network evidence as INCOMPLETE."
+    - "Evaluate hard INCOMPLETE conditions before baseline comparison and return exit code 2."
+    - "Keep any validation cache scan-local and repository-qualified; do not persist cache data."
+    - "Add exactly 24 deterministic offline tests using fixtures, fake Git runners, or temporary local bare repositories; tests must not access GitHub or the public internet."
+    - "Preserve existing same-repository behavior and CLI compatibility unless a regression test demonstrates a necessary change."
+
+  files_out_of_scope:
+    - "14-ai-development/work-items/AID-2026-313/manifest.yaml and its claim record."
+    - "The manifest base-pointer baseline and all baseline entries."
+    - "PR #161 in oahcom/chatgpt-session-ops."
+    - "Issue #1562."
+    - "Branch protection, required status checks, merge-queue configuration, and repository Actions permissions."
+    - "GitHub Actions secrets, PATs, tokens, and REST compare dependencies."
+    - "Network-dependent CI tests."
+    - "Unrelated work-item manifests, claim records, and repository governance files."
+
+  change_boundary: >-
+    The planned implementation boundary is the manifest base-pointer checker
+    and its deterministic offline test coverage, together with the AID-2026-409
+    Work Item records. The implementation must not modify the existing
+    base-pointer baseline or unrelated governance state. This scope is a
+    specification of intended work, not evidence that implementation files
+    have already been changed.
+evidence:
+  record: "NOT_CREATED — implementation evidence has not been produced."
+  prompt: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+  implementation: "NOT_RECORDED — implementation has not occurred in this specification session."
+  tests: "NOT_RUN — the 24 offline tests have not been executed in this specification session."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: "SPECIFICATION_SESSION"
+    issue_refs:
+      - "#1499"
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: "NOT_RECORDED"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The repository-qualified validation design and implementation prompt have
+    been recorded. The checker implementation has not been performed in this
+    specification session. The 24 offline tests have not been executed.
+    Implementation source changes, test results, and CI results are not
+    available and must not be represented as completed.
+  files_changed: []
+  tests: []
+pull_request: PENDING
+pull_request_url: PENDING
