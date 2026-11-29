@@ -32,6 +32,8 @@ prompt_file: 14-ai-development/work-items/AID-2026-059/prompt-v1.md
 prompt_status: RECORDED_NOT_FROZEN
 prompt_sha256: 4881d6292e96154d5f7364816ae3e9977365e09b88e8475f4dd9d655e3e34a8c
 prompt_bytes: 3808
+prompt_file_blob_sha: 6e920610fe570e8a00bc30fe57aa649a4388edaf
+prompt_file_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
 
 dependency_refs:
   - .github/workflows/session-evidence.yml
