@@ -892,7 +892,10 @@ YES
             issue_status="LEGACY_UNDECLARED",
             issue_refs=[],
         )
-        world = make_valid_world(pr_body=body)
+        world = make_valid_world(
+            issue_created="2100-01-01T00:00:00Z",
+            pr_body=body,
+        )
         self.install_world(world)
         self.assertNotEqual(run_validator(), 0)
 

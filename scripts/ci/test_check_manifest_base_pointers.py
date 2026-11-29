@@ -385,6 +385,134 @@ nested:
             findings[0],
         )
 
+    def test_same_repository_existing_ancestor_remains_valid(self) -> None:
+        target = self.commit_manifest(
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("valid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_same_repository_missing_sha_remains_invalid(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+
+    def test_external_repository_missing_sha_is_external_not_invalid(self) -> None:
+        missing = "d" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn('repository="oahcom/other-repo"', result.stdout)
+        self.assertIn(f"sha={missing}", result.stdout)
+        self.assertIn("external=1", result.stdout)
+        self.assertIn("invalid=0", result.stdout)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_external_repository_malformed_sha_remains_invalid(self) -> None:
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            "base_commit_sha: abbreviated-sha\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("reason=sha_must_be_40_hex", result.stdout)
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_missing_repository_missing_sha_remains_invalid(self) -> None:
+        missing = "c" * 40
+        target = self.commit_manifest(
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+
+    def test_repository_mapping_name_self_remains_invalid(self) -> None:
+        missing = "b" * 40
+        target = self.commit_manifest(
+            "repository:\n"
+            "  name: oahcom/AiMemoryBrainArchitecture\n"
+            "  url: https://github.com/oahcom/AiMemoryBrainArchitecture\n"
+            f"  baseline_commit: {missing}\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertIn("invalid=2", result.stdout)
+        self.assertIn("external=0", result.stdout)
+
+    def test_repository_mapping_name_external_skips_object_lookup(self) -> None:
+        missing = "a" * 40
+        target = self.commit_manifest(
+            "repository:\n"
+            "  name: oahcom/other-repo\n"
+            "  url: https://github.com/oahcom/other-repo\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn('repository="oahcom/other-repo"', result.stdout)
+        self.assertIn("external=1", result.stdout)
+        self.assertIn("invalid=0", result.stdout)
+
+    def test_external_repository_finding_does_not_enter_baseline(self) -> None:
+        missing = "9a" * 20
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f'base_commit_sha: "{missing}"\n'
+        )
+
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# deliberately empty\n", encoding="utf-8")
+
+        result = self.run_checker(
+            target,
+            "--baseline",
+            "baseline.txt",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertNotIn("BASELINE_NEW ", result.stdout)
+        self.assertIn("external=1", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

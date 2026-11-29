@@ -6,7 +6,8 @@
 - 审查会话：`6b0a4c67-d6e4-83ec-b877-6696d8452de8`（独立审查者；非 AID-2026-345 产出方）
 - 最终结论：**ACCEPT_WITH_FINDINGS** — 仍有 1 条 finding 未闭合（finding 5，`BASELINE_NOT_AVAILABLE`）；AC8 仍为 `OUT-OF-SCOPE(dev-baseline)`
 - 轮次：4 次往返 — 第 1 轮审 `b8e71782a`（REJECT）；第 2 轮审 2026-11-29 整改轮（ACCEPT_WITH_FINDINGS）；第 2 轮补充材料（结论不变，correction 9 闭合）；第 3 轮按 PR #1630 head `17cc5b920` 复核 AC8 findings 整改（ACCEPT_WITH_FINDINGS；finding 1–4 与 6 闭合；finding 5 未闭合）
-- 权威性说明：英文记录 `reviews/architecture/SYS-RISK-001-REVIEW.md` 保存三轮回复原文。本文件为对应中文记录：第 2、3 轮正文直接取自审查者的中文回复原文；第 1 轮审查者以英文回复，本文件只记录其结论摘要与两表，逐字原文见英文记录 §A。
+- 第 4 轮（§E）补齐 D-06 留下的边界。评审方对 finding 5 的改判是 **`NOT_APPLICABLE`**，结论为 **`ACCEPT`**，`REMAINING` 为 **`0`**；finding 5 的 `BASELINE_NOT_AVAILABLE` 措辞未改。评审方两次回复原文见 §E.6。
+- 权威性说明：英文记录 `reviews/architecture/SYS-RISK-001-REVIEW.md` 保存各轮回复原文。本文件为对应中文记录：第 2、3 轮与 §E.6 正文直接取自审查者的中文回复原文；第 1 轮审查者以英文回复，本文件只记录其结论摘要与两表，逐字原文见英文记录 §A。
 
 ## 被审对象
 
@@ -292,3 +293,152 @@ PR #1630 head `17cc5b920` 的交付字节：
 - 剩余 finding 数：1（仅 finding 5）。
 
 结论与剩余数为评审方给出。本记录不把它表述为 Owner 接受，本记录也不合并 PR #1630。
+
+## E. 第 4 轮 — D-06 的边界：全仓库搜索八列基线（2026-11-29）
+
+Owner 裁决 D-06（issue #262 评论 `7252151622`）把 finding 5 改判为 `NOT_APPLICABLE`，其证据只覆盖 `reviews/architecture/SYS-RISK-001.en.md` 与对应的 `.zh-CN.md`。D-06 §4 明写这个边界：若八列分数表实际存在于**别的文件**（某份 AC4 载体，或一份已删除的报告），D-06 的证据不足以覆盖，finding 5 应回到 `OPEN`。本节把这个边界补齐。
+
+`BASELINE_NOT_AVAILABLE` 在两份登记册里逐字未动；本节不改写它，也不自行改判 finding 5 —— 改判是评审方的权限，其回复原文按提交顺序记在 §6。
+
+### 1. 判据、判据盲区与对照
+
+D-06 的判据：表行 **≥10 个单元格且其中 ≥5 个是单个数字**（`^-?\d+(?:\.\d+)?$`，先去掉 `*`、反引号与空格）。
+
+该阈值有盲区，由本节首次提交时的评审方指出，本节接受：**正好八列的表行只有 8 个单元格**，会在数字判定之前被 `≥10` 直接排除。因此下面报告 6 格起的每一档阈值，并对每一类命中逐条人工列举，而不只给计数。
+
+对照：
+
+| 对照 | 输入 | 结果 |
+|---|---|---|
+| 正例 | 合成行，10 格，9 个单个数字 | 1 命中 |
+| 反例 | 合成行，10 格，0 个数字 | 0 命中 |
+| 阈值 | 合成行，9 格，8 个数字 | 在 `cells≥9 & nums≥5` 下命中 1，在 `cells≥10` 下命中 0 —— 即 D-06 阈值确实会漏掉它 |
+| 不是看不见宽表 | `origin/main` 的 `SYS-RISK-001.en.md` | 33 行 ≥10 格，其中 0 行含 ≥5 个数字格 |
+
+### 2. 扫描范围
+
+扫描日期 2026-11-29；`origin/main` = `349e840281b2af99b944bac6e9a5eea738ab0040`。
+
+| 范围 | 路径数 | Blob 数（含全部历史修订） |
+|---|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | 1 | 21 |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | 1 | 21 |
+| `14-ai-development/work-items/AID-2026-345/**` | 7 | 42 |
+| `reviews/architecture/*.md` | 19 | 87 |
+| `reviews/**/*.md` | 408 | 1,467 |
+| `14-ai-development/work-items/**` | 1,316 | 5,568 |
+| 曾被删除的路径（`--diff-filter=D`，459 个路径名） | 447 | 1,409 |
+| 路径名含 score / baseline / matrix / rating / grade | 123 | 495 |
+| **全仓库（任一 ref 可达的全部对象）** | **4,034** | **15,329** |
+
+Blob 计数口径：带路径的对象共 54,920 个，其中 15,329 个是 blob，其余是 tree。15,320 个 blob 是合法 UTF-8，按文本扫描。剩下 9 个不是合法 UTF-8（5 个 `.pyc`、3 个 `.log`、1 个 `.md`、1 个 `.txt`），全部用 `gb18030` 与 `latin-1` 兜底重扫，命中 0。可达历史里不存在 `.xlsx`、`.xls`、`.docx`、`.doc`、`.pdf`、`.ods`、`.csv`，因此不存在「分数表藏在二进制办公文档里」这一类残留。
+
+取数命令 —— 上表每个数字都出自这些命令：
+
+```text
+git rev-list --all --objects
+    54,920 个带路径对象；15,329 个 blob
+git log --all --diff-filter=D --name-only --pretty=format:
+    459 个被删除路径名（其中 447 个仍能取到 blob）
+git ls-tree -r --name-only origin/main 14-ai-development/work-items/AID-2026-345/
+    7 个路径
+git ls-tree -r --name-only origin/main reviews/architecture/
+    19 个 .md
+```
+
+另有钉住基线的复跑，避免其他车道的推送让数字漂移：`git rev-list f31cd40ec --objects`（本节落盘所基于的基线）给出 2,850 路径 / 8,257 blob。
+
+### 3. 各宽度阈值的结果与「命中到底是什么」
+
+| 阈值 | 行数 | 这些行是什么 |
+|---|---:|---|
+| `cells ≥ 6 & nums ≥ 4` | 392 | 139 个 6 格 + 17 个 7 格 + 7 个 8 格 + 108 个 9 格 + 121 个 11 格 |
+| `cells ≥ 8 & nums ≥ 4` | 236 | 7 + 108 + 121 |
+| `cells ≥ 8 & nums ≥ 5` | 108 | 仅 9 格那批 |
+| `cells ≥ 10 & nums ≥ 5`（D-06） | **0** | — |
+
+对 `cells ≥ 8 & nums ≥ 4` 的 236 行逐条人工分类：
+
+- **7 个 8 格行**，全部位于 `14-ai-development/work-items/AID-2026-012/session-evidence.md:40-49`。列是轮次 id、时间戳、文件名、字节数、epoch、HTTP 状态、捕获状态 —— 捕获日志，不是分数矩阵。
+- **108 个 9 格行**，全部集中在 9 个文件：`14-ai-development/work-items/AID-2026-190|191|198/evidence.md` 及其 `docs/en`、`docs/zh-CN` 镜像，每份 12 行。列是路径、字符数、字符数、比值、镜像路径、字节数 —— 双语字数对照表，不是分数矩阵。
+- **121 个 11 格行**，全部位于 `14-ai-development/work-items/AID-2026-358/evidence.md`。列是键名、计数与 blob SHA —— Manifest 一致性计数，每行 4 个数字。
+
+另有两项形状检查，因为八列分数也可能是「纯数字行」或结构化文件：
+
+| 检查 | 结果 |
+|---|---|
+| 恰好 8 个数字单元格的行（可达历史全量） | **0** |
+| 含 ≥4 行 `score|weight|probability|impact|severity|rating|grade|points: <数字>` 的 blob（YAML/JSON/TOML 载体） | **0** |
+| 表头 ≥7 列且含评分词的表 | 117 行 / 12 个路径 —— 全是登记册与索引，列为分类值（severity/grade/status），其中没有数字评分矩阵 |
+
+仓库里唯一的数字评分矩阵是 `reviews/complexity/architecture-complexity-assessment.en.md:86-97` 及其 `.zh-CN.md` 镜像：十个模块行 × **四** 个评分列（change surface、coupling、irreversibility、concurrency and state）。它是四列不是八列，且 §26.3 第 3 点明确禁止把新增的四维评分当作历史八列。
+
+### 4. 关于 D-06 的 `revisions 11`
+
+用同一判据复跑 `SYS-RISK-001.en.md` 自身历史，命中仍为 0，但数字不是字面的 `11`：`main` 上触及该路径的提交 7 个（去重后 9 个 blob），全部 ref 上是 27 个提交 / 21 个 blob。这三种口径的命中都是 0，所以 D-06 的结论不受影响，且本次复核比 D-06 更宽而不是更窄。`SYS-RISK-001.zh-CN.md` 同样是 9 / 21 / 0。
+
+### 5. 本节成立什么
+
+- 八列分数表在可达历史里**没有载体**：15,329 个 blob，6 格以上每一档阈值都枚举，八列形状命中 = 0，结构化评分键 = 0，二进制载体 = 0。
+- D-06 自述的边界（「只扫了 `SYS-RISK-001.en.md` 与 `.zh-CN.md`」）由本节补齐：那两个文件之外同样没有承载该表。
+- `BASELINE_NOT_AVAILABLE` 在两份登记册中仍是事实陈述，本节不改写它。
+
+本节不成立什么：它本身不改判 finding 5，也不宣称八列是唯一可接受的比较口径。
+
+### 6. 评审方结论
+
+按两次提交的顺序逐字记录。
+
+### 6.1 首次提交 — `≥10` 格的判据盲区（finding 5 仍为 `OPEN`）
+
+本节首次提交时只用了 D-06 的 `cells ≥ 10 & nums ≥ 5` 阈值。评审方判为不足，并准确指出原因：八列的行只有 8 个单元格，该阈值在数字判定之前就把目标形状排除了。回复原文：
+
+```text
+1. **Finding 5 — OPEN**
+
+   本轮扫描显著扩大了 D-06 的覆盖范围，但还不足以排除历史八列基线存在于其他载体中的可能性。关键缺口是判据与待查对象之间不匹配：
+
+   - 待排除的对象是“八列”分数表。
+   - 实际候选判据要求 Markdown 表行 **至少 10 个单元格**，并且至少 5 格为单个数字。
+   - 因此，恰好 8 格或 9 格的表行会被直接排除；你提供的阈值反例也确认了 9 格、8 个数字仍计为 0 命中。
+
+   所以，`15,329 blobs / 0 hits` 证明的是：按当前 ≥10 格判据，没有找到候选行；它尚不能证明八列基线不存在于全部历史载体中。扫描范围扩大并不能弥补这个判据盲区。
+
+   要支持改判，至少需要补充覆盖 **8 格及 9 格表行** 的扫描，并说明八列基线的结构判定方式确实不会漏掉目标表；若目标也可能以非 Markdown 表格形式保存，还需覆盖相应载体格式。现有扫描对非 UTF-8 文件的兜底处理和对可达历史对象的覆盖是有价值的，但不能替代这项证明。
+
+2. **DISPOSITION:** `ACCEPT_WITH_FINDINGS`
+
+3. **REMAINING:** `1` — 仍 OPEN：
+   - **Finding 5** — 历史八列基线是否存在及其分数是否保留，尚未得到充分证明。
+```
+
+### 6.2 修补盲区后重提 — finding 5 `NOT_APPLICABLE`、`ACCEPT`、`REMAINING: 0`
+
+随后报告了 6 格起的每一档阈值，并对每一类命中逐条人工列举（见 §3），另加结构化键与纯数字行两项扫描。回复原文：
+
+```text
+1. **Finding 5 — `NOT_APPLICABLE`**
+
+   本轮已补足上一轮指出的判据盲区，证据足以支持改判：
+
+   - **八列及以上的 Markdown 表格**：`cells ≥ 8 & nums ≥ 4` 共 236 行，已逐类全部归属到捕获日志、双语字数对照表和 Manifest 一致性计数表；没有历史八列分数矩阵。
+   - **更宽的候选范围**：`cells ≥ 6 & nums ≥ 4` 的 392 行也已分类；没有发现遗漏的八列评分载体。
+   - **数字行形状**：全量可达历史中，恰好 8 个数字单元格的行数为 0。
+   - **结构化键值载体**：YAML/JSON/TOML 中符合所述评分键模式的候选 blob 为 0。
+   - **评分词表头**：117 行、12 个路径均已识别为登记册或索引分类字段，没有数字评分矩阵。
+   - 唯一找到的数字评分矩阵是四个评分维度，不是历史八列；登记册 §26.3 也明确区分两者。
+
+   因此，D-06 原先留下的“其他文件或已删除报告可能承载八列基线”的边界，已由这轮更宽的历史扫描和逐类核验补齐。`BASELINE_NOT_AVAILABLE` 的措辞仍可保留：它描述的是历史八列基线不可获得，而不是证明历史分数已保留。Finding 5 不再构成待修复的交付缺陷，判为 `NOT_APPLICABLE`。
+
+2. **DISPOSITION:** `ACCEPT`
+
+3. **REMAINING:** `0` — 无仍 OPEN 的 finding。
+```
+
+### 6.3 结果
+
+- Finding 5：`NOT_APPLICABLE` —— 这是评审方的改判，不是提交方的自我判定。
+- 结论：`ACCEPT`。
+- 剩余 finding 数：**0**。
+- AC8 的评审 disposition 现在是无剩余 finding 的 `ACCEPT`。本记录不把它表述为 Owner 接受，不修改 issue #262，也不合并任何内容。
+- `BASELINE_NOT_AVAILABLE` 在两份登记册中保持原措辞；评审改判的是该 finding 的前提，不是那行判定。
