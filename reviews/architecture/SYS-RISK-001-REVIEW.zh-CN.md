@@ -4,8 +4,8 @@
 - 仓库：`oahcom/AiMemoryBrainArchitecture`
 - 跟踪 Issue：#262（AC8 — Owner 审查最终评估结果）
 - 审查会话：`6b0a4c67-d6e4-83ec-b877-6696d8452de8`（独立审查者；非 AID-2026-345 产出方）
-- 最终结论：**ACCEPT_WITH_FINDINGS** — 仍有 6 条 finding 未闭合；AC8 仍为 `OUT-OF-SCOPE(dev-baseline)`
-- 轮次：3 次往返 — 第 1 轮审 `b8e71782a`（REJECT）；第 2 轮审 2026-11-29 整改轮（ACCEPT_WITH_FINDINGS）；第 2 轮补充材料（结论不变，correction 9 闭合）
+- 最终结论：**ACCEPT_WITH_FINDINGS** — 仍有 1 条 finding 未闭合（finding 5，`BASELINE_NOT_AVAILABLE`）；AC8 仍为 `OUT-OF-SCOPE(dev-baseline)`
+- 轮次：4 次往返 — 第 1 轮审 `b8e71782a`（REJECT）；第 2 轮审 2026-11-29 整改轮（ACCEPT_WITH_FINDINGS）；第 2 轮补充材料（结论不变，correction 9 闭合）；第 3 轮按 PR #1630 head `17cc5b920` 复核 AC8 findings 整改（ACCEPT_WITH_FINDINGS；finding 1–4 与 6 闭合；finding 5 未闭合）
 - 权威性说明：英文记录 `reviews/architecture/SYS-RISK-001-REVIEW.md` 保存三轮回复原文。本文件为对应中文记录：第 2、3 轮正文直接取自审查者的中文回复原文；第 1 轮审查者以英文回复，本文件只记录其结论摘要与两表，逐字原文见英文记录 §A。
 
 ## 被审对象
@@ -199,6 +199,8 @@ Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨
 此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
 
 ## 第 3 轮 — AC8 整改复核（2026-11-29）— 结论 ACCEPT_WITH_FINDINGS
+
+PR #1630 在本记录落盘前已以 squash `c67ef50ae` 合入。复核本身已在 head `17cc5b920` 上完成，本节是事后落盘的复核记录；因此合入时 PR 正文中“已在本处记录”的说法先于仓库内容。
 
 第 C 轮记录的六条 finding 在分支 `fix/262-ac8-findings-2026-11-29` 上处理，交付为 PR #1630。本轮按**交付字节**重新请求评审，不复用第 C 轮的字节。
 

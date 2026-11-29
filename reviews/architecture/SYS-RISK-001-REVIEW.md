@@ -4,8 +4,8 @@
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Tracking issue: #262 (AC8 — Owner review of the final assessment result)
 - Reviewer session: `6b0a4c67-d6e4-83ec-b877-6696d8452de8` (independent reviewer; not the producer of AID-2026-345)
-- Final disposition: **ACCEPT_WITH_FINDINGS** — six open findings remain; AC8 stays `OUT-OF-SCOPE(dev-baseline)`
-- Rounds recorded: 3 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed)
+- Final disposition: **ACCEPT_WITH_FINDINGS** — one open finding remains (finding 5, `BASELINE_NOT_AVAILABLE`); AC8 stays `OUT-OF-SCOPE(dev-baseline)`
+- Rounds recorded: 4 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed); round 3 re-reviewed the AC8 findings pass at PR #1630 head `17cc5b920` (ACCEPT_WITH_FINDINGS; findings 1–4 and 6 closed; finding 5 open)
 - Authority: the round bodies are the reviewer's replies, stored verbatim. The sender's wrapper line (`# reply for <conv> (prompt <file>)`) is stripped; the document-level headings (`## A.` / `## B.` / `## C.`) and the round-1 `Reviewed objects` table (replaced by the reviewer's own required correction 9) are editorial.
 
 ## A. Round 1 — independent review of `b8e71782a` (2026-11-28) — disposition REJECT
@@ -402,6 +402,8 @@ Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨
 此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
 
 ## D. Round 3 — re-review of the AC8 findings pass (2026-11-29) — disposition ACCEPT_WITH_FINDINGS
+
+PR #1630 was merged as squash `c67ef50ae` before this record landed. The re-review had already been completed against head `17cc5b920`; this section is that review's record, added afterwards. The PR body's statement that the review was recorded here was therefore ahead of the tree at merge time.
 
 The six findings recorded in Round C were addressed on branch `fix/262-ac8-findings-2026-11-29`, delivered as PR #1630. The review was re-requested against the delivered bytes rather than the Round C bytes.
 
