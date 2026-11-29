@@ -1,0 +1,556 @@
+#!/usr/bin/env python3
+"""Fail-closed validation of base commit pointers in Work Item manifests.
+
+Exit status:
+  0: no findings, or --baseline exactly matches the current finding set
+  1: INVALID/POLICY findings, or a --baseline set mismatch
+  2: the scan cannot be completed reliably (including unbaselined INCOMPLETE)
+
+This checker validates commit identity and ancestry only. It deliberately does
+not require the work-item directory or any other path to exist in the base
+commit tree: base_commit_sha identifies a PR base, not the work-item carrier
+tree. Blob/path binding is a separate contract.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+try:
+    import yaml
+except ImportError:
+    print("INCOMPLETE: PyYAML is required; install PyYAML==6.0.2", file=sys.stderr)
+    raise SystemExit(2)
+
+
+DEFAULT_ROOT = Path(__file__).resolve().parents[2]
+MANIFEST_ROOT = "14-ai-development/work-items"
+
+HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
+BASE_FIELD_HINT = re.compile(r"(?:base|commit|sha)", re.IGNORECASE)
+
+# Exact leaf-name allowlist. Do not replace this with a loose suffix match:
+# the manifest contains unrelated prose and provenance fields.
+BASE_POINTER_FIELDS = {
+    "base_commit_sha",
+    "baseline_commit",
+    "base_sha",
+    "baseline_merge_commit_sha",
+    "merge_base_commit_sha",
+    "refreshed_base_commit",
+    "base_commit",
+    "merge_base_commit",
+    "rebase_base_sha",
+    "rebase_commit",
+    "main_base_sha",
+}
+
+# This field is a tree identity, never a commit identity.
+BASE_TREE_FIELD = "base_tree_sha"
+
+# The governed nine-key review record is not a base-pointer declaration tree.
+EXCLUDED_TOP_LEVEL_SUBTREES = {"review"}
+
+# Explanatory fields are deliberately outside the pointer inventory.
+EXCLUDED_SUFFIXES = ("_note", "_source")
+
+BASELINE_PREFIXES = ("INVALID ", "POLICY ", "INCOMPLETE ")
+
+
+@dataclass(frozen=True)
+class Finding:
+    line: str
+    category: str
+
+    @property
+    def identity(self) -> str:
+        return self.line
+
+
+@dataclass
+class Scan:
+    manifests: int = 0
+    recognized: int = 0
+    declarations: int = 0
+    excluded: int = 0
+    valid: int = 0
+    invalid: int = 0
+    policy: int = 0
+    incomplete: int = 0
+    fatal: bool = False
+    findings: list[Finding] | None = None
+
+    def __post_init__(self) -> None:
+        if self.findings is None:
+            self.findings = []
+
+    def add(self, category: str, manifest: str, pointer: str, detail: str) -> None:
+        line = f"{category} {manifest} :: {pointer} {detail}"
+        self.findings.append(Finding(line=line, category=category))
+        if category == "INVALID":
+            self.invalid += 1
+        elif category == "POLICY":
+            self.policy += 1
+        elif category == "INCOMPLETE":
+            self.incomplete += 1
+
+
+class GitFailure(RuntimeError):
+    """Git data required for the scan is unavailable."""
+
+
+class Git:
+    def __init__(self, root: Path):
+        self.root = root
+
+    def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        try:
+            return subprocess.run(
+                ["git", *args],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise GitFailure(f"cannot execute git: {exc}") from exc
+
+    def require(self, *args: str) -> bytes:
+        result = self.run(*args)
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise GitFailure(
+                detail or f"git {' '.join(args)} failed ({result.returncode})"
+            )
+        return result.stdout
+
+    def resolve_target(self, value: str) -> str:
+        if not isinstance(value, str) or not HEX40.fullmatch(value):
+            raise GitFailure("--commit must be a full 40-character commit SHA")
+        output = self.require(
+            "rev-parse", "--verify", "--end-of-options", f"{value}^{{commit}}"
+        )
+        resolved = output.decode("ascii", "strict").strip()
+        if not HEX40.fullmatch(resolved):
+            raise GitFailure("--commit did not resolve to a full commit SHA")
+        return resolved.lower()
+
+    def is_shallow_or_partial(self) -> bool:
+        shallow = self.require("rev-parse", "--is-shallow-repository")
+        if shallow.decode("ascii", "strict").strip() == "true":
+            return True
+
+        partial = self.run("config", "--get", "extensions.partialClone")
+        if partial.returncode == 0 and partial.stdout.strip():
+            return True
+
+        promisor = self.run(
+            "config", "--get-regexp", r"^remote\..*\.promisor$"
+        )
+        if promisor.returncode == 0 and promisor.stdout.strip():
+            return True
+
+        return False
+
+    def list_manifests(self, commit: str) -> list[str]:
+        output = self.require(
+            "ls-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            commit,
+            "--",
+            MANIFEST_ROOT,
+        )
+        paths = [
+            item.decode("utf-8", "strict")
+            for item in output.split(b"\0")
+            if item
+        ]
+        return sorted(
+            path for path in paths
+            if path.startswith(MANIFEST_ROOT + "/")
+            and path.endswith("/manifest.yaml")
+        )
+
+    def read_blob(self, commit: str, path: str) -> bytes:
+        return self.require("cat-file", "blob", f"{commit}:{path}")
+
+    def object_type(self, sha: str) -> str | None:
+        result = self.run("cat-file", "-t", sha)
+        if result.returncode == 0:
+            return result.stdout.decode("ascii", "strict").strip()
+        return None
+
+    def is_ancestor(self, ancestor: str, descendant: str) -> bool | None:
+        result = self.run(
+            "merge-base", "--is-ancestor", ancestor, descendant
+        )
+        if result.returncode == 0:
+            return True
+        if result.returncode == 1:
+            return False
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise GitFailure(
+            detail or f"git merge-base --is-ancestor failed ({result.returncode})"
+        )
+
+
+def json_quote(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def pointer_token(value: Any) -> str:
+    return str(value).replace("~", "~0").replace("/", "~1")
+
+
+def is_explanatory_field(name: str) -> bool:
+    lowered = name.lower()
+    return any(lowered.endswith(suffix) for suffix in EXCLUDED_SUFFIXES)
+
+
+def looks_like_base_field(name: str) -> bool:
+    lowered = name.lower()
+    return (
+        BASE_FIELD_HINT.search(lowered) is not None
+        and ("base" in lowered)
+        and (("sha" in lowered) or ("commit" in lowered))
+    )
+
+
+def walk_fields(
+    node: Any,
+    pointer: str = "",
+):
+    """Yield every mapping leaf that is a known or suspicious base field."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if pointer == "" and key in EXCLUDED_TOP_LEVEL_SUBTREES:
+                continue
+            token = pointer_token(key)
+            child = f"{pointer}/{token}"
+            if isinstance(key, str):
+                if (
+                    key in BASE_POINTER_FIELDS
+                    or key == BASE_TREE_FIELD
+                    or looks_like_base_field(key)
+                ):
+                    yield child, key, value
+            yield from walk_fields(value, child)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from walk_fields(value, f"{pointer}/{index}")
+
+
+def parse_baseline(path: Path, root: Path) -> set[str]:
+    if path.is_symlink():
+        raise GitFailure(f"baseline must not be a symlink: {path}")
+
+    try:
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(root.resolve(strict=True))
+        if not resolved.is_file():
+            raise GitFailure(f"baseline is not a regular file: {path}")
+        lines = resolved.read_text(encoding="utf-8").splitlines()
+    except GitFailure:
+        raise
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise GitFailure(f"cannot read baseline {path}: {exc}") from exc
+
+    entries: set[str] = set()
+    for number, raw in enumerate(lines, start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not line.startswith(BASELINE_PREFIXES) or " :: /" not in line:
+            raise GitFailure(
+                f"invalid baseline entry at line {number}: {line!r}"
+            )
+        if line in entries:
+            raise GitFailure(
+                f"duplicate baseline entry at line {number}: {line!r}"
+            )
+        entries.add(line)
+    return entries
+
+
+def inspect_pointer(
+    git: Git,
+    scan: Scan,
+    manifest: str,
+    pointer: str,
+    field: str,
+    value: Any,
+    target: str,
+    shallow_or_partial: bool,
+) -> None:
+    if is_explanatory_field(field):
+        scan.excluded += 1
+        return
+
+    scan.recognized += 1
+
+    if field not in BASE_POINTER_FIELDS and field != BASE_TREE_FIELD:
+        scan.declarations += 1
+        scan.add(
+            "INVALID",
+            manifest,
+            pointer,
+            f"reason=unsupported_base_field field={json_quote(field)}",
+        )
+        return
+
+    scan.declarations += 1
+
+    if not isinstance(value, str) or not value.strip():
+        scan.add(
+            "INVALID",
+            manifest,
+            pointer,
+            f"reason=invalid_value_type value={json_quote(value)}",
+        )
+        return
+
+    declared = value.strip()
+
+    if declared.upper() in {
+        "NOT_VERIFIED",
+        "NOT_CAPTURED_IN_THIS_REGISTRATION_READ",
+        "NOT_RECORDED",
+        "NOT_AVAILABLE",
+        "NOT_APPLICABLE",
+    }:
+        scan.add(
+            "INCOMPLETE",
+            manifest,
+            pointer,
+            f"reason=unverified_pointer_value value={json_quote(declared)}",
+        )
+        return
+
+    if not HEX40.fullmatch(declared):
+        scan.add(
+            "INVALID",
+            manifest,
+            pointer,
+            f"reason=sha_must_be_40_hex value={json_quote(declared)}",
+        )
+        return
+
+    sha = declared.lower()
+
+    if field == BASE_TREE_FIELD:
+        object_type = git.object_type(sha)
+        if object_type is None:
+            category = "INCOMPLETE" if shallow_or_partial else "INVALID"
+            reason = (
+                "object_missing_in_incomplete_object_database"
+                if shallow_or_partial
+                else "object_missing_in_complete_object_database"
+            )
+            scan.add(category, manifest, pointer, f"reason={reason} sha={sha}")
+        else:
+            scan.add(
+                "INVALID",
+                manifest,
+                pointer,
+                f"reason=tree_sha_is_not_a_commit_pointer "
+                f"object_type={object_type} sha={sha}",
+            )
+        return
+
+    object_type = git.object_type(sha)
+    if object_type is None:
+        category = "INCOMPLETE" if shallow_or_partial else "INVALID"
+        reason = (
+            "object_missing_in_incomplete_object_database"
+            if shallow_or_partial
+            else "object_missing_in_complete_object_database"
+        )
+        scan.add(category, manifest, pointer, f"reason={reason} sha={sha}")
+        return
+
+    if object_type != "commit":
+        scan.add(
+            "INVALID",
+            manifest,
+            pointer,
+            f"reason=object_is_not_commit object_type={object_type} sha={sha}",
+        )
+        return
+
+    try:
+        ancestor = git.is_ancestor(sha, target)
+    except GitFailure as exc:
+        scan.add(
+            "INCOMPLETE",
+            manifest,
+            pointer,
+            f"reason=ancestry_check_failed detail={json_quote(str(exc))} sha={sha}",
+        )
+        return
+
+    if ancestor is True:
+        scan.valid += 1
+        return
+
+    if shallow_or_partial:
+        scan.add(
+            "INCOMPLETE",
+            manifest,
+            pointer,
+            f"reason=shallow_history_cannot_prove_ancestry sha={sha} target={target}",
+        )
+    else:
+        scan.add(
+            "POLICY",
+            manifest,
+            pointer,
+            f"reason=commit_is_not_ancestor sha={sha} target={target}",
+        )
+
+
+def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
+    git = Git(root)
+    target = git.resolve_target(commit)
+    shallow_or_partial = git.is_shallow_or_partial()
+    manifests = git.list_manifests(target)
+
+    if not manifests:
+        raise GitFailure(
+            f"no manifest.yaml files found under {MANIFEST_ROOT} at {target}"
+        )
+
+    scan = Scan(manifests=len(manifests))
+
+    for manifest in manifests:
+        try:
+            raw = git.read_blob(target, manifest)
+            document = yaml.safe_load(raw.decode("utf-8", "strict"))
+        except (GitFailure, UnicodeError, yaml.YAMLError) as exc:
+            scan.fatal = True
+            scan.add(
+                "INCOMPLETE",
+                manifest,
+                "/",
+                f"reason=manifest_unreadable detail={json_quote(str(exc))}",
+            )
+            continue
+
+        if not isinstance(document, dict):
+            scan.fatal = True
+            scan.add(
+                "INCOMPLETE",
+                manifest,
+                "/",
+                "reason=manifest_top_level_is_not_mapping",
+            )
+            continue
+
+        for pointer, field, value in walk_fields(document):
+            if is_explanatory_field(field):
+                scan.excluded += 1
+                continue
+            inspect_pointer(
+                git,
+                scan,
+                manifest,
+                pointer or "/",
+                field,
+                value,
+                target,
+                shallow_or_partial,
+            )
+
+    scan.findings.sort(key=lambda finding: finding.line)
+    return scan, target
+
+
+def print_scan(scan: Scan, target: str) -> None:
+    for finding in scan.findings or []:
+        print(finding.line)
+
+    print(
+        "BASE POINTERS: "
+        f"target={target} manifests={scan.manifests} "
+        f"recognized={scan.recognized} declarations={scan.declarations} "
+        f"excluded_note_source={scan.excluded} valid={scan.valid} "
+        f"invalid={scan.invalid} policy={scan.policy} "
+        f"incomplete={scan.incomplete}"
+    )
+
+
+def compare_baseline(current: set[str], expected: set[str]) -> bool:
+    additions = sorted(current - expected)
+    stale = sorted(expected - current)
+
+    for line in additions:
+        print(f"BASELINE_NEW {line}")
+    for line in stale:
+        print(f"BASELINE_STALE {line}")
+
+    return not additions and not stale
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--commit",
+        required=True,
+        help="full 40-character candidate commit SHA",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=DEFAULT_ROOT,
+        help="repository root (default: script-derived repository root)",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        help="optional exact finding-set baseline; never modified",
+    )
+    args = parser.parse_args(argv)
+
+    root = args.root.resolve()
+    if not root.is_dir():
+        print(f"INCOMPLETE: repository root does not exist: {root}", file=sys.stderr)
+        return 2
+
+    try:
+        scan, target = scan_commit(root, args.commit)
+        print_scan(scan, target)
+
+        if scan.fatal:
+            return 2
+
+        current = {finding.identity for finding in scan.findings or []}
+
+        if args.baseline is not None:
+            baseline_path = (
+                args.baseline
+                if args.baseline.is_absolute()
+                else root / args.baseline
+            )
+            expected = parse_baseline(baseline_path, root)
+            return 0 if compare_baseline(current, expected) else 1
+
+        if scan.incomplete:
+            return 2
+        if scan.invalid or scan.policy:
+            return 1
+        return 0
+
+    except (GitFailure, OSError, UnicodeError, ValueError) as exc:
+        print(f"INCOMPLETE: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
