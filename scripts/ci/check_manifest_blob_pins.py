@@ -867,6 +867,8 @@ def extract_manifest_pins(
         v1_path = str(
             PurePosixPath(prompt_file(container)).parent / "prompt-v1.md"
         )
+
+        # These are historical file-content declarations, NOT Git blob OIDs.
         add(
             f"{scope}.{digest_key}",
             v1_path,
@@ -896,6 +898,7 @@ def extract_manifest_pins(
             document.get("prompt_sha256"),
             algorithm="sha256",
         )
+
     if "prompt_bytes" in document:
         add(
             "prompt.top_level.prompt_file",
@@ -919,12 +922,14 @@ def extract_manifest_pins(
         )
 
     prompt = as_mapping(document.get("prompt"))
+
     if not allow_legacy_prompt_pairs:
         validate_current_prompt_pair(
             prompt,
             f"{manifest_path}: nested current prompt",
             allow_digest_only=False,
         )
+
     if "prompt_sha256" in prompt:
         add(
             "prompt.prompt_file",
@@ -956,8 +961,7 @@ def extract_manifest_pins(
         )
 
     # Top-level executed-prompt snapshot declarations.
-    # These are retained as excluded pins rather than treated as active
-    # manifest blob pins.
+    # Only the explicit absent-snapshot sentinel suppresses these pins.
     if not is_absent_prompt_snapshot_sentinel(document):
         if "executed_prompt_sha256" in document:
             add(
@@ -991,6 +995,7 @@ def extract_manifest_pins(
 
         if is_absent_prompt_snapshot_sentinel(item):
             continue
+
         if not allow_legacy_prompt_pairs:
             validate_current_prompt_pair(
                 item,
@@ -1000,6 +1005,7 @@ def extract_manifest_pins(
                 bytes_key="executed_prompt_bytes",
                 allow_digest_only=False,
             )
+
         if "executed_prompt_sha256" in item:
             add(
                 field,
@@ -1023,6 +1029,10 @@ def extract_manifest_pins(
         policy_findings=findings,
     )
 
+    return PinCollection(
+        pins=pins,
+        policy_findings=findings,
+    )
 
 def load_manifest_pins(
     git: Git,

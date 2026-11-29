@@ -511,12 +511,38 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
-        self.assertIn(
-            "pins=16 ok=16 mismatch=0 path_missing=0 incomplete=0",
-            out,
+
+        self.assertIn("pins=16", out)
+        self.assertIn("ok=16", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("mismatch=0", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=16", out)
+
+        summary = next(
+            line for line in out.splitlines()
+            if line.startswith("main=")
         )
-        self.assertNotIn("MISMATCH", out)
+        counts = dict(
+            token.split("=", 1)
+            for token in summary.split()
+            if "=" in token
+        )
+        self.assertEqual(
+            int(counts["pins"]),
+            int(counts["pins_checked"])
+            + int(counts["excluded"])
+            + int(counts["invalid"]),
+            summary,
+        )
+
+        self.assertNotIn("HISTORICAL_REFERENCE_NOT_FOUND", out)
+        self.assertNotIn("CURRENT_REFERENCE_MISMATCH", out)
+        self.assertNotIn("REFERENCE_MODE_MISSING_OR_INVALID", out)
         self.assertNotIn("INCOMPLETE", out)
+
 
     def test_related_evidence_mirror_pair_substitution_is_named(self):
         """Kills a resolver that swaps both related-evidence mirror identities."""
