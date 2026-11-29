@@ -56,7 +56,7 @@ document_metadata:
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Baseline branch: `main`
 - Original implementation base commit: `695040001604bc7555a4cb763b1fe370b021b740`
-- Final measured candidate commit: `4852e6e60634bc48d619f881f888d64201e7d032`
+- Final measured candidate commit: `db4b8902735fe66b4c58fc0ed9880d225675d703`
 - Implementation branch: `aid-2026-336`
 - Original pull request: `#1530`
 - Related issue: `#1350` (still open)
@@ -65,7 +65,7 @@ AID-2026-336 is an incremental implementation on top of changes already merged i
 
 The final measurements in this document refer to the supplied candidate commit:
 
-`4852e6e60634bc48d619f881f888d64201e7d032`
+`db4b8902735fe66b4c58fc0ed9880d225675d703`
 
 The implementation preserves three upstream capabilities:
 
@@ -224,24 +224,24 @@ The baseline change is upstream and is not repeated by AID-2026-336.
 
 Final measured candidate commit:
 
-`4852e6e60634bc48d619f881f888d64201e7d032`
+`db4b8902735fe66b4c58fc0ed9880d225675d703`
 
 Measured output:
 
 ```text
-main=4852e6e60634bc48d619f881f888d64201e7d032 manifests=192 pins=544 ok=544 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=544
+main=db4b8902735fe66b4c58fc0ed9880d225675d703 manifests=193 pins=546 ok=546 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=546
 ledger_records=2
 rc=0
 ```
 
 | Metric | Measured value |
 |---|---:|
-| Manifests | 192 |
-| Declared pins | 544 |
+| Manifests | 193 |
+| Declared pins | 546 |
 | Excluded pins | 0 |
 | Invalid pins | 0 |
-| Pins checked | 544 |
-| OK | 544 |
+| Pins checked | 546 |
+| OK | 546 |
 | Mismatch | 0 |
 | Path missing | 0 |
 | Incomplete | 0 |
@@ -252,12 +252,12 @@ rc=0
 The accounting identity holds:
 
 ```text
-544 == 544 + 0 + 0
+546 == 546 + 0 + 0
 ```
 
-All 544 declared pins were evaluated.
+All 546 declared pins were evaluated.
 
-All 544 evaluations passed.
+All 546 evaluations passed.
 
 No pin was excluded under the measured candidate. The `excluded` field remains part of the accounting contract and is explicitly reported as zero.
 
@@ -274,11 +274,11 @@ The three-stage progression is therefore:
 The final candidate additionally establishes the complete measured population:
 
 ```text
-pins=544
-ok=544
+pins=546
+ok=546
 excluded=0
 invalid=0
-pins_checked=544
+pins_checked=546
 ```
 
 The successful Option C summary must not be interpreted as evidence that the failure-set implementation was removed or bypassed.
@@ -421,7 +421,7 @@ The following final gate results were supplied for the candidate state.
 
 | Verification gate | Result | Measured detail |
 |---|---|---|
-| `check_manifest_blob_pins.py --commit HEAD` | PASS | 192 manifests, 544 pins, 0 excluded, 0 invalid, 544 checked, 544 OK; rc 0 |
+| `check_manifest_blob_pins.py --commit HEAD` | PASS | 193 manifests, 546 pins, 0 excluded, 0 invalid, 546 checked, 546 OK; rc 0 |
 | `test_check_manifest_blob_pins.py` | PASS | 60 tests, OK |
 | `tests/test_manifest_pin_ledger.py` | PASS | 10 tests, OK |
 | Resolver and negative-assertion unittest targets | PASS | 15 tests, OK |
@@ -429,7 +429,7 @@ The following final gate results were supplied for the candidate state.
 | `gate_ratchet.py` for `manifest-blob-pins` | PASS | Ratchet passed |
 | `check_traceability.py --index-only` | PASS | Zero errors |
 | `check_document_management.py --require-changed origin/main` | PASS | Incremental document-management gate passed |
-| `check_manifest_parse.py` | PASS | 192 manifests parsed, zero failed |
+| `check_manifest_parse.py` | PASS | 193 manifests parsed, zero failed |
 | `check_line_endings.py` | PASS | Zero violations |
 | `check_work_item_manifest_schema.py` | PASS | rc 0 |
 | Hygiene gate | PASS | rc 0 |
@@ -444,7 +444,7 @@ PASS
 
 It establishes the reported ratchet outcome for this candidate. No additional numerical baseline transition is inferred where one was not supplied.
 
-The manifest parse result is 192 parsed manifests with zero failures.
+The manifest parse result is 193 parsed manifests with zero failures.
 
 All listed targeted gates passed. No result is inferred for an unlisted command or unexecuted repository-wide workflow.
 
@@ -551,7 +551,7 @@ The byte count and digest identify the supplied snapshot. They are not an indepe
 
 The candidate measurements identify the supplied candidate commit:
 
-`4852e6e60634bc48d619f881f888d64201e7d032`
+`db4b8902735fe66b4c58fc0ed9880d225675d703`
 
 The historical pre-`#1570` output is retained solely as a historical comparison and must not be treated as a measurement against the final candidate.
 
