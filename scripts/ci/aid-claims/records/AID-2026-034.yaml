@@ -1,0 +1,21 @@
+schema_version: 1
+work_item_id: AID-2026-034
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1628
+  pull_request_number: 1666
+  source_branch: fix/2026-11-29-aid034-red-required-merges
+  created_at: "2026-11-29T08:47:15Z"
+  expires_at: "2026-12-13T08:47:15Z"
+  nonce: "725d0afb2ff0e1cd72f6e28c0715bdd9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-034/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
