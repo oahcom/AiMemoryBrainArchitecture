@@ -54,6 +54,8 @@ MANIFEST_KEYS = {
     "record_type",
     "tracking_issue",
     "base_commit_sha",
+    "prompt_sha256",
+    "prompt_bytes",
 }
 
 
@@ -776,6 +778,281 @@ def manifest_identity(
     return False
 
 
+# T-09: the INDEX Prompt cell must agree with the manifest's top-level prompt
+# declaration. The two layers answer different questions and neither can stand
+# in for the other: the prompt/blob-pin checkers compare a manifest against the
+# bytes on disk, T-09 compares INDEX against the manifest. `d3839888d` deleted
+# the correct rows and kept the stale ones during a duplicated-row cleanup, and
+# nothing failed because T-03/T-04 only assert existence and membership.
+PROMPT_PLACEHOLDERS = {
+    "",
+    "PENDING",
+    "NOT_STARTED",
+    "NOT_VERIFIED",
+    "NOT_RECORDED",
+    "NOT_APPLICABLE",
+    "N/A",
+    "NULL",
+    "NONE",
+}
+PROMPT_SHA_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])")
+PROMPT_BYTES_RE = re.compile(r"(?<![0-9A-Za-z_.])([0-9]+)\s*bytes\b")
+INDEX_COLUMN_COUNT = 9
+INDEX_PROMPT_COLUMN = 5
+T09_BASELINE_PATH = "scripts/ci/baselines/t09-index-prompt.txt"
+
+
+def index_prompt_cells(index_text: str) -> Dict[str, List[str]]:
+    """Map AID -> every Prompt cell that names it in a real table row.
+
+    `index_text` is already sanitized, so comments and fences are blank. A row
+    may omit its trailing pipe (AID-2026-071 does), which is why the cells are
+    taken from the stripped body rather than a pattern that requires both
+    delimiters. Rows whose column count is not nine are left alone: reshaping
+    the table is out of scope, and a silently reshaped row would be a worse
+    failure than a skipped one.
+    """
+    cells: Dict[str, List[str]] = {}
+
+    for line in index_text.splitlines():
+        stripped = line.strip()
+
+        if not stripped.startswith("|"):
+            continue
+
+        body = stripped[:-1] if stripped.endswith("|") else stripped
+        row = [cell.strip() for cell in body[1:].split("|")]
+
+        if len(row) != INDEX_COLUMN_COUNT:
+            continue
+
+        match = AID_LINK_RE.search(row[0])
+
+        if not match:
+            continue
+
+        cells.setdefault(match.group(1), []).append(row[INDEX_PROMPT_COLUMN])
+
+    return cells
+
+
+def index_prompt_claims(cell: str) -> Tuple[set, set]:
+    """Extract the digests and byte counts a Prompt cell asserts."""
+    digests = {match.group(0).lower() for match in PROMPT_SHA_RE.finditer(cell)}
+    sizes = {int(match.group(1)) for match in PROMPT_BYTES_RE.finditer(cell)}
+    return digests, sizes
+
+
+def manifest_prompt_declaration(fields: Dict[str, Optional[str]]) -> dict:
+    """Read the top-level prompt pair, keeping placeholders and junk apart."""
+    declaration = {
+        "sha": None,
+        "bytes": None,
+        "invalid": [],
+    }
+
+    for key, slot in (("prompt_sha256", "sha"), ("prompt_bytes", "bytes")):
+        if key not in fields:
+            continue
+
+        raw = fields.get(key)
+        text = "" if raw is None else str(raw).strip()
+
+        if text.upper() in PROMPT_PLACEHOLDERS:
+            continue
+
+        if slot == "sha":
+            if PROMPT_SHA_RE.fullmatch(text) is None:
+                # An unparseable digest is a defect, not an absence: treating
+                # it as undeclared would let a typo disable the comparison.
+                declaration["invalid"].append(
+                    "prompt_sha256 is not 64 hexadecimal digits: {!r}".format(
+                        text
+                    )
+                )
+                continue
+
+            declaration["sha"] = text.lower()
+        else:
+            if not text.isdigit():
+                declaration["invalid"].append(
+                    "prompt_bytes is not a non-negative integer: {!r}".format(
+                        text
+                    )
+                )
+                continue
+
+            declaration["bytes"] = int(text)
+
+    return declaration
+
+
+def compare_index_prompt(
+    cell: str,
+    declaration: dict,
+) -> Tuple[str, str]:
+    """Return (status, detail) for one INDEX row against one manifest.
+
+    Status is `PASS`, `NOT_COMPARABLE` or `ERROR <code>`.
+    """
+    if declaration["invalid"]:
+        return "ERROR INVALID", "; ".join(declaration["invalid"])
+
+    declared_sha = declaration["sha"]
+    declared_bytes = declaration["bytes"]
+    digests, sizes = index_prompt_claims(cell)
+
+    if (declared_sha is None) != (declared_bytes is None):
+        return (
+            "ERROR INCOMPLETE",
+            "manifest declares only {}".format(
+                "prompt_sha256" if declared_sha is not None else "prompt_bytes"
+            ),
+        )
+
+    if declared_sha is None:
+        if digests or sizes:
+            return (
+                "ERROR UNDECLARED",
+                "INDEX asserts {} but the manifest declares no prompt".format(
+                    ", ".join(
+                        sorted(
+                            ["{} bytes".format(size) for size in sizes]
+                            + sorted(digests)
+                        )
+                    )
+                ),
+            )
+
+        return "NOT_COMPARABLE", "neither side declares a prompt"
+
+    if len(digests) > 1:
+        return (
+            "ERROR CONFLICT",
+            "INDEX Prompt cell holds {} distinct digests".format(len(digests)),
+        )
+
+    if len(sizes) > 1:
+        return (
+            "ERROR CONFLICT",
+            "INDEX Prompt cell holds {} distinct byte counts".format(len(sizes)),
+        )
+
+    if not sizes:
+        return "ERROR BYTES_MISSING", "INDEX Prompt cell has no byte count"
+
+    if not digests:
+        return "ERROR SHA_MISSING", "INDEX Prompt cell has no SHA-256"
+
+    actual_bytes = next(iter(sizes))
+    actual_digest = next(iter(digests))
+
+    if actual_bytes != declared_bytes:
+        return (
+            "ERROR BYTES_MISMATCH",
+            "INDEX says {} bytes, manifest says {}".format(
+                actual_bytes, declared_bytes
+            ),
+        )
+
+    if actual_digest != declared_sha:
+        return (
+            "ERROR SHA_MISMATCH",
+            "INDEX digest differs from the manifest's prompt_sha256",
+        )
+
+    return "PASS", ""
+
+
+def load_t09_baseline(root: Path) -> set:
+    """Read the existing-findings ledger for T-09.
+
+    A new check that fails on a hundred pre-existing rows cannot be switched on
+    in the same commit that introduces it. The ledger names each finding that
+    predates the check; anything not named fails, and a name that stops
+    reproducing fails too, so the ledger can only shrink.
+    """
+    path = root / T09_BASELINE_PATH
+
+    if not path.is_file():
+        return set()
+
+    entries = set()
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        entry = line.strip()
+
+        if not entry or entry.startswith("#"):
+            continue
+
+        entries.add(entry)
+
+    return entries
+
+
+def validate_index_prompt_parity(
+    root: Path,
+    manifest_by_id: Dict[str, Path],
+    index_prompt_rows: Dict[str, List[str]],
+    reporter: Reporter,
+) -> None:
+    """T-09: every INDEX Prompt cell must match its manifest declaration."""
+    baseline = load_t09_baseline(root)
+    produced = set()
+    baselined = 0
+    not_comparable = 0
+
+    for aid, manifest_path in sorted(manifest_by_id.items()):
+        cells = index_prompt_rows.get(aid)
+
+        if not cells:
+            # No visible row: T-04 already reports the missing membership, and
+            # inventing a second message here would hide which rule failed.
+            continue
+
+        if len(cells) > 1:
+            # Duplicate rows stay a T-04 finding. Picking one of them here
+            # would turn a duplicate into a pass.
+            continue
+
+        declaration = manifest_prompt_declaration(
+            parse_manifest_top_level(manifest_path)
+        )
+        status, detail = compare_index_prompt(cells[0], declaration)
+
+        if status == "PASS":
+            continue
+
+        if status == "NOT_COMPARABLE":
+            not_comparable += 1
+            continue
+
+        code = status.split(" ", 1)[1]
+        key = "{} {}".format(aid, code)
+        produced.add(key)
+
+        if key in baseline:
+            baselined += 1
+            reporter.warn("T-09 BASELINED {} {}".format(key, detail))
+            continue
+
+        reporter.error(
+            "T-09 {} {} {}".format(aid, code, detail),
+            repo_relative_path(root, manifest_path),
+        )
+
+    for entry in sorted(baseline - produced):
+        reporter.error(
+            "T-09 stale baseline entry {} no longer reproduces; remove it "
+            "from {}".format(entry, T09_BASELINE_PATH)
+        )
+
+    reporter.warning_stream.write(
+        "T-09 INDEX/manifest prompt parity: {} baselined, {} "
+        "not comparable\n".format(baselined, not_comparable)
+    )
+
+
 def validate_index_and_manifests(
     root: Path,
     authority_issues: set,
@@ -801,6 +1078,8 @@ def validate_index_and_manifests(
             reporter.error("T-04 duplicate INDEX entry {}".format(aid))
 
         index_entries[aid] = manifest_relative
+
+    index_prompt_rows = index_prompt_cells(index_text)
 
     manifests = sorted(
         (root / WORK_ITEMS_DIR).glob("AID-*/manifest.yaml")
@@ -910,6 +1189,10 @@ def validate_index_and_manifests(
                     "T-06 {} base_commit_sha {} resolves to {}, not a commit"
                     .format(aid, base_sha, object_type)
                 )
+
+    validate_index_prompt_parity(
+        root, manifest_by_id, index_prompt_rows, reporter
+    )
 
     return len(manifests), set(index_entries)
 

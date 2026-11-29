@@ -413,6 +413,7 @@ jobs:
           cd scripts
           python3 -m unittest test_check_traceability
           python3 -m unittest test_check_traceability_sanitize
+          python3 -m unittest test_check_traceability_index_prompt
 
       # The four T-04 assertions (one row per AID, work_item_id equals its
       # directory, every row resolves to a manifest, every manifest is
