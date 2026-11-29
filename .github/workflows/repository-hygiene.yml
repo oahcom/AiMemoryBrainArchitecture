@@ -310,6 +310,8 @@ jobs:
       # defect it exists to catch.
       - name: Self-check the test-reachability gate
         run: python3 scripts/ci/test_check_test_reachability.py
+      - name: Self-test independent scope classification ledgers
+        run: python3 scripts/ci/test_scope_classification_ledgers.py
 
       - name: Check that every test file is reachable from a workflow
         run: python3 scripts/ci/check_test_reachability.py
