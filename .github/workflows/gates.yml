@@ -424,21 +424,69 @@ jobs:
           python-version: "3.13"
       - name: Install pinned YAML parser
         run: python -m pip install PyYAML==6.0.2
-      - name: Resolve comparison base (current main for PR; pre-push main for push)
+      - name: Resolve authoritative comparison base
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT_NAME" == "push" && "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
-            BASE_SHA="$EVENT_BEFORE"
-          else
-            git fetch --no-tags origin main
-            BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          fi
+
+          case "$EVENT_NAME" in
+            pull_request)
+              test -n "$PR_BASE_SHA" || {
+                echo "::error::INCOMPLETE: pull_request base SHA missing"
+                exit 2
+              }
+
+              git fetch --no-tags origin main
+
+              git cat-file -e "${PR_BASE_SHA}^{commit}" || {
+                echo "::error::INCOMPLETE: PR base commit unavailable"
+                exit 2
+              }
+
+              BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")"
+              ;;
+
+            push)
+              [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable"
+                exit 2
+              }
+              BASE_SHA="$EVENT_BEFORE"
+              ;;
+
+            merge_group)
+              test -n "$MERGE_GROUP_BASE_SHA" || {
+                echo "::error::INCOMPLETE: merge_group base SHA missing"
+                exit 2
+              }
+              BASE_SHA="$MERGE_GROUP_BASE_SHA"
+              ;;
+
+            workflow_dispatch)
+              git fetch --no-tags origin main
+              BASE_SHA="$(git merge-base "$HEAD_SHA" FETCH_HEAD)"
+              ;;
+
+            *)
+              echo "::error::unsupported event: $EVENT_NAME"
+              exit 2
+              ;;
+          esac
+
+          git cat-file -e "${BASE_SHA}^{commit}" || {
+            echo "::error::comparison base is unavailable"
+            exit 2
+          }
+
           echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
           echo "GITHUB_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+          echo "Resolved comparison base: $BASE_SHA"
       - name: Run prompt-to-commit trace regression tests
         run: python -m unittest scripts.ci.test_check_prompt_commit_trace -v
       - name: Generate auditable main and PR snapshots
@@ -483,7 +531,7 @@ jobs:
           import json, os, sys
 
           for label, path in (
-              ("Main baseline", sys.argv[1]),
+              ("Comparison base", sys.argv[1]),
               ("PR head", sys.argv[2]),
           ):
               data = json.load(open(path, encoding="utf-8"))
@@ -491,7 +539,7 @@ jobs:
               print(f"## {label}: prompt-to-commit trace")
               print(
                   f"Commit: "
-                  f"{os.environ['BASE_SHA'] if label == 'Main baseline' else os.environ['HEAD_SHA']}"
+                  f"{os.environ['BASE_SHA'] if label == 'Comparison base' else os.environ['HEAD_SHA']}"
               )
               print(f"Manifest count: {data['manifest_count']}")
 
