@@ -3430,10 +3430,10 @@ claims:
 - work_item_id: AID-2026-388
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: 0
+  pull_request: 1697
   owner_work_item: AID-2026-388
   claimed_at: '2026-11-29T09:26:42Z'
-  updated_at: '2026-11-29T09:26:42Z'
+  updated_at: '2026-11-29T12:23:15Z'
   expires_at: '2026-12-13T09:26:42Z'
   head_sha: null
   merge_commit_sha: null
@@ -3442,8 +3442,8 @@ claims:
     ref: refs/heads/work-item-claims
     ref_commit_sha: null
   evidence:
-  - type: manual
-    reference: 'SQLite MemoryStorage scope-visibility read oracle: read_current/read_version return Err(ScopeMismatch) for disjoint scopes'
+  - type: pull-request
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1697
     description: Authoritative claim request
   history: []
 - work_item_id: AID-2026-396
