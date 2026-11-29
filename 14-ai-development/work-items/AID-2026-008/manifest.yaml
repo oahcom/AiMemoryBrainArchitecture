@@ -68,6 +68,7 @@ baseline:
     preparation on 2026-11-19. L0 should independently capture the
     remote working-tree baseline before performing the file operation.
 
+date: "2026-11-19"
 scope:
   - >-
     Maintain a read-only evidence inventory for REQ-02, identifying
