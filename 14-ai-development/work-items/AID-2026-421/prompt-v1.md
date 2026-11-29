@@ -25,7 +25,6 @@ document_metadata:
     modification_status: Modified
     supersession:
       supersedes: []
-      superseded_by: []
   authority:
     canonical_status: Non-Canonical
     canonical_scope: null
