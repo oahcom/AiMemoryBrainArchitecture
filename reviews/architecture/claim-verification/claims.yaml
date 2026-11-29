@@ -103,11 +103,11 @@ claims:
   - id: C-10
     assertion: |
       **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
-    path_line: "crates/memory-context/src/lib.rs:2262"
+    path_line: "crates/memory-context/src/lib.rs:2272"
     quote: "                }"
     verdict: NOT_REPRODUCIBLE
     note: |
-      原评论行号 2262，当前该行内容为 `                }`，语义已漂移：snapshot_hash 现在位于 2291（签名仍只接收 `&[ContextEntryVersion]`）。
+      原评论行号 2262，当前该行内容为 `                ..`；PR 插入代码造成行号漂移，原先被引用的 `                }` 现在位于 2272 行；snapshot_hash 现在位于 2301（签名仍只接收 `&[ContextEntryVersion]`）。
   - id: C-11
     assertion: |
       **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
