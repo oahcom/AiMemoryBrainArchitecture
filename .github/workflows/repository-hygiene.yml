@@ -148,11 +148,22 @@ jobs:
 
           set +e
 
-          # The base tree must reproduce the registered finding set exactly.
-          python3 scripts/ci/check_manifest_base_pointers.py \
+          # Base is historical context, not the candidate being admitted.
+          # A BASELINE_NEW-only mismatch is allowed here so a PR can repair
+          # findings that predate the current baseline. Candidate verification
+          # below remains strict and must reproduce the exact registered set.
+          base_output="$(python3 scripts/ci/check_manifest_base_pointers.py \
             --commit "$BASE_SHA" \
-            --baseline scripts/ci/baselines/manifest-base-pointers.txt
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt 2>&1)"
           base_status=$?
+          printf '%s\n' "$base_output"
+
+          base_new_only=0
+          if [ "$base_status" -eq 1 ] && \
+             printf '%s\n' "$base_output" | grep -q '^BASELINE_NEW ' && \
+             ! printf '%s\n' "$base_output" | grep -q '^BASELINE_STALE '; then
+            base_new_only=1
+          fi
 
           # Negative cases are exercised in real temporary Git repositories.
           python3 scripts/ci/test_check_manifest_base_pointers.py
@@ -178,10 +189,21 @@ jobs:
             exit 1
           fi
 
-          if [ "$base_status" -ne 0 ] || \
+          if { [ "$base_status" -ne 0 ] && [ "$base_new_only" -ne 1 ]; } || \
              [ "$candidate_status" -ne 0 ]; then
             echo "VIOLATION: base-pointer finding set differs from its registered baseline"
             exit 1
+          fi
+
+          if [ "$base_new_only" -eq 1 ]; then
+            echo "Base has historical BASELINE_NEW findings; candidate exact-set verification passed."
+            {
+              echo "## Manifest base-pointer base measurement"
+              echo
+              echo "- Ref: `$BASE_SHA`"
+              echo "- Result: historical BASELINE_NEW mismatch"
+              echo "- Candidate verification remains strict and must match the registered finding set exactly."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Ratchet manifest base pointers
