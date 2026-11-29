@@ -1,4 +1,4 @@
-work_item_id: AID-2026-382
+work_item_id: AID-2026-395
 title: "Correct the 15 Markdown references that resolve to paths which do not exist"
 class: DOCS
 risk: R2
@@ -68,11 +68,11 @@ documentation:
     relationship: normative
   - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
     relationship: normative
-  - path: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-395/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-382/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-395/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-395/session-evidence.md"
     relationship: evidence
 
 acceptance_criteria:
@@ -164,9 +164,9 @@ session_evidence:
     issue_refs:
       - "#1600"
     implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-395/prompt-v1.md
     executed_prompt_sha256: 48eebdfa9c7a6ac7ee68e5689c0a988b61642e95b43a1e4ea4bcc761902c8fbc
     executed_prompt_bytes: 22746
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: "RECORDED"
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-395/session-evidence.md

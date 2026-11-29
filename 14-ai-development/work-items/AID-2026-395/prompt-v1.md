@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-382/evidence.md"
+        - "14-ai-development/work-items/AID-2026-395/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Repair instructions for AID-2026-382: correct 15 root-relative Markdown references without changing prose meaning."
-    canonical_scope_id: "ai-development/AID-2026-382-prompt-v1"
+    canonical_scope: "Repair instructions for AID-2026-395: correct 15 root-relative Markdown references without changing prose meaning."
+    canonical_scope_id: "ai-development/AID-2026-395-prompt-v1"
     canonical_scope_keywords:
-      - "AID-2026-382"
+      - "AID-2026-395"
       - "prompt"
       - "markdown"
       - "relative links"
