@@ -1,0 +1,224 @@
+work_item_id: AID-2026-418
+title: "Use event-specific path attribution for Session Evidence written paths"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change corrects the source used to attribute written paths to a pull
+  request and migrates the corresponding regression tests. The compare
+  endpoint can include changes that reached the base independently of the
+  pull request. The replacement uses the pull request's own files endpoint
+  and fails closed when its result cannot be trusted. The change does not
+  alter other Session Evidence checks, blob-pin behavior, workflow topology,
+  branch protection, or required contexts.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+tracking_issue: "#1595"
+
+prompt_id: AID-2026-418-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-418/prompt-v1.md
+prompt_file_blob_sha: "23ee207efc528e98278bc2d7080c5d85a305b913"
+prompt_sha256: "4bbae37a62569f91e2dc6962b52c460d6bf69c44ce40e9d47270bfbee4755073"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Use event-specific Session Evidence written-path attribution: merge-group
+    events use the base-to-head compare endpoint, while ordinary pull-request
+    events use the pull request's own files list. Preserve fail-closed behavior
+    for incomplete or truncated results and maintain regression coverage for
+    both event paths.
+  issue: "#1595"
+  issue_refs:
+    - "#1595"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-418/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+  files_to_modify:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/support.py"
+    - "tests/session_evidence/test_validate.py"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Retain gh_compare_paths for merge_group written-path attribution using the merge-group base SHA and head SHA."
+    - "Use gh_pr_files_paths(repo, pr_number) for ordinary pull-request written-path attribution."
+    - "Keep gh_pr_files_paths backed by the pull-request files endpoint."
+    - "Accept the bare-list and {items: [...]} response shapes from the pull-request files endpoint."
+    - "Reject truncated PR-files responses, results containing 3000 or more entries, entries without filename, and rename entries without previous_filename."
+    - "Include both filename and previous_filename when present in the PR-files path set."
+    - "Fail closed for merge_group when compare inputs or compare results are missing, invalid, or incomplete."
+    - "Preserve the existing event-specific exception-translation behavior."
+    - "Keep regression coverage for merge_group compare-based attribution and ordinary PR files-list attribution."
+    - "Record the supplied implementing session and operator-reported test measurements."
+  files_out_of_scope:
+    - "check_09 behavior."
+    - "check_03 behavior."
+    - "Blob-pin behavior."
+    - "The written-or-cited rule."
+    - "Workflow topology or workflow job names."
+    - "Branch protection, rulesets, or required contexts."
+    - "Unrelated Session Evidence validation behavior."
+    - "Normative governance source documents."
+  change_boundary: >-
+    The implementation changes only event-specific written-path attribution
+    and the tests supporting that behavior. Merge-group events continue to
+    use the base-to-head compare endpoint; ordinary pull-request events use
+    the pull request's own files list. No unrelated validator checks,
+    blob-pin semantics, workflow configuration, branch-protection settings,
+    or normative governance documents are changed.
+
+evidence:
+  - "Tracking Issue: #1595."
+  - "Merge-group events use /repos/{repo}/compare/{base_sha}...{head_sha} through gh_compare_paths to determine paths changed between the merge-group base and head."
+  - "Ordinary pull-request events use /repos/{repo}/pulls/{pr_number}/files?per_page=100 through gh_pr_files_paths."
+  - "The PR-files helper accepts a bare list or the {items: [...]} wrapper and rejects truncated responses, 3000-or-more-entry results, entries without filename, and rename entries without previous_filename."
+  - "The PR-files path set includes both filename and previous_filename when present."
+  - "Merge-group compare attribution fails closed when the base SHA, head SHA, compare response, or changed-file list cannot be trusted."
+  - "The shared fake API provides the pull-request files endpoint response for ordinary PR tests."
+  - "Regression coverage verifies merge-group compare-based attribution and ordinary PR files-list attribution."
+  - "The operator reports that the three previously failing merge-group integration tests now pass."
+  - "Operator-reported local result: python -m unittest discover -s tests/session_evidence -p \"test_*.py\" — Ran 154 tests; OK."
+  - "Operator-reported local result: python -m unittest discover -s tests/merge_group -p \"test_*.py\" — Ran 43 tests; OK."
+  - "The reported test results are local measurements on the modified tree, not a GitHub Actions CI result."
+  - "No CI pass, merge, independent review, or Owner acceptance is asserted."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-418/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/support.py"
+    relationship: code
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      Written-path attribution uses the event-appropriate source: merge-group
+      events use the base-to-head compare endpoint, while ordinary pull-request
+      events use that pull request's files list.
+    measurement: >-
+      Inspect _changed_paths_for_manifest, gh_compare_paths, and
+      gh_pr_files_paths in scripts/governance/session_evidence/validate.py.
+    expected_result: >-
+      GITHUB_EVENT_NAME == merge_group uses
+      gh_compare_paths(ctx.repo, base_sha, ctx.head_sha);
+      ordinary pull-request events use
+      gh_pr_files_paths(ctx.repo, ctx.pr_number).
+  - id: AC2
+    description: >-
+      The PR files helper fails closed when the returned file list cannot be
+      treated as complete and structurally valid.
+    measurement: >-
+      Run the PR-files helper tests for invalid inputs and responses and the
+      3000-entry limit.
+    expected_result: >-
+      Truncated responses, 3000-or-more-entry results, missing filenames,
+      and renamed entries without previous_filename are rejected.
+  - id: AC3
+    description: >-
+      Renamed paths account for both the previous and current filename.
+    measurement: >-
+      Run test_gh_pr_files_paths_returns_changed_and_renamed_paths.
+    expected_result: >-
+      The ordinary PR path set contains filename and previous_filename when
+      supplied.
+  - id: AC4
+    description: >-
+      Merge-group events retain compare-based written-path attribution and
+      fail closed when compare inputs or results cannot be trusted.
+    measurement: >-
+      Inspect and run the merge-group path-attribution regression coverage,
+      including the cumulative candidate, invalid-member, and summary-digest
+      integration tests.
+    expected_result: >-
+      _changed_paths_for_manifest uses gh_compare_paths with the merge-group
+      base SHA and head SHA; it does not return None merely because the event
+      is merge_group.
+  - id: AC5
+    description: >-
+      The complete Session Evidence and merge-group test suites pass on the
+      modified tree.
+    measurement: >-
+      Run python -m unittest discover -s tests/session_evidence -p
+      "test_*.py" and python -m unittest discover -s tests/merge_group -p
+      "test_*.py".
+    expected_result: >-
+      The operator-reported results are 154 Session Evidence tests and
+      43 merge-group tests respectively, both passing.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The #1595 event-specific written-path attribution change and its regression
+    coverage are applied in the operator's modified tree. Merge-group events
+    retain gh_compare_paths using the merge-group base SHA and head SHA.
+    Ordinary pull-request events use gh_pr_files_paths to read the pull
+    request's own files list; the helper includes both names for renames and
+    fails closed for truncated, oversized, or structurally invalid results.
+    The operator reports 154 Session Evidence tests and 43 merge-group tests
+    passing locally. No GitHub Actions CI result, merge, independent review,
+    or Owner acceptance is asserted.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/support.py"
+    - "tests/session_evidence/test_validate.py"
+    - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-418/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\""
+    - "python -m unittest discover -s tests/merge_group -p \"test_*.py\""
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1595"
+    implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-418/prompt-v1.md
+    executed_prompt_sha256: "4bbae37a62569f91e2dc6962b52c460d6bf69c44ce40e9d47270bfbee4755073"
+    executed_prompt_bytes: 4427
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-418/session-evidence.md
+
+findings:
+  - commit_absent
