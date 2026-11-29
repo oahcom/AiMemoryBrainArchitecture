@@ -213,8 +213,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-336/pincount.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-331/reference-semantics.md"
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
     relationship: normative
+  - path: "14-ai-development/prompt-and-evidence-template.md"
+    relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
 
@@ -234,6 +236,10 @@ integration_reviewer: NOT_ASSIGNED
 
 prompt_id: AID-2026-336-PROMPT
 prompt_version: "v1"
+prompt_sha256: "a8ab8e80fe15cf2cbbc7e3c94ac11cccd7791bc01096333b062873e4d5c5242c"
+prompt_file: "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
+prompt_file_blob_sha: "f9658972802c705e35013c31afdbb89f974439d8"
+prompt_commit_trace_initial_registration: true
 
 created_at: "2026-11-28"
 updated_at: "2026-11-29"
@@ -409,10 +415,10 @@ session_evidence:
   - role: IMPLEMENTATION
     issue_refs:
       - "#1350"
-    implementing_ai_session: NOT_VERIFIED
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
     executed_prompt_sha256: "a8ab8e80fe15cf2cbbc7e3c94ac11cccd7791bc01096333b062873e4d5c5242c"
     executed_prompt_bytes: 20112
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-336/session-evidence.md"
