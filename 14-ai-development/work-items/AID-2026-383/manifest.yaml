@@ -36,7 +36,7 @@ scope:
     - "Reviewer identity stays NOT_AVAILABLE: neither the empty GitHub reviews API nor the post-merge report establishes an attributable reviewer session."
     - "The 171 base review-contract findings remain a previously reported historical measurement; the seventh-round review did not recompute them."
     - "Test-coverage additions are a separate GATE/TEST work item and are not part of this correction."
-    - "The AID-2026-268 third session-evidence identifier normalization was independently landed upstream by PR #1619 (commit 695040001); the resulting manifest is byte-identical between the upstream main tree and this branch's pre-correction tree. It is not part of this PR's diff, is not an implementation action of AID-2026-383, and is not included in this work item's files_changed list."
+    - "The AID-2026-268 third session-evidence identifier normalization was independently landed upstream by PR #1619 (commit 695040001), whose manifest blob is 27ae7444… . The PR #1617 pre-correction head 21cf456d also carried blob 27ae7444… . The current main tree observed at dispatch (349e8402) carries blob 90053b1d1b78f1c31cc91d23d86eb5ecfbd1d18b instead; that later main-side version includes the '# Original recorded value:' comment. The corrected PR #1617 head 6578b9ec carries the same 90053b1d1b78f1c31cc91d23d86eb5ecfbd1d18b blob as current main. Therefore the pre-correction tree was not byte-identical to current main for this manifest, while the corrected head is. AID-2026-268 is absent from this PR's diff, is not an implementation action of AID-2026-383, and is not included in this work item's files_changed list."
 evidence: 14-ai-development/work-items/AID-2026-383/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
 prompt_sha256: "cd50a6d95d439b60a4c3e18cbcf12be360e8c2b2c8a87eda85434b1d2bb8dd8b"
@@ -84,6 +84,7 @@ implementation:
     - 14-ai-development/work-items/AID-2026-383/prompt-v1.md
     - 14-ai-development/work-items/AID-2026-383/post-merge-review.md
     - 14-ai-development/work-items/AID-2026-383/post-merge-disposition.md
+    - 14-ai-development/work-items/AID-2026-383/review-r8-exact-head.md
     - 14-ai-development/work-items/AID-2026-361/manifest.yaml
     - 14-ai-development/work-items/INDEX.md
   tests:
