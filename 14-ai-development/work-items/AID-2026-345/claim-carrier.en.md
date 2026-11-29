@@ -29,20 +29,16 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-345 claim-carrier record for Issue #262 AC6: per-anchor verification of issue comment 7153382475."
-    canonical_scope_id: "ai-development/aid-2026-345-claim-carrier"
-    canonical_scope_keywords:
-      - "AID-2026-345"
-      - "Issue #262"
-      - "AC6"
-      - "claim carrier"
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "14-ai-development/work-items/AID-2026-345/claim-carrier.en.md"
-    zh-CN: "14-ai-development/work-items/AID-2026-345/claim-carrier.zh-CN.md"
+    en: null
+    zh-CN: null
   steward: "user-authorized operator (delegated by account owner)"
 ---
 # #262 AC6 claim carrier
