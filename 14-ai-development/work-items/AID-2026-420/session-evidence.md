@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-420/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AI session evidence for AID-2026-415 branch-protection fingerprint fail-closed verification"
-    canonical_scope_id: "ai-development/aid-2026-415-session-evidence"
+    canonical_scope: "AI session evidence for AID-2026-420 branch-protection fingerprint fail-closed verification"
+    canonical_scope_id: "ai-development/aid-2026-420-session-evidence"
     canonical_scope_keywords:
       - "branch-protection"
       - "protection-fingerprint"
@@ -44,12 +44,12 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2026-415
+# Session Evidence — AID-2026-420
 
 ## Session role / use case
 
 The AI assistant is responsible for producing the scoped implementation
-guidance and work-item documentation for AID-2026-415.
+guidance and work-item documentation for AID-2026-420.
 
 The user acts as the repository operator and applies the authorized
 changes, executes the validation commands, and supplies actual execution
@@ -67,20 +67,20 @@ implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
 ## Actual AI input
 
 The AI was asked to produce a fail-closed correction for work item
-AID-2026-415, associated with issue #1555 in
+AID-2026-420, associated with issue #1555 in
 `oahcom/AiMemoryBrainArchitecture`.
 
 The supplied task context established the following authoritative facts:
 
-- Work Item ID: `AID-2026-415`.
+- Work Item ID: `AID-2026-420`.
 - Related issue: `#1555`.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
 - Base branch: `main`.
 - Base commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`.
 - Implementation branch:
-  `fix/2026-11-29-aid415-protection-fingerprint-fail-closed`.
+  `fix/2026-11-29-aid420-protection-fingerprint-fail-closed`.
 - The work item has already been atomically claimed through the
-  create-only ref `refs/heads/aid-claims/AID-2026-415`.
+  create-only ref `refs/heads/aid-claims/AID-2026-420`.
 - Claim creation returned HTTP 201.
 - The claim principal and actor are both `oahcom`.
 
@@ -89,7 +89,7 @@ The authorized modification scope is restricted to:
 1. `scripts/ci/check_protection_fingerprint.py`.
 2. `scripts/ci/test_check_protection_fingerprint.py`, the actual checker regression-test file.
 3. The GitHub Actions workflow invoking the checker.
-4. The required AID-2026-415 work-item records and index entry.
+4. The required AID-2026-420 work-item records and index entry.
 
 Other checkers, including blob-pin, hygiene, traceability, bilingual,
 and session-identity checkers, are explicitly outside the modification
@@ -130,7 +130,7 @@ actual values from the materialized prompt snapshot and Git objects.
 
 ## AI-visible output
 
-The AI authored the AID-2026-415 work-item documentation and implementation
+The AI authored the AID-2026-420 work-item documentation and implementation
 requirements.
 
 The documented verification contract distinguishes two fundamentally
@@ -190,7 +190,7 @@ The implementation scope is:
 - Add regression coverage for incomplete and complete API responses.
 - Ensure the workflow preserves the checker's non-successful outcomes.
 - Preserve the existing protection fingerprint baseline.
-- Maintain the AID-2026-415 work-item records.
+- Maintain the AID-2026-420 work-item records.
 
 The following areas are explicitly excluded:
 
@@ -251,7 +251,7 @@ The implementation must not treat incomplete API access as successful
 verification.
 
 Earlier results from unrelated checkers or other work items must not
-be represented as evidence that AID-2026-415 has passed its acceptance
+be represented as evidence that AID-2026-420 has passed its acceptance
 criteria.
 
 The work item remains subject to the repository's required gates,

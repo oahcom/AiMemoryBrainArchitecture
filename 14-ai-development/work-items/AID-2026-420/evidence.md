@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-420/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-29"
-      last_verification_note: "Records the authorized scope and intended fail-closed behavior for AID-2026-415. No implementation, final-head test, workflow, CI, or independent-review result is asserted."
+      last_verification_note: "Records the authorized scope and intended fail-closed behavior for AID-2026-420. No implementation, final-head test, workflow, CI, or independent-review result is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Fail-closed branch-protection fingerprint verification and regression-test evidence for AID-2026-415"
-    canonical_scope_id: "ai-development/aid-2026-415-evidence"
+    canonical_scope: "Fail-closed branch-protection fingerprint verification and regression-test evidence for AID-2026-420"
+    canonical_scope_id: "ai-development/aid-2026-420-evidence"
     canonical_scope_keywords:
       - "branch-protection"
       - "protection-fingerprint"
@@ -44,15 +44,15 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2026-415 evidence
+# AID-2026-420 evidence
 
 **Attribution:** user-authorized operator (delegated by account owner)  
 **Date:** 2026-11-29  
 **Repository:** `oahcom/AiMemoryBrainArchitecture`  
 **Base commit:** `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`  
 **Related issue:** #1555  
-**Work item:** AID-2026-415  
-**Implementation branch:** `fix/2026-11-29-aid415-protection-fingerprint-fail-closed`
+**Work item:** AID-2026-420  
+**Implementation branch:** `fix/2026-11-29-aid420-protection-fingerprint-fail-closed`
 
 ## Scope
 
@@ -69,7 +69,7 @@ The implementation and regression-test scope is:
 - `scripts/ci/check_protection_fingerprint.py`
 - `scripts/ci/test_check_protection_fingerprint.py`, the checker's actual regression-test file.
 - The GitHub Actions workflow that invokes the checker.
-- The AID-2026-415 work-item records and index entry.
+- The AID-2026-420 work-item records and index entry.
 
 The exact invoking workflow must be identified from the repository before
 modification. No workflow path is assumed or invented in this record.
