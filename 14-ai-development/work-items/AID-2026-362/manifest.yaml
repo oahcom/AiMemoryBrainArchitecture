@@ -98,7 +98,6 @@ session_evidence:
 
 implementation:
   status: IN_PROGRESS
-  implementation_commit_sha: 508ddcbeaf1523b3a80740eafcf8f03eb91604c0
   summary: >-
     Implemented a shared fail-closed document-group validator, connected it
     to both registered-document checkers through the opt-in
