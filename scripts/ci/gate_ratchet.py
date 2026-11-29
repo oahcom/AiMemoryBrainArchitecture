@@ -255,8 +255,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if proc.returncode not in (0, 1):
         print(
-            f"ratchet: FAIL - wrapped command exited {proc.returncode}; "
+            f"INCOMPLETE: wrapped command exited {proc.returncode}; "
             "only exit 0 and 1 provide a comparable failure set."
+        )
+        return 2
+
+    if proc.returncode != 0 and not current:
+        print(
+            f"ratchet: FAIL - wrapped command exited {proc.returncode} "
+            "without printing any item; a crash is not a clean run."
         )
         return 1
 
