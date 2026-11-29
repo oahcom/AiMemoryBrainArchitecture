@@ -1,4 +1,4 @@
-work_item_id: AID-2026-420
+work_item_id: AID-2026-421
 title: Fail closed when branch protection fingerprint fields are unverifiable
 class: GATE/CI/TEST
 risk: R1
@@ -26,13 +26,13 @@ base_branch: main
 base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
 approval_scope:
   type: Full-document
-evidence: 14-ai-development/work-items/AID-2026-420/evidence.md
+evidence: 14-ai-development/work-items/AID-2026-421/evidence.md
 evidence_reference:
-  record: 14-ai-development/work-items/AID-2026-420/evidence.md
-  session: 14-ai-development/work-items/AID-2026-420/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-420/prompt-v1.md
-prompt_sha256: "b02978187c5125c7a8ec5de11b3b4f7e8eac815c1df5e39c37334786b19fb72b"
-prompt_file_blob_sha: "766544a53006c920eaece2ebe25b331dfc47ed5c"
+  record: 14-ai-development/work-items/AID-2026-421/evidence.md
+  session: 14-ai-development/work-items/AID-2026-421/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-421/prompt-v1.md
+prompt_sha256: "334cdc6865854505c5f92eccda7633570b2ec9d31f14e7a9aee2aa5bc5ef48e5"
+prompt_file_blob_sha: "eb3148f9026ba8c24c941ba7e0c021b83a1d28e5"
 prompt_commit_trace_initial_registration: true
 supersession:
   status: NONE
@@ -60,10 +60,10 @@ scope:
     - scripts/ci/check_protection_fingerprint.py
     - scripts/ci/test_check_protection_fingerprint.py
     - .github/workflows/protection-fingerprint.yml
-    - 14-ai-development/work-items/AID-2026-420/manifest.yaml
-    - 14-ai-development/work-items/AID-2026-420/evidence.md
-    - 14-ai-development/work-items/AID-2026-420/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-420/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-421/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-421/evidence.md
+    - 14-ai-development/work-items/AID-2026-421/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-421/prompt-v1.md
     - 14-ai-development/work-items/INDEX.md
   live_protection_observation: >-
     Live strict=false differs from recorded strict=true and is classified
@@ -123,13 +123,13 @@ documentation:
     relationship: reference
   - path: 14-ai-development/design/protection-fingerprint-ratchet.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-420/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2026-421/manifest.yaml
     relationship: schema
-  - path: 14-ai-development/work-items/AID-2026-420/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-421/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-420/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-421/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-420/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-421/prompt-v1.md
     relationship: evidence
   - path: 14-ai-development/work-items/INDEX.md
     relationship: reference
@@ -138,9 +138,9 @@ session_evidence:
     issue_refs:
       - "#1555"
     implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-420/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-420/prompt-v1.md
-    executed_prompt_sha256: "b02978187c5125c7a8ec5de11b3b4f7e8eac815c1df5e39c37334786b19fb72b"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-421/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-421/prompt-v1.md
+    executed_prompt_sha256: "334cdc6865854505c5f92eccda7633570b2ec9d31f14e7a9aee2aa5bc5ef48e5"
     executed_prompt_bytes: 30067
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
@@ -159,8 +159,8 @@ review:
   implementation_identity: "ChatGPT session 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988; coordinator performs file application"
   reviewer_identity: "NOT_ASSIGNED"
   evidence_refs:
-    - "14-ai-development/work-items/AID-2026-420/evidence.md"
-    - "14-ai-development/work-items/AID-2026-420/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-421/evidence.md"
+    - "14-ai-development/work-items/AID-2026-421/session-evidence.md"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: null
@@ -183,10 +183,10 @@ implementation:
     - scripts/ci/check_protection_fingerprint.py
     - scripts/ci/test_check_protection_fingerprint.py
     - .github/workflows/protection-fingerprint.yml
-    - 14-ai-development/work-items/AID-2026-420/manifest.yaml
-    - 14-ai-development/work-items/AID-2026-420/evidence.md
-    - 14-ai-development/work-items/AID-2026-420/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-420/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-421/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-421/evidence.md
+    - 14-ai-development/work-items/AID-2026-421/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-421/prompt-v1.md
     - 14-ai-development/work-items/INDEX.md
   tests:
     - "cd scripts/ci && python3 -m unittest -v test_check_protection_fingerprint"
@@ -201,7 +201,7 @@ implementation:
     - "Verify the existing protection fingerprint baseline remains unchanged"
     - "Verify final exact-head workflow run records tested commit SHA, run ID, complete result, and exit status"
 carrier:
-  branch: fix/2026-11-29-aid420-protection-fingerprint-fail-closed
+  branch: fix/2026-11-29-aid421-protection-fingerprint-fail-closed
   pull_request: 1698
   merge_method: squash
   merge_sha: PENDING

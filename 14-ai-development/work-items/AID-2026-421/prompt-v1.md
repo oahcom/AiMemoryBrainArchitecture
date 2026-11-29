@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-420/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-421/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Records the implementation task input supplied for AID-2026-420; it is not a byte-for-byte export of the complete chat input."
+      last_verification_note: "Records the implementation task input supplied for AID-2026-421; it is not a byte-for-byte export of the complete chat input."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Recorded task input for AID-2026-420 branch protection fingerprint fail-closed verification"
-    canonical_scope_id: "ai-development/aid-2026-420-prompt-snapshot"
+    canonical_scope: "Recorded task input for AID-2026-421 branch protection fingerprint fail-closed verification"
+    canonical_scope_id: "ai-development/aid-2026-421-prompt-snapshot"
     canonical_scope_keywords:
       - "prompt"
       - "branch-protection"
@@ -44,15 +44,15 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
-# Executed prompt snapshot — AID-2026-420
+# Executed prompt snapshot — AID-2026-421
 
-This document records the implementation task input supplied for AID-2026-420. It is not a byte-for-byte export of the complete chat input; provenance is therefore recorded as NOT_VERIFIED.
+This document records the implementation task input supplied for AID-2026-421. It is not a byte-for-byte export of the complete chat input; provenance is therefore recorded as NOT_VERIFIED.
 
-# AID-2026-420 委托：让 branch protection fingerprint 在不可验证时 fail closed
+# AID-2026-421 委托：让 branch protection fingerprint 在不可验证时 fail closed
 
 ## 1. 任务
 
-仓库：`oahcom/AiMemoryBrainArchitecture`。工作项 `AID-2026-420`，关联 issue `#1555`。
+仓库：`oahcom/AiMemoryBrainArchitecture`。工作项 `AID-2026-421`，关联 issue `#1555`。
 
 下面的 scope 与 acceptance 是既定文本，逐字引用，不得改写、不得扩缩：
 
@@ -84,9 +84,9 @@ acceptance:
 
 以下事实已经确定并已在仓库中落定，必须原样使用，不得重新协商：
 
-- Work Item ID：`AID-2026-420`
-- 领取状态：已在 `refs/heads/aid-claims/AID-2026-420` 以 create-only ref 原子领取；`create_status: 201`；`created_at: 2026-11-29T09:19:20Z`；`expires_at: 2026-12-13T09:19:20Z`；`nonce: 12634a20cadbe864393575997fd1efe3`；`principal: oahcom`；`actor: oahcom`
-- 分支名：`fix/2026-11-29-aid420-protection-fingerprint-fail-closed`
+- Work Item ID：`AID-2026-421`
+- 领取状态：已在 `refs/heads/aid-claims/AID-2026-421` 以 create-only ref 原子领取；`create_status: 201`；`created_at: 2026-11-29T09:19:20Z`；`expires_at: 2026-12-13T09:19:20Z`；`nonce: 12634a20cadbe864393575997fd1efe3`；`principal: oahcom`；`actor: oahcom`
+- 分支名：`fix/2026-11-29-aid421-protection-fingerprint-fail-closed`
 - 关联 issue：`#1555`
 - 基线 `MAIN_SHA`：`9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`（`git rev-parse HEAD` 于 `origin/main`）
 - 仓库：`oahcom/AiMemoryBrainArchitecture`，`base_branch: main`
@@ -571,7 +571,7 @@ process.
    - ② `Actual AI input` 小节；
    - ③ `AI-visible output` 小节；
    - ④ 字面量 `implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988`。
-6. `INDEX.md` 的 `AID-2026-420` 行必须与模板行**列数一致**（9 列）、风格一致（`| [AID-...](AID-.../manifest.yaml) | ... |`），不得新增或删减列。
+6. `INDEX.md` 的 `AID-2026-421` 行必须与模板行**列数一致**（9 列）、风格一致（`| [AID-...](AID-.../manifest.yaml) | ... |`），不得新增或删减列。
 7. 以下四个字段在 manifest 中先留占位 `PENDING`（协调者落盘后替换真实值）：`prompt_sha256`、`prompt_file_blob_sha`、`executed_prompt_sha256`、`executed_prompt_bytes`。
 8. 状态取值固定为：`status: IMPLEMENTATION_IN_PROGRESS`、`id_status: PROVISIONAL`、`acceptance.status: PENDING_CI`、`implementation.status: IN_PROGRESS`、`carrier.pull_request: PENDING`、`review.status: PENDING`、`reviewed_base_sha: null`、`reviewed_head_sha: null`。
 9. 不得声称任何未执行的验证已通过：不得写 CI 已绿、review 已过、PR 已建、merge 已完成。
@@ -580,10 +580,10 @@ process.
 
 请**逐字给出**下面四份文件的**完整内容**，不要摘要、不要省略号、不要「其余同上」：
 
-1. `14-ai-development/work-items/AID-2026-420/manifest.yaml`（完整全文）
-2. `14-ai-development/work-items/AID-2026-420/evidence.md`（完整全文，含 front-matter）
-3. `14-ai-development/work-items/AID-2026-420/session-evidence.md`（完整全文，含 front-matter）
-4. `14-ai-development/work-items/INDEX.md` 中 `AID-2026-420` 的**整行**（逐字，9 列，列数与风格与模板行一致）
+1. `14-ai-development/work-items/AID-2026-421/manifest.yaml`（完整全文）
+2. `14-ai-development/work-items/AID-2026-421/evidence.md`（完整全文，含 front-matter）
+3. `14-ai-development/work-items/AID-2026-421/session-evidence.md`（完整全文，含 front-matter）
+4. `14-ai-development/work-items/INDEX.md` 中 `AID-2026-421` 的**整行**（逐字，9 列，列数与风格与模板行一致）
 
 并额外说明：该 INDEX 行的插入位置——放在 `AID-2026-403` 行之后，还是表格末尾。
 
