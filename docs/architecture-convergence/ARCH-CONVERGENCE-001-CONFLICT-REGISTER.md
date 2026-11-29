@@ -44,7 +44,7 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Conflict Register
 # ARCH-CONVERGENCE-001 — 架构冲突登记册
 
-- Status: **DRAFT / OPEN REGISTER / NON-NORMATIVE — 2/16 RECONCILED (12.5%); 14 remain OPEN/BLOCKED/CANDIDATE under their accountable Owners**
+- Status: **OPEN REGISTER / NON-NORMATIVE — 2/16 RECONCILED (12.5%) as of §1; all 16 carry an Owner disposition in §6 (2026-11-29), which assigns DEFERRED / ACCEPTED_RISK / BLOCKED / OUT_OF_SCOPE with a machine-checkable reopen or closure condition**
 - Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Rule: Conflicts remain visible until the authority owning the affected contract resolves them. This register does not decide Owner semantics.
 
@@ -152,3 +152,63 @@ This review applies each row's existing closure condition literally. It does not
   - truncated=false; tree.length=160; blob count=138
 - Compare incident a5dff993e5c2928a28deb777c41023cfe923366f to live C branch head 3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c
   - ahead_by=11; behind_by=0; merge_base=incident commit
+
+## 6. Owner dispositions (2026-11-29)
+
+Recorded by the coordinating session acting under delegated Owner authority (operator instruction, 2026-11-29; not a natural-person signature). This section adds a disposition per conflict; it does not change any conflict's facts, evidence, impact or accountable owner as recorded in §1.
+
+| ID | Disposition | Basis（处置依据） | Accountable owner | Reopen / closure condition（机械判定） | Blocking dependency |
+|---|---|---|---|---|---|
+| CF-001 | DEFERRED | Main recursive tree 实测仅有 126 entries，详细 D/E/F/G/H/I/Storage 与 testing roots 缺失。现有 README path map 不能证明规范源文件的完整可发现性。尚无批准的 canonical path map，也无逐 Owner source pins。暂不接受现有路径映射为规范架构事实。 | A（Architecture Governance）及 D/E/F/G/H/I/Storage 各 Owner | **重开条件：** main 出现经 A 批准的 canonical path map；逐个受影响 Owner 的规范源文件均有可验证的仓库路径及 blob SHA；路径引用全部通过存在性检查。 | `README.md` 现有路径映射；各 Owner 尚未发布的规范源文件及 source pins。 |
+| CF-002 | BLOCKED | Main tree 与 Blob readback 已确认 `02-domain-model/` 下存在六个文件，直接否定 PR #89 中该目录缺失的事实陈述。PR #89 必须保留为历史草案，不能作为当前 source inventory。缺少 correction successor。 | ARCH-CONVERGENCE integration | **关闭条件：** correction successor 已合并 main；包含六个文件的精确路径和 blob SHA；PR #89 明确保留为历史记录且不再被引用为当前目录清单。可通过 GitHub PR 状态、main 文件检查和 blob 比对判定。 | PR #89；尚未发布的 correction successor。 |
+| CF-003 | DEFERRED | README 使用 `08-protocols/`，H branch tree 使用 `08-bmcp-protocol/`。现有证据证明命名不一致，但不能证明 H 已批准其中一个为 canonical path。不能由 A 单方面推定 H 的 Owner 语义。 | H Owner（路径裁定）；A（portal map） | **重开条件：** H 提交明确 canonical path 决定；A 将 portal map 修改为该路径；main 中不存在指向旧路径的未处置规范引用。通过决定文件、README/portal diff 和路径扫描判定。 | H Owner 尚未提交的 canonical path 决定；`README.md` 现有路径映射。 |
+| CF-004 | DEFERRED | README 与 I branch tree 显示 `10-security-and-governance/` 与 `09-security-governance/` 并存。I tree 同时包含两个目录，不能仅凭目录存在性推断哪个具有规范效力，也不能推断另一个目录可以删除。 | I Owner（目录裁定）；A（portal map） | **重开条件：** I 发布明确 canonical directory 决定；对 alternate directory 中每个文件给出保留、迁移或删除处置；main 中完成对应变更，并通过两目录文件清单及 blob 比对。 | I Owner 尚未发布的目录裁定；I branch tree 中两个目录的现存文件。 |
+| CF-005 | BLOCKED | Storage branch tree 有 122 blobs，但不存在 `09-storage-and-index/`；L1 ADR 位于 `reviews/storage-consistency/`。现有证据只能证明 Storage 源文件与 ADR 的位置分散，不能证明规范源索引已建立，也不能将 L4 状态推定为已确定。 | Storage Owner；D Owner（相关逻辑契约） | **关闭条件：** Storage 发布并合并 canonical source index；索引逐项列出规范文件路径、blob SHA、L1/L4 状态；L1 ADR 与 L4 决策均有精确版本引用；索引中的路径和 SHA 检查全部通过。 | `reviews/storage-consistency/` 下的 L1 ADR；缺失的 Storage canonical source index；尚未确定的 L4 决策。 |
+| CF-006 | RECONCILED | 已有批准的 `OWNER-DECISION-FACT-CLAIM-001.md`，main blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`，批准版本 `003fa0063e1e359bc91de8c2950366f757bd1210`。该决定选择 Fact attestation / Claim proposition 分离，以及 I1 stable Claim identity 与 immutable revisions。Owner delegation instrument 为 Issue #305 comment `7042461592`。因此语义与身份冲突已经有明确裁定载体。此关闭严格限于 SEMANTIC/IDENTITY DECISION ONLY。 | B；Architecture Governance | **已关闭范围：** 决定文件仍存在于 main，blob SHA 与批准版本保持一致。**不得扩大关闭范围：** schema、DDL、API、wire、runtime implementation 必须分别通过下游 Owner 验收。若批准决定被撤销或 blob 发生未经批准的改变，则重新打开。 | 无（语义与身份裁定已完成）；下游 schema、DDL、API、wire、runtime 实现不属于本条关闭范围。 |
+| CF-007 | BLOCKED | Storage L1 ADR 已选择 Option A，但 L4 physical engine/deployment 仍为 OPEN，D record/transaction implementation 仍为 CANDIDATE。逻辑拓扑决定不等于物理实现已经具备原子性保证。缺少 crash/failover/restore 证据，因此不能宣称物理原子性已成立。 | D Owner；Storage Owner | **关闭条件：** D 与 Storage 对 row ownership、engine/profile、transaction boundary 签署一致决定；对应实现有精确 commit pin；crash、failover、restore 测试均有可复现记录且全部通过。 | `reviews/storage-consistency/` 下的 L1 ADR；尚未完成的 L4 physical profile 决策；D record/transaction implementation CANDIDATE。 |
+| CF-008 | BLOCKED | D 已区分 suppression、cleanup、physical erasure；I inventory contract 仍为 CANDIDATE；D/I/Storage Phase 3.9 PR #66/#68/#71 均为 Draft。现有证据不足以证明闭世界 inventory、跨组件 barriers、evidence joins 和 restore proof 已成立。DELETE/ACK 不能作为 global Forget terminality 的证据。 | D、I、Storage；E/F/G/H 为参与验收 Owner | **关闭条件：** inventory 有完整且可机器读取的 Owner/resource 清单；所有清理阶段具备可验证 barrier；evidence joins 覆盖全部登记资源；restore 测试证明已删除数据不能被重新恢复；相关测试全部通过，PR #66/#68/#71 不再处于 Draft。 | PR #66、#68、#71；I inventory contract CANDIDATE；D/I/Storage Phase 3.9。 |
+| CF-009 | BLOCKED | PR #90/#91 引用 H `0277a8b...`（7-path incident）及恢复版本 `4e65a2...`，但实际抓取的 H live branch 为 `6608cde...`（216 blobs）。现有证据存在三个不同版本锚点，不能据此确认 incident、restoration 与 live baseline 的完整祖先关系。 | H Owner；A（治理记录）；C（咨询） | **关闭条件：** 提交 incident commit、restoration commit、live branch ref 的完整 ancestry 记录；提供三个 commit 的 tree digest；通过 Git ancestry、tree digest 和 branch ref 检查证明恢复链连续且 live baseline 唯一。 | PR #90、PR #91；H branch 当前 `6608cde...`；待补齐的 restoration record。 |
+| CF-010 | RECONCILED | live C branch `session-c-agent-integration-2026-11-16` 已核验为 `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c`；tree `db46a6d75cad94040cd5d5be236ce0c68e0964b8` 返回 160 entries、138 blobs、truncated=false；incident compare 返回 ahead=11、behind=0、merge-base=incident。足以消解 C tree currentness 冲突。关闭范围不包括 Provider Outcome 19/19、exact tested-commit pinning 或 end-to-end C/Brain proof。 | C Owner；A（治理记录） | **已关闭范围：** live branch ref、commit SHA、tree digest 和 160/138 计数保持一致。若 branch ref 指向其他 commit，或 tree digest 不再匹配，则重新打开。Provider Outcome 与端到端验收另行处理。 | 无（仅 tree currentness 已关闭）；PR #92 仍 OPEN，不构成端到端验收完成的证据。 |
+| CF-011 | BLOCKED | G Phase 3.8.22 声明 G owns Applied，但该材料是 design draft；C review 明确指出 exact COutcomeRecord/final-boundary mapping 为 NOT ACCEPTED/NOT VERIFIED。现有证据不能证明最终请求确实被应用，更不能证明跨 Owner persistence 和 crash recovery 已被接受。 | G Owner；C、H、I、D、Storage 为共同验收 Owner | **关闭条件：** 发布唯一版本化字段映射；逐项验证 identity、final boundary、persistence；提供 crash/recovery 测试；G/C/H/I/D/Storage 对同一 mapping commit 或 artifact 明确 ACCEPT；所有验收测试通过。 | G Phase 3.8.22 design draft；C review 中 NOT ACCEPTED/NOT VERIFIED 的 mapping；待完成的跨 Owner acceptance tests。 |
+| CF-012 | BLOCKED | CSubmitOutcome `1.0.1`、H `1.2.15` 与 Storage v3.3.2 report 所引用的 H `1.2.14` 存在明确版本差异。PR #94 的 schema trigger execution 仍待完成。版本不一致意味着不能证明三方实际消费的是同一个兼容 bundle。 | C、H、Storage | **关闭条件：** 发布一个唯一 bundle manifest，逐项 pin C/H/Storage schema 版本及 blob SHA；PR #94 对该精确 manifest 触发 schema-only CI；CI run 成功且记录对应 commit、manifest digest、run ID。 | PR #94；CSubmitOutcome `1.0.1`；H `1.2.15`；Storage v3.3.2 report 中的 H `1.2.14` 引用。 |
+| CF-013 | BLOCKED | PRODUCT-FIRST report 只推荐 bounded Cedar candidate，没有 production approval。现有证据没有版本固定的 wrapper vectors、revocation tests 或 I Owner 明确批准。产品评估结果不能代替 I 的 authorization authority。 | I Owner；Security Governance | **关闭条件：** 提交版本固定的 Cedar wrapper；allow/deny/error vectors 全部通过；revocation tests 全部通过；明确验证 evaluator error fail-closed；I Owner 与 Security Governance 发布明确批准记录并 pin 对应版本。 | PRODUCT-FIRST report 中的 Cedar candidate；尚未完成的 wrapper vectors、revocation tests 和 I Owner approval。 |
+| CF-014 | DEFERRED | PRODUCT-FIRST 与 Storage research 均将 L4 保持 OPEN；尚无 representative Brain workload，也没有 full restore evidence。因此现在选择 SQLite 或 PostgreSQL 都缺乏足够实测依据。本处置不预先接受任何一种引擎或部署拓扑。 | Storage Owner；D Owner；Engineering | **重开条件：** 提交可复现的 representative Brain workload；SQLite local 与 PostgreSQL server 使用相同 workload 执行；记录 atomicity、HA、backup/restore、operational comparison；结果文件包含执行版本、测试命令及结果；Storage、D、Engineering 对比较结果签署决定。 | PRODUCT-FIRST report；Storage research；尚未完成的 L4 physical engine/profile 决策。 |
+| CF-015 | DEFERRED | Translation status 明确显示多个详细 Owner sources 为 NOT STARTED，当前只有 reader guides 配对。reader-guide bilingual parity 不能证明 normative contract parity。现阶段不接受中文读者指南等价于完整规范翻译。 | All Owners；A（协调与汇总） | **重开条件：** 建立逐规范文件的中英对应清单；每个 normative contract 均具有对应中文文件；对每个文件执行章节/规范条款对应检查；各 Owner 对对应版本提交 review 记录；NOT STARTED 项计数为 0。 | Translation status 中 NOT STARTED 的 Owner normative sources；尚未完成的逐合同中英对应文件。 |
+| CF-016 | BLOCKED | PR #74–#79 均为 Open/Draft/Unmerged，PR #89 明确为 non-normative。PRODUCT research recommendation 不等于架构批准，现有证据没有 approved Owner ADR 或 reproducible conformance results。不得把候选产品写成已批准架构组件或 Brain authority。 | Product research Owners；Architecture Governance；相关契约 Owner | **关闭条件：** 每个拟采用产品均有明确 Owner ADR；ADR pin 精确产品版本、适用边界、替代方案和决策理由；提供可复现 conformance results；相关契约 Owner 与 Architecture Governance 明确批准；PR #74–#79 的相关决策材料已完成合并或明确关闭处置。 | PR #74、#75、#76、#77、#78、#79；PR #89（non-normative）；尚未批准的 Owner ADR。 |
+
+### Summary / 汇总
+
+### 1. Disposition 计数
+
+| Disposition | 数量 | 占比 | 冲突 ID |
+|---|---:|---:|---|
+| RECONCILED | 2 | 12.5% | CF-006、CF-010 |
+| DEFERRED | 5 | 31.25% | CF-001、CF-003、CF-004、CF-014、CF-015 |
+| ACCEPTED_RISK | 0 | 0% | — |
+| BLOCKED | 9 | 56.25% | CF-002、CF-005、CF-007、CF-008、CF-009、CF-011、CF-012、CF-013、CF-016 |
+| OUT_OF_SCOPE | 0 | 0% | — |
+| **合计** | **16** | **100%** | |
+
+### 2. Owner 处置原则
+
+1. `RECONCILED` 只授予存在明确决定载体、且证据足以证明冲突消解的条目。
+2. `DEFERRED` 表示 Owner 明确暂缓裁定，并规定可以通过文件检查、Git 检查或测试结果机械触发重新处理的条件。
+3. `BLOCKED` 表示存在明确未完成的上游交付物或跨 Owner 验收依赖；解除阻塞不自动意味着冲突已经解决。
+4. 没有证据证明 Owner 接受风险，因此不授予 `ACCEPTED_RISK`。
+5. 没有证据证明冲突属于仓库或需求范围之外，因此不授予 `OUT_OF_SCOPE`。
+
+### 3. 本处置不证明什么
+
+以下边界必须保留，不得将本表作为相关事实已经成立的证明：
+
+- **不证明实现完成。** 特别是 CF-007、CF-008、CF-011、CF-012，处置不证明物理原子性、全局 Forget、Applied final-boundary 或跨组件 schema compatibility 已实现。
+- **不证明产品获批。** CF-013、CF-014、CF-016 不构成 Cedar、SQLite、PostgreSQL 或其他候选产品的生产架构批准。
+- **不证明所有规范源文件已经完整。** CF-001 至 CF-005 的处置不替代各 Owner 发布规范目录、source index 和精确版本 pin。
+- **不证明中英规范语义一致。** CF-015 仍须逐合同完成 parity 和 Owner review。
+- **不证明 PR 已合并或 CI 已通过。** PR #66/#68/#71、#74–#79、#89、#92、#94 的状态不会因本表改变。
+- **不证明系统端到端验收通过。** CF-006、CF-010 的局部关闭不能推导 schema、runtime、Provider Outcome 或 C/Brain 集成验收通过。
+- **不证明 14 条未解决冲突可以被忽略。** `DEFERRED` 和 `BLOCKED` 均保留为显式治理义务，不得统计为已消解。
+
+**AC3 裁定：PARTIAL → PARTIAL（有条件推进，不升级为 PASS）。**
+
+本表补齐了 16 条冲突的 Owner disposition、裁定依据、责任方和机械重开/关闭条件，但 14 条仍未达到 `RECONCILED`。只有相应依赖交付、证据复核和 Owner 裁定实际落盘后，才可以重新计算 AC3。
