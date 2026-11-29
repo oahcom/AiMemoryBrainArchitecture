@@ -62,7 +62,7 @@ acceptance:
   C8: "`python scripts/check_session_evidence_workflow_shape.py` exits 0 on the unmutated repository. Settled by running it with no path argument."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1155
   merge_commit_sha: 2733283bff2bcc744c595ec06b602aadb52c772a
   note: >-

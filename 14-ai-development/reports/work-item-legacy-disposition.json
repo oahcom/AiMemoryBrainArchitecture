@@ -2992,14 +2992,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "fd08ec0aae917006604a1c0bbfcb1f12582da8534026c268136538825f48d94c",
       "manifest_path": "14-ai-development/work-items/AID-2026-041/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -3160,14 +3160,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "9d242767e435a022f8e5e32746c08d82b98b42d472760761e98b307c38d07890",
       "manifest_path": "14-ai-development/work-items/AID-2026-042/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -3328,14 +3328,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "e8d712aa9f78290776b2beeb9c41cd0022d6fba0da656c505ff67fbef9e8d6d8",
       "manifest_path": "14-ai-development/work-items/AID-2026-043/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -3964,14 +3964,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "0e0b9251026d279d5d443742d90f42f04a67ec7af8f4c7575da4941d245fe26c",
       "manifest_path": "14-ai-development/work-items/AID-2026-047/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-047/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -4132,14 +4132,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "c5b376980fb40fa20f11ca93e047e3ae49f3f53e5b09ae4d4bf73cab7c287164",
       "manifest_path": "14-ai-development/work-items/AID-2026-048/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -4300,14 +4300,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "db6c89a5cf40692e6ae3396829304f89a80f546589d33fe6d4b1bb7b46ca24fc",
       "manifest_path": "14-ai-development/work-items/AID-2026-049/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -5812,14 +5812,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "4959703ea6f72b5dabe5527347c72cbc237ad15499f656eca987b3ac89ade07b",
       "manifest_path": "14-ai-development/work-items/AID-2026-059/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6088,14 +6088,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "611948d43bf2c86fb8f2b108d83fff03c89aa26acb2d0108dd5d1876e5bb5316",
       "manifest_path": "14-ai-development/work-items/AID-2026-061/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6268,14 +6268,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "2844fa18e4783d0964336fc50f0bac56fc3bec9a24c420444ec950bbaebd67c3",
       "manifest_path": "14-ai-development/work-items/AID-2026-062/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6448,14 +6448,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "5e2aba42452b72f53e15aa8861b2559106538c27d9ed130d67d58d863014ad11",
       "manifest_path": "14-ai-development/work-items/AID-2026-063/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6628,14 +6628,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "19d7ec769266131c07811b0f88c6306a4881b96f870c2d9904cb6d041d639678",
       "manifest_path": "14-ai-development/work-items/AID-2026-064/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-064/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -7612,14 +7612,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "5f4011a76199e20afb0c2ef4edbbfe296305c8c9b7e99f32a5426a36d0d62abb",
       "manifest_path": "14-ai-development/work-items/AID-2026-071/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -7792,14 +7792,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "ae4a659fa5cfd1cdd93e7a8e7c656ea7ad6f3012dae8e25f20327b0e5ab695fe",
       "manifest_path": "14-ai-development/work-items/AID-2026-072/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -8500,14 +8500,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "58ee46eb16a10495056c5053159577eec9c478445526613234d34ae00c78670e",
       "manifest_path": "14-ai-development/work-items/AID-2026-076/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9100,14 +9100,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "94f14000da00bfb59b65a5e87d0db80f22e863fa6be1db73db174f0975be2147",
       "manifest_path": "14-ai-development/work-items/AID-2026-080/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9448,14 +9448,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "46f98c70cfcad363cabb49c33fbfa27e699f606f27738428cee5f098bb496ca0",
       "manifest_path": "14-ai-development/work-items/AID-2026-084/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "a4550edc7b847318797de8e1caba221b8da1660f",
+      "resolution_evidence": "Verified against Git tree at commit a4550edc7b847318797de8e1caba221b8da1660f: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9688,14 +9688,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "f7ac82861e9f785e82ab4d9645de7c0f5122aac7c22ec55796ab903969797f1a",
       "manifest_path": "14-ai-development/work-items/AID-2026-089/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9808,14 +9808,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "2cd149123639f095a18d899e32cbf3f996beb0df74fb4454dddae351c9536886",
       "manifest_path": "14-ai-development/work-items/AID-2026-090/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9940,14 +9940,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "ebbfd5597299cf0df76dd4d656c1a9aed44b736369c7da5616af35b8c836057a",
       "manifest_path": "14-ai-development/work-items/AID-2026-091/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -11404,14 +11404,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "39b6d33e27f652bbe00eca741318d436887c825f845b661eeed49c2634862c85",
       "manifest_path": "14-ai-development/work-items/AID-2026-101/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -11524,14 +11524,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "c12314922ce0937197f95ff37f0d901ad4b97a4010f9ea983c911140f43289e6",
       "manifest_path": "14-ai-development/work-items/AID-2026-102/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -12088,14 +12088,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "558aa0ce131f67f0fe9a96d7987cdf30337dd0887cca62501d9c4dfd17cdba4f",
       "manifest_path": "14-ai-development/work-items/AID-2026-106/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -12460,14 +12460,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "8ff36a029fe00a27cbbb1667e3245b07b57174e4be9035bf0fa1058767f59cb1",
       "manifest_path": "14-ai-development/work-items/AID-2026-109/manifest.yaml",
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
+      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {

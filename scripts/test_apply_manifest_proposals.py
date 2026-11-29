@@ -473,3 +473,280 @@ def test_merged_status_mapping_is_narrowly_authorized(tmp_path: Path) -> None:
 
     # Validation must not modify the original manifest.
     assert path.read_bytes() == original_bytes
+
+
+def make_status_proposal(
+    tmp_path: Path,
+    original_bytes: bytes,
+    *,
+    pointer: str = "/implementation/status",
+    value: str = "IMPLEMENTED",
+) -> tuple[Path, dict]:
+    relative = "manifest.yaml"
+    path = tmp_path / relative
+    path.write_bytes(original_bytes)
+
+    original = app.load_yaml_bytes(original_bytes, relative)
+    proposed = copy.deepcopy(original)
+    app.apply_value(proposed, "/implementation/status", value)
+    canonical_bytes = app.render_yaml(proposed)
+
+    entry = {
+        "status": "PROPOSED",
+        "finding": {
+            "manifest": relative,
+            "rule": "implementation.status.enum",
+            "pointer": pointer,
+            "category": "enum",
+            "message": "implementation status is outside schema enum",
+        },
+        "proposed_value": value,
+        "operation": {
+            "type": "set_nested_key",
+            "path": ["implementation", "status"],
+            "value": value,
+        },
+        "source": {
+            "type": "existing_manifest_value",
+            "pointer": "/implementation/status",
+            "value": "MERGED",
+        },
+        "reason": "MERGED maps to IMPLEMENTED",
+    }
+
+    item = {
+        "manifest": relative,
+        "before_sha256": digest(original_bytes),
+        "proposed_sha256": digest(canonical_bytes),
+        "findings": [entry],
+    }
+    return path, item
+
+
+@pytest.mark.parametrize(
+    ("status_line", "expected_line"),
+    [
+        (b"  status: MERGED\n", b"  status: IMPLEMENTED\n"),
+        (b"  status: 'MERGED'\n", b"  status: 'IMPLEMENTED'\n"),
+        (b'  status: "MERGED"\n', b'  status: "IMPLEMENTED"\n'),
+        (
+            b"  status: MERGED  # preserve this comment\n",
+            b"  status: IMPLEMENTED  # preserve this comment\n",
+        ),
+        (
+            b"  status: MERGED\r\n",
+            b"  status: IMPLEMENTED\r\n",
+        ),
+    ],
+)
+def test_patch_yaml_scalar_line_preserves_all_other_bytes(
+    status_line: bytes,
+    expected_line: bytes,
+) -> None:
+    original = (
+        "title: 保留中文标题\n".encode("utf-8")
+        + b"implementation:\n"
+        + status_line
+        + b"custom_metadata:\n"
+        + b'  quoted: "keep this formatting"\n'
+    )
+
+    expected = original.replace(status_line, expected_line, 1)
+
+    actual = app.patch_yaml_scalar_line(
+        original,
+        "/implementation/status",
+        "MERGED",
+        "IMPLEMENTED",
+    )
+
+    assert actual == expected
+    assert actual.replace(b"IMPLEMENTED", b"MERGED", 1) == original
+    assert digest(actual) == digest(expected)
+
+
+@pytest.mark.parametrize(
+    "original",
+    [
+        (
+            b"implementation:\n"
+            b"  status: IN_PROGRESS\n"
+            b"  status: MERGED\n"
+        ),
+        (
+            b"implementation:\n"
+            b"  status_anchor: &status MERGED\n"
+            b"  status: *status\n"
+        ),
+        (
+            b"implementation:\n"
+            b"  status: |-\n"
+            b"    MERGED\n"
+        ),
+    ],
+)
+def test_patch_yaml_scalar_line_rejects_ambiguous_yaml(
+    original: bytes,
+) -> None:
+    with pytest.raises(app.ProposalError):
+        app.patch_yaml_scalar_line(
+            original,
+            "/implementation/status",
+            "MERGED",
+            "IMPLEMENTED",
+        )
+
+
+def test_patch_yaml_scalar_line_rejects_duplicate_implementation_keys() -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: MERGED\n"
+        b"implementation:\n"
+        b"  status: MERGED\n"
+    )
+
+    with pytest.raises(app.ProposalError):
+        app.patch_yaml_scalar_line(
+            original,
+            "/implementation/status",
+            "MERGED",
+            "IMPLEMENTED",
+        )
+
+
+@pytest.mark.parametrize(
+    ("pointer", "expected_current", "replacement"),
+    [
+        ("/implementation/state", "MERGED", "IMPLEMENTED"),
+        ("/implementation/status", "IN_PROGRESS", "IMPLEMENTED"),
+        ("/implementation/status", "MERGED", "DONE"),
+    ],
+)
+def test_patch_yaml_scalar_line_rejects_unauthorized_arguments(
+    pointer: str,
+    expected_current: str,
+    replacement: str,
+) -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: MERGED\n"
+    )
+
+    with pytest.raises(app.ProposalError):
+        app.patch_yaml_scalar_line(
+            original,
+            pointer,
+            expected_current,
+            replacement,
+        )
+
+
+def test_prepare_manifest_preserves_canonical_hash_and_patches_only_status(
+    tmp_path: Path,
+) -> None:
+    original = (
+        "title: 保留中文标题\n".encode("utf-8")
+        + b'custom_metadata:\n'
+        + b'  quoted: "keep this formatting"\n'
+        + b'implementation:\n'
+        + b'  status: "MERGED"  # preserve comment\n'
+        + b'  existing_note: "do not reformat"\n'
+    )
+
+    path, item = make_status_proposal(tmp_path, original)
+
+    # The proposal hash remains the Stage-1 canonical safe_dump() hash.
+    parsed_original = app.load_yaml_bytes(original, "manifest.yaml")
+    canonical_candidate = copy.deepcopy(parsed_original)
+    app.apply_value(
+        canonical_candidate,
+        "/implementation/status",
+        "IMPLEMENTED",
+    )
+    canonical_bytes = app.render_yaml(canonical_candidate)
+
+    assert item["proposed_sha256"] == digest(canonical_bytes)
+
+    prepared = app.prepare_manifest(tmp_path, item, schema())
+
+    expected = original.replace(
+        b'  status: "MERGED"',
+        b'  status: "IMPLEMENTED"',
+        1,
+    )
+
+    assert prepared["before_bytes"] == original
+    assert prepared["after_bytes"] == expected
+    assert prepared["before_sha256"] == digest(original)
+    assert prepared["after_sha256"] == digest(expected)
+    assert prepared["after_sha256"] != item["proposed_sha256"]
+
+    # The actual batch writer must write exactly the prepared byte sequence.
+    app.commit_batch([prepared])
+
+    written = path.read_bytes()
+    assert written == expected
+    assert digest(written) == prepared["after_sha256"]
+
+    # Reversing only the authorized scalar restores the exact original bytes.
+    assert (
+        written.replace(
+            b'  status: "IMPLEMENTED"',
+            b'  status: "MERGED"',
+            1,
+        )
+        == original
+    )
+
+
+def test_prepare_manifest_rejects_non_merged_current_status(
+    tmp_path: Path,
+) -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: IN_PROGRESS\n"
+    )
+    path, item = make_status_proposal(tmp_path, original)
+
+    with pytest.raises(app.ProposalError):
+        app.prepare_manifest(tmp_path, item, schema())
+
+    assert path.read_bytes() == original
+
+
+def test_prepare_manifest_rejects_wrong_pointer(
+    tmp_path: Path,
+) -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: MERGED\n"
+    )
+    path, item = make_status_proposal(
+        tmp_path,
+        original,
+        pointer="/implementation/state",
+    )
+
+    with pytest.raises(app.ProposalError):
+        app.prepare_manifest(tmp_path, item, schema())
+
+    assert path.read_bytes() == original
+
+
+def test_prepare_manifest_rejects_wrong_replacement(
+    tmp_path: Path,
+) -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: MERGED\n"
+    )
+    path, item = make_status_proposal(
+        tmp_path,
+        original,
+        value="DONE",
+    )
+
+    with pytest.raises(app.ProposalError):
+        app.prepare_manifest(tmp_path, item, schema())
+
+    assert path.read_bytes() == original

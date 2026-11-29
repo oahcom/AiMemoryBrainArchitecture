@@ -154,7 +154,7 @@ acceptance_criteria:
       counter equal on both sides.
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: gov/aid-102-digest-092
   pull_request: 1279
   merge_commit_sha: fa8268fef659891efcdab9164f3e7703e19975c0
