@@ -202,8 +202,8 @@ jobs:
       # as PASS. This runs the wrapper's own tests, including that shape.
       - name: Self-check the ratchet wrapper
         run: python3 scripts/ci/test_gate_ratchet.py
-      # GOV-DOC-001 full scan: 77 normative paths lack an en/zh-CN counterpart.
-      # 77 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
+      # GOV-DOC-001 full scan: 76 normative paths lack an en/zh-CN counterpart.
+      # 76 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
       # baseline handed to the ratchet below; scripts/ci/test_gate_ratchet.py
       # asserts the comment and that file agree, so change both together.
       # Red on main, so ratchet rather than gate.
@@ -365,6 +365,10 @@ jobs:
         run: python3 scripts/test_check_work_item_manifest_schema.py
       - name: Test legacy ledger builder
         run: python -m pytest -q scripts/test_build_legacy_ledger.py
+      - name: Test the stage-1 manifest autofiller
+        run: python -m pytest -q scripts/test_autofill_work_item_manifests.py
+      - name: Test the stage-2 proposal applier
+        run: python -m pytest -q scripts/test_apply_manifest_proposals.py
       - name: Enforce manifest schema and legacy ratchet
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
       - name: Report all four historical cohort migration batches
