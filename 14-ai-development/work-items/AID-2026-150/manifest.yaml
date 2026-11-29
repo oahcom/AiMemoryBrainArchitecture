@@ -102,6 +102,7 @@ carrier:
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
+      - "#1350"
     implementing_ai_session: "NOT_RECORDED"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-150/prompt-v1.md"
     executed_prompt_sha256: "f79ee4b9e021b5cc72b60a7c846af0e878226b323b6b0d60db86829b2ca877d0"
