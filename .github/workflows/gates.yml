@@ -371,6 +371,14 @@ jobs:
         run: python -m pytest -q scripts/test_apply_manifest_proposals.py
       - name: Enforce manifest schema and legacy ratchet
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+      - name: Test the Work Item documentation-link gate
+        run: python3 scripts/test_check_work_item_documentation_links.py
+      - name: Enforce Work Item documentation links (manifests changed by this change)
+        env:
+          DOC_LINK_BASELINE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.sha }}
+        run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
+      - name: Report Work Item documentation links for the whole tree
+        run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
       - name: Report all four historical cohort migration batches
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json" --batch-report
 
