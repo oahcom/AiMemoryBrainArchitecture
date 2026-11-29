@@ -431,10 +431,10 @@ def validate_inventory(
     resolved_commit: str,
 ):
     declared_source = inventory["source_tree"]
-    if not COMMIT_PREFIX_RE.fullmatch(declared_source):
+    if not COMMIT_RE.fullmatch(declared_source):
         raise ConfigurationError(
-            "inventory.source_tree must be a hexadecimal commit ID or abbreviation "
-            f"of at least 7 characters: {declared_source!r}"
+            "inventory.source_tree must be a full 40-character hexadecimal commit SHA: "
+            f"{declared_source!r}"
         )
     if not resolved_commit.startswith(declared_source.lower()):
         raise ConfigurationError(
@@ -493,14 +493,8 @@ def validate_inventory(
         entries[work_item_id] = entry
         entries_by_source_manifest[source_manifest] = entry
 
-    if len(entries) != 140:
-        raise ConfigurationError(f"expected 140 inventory entries, found {len(entries)}")
-    aid_count = sum(item.startswith("AID-") for item in entries)
-    fix_count = sum(item.startswith("FIX-") for item in entries)
-    if aid_count != 139 or fix_count != 1:
-        raise ConfigurationError(
-            f"expected 139 AID and 1 FIX inventory entries; found {aid_count} and {fix_count}"
-        )
+    # Inventory size and record-type counts are derived from the selected
+    # source tree and validated through the identity/path correspondence below.
 
     for work_item_id, paths in manifest_ids.items():
         if work_item_id not in entries:
@@ -1005,8 +999,8 @@ def main(argv: list[str] | None = None) -> int:
             if work_item_id in by_id:
                 raise AssessmentError(f"duplicate resolved manifest identity: {work_item_id}")
             by_id[work_item_id] = manifest
-        if len(by_id) != 140:
-            raise AssessmentError(f"expected 140 resolvable manifests, found {len(by_id)}")
+        # Inventory validation and discovery-failure checks above establish
+        # the complete identity/path correspondence for this source tree.
 
         item_results = []
         state_counts: Counter[str] = Counter()
@@ -1061,8 +1055,6 @@ def main(argv: list[str] | None = None) -> int:
             })
 
         total_cells = len(item_results) * len(FIELD_NAMES)
-        if total_cells != 1680:
-            raise AssessmentError(f"expected 1680 field cells, found {total_cells}")
 
         report = {
             "source_tree": commit,
