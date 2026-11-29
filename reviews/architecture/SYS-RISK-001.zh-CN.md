@@ -98,15 +98,15 @@
 
 | ID | 风险/根因 | 影响组件 | 概率/影响/等级 | 触发条件与失败后果 | 缓解措施/所需架构决策 | 责任 Owner | 验证证据与残余风险 | 阻塞 Gate |
 |---|---|---|---|---|---|---|---|---|
-| R-01 | **如果 Forget 准入与 Fence 激活未共享同一持久化序列化顺序，并发 Forget 准入就可能观察到尚未生效或不一致的 Fence 状态。** | D、I、Storage、E、F、G | High / 灾难性 / **Critical** | 发布与 Forget/撤销并发、写入间崩溃、陈旧读取或重试。可能暴露部分提交状态、撤销后仍发布，或产生冲突终态。 | 选择并批准一种拓扑（例如每个 Canonical Memory 权威域采用 Serializable Transaction，或使用持久化线性协调器）；定义线性化点、锁/Hold 归属、原子写集合、隔离级别、读权威、超时与恢复语义。禁止用进程内 Mutex、Check-then-write 代替。 | Storage（物理拓扑）、D（Canonical 发布/Fence）、I（撤销策略）、A（集成 Gate） | 引用的合同规定了权威 D Registry 中的持久化提交，并要求 Work admission 观察到已提交的 enabled version；还规定 Fence 生效与 producer-registration high-water 捕获必须在同一 admission/fence 序列化顺序下通过一个持久化 canonical transaction/serializable commit 完成。这些引用行没有标明物理序列化拓扑，也没有证明 Storage topology ADR 的状态。残余风险：真实 DB/集群行为仍属于 L4。证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:101` — "- **Linearization point:** durable commit of registry version/status in authoritative D registry. Work admission must observe a committed enabled version." <br> 证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **阻塞架构冻结和最终可见性/遗忘路径实现。** |
+| R-01 | **如果 Forget 准入与 Fence 激活未共享同一持久化序列化顺序，并发 Forget 准入就可能观察到尚未生效或不一致的 Fence 状态。** | D、I、Storage、E、F、G | High / 灾难性 / **Critical** | 发布与 Forget/撤销并发、写入间崩溃、陈旧读取或重试。可能暴露部分提交状态、撤销后仍发布，或产生冲突终态。 | 选择并批准一种拓扑（例如单一可序列化权威域，或使用持久化线性协调器）；定义线性化点、锁/Hold 归属、原子写集合、隔离级别、读权威、超时与恢复语义。禁止用进程内 Mutex、Check-then-write 代替。 | Storage（物理拓扑）、D（Canonical 发布/Fence）、I（撤销策略）、A（集成 Gate） | 引用的合同规定了权威 D Registry 中的持久化提交，并要求 Work admission 观察到已提交的 enabled version；还规定 Fence 生效与 producer-registration high-water 捕获必须在同一 admission/fence 序列化顺序下通过一个持久化 canonical transaction/serializable commit 完成。这些引用行没有标明物理序列化拓扑，也没有证明 Storage topology ADR 的状态。残余风险：真实 DB/集群行为仍属于 L4。证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:101` — "- **Linearization point:** durable commit of registry version/status in authoritative D registry. Work admission must observe a committed enabled version." <br> 证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **阻塞架构冻结和最终可见性/遗忘路径实现。** |
 | R-02 | **如果未获明确授权的冲突解决提案被当作 Canonical 权威，冲突 Claim 就可能被静默覆盖。** | B、D、E、F、G、C | Medium–High / 灾难性 / **Critical** | 冲突 Claim、来源撤回、时间修正、不确定推断或身份合并。错误断言可能成为 Canonical，污染召回/Context 且难以撤销。 | B 必须确定规范 Fact/Claim/Evidence/Confidence/valid-time/recorded-time 语义、来源、修正和矛盾规则；下游 Owner 必须明确采用精确决策版本。 | B（领域权威）、D/E/F/G（采用）、A（跨 Owner 验证） | 引用的交互条目将候选 Claim、Canonical candidate、Evidence、冲突集和 resolution proposal 归类为 Work-item state；除非明确委托，否则它们不是最终 Canonical 权威。该引用没有建立 Fact/Claim 语义区分，也没有证明 Fact/Claim ADR 当前的状态。残余风险：Ontology 演进与迁移。证据：`01-system-architecture/component-interactions.md:138` — "\| Consolidation & Conflict \| Candidate claims, canonical candidates, evidence \| Consolidation proposal, conflict set, resolution proposal \| Work-item state; not final canonical authority unless delegated explicitly \| Silently overwrite conflicting claims \|" | **阻塞 Canonical Schema 冻结和语义一致性验收。** |
 | R-03 | **Forget/撤销缺少端到端不复活证明。** 多种生命周期、衍生、缓存、还原和备份路径必须遵守同一个撤销/Fence 状态。 | I、D、Storage、E、F、G、H、C | Medium–High / 灾难性 / **Critical** | Forget 与发布竞争、投影重建、缓存回填、重放、备份还原或延迟 Provider 结果竞争。已删除/撤销数据可能重新出现或仍可召回。 | 定义唯一权威 Forget 状态和单调 Fence；枚举每份副本/衍生物/消费者；读、写、重放、还原、重建索引均须 Fail-closed 检查；规定 Retention/备份密码学擦除和证明 Receipt；定义其与在途 Provider 操作的顺序。 | I（全局策略/授权）、D（Canonical Fence）、Storage（持久化顺序）、E/F/G/C/H（消费者执行） | 存在合同和 Participant 工件，但本轮未验证覆盖所有路径的端到端证明。支持范围：引用行支持一个 durable canonical transaction/serializable commit 使 Fence 生效，并在同一 admission/fence serialization order 下捕获 producer-registration high-water。 未支持剩余命题：引用行没有证明跨 lifecycle、derivatives、caches、restore 和 backup paths 的完整端到端 no-resurrection 行为。 残余风险：外部备份和 Provider 保留策略难以控制。证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **阻塞 Forget/Restore 安全 Gate 和生产数据处理批准。** |
 | R-04 | **Applied/Publication/Provider Outcome 可能存在权威分裂。** Receipt、Participant Intent、Provider 副作用和 Canonical 发布是不同事实，但终态证明链可能未统一。 | C、D、E、G、H、Storage、I | High / 严重 / **High** | Provider 副作用已发生但超时、重复回调、Receipt 丢失、Participant 部分提交、已确认送达但 Canonical 未 Apply。系统可能报告虚假成功或重复不可逆副作用。 | 分别定义 Provider Outcome、Publication、Canonical Commit、Delivery 和 Applied Ack 的状态机及权威证据；绑定 Idempotency Key、Attempt Identity、Revision、Principal 和因果 Receipt；定义 UNKNOWN/IN_DOUBT 和对账语义。 | C（Provider 真值）、D（Canonical 发布）、E（编排）、G（送达/Applied）、H（Wire）、Storage（持久化） | 存在候选 Schema/合同；尚未建立精确跨 Owner 终态映射和端到端故障证明。支持范围：引用行支持异步 Adapter Applied acknowledgement 可以延迟且不能据此推断状态；另一引用行支持 Adapter failure 时不产生 Applied acknowledgement，并需要 retry/reconcile。 未支持剩余命题：这些行没有建立统一的 cross-owner terminal proof chain，也没有证明 Provider outcome、Publication、Canonical commit、Delivery 和 Applied acknowledgement 之间的完整终态映射及故障证明。 残余风险：Provider API 幂等能力不足。证据：`01-system-architecture/data-flows.md:230` — "\| Adapter Applied acknowledgement \| Async report after boundary application \| Exact context/version/boundary evidence \| Report may be delayed; state not inferred \|" <br> 证据：`01-system-architecture/component-interactions.md:274` — "\| Adapter failure \| No Applied acknowledgement; retry/reconcile later \|" | **阻塞端到端写入/Apply 验收和外部副作用工作流。** |
-| R-05 | **当消息、授权、能力协商、确认、错误或兼容性合同发生分歧时，跨 Owner 的 BMCP/Adapter 交互可能出现不兼容。** | C、D、E、H、I、Storage、A | High / 严重 / **High** | 一个 Owner 验证 Schema N，另一个发出 N+1；旧批准被错误地认为覆盖后继版本。可能导致字段静默丢失、状态解释不兼容或授权绕过。 | 建立机器可校验的发布/绑定 Manifest，列出精确 Artifact Blob、Schema Revision、Validator Revision、Owner 决议和兼容范围；任何 Blob 变化都必须重新取得 Owner 采用确认并运行正负向向量。 | H（Wire Schema）、C（Outcome Schema）、Storage（Bundle Manifest）、各采用 Owner、A（治理） | 引用的 completion-contract 行记录了 source-revision provenance。引用的交互条目列出了 BMCP/Adapter 的消息封套、认证、能力协商、ack 状态名称、错误码和兼容性关注项。这两条引用均未证明具体的精确版本不匹配。残余风险：协调发布期间的版本偏斜。证据：`01-system-architecture/forget-fence-and-completion-contract.md:53` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> 证据：`01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **阻塞合同冻结和多 Owner 发布。** |
+| R-05 | **当消息、授权、能力协商、确认、错误或兼容性合同发生分歧时，跨 Owner 的 BMCP/Adapter 交互可能出现不兼容。** | C、D、E、H、I、Storage、A | High / 严重 / **High** | 一个 Owner 验证 Schema N，另一个发出 N+1；旧批准被错误地认为覆盖后继版本。可能导致字段静默丢失、状态解释不兼容或授权绕过。 | 建立机器可校验的发布/绑定 Manifest，列出精确 Artifact Blob、Schema Revision、Validator Revision、Owner 决议和兼容范围；任何 Blob 变化都必须重新取得 Owner 采用确认并运行正负向向量。 | H（Wire Schema）、C（Outcome Schema）、Storage（Bundle Manifest）、各采用 Owner、A（治理） | 引用的 completion-contract 行记录了 source-revision provenance。引用的交互条目列出了 BMCP/Adapter 的消息封套、认证、能力协商、ack 状态名称、错误码和兼容性关注项。这两条引用均未证明具体的精确版本不匹配。残余风险：协调发布期间的版本偏斜。证据：`01-system-architecture/forget-fence-and-completion-contract.md:54` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> 证据：`01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **阻塞合同冻结和多 Owner 发布。** |
 | R-06 | **Identity、Scope、Principal、Actor、Environment 尚未证明构成端到端统一安全上下文。** 策略权威和各边界执行可能分散。 | B、C、D、E、F、G、H、I、Storage | Medium / 灾难性 / **High** | Delegation、Tenant 切换、异步任务、Replay、Restore 或 Confused Deputy 路径丢失/替换 Principal、Scope、Actor 或 Environment。可能跨用户或跨 Tenant 访问数据。 | 定义规范身份元组和信任转换；将 Principal/Scope/Actor/Environment 密码学绑定到请求、Receipt、Event 和衍生对象；规定 Delegation、撤销、服务身份及每个受保护边界的不可绕过执行。 | I（安全权威）、B（身份语义）、C/H（入口/Wire）、D/E/F/G/Storage（执行） | I 的授权工件和 Allowlist 存在，但本轮未验证所有路径或对抗性 Confused Deputy 证明。支持范围：引用行规定每个 external boundary 执行 identity、Scope、Permission、schema 和 resource-limit checks。 未支持剩余命题：引用行没有证明统一的端到端 security context，也没有提供 adversarial confused-deputy analysis 或证明所有 delegation、async、replay 和 restore 路径均保留该上下文。 残余风险：凭证生命周期和外部身份提供方被攻破。证据：`01-system-architecture/component-interactions.md:52` — "- Every external boundary performs identity, Scope, Permission, schema, and resource-limit checks." | **阻塞安全架构验收和 Tenant 隔离声明。** |
 | R-07 | **Recovery/Replay/Cursor/Revision/Manifest 语义可能分叉。** 持久化顺序、恢复 Cutoff、Replay 位置和投影 Revision 必须构成一致模型。 | Storage、D、E、F、G、H、I | Medium–High / 严重 / **High** | 持久化追加后、投影前崩溃；Cursor 陈旧；Manifest 部分写入；Replay 越过 Forget Fence；Event 重复/乱序。可能丢失、重复或复活状态。 | 规定 Event Identity 和排序范围；持久化 Commit 点；Cursor 单调性；Revision/Manifest 绑定；Replay 幂等；Recovery Cutoff；从权威重建规则；Gap 和 Poison Event 处理。 | Storage（Durable Log/Manifest）、D（Canonical Revision）、E（编译/Replay 编排）、F/G（投影/Context）、H（Wire） | Phase 2 指出 Publication/Forget/Recovery 参考模型证据不完整。存在更新的 RecoveryJoin 工件，但本轮未验证完整崩溃/Replay 模型。支持范围：引用行规定 async work 必须 observable、retryable 和 replay-safe，并规定 accepted source data 不得因 downstream stage unavailable 而丢失。 未支持剩余命题：引用行没有建立 recovery cutoffs、cursor/revision/manifest consistency，也没有给出 crash/replay model。 残余风险：存储引擎与副本故障行为。证据：`01-system-architecture/data-flows.md:54` — "8. Async work must be observable, retryable, and replay-safe; accepted source data must not be lost because a downstream stage is unavailable." | **阻塞恢复正确性 Gate 和灾难恢复验收。** |
-| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:239` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞敏感发布与 Provider Egress。** |
-| R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 尚无选定物理拓扑或经过证明的运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
+| R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
 | R-10 | **治理/合同复杂度可能超过工程收益。** 多 Owner、阶段、精确版本 Manifest 和交叉审查可能形成第二套系统，其维护成本超过产品收益。 | A–I、Storage、工程治理 | Medium / 高 / **High** | 后继 Manifest 和局部修订不断增加，却没有可执行一致性验证；审查队列增长；Owner 优化文档状态而非产品不变量；实现停滞或分叉。 | 衡量治理成本与缺陷预防收益；合并重复状态机和工件；定义最小规范核心、机器可校验合同和按风险分级的 Gate；为候选文档设置废止/过期机制。不得为减少文书而削弱安全不变量。 | A（治理）、所有 Owner（合同简化）、工程负责人（交付经济性） | Phase 2 证据登记册指出分支工件和候选文件必须重新固定版本；跨 Owner 精确绑定仍在持续。没有交付和缺陷数据，实际成本收益仍为 NOT PROVEN。支持范围：引用行说明 IR transformation complexity reduction is not proven，并指出 IR 可能减少 repeated interpretation，但会增加 stages 和 version-governance cost。 未支持剩余命题：引用行没有证明治理/合同复杂度超过工程价值；该比较仍缺少实际 delivery、maintenance 和 defect-prevention 数据。 残余风险：过度简化导致治理不足。证据：`reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` — "1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost." | **阻塞可持续交付，但单独而言不否定核心正确性。** |
 
 ## 5. 根因优先排序与核心问题答复
@@ -1063,13 +1063,230 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 
 **本次可用材料没有提供历史八列的完整基线及其 prior baseline，因此当前结论应为 `BASELINE_NOT_AVAILABLE`，不能写 `PRESERVED` 或 `PASS`。**
 
-### 26.4 本轮未关闭的 required corrections
+### 26.4 必需修正——AC8 Finding 复核后的关闭状态
 
-- **Correction 3（加固 R3，使 `NO_EVIDENCE_FOUND` 需要可验证的检索证据）** — 未落盘。属校验器逻辑改造，本轮未产出实现文本。当前生效校验器为 `scripts/ci/aid_2026_345_carrier_validation.py`。
-- **Correction 4（针对伪造 `NO_EVIDENCE_FOUND` 声明的负例测试）** — 未落盘，原因同上。
-- **Correction 5（校验器成功措辞）** — 未落盘。该 correction 指向 `scripts/ci/check_aid_2026_293_carriers.py`，该文件不在 `main` 上；当前生效的后续实现其成功行位于 `scripts/ci/aid_2026_345_carrier_validation.py:625`。该输出被逐字记录在 `14-ai-development/work-items/AID-2026-345/manifest.yaml:158-161` 与 `:259-262`，本变更集不修改该文件，因此保留原措辞，避免使已记录输出失效。
-- **Correction 7 与 8（全文档双语一致性、历史八列分数保留）** — 方法与判定口径记录于 §26.2 与 §26.3；本处不代为断言一致性结论。历史八列结论为 `BASELINE_NOT_AVAILABLE`，因为未取得完整历史基线。
+本节记录 AC8 第三轮六条 finding 对应的必需修正 3–9 的实施与文档状态。状态陈述仅限于本轮记录的变更和证据。
+
+#### Correction 3——R3 的可执行检索证据
+
+当前生效的 AID-2026-345 校验器通过 R11 对 `NO_EVIDENCE_FOUND`（B 变体）强制执行可执行检索。
+
+`validate()` 在 `scripts/ci/aid_2026_345_carrier_validation.py:531` 无条件调用 `validate_no_evidence_search(risk, rid, root)`，适用于每一个 risk。R11 的实现位于 `scripts/ci/aid_2026_345_carrier_validation.py:192-416`。该实现实际执行并验证声明的 Git 检索，而不是把声明本身当作证据。检查内容包括必须使用 `git grep` 命令、必须包含 `-n`、必须恰好有一个 `--`、pathspec 必须为不含 `..` 的仓库相对路径、Revision 格式必须符合允许范围、超时限制、stderr 为空，以及必须满足零命中退出条件。
+
+A 变体采用不同的证据合同。其 `PATH_LINE` 分支位于 `scripts/ci/aid_2026_345_carrier_validation.py:493-500`，其中第 500 行调用 `validate_source_evidence`。该函数位于 `scripts/ci/aid_2026_345_carrier_validation.py:68-189`，实际打开引用的源文件、检查引用行号范围，并将归一化后的源代码整行与声明的 quote 比较。这些检查实现了 R8、R9 和 R10。
+
+R3 自身对 `NO_EVIDENCE_FOUND` 变体仅执行字段检查，位置为 `scripts/ci/aid_2026_345_carrier_validation.py:501-510`。该变体的可执行强制校验由 R11 承担。
+
+因此，A 变体属于可复算的源代码引用，而不是检索声明，不需要额外执行检索。B 变体属于由 R11 强制执行的可执行检索声明。两者组合后，不存在仅凭未经验证的声明即可通过的路径。
+
+#### Correction 4——CLI 级负例测试
+
+已在 `tests/session_evidence/test_aid_2026_345_carriers.py` 新增两条 CLI 级负例测试：
+
+- `test_negative_r10_fabricated_quote_exits_1`：声明一个 quote 为编造内容的 `PATH_LINE` 引用，并断言 CLI 返回退出码 `1`。
+- `test_negative_r11_declared_no_evidence_but_search_hits_exits_1`：声明 `NO_EVIDENCE_FOUND`，但实际执行的检索存在匹配行，并断言 CLI 返回退出码 `1`。
+
+这两条测试验证 CLI 退出码合同，而不只是依赖进程内 `validate()` 断言。两条负例均明确断言退出码为 `1`，而不是 `2`。
+
+#### Correction 5——成功输出措辞与 Manifest 合同
+
+生效校验器的成功输出保持不变：
+
+- `scripts/ci/aid_2026_345_carrier_validation.py:642` — `AID-2026-345 CARRIER CHECK PASS`
+- `scripts/ci/aid_2026_345_carrier_validation.py:643` — `R1-R12: 12/12 structural and source-evidence rules satisfied`
+
+这些精确字符串记录在工作项 Manifest 中：
+
+- `14-ai-development/work-items/AID-2026-345/manifest.yaml:170-172`，位于 `local_carrier_check` 下。
+- `14-ai-development/work-items/AID-2026-345/manifest.yaml:288-290`，位于 `AC6 local carrier checker` 下。
+
+因此，已记录的成功输出构成明确的兼容性合同。今后如果修改任一输出字符串，必须在同一变更中同步更新 Manifest 中对应的逐字记录。否则，已记录的输出将不再代表校验器的实际输出。
+
+上一版本小节中的两组引用存在错误，现予纠正：成功输出位于 `scripts/ci/aid_2026_345_carrier_validation.py:642-643`，而不是第 `625` 行；对应的 Manifest 记录位于 `:170-172` 和 `:288-290`，而不是 `:158-161` 和 `:259-262`。
+
+本轮不修改 Manifest。
+
+#### Correction 6——R-09 风险标题的证据强度
+
+R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。
+
+修订后的措辞不再暗示已经独立证明不存在已选定的物理拓扑。对应的 R-09 修订后条目记录在 §27。
+
+#### Correction 7——双语逐字段核对
+
+已对十条风险登记册记录与九列内容执行双语逐格核对，没有抽样。
+
+核对范围为 EN §4 第 `101-110` 行与 ZH §4 第 `101-110` 行，共 90 格。结果为 88 格 `PASS`、2 格 `DIFF`、0 格 `MISSING`。
+
+两处差异及其对应的中文对齐修正已记录于 §26.5 以及对应的 R-01 和 R-08 条目。
+
+核对还发现 R-08 证据引用存在四处行号错误。错误的 `system-boundaries.md:239` 引用修正为 `system-boundaries.md:240`。
+
+修正落盘后的双语核对结果为 90 PASS、0 DIFF、0 MISSING。全部证据路径、行号和引用内容也均已核验。最终一致性状态为 `FULL_PARITY_PASS`。
+
+#### Correction 8——历史八列分数基线
+
+`BASELINE_NOT_AVAILABLE` 保持不变。
+
+本轮未取得完整历史基线。因此，无法确认历史八列分数是否得到保留，也不作出 `PRESERVED` 判定。
+
+本轮不修改历史基线状态，也不修改工作项 Manifest。
+
 - **Correction 9（刷新 `Reviewed objects` 表）** — 落盘到 `reviews/architecture/SYS-RISK-001-REVIEW.md`，不在本登记册内。
+
+### 26.5 双语逐字段核对结果（必需修正 7）
+
+#### 核对方法与范围
+
+对以下两个文件进行了直接的逐格比较：
+
+- 英文风险登记册：`reviews/architecture/SYS-RISK-001.en.md`，§4，第 `101-110` 行。
+- 中文风险登记册：`reviews/architecture/SYS-RISK-001.zh-CN.md`，§4，第 `101-110` 行。
+
+核对覆盖十条风险记录（R-01 至 R-10）和九个对应列：
+
+1. ID
+2. 风险/根因
+3. 影响组件
+4. 概率/影响/等级
+5. 触发条件与失败后果
+6. 必需缓解措施/架构决策
+7. 责任 Owner
+8. 验证证据与残余风险
+9. 阻塞 Gate
+
+核对范围为 10 × 9 = 90 格，全部逐格核对，没有抽样。
+
+#### 逐格核对矩阵
+
+以下矩阵记录两个对齐修正应用及独立重新核验之前的实际核对结果。
+
+| ID | 风险/根因 | 影响组件 | 概率/影响/等级 | 触发条件与失败后果 | 必需缓解措施/架构决策 | 责任 Owner | 验证证据与残余风险 | 阻塞 Gate |
+|---|---|---|---|---|---|---|---|---|
+| R-01 | PASS | PASS | PASS | PASS | DIFF | PASS | PASS | PASS |
+| R-02 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-03 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-04 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-05 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-06 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-07 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-08 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | DIFF |
+| R-09 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| R-10 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+
+核对统计：
+
+| 结果 | 数量 |
+|---|---:|
+| PASS | 88 |
+| DIFF | 2 |
+| MISSING | 0 |
+| 合计 | 90 |
+
+#### 差异 1——R-01 缓解措施单元格
+
+位置：
+
+- 英文：`reviews/architecture/SYS-RISK-001.en.md:101`，第六列。
+- 中文：`reviews/architecture/SYS-RISK-001.zh-CN.md:101`，第六列。
+
+英文措辞：
+
+`Select and approve one topology (e.g. a single serializable authority domain or a durable linearizable coordinator)`
+
+修正前的中文措辞：
+
+`选择并批准一种拓扑（例如每个 Canonical Memory 权威域采用 Serializable Transaction，或使用持久化线性协调器）`
+
+两个示例描述的拓扑范围并不等价。英文指向单一可序列化权威域。中文则表示每个 Canonical Memory 权威域分别采用 Serializable Transaction。
+
+本轮将中文缓解措施单元格调整为与英文一致：
+
+`选择并批准一种拓扑（例如单一可序列化权威域，或使用持久化线性协调器）`
+
+#### 差异 2——R-08 阻塞 Gate 单元格
+
+位置：
+
+- 英文：`reviews/architecture/SYS-RISK-001.en.md:108`，第九列。
+- 中文：`reviews/architecture/SYS-RISK-001.zh-CN.md:108`，第九列。
+
+英文措辞：
+
+`BLOCKS revocation-sensitive publication and provider egress.`
+
+修正前的中文措辞：
+
+`阻塞敏感发布与 Provider Egress。`
+
+中文措辞遗漏了 `revocation-` 限定语，因此扩大了阻塞 Gate 的适用范围。
+
+本轮将中文阻塞 Gate 单元格调整为与英文一致：
+
+`阻塞撤销敏感型发布与 Provider Egress。`
+
+#### 引用行号缺陷——R-08 证据引用
+
+核对发现 R-08 验证证据单元格存在独立的引用缺陷。
+
+引用 `01-system-architecture/system-boundaries.md:239` 实际指向表格分隔行：
+
+`|---|---|---|---|---|`
+
+实际的授权与撤销条目位于：
+
+`01-system-architecture/system-boundaries.md:240`
+
+正确行号也得到 `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:240` 的独立佐证。
+
+错误引用共出现四次：
+
+- 英文 §4：第 `108` 行。
+- 英文 §27：第 `1373` 行。
+- 中文 §4：第 `108` 行。
+- 中文 §27：第 `1372` 行。
+
+四处引用均由 `system-boundaries.md:239` 修正为 `system-boundaries.md:240`。
+
+该引用缺陷不构成双语 `DIFF`：两个语言版本包含相同的错误行号。这是两侧共同存在的证据引用缺陷。
+
+#### 源代码引用逐字复算
+
+对 §4 登记册中的 11 条证据引用，使用与 R10 相同的归一化规则进行了独立复算。
+
+每条引用均与其实际引用的源文件整行进行比较。对于使用 `<br>` 分隔多个引用的单元格，每条引用均单独核对。
+
+结果：全部 11 条引用的 quote 在指定归一化后均与其被引用的源文件整行逐字相等。
+
+该结果不消除上文所述的独立 R-08 行号缺陷；该缺陷通过将引用从第 `239` 行改为第 `240` 行予以修正。
+
+#### 最终核对判定
+
+首次 90 格核对结果为 88 格 `PASS`、2 格 `DIFF`、0 格 `MISSING`。两处差异分别位于 R-01 缓解措施单元格和 R-08 阻塞 Gate 单元格。
+
+两处修正现已分别落盘至英文和中文风险登记册：
+
+- R-01，第六列：中文拓扑示例现已与 `a single serializable authority domain` 对应，缓解措施措辞与英文保持一致。
+- R-08，第九列：中文阻塞 Gate 措辞现已恢复 `revocation-` 限定语。
+
+两处修正落盘后，使用相同的核对脚本和归一化规则，重新执行了完整的 90 格核对，没有抽样。
+
+重新核对结果如下：
+
+| 结果 | 数量 |
+|---|---:|
+| PASS | 90 |
+| DIFF | 0 |
+| MISSING | 0 |
+| 合计 | 90 |
+
+证据引用核验也已完成。§4 的 11 条唯一证据引用（按 `<br>` 拆分后共 12 个引用段）全部返回 `QUOTE_OK`。每条归一化后的引用内容均与其被引用的源文件行逐字相等。R-08 的四处引用现均指向 `01-system-architecture/system-boundaries.md:240`。
+
+最终核对判定为：
+
+`FULL_PARITY_PASS`
+
+该判定依据是修正落盘后完整核对得到的 90 格 `PASS`、0 格 `DIFF` 和 0 格 `MISSING`，以及全部证据路径、行号和引用内容均已完成核验。首次核对的 88/2/0 结果仍作为第一次核对的历史事实保留；最终双语一致性判定以修正落盘后的完整重新核对结果为依据。
 
 ## 27. 修订记录
 
@@ -1082,7 +1299,7 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 改后行号：`101`
 
 ```text
-| R-01 | **如果 Forget 准入与 Fence 激活未共享同一持久化序列化顺序，并发 Forget 准入就可能观察到尚未生效或不一致的 Fence 状态。** | D、I、Storage、E、F、G | High / 灾难性 / **Critical** | 发布与 Forget/撤销并发、写入间崩溃、陈旧读取或重试。可能暴露部分提交状态、撤销后仍发布，或产生冲突终态。 | 选择并批准一种拓扑（例如每个 Canonical Memory 权威域采用 Serializable Transaction，或使用持久化线性协调器）；定义线性化点、锁/Hold 归属、原子写集合、隔离级别、读权威、超时与恢复语义。禁止用进程内 Mutex、Check-then-write 代替。 | Storage（物理拓扑）、D（Canonical 发布/Fence）、I（撤销策略）、A（集成 Gate） | 引用的合同规定了权威 D Registry 中的持久化提交，并要求 Work admission 观察到已提交的 enabled version；还规定 Fence 生效与 producer-registration high-water 捕获必须在同一 admission/fence 序列化顺序下通过一个持久化 canonical transaction/serializable commit 完成。这些引用行没有标明物理序列化拓扑，也没有证明 Storage topology ADR 的状态。残余风险：真实 DB/集群行为仍属于 L4。证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:101` — "- **Linearization point:** durable commit of registry version/status in authoritative D registry. Work admission must observe a committed enabled version." <br> 证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **阻塞架构冻结和最终可见性/遗忘路径实现。** |
+| R-01 | **如果 Forget 准入与 Fence 激活未共享同一持久化序列化顺序，并发 Forget 准入就可能观察到尚未生效或不一致的 Fence 状态。** | D、I、Storage、E、F、G | High / 灾难性 / **Critical** | 发布与 Forget/撤销并发、写入间崩溃、陈旧读取或重试。可能暴露部分提交状态、撤销后仍发布，或产生冲突终态。 | 选择并批准一种拓扑（例如单一可序列化权威域，或使用持久化线性协调器）；定义线性化点、锁/Hold 归属、原子写集合、隔离级别、读权威、超时与恢复语义。禁止用进程内 Mutex、Check-then-write 代替。 | Storage（物理拓扑）、D（Canonical 发布/Fence）、I（撤销策略）、A（集成 Gate） | 引用的合同规定了权威 D Registry 中的持久化提交，并要求 Work admission 观察到已提交的 enabled version；还规定 Fence 生效与 producer-registration high-water 捕获必须在同一 admission/fence 序列化顺序下通过一个持久化 canonical transaction/serializable commit 完成。这些引用行没有标明物理序列化拓扑，也没有证明 Storage topology ADR 的状态。残余风险：真实 DB/集群行为仍属于 L4。证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:101` — "- **Linearization point:** durable commit of registry version/status in authoritative D registry. Work admission must observe a committed enabled version." <br> 证据：`03-memory-brain/forget-fence-operation-and-publication-gate.md:120` — "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation." | **阻塞架构冻结和最终可见性/遗忘路径实现。** |
 ```
 
 ### R-02 — correction 1 路 B（收窄命题）
@@ -1122,7 +1339,7 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 改后行号：`105`
 
 ```text
-| R-05 | **当消息、授权、能力协商、确认、错误或兼容性合同发生分歧时，跨 Owner 的 BMCP/Adapter 交互可能出现不兼容。** | C、D、E、H、I、Storage、A | High / 严重 / **High** | 一个 Owner 验证 Schema N，另一个发出 N+1；旧批准被错误地认为覆盖后继版本。可能导致字段静默丢失、状态解释不兼容或授权绕过。 | 建立机器可校验的发布/绑定 Manifest，列出精确 Artifact Blob、Schema Revision、Validator Revision、Owner 决议和兼容范围；任何 Blob 变化都必须重新取得 Owner 采用确认并运行正负向向量。 | H（Wire Schema）、C（Outcome Schema）、Storage（Bundle Manifest）、各采用 Owner、A（治理） | 引用的 completion-contract 行记录了 source-revision provenance。引用的交互条目列出了 BMCP/Adapter 的消息封套、认证、能力协商、ack 状态名称、错误码和兼容性关注项。这两条引用均未证明具体的精确版本不匹配。残余风险：协调发布期间的版本偏斜。证据：`01-system-architecture/forget-fence-and-completion-contract.md:53` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> 证据：`01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **阻塞合同冻结和多 Owner 发布。** |
+| R-05 | **当消息、授权、能力协商、确认、错误或兼容性合同发生分歧时，跨 Owner 的 BMCP/Adapter 交互可能出现不兼容。** | C、D、E、H、I、Storage、A | High / 严重 / **High** | 一个 Owner 验证 Schema N，另一个发出 N+1；旧批准被错误地认为覆盖后继版本。可能导致字段静默丢失、状态解释不兼容或授权绕过。 | 建立机器可校验的发布/绑定 Manifest，列出精确 Artifact Blob、Schema Revision、Validator Revision、Owner 决议和兼容范围；任何 Blob 变化都必须重新取得 Owner 采用确认并运行正负向向量。 | H（Wire Schema）、C（Outcome Schema）、Storage（Bundle Manifest）、各采用 Owner、A（治理） | 引用的 completion-contract 行记录了 source-revision provenance。引用的交互条目列出了 BMCP/Adapter 的消息封套、认证、能力协商、ack 状态名称、错误码和兼容性关注项。这两条引用均未证明具体的精确版本不匹配。残余风险：协调发布期间的版本偏斜。证据：`01-system-architecture/forget-fence-and-completion-contract.md:54` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> 证据：`01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **阻塞合同冻结和多 Owner 发布。** |
 ```
 
 ### R-06 — correction 2 显式切分
@@ -1152,7 +1369,7 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 改后行号：`108`
 
 ```text
-| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:239` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞敏感发布与 Provider Egress。** |
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
 ```
 
 ### R-09 — correction 6 描述改写
@@ -1162,7 +1379,7 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 改后行号：`109`
 
 ```text
-| R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 尚无选定物理拓扑或经过证明的运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
+| R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
 ```
 
 ### R-10 — correction 2 显式切分
@@ -1173,4 +1390,37 @@ H 1.2.15 的 Provider Outcome 分支和 Signed P0 Allowlist 确实包含 actual_
 
 ```text
 | R-10 | **治理/合同复杂度可能超过工程收益。** 多 Owner、阶段、精确版本 Manifest 和交叉审查可能形成第二套系统，其维护成本超过产品收益。 | A–I、Storage、工程治理 | Medium / 高 / **High** | 后继 Manifest 和局部修订不断增加，却没有可执行一致性验证；审查队列增长；Owner 优化文档状态而非产品不变量；实现停滞或分叉。 | 衡量治理成本与缺陷预防收益；合并重复状态机和工件；定义最小规范核心、机器可校验合同和按风险分级的 Gate；为候选文档设置废止/过期机制。不得为减少文书而削弱安全不变量。 | A（治理）、所有 Owner（合同简化）、工程负责人（交付经济性） | Phase 2 证据登记册指出分支工件和候选文件必须重新固定版本；跨 Owner 精确绑定仍在持续。没有交付和缺陷数据，实际成本收益仍为 NOT PROVEN。支持范围：引用行说明 IR transformation complexity reduction is not proven，并指出 IR 可能减少 repeated interpretation，但会增加 stages 和 version-governance cost。 未支持剩余命题：引用行没有证明治理/合同复杂度超过工程价值；该比较仍缺少实际 delivery、maintenance 和 defect-prevention 数据。 残余风险：过度简化导致治理不足。证据：`reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` — "1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost." | **阻塞可持续交付，但单独而言不否定核心正确性。** |
+```
+
+### AC8 findings 复核——六条 finding 处理记录与双语对齐修正
+
+本次修订针对 AC8 第三轮评审记录的六条 finding 进行处理。
+
+本轮记录的变更如下：
+
+1. Correction 3：记录当前生效校验器中 R3/R11 的实际职责分工。R11 对每一个 risk 执行并验证 `NO_EVIDENCE_FOUND` 检索；R3 的 `PATH_LINE` 分支触发 R8/R9/R10 源证据复算。R3 的 `NO_EVIDENCE_FOUND` 分支仅执行字段检查。
+2. Correction 4：新增两条 CLI 级负例测试：`test_negative_r10_fabricated_quote_exits_1` 和 `test_negative_r11_declared_no_evidence_but_search_hits_exits_1`。两条测试均断言退出码 `1`。
+3. Correction 5：将现有成功输出字符串记录为兼容性合同。将校验器引用纠正为 `scripts/ci/aid_2026_345_carrier_validation.py:642-643`，将 Manifest 引用纠正为 `manifest.yaml:170-172` 和 `manifest.yaml:288-290`。不修改校验器输出，也不修改 Manifest。
+4. Correction 6：修改 R-09 风险根因表述，准确描述现有证据尚未建立的内容，不再断言没有选定物理拓扑。
+5. Correction 7：记录 90 格双语核对结果。首次核对结果为 88 格 `PASS`、2 格 `DIFF`、0 格 `MISSING`。两处差异分别为 R-01 缓解措施和 R-08 阻塞 Gate，现已完成中文对齐修正。修正落盘后，使用相同核对脚本和归一化规则重新执行完整 90 格核对，结果为 90 格 `PASS`、0 格 `DIFF`、0 格 `MISSING`。全部 11 条唯一证据引用（按 `<br>` 拆分后共 12 个引用段）均返回 `QUOTE_OK`，引用路径、行号及 quote 均已核验。
+6. Correction 8：由于未取得完整历史基线，保留 `BASELINE_NOT_AVAILABLE`。不作出 `PRESERVED` 判定。
+
+双语核对的最终判定为 `FULL_PARITY_PASS`。该判定依据是修正落盘后重新执行的完整 90 格核对结果，以及全部证据路径、行号和引用内容的核验结果。
+
+R-08 证据引用在两个语言版本及其对应修订记录快照中，均由 `01-system-architecture/system-boundaries.md:239` 修正为 `01-system-architecture/system-boundaries.md:240`。
+
+另有一处：R-05 证据引用 `01-system-architecture/forget-fence-and-completion-contract.md:53` 在两个语言版本及其修订记录快照中修正为 `:54`。main 上该源文件新增一行导致被引行号位移；`tests/session_evidence/test_aid_2026_345_register_quotes.py` 的引用复算测试发现了该问题，而两个语言版本此前彼此一致、引用却已偏离源行。
+
+以下为中文登记册 R-08 和 R-09 条目的完整修订后原文。
+
+修订后行号：`108`
+
+```text
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
+```
+
+修订后行号：`109`
+
+```text
+| R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
 ```
