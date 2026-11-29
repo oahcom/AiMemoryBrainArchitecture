@@ -1,0 +1,105 @@
+work_item_id: AID-2026-383
+title: "Record PR #1500 post-merge governance disposition and correct AID-2026-361 records"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Corrects the governance record after PR #1500 was merged by external
+  automation while its recorded pre-merge disposition remained BLOCKED and its
+  review state remained NOT_REVIEWED. It records the observed merge facts,
+  preserves the seventh-round post-merge review, carries the Integration
+  Owner's signed post-merge disposition, and corrects AID-2026-361 and the
+  work-item index. It does not change checker semantics, tests, CI workflows,
+  required contexts, branch protection, or the nine-key review contract.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Integration Owner post-merge disposition signed 2026-11-29; Owner acceptance of AID-2026-361 not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "a4db252087781c21934b9750ade71fe9105dccfe"
+scope:
+  objective: >-
+    Record the post-merge governance disposition for PR #1500 and correct the
+    stale governance records it left behind, without granting a retroactive
+    exception and without converting the post-merge review into pre-merge
+    approval.
+  issue: "#1021"
+  decisions:
+    - "PR #1500 was merged by external automation as a squash commit while its PR body still recorded Disposition: BLOCKED and Review state: NOT_REVIEWED; the merge is an observed repository fact, not evidence of pre-merge authorization."
+    - "No retroactive exception is granted. The Integration Owner's post-merge disposition is recorded and effective from its signature timestamp."
+    - "AID-2026-361 keeps top-level status BLOCKED and review.status BLOCKED; implementation.status records IMPLEMENTED because the implementation is integrated and the exact-head CI evidence was green."
+    - "Owner acceptance of AID-2026-361 remains NOT_RECORDED; signing the post-merge disposition is not acceptance."
+    - "Reviewer identity stays NOT_AVAILABLE: neither the empty GitHub reviews API nor the post-merge report establishes an attributable reviewer session."
+    - "The 171 base review-contract findings remain a previously reported historical measurement; the seventh-round review did not recompute them."
+    - "Test-coverage additions are a separate GATE/TEST work item and are not part of this correction."
+    - "AID-2026-268 carries a third session-evidence entry added by main-side PR #1570 whose identifier was unparseable and left the Session identity ratchet red on main; the identical UUID is recorded in its supported bare form so the required context can be evaluated. No new identity is asserted."
+evidence: 14-ai-development/work-items/AID-2026-383/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+prompt_sha256: "cd50a6d95d439b60a4c3e18cbcf12be360e8c2b2c8a87eda85434b1d2bb8dd8b"
+prompt_file_blob_sha: "aed711bd74ed152eed2636dfbe51c3de4ba29afa"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-383/post-merge-disposition.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-383/post-merge-review.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-383/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-383/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/PR-GOVERNANCE-001.md
+    relationship: reference
+session_evidence:
+  - role: GOVERNANCE_CORRECTION_SESSION
+    issue_refs:
+      - "#1021"
+    implementing_ai_session: "6b093317-85b8-83ec-9aa9-91b47ca5f770"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-383/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+    executed_prompt_sha256: "cd50a6d95d439b60a4c3e18cbcf12be360e8c2b2c8a87eda85434b1d2bb8dd8b"
+    executed_prompt_bytes: 5677
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+implementation:
+  status: IN_PROGRESS
+  pull_request: NOT_RECORDED
+  summary: >-
+    Adds the AID-2026-383 governance-correction records, preserves the
+    seventh-round post-merge review verbatim, records the Integration Owner's
+    signed post-merge disposition, rewrites the AID-2026-361 manifest so that
+    its top-level status and nine-key review status remain BLOCKED while its
+    implementation block records the integrated squash commit, and refreshes the
+    AID-2026-361 row in the work-item index. No checker, test, workflow,
+    required-context or branch-protection change is made.
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-383/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-383/evidence.md
+    - 14-ai-development/work-items/AID-2026-383/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-383/post-merge-review.md
+    - 14-ai-development/work-items/AID-2026-383/post-merge-disposition.md
+    - 14-ai-development/work-items/AID-2026-361/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-268/manifest.yaml
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/check_repository_hygiene.py --head-tree-only"
+    - "python scripts/ci/check_repository_hygiene.py --base <base> --head <head>"
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/check_traceability.py --index-only"
+    - "python scripts/ci/check_line_endings.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review of this correction has not been performed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
