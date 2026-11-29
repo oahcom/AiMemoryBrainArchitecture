@@ -145,6 +145,17 @@ implementation:
     The schema, the gate, the corpus, the template and the DM-03 policy row land in one commit,
     because the tree is red between the gate edit and the corpus edit.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-103/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-103/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-103/session-evidence-904.md
+    - scripts/check_document_management.py
+    - scripts/test_check_document_management.py
+    - 00-governance/architecture-document-metadata.schema.yaml
+    - 00-governance/templates/document-metadata-template.md
+    - 00-governance/architecture-document-management-policy.md
+    - 14-ai-development/work-items/INDEX.md
+    - every *.md frontmatter carrying included_sections / included_assets (252 documents)
 review:
   status: NOT_ASSIGNED
   note: >-
