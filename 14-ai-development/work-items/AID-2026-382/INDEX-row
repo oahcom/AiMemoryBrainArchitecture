@@ -1,0 +1,1 @@
+| AID-2026-382 | Hide a MemoryVersion whose Claims are not all visible to the caller | SECURITY | R2 | DISPATCHED | PROVISIONAL | #1128 | [manifest](AID-2026-382/manifest.yaml) | [evidence](AID-2026-382/evidence.md) | [session evidence](AID-2026-382/session-evidence.md) |

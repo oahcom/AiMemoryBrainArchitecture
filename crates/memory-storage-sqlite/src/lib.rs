@@ -275,12 +275,17 @@ impl SqliteMemoryStorage {
                     return Err(StorageError::InvalidSchema);
                 }
 
-                // A Claim is an indivisible disclosure unit: if any of its ScopeRefs
-                // is outside the caller-visible set, hide the entire Claim rather
-                // than returning a partial or existence-revealing projection.
-                version
+                // A Claim is an indivisible disclosure unit. Returning a partial
+                // version would also disclose aggregate references and a digest
+                // derived from Claims outside the caller-visible set, so hide the
+                // entire version whenever filtering would remove any Claim.
+                if version
                     .claims
-                    .retain(|claim| scope_set_contains_all(scope, &claim.scope_refs));
+                    .iter()
+                    .any(|claim| !scope_set_contains_all(scope, &claim.scope_refs))
+                {
+                    return Ok(None);
+                }
 
                 Ok(Some(version))
             }
@@ -2445,27 +2450,136 @@ mod tests {
             )
             .unwrap();
 
-        let first_reader = store
-            .read_current(&id("m1"), &[first_scope])
-            .unwrap()
-            .unwrap();
         assert!(
-            first_reader.claims.is_empty(),
-            "scope s1 must not receive the s2-only Claim"
+            store
+                .read_current(&id("m1"), std::slice::from_ref(&first_scope))
+                .unwrap()
+                .is_none(),
+            "a partial-scope reader must not receive the version"
+        );
+        assert!(
+            store
+                .read_version(
+                    &id("m1"),
+                    &id("v-multi-scope"),
+                    std::slice::from_ref(&first_scope),
+                )
+                .unwrap()
+                .is_none(),
+            "a partial-scope reader must not obtain the historical version either"
         );
 
         let second_reader = store
-            .read_current(&id("m1"), std::slice::from_ref(&second_scope))
+            .read_current(&id("m1"), &[first_scope.clone(), second_scope.clone()])
             .unwrap()
             .unwrap();
         assert_eq!(second_reader.claims.len(), 1);
         assert_eq!(second_reader.claims[0].claim_id, id("claim-s2"));
 
         let historical = store
-            .read_version(&id("m1"), &id("v-multi-scope"), &[second_scope])
+            .read_version(
+                &id("m1"),
+                &id("v-multi-scope"),
+                &[first_scope, second_scope],
+            )
             .unwrap()
             .unwrap();
         assert_eq!(historical.claims.len(), 1);
+    }
+
+    #[test]
+    fn sqlite_hides_mixed_scope_version_and_aggregate_metadata() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        let first_scope = scope();
+        let second_scope = ScopeRef {
+            scope_id: id("s2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s2".into(),
+        };
+
+        let mut multi_scope_memory = memory();
+        multi_scope_memory.scope_refs = vec![first_scope.clone(), second_scope.clone()];
+        store
+            .create_memory(
+                multi_scope_memory,
+                &[first_scope.clone(), second_scope.clone()],
+            )
+            .unwrap();
+
+        let mut new_version = version("v-aggregate-scope", 1, None);
+        new_version.claims = vec![
+            claim_in_scope("claim-s1", first_scope.clone()),
+            claim_in_scope("claim-s2", second_scope.clone()),
+        ];
+        new_version.entity_refs = vec![id("aggregate-entity")];
+        new_version.relation_refs = vec![id("aggregate-relation")];
+        new_version.source_refs = vec![id("aggregate-source")];
+        new_version.provenance_refs = vec![id("aggregate-provenance")];
+        new_version.content_digest = "aggregate-content-digest".into();
+
+        store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m1"),
+                    expected_current_version: None,
+                    new_version,
+                    idempotency_key: "aggregate-scope-claim".into(),
+                    request_digest: "aggregate-scope-claim-digest".into(),
+                },
+                &[first_scope.clone(), second_scope.clone()],
+            )
+            .unwrap();
+
+        // Verify that the stored version really contains every aggregate field.
+        let full_reader = store
+            .read_current(&id("m1"), &[first_scope.clone(), second_scope.clone()])
+            .unwrap()
+            .unwrap();
+        assert_eq!(full_reader.claims.len(), 2);
+        assert_eq!(full_reader.entity_refs, vec![id("aggregate-entity")]);
+        assert_eq!(full_reader.relation_refs, vec![id("aggregate-relation")]);
+        assert_eq!(full_reader.source_refs, vec![id("aggregate-source")]);
+        assert_eq!(
+            full_reader.provenance_refs,
+            vec![id("aggregate-provenance")]
+        );
+        assert_eq!(full_reader.content_digest, "aggregate-content-digest");
+
+        // Current and historical version reads must both hide the whole version.
+        assert!(store
+            .read_current(&id("m1"), std::slice::from_ref(&first_scope))
+            .unwrap()
+            .is_none());
+        assert!(store
+            .read_version(
+                &id("m1"),
+                &id("v-aggregate-scope"),
+                std::slice::from_ref(&first_scope),
+            )
+            .unwrap()
+            .is_none());
+
+        // Memory reads do not return version aggregate metadata.
+        assert!(store
+            .read_memory(&id("m1"), std::slice::from_ref(&first_scope))
+            .unwrap()
+            .is_some());
+
+        // Change records expose an identity, not the version contents; attempting
+        // to resolve that identity through the historical read remains invisible.
+        let changes = store
+            .list_changes(None, std::slice::from_ref(&first_scope), 10)
+            .unwrap();
+        assert_eq!(changes.records.len(), 1);
+        assert_eq!(changes.records[0].version_id, id("v-aggregate-scope"));
+        assert!(store
+            .read_version(
+                &id("m1"),
+                &changes.records[0].version_id,
+                std::slice::from_ref(&first_scope),
+            )
+            .unwrap()
+            .is_none());
     }
 
     #[test]
@@ -3024,13 +3138,12 @@ mod tests {
             )
             .unwrap();
 
-        let partial_reader = store
-            .read_current(&id("m1"), std::slice::from_ref(&first_scope))
-            .unwrap()
-            .unwrap();
         assert!(
-            partial_reader.claims.is_empty(),
-            "partial scope access must not disclose a partial Claim"
+            store
+                .read_current(&id("m1"), std::slice::from_ref(&first_scope))
+                .unwrap()
+                .is_none(),
+            "partial scope access must not obtain the version"
         );
         let full_reader = store
             .read_current(&id("m1"), &[first_scope, second_scope])

@@ -1,0 +1,153 @@
+work_item_id: AID-2026-382
+prompt_sha256: 63e0b9065b93f6774c105395edca3d23c9668adf29319afaafd40f9cb7506020
+prompt_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+prompt_file_blob_sha: f061395134852cd639953a0538a20d484f0a9e33
+prompt_commit_trace_initial_registration: true
+title: Hide a MemoryVersion whose Claims are not all visible to the caller
+class: SECURITY
+risk: R2
+risk_rationale: >-
+  Returning a partially filtered MemoryVersion while retaining aggregate references
+  and a content digest for the complete version exposes metadata associated with
+  Claims outside the caller's scopes. Hiding the entire version when any Claim is
+  outside the caller's scopes prevents this inconsistent partial projection.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: a30cd767b5a9df0f367cab5706096cba775445ad
+tracking_issue: "#1128"
+scope:
+  summary: >-
+    Change read_version_row so a MemoryVersion is invisible under its canonical
+    identity whenever any Claim in that version is outside the caller's scopes.
+  in_scope:
+    - >-
+      Replace partial Claim filtering in read_version_row with an all-or-nothing
+      visibility check.
+    - >-
+      Return Ok(None) when any Claim is outside the caller's scopes.
+    - >-
+      Preserve visibility for callers whose scopes cover every Claim.
+    - >-
+      Test current and historical version reads, multiscope Claims, aggregate
+      metadata, and the distinction between version visibility and memory/change
+      record visibility.
+  files_out_of_scope:
+    - read_memory
+    - list_changes
+    - Event store
+    - Scope authorization and scope-grant policy
+    - Other version-reading paths not routed through read_version_row
+  change_boundary: >-
+    The production behavior change is confined to read_version_row and consequently
+    affects read_current and read_version where they route through that function.
+    read_memory, list_changes and the event store are unchanged. A caller who can
+    name a scope can still read within that scope; no authorization decision is
+    introduced.
+evidence:
+  - >-
+    Before the production change, the new regression test failed:
+    sqlite_hides_mixed_scope_version_and_aggregate_metadata.
+  - >-
+    After the production change, cargo test -p memory-storage-sqlite passed:
+    61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out.
+  - >-
+    cargo test --workspace was run with the change applied and reported no failing test.
+  - >-
+    sqlite_filters_nested_claims_by_the_callers_scope asserts None for a partial
+    reader on both current and historical reads, while a reader holding both
+    scopes succeeds.
+  - >-
+    sqlite_hides_entire_multiscope_claim_from_partial_scope_reader asserts None
+    when the reader holds only one of a Claim's two scopes.
+  - >-
+    sqlite_hides_mixed_scope_version_and_aggregate_metadata verifies full-reader
+    access to all four aggregate reference collections and the non-empty digest,
+    and None for partial-reader read_current and read_version.
+  - >-
+    The mixed-scope regression test also verifies that read_memory continues to
+    return the memory and list_changes continues to return the change record
+    identity, whose resolution through read_version remains invisible.
+  - >-
+    Executed prompt snapshot: prompt-v1-executed.md, 4254 bytes,
+    SHA-256 0bcebaca069bebcfd417c5a919e6301a8c77876d413830501fc468b8b44e0e86,
+    blob eafb4e2641a4772fb2755d42f057614434967162.
+documentation:
+  - path: crates/memory-storage-sqlite/src/lib.rs
+    relationship: code
+  - path: 14-ai-development/work-items/AID-2026-382/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+    path_must_exist_in_git_tree: true
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    read_version_row now checks whether any Claim is outside the caller's scopes.
+    If so, it returns Ok(None), hiding the complete MemoryVersion rather than
+    returning a partial Claim projection with aggregate metadata describing
+    the complete version.
+  pull_request: null
+  merge_commit: null
+  implementation_commit: null
+  ci_status: NOT_RECORDED
+  files_changed:
+    - crates/memory-storage-sqlite/src/lib.rs
+    - 14-ai-development/work-items/AID-2026-382/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-382/evidence.md
+    - 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - name: sqlite_filters_nested_claims_by_the_callers_scope
+      result: passed
+      assertions:
+        - Partial-scope reader receives None from current read.
+        - Partial-scope reader receives None from historical read.
+        - Reader holding both scopes succeeds.
+    - name: sqlite_hides_entire_multiscope_claim_from_partial_scope_reader
+      result: passed
+      assertions:
+        - Reader holding only one of a Claim's two scopes receives None.
+    - name: sqlite_hides_mixed_scope_version_and_aggregate_metadata
+      result: passed
+      assertions:
+        - Full reader receives all four aggregate reference collections.
+        - Full reader receives the non-empty content digest.
+        - Partial reader receives None from read_current.
+        - Partial reader receives None from read_version.
+        - read_memory still returns the memory.
+        - list_changes still returns the change record identity.
+        - Resolving that identity through read_version remains invisible.
+    - command: cargo test -p memory-storage-sqlite
+      result: passed
+      summary: 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out.
+    - command: cargo test --workspace
+      result: passed
+      summary: No failing test reported.
+session_evidence:
+  - role: implementing
+    issue_refs:
+      - "#1128"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
+    executed_prompt_sha256: 4c0969438763d9d4549647764e5bf8c91b330e50dc505a359e4ee1f120840c8c
+    executed_prompt_bytes: 5740
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
