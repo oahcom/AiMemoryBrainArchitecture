@@ -391,6 +391,7 @@ def pointer_token(key: Any) -> str:
 
 def walk_declarations(
     node: Any,
+    manifest_path: str,
     pointer: str = "",
 ):
     """Yield blob_sha256 declarations, excluding valid absent-prompt sentinels."""
@@ -403,7 +404,9 @@ def walk_declarations(
                 if isinstance(key, str) and BLOB_SHA256_KEY.match(key):
                     if not (
                         key == "executed_prompt_sha256"
-                        and is_absent_prompt_snapshot_sentinel(current)
+                        and is_absent_prompt_snapshot_sentinel(
+                            manifest_path, current
+                        )
                     ):
                         yield child, key, value, current
                 stack.append((child, value))
@@ -448,11 +451,17 @@ def discover_manifests(git: Git, commit: str) -> list[str]:
     )
 
 
-def is_absent_prompt_snapshot_sentinel(container: Any) -> bool:
-    """Recognize an explicitly recorded prompt snapshot that was absent."""
+def is_absent_prompt_snapshot_sentinel(
+    manifest_path: str,
+    container: Any,
+) -> bool:
+    """Recognize only the exact historical AID-2026-261 absent-prompt sentinel."""
     return (
-        isinstance(container, dict)
-        and nonempty(container.get("executed_prompt_snapshot_file"))
+        manifest_path
+        == "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+        and isinstance(container, dict)
+        and container.get("executed_prompt_snapshot_file")
+        == "14-ai-development/work-items/AID-2026-261/prompt-v1.md"
         and container.get("executed_prompt_sha256") == "0" * 64
         and type(container.get("executed_prompt_bytes")) is int
         and container.get("executed_prompt_bytes") == 0
@@ -793,7 +802,7 @@ def extract_manifest_pins(
 
         field = f"session_evidence[{index}].executed_prompt_snapshot_file"
         path_key = "executed_prompt_snapshot_file"
-        if is_absent_prompt_snapshot_sentinel(item):
+        if is_absent_prompt_snapshot_sentinel(manifest_path, item):
             continue
         if "executed_prompt_sha256" in item:
             add(
@@ -894,7 +903,10 @@ def verify_blob_sha256_declarations(
             )
             continue
 
-        for pointer, field, declared, container in walk_declarations(document):
+        for pointer, field, declared, container in walk_declarations(
+            document,
+            manifest_path,
+        ):
             # Empty/null placeholders are not blob identities.
             if declared is None or (
                 isinstance(declared, str) and not declared.strip()

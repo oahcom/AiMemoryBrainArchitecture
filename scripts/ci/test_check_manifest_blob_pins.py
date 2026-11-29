@@ -150,21 +150,41 @@ class BlobPinsTest(unittest.TestCase):
         self.assertNotIn("PATH_MISSING", out)
         self.assertNotIn("prompt-v1.md", out)
 
-    def test_different_aid_absent_prompt_sentinel_is_not_a_pin(self):
+    def test_different_aid_absent_prompt_sentinel_is_path_missing(self):
+        digest = "0" * 64
         commit_tree(self.root, {
             "14-ai-development/work-items/AID-2026-901/manifest.yaml": (
                 "session_evidence:\n"
                 "  - executed_prompt_snapshot_file: "
                 "14-ai-development/work-items/AID-2026-901/prompt-v1.md\n"
-                f"    executed_prompt_sha256: \"{'0' * 64}\"\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
                 "    executed_prompt_bytes: 0\n"
             ),
         })
+
         code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertNotIn("PATH_MISSING", out)
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
-        self.assertNotIn("prompt-v1.md", out)
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("AID-2026-901/prompt-v1.md", out)
+
+    def test_aid_2026_261_sentinel_with_different_snapshot_path_is_path_missing(
+        self,
+    ):
+        digest = "0" * 64
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml": (
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-261/other-prompt.md\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
+                "    executed_prompt_bytes: 0\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("other-prompt.md", out)
 
     def test_absent_prompt_path_with_nonzero_digest_still_fails(self):
         digest = "1" * 64
