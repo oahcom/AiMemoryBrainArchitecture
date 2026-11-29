@@ -12,12 +12,13 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-381/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        - "#1129"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-29"
-      last_verification_note: "This record transcribes command output produced in the implementing workspace. The output was not re-executed by an independent party."
+      last_verification_note: "This file records the executed cargo runs. No independent verification is claimed."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -30,12 +31,15 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Command results for the registry migration inventory re-pin."
+    canonical_scope: "Red-before and green-after execution evidence for AID-2026-381."
     canonical_scope_id: "ai-development/aid-2026-381-evidence"
     canonical_scope_keywords:
       - "AID-2026-381"
-      - "registry-migration"
-      - "source_tree"
+      - "execution evidence"
+      - "red-before"
+      - "green-after"
+      - "cargo tests"
+      - "#1129"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -43,133 +47,213 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
-  steward: "user-authorized operator (delegated by account owner)"
+  steward: "Architecture Governance"
+---
+
 ---
 
 # Evidence — AID-2026-381
 
-## 1. The failure that motivated the change
+## 1. Evidence boundary
 
-Against the unmodified base tree, the assessor refused to run:
+This record captures the defect reproduction, the bounded production change,
+and the regression and package-test results supplied from the worktree.
 
-```text
-python tools/migrate_work_item_registry.py --source-tree <current main> \
-  --inventory 00-governance/registry-migration/inventory.yaml \
-  --output 00-governance/registry/migration-report.json --dry-run --report json
-```
+Repository: `oahcom/AiMemoryBrainArchitecture`
 
-```text
-CONFIGURATION ERROR: inventory source_tree does not identify the selected
-source commit: efbdebfa != <current main>
-exit 4
-```
+Tracking issue: [#1129](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1129)
 
-The declaration is `inventory.yaml:2` `source_tree: efbdebfa`. The comparison is
-`tools/migrate_work_item_registry.py:439-443`, a prefix test of the resolved
-commit against the declared value.
+Worktree: `D:\code\wt-1129`
 
-## 2. Why the pin and the scale are one decision
+Branch: `fix/1129-scope-projection`
 
-The pinned tree contained 140 manifest paths, and the assessor asserted that
-scale four times: 140 inventory entries, 139 AID plus 1 FIX, 140 resolvable
-manifests, and 1680 field cells. The current main tree contains 175 manifest
-paths. Re-pinning without extending the inventory therefore still fails closed,
-and extending the inventory without removing the constants fails closed one
-step later. Both were changed in the same unit.
+Task-start base:
 
-## 3. Dry run before the change (pin `efbdebfa`, for comparison only)
+`29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3`
 
-```text
-items=140  field_cells=1680  prompt_sha256_pass=8  prompt_sha256_fail=69
-summary = {KNOWN: 846, UNCONFIRMED: 184, UNKNOWN: 650}
-schema = NOT_PRESENT/DEFERRED
-```
+`origin/main` subsequently advanced to
+`f732d3a4cc91a2c9a1e24c5b104dc34768899af8`. The intervening changes affect
+none of this work item's paths.
 
-The 69 failures were: 60 with a registered digest but no complete
-`prompt_file` plus `prompt_file_commit_sha` pair, 8 whose declared digest is not
-64 hexadecimal characters, and 1 whose `prompt_file_commit_sha` is not a
-40-character commit SHA. The 63 items without any registered digest were
-counted as UNKNOWN and are not part of the 69.
+The evidence supports the specific claim that `read_memory` no longer returns
+scope references outside the caller's supplied scopes, as exercised by the
+described regression test.
 
-## 4. Dry run after the change (pin `3b2456d2`)
+It does not establish independent review, Owner acceptance, CI results,
+authorization, merge status, or correctness of other read paths.
 
-```text
-python tools/migrate_work_item_registry.py \
-  --source-tree 3b2456d288cffcea04328e6f8736b2032ff38579 \
-  --inventory 00-governance/registry-migration/inventory.yaml \
-  --output 00-governance/registry/migration-report.json --dry-run --report json
-```
+## 2. Work item identity
 
-```text
-migration dry-run completed: items=175 field_cells=2100
-prompt_sha256_pass=14 prompt_sha256_fail=83 schema=PRESENT/STRUCTURE_CHECKED
-exit 0
-```
+| Field | Value |
+|---|---|
+| Work item | `AID-2026-381` |
+| Title | Project Memory scope_refs to the caller's scopes on read_memory |
+| Class / risk | `SECURITY` / `R2` |
+| Status | `DISPATCHED` |
+| ID status | `PROVISIONAL` |
+| Sponsor | `USER-PRINCIPAL-DELEGATED` |
+| Accountable owner | `USER-PRINCIPAL-DELEGATED` |
+| Acceptance authority | `NOT_ASSIGNED` |
+| Attribution | user-authorized operator (delegated by account owner) |
+| Date | `2026-11-29` |
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| Base branch | `main` |
+| Base commit | `29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3` |
+| Tracking issue | `#1129` |
+| Branch | `fix/1129-scope-projection` |
+| Worktree | `D:\code\wt-1129` |
 
-```text
-summary: items=175, fields_per_item=12, field_cells=2100
-field_state_counts: {KNOWN: 1062, UNCONFIRMED: 212, UNKNOWN: 826}
-prompt_sha256_validation_passed: 14
-prompt_sha256_validation_failed: 83
-truncation_affected_field_count: 7
-schema: PRESENT / STRUCTURE_CHECKED
-source_tree: 3b2456d288cffcea04328e6f8736b2032ff38579
-```
+## 3. The defect as measured
 
-`00-governance/registry/` does not exist after the run and the working tree
-contains only the intended modifications.
+Issue #1129 concerns disclosure of hidden Scope membership through
+`Memory.scope_refs`.
 
-## 5. Registry validator
+The affected implementation is:
 
-Before the inventory extension, `check_work_item_registry.py --tree HEAD
---strict-inventory` reported 35 INVENTORY_ENTRY_MISSING events, because the
-140-entry inventory did not cover the 175 manifest paths in the candidate tree.
-After the extension the same command reports one remaining event, for
-`AID-2026-381` itself.
+`crates/memory-storage-sqlite/src/lib.rs`
 
-That remainder is structural, not an omission. The inventory is a snapshot of
-the pinned tree, and `AID-2026-381` is the work item that records the re-pin, so
-it cannot exist inside the tree it pins. Adding it to the inventory would make
-the assessor fail closed with "inventory source_manifest is absent from the
-selected source tree and is not an authorized exclusion", which is the correct
-verdict for an entry naming a manifest the pinned tree does not contain. The CI
-registry job runs without `--strict-inventory`
-(`.github/workflows/gates.yml:403`), so this is reported rather than gated; the
-item enters the inventory the next time the pin is advanced.
+Within `impl MemoryStorage for SqliteMemoryStorage`, the affected method is
+`fn read_memory`.
 
-## 6. Tests
+The prior probe, documented on issue #1129 and not committed, reported:
 
 ```text
-python -m unittest scripts.ci.test_check_work_item_registry -v
-Ran 64 tests
-FAILED (errors=1)
+PROBE reader holding [s1] sees scope_refs=["s1", "s2"]
 ```
 
-The single error is `TestRegistryEndToEnd.test_undeclared_property_rejected`,
-which fails with `AttributeError: 'NoneType' object has no attribute
-'splitlines'` at `scripts/ci/test_check_work_item_registry.py:598`. The same
-test errors identically in a clean checkout of the unmodified base commit, so
-the error is pre-existing and is not attributed to this change.
+This demonstrates the defect: a reader holding only `s1` could observe the
+stored membership reference `s2`.
+
+## 4. The change
+
+The decoded value changes from immutable to mutable:
+
+```rust
+let mut memory: Memory = Self::decode(&memory_json)?;
+```
+
+Immediately after the existing identity check:
+
+```rust
+if &memory.memory_id != memory_id {
+    return Err(StorageError::InvalidSchema);
+}
+```
+
+the implementation inserts:
+
+```rust
+        // Disclose only the scopes the caller actually holds. The intersection is
+        // non-empty because `scope_allowed` already succeeded, so the reduced
+        // value still satisfies `Memory::validate`.
+        memory.scope_refs.retain(|stored| scope.contains(stored));
+        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
+```
+
+The regression test is named:
+
+`read_memory_reduces_scope_refs_to_the_callers_scopes`
+
+It asserts all of the following:
+
+1. A memory declaring `[s1, s2]`, read with `[s1]`, returns exactly `[s1]`.
+2. The same two-scope memory, read with `[s1, s2]`, returns both references.
+3. The same two-scope memory, read with `[s2]`, returns exactly `[s2]`.
+4. A memory declaring `[s1, s2, s3]`, read with `[s1]`, returns exactly `[s1]`.
+5. The last projection equals the projection of the two-scope memory read with `[s1]`, so the number of hidden scope references is not observable through this result.
+
+The change does not modify the public signature, stored rows, or
+`scope_allowed` semantics.
+
+## 5. Red-before transcript
+
+The regression test was present while the production change was reverted.
+
+Command:
 
 ```text
-python scripts/ci/check_repository_hygiene.py --base 3b2456d2 --head HEAD
-PASS   (directories=184 linked=184 violations=0)
-
-python scripts/check_bilingual_docs.py     # BASE_SHA=3b2456d2 PR_BODY="BILINGUAL-MANIFEST: COMPLETE"
-PASS   (9 changed paths inspected)
-
-python scripts/ci/check_document_management.py --require-changed 3b2456d2
-PASS   (incremental)
-
-python scripts/ci/check_manifest_parse.py
-Manifest parse: 175 manifests found, 175 parsed, 0 failed.
+cargo test -p memory-storage-sqlite read_memory_reduces_scope_refs
 ```
 
-## 7. What this record does not claim
+Result:
 
-- No registry record was created or validated; the migration has not run.
-- No pre-existing manifest was rewritten.
-- No independent review or Owner acceptance exists.
-- Prompt provenance is `NOT_VERIFIED`; the recorded digest is the SHA-256 of
-  the committed `prompt-v1.md` bytes, not an authenticated copy of a
-  transmission.
+```text
+test tests::read_memory_reduces_scope_refs_to_the_callers_scopes ... FAILED
+thread 'tests::read_memory_reduces_scope_refs_to_the_callers_scopes' panicked at crates\memory-storage-sqlite\src\lib.rs:1372:9:
+assertion `left == right` failed
+  left: [ScopeRef { scope_id: OpaqueId("s1"), scope_kind: User, namespace_key: "user:s1" }, ScopeRef { scope_id: OpaqueId("s2"), scope_kind: User, namespace_key: "user:s2" }]
+ right: [ScopeRef { scope_id: OpaqueId("s1"), scope_kind: User, namespace_key: "user:s1" }]
+```
+
+The actual result contained both stored scope references while the expected
+result contained only the caller's `s1` reference.
+
+This is the regression test failing against the unfixed behavior.
+
+## 6. Green-after transcript
+
+After the production change was applied, the focused regression test passed.
+
+The package-level verification command was:
+
+```text
+cargo test -p memory-storage-sqlite -p memory-store
+```
+
+Reported output:
+
+```text
+running 61 tests
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+running 15 tests
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+All six reported test groups passed.
+
+These are worktree test results, not CI results.
+
+## 7. What the change does not cover
+
+The evidence and implementation are bounded to the disclosure of hidden scope
+membership through `read_memory`.
+
+In particular, this work item does not establish that:
+
+- `read_current` has been fixed.
+- `read_version` has been fixed.
+- Any other read path has been fixed.
+- `scope_allowed` authorization semantics have changed.
+- Stored SQLite rows or their serialization have changed.
+- Any other Memory invariant has been addressed.
+- Independent review has occurred.
+- Owner acceptance has been granted.
+- CI has passed.
+- A pull request has been merged.
+
+No authorization or acceptance decision is asserted by this evidence record.
+
+## 8. Commands to re-run
+
+Focused regression test:
+
+```bash
+cargo test -p memory-storage-sqlite read_memory_reduces_scope_refs
+```
+
+Package-level tests:
+
+```bash
+cargo test -p memory-storage-sqlite -p memory-store
+```
+
+The focused test should fail against the original production behavior with the
+regression test retained, and pass with the described projection change.
