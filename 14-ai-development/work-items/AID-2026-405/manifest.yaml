@@ -143,3 +143,24 @@ carrier:
   pull_request: PENDING
   merge_method: PENDING
   merge_sha: PENDING
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Records both AID-2026-261 absent-prompt sentinel declarations as separate,
+    individually traceable Owner dispositions in the canonical pin ledger,
+    restates the empty blob-pin baseline without adding any entry, and adds
+    independent NO_SCOPE and UNVERIFIABLE ledgers with a standard-library
+    text-contract unittest. No checker, ratchet, or baseline semantics change.
+  files_changed:
+    - "scripts/ci/manifest-pin-ledger.md"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "scripts/ci/ledgers/no-scope.md"
+    - "scripts/ci/ledgers/unverifiable.md"
+    - "scripts/ci/test_scope_classification_ledgers.py"
+    - "14-ai-development/work-items/AID-2026-405/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-405/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-405/session-evidence.md"
+  tests:
+    - "python -m unittest scripts.ci.test_scope_classification_ledgers -v"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
