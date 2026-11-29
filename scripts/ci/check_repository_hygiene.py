@@ -115,7 +115,7 @@ ALLOWED_CONFIG_PATHS = frozenset({
     "tsconfig.json",
 })
 
-# The AC4 legacy ratchet is data, but only this exact report path is admitted.
+# The AC4 legacy ratchet is data, but only these exact report paths are admitted.
 ALLOWED_DATA_PATHS = frozenset({
     "14-ai-development/reports/work-item-manifest-ac4-baseline.json",
     "14-ai-development/reports/steward-adoption-baseline.json",
@@ -123,6 +123,10 @@ ALLOWED_DATA_PATHS = frozenset({
     "14-ai-development/reports/work-item-legacy-disposition.json",
     "14-ai-development/work-items/AID-2026-291/baseline.json",
     "scripts/ci/baselines/protection-fingerprint.json",
+    # AID-2026-1350: admit only the two classification ledgers consumed by
+    # test_scope_classification_ledgers.py. No directory-wide TXT allowance.
+    "scripts/ci/ledgers/no-scope.txt",
+    "scripts/ci/ledgers/unverifiable.txt",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
