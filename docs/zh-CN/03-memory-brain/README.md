@@ -2,6 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: index
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -58,7 +59,7 @@ document_metadata:
 4. [Entity 与 Relationship Manager](entity-and-relationship-manager.md) — 身份、类型化关系和 Merge/Split 历史。
 5. [Memory Versioning](memory-versioning.md) — Revision、时间查询和并发。
 6. [Canonical Commit 与 Cursor 语义](commit-cursor-semantics.md) — 不同 Cursor Namespace 的区别。
-7. [Forget Fence 与完成契约](forget-fence-and-completion-contract.md) — D 拥有的抑制和证明边界。
+7. [Forget Fence 与完成契约](../01-system-architecture/forget-fence-and-completion-contract.md) — D 拥有的抑制和证明边界。
 8. [Forget Fence Operation 与 Publication Gate](forget-fence-operation-and-publication-gate.md) — 操作级线性化、竞争以及 JF-10/COC 决议。
 
 ## 权威与状态
