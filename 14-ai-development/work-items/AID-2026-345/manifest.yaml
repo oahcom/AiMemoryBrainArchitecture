@@ -196,7 +196,19 @@ documentation:
     relationship: reference
   - path: scripts/ci/aid_2026_345_carrier_validation.py
     relationship: code
+  - path: 14-ai-development/work-items/AID-2026-345/claim-carrier.en.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-345/claim-carrier.zh-CN.md
+    relationship: evidence
+  - path: reviews/architecture/claim-verification/claims.yaml
+    relationship: evidence
+  - path: scripts/ci/verify_claim_carrier.py
+    relationship: code
   - path: tests/session_evidence/test_aid_2026_345_carriers.py
+    relationship: code
+  - path: scripts/ci/check_work_item_documentation_links.py
+    relationship: code
+  - path: scripts/test_check_work_item_documentation_links.py
     relationship: code
   - path: 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
     relationship: evidence
