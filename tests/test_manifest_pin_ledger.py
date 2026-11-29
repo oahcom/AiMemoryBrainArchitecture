@@ -308,5 +308,66 @@ class ManifestPinLedgerTests(unittest.TestCase):
         self.assertIn("INCOMPLETE", output)
 
 
+    def test_ancestor_squash_commit_is_accepted(self) -> None:
+        original_pr_commit = self.repo.make_repin_commit()
+        self.repo._git("branch", "unmerged-pr", original_pr_commit)
+
+        # Recreate the same pin transition from the baseline, then amend
+        # its message so the squash commit is a distinct Git object even
+        # when both commits have identical timestamps.
+        self.repo._git("checkout", "-q", self.repo.baseline_commit)
+        self.repo.make_repin_commit()
+        self.repo._git("commit", "--amend", "-q", "-m", "target-branch squash repin")
+        squash_commit = self.repo._git("rev-parse", "HEAD")
+
+        self.assertNotEqual(original_pr_commit, squash_commit)
+
+        self.repo.add_ledger([self.repo.valid_row(squash_commit)])
+
+        status, output = self.repo.checker()
+
+        self.assertEqual(status, 0, output)
+        self.assertIn("ledger_records=1", output)
+        self.assertNotIn("INCOMPLETE ", output)
+        self.assertNotIn("VIOLATION ", output)
+
+    def test_unmerged_pr_commit_is_rejected_even_when_squash_contains_its_changes(
+        self,
+    ) -> None:
+        original_pr_commit = self.repo.make_repin_commit()
+        self.repo._git("branch", "unmerged-pr", original_pr_commit)
+
+        # Recreate the same pin transition from the baseline, then amend
+        # its message to guarantee a distinct commit object.
+        self.repo._git("checkout", "-q", self.repo.baseline_commit)
+        self.repo.make_repin_commit()
+        self.repo._git("commit", "--amend", "-q", "-m", "target-branch squash repin")
+        squash_commit = self.repo._git("rev-parse", "HEAD")
+
+        self.assertNotEqual(original_pr_commit, squash_commit)
+
+        # The ledger deliberately retains the unmerged PR-branch SHA.
+        self.repo.add_ledger([self.repo.valid_row(original_pr_commit)])
+
+        sys.path.insert(0, str(CHECKER.parent))
+        try:
+            import check_manifest_blob_pins as checker_module
+        finally:
+            sys.path.pop(0)
+
+        findings = []
+        status = checker_module.verify(
+            self.repo.root,
+            "HEAD",
+            verbose=False,
+            findings=findings,
+        )
+
+        self.assertEqual(status, 1)
+        self.assertIn(
+            "NON_ANCESTOR_REPIN",
+            {finding.violation_type for finding in findings},
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
