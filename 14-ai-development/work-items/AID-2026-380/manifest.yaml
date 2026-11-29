@@ -2,7 +2,6 @@ work_item_id: AID-2026-380
 prompt_sha256: "12dd52d824952a7df811802d3c759536f070faa43de5ab7984d5b29af19bb52b"
 prompt_file: "14-ai-development/work-items/AID-2026-380/prompt-v1.md"
 prompt_file_blob_sha: "26d4207df9f7d187ba902bc0567024e1ebc13782"
-prompt_commit_trace_initial_registration: true
 title: "Complete GOV-DOC-002 steward metadata and Context Versioning bilingual mirrors"
 class: DOC/GOVERNANCE
 risk: R1
@@ -86,11 +85,21 @@ documentation:
 
 implementation:
   status: IMPLEMENTED
-  summary: "The implementation consists of a source/probe commit followed by a dependent bilingual-mirror commit. Their Git object IDs are intentionally not embedded in this work-item record because the branch is subject to rebase."
-  pull_request: PENDING
-  merge_commit: ""
-  implementation_commit: ""
-  ci_status: NOT_RUN
+  summary: >-
+    Delivered as pull request #1567 and squash-merged as
+    87c4ae9d06bb9f34eb65bef41128b4cece98e479. The merge commit carries the five probe amendments,
+    both complete Context Versioning mirrors, the synchronized
+    bilingual-baseline removal, the GOV-DOC-001 count-comment alignment, and
+    the five work-item records plus INDEX registration. The earlier record
+    deliberately omitted Git object IDs because the branch was rebased three
+    times while the work-item identifier was renumbered; this follow-up
+    records the true merge commit so the prompt-to-commit trace checker
+    evaluates reachability against the merged implementation rather than
+    falling back to the base commit.
+  pull_request: 1567
+  merge_commit_sha: "87c4ae9d06bb9f34eb65bef41128b4cece98e479"
+  implementation_commit_sha: "87c4ae9d06bb9f34eb65bef41128b4cece98e479"
+  ci_status: SUCCESS
   files_changed:
     - "06-memory-context/context-versioning.md"
     - "14-ai-development/adr/OWNER-DECISION-AUTHORIZATION-TYPE-STATE-001.md"

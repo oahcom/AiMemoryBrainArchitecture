@@ -222,7 +222,7 @@ acceptance_criteria:
       counter equal on both sides.
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: gov/aid-090-refresh-stale-cells
   pull_request: 1248
   merge_commit_sha: 6c4956688cd4bf45f08266ae54840100faccefa5

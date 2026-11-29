@@ -46,7 +46,7 @@ acceptance_criteria:
   - {id: CVI-07, criterion: "Idempotent retry replays receipt; key/digest mismatch conflicts."}
   - {id: CVI-08, criterion: "EN/ZH-CN semantic parity."}
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: impl/2026-11-26-context-version-immutability
   pull_request: 1241
   merge_commit_sha: 72c9e68a158a5a0a00936fc7fc0adfc1fa024b5c
