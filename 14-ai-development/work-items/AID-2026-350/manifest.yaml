@@ -84,10 +84,15 @@ acceptance_criteria:
     expected_result: "Both PASS."
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent review has not been assigned or recorded. No independent
-    reviewer approval or review completion is claimed.
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 acceptance:
   status: NOT_ASSIGNED
