@@ -69,7 +69,7 @@ acceptance:
   acceptance_authority: USER-PRINCIPAL-DELEGATED (no acceptance decision is asserted by this manifest)
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: fix/dm2-03-claim-identity-acceptance-2026-11-21
   pull_request: 567
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/567

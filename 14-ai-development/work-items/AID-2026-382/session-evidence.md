@@ -13,15 +13,13 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
-        - "14-ai-development/work-items/AID-2026-382/evidence.md"
-        - "#1128"
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "The repository change and supplied checker measurements are recorded in the evidence artifact. The implementing session identifier and exact prompt transmission provenance must be verified from the actual implementation session."
+      last_verified_date: null
+      last_verification_note: "Session Evidence structure is aligned to the repository validator; exact-head validation is pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,15 +30,12 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Red-before and green-after execution evidence for AID-2026-382."
-    canonical_scope_id: "ai-development/aid-2026-382-evidence"
+    canonical_scope: "Implementation-session identity, actual input/output provenance, and validation record for AID-2026-382."
+    canonical_scope_id: "ai-development/aid-2026-382-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-382"
+      - "merge-group candidate"
       - "session evidence"
-      - "executed prompt"
-      - "read_version_row"
-      - "aggregate metadata"
-      - "#1128"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -48,61 +43,42 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
-  steward: "Architecture Governance"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Session evidence — AID-2026-382
+# Session role / use case
 
-## 1. Session identification
+Implementation session for AID-2026-382: close the remaining GAP-03 and GAP-04
+clauses that the merged candidate resolver did not yet decide. The session bound
+the run environment and every member pull request to the queue record and the
+candidate tree.
 
-| Field | Value |
-|---|---|
-| Work item | AID-2026-382 |
-| Tracking issue | #1128 |
-| Implementing AI session | `NOT_RECORDED` |
-| Executed prompt provenance | `NOT_VERIFIED` |
-| Session reference status | `NOT_RECORDED` |
-| Attribution | user-authorized operator (delegated by account owner) |
+# Actual AI input
 
-The implementing session identifier and exact prompt transmission provenance have not been independently established from the actual implementation session.
+The session received the authoritative specification
+(`reply-6b07c97e-081917.md`, lines 11-199) and the nine-point task recorded in
+`prompt-v1.md`. It received the current `origin/main` tree, in which
+`scripts/governance/merge_group/candidate.py` and `tests/merge_group/` already
+exist from the first round, and it was asked for the deltas, the regression
+cases, the two workflow integrations and a pull request.
 
-## 2. Executed prompt snapshot
+# AI-visible output
 
-- File: `14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md`
-- Bytes: 4254
-- SHA-256: `0bcebaca069bebcfd417c5a919e6301a8c77876d413830501fc468b8b44e0e86`
-- Git blob: `eafb4e2641a4772fb2755d42f057614434967162`
+- `scripts/governance/merge_group/candidate.py`: branch-scoped
+  `mergeQueue(branch: $branch)` reads, `_branch_from_ref`,
+  `_require_run_environment`, `_load_members` with state/base/head/body binding,
+  and per-member `body_sha256`.
+- `scripts/governance/session_evidence/validate.py`: member `base_ref`
+  agreement, per-member body digest check, `open` state check, and
+  `head_sha`/`body_sha256` on every member verdict line.
+- `.github/workflows/session-evidence.yml` and
+  `.github/workflows/bilingual-docs.yml`: `MERGE_GROUP_BASE_REF` and
+  `MERGE_GROUP_HEAD_REF` passed to the shared resolver.
+- `tests/merge_group/`: eight new resolver cases and three new validator cases.
 
-## 3. Original prompt artifact
+# Scope of this record
 
-- File: `14-ai-development/work-items/AID-2026-382/prompt-v1.md`
-- Bytes: 3426
-- SHA-256: `a4d888db2e47c7ac539c18b476ae27b69fc74a4912004a07ba084d44dfd6b771`
-- Git blob: `f5807644dce2f922f5548ce279f73359fa2dabed`
-
-## 4. Execution evidence references
-
-- Tracking issue: #1128
-- Repository: `oahcom/AiMemoryBrainArchitecture`
-- Base branch: `main`
-- Base commit: `a30cd767b5a9df0f367cab5706096cba775445ad`
-- Implementation file: `crates/memory-storage-sqlite/src/lib.rs`
-- Implementation function: `read_version_row`
-- Branch: `fix/1128-aggregate-scope-leak`
-- Worktree: `D:\code\wt-1128`
-
-The red-before and green-after test measurements are recorded in `evidence.md`.
-
-## 5. Verification limitations
-
-The following distinctions are intentional:
-
-- Test execution results are recorded as supplied execution evidence.
-- The implementing AI session identifier remains `NOT_RECORDED`.
-- Executed prompt provenance remains `NOT_VERIFIED`.
-- Session reference status remains `NOT_RECORDED`.
-- No independent review is asserted.
-- No Owner acceptance is asserted.
-- No CI result or merge is asserted.
-
----
+This record states what the session was asked and what it produced. It does not
+assert that the evidence is authentic, complete, or produced by the model it
+names; the session-evidence gate proves only that the declared files exist in the
+candidate tree and that their bytes are unchanged.

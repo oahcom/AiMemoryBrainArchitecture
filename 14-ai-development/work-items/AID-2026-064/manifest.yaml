@@ -31,7 +31,7 @@ tracking_issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/955
 related_record: 14-ai-development/work-items/AID-2026-004/manifest.yaml
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: fix/955-bilingual-status
   pull_request: 1046
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1046

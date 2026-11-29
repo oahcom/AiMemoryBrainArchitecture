@@ -49,7 +49,7 @@ acceptance:
   B6: "No other section of the document, and no other document, is modified by this change."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1033
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1033
   merge_commit_sha: 2570ba0c96ff0c3bf6694f2dda8d2527d73a2f24

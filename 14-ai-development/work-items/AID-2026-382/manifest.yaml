@@ -1,155 +1,108 @@
 work_item_id: AID-2026-382
-prompt_sha256: 63e0b9065b93f6774c105395edca3d23c9668adf29319afaafd40f9cb7506020
-prompt_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
-prompt_file_blob_sha: f061395134852cd639953a0538a20d484f0a9e33
-prompt_commit_trace_initial_registration: true
-title: Hide a MemoryVersion whose Claims are not all visible to the caller
-class: SECURITY
-risk: R2
+title: "Bind every merge-group member PR and the run environment to the candidate tree"
+class: GATE/TEST
+risk: R1
 risk_rationale: >-
-  Returning a partially filtered MemoryVersion while retaining aggregate references
-  and a content digest for the complete version exposes metadata associated with
-  Claims outside the caller's scopes. Hiding the entire version when any Claim is
-  outside the caller's scopes prevents this inconsistent partial projection.
-status: DISPATCHED
+  Extends the existing read-only merge-group candidate resolver and the
+  merge-group branch of the verdict script with run-environment consistency,
+  branch-scoped queue reads and per-member PR identity checks. It does not
+  change branch protection, the merge queue configuration, any required
+  context, the single-pull-request path, or any other workflow.
+status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: NOT_ASSIGNED
-attribution: user-authorized operator (delegated by account owner)
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-29"
-repository: oahcom/AiMemoryBrainArchitecture
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: a30cd767b5a9df0f367cab5706096cba775445ad
-tracking_issue: "#1128"
+base_commit_sha: "f732d3a4cc91a2c9a1e24c5b104dc34768899af8"
 scope:
-  summary: >-
-    Change read_version_row so a MemoryVersion is invisible under its canonical
-    identity whenever any Claim in that version is outside the caller's scopes.
-  in_scope:
-    - >-
-      Replace partial Claim filtering in read_version_row with an all-or-nothing
-      visibility check.
-    - >-
-      Return Ok(None) when any Claim is outside the caller's scopes.
-    - >-
-      Preserve visibility for callers whose scopes cover every Claim.
-    - >-
-      Test current and historical version reads, multiscope Claims, aggregate
-      metadata, and the distinction between version visibility and memory/change
-      record visibility.
-  files_out_of_scope:
-    - read_memory
-    - list_changes
-    - Event store
-    - Scope authorization and scope-grant policy
-    - Other version-reading paths not routed through read_version_row
-  change_boundary: >-
-    The production behavior change is confined to read_version_row and consequently
-    affects read_current and read_version where they route through that function.
-    read_memory, list_changes and the event store are unchanged. A caller who can
-    name a scope can still read within that scope; no authorization decision is
-    introduced.
-evidence:
-  - >-
-    Before the production change, the new regression test failed:
-    sqlite_hides_mixed_scope_version_and_aggregate_metadata.
-  - >-
-    After the production change, cargo test -p memory-storage-sqlite passed:
-    61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out.
-  - >-
-    cargo test --workspace was run with the change applied and reported no failing test.
-  - >-
-    sqlite_filters_nested_claims_by_the_callers_scope asserts None for a partial
-    reader on both current and historical reads, while a reader holding both
-    scopes succeeds.
-  - >-
-    sqlite_hides_entire_multiscope_claim_from_partial_scope_reader asserts None
-    when the reader holds only one of a Claim's two scopes.
-  - >-
-    sqlite_hides_mixed_scope_version_and_aggregate_metadata verifies full-reader
-    access to all four aggregate reference collections and the non-empty digest,
-    and None for partial-reader read_current and read_version.
-  - >-
-    The mixed-scope regression test also verifies that read_memory continues to
-    return the memory and list_changes continues to return the change record
-    identity, whose resolution through read_version remains invisible.
-  - >-
-    Executed prompt snapshot: prompt-v1-executed.md, 4254 bytes,
-    SHA-256 0bcebaca069bebcfd417c5a919e6301a8c77876d413830501fc468b8b44e0e86,
-    blob eafb4e2641a4772fb2755d42f057614434967162.
+  objective: >-
+    Close the remaining GAP-03/GAP-04 clauses on top of the merged candidate
+    resolver: decide the three candidate relations on the candidate tree, read
+    the merge queue of the actual target branch, prove that GITHUB_SHA and
+    GITHUB_REF match the merge-group event, and bind every member PR body, head,
+    state and base branch to the queue record before validating it against the
+    candidate tree.
+  issue: "#1517"
+  decisions:
+    - "Ancestry is decided through the GitHub Compare API because the verdict job checks out the base with a shallow history."
+    - "INCOMPLETE (exit 2) and VIOLATION (exit 1) are separate verdicts; an incomplete member prevents a PRESENT total."
+    - "A member PR that now targets another branch is a confirmed base mismatch (VIOLATION); a closed PR, a moved head, an unreadable body, or a run environment that disagrees with the event is INCOMPLETE."
+    - "Member verdict lines never carry the AI-SESSION-EVIDENCE prefix; only the total verdict line does."
+evidence: 14-ai-development/work-items/AID-2026-382/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
+prompt_file_blob_sha: "8d0aafa66af68baef3a083fd079540f03ccbe7b4"
+prompt_commit_trace_initial_registration: true
 documentation:
-  - path: crates/memory-storage-sqlite/src/lib.rs
-    relationship: code
-  - path: 14-ai-development/work-items/AID-2026-382/manifest.yaml
-    relationship: evidence
+  - path: scripts/governance/merge_group/candidate.py
+    relationship: implementation
+  - path: scripts/governance/session_evidence/validate.py
+    relationship: implementation
+  - path: .github/workflows/session-evidence.yml
+    relationship: implementation
+  - path: .github/workflows/bilingual-docs.yml
+    relationship: implementation
+  - path: tests/merge_group/fixtures.py
+    relationship: reference
+  - path: tests/merge_group/test_candidate.py
+    relationship: reference
+  - path: tests/merge_group/test_validate_integration.py
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2026-382/evidence.md
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-382/session-evidence.md
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
-    relationship: evidence
-  - path: 14-ai-development/work-items/INDEX.md
-    relationship: reference
-    path_must_exist_in_git_tree: true
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1517"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1.md
+    executed_prompt_sha256: "b276f4d59af9b702c25bac648ff04db0288f050b3efeacc4013ddb30e79b7dfd"
+    executed_prompt_bytes: 5023
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: >-
-    read_version_row now checks whether any Claim is outside the caller's scopes.
-    If so, it returns Ok(None), hiding the complete MemoryVersion rather than
-    returning a partial Claim projection with aggregate metadata describing
-    the complete version.
-  pull_request: null
-  merge_commit: null
-  implementation_commit: null
-  ci_status: NOT_RECORDED
+    Reads Repository.mergeQueue(branch:) for the merge-group target branch,
+    requires GITHUB_SHA/GITHUB_REF to equal merge_group.head_sha/head_ref,
+    binds each queue member to its current PR state, base branch and head, and
+    records body SHA-256, head SHA, PR number and verdict for every member. The
+    single-pull-request path keeps its previous semantics.
   files_changed:
-    - crates/memory-storage-sqlite/src/lib.rs
+    - scripts/governance/merge_group/candidate.py
+    - scripts/governance/session_evidence/validate.py
+    - .github/workflows/session-evidence.yml
+    - .github/workflows/bilingual-docs.yml
+    - tests/merge_group/test_candidate.py
+    - tests/merge_group/test_validate_integration.py
+    - 14-ai-development/work-items/INDEX.md
     - 14-ai-development/work-items/AID-2026-382/manifest.yaml
     - 14-ai-development/work-items/AID-2026-382/evidence.md
     - 14-ai-development/work-items/AID-2026-382/session-evidence.md
     - 14-ai-development/work-items/AID-2026-382/prompt-v1.md
-    - 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
-    - 14-ai-development/work-items/INDEX.md
   tests:
-    - name: sqlite_filters_nested_claims_by_the_callers_scope
-      result: passed
-      assertions:
-        - Partial-scope reader receives None from current read.
-        - Partial-scope reader receives None from historical read.
-        - Reader holding both scopes succeeds.
-    - name: sqlite_hides_entire_multiscope_claim_from_partial_scope_reader
-      result: passed
-      assertions:
-        - Reader holding only one of a Claim's two scopes receives None.
-    - name: sqlite_hides_mixed_scope_version_and_aggregate_metadata
-      result: passed
-      assertions:
-        - Full reader receives all four aggregate reference collections.
-        - Full reader receives the non-empty content digest.
-        - Partial reader receives None from read_current.
-        - Partial reader receives None from read_version.
-        - read_memory still returns the memory.
-        - list_changes still returns the change record identity.
-        - Resolving that identity through read_version remains invisible.
-    - command: cargo test -p memory-storage-sqlite
-      result: passed
-      summary: 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out.
-    - command: cargo test --workspace
-      result: passed
-      summary: No failing test reported.
-session_evidence:
-  - role: implementing
-    issue_refs:
-      - "#1128"
-    implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-382/prompt-v1-executed.md
-    executed_prompt_sha256: 4c0969438763d9d4549647764e5bf8c91b330e50dc505a359e4ee1f120840c8c
-    executed_prompt_bytes: 5740
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-382/session-evidence.md
-
-review: PENDING
+    - "python -m unittest discover -s tests/merge_group -p \"test_*.py\" -v"
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\""
+    - "python scripts/check_session_evidence_workflow_shape.py"
+    - "python scripts/ci/check_test_reachability.py"
+    - "python scripts/ci/check_line_endings.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not been performed; implementation session identity is not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

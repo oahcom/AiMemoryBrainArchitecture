@@ -156,6 +156,13 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  # The objects this work item actually changed. Without them every declared
+  # path sat inside work-items/, which the documentation-link gate rejects:
+  # a manifest that links only to itself records no external object.
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: code
 
 session_evidence:
   - role: IMPLEMENTER
