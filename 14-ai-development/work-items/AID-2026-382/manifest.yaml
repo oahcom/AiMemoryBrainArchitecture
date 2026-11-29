@@ -1,0 +1,214 @@
+work_item_id: AID-2026-382
+title: "Atomic work-item ID claims via create-only git refs"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  Adds a second, narrower occupancy gate and one new workflow. It does not
+  touch branch protection, the merge queue, any other pull request or any
+  existing work-item record, and it does not modify
+  check_work_item_uniqueness.py. The risk is that a new required context could
+  be added later on the strength of an experiment that proves only this
+  GitHub environment's observed behaviour; the evidence record keeps that
+  limit explicit.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f3ecac630a13fbaae8bf4edddcd16167311f5dce"
+tracking_issue: "#1532"
+
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+prompt_file: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+prompt_sha256: "f3de73471cd0ac616d418325ab1b18db1c51022c21599ca5843ba621bead9ac2"
+prompt_file_blob_sha: "d654b5c66024af893d9bbb21ba6f63196d4a694c"
+prompt_commit_trace_initial_registration: true
+
+identifier_allocation:
+  id_status: PROVISIONAL
+  observed_main: f3ecac630a13fbaae8bf4edddcd16167311f5dce
+  assigned_id: AID-2026-382
+  scanned_refs:
+    - "origin/main and every origin/* branch ref for 14-ai-development/work-items/AID-2026-*/manifest.yaml"
+    - "pulls?state=open&per_page=100 (titles and bodies)"
+    - "git log --all --grep=AID-2026-382"
+  observed_max_on_main: "AID-2026-381"
+  observed_max_in_pull_requests: "AID-2026-380"
+  conflict_result: >-
+    AID-2026-381 was free when the first scan ran and was taken by another
+    writer before the claim; the id was re-scanned and 382 was claimed instead.
+    No work-items tree on any origin ref and no open pull request carries 382.
+  allocation_method: ATOMIC_CLAIM
+  reservation_status: CLAIMED
+  reservation_ref: "refs/heads/aid-claims/AID-2026-382"
+  reservation_commit_sha: "aca8d9991f1a26f744563cfc149bbb3196453cd3"
+  reservation_create_status: 201
+  reservation_expires_at: "2026-12-13T03:44:34Z"
+  shared_allocator: "refs/heads/aid-claims/*"
+  allocation_rule: >-
+    The number is taken by a create-only POST of refs/heads/aid-claims/<AID>.
+    Of two competing create requests exactly one receives 201; the other
+    receives 409 or 422 and is reported as ALREADY_CLAIMED without rewriting
+    the existing ref. A scan is still required first: the claim proves
+    uniqueness at the moment of creation, not that the number was never used.
+  recheck_rule: >-
+    Re-scan every origin ref and the open pull-request listing immediately
+    before the claim, and re-run the claim check against the latest target base
+    before the pull request is marked ready.
+
+scope:
+  objective: >-
+    Give work-item identity one atomic acquisition point whose competing
+    writers cannot both succeed, and make a pull request prove it holds a valid
+    claim for every id it introduces, without duplicating the tree-internal
+    duplicate rule.
+  changes:
+    - path: "scripts/ci/claim_work_item_id.py"
+      detail: >-
+        The writer. Six steps: validate id, authenticated identity and request
+        context; publish the candidate commit; create the claim ref with a
+        create-only POST; print CLAIMED only on 201; on 409/422 read the
+        existing ref and print ALREADY_CLAIMED without rewriting it; delete the
+        candidate ref.
+    - path: "scripts/ci/check_work_item_claims.py"
+      detail: >-
+        The tree-external checker. Lists claim refs, fetches them, and for each
+        id the change introduces validates ref presence, record schema,
+        identity, manifest path, status and pull-request binding. Distinct
+        verdicts UNCLAIMED_ID / CLAIM_INVALID / INCOMPLETE; exit 2 on an
+        unreadable ledger.
+    - path: "scripts/ci/aid-claims/schema.yaml"
+      detail: "Policy: ref prefixes, record path, statuses, terminal tombstones, atomic primitive."
+    - path: "scripts/ci/aid-claims/records/README.md"
+      detail: "One immutable record per claim, read from the claim ref, never from main."
+    - path: "scripts/ci/aid-claims/events/README.md"
+      detail: "Append-only event refs and the allowed event types."
+    - path: ".github/workflows/work-item-id-claim.yml"
+      detail: >-
+        Job name "Work item ID claim"; pull_request opened/synchronize/reopened/
+        ready_for_review; contents: read and pull-requests: read; full-history
+        checkout; fetches refs/heads/aid-claims/*; fails closed when the ledger
+        cannot be read.
+    - path: "scripts/ci/migrate_work_item_claims.py"
+      detail: >-
+        inventory / verify / plan / apply / verify-remote. Read-only inventory
+        first; apply only creates missing refs and stops on a differing record.
+    - path: "scripts/ci/test_claim_work_item_id.py"
+      detail: "17 offline tests: format, statuses, tombstone, fail-closed, mismatch, race, workflow wiring."
+    - path: "scripts/ci/test_aid_claim_race.ps1"
+      detail: "The real two-request race against a disposable repository, Windows PowerShell."
+    - path: "14-ai-development/work-items/AID-2026-382/"
+      detail: "Record the contract, evidence, prompt snapshot and session evidence."
+  untouched:
+    - "branch protection and required status checks"
+    - "the merge queue"
+    - "every pull request other than this carrier"
+    - "check_work_item_uniqueness.py and document-management.yml"
+    - "all existing work-item records"
+  non_goals:
+    - "Adding Work item ID claim to required checks (this round does not change branch protection)"
+    - "Retiring the legacy work-item-claims ledger in this change"
+    - "Enabling the merge queue or wiring merge_group"
+    - "Auto-extending a lease while an issue stays open"
+
+evidence:
+  record: "14-ai-development/work-items/AID-2026-382/evidence.md"
+  prompt: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/aid-claims/schema.yaml"
+    relationship: schema
+  - path: "scripts/ci/migrate_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/test_aid_claim_race.ps1"
+    relationship: implementation
+  - path: ".github/workflows/work-item-id-claim.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-382/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1532"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+    executed_prompt_sha256: "f3de73471cd0ac616d418325ab1b18db1c51022c21599ca5843ba621bead9ac2"
+    executed_prompt_bytes: 5085
+    executed_prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
+
+acceptance_criteria:
+  - id: AC1
+    description: "Of two concurrent create-only requests for one claim ref, exactly one returns 201."
+    measurement: "powershell -File scripts/ci/test_aid_claim_race.ps1 -Repo <lab> -Id <id> -ShaA <a> -ShaB <b>"
+    expected_result: "One 201, one 422, and PASS printed."
+  - id: AC2
+    description: "The final claim ref points at one of the two candidate commits, never a third."
+    measurement: "The same script reads the ref after both responses."
+    expected_result: "final sha equals ShaA or ShaB."
+  - id: AC3
+    description: "A later POST with the other SHA cannot move an existing claim ref."
+    measurement: "The same script re-POSTs and re-reads the ref."
+    expected_result: "repost status 422 and an unchanged ref."
+  - id: AC4
+    description: "A tombstone never releases an id, and an unreadable ledger never passes."
+    measurement: "python scripts/ci/test_claim_work_item_id.py"
+    expected_result: "17 tests pass, including ABANDONED/EXPIRED/MERGED rejection and exit 2."
+
+review:
+  status: NOT_ASSIGNED
+  note: >-
+    Independent review has not been assigned or recorded. No reviewer approval
+    or review completion is claimed.
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The claim ref is the only occupancy authority. The writer's only atomic step
+    is the create-only ref POST; the checker reads the refs and fails closed
+    when it cannot. The tree-internal duplicate rule stays in
+    check_work_item_uniqueness.py.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/aid-claims/schema.yaml"
+    - "scripts/ci/aid-claims/records/README.md"
+    - "scripts/ci/aid-claims/events/README.md"
+    - "scripts/ci/migrate_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "scripts/ci/test_aid_claim_race.ps1"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-382/evidence.md"
+    - "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-382/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_claim_work_item_id.py -> Ran 17 tests, OK."
+    - "Race trial 1: A=422 B=201; final ref = ShaB; repost 422; ref unchanged."
+    - "Race trial 2 (order swapped): A=201 B=422; final ref = ShaA; repost 422; ref unchanged."
