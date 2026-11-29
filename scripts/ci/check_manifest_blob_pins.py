@@ -133,10 +133,16 @@ class Pin:
     source_commit: str
     algorithm: str = "git"
     reference_mode: str = "current"
+    excluded: bool = False
 
     @property
     def identity(self) -> tuple[str, str, str, str]:
-        return (self.manifest, self.field, self.path, self.reference_mode)
+        return (
+            self.manifest,
+            self.field,
+            self.path,
+            self.reference_mode,
+        )
 
     @property
     def value_identity(self) -> tuple[str, str, str, str, str]:
@@ -171,10 +177,42 @@ class LedgerRecord:
 
 
 @dataclass(frozen=True)
-class ReferenceModeIssue:
+class PolicyFinding:
     manifest: str
     field: str
     reason: str
+
+    def __str__(self) -> str:
+        return (
+            "REFERENCE_MODE_MISSING_OR_INVALID "
+            f"manifest={self.manifest} "
+            f"field={self.field} "
+            f"reason={self.reason}"
+        )
+
+
+class PinCollection(list[Pin]):
+    """List-compatible pin collection carrying entry-level policy findings."""
+
+    def __init__(
+        self,
+        pins: list[Pin] | None = None,
+        policy_findings: list[PolicyFinding] | None = None,
+    ) -> None:
+        super().__init__(pins or [])
+        self.policy_findings = list(policy_findings or [])
+
+    @property
+    def excluded_count(self) -> int:
+        return sum(1 for pin in self if pin.excluded)
+
+    @property
+    def invalid_count(self) -> int:
+        return sum(1 for pin in self if pin.reference_mode == "invalid")
+
+    @property
+    def pins_checked_count(self) -> int:
+        return len(self) - self.excluded_count - self.invalid_count
 
 
 class Git:
@@ -463,12 +501,20 @@ def extract_manifest_pins(
     manifest_path: str,
     document: dict,
     default_commit: str,
-    reference_mode_issues: list[ReferenceModeIssue] | None = None,
+    reference_mode_issues: list[PolicyFinding] | None = None,
     allow_missing_reference_mode: bool = False,
-) -> list[Pin]:
-    """Extract supported pins and apply the Owner Option C reference semantics."""
+) -> PinCollection:
+    """Extract supported pins and apply the Owner Option C reference semantics.
+
+    Policy findings are recorded once per related_evidence entry.
+    Excluded and invalid pins remain in the returned collection.
+    """
     pins: list[Pin] = []
-    issues = reference_mode_issues if reference_mode_issues is not None else []
+    findings = (
+        reference_mode_issues
+        if reference_mode_issues is not None
+        else []
+    )
 
     def add(
         field: str,
@@ -477,6 +523,7 @@ def extract_manifest_pins(
         source_commit: Any = None,
         algorithm: str = "git",
         reference_mode: str = "current",
+        excluded: bool = False,
     ) -> None:
         if declared is None or (
             isinstance(declared, str) and not declared.strip()
@@ -495,14 +542,19 @@ def extract_manifest_pins(
                 )
             declared_text = declared.strip()
         elif algorithm in {"bytes", "prompt-history-bytes"}:
-            if isinstance(declared, bool) or not isinstance(declared, (int, str)):
+            if isinstance(declared, bool) or not isinstance(
+                declared, (int, str)
+            ):
                 declared_text = repr(declared)
             else:
                 declared_text = str(declared).strip()
         else:
             declared_text = (
-                declared.strip() if isinstance(declared, str) else repr(declared)
+                declared.strip()
+                if isinstance(declared, str)
+                else repr(declared)
             )
+
         pins.append(
             Pin(
                 manifest=manifest_path,
@@ -511,11 +563,13 @@ def extract_manifest_pins(
                 declared=declared_text,
                 source_commit=(
                     source_commit.strip()
-                    if isinstance(source_commit, str) and source_commit.strip()
+                    if isinstance(source_commit, str)
+                    and source_commit.strip()
                     else default_commit
                 ),
                 algorithm=algorithm,
                 reference_mode=reference_mode,
+                excluded=excluded,
             )
         )
 
@@ -525,15 +579,29 @@ def extract_manifest_pins(
         ("zh_cn_mirror", "zh_cn_mirror_blob"),
     ):
         if digest_key in document:
-            add(f"index.{path_key}", document.get(path_key), document.get(digest_key))
+            add(
+                f"index.{path_key}",
+                document.get(path_key),
+                document.get(digest_key),
+            )
 
-    for index, item in enumerate(document.get("gate_a_reconstruction", []) or []):
-        if not isinstance(item, dict) or "reconstructed_root_blob" not in item:
+    for index, item in enumerate(
+        document.get("gate_a_reconstruction", []) or []
+    ):
+        if not isinstance(item, dict) or (
+            "reconstructed_root_blob" not in item
+        ):
             continue
+
         source = item.get("source_commit") or item.get("commit")
+
         if not source and nonempty(item.get("note")):
-            match = re.search(r"\bcommit\s+([0-9a-f]{40})\b", item["note"])
+            match = re.search(
+                r"\bcommit\s+([0-9a-f]{40})\b",
+                item["note"],
+            )
             source = match.group(1) if match else None
+
         add(
             f"gate_a_reconstruction[{index}].root",
             item.get("root"),
@@ -541,13 +609,18 @@ def extract_manifest_pins(
             source,
         )
 
-    source_evidence = as_mapping(document.get("baseline_and_source_evidence"))
-    authored_indexes = source_evidence.get(
-        "authored_indexes", document.get("authored_indexes", [])
+    source_evidence = as_mapping(
+        document.get("baseline_and_source_evidence")
     )
+    authored_indexes = source_evidence.get(
+        "authored_indexes",
+        document.get("authored_indexes", []),
+    )
+
     for index, item in enumerate(authored_indexes or []):
         if not isinstance(item, dict):
             continue
+
         for path_key, digest_key in (
             ("root", "root_blob"),
             ("en_mirror", "en_mirror_blob"),
@@ -561,7 +634,9 @@ def extract_manifest_pins(
                     reference_mode="historical",
                 )
 
-    for index, item in enumerate(document.get("related_evidence", []) or []):
+    for index, item in enumerate(
+        document.get("related_evidence", []) or []
+    ):
         if not isinstance(item, dict):
             continue
 
@@ -570,11 +645,13 @@ def extract_manifest_pins(
             ("en_mirror", "en_mirror_blob"),
             ("zh_cn_mirror", "zh_cn_mirror_blob"),
         )
+
         declared_pairs = [
             (path_key, digest_key)
             for path_key, digest_key in digest_keys
             if digest_key in item
         ]
+
         if not declared_pairs:
             continue
 
@@ -585,23 +662,25 @@ def extract_manifest_pins(
             if allow_missing_reference_mode:
                 reference_mode = "current"
             else:
-                issues.append(
-                    ReferenceModeIssue(
-                        manifest_path,
-                        f"related_evidence[{index}].reference_mode",
-                        "missing reference_mode",
+                findings.append(
+                    PolicyFinding(
+                        manifest=manifest_path,
+                        field=f"related_evidence[{index}].reference_mode",
+                        reason="missing reference_mode",
                     )
                 )
-                reference_mode = "current"
+                reference_mode = "invalid"
+
         elif mode_value not in ("historical", "current"):
-            issues.append(
-                ReferenceModeIssue(
-                    manifest_path,
-                    f"related_evidence[{index}].reference_mode",
-                    f"invalid reference_mode {mode_value!r}",
+            findings.append(
+                PolicyFinding(
+                    manifest=manifest_path,
+                    field=f"related_evidence[{index}].reference_mode",
+                    reason=f"invalid reference_mode {mode_value!r}",
                 )
             )
-            reference_mode = "current"
+            reference_mode = "invalid"
+
         else:
             reference_mode = mode_value
 
@@ -614,18 +693,35 @@ def extract_manifest_pins(
             )
 
     if "evidence_blob" in document:
-        add("evidence_file", document.get("evidence_file"), document.get("evidence_blob"))
+        add(
+            "evidence_file",
+            document.get("evidence_file"),
+            document.get("evidence_blob"),
+        )
 
     if "d_source_blobs" in document:
         source = document.get("d_source_commit")
         entries = document.get("d_source_blobs")
+
         if isinstance(entries, list):
             for index, entry in enumerate(entries):
                 if not isinstance(entry, str) or ":" not in entry:
-                    add(f"d_source_blobs[{index}]", "", repr(entry), source)
+                    add(
+                        f"d_source_blobs[{index}]",
+                        "",
+                        repr(entry),
+                        source,
+                    )
                     continue
+
                 name, digest = entry.rsplit(":", 1)
-                add(f"d_source_blobs[{index}]", name.strip(), digest.strip(), source)
+
+                add(
+                    f"d_source_blobs[{index}]",
+                    name.strip(),
+                    digest.strip(),
+                    source,
+                )
 
     def prompt_file(document: dict) -> str:
         explicit = document.get("prompt_file")
@@ -758,6 +854,7 @@ def extract_manifest_pins(
         )
 
     prompt = as_mapping(document.get("prompt"))
+
     if "prompt_sha256" in prompt:
         add(
             "prompt.prompt_file",
@@ -765,6 +862,7 @@ def extract_manifest_pins(
             prompt.get("prompt_sha256"),
             algorithm="sha256",
         )
+
     if "prompt_bytes" in prompt:
         add(
             "prompt.prompt_file",
@@ -787,46 +885,93 @@ def extract_manifest_pins(
             bytes_key,
         )
 
-    for index, item in enumerate(document.get("session_evidence", []) or []):
+    # Top-level executed-prompt snapshot declarations.
+    # These are retained as excluded pins rather than treated as active
+    # manifest blob pins.
+    if not is_absent_prompt_snapshot_sentinel(document):
+        if "executed_prompt_sha256" in document:
+            add(
+                "executed_prompt_snapshot_file",
+                document.get("executed_prompt_snapshot_file"),
+                document.get("executed_prompt_sha256"),
+                algorithm="sha256",
+                reference_mode="current",
+                excluded=True,
+            )
+
+        if "executed_prompt_bytes" in document:
+            add(
+                "executed_prompt_snapshot_file",
+                document.get("executed_prompt_snapshot_file"),
+                document.get("executed_prompt_bytes"),
+                algorithm="bytes",
+                reference_mode="current",
+                excluded=True,
+            )
+
+    for index, item in enumerate(
+        document.get("session_evidence", []) or []
+    ):
         if not isinstance(item, dict):
             continue
 
-        field = f"session_evidence[{index}].executed_prompt_snapshot_file"
+        field = (
+            f"session_evidence[{index}]."
+            "executed_prompt_snapshot_file"
+        )
         path_key = "executed_prompt_snapshot_file"
+
         if is_absent_prompt_snapshot_sentinel(item):
             continue
+
         if "executed_prompt_sha256" in item:
             add(
-                field, item.get(path_key), item.get("executed_prompt_sha256"),
+                field,
+                item.get(path_key),
+                item.get("executed_prompt_sha256"),
                 algorithm="sha256",
+                reference_mode="current",
+                excluded=True,
             )
+
         if "executed_prompt_bytes" in item:
             add(
-                field, item.get(path_key), item.get("executed_prompt_bytes"),
+                field,
+                item.get(path_key),
+                item.get("executed_prompt_bytes"),
                 algorithm="bytes",
+                reference_mode="current",
+                excluded=True,
             )
-    return pins
+
+    return PinCollection(
+        pins=pins,
+        policy_findings=findings,
+    )
 
 
 def load_manifest_pins(
     git: Git,
     commit: str,
     manifest_path: str,
-    reference_mode_issues: list[ReferenceModeIssue] | None = None,
+    reference_mode_issues: list[PolicyFinding] | None = None,
     allow_missing_reference_mode: bool = False,
-) -> list[Pin]:
+) -> PinCollection:
     resolved = git.resolve_commit(commit)
     raw = git.object_bytes(resolved, manifest_path)
+
     try:
         document = yaml.safe_load(raw.decode("utf-8"))
     except (UnicodeError, yaml.YAMLError) as exc:
         raise Incomplete(
             f"cannot parse manifest {manifest_path} at {resolved}: {exc}"
         ) from exc
+
     if not isinstance(document, dict):
         raise Incomplete(
             f"manifest {manifest_path} at {resolved} is not a YAML mapping"
         )
+
     return extract_manifest_pins(
         manifest_path,
         document,
@@ -840,24 +985,30 @@ def read_all_pins(
     git: Git,
     commit: str,
     allow_missing_reference_mode: bool = False,
-) -> tuple[list[str], list[Pin], list[ReferenceModeIssue]]:
+) -> tuple[list[str], PinCollection]:
     resolved = git.resolve_commit(commit)
     manifests = discover_manifests(git, resolved)
+
     if not manifests:
         raise Incomplete(f"no manifests found in commit {resolved}")
+
     pins: list[Pin] = []
-    issues: list[ReferenceModeIssue] = []
+    findings: list[PolicyFinding] = []
+
     for manifest_path in manifests:
-        pins.extend(
-            load_manifest_pins(
-                git,
-                resolved,
-                manifest_path,
-                reference_mode_issues=issues,
-                allow_missing_reference_mode=allow_missing_reference_mode,
-            )
+        manifest_pins = load_manifest_pins(
+            git,
+            resolved,
+            manifest_path,
+            reference_mode_issues=findings,
+            allow_missing_reference_mode=allow_missing_reference_mode,
         )
-    return manifests, pins, issues
+        pins.extend(manifest_pins)
+
+    return manifests, PinCollection(
+        pins=pins,
+        policy_findings=findings,
+    )
 
 
 def verify_blob_sha256_declarations(
@@ -1437,70 +1588,171 @@ def verify_reference_modes(
     target_commit: str,
     pins: list[Pin],
     issues: list[ReferenceModeIssue],
+    mismatch_identities: set[tuple[str, str, str, str, str]] | None = None,
+    findings: list[Finding] | None = None,
 ) -> tuple[int, int, int, list[str]]:
-    """Verify historical pins against any reachable blob at the declared path."""
+    """Verify historical pins against blobs in reachable history."""
+    import json
+
     mismatch = 0
     incomplete = 0
     ok = 0
     problems: list[str] = []
 
+    def quoted(value: str) -> str:
+        return json.dumps(value, ensure_ascii=False)
+
+    # Each extraction-layer issue represents exactly one entry-level
+    # policy finding. Its individual pins must not generate duplicates.
     for issue in issues:
-        incomplete += 1
-        problems.append(
-            f"INCOMPLETE {issue.field} manifest={issue.manifest}: "
-            f"{issue.reason}"
+        mismatch += 1
+
+        evidence = (
+            f"reason={quoted(issue.reason)}"
         )
 
+        problems.append(
+            "REFERENCE_MODE_MISSING_OR_INVALID "
+            f"manifest={quoted(issue.manifest)} "
+            f"field={quoted(issue.field)} "
+            'scope="policy" '
+            f"locator={quoted(issue.field)} "
+            'declared="" actual="" '
+            f"reason={quoted(issue.reason)} "
+            'classification="policy" '
+            f'basis={quoted(target_commit)}'
+        )
+
+        if findings is not None:
+            add_finding(
+                findings,
+                "REFERENCE_MODE_MISSING_OR_INVALID",
+                issue.manifest,
+                issue.field,
+                issue.field,
+                "policy",
+                evidence,
+            )
+
     for pin in pins:
-        if pin.reference_mode != "historical":
+        if pin.excluded or pin.reference_mode != "historical":
             continue
 
         if pin.algorithm != "git":
             incomplete += 1
-            problems.append(
-                f"INCOMPLETE {pin.field} path={pin.path}: "
+            evidence = (
                 "historical reference_mode requires a Git blob SHA-1 pin"
             )
+            problems.append(
+                f"INCOMPLETE {pin.field} path={pin.path}: "
+                f"{evidence}"
+            )
+
+            if findings is not None:
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    pin.path or "<not-declared>",
+                    pin.algorithm,
+                    evidence,
+                )
             continue
 
         if not HEX40.fullmatch(pin.declared):
             incomplete += 1
+            evidence = (
+                f"invalid historical Git blob declaration "
+                f"{pin.declared!r}"
+            )
             problems.append(
                 f"INCOMPLETE {pin.field} path={pin.path}: "
-                f"invalid historical Git blob declaration {pin.declared!r}"
+                f"{evidence}"
             )
+
+            if findings is not None:
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    pin.path or "<not-declared>",
+                    pin.algorithm,
+                    evidence,
+                )
             continue
 
-        if not pin.path:
-            mismatch += 1
-            problems.append(
-                f"MISMATCH {pin.field} path=<not-declared> "
-                f"declared={pin.declared} "
-                "actual=not-found-in-reachable-history"
-            )
-            continue
+        exists = False
 
-        try:
-            exists = git.historical_blob_exists(
-                target_commit,
-                pin.path,
-                pin.declared,
-            )
-        except Incomplete as exc:
-            incomplete += 1
-            problems.append(
-                f"INCOMPLETE {pin.field} path={pin.path}: {exc}"
-            )
-            continue
+        if pin.path:
+            try:
+                exists = git.historical_blob_exists(
+                    target_commit,
+                    pin.path,
+                    pin.declared,
+                )
+            except Incomplete as exc:
+                incomplete += 1
+                problems.append(
+                    f"INCOMPLETE {pin.field} path={pin.path}: {exc}"
+                )
+
+                if findings is not None:
+                    add_finding(
+                        findings,
+                        "INCOMPLETE",
+                        pin.manifest,
+                        pin.field,
+                        pin.path,
+                        pin.algorithm,
+                        str(exc),
+                    )
+                continue
 
         if exists:
             ok += 1
-        else:
-            mismatch += 1
-            problems.append(
-                f"MISMATCH {pin.field} path={pin.path} "
-                f"declared={pin.declared} "
-                "actual=not-found-in-reachable-history"
+            continue
+
+        mismatch += 1
+
+        if mismatch_identities is not None:
+            mismatch_identities.add(pin.value_identity)
+
+        reason = (
+            "declared blob is not present at the declared path "
+            "in reachable history"
+            if pin.path
+            else "historical reference has no declared path"
+        )
+
+        locator = pin.path or "<not-declared>"
+
+        problems.append(
+            "HISTORICAL_REFERENCE_NOT_FOUND "
+            f"manifest={quoted(pin.manifest)} "
+            f"field={quoted(pin.field)} "
+            'scope="reachable-history" '
+            f"locator={quoted(locator)} "
+            f"declared={quoted(pin.declared)} "
+            'actual="" '
+            f"reason={quoted(reason)} "
+            'classification="historical" '
+            f'basis={quoted(target_commit)}'
+        )
+
+        if findings is not None:
+            add_finding(
+                findings,
+                "HISTORICAL_REFERENCE_NOT_FOUND",
+                pin.manifest,
+                pin.field,
+                locator,
+                pin.algorithm,
+                (
+                    f"declared={pin.declared} "
+                    f"reason={reason}"
+                ),
             )
 
     return ok, mismatch, incomplete, problems
@@ -1514,20 +1766,33 @@ def verify(
     allow_missing_reference_mode: bool = False,
     findings: list[Finding] | None = None,
 ) -> int:
+    import json
+
     git = Git(root)
     findings = findings if findings is not None else []
     resolved = git.resolve_commit(commit, "candidate commit")
-    manifests, pins_list, reference_mode_issues = read_all_pins(
+
+    manifests, pin_collection = read_all_pins(
         git,
         resolved,
         allow_missing_reference_mode=allow_missing_reference_mode,
     )
+    pins_list = pin_collection
+    reference_mode_issues = pin_collection.policy_findings
 
     ok = mismatch = missing = incomplete = 0
+    excluded = 0
+    invalid = 0
     unbound = 0
+
     problems: list[str] = []
     mismatch_identities: set[tuple[str, str, str, str, str]] = set()
+
     pins = len(pins_list)
+    pins_checked = 0
+
+    def quoted(value: str) -> str:
+        return json.dumps(value, ensure_ascii=False)
 
     (
         historical_ok,
@@ -1537,90 +1802,260 @@ def verify(
     ) = verify_reference_modes(
         git,
         resolved,
-        pins_list,
+        pin_collection,
         reference_mode_issues,
+        mismatch_identities,
+        findings,
     )
+
     ok += historical_ok
     mismatch += historical_mismatch
     incomplete += historical_incomplete
     problems.extend(historical_problems)
 
     for pin in pins_list:
-        if pin.reference_mode == "historical":
+        if pin.excluded:
+            excluded += 1
             continue
+
+        if pin.reference_mode == "invalid":
+            invalid += 1
+            continue
+
+        if pin.reference_mode == "historical":
+            pins_checked += 1
+            continue
+
+        pins_checked += 1
 
         declared = pin.declared
         path = pin.path
         kind = pin.field
 
-        if pin.algorithm in {"bytes", "prompt-history-bytes"}:
+        is_related_evidence = kind.startswith("related_evidence[")
+
+        if pin.algorithm == "bytes":
             if not declared or not re.fullmatch(r"[0-9]+", declared):
                 incomplete += 1
+                evidence = (
+                    f"invalid byte-count declaration {declared!r}"
+                )
                 problems.append(
-                    f"INCOMPLETE {kind}: invalid byte-count declaration {declared!r}"
+                    f"INCOMPLETE {kind}: {evidence}"
+                )
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    path or "<not-declared>",
+                    pin.algorithm,
+                    evidence,
                 )
                 continue
-        elif pin.algorithm in {"sha256", "prompt-history-sha256"}:
+
+        elif pin.algorithm == "sha256":
             if not HEX64.fullmatch(declared):
                 incomplete += 1
+                evidence = (
+                    f"invalid SHA-256 declaration {declared!r}"
+                )
                 problems.append(
-                    f"INCOMPLETE {kind}: invalid SHA-256 declaration {declared!r}"
+                    f"INCOMPLETE {kind}: {evidence}"
+                )
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    path or "<not-declared>",
+                    pin.algorithm,
+                    evidence,
                 )
                 continue
+
         elif not HEX40.fullmatch(declared):
             incomplete += 1
+            evidence = (
+                f"invalid Git blob declaration {declared!r}"
+            )
             problems.append(
-                f"INCOMPLETE {kind}: invalid Git blob declaration {declared!r}"
+                f"INCOMPLETE {kind}: {evidence}"
+            )
+            add_finding(
+                findings,
+                "INCOMPLETE",
+                pin.manifest,
+                pin.field,
+                path or "<not-declared>",
+                pin.algorithm,
+                evidence,
             )
             continue
 
         if not path:
-            missing += 1
-            problems.append(
-                f"PATH_MISSING {kind} path=<not-declared> declared={declared}"
-            )
-            add_finding(
-                findings, "PATH_MISSING", pin.manifest, pin.field,
-                "<not-declared>", pin.algorithm,
-                "pin declaration has no path binding",
-            )
+            if is_related_evidence:
+                mismatch += 1
+                mismatch_identities.add(pin.value_identity)
+
+                evidence = (
+                    "current reference has no declared path"
+                )
+                problems.append(
+                    "CURRENT_REFERENCE_MISMATCH "
+                    f"manifest={quoted(pin.manifest)} "
+                    f"field={quoted(kind)} "
+                    'scope="candidate-tree" '
+                    'locator="<not-declared>" '
+                    f"declared={quoted(declared)} "
+                    'actual="" '
+                    f"reason={quoted(evidence)} "
+                    'classification="current" '
+                    f"basis={quoted(pin.source_commit or resolved)}"
+                )
+                add_finding(
+                    findings,
+                    "CURRENT_REFERENCE_MISMATCH",
+                    pin.manifest,
+                    pin.field,
+                    "<not-declared>",
+                    pin.algorithm,
+                    evidence,
+                )
+            else:
+                missing += 1
+                problems.append(
+                    f"PATH_MISSING {kind} path=<not-declared> "
+                    f"declared={declared}"
+                )
+                add_finding(
+                    findings,
+                    "PATH_MISSING",
+                    pin.manifest,
+                    pin.field,
+                    "<not-declared>",
+                    pin.algorithm,
+                    f"declared={declared}",
+                )
             continue
 
         try:
             data = git.object_bytes(pin.source_commit, path)
+
         except Violation as exc:
-            missing += 1
-            problems.append(f"{exc}; declared={declared}")
-            add_finding(
-                findings, "PATH_MISSING", pin.manifest, pin.field,
-                path, pin.algorithm, str(exc),
-            )
-            continue
-        except Incomplete as exc:
-            incomplete += 1
-            problems.append(f"INCOMPLETE {kind} path={path}: {exc}")
+            if is_related_evidence:
+                mismatch += 1
+                mismatch_identities.add(pin.value_identity)
+
+                evidence = (
+                    "declared path is absent from candidate tree"
+                )
+                problems.append(
+                    "CURRENT_REFERENCE_MISMATCH "
+                    f"manifest={quoted(pin.manifest)} "
+                    f"field={quoted(kind)} "
+                    'scope="candidate-tree" '
+                    f"locator={quoted(path)} "
+                    f"declared={quoted(declared)} "
+                    'actual="" '
+                    f"reason={quoted(evidence)} "
+                    'classification="current" '
+                    f"basis={quoted(pin.source_commit or resolved)}"
+                )
+                add_finding(
+                    findings,
+                    "CURRENT_REFERENCE_MISMATCH",
+                    pin.manifest,
+                    pin.field,
+                    path,
+                    pin.algorithm,
+                    evidence,
+                )
+            else:
+                missing += 1
+                problems.append(
+                    f"{exc}; declared={declared}"
+                )
+                add_finding(
+                    findings,
+                    "PATH_MISSING",
+                    pin.manifest,
+                    pin.field,
+                    path,
+                    pin.algorithm,
+                    f"{exc}; declared={declared}",
+                )
             continue
 
-        if pin.algorithm in {"sha256", "prompt-history-sha256"}:
+        except Incomplete as exc:
+            incomplete += 1
+            problems.append(
+                f"INCOMPLETE {kind} path={path}: {exc}"
+            )
+            add_finding(
+                findings,
+                "INCOMPLETE",
+                pin.manifest,
+                pin.field,
+                path,
+                pin.algorithm,
+                str(exc),
+            )
+            continue
+
+        if pin.algorithm == "sha256":
             actual = hashlib.sha256(data).hexdigest()
-        elif pin.algorithm in {"bytes", "prompt-history-bytes"}:
+        elif pin.algorithm == "bytes":
             actual = str(len(data))
         else:
             actual = git_blob_sha(data)
 
         if actual != declared.lower():
             mismatch += 1
-            if pin.algorithm not in HISTORICAL_PROMPT_ALGORITHMS:
-                mismatch_identities.add(pin.value_identity)
-            problems.append(
-                f"MISMATCH {kind} path={path} "
-                f"declared={declared} actual={actual}"
-            )
-            add_finding(
-                findings, "MISMATCH", pin.manifest, pin.field,
-                path, pin.algorithm,
-                f"declared={declared} actual={actual}",
-            )
+            mismatch_identities.add(pin.value_identity)
+
+            if is_related_evidence:
+                evidence = (
+                    "current reference does not match candidate bytes"
+                )
+                problems.append(
+                    "CURRENT_REFERENCE_MISMATCH "
+                    f"manifest={quoted(pin.manifest)} "
+                    f"field={quoted(kind)} "
+                    'scope="candidate-tree" '
+                    f"locator={quoted(path)} "
+                    f"declared={quoted(declared)} "
+                    f"actual={quoted(actual)} "
+                    f"reason={quoted(evidence)} "
+                    'classification="current" '
+                    f"basis={quoted(pin.source_commit or resolved)}"
+                )
+                add_finding(
+                    findings,
+                    "CURRENT_REFERENCE_MISMATCH",
+                    pin.manifest,
+                    pin.field,
+                    path,
+                    pin.algorithm,
+                    (
+                        f"declared={declared} actual={actual}; "
+                        f"reason={evidence}"
+                    ),
+                )
+            else:
+                problems.append(
+                    f"MISMATCH {kind} path={path} "
+                    f"declared={declared} actual={actual}"
+                )
+                add_finding(
+                    findings,
+                    "MISMATCH",
+                    pin.manifest,
+                    pin.field,
+                    path,
+                    pin.algorithm,
+                    f"declared={declared} actual={actual}",
+                )
         else:
             ok += 1
 
@@ -1633,7 +2068,10 @@ def verify(
         blob_unbound,
         blob_problems,
     ) = verify_blob_sha256_declarations(
-        git, resolved, manifests, findings=findings
+        git,
+        resolved,
+        manifests,
+        findings=findings,
     )
 
     pins += blob_pins
@@ -1644,7 +2082,12 @@ def verify(
     unbound += blob_unbound
     problems.extend(blob_problems)
 
+    # Blob declarations have no excluded/invalid reference-mode state.
+    # The population identity includes them in pins_checked.
+    pins_checked = pins - excluded - invalid
+
     ledger_records: int | None = None
+
     try:
         ledger_violations, ledger_records = verify_ledger(
             git,
@@ -1656,20 +2099,30 @@ def verify(
             findings=findings,
         )
         problems.extend(ledger_violations)
+
     except Violation as exc:
-        problems.append(f"VIOLATION ledger={LEDGER_PATH}: {exc}")
+        problems.append(
+            f"VIOLATION ledger={LEDGER_PATH}: {exc}"
+        )
+
     except Incomplete as exc:
         incomplete += 1
-        problems.append(f"INCOMPLETE ledger={LEDGER_PATH}: {exc}")
+        problems.append(
+            f"INCOMPLETE ledger={LEDGER_PATH}: {exc}"
+        )
 
     if verbose:
         print(
             f"main={resolved} manifests={len(manifests)} pins={pins} "
             f"ok={ok} mismatch={mismatch} path_missing={missing} "
-            f"incomplete={incomplete} unbound={unbound}"
+            f"incomplete={incomplete} unbound={unbound} "
+            f"excluded={excluded} invalid={invalid} "
+            f"pins_checked={pins_checked}"
         )
+
         if ledger_records is not None:
             print(f"ledger_records={ledger_records}")
+
         for problem in problems:
             print(problem)
 
@@ -1677,12 +2130,18 @@ def verify(
         mismatch > 0
         or missing > 0
         or unbound > 0
-        or any(problem.startswith("VIOLATION ") for problem in problems)
+        or any(
+            problem.startswith("VIOLATION ")
+            for problem in problems
+        )
     )
+
     if incomplete:
         return 2
+
     if has_violation:
         return 1
+
     return 0
 
 
@@ -1782,3 +2241,6 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+
