@@ -76,41 +76,6 @@ def resolve_base_commit(root: Path, ref: str) -> str:
     return resolved
 
 
-def canonicalize_manifest_blob_pin_migration_entry(item: str) -> str:
-    """Temporarily equate the two legacy AID-2026-261 entries with phase-one output.
-
-    Remove this adapter after the new-format baseline has reached main.
-    The narrow allowlist is intentional: this is a representation migration,
-    not permission to suppress arbitrary PATH_MISSING failures.
-    """
-    allowed_declared = {"0", "0" * 64}
-
-    legacy = re.fullmatch(
-        r"PATH_MISSING path="
-        r"14-ai-development/work-items/(AID-2026-261)/[^;]+;"
-        r"\s*declared=(\S+)",
-        item,
-    )
-    if legacy:
-        aid, declared = legacy.groups()
-        if declared in allowed_declared:
-            return f"PATH_MISSING AID={aid} declared={declared}"
-
-    current = re.fullmatch(
-        r"PATH_MISSING manifest="
-        r"14-ai-development/work-items/(AID-2026-261)/manifest\.yaml "
-        r".*?classification=PATH_MISSING "
-        r".*?declared=(\S+) "
-        r".*",
-        item,
-    )
-    if current:
-        aid, declared = current.groups()
-        if declared in allowed_declared:
-            return f"PATH_MISSING AID={aid} declared={declared}"
-
-    return item
-
 def parse_entries(data: bytes, description: str) -> set[str]:
     try:
         content = data.decode("utf-8")
@@ -124,7 +89,6 @@ def parse_entries(data: bytes, description: str) -> set[str]:
         item = raw.strip()
         if not item or item.startswith("#"):
             continue
-        item = canonicalize_manifest_blob_pin_migration_entry(item)
         entries.add(item)
     return entries
 
@@ -175,7 +139,6 @@ def normalize(lines: list[str], fmt: str) -> list[str]:
             continue
         if fmt == "paths":
             line = NUMBERED_PREFIX.sub("", line)
-        line = canonicalize_manifest_blob_pin_migration_entry(line)
         items.add(line)
     return sorted(items)
 
