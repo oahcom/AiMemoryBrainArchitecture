@@ -173,7 +173,7 @@ evidence:
   - "The three Option C diagnostic names are HISTORICAL_REFERENCE_NOT_FOUND, REFERENCE_MODE_MISSING_OR_INVALID, and CURRENT_REFERENCE_MISMATCH."
   - "The checker summary reports pins, excluded, invalid, pins_checked, ok, mismatch, path_missing, incomplete, and unbound."
   - "The accounting invariant is pins == pins_checked + excluded + invalid."
-  - "Candidate commit db4b8902735fe66b4c58fc0ed9880d225675d703 reports manifests=193, pins=546, ok=546, mismatch=0, path_missing=0, incomplete=0, unbound=0, excluded=0, invalid=0, and pins_checked=546."
+  - "Candidate commit 5566161864c920f73c81d4eed050642514de852d reports manifests=203, pins=581, ok=581, mismatch=0, path_missing=0, incomplete=0, unbound=0, excluded=0, invalid=0, and pins_checked=581."
   - "The candidate commit reports ledger_records=2."
   - "The candidate checker exits with code 0."
   - "The immutable negative sample is 9a2063ae1fa5d905b3817cd4eddba065a06daa73."
@@ -189,7 +189,7 @@ evidence:
   - "scripts/ci/test_check_manifest_blob_pins.py reports Ran 60 tests, OK."
   - "tests/test_manifest_pin_ledger.py reports Ran 10 tests, OK."
   - "python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative reports Ran 15 tests, OK."
-  - "python scripts/ci/check_manifest_blob_pins.py --commit db4b8902735fe66b4c58fc0ed9880d225675d703 reports rc=0."
+  - "python scripts/ci/check_manifest_blob_pins.py --commit 5566161864c920f73c81d4eed050642514de852d reports rc=0."
   - "gate_ratchet.py reports PASS."
   - "check_traceability.py --index-only reports PASS with 0 errors."
   - "check_document_management.py --require-changed origin/main reports PASS."
@@ -241,7 +241,9 @@ implementation_branch: ""
 implementation_commits: []
 changed_paths:
   - "scripts/ci/check_manifest_blob_pins.py"
+  - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
   - "scripts/ci/test_check_manifest_blob_pins.py"
+  - "scripts/ci/test_filter_manifest_blob_pin_diagnostics.py"
   - "scripts/ci/assert_manifest_blob_pin_negative.py"
   - ".github/workflows/repository-hygiene.yml"
   - "14-ai-development/work-items/AID-2026-336/manifest.yaml"
@@ -253,15 +255,19 @@ changed_paths:
 
 verification:
   status: PASS
-  commit_sha: "db4b8902735fe66b4c58fc0ed9880d225675d703"
+  commit_sha: "5566161864c920f73c81d4eed050642514de852d"
   commands:
-    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit db4b8902735fe66b4c58fc0ed9880d225675d703; manifests=193 pins=546 ok=546 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=546; ledger_records=2; rc=0."
+    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit 5566161864c920f73c81d4eed050642514de852d; manifests=203 pins=581 ok=581 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=581; ledger_records=2; rc=0."
     - "PASS: python scripts/ci/test_check_manifest_blob_pins.py; Ran 60 tests, OK."
+    - "PASS: python scripts/ci/test_filter_manifest_blob_pin_diagnostics.py; Ran 18 tests, OK."
     - "PASS: python -m unittest tests.test_manifest_pin_ledger; Ran 10 tests, OK."
     - "PASS: python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative; Ran 15 tests, OK."
     - "PASS: immutable negative sample 9a2063ae1fa5d905b3817cd4eddba065a06daa73 without --allow-missing-reference-mode; manifests=108 pins=305 ok=153 mismatch=146 path_missing=0 incomplete=0 unbound=4 excluded=0 invalid=3 pins_checked=302; 145 MISMATCH diagnostic rows, one REFERENCE_MODE_MISSING_OR_INVALID finding, four UNBOUND_BLOB_SHA256 findings; checker rc=1 as expected."
     - "PASS: immutable negative-sample accounting; 305 == 302 + 0 + 3."
-    - "PASS: gate_ratchet.py."
+    - "PASS: filter_manifest_blob_pin_diagnostics.py --scope blob; rc=0."
+    - "PASS: filter_manifest_blob_pin_diagnostics.py --scope unresolved; rc=0."
+    - "PASS: gate_ratchet.py --baseline-id manifest-blob-pins; current=0 regressions=0 remaining_fixed=0; PASS."
+    - "PASS: gate_ratchet.py --baseline-id manifest-blob-pins-unresolved; current=0 regressions=0 remaining_fixed=0; PASS."
     - "PASS: check_traceability.py --index-only; 0 errors."
     - "PASS: check_document_management.py --require-changed origin/main."
     - "PASS: check_manifest_parse.py; 0 failed."
@@ -282,11 +288,18 @@ evidence_tiering:
   assessed_at: ""
   rationale: >-
     Executable CI implementation with measured candidate-tree checker
-    results, 60 checker unit tests, 10 manifest-pin ledger tests, and
-    15 resolver and negative-assertion regression tests. The candidate
-    checker reports 193 manifests and 546 pins, with zero excluded
-    declarations, zero invalid pins, and 546 checked pins. All 546
-    checks pass without mismatches or missing-path findings.
+    results, 60 checker unit tests, 18 diagnostic-filter tests, 10
+    manifest-pin ledger tests, and 15 resolver and negative-assertion
+    regression tests. The candidate checker reports 203 manifests and
+    581 pins, with zero excluded declarations, zero invalid pins, and
+    581 checked pins. All 581 checks pass without mismatches or
+    missing-path findings.
+
+    The diagnostic filter assigns the three reference-policy
+    diagnostics to blob scope, retains unresolved scope, and supports
+    both old and new summary formats. Both diagnostic-filter scopes
+    and their corresponding manifest-pin ratchets pass with zero
+    current findings, regressions, and remaining fixed findings.
 
     The immutable negative sample confirms fail-closed behavior with
     305 pins, 302 checked pins, zero exclusions, three invalid pins,
@@ -295,14 +308,14 @@ evidence_tiering:
     rows, one entry-level REFERENCE_MODE_MISSING_OR_INVALID finding,
     and four UNBOUND_BLOB_SHA256 findings.
 
-    The manifest-pin ratchet, traceability, document-management,
+    The manifest-pin ratchets, traceability, document-management,
     manifest-parse, line-ending, work-item manifest-schema, and
     repository-hygiene checks passed. The #1616 failure-set mechanism
     and Option C accounting are integrated in verify(). These
     measurements do not establish independent review, Owner acceptance,
     merge, or full repository CI success.
-  base_head: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
-  classification_basis: "Executable CI checker, regression tests, failure-set integration, and workflow changes"
+  base_head: "928be58a74d059fdaab177d4c931bbe5339531d"
+  classification_basis: "Executable CI checker, diagnostic filtering, regression tests, failure-set integration, and workflow changes"
   classification_confirmed_by: NOT_ASSIGNED
   classification_record: ""
   downgrade_justification: ""
@@ -313,6 +326,7 @@ evidence_tiering:
   declaration_path: "evidence-declaration.yaml"
 
 review:
+
   required: true
   status: PENDING
   implementation_identity: NOT_AVAILABLE
@@ -346,8 +360,8 @@ implementation:
     prompt-history-sha256, and prompt-history-bytes, are verified normally.
     The excluded counter is retained and is zero in the candidate.
 
-    The candidate checker reports 193 manifests, 546 pins, zero excluded,
-    zero invalid, and 546 checked pins, with 546 successful checks and
+    The candidate checker reports 203 manifests, 581 pins, zero excluded,
+    zero invalid, and 581 checked pins, with 581 successful checks and
     no mismatch or missing-path findings. The 60 checker unit tests,
     10 ledger tests, and 15 resolver/negative-assertion tests passed.
 
@@ -377,7 +391,7 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
 
   tests:
-    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit db4b8902735fe66b4c58fc0ed9880d225675d703; manifests=193 pins=546 ok=546 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=546."
+    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit 5566161864c920f73c81d4eed050642514de852d; manifests=203 pins=581 ok=581 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=581."
     - "PASS: python scripts/ci/test_check_manifest_blob_pins.py; Ran 60 tests, OK."
     - "PASS: python -m unittest tests.test_manifest_pin_ledger; Ran 10 tests, OK."
     - "PASS: python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative; Ran 15 tests, OK."
