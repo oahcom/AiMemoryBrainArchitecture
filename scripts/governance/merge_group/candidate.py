@@ -9,6 +9,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -97,9 +98,11 @@ def _graphql(token: str, query: str, variables: dict) -> dict:
 
 
 _QUERY = """
-query MergeQueueEntries($owner: String!, $name: String!, $after: String) {
+query MergeQueueEntries(
+  $owner: String!, $name: String!, $branch: String!, $after: String
+) {
   repository(owner: $owner, name: $name) {
-    mergeQueue {
+    mergeQueue(branch: $branch) {
       entries(first: 100, after: $after) {
         nodes {
           position
@@ -122,7 +125,9 @@ query MergeQueueEntries($owner: String!, $name: String!, $after: String) {
 """
 
 
-def _queue_snapshot(token: str, owner: str, name: str) -> list[dict]:
+def _queue_snapshot(
+    token: str, owner: str, name: str, branch: str
+) -> list[dict]:
     entries: list[dict] = []
     cursor = None
     seen_cursors = set()
@@ -131,7 +136,7 @@ def _queue_snapshot(token: str, owner: str, name: str) -> list[dict]:
         data = _graphql(
             token,
             _QUERY,
-            {"owner": owner, "name": name, "after": cursor},
+            {"owner": owner, "name": name, "branch": branch, "after": cursor},
         )
         repository = data.get("repository")
         if not isinstance(repository, dict):
@@ -179,9 +184,11 @@ def _queue_snapshot(token: str, owner: str, name: str) -> list[dict]:
     return entries
 
 
-def _stable_queue_snapshot(token: str, owner: str, name: str) -> list[dict]:
-    first = _queue_snapshot(token, owner, name)
-    second = _queue_snapshot(token, owner, name)
+def _stable_queue_snapshot(
+    token: str, owner: str, name: str, branch: str
+) -> list[dict]:
+    first = _queue_snapshot(token, owner, name, branch)
+    second = _queue_snapshot(token, owner, name, branch)
     if first != second:
         raise QueueMembershipIncomplete(
             "QUEUE_MEMBERSHIP_INCOMPLETE: queue changed between snapshots"
@@ -275,6 +282,37 @@ def _tail_number_from_ref(github_ref: str) -> int:
             "QUEUE_MEMBERSHIP_INCOMPLETE: GITHUB_REF has no pr-N tail marker"
         )
     return int(match.group(1))
+
+def _branch_from_ref(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise QueueMembershipIncomplete(
+            f"QUEUE_MEMBERSHIP_INCOMPLETE: {label} is missing"
+        )
+    match = re.fullmatch(r"refs/heads/(.+)", value)
+    if not match or not match.group(1).strip():
+        raise QueueMembershipIncomplete(
+            f"QUEUE_MEMBERSHIP_INCOMPLETE: {label} is not a branch ref: {value!r}"
+        )
+    return match.group(1)
+
+def _require_run_environment(candidate_sha: str, head_ref: str) -> None:
+    """GITHUB_SHA/GITHUB_REF must agree with the merge-group event.
+
+    A run whose checked-out commit or ref is not the candidate cannot judge
+    the candidate tree, so a disagreement is incompleteness, not a verdict.
+    """
+    github_sha = os.environ.get("GITHUB_SHA", "")
+    github_ref = os.environ.get("GITHUB_REF", "")
+    if not github_sha or github_sha.lower() != candidate_sha:
+        raise QueueMembershipIncomplete(
+            "QUEUE_MEMBERSHIP_INCOMPLETE: GITHUB_SHA does not equal "
+            "merge_group.head_sha"
+        )
+    if github_ref != head_ref:
+        raise QueueMembershipIncomplete(
+            "QUEUE_MEMBERSHIP_INCOMPLETE: GITHUB_REF does not equal "
+            "merge_group.head_ref"
+        )
 
 
 def _resolve_members(
@@ -415,26 +453,72 @@ def _resolve_members(
 
     return members
 
-def _load_member_bodies(
-    token: str, repository: str, members: list[dict]
+def _load_members(
+    token: str,
+    repository: str,
+    members: list[dict],
+    base_ref: str,
 ) -> list[dict]:
+    """Read every member PR and bind it to the resolved queue record.
+
+    A closed PR, a moved head, or an unreadable body means the queue record
+    can no longer be mapped onto the candidate: INCOMPLETE. A PR that now
+    targets a different branch is a confirmed base mismatch: VIOLATION.
+    """
     result = []
     for member in members:
-        url = f"/repos/{repository}/pulls/{member['number']}"
-        pr = _request_json(url, token)
-        if not isinstance(pr, dict) or pr.get("number") != member["number"]:
+        number = member["number"]
+        pr = _request_json(f"/repos/{repository}/pulls/{number}", token)
+        if not isinstance(pr, dict) or pr.get("number") != number:
             raise QueueMembershipIncomplete(
                 "QUEUE_MEMBERSHIP_INCOMPLETE: PR body lookup identity mismatch "
-                f"for #{member['number']}"
+                f"for #{number}"
             )
+
+        if pr.get("state") != "open":
+            raise QueueMembershipIncomplete(
+                f"QUEUE_MEMBERSHIP_INCOMPLETE: PR #{number} is no longer open"
+            )
+
+        base = pr.get("base")
+        pr_base_ref = base.get("ref") if isinstance(base, dict) else None
+        if pr_base_ref != base_ref:
+            raise CandidateViolation(
+                f"PR_BASE_MISMATCH: PR #{number} targets {pr_base_ref!r}, "
+                f"candidate base is {base_ref!r}"
+            )
+
+        head = pr.get("head")
+        pr_head = head.get("sha") if isinstance(head, dict) else None
+        if not isinstance(pr_head, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{40,64}", pr_head
+        ):
+            raise QueueMembershipIncomplete(
+                f"QUEUE_MEMBERSHIP_INCOMPLETE: PR #{number} head is unreadable"
+            )
+        if pr_head.lower() != member["head_sha"]:
+            raise QueueMembershipIncomplete(
+                "QUEUE_MEMBERSHIP_INCOMPLETE: PR "
+                f"#{number} head changed after the queue snapshot"
+            )
+
         body = pr.get("body")
-        if body is None:
-            body = ""
         if not isinstance(body, str):
             raise QueueMembershipIncomplete(
-                f"QUEUE_MEMBERSHIP_INCOMPLETE: PR #{member['number']} body is invalid"
+                f"QUEUE_MEMBERSHIP_INCOMPLETE: PR #{number} body is unreadable"
             )
-        result.append({**member, "body": body})
+
+        result.append(
+            {
+                **member,
+                "state": "open",
+                "base_ref": base_ref,
+                "body": body,
+                "body_sha256": hashlib.sha256(
+                    body.encode("utf-8")
+                ).hexdigest(),
+            }
+        )
     return result
 
 
@@ -500,6 +584,14 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         owner, name = repository.split("/", 1)
+        head_ref = os.environ.get("MERGE_GROUP_HEAD_REF", "")
+        base_ref = _branch_from_ref(
+            os.environ.get("MERGE_GROUP_BASE_REF"), "MERGE_GROUP_BASE_REF"
+        )
+        if not head_ref:
+            raise QueueMembershipIncomplete(
+                "QUEUE_MEMBERSHIP_INCOMPLETE: MERGE_GROUP_HEAD_REF is missing"
+            )
         tail_pr = _tail_number_from_ref(os.environ.get("GITHUB_REF", ""))
         base_sha = _validate_oid(
             os.environ.get("MERGE_GROUP_BASE_SHA"), "MERGE_GROUP_BASE_SHA"
@@ -507,24 +599,27 @@ def main(argv: list[str] | None = None) -> int:
         candidate_sha = _validate_oid(
             os.environ.get("MERGE_GROUP_HEAD_SHA"), "MERGE_GROUP_HEAD_SHA"
         )
-        entries = _stable_queue_snapshot(token, owner, name)
+        _require_run_environment(candidate_sha, head_ref)
+        entries = _stable_queue_snapshot(token, owner, name, base_ref)
         members = _resolve_members(
             entries, tail_pr, base_sha, candidate_sha
         )
-        members = _load_member_bodies(token, repository, members)
+        members = _load_members(token, repository, members, base_ref)
         document = {
             "repository": repository,
             "tail_pr": tail_pr,
+            "base_ref": base_ref,
+            "head_ref": head_ref,
             "base_sha": base_sha,
             "candidate_sha": candidate_sha,
             "members": members,
         }
         _write_output(args.output, document)
     except CandidateViolation as exc:
-        print(str(exc), file=sys.stderr)
+        print(f"VIOLATION: {exc}", file=sys.stderr)
         return 1
     except (QueueMembershipIncomplete, GitGraphIncomplete) as exc:
-        print(str(exc), file=sys.stderr)
+        print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2
 
     if args.exec_command is None:
