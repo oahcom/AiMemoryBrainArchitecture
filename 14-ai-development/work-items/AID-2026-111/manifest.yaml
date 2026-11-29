@@ -169,6 +169,16 @@ prompt_version: 1
 prompt_file: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
 prompt_status: "RECORDED_NOT_FROZEN"
 prompt_provenance: "USER_AUTHORIZED_DELEGATED_REQUEST"
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-111/evidence.md"
+    relationship: reference
+  - path: "docs/en/14-ai-development/work-items/AID-2026-111/evidence.md"
+    relationship: reference
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-111/evidence.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
+    relationship: reference
+
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
@@ -180,13 +190,3 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-111/evidence.md"
-
-documentation:
-  - path: "14-ai-development/work-items/AID-2026-111/evidence.md"
-    relationship: reference
-  - path: "docs/en/14-ai-development/work-items/AID-2026-111/evidence.md"
-    relationship: reference
-  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-111/evidence.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
-    relationship: reference
