@@ -182,9 +182,9 @@ documentation:
     relationship: reference
   - path: reviews/architecture/SYS-RISK-001-REVIEW.zh-CN.md
     relationship: reference
-  - path: reviews/architecture/ATTENTION-COST-001.en.md
+  - path: 01-system-architecture/ATTENTION-COST-001.en.md
     relationship: evidence
-  - path: reviews/architecture/ATTENTION-COST-001.zh-CN.md
+  - path: 01-system-architecture/ATTENTION-COST-001.zh-CN.md
     relationship: evidence
   - path: scripts/ci/aid_2026_345_carrier_validation.py
     relationship: code
