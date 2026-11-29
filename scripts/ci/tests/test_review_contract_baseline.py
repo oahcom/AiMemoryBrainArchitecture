@@ -470,21 +470,42 @@ class ReviewBaselineTreeTests(unittest.TestCase):
             violations,
         )
 
-    def test_bootstrap_transition_rejects_the_legacy_report(self):
+    # The AC4 manifest-schema grandfather report is a different gate's input.
+    # Its presence must not decide review-contract bootstrap mode.
+    def test_bootstrap_ignores_the_ac4_schema_baseline(self):
         base = self.commit({MANIFEST: "work_item_id: AID-2026-001\n"})
         head = self.commit({
             MANIFEST: "work_item_id: AID-2026-001\n",
             hygiene.REVIEW_BASELINE_PATH: baseline_text(
                 [(MANIFEST, "REVIEW_NODE_MISSING")]
             ),
-            hygiene.REVIEW_LEGACY_BASELINE_REPORT: "{}\n",
+            "14-ai-development/reports/work-item-manifest-ac4-baseline.json": (
+                '{"baseline_tree":"'
+                '5be0d93f305ca0c1790abe41b4eb23cd7c71a6a0",'
+                '"cohort_tree":"e47dd6f0"}\n'
+            ),
         })
 
-        violations = self.check(base, head)
-        self.assertTrue(
-            any("must be deleted" in line for line in violations),
-            violations,
-        )
+        self.assertEqual(self.check(base, head), [])
+
+    def test_ordinary_ratchet_ignores_the_ac4_schema_baseline(self):
+        base = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text(
+                [(MANIFEST, "REVIEW_NODE_MISSING")]
+            ),
+            "14-ai-development/reports/work-item-manifest-ac4-baseline.json": (
+                '{"baseline_tree":"'
+                '5be0d93f305ca0c1790abe41b4eb23cd7c71a6a0",'
+                '"cohort_tree":"e47dd6f0"}\n'
+            ),
+        })
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            "README.md": "unrelated change\n",
+        })
+
+        self.assertEqual(self.check(base, head), [])
 
     def test_regression_and_growth_are_both_reported(self):
         base = self.commit({

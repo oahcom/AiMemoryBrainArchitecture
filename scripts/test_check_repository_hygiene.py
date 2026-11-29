@@ -695,18 +695,18 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_passes(base, head)
 
-    # 2026-11-29.3 removed the AC4 report and its allowlist entry: it never
-    # took part in a verdict, and the review baseline is now a TXT inventory.
-    def test_work_item_manifest_ac4_baseline_report_is_no_longer_admitted(self):
+    # The AC4 report is retained: it is the legacy grandfather baseline for
+    # check_work_item_manifest_schema.py, an independent gate. Sharing the word
+    # "baseline" does not make it a review-contract baseline.
+    def test_work_item_manifest_ac4_baseline_report_is_admitted(self):
         base = self.seed_base()
-        path = "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
         head = self.commit({
-            path: (
+            "14-ai-development/reports/work-item-manifest-ac4-baseline.json": (
                 '{"baseline_tree":"5be0d93f305ca0c1790abe41b4eb23cd7c71a6a0","cohort_tree":"e47dd6f0"}\n'
             ),
         })
 
-        self.assert_admission_fails(base, head, path)
+        self.assert_admission_passes(base, head)
 
     def test_work_item_legacy_cohort_report_is_admitted(self):
         base = self.seed_base()

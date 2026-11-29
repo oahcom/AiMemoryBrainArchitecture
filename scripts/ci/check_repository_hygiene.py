@@ -133,10 +133,11 @@ ALLOWED_CONFIG_PATHS = frozenset({
 })
 
 # The AC4 legacy ratchet is data, but only these exact report paths are admitted.
-# The AC4 baseline JSON was removed in 2026-11-29.3: it never took part in a
-# verdict, and the review baseline is now a TXT inventory. Its allowlist entry
-# went with it, so a change cannot reintroduce it through admission.
+# `work-item-manifest-ac4-baseline.json` is retained: it is the legacy
+# grandfather baseline consumed by check_work_item_manifest_schema.py, which is
+# a different gate with a different data contract from the review ratchet.
 ALLOWED_DATA_PATHS = frozenset({
+    "14-ai-development/reports/work-item-manifest-ac4-baseline.json",
     "14-ai-development/reports/steward-adoption-baseline.json",
     "14-ai-development/reports/work-item-legacy-cohort.json",
     "14-ai-development/reports/work-item-legacy-disposition.json",
@@ -1096,14 +1097,13 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
 REVIEW_BASELINE_PATH = "scripts/ci/baselines/review-contract.txt"
 REVIEW_BASELINE_VERSION = 1
-# The AC4 report never took part in a verdict: it was shape-checked and then
-# discarded, so it recorded no violation identity and could not be shown to
-# correspond to any real finding. The TXT baseline replaces it. This name
-# survives only as the bootstrap guard -- a change that reintroduces the JSON
-# instead of the TXT baseline is refused.
-REVIEW_LEGACY_BASELINE_REPORT = (
-    "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-)
+# The AC4 manifest-schema grandfather report
+# (`14-ai-development/reports/work-item-manifest-ac4-baseline.json`) is an
+# independent schema-gate input. It is not a review-contract baseline, is not
+# parsed by the review-contract ratchet, and its presence or absence does not
+# determine review-contract bootstrap mode. The two files share a word and
+# nothing else: a name does not decide a file's duty, its consumers and their
+# data contract do.
 REVIEW_CONTRACT_ENFORCED_BY = "Repository hygiene (hard gate)"
 REVIEW_CONTRACT_FIELDS = frozenset({
     "required",
@@ -1813,13 +1813,9 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
     if baseline_base is None:
         # One-time bootstrap transition: the baseline first lands in this
         # change, and it must be exactly the base tree's debt -- no more, no
-        # less -- with no new violation riding along.
-        if REVIEW_LEGACY_BASELINE_REPORT in head_paths:
-            violations.append(
-                "review baseline bootstrap: "
-                f"'{REVIEW_LEGACY_BASELINE_REPORT}' must be deleted in the "
-                "same change"
-            )
+        # less -- with no new violation riding along. Bootstrap eligibility is
+        # decided by this baseline alone; the AC4 schema grandfather report is
+        # an independent gate input and neither helps nor blocks it.
         for path, code in sorted(baseline_head - findings_base):
             violations.append(
                 f"review baseline bootstrap: '{path}': {code} is not a "
