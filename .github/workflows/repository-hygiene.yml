@@ -76,11 +76,12 @@ jobs:
 
           set +e
 
-          # Historical base may predate the ledger. This exception is
-          # deliberately scoped to this base-only measurement.
+          # Historical base may predate the ledger and explicit reference modes.
+          # These exceptions are deliberately scoped to base-only measurement.
           python3 scripts/ci/check_manifest_blob_pins.py \
             --commit "$BASE_SHA" \
-            --allow-missing-ledger
+            --allow-missing-ledger \
+            --allow-missing-reference-mode
           base_status=$?
 
           # The immutable negative sample remains under the strict default.
@@ -217,6 +218,7 @@ jobs:
           set -euo pipefail
           cd scripts
           python3 -m unittest test_check_traceability
+          python3 -m unittest test_check_traceability_sanitize
 
       # The four T-04 assertions (one row per AID, work_item_id equals its
       # directory, every row resolves to a manifest, every manifest is
