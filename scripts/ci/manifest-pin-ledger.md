@@ -1,8 +1,11 @@
 # Manifest Blob Pin Ledger
 
-This ledger is append-only. Do not reorder or remove existing records. Add new records only after the corresponding repin commit has been created and its full commit SHA is known. A recorded repin_commit may be corrected only when repository history proves the recorded SHA is wrong and the replacement identifies the commit that actually introduced the recorded pin transition; the manifest, field, path, previous_pin, and new_pin must remain unchanged.
+This ledger is append-only with one narrowly scoped correction rule: existing pin-transition facts must not be edited, reordered, or removed. A `repin_commit` locator may be corrected only when independently verified Git history proves that the recorded SHA is not the commit that introduced the unchanged `previous_pin -> new_pin` transition. Such a correction must preserve the manifest, field, path, previous pin, and new pin, and must document the old and corrected commit SHA and the reason below. This exception does not authorize changing or deleting a pin-transition fact.
 
-Correction: the two AID-2026-101 and AID-2026-102 rows below incorrectly recorded an unmerged branch commit. Their pin transitions were introduced on the verified target history by 2ab66153dbcdd8a8f2d68d234914751a748a8f74. Only repin_commit is corrected.
+Correction record:
+- AID-2026-101 and AID-2026-102: the original `repin_commit` locator `6045af65fcc2e89d1895e09ed666af4d737203bf` was not an ancestor of main. The actual main commit introducing both unchanged `4470 -> 4412` byte-count transitions is `2ab66153dbcdd8a8f2d68d234914751a748a8f74`. Only the locator is corrected; both transition facts remain unchanged.
+
+Add new records only after the corresponding repin commit has been created and its full commit SHA is known.
 
 Each record must satisfy all of the following validity rules:
 
