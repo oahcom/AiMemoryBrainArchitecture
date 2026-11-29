@@ -13,6 +13,8 @@ prompt_file: 14-ai-development/work-items/AID-2026-061/prompt-v1.md
 prompt_status: RECORDED_NOT_FROZEN
 prompt_sha256: 6c0a9cc7e47f2e30505f8b765d08663b1c032cda128f7fb79a148152cff6e3cd
 prompt_bytes: 18718
+prompt_file_blob_sha: 9a2e033cdc89e24a0307d96208df2229b7d1fbff
+prompt_file_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
 
 # ---------------------------------------------------------------------------
 # Two stages, deliberately split by an Owner close ruling on pull request
