@@ -85,6 +85,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-405/prompt-v1.md"
     relationship: reference
+  - path: "scripts/ci/ledgers/no-scope.txt"
+    relationship: implementation
 evidence:
   record: "14-ai-development/work-items/AID-2026-405/session-evidence.md"
   session: "14-ai-development/work-items/AID-2026-405/session-evidence.md"
