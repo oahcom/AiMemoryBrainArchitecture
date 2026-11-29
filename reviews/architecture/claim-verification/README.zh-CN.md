@@ -137,16 +137,16 @@ matrix PINNED_OK×REACHABLE = 0 ；HEAD_MATCH×REACHABLE = 3
 
 `HEAD_MATCH×REACHABLE = 3` 正是早先被写成「端到端 3/138」的那个弱口径数字：它只说明「文件字节一致 + commit 可达」，缺不可变 pin。严格 `TRACEABLE` 是 **0/144**。
 
-**但 main 已经动了。** 在本次载体记录的提交 `f732d3a4` 上，同样两条命令给出：
+**但 main 已经动了。** 在本分支的基线 `3b2456d28` 上，同样两条命令给出：
 
 ```console
-manifest_count 172
-primary_status {"NO_TRACE": 158, "DIGEST_UNPINNED": 5, "DIGEST_MISMATCH": 1,
+manifest_count 175
+primary_status {"NO_TRACE": 161, "DIGEST_UNPINNED": 5, "DIGEST_MISMATCH": 1,
                 "COMMIT_UNREACHABLE": 4, "TRACEABLE": 4}
 matrix PINNED_OK×REACHABLE = 4 ；HEAD_MATCH×REACHABLE = 3
 ```
 
-即：严格 `TRACEABLE` 现在是 **4/172**，不是 0/144。4 条是新增的 `PINNED_OK × REACHABLE`（manifest 总数同时从 144 涨到 172）。所以「0/144」是一个**带基线的事实**，不是一个可以随手引用的现状数字；引用时必须带 `4e56895c`。
+即：严格 `TRACEABLE` 现在是 **4/175**，不是 0/144。四天前在 `f732d3a4` 上同一命令是 **4/172**——分子不动、分母在涨，因为新增的 manifest 没有新增 pin。所以「0/144」是一个**带基线的事实**，不是一个可以随手引用的现状数字；引用时必须带 `4e56895c`。
 
 ## 7. 这对 AC6 意味着什么
 
@@ -154,7 +154,7 @@ matrix PINNED_OK×REACHABLE = 4 ；HEAD_MATCH×REACHABLE = 3
 
 - 22 条断言的复核现在有树内载体、有失败关闭的校验器、有变异证明——**载体这一项补上了**。
 - 但 `counts` 是 19/1/1/7，不是评论声明的 18/1/1/2：7 条在当前 main 上不可复现，其中 5 条是 `#1443` 造成的行号漂移。
-- prompt→commit 严格 `TRACEABLE` 在 current main 上是 **4/172**，仍是 2.3%，且与 `4e56895c` 的 0/144 不是同一口径下的同一数字。
+- prompt→commit 严格 `TRACEABLE` 在 current main 上是 **4/175**，仍是 2.3%，且与 `4e56895c` 的 0/144 不是同一口径下的同一数字。
 
 因此 AC6 的 `[ ]` **不应因为本目录而变成 `[x]`**。缺的东西在 Issue 里写明：根本原因与优先级的证据要成立，需要的是「断言在当前 main 上可复现」+「执行级证据」，而不是「复核记录有了载体」。
 

@@ -137,16 +137,16 @@ matrix PINNED_OK x REACHABLE = 0 ; HEAD_MATCH x REACHABLE = 3
 
 `HEAD_MATCH x REACHABLE = 3` is exactly the weak figure once reported as "end-to-end 3/138": it only means "file bytes match and the commit is reachable", with no immutable pin. The strict `TRACEABLE` count is **0/144**.
 
-**But main has moved.** At `f732d3a4`, the commit this carrier records, the same two commands give:
+**But main has moved.** At `3b2456d28`, this branch's base, the same two commands give:
 
 ```console
-manifest_count 172
-primary_status {"NO_TRACE": 158, "DIGEST_UNPINNED": 5, "DIGEST_MISMATCH": 1,
+manifest_count 175
+primary_status {"NO_TRACE": 161, "DIGEST_UNPINNED": 5, "DIGEST_MISMATCH": 1,
                 "COMMIT_UNREACHABLE": 4, "TRACEABLE": 4}
 matrix PINNED_OK x REACHABLE = 4 ; HEAD_MATCH x REACHABLE = 3
 ```
 
-Strict `TRACEABLE` is now **4/172**, not 0/144. Four manifests are newly `PINNED_OK x REACHABLE` (the population also grew from 144 to 172). So "0/144" is a **fact tied to a baseline**, not a number to quote as the present state; cite it with `4e56895c`.
+Strict `TRACEABLE` is now **4/175**, not 0/144. Four days earlier at `f732d3a4` the same command gave **4/172**: the numerator did not move while the denominator grew, because the new manifests arrived without new pins. So "0/144" is a **fact tied to a baseline**, not a number to quote as the present state; cite it with `4e56895c`.
 
 ## 7. What this means for AC6
 
@@ -154,7 +154,7 @@ This carrier makes the review **re-runnable**. It does not make AC6 hold:
 
 - The 22-claim review now has an in-tree carrier, a fail-closed validator, and mutation evidence — **that one gap is closed**.
 - But `counts` is 19/1/1/7, not the declared 18/1/1/2: seven rows do not reproduce on current main, five of them because of line drift from `#1443`.
-- Strict prompt -> commit `TRACEABLE` is **4/172** on current main (2.3%), and it is not the same number as 0/144 under the same predicate.
+- Strict prompt -> commit `TRACEABLE` is **4/175** on current main (2.3%), and it is not the same number as 0/144 under the same predicate.
 
 So AC6 stays `[ ]`. **This directory is not a reason to flip it to `[x]`.** What AC6 still needs is stated in the issue: the root-cause and priority claims have to reproduce on current main *and* be backed by execution-level evidence, not merely by a review record that now has a carrier.
 
