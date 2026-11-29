@@ -186,6 +186,14 @@ implementation:
     The rule, the baseline, the wired step and the tests land in this branch. The pull request
     number cannot be written into the commit that opens it.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-085/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-085/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-085/session-evidence-925.md
+    - scripts/ci/baselines/gate-wiring.txt
+    - scripts/ci/check_test_reachability.py
+    - scripts/ci/test_check_test_reachability.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-

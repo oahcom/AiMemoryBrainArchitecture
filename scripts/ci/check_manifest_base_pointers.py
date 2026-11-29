@@ -2,7 +2,8 @@
 """Fail-closed validation of base commit pointers in Work Item manifests.
 
 Exit status:
-  0: no findings, or --baseline exactly matches the current finding set
+  0: no findings, or --baseline exactly matches the current finding set;
+     EXTERNAL_REPOSITORY findings do not affect the exit status
   1: INVALID/POLICY findings, or a --baseline set mismatch
   2: the scan cannot be completed reliably (including unbaselined INCOMPLETE)
 
@@ -21,6 +22,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 try:
     import yaml
@@ -32,8 +34,14 @@ except ImportError:
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_ROOT = "14-ai-development/work-items"
 
+SELF_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
+
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
 BASE_FIELD_HINT = re.compile(r"(?:base|commit|sha)", re.IGNORECASE)
+GITHUB_REPOSITORY_URL = re.compile(
+    r"(?:^|[/@:])github\.com[:/]([^/\s]+/[^/\s?#]+)",
+    re.IGNORECASE,
+)
 
 # Exact leaf-name allowlist. Do not replace this with a loose suffix match:
 # the manifest contains unrelated prose and provenance fields.
@@ -83,12 +91,16 @@ class Scan:
     invalid: int = 0
     policy: int = 0
     incomplete: int = 0
+    external: int = 0
     fatal: bool = False
     findings: list[Finding] | None = None
+    external_findings: list[str] | None = None
 
     def __post_init__(self) -> None:
         if self.findings is None:
             self.findings = []
+        if self.external_findings is None:
+            self.external_findings = []
 
     def add(self, category: str, manifest: str, pointer: str, detail: str) -> None:
         line = f"{category} {manifest} :: {pointer} {detail}"
@@ -99,6 +111,20 @@ class Scan:
             self.policy += 1
         elif category == "INCOMPLETE":
             self.incomplete += 1
+
+    def add_external(
+        self,
+        manifest: str,
+        pointer: str,
+        repository: str,
+        sha: str,
+    ) -> None:
+        line = (
+            f"EXTERNAL_REPOSITORY {manifest} :: {pointer} "
+            f"repository={json_quote(repository)} sha={sha}"
+        )
+        self.external_findings.append(line)
+        self.external += 1
 
 
 class GitFailure(RuntimeError):
@@ -206,6 +232,64 @@ def json_quote(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
+def normalize_repository(value: Any) -> str:
+    """Return a normalized owner/repository identity.
+
+    Strings are treated as repository identities. For mappings, name takes
+    precedence and url is used only when name is unavailable.
+
+    An absent, malformed, or unrecognizable repository declaration is treated
+    as this repository. This deliberately fails closed: uncertainty must not
+    silently exempt a pointer from validation against the local object database.
+    """
+    candidate: Any = value
+
+    if isinstance(value, dict):
+        candidate = value.get("name")
+        if not isinstance(candidate, str) or not candidate.strip():
+            candidate = value.get("url")
+
+    if not isinstance(candidate, str) or not candidate.strip():
+        return SELF_REPOSITORY
+
+    candidate = candidate.strip()
+
+    # Accept a plain owner/repository value.
+    if (
+        "/" in candidate
+        and "://" not in candidate
+        and "github.com" not in candidate.lower()
+        and "@" not in candidate
+    ):
+        parts = candidate.strip("/").split("/")
+        if len(parts) == 2 and all(parts):
+            repository = parts[1].removesuffix(".git")
+            return f"{parts[0]}/{repository}"
+
+    # Accept GitHub HTTPS, SSH and git@ URL forms.
+    match = GITHUB_REPOSITORY_URL.search(candidate)
+    if match is not None:
+        parts = match.group(1).strip("/").split("/")
+        if len(parts) == 2 and all(parts):
+            repository = parts[1].removesuffix(".git")
+            return f"{parts[0]}/{repository}"
+
+    # Also accept ordinary parsed GitHub URLs with a hostname.
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError:
+        parsed = None
+
+    if parsed is not None and parsed.hostname:
+        if parsed.hostname.lower() == "github.com":
+            parts = parsed.path.strip("/").split("/")
+            if len(parts) == 2 and all(parts):
+                repository = parts[1].removesuffix(".git")
+                return f"{parts[0]}/{repository}"
+
+    return SELF_REPOSITORY
+
+
 def pointer_token(value: Any) -> str:
     return str(value).replace("~", "~0").replace("/", "~1")
 
@@ -289,6 +373,7 @@ def inspect_pointer(
     value: Any,
     target: str,
     shallow_or_partial: bool,
+    repository: str = SELF_REPOSITORY,
 ) -> None:
     if is_explanatory_field(field):
         scan.excluded += 1
@@ -344,6 +429,10 @@ def inspect_pointer(
         return
 
     sha = declared.lower()
+
+    if repository != SELF_REPOSITORY:
+        scan.add_external(manifest, pointer, repository, sha)
+        return
 
     if field == BASE_TREE_FIELD:
         object_type = git.object_type(sha)
@@ -453,6 +542,8 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
             )
             continue
 
+        repository = normalize_repository(document.get("repository"))
+
         for pointer, field, value in walk_fields(document):
             if is_explanatory_field(field):
                 scan.excluded += 1
@@ -466,9 +557,11 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
                 value,
                 target,
                 shallow_or_partial,
+                repository,
             )
 
     scan.findings.sort(key=lambda finding: finding.line)
+    scan.external_findings.sort()
     return scan, target
 
 
@@ -476,13 +569,16 @@ def print_scan(scan: Scan, target: str) -> None:
     for finding in scan.findings or []:
         print(finding.line)
 
+    for line in scan.external_findings or []:
+        print(line)
+
     print(
         "BASE POINTERS: "
         f"target={target} manifests={scan.manifests} "
         f"recognized={scan.recognized} declarations={scan.declarations} "
         f"excluded_note_source={scan.excluded} valid={scan.valid} "
         f"invalid={scan.invalid} policy={scan.policy} "
-        f"incomplete={scan.incomplete}"
+        f"incomplete={scan.incomplete} external={scan.external}"
     )
 
 

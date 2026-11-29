@@ -173,6 +173,12 @@ implementation:
     because rewriting a merged commit's message would make the merge SHA disagree with the
     history a reader is looking at. The content is identified by merge_commit_sha above.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-102/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-102/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-102/session-evidence-1278.md
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-092/manifest.yaml
 review:
   status: NOT_ASSIGNED
   note: >-

@@ -1,0 +1,93 @@
+work_item_id: AID-2026-385
+title: "Hide existence of scope-invisible events in SQLite EventStore status and replay"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  Changes the externally observable result of EventStore status and replay
+  when an event exists but is outside the caller's supplied Scope set.
+  Status now returns the same absence result as an unknown event, and replay
+  retains the NotFoundOrNotVisible result rather than exposing ScopeMismatch.
+  The idempotent accept path deliberately retains ScopeMismatch. This is a
+  read-path information-disclosure reduction, not an implementation of
+  Principal identity or I-issued authorization.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e26dbd95d77773561e0a1871e7f0d14c34dba6c7"
+scope:
+  objective: >-
+    Prevent the SQLite EventStore status read path from distinguishing an
+    existing event that is invisible under the supplied Scope set from an
+    event that does not exist. Return Ok(None) from status for ScopeMismatch.
+    Preserve replay's NotFoundOrNotVisible behavior for an invisible event
+    and preserve accept's ScopeMismatch behavior for an idempotent retry
+    outside the event's Scope. Record the changed replay error value
+    explicitly because existing callers previously observed ScopeMismatch.
+  issue: "#1138"
+  decisions:
+    - "status returns Ok(None) for an existing event whose stored scopes are not visible to the caller."
+    - "replay continues to collapse invisible and nonexistent events into Err(NotFoundOrNotVisible)."
+    - "accept retains Err(ScopeMismatch) for an idempotent retry whose caller scope cannot see the existing event."
+    - "The change is limited to the SQLite EventStore implementation and its tests."
+    - "This does not add PrincipalRef, AuthorizationDecisionRef, PermissionEpoch, or I-issued authorization validation."
+    - "The existing replay error variant changes from ScopeMismatch to NotFoundOrNotVisible for invisible events; this is an externally observable compatibility change."
+evidence: 14-ai-development/work-items/AID-2026-385/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-385/prompt-v1.md
+prompt_sha256: "c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d"
+prompt_file_blob_sha: "58de051dbe647259a55099a5d4e6fed01b093f0f"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: crates/memory-event-store-sqlite/src/lib.rs
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-385/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-385/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-385/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1138"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-385/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-385/prompt-v1.md
+    executed_prompt_sha256: "c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d"
+    executed_prompt_bytes: 5525
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Maps ScopeMismatch to Ok(None) in the SQLite EventStore status read path.
+    Adds regression coverage for status and replay hiding existing events
+    from invisible scopes and verifies that accept continues rejecting an
+    invisible idempotent retry. Replay's previous ScopeMismatch result
+    changes to NotFoundOrNotVisible.
+  files_changed:
+    - crates/memory-event-store-sqlite/src/lib.rs
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-385/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-385/evidence.md
+    - 14-ai-development/work-items/AID-2026-385/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-385/prompt-v1.md
+  tests:
+    - "cargo test -p memory-event-store-sqlite"
+    - "cargo fmt --all -- --check"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review has been performed; implementation session identity is not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -139,6 +139,13 @@ implementation:
     The comment correction and the test land in this branch. The pull request number cannot
     be written into the commit that opens it.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-081/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-081/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-081/session-evidence-1081.md
+    - .github/workflows/gates.yml
+    - scripts/ci/test_gate_ratchet.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-

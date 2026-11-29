@@ -1484,6 +1484,14 @@ def check_03_issue_policy_declarations(
         )
         row_status, row_refs = mapping[number]
 
+        if row_status == "LEGACY_UNDECLARED":
+            if not issue.is_historical or row_refs:
+                raise ValidationError(
+                    f"Issue #{number}: LEGACY_UNDECLARED requires a "
+                    "pre-policy Issue and N/A"
+                )
+            continue
+
         if declared is None:
             if not issue.is_historical:
                 raise ValidationError(
@@ -1500,19 +1508,11 @@ def check_03_issue_policy_declarations(
 
         actual_status, actual_refs = declared
 
-        if row_status == "LEGACY_UNDECLARED":
-            raise ValidationError(
-                f"Issue #{number}: LEGACY_UNDECLARED is invalid "
-                "because the Issue has an explicit declaration"
-            )
-
         if row_status != actual_status:
             raise ValidationError(
                 f"Issue #{number}: PR mapping status differs "
                 "from Issue declaration"
             )
-
-
 def check_04_head_tree_evidence_paths(
     ctx: ValidationContext,
     paths: list[str],

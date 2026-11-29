@@ -1411,6 +1411,27 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
+    # B12: the generated supersession index is admitted by exact path.
+    def test_governance_supersession_index_is_admitted(self):
+        base = self.seed_base()
+        head = self.commit({
+            ".governance/supersession-index.json":
+                '{"declarations": 0}\n',
+        })
+
+        self.assert_admission_passes(base, head)
+
+    # B12: the singleton allowance does not admit sibling JSON files.
+    # A directory-wide allowance would incorrectly admit this path.
+    def test_other_governance_json_is_rejected(self):
+        base = self.seed_base()
+        path = ".governance/other.json"
+        head = self.commit({
+            path: '{"declarations": 0}\n',
+        })
+
+        self.assert_admission_fails(base, head, path)
+
     # B10: the architecture document-metadata schema is a singleton path.
     def test_architecture_metadata_schema_is_admitted(self):
         base = self.seed_base()
@@ -1894,7 +1915,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.1 "
+            "Work-item manifest consistency version=2026-11-29.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -1939,7 +1960,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.1 "
+            "Work-item manifest consistency version=2026-11-29.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -1988,7 +2009,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.1 "
+            "Work-item manifest consistency version=2026-11-29.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,

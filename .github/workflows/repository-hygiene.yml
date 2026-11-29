@@ -16,6 +16,10 @@ on:
 
 permissions:
   contents: read
+  # The PR-body gate below reads each queue member's body through
+  # `scripts/governance/merge_group/candidate.py` (`GET /pulls/{n}`), which
+  # needs this scope on `merge_group`. It was `contents: read` only.
+  pull-requests: read
 
 jobs:
   repository-hygiene:
@@ -49,6 +53,59 @@ jobs:
           python3 scripts/ci/check_repository_hygiene.py \
             --base "$BASE_SHA" \
             --head "$HEAD_SHA"
+
+      # The tree was honest and the PR body lied (#1630: a body claiming
+      # `reviews/architecture/SYS-RISK-001-REVIEW.md` §D on a file whose last
+      # section is `## C.`). Nothing in this repository read the body for
+      # claims: `check_bilingual_docs.py` reads only the BILINGUAL-MANIFEST
+      # declaration, session-evidence reads only its own block. This step
+      # validates every `path`, `path:line` and `path §section` the body claims
+      # against HEAD_SHA, fail-closed. Fenced blocks are the only escape hatch.
+      - name: Self-check PR body path claims gate
+        run: python3 scripts/ci/test_check_pr_body_path_claims.py
+
+      - name: Check PR body path claims
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # merge_group carries no pull_request object. There is deliberately no
+          # `|| github.sha` fallback: an empty body source is a failed gate, not
+          # a passing one (#1606). `push` has no body at all and says so.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -eu
+
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              python3 scripts/ci/check_pr_body_path_claims.py
+              ;;
+            merge_group)
+              # The queue ref names only the last entry; the shared resolver
+              # runs this gate once per member body, with PR_BODY bound to that
+              # member (candidate.py:551).
+              if [ ! -f scripts/governance/merge_group/candidate.py ]; then
+                echo "::error::Missing scripts/governance/merge_group/candidate.py"
+                exit 2
+              fi
+
+              python3 scripts/governance/merge_group/candidate.py \
+                --output "$RUNNER_TEMP/merge-group-members.json" \
+                --exec "python3 scripts/ci/check_pr_body_path_claims.py"
+              ;;
+            push)
+              echo "SKIPPED(no-pull-request-body): push event"
+              exit 0
+              ;;
+            *)
+              echo "::error::Unsupported event for PR body path claims: $GITHUB_EVENT_NAME"
+              exit 2
+              ;;
+          esac
 
       # Every committed manifest, not the one AID-2026-001 names. The other
       # strict-parse job hard-codes a single path in both its `paths:` filter
@@ -182,11 +239,22 @@ jobs:
 
           set +e
 
-          # The base tree must reproduce the registered finding set exactly.
-          python3 scripts/ci/check_manifest_base_pointers.py \
+          # Base is historical context, not the candidate being admitted.
+          # A BASELINE_NEW-only mismatch is allowed here so a PR can repair
+          # findings that predate the current baseline. Candidate verification
+          # below remains strict and must reproduce the exact registered set.
+          base_output="$(python3 scripts/ci/check_manifest_base_pointers.py \
             --commit "$BASE_SHA" \
-            --baseline scripts/ci/baselines/manifest-base-pointers.txt
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt 2>&1)"
           base_status=$?
+          printf '%s\n' "$base_output"
+
+          base_new_only=0
+          if [ "$base_status" -eq 1 ] && \
+             printf '%s\n' "$base_output" | grep -q '^BASELINE_NEW ' && \
+             ! printf '%s\n' "$base_output" | grep -q '^BASELINE_STALE '; then
+            base_new_only=1
+          fi
 
           # Negative cases are exercised in real temporary Git repositories.
           python3 scripts/ci/test_check_manifest_base_pointers.py
@@ -212,10 +280,21 @@ jobs:
             exit 1
           fi
 
-          if [ "$base_status" -ne 0 ] || \
+          if { [ "$base_status" -ne 0 ] && [ "$base_new_only" -ne 1 ]; } || \
              [ "$candidate_status" -ne 0 ]; then
             echo "VIOLATION: base-pointer finding set differs from its registered baseline"
             exit 1
+          fi
+
+          if [ "$base_new_only" -eq 1 ]; then
+            echo "Base has historical BASELINE_NEW findings; candidate exact-set verification passed."
+            {
+              echo "## Manifest base-pointer base measurement"
+              echo
+              echo "- Ref: `$BASE_SHA`"
+              echo "- Result: historical BASELINE_NEW mismatch"
+              echo "- Candidate verification remains strict and must match the registered finding set exactly."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Ratchet manifest base pointers

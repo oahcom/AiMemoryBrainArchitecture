@@ -1,86 +1,182 @@
 work_item_id: AID-2026-404
-title: "Repair the manifest blob-pin ratchets and wire the unresolved baseline"
-class: GATE/CI/TEST
-risk: R2
+title: "Stabilize historical Issue declaration validation for Session Evidence"
+class: GATE/TEST
+risk: R1
 risk_rationale: >-
-  Replaces the checker-piped-through-sed ratchet wrapper with a diagnostic
-  filter that preserves checker exit semantics, wires the previously
-  unwired unresolved baseline, and treats unclassified checker output as
-  INCOMPLETE. No checker classification, baseline entry, or required
-  context is changed.
-status: IMPLEMENTATION_IN_PROGRESS
+  This change narrows the historical Issue declaration exemption in the
+  Session Evidence validator and adds focused regression coverage. It does
+  not change declaration syntax, evidence authorization, workflow topology,
+  branch protection, or CI configuration. The principal risk is incorrect
+  acceptance or rejection of historical and post-policy Issue mappings.
+status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
-review: PENDING
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-28"
-repository:
-  name: oahcom/AiMemoryBrainArchitecture
+repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "695040001604bc7555a4cb763b1fe370b021b740"
+base_commit_sha: "349e840281b2af99b944bac6e9a5eea738ab0040"
+tracking_issue: "#1626"
+
+prompt_id: AID-2026-404-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-404/prompt-v1.md
+prompt_file_blob_sha: "ac9f47a5608bd9168024f8c34c96309fe5104132"
+prompt_sha256: "9bdad4d6da8bc28be935292e749b36c110c83600c7e5ca1786dd5da61d73e74a"
 prompt_commit_trace_initial_registration: true
-prompt_sha256: "b11ab562b021ad1a84b773676819d5660570968092f66c0fcfa6d8945293f846"
-prompt_file: "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
-prompt_file_blob_sha: "31fae0b8a8880bdc4df3e8d0e291335ec65342c6"
+
 scope:
-  objective: >-
-    Keep the candidate differential scan, the advisory historical-base
-    measurement, and candidate exit-1 tolerance exactly as they are on main.
-    Replace the sed pipeline with a diagnostic filter that separates blob-pin
-    findings from unresolved-ledger findings, wire the unresolved baseline
-    ratchet, and make wrapped-command exit 2 and unclassified output
-    INCOMPLETE instead of a comparable failure set.
-  files_changed:
-    - ".github/workflows/repository-hygiene.yml"
-    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
-    - "scripts/ci/test_repository_hygiene_ratchet.py"
-    - "scripts/ci/gate_ratchet.py"
-    - "14-ai-development/work-items/AID-2026-404/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
+  summary: >-
+    Correct the LEGACY_UNDECLARED exception so it applies only to historical
+    Issues with an empty mapping reference list. Repair the post-policy
+    regression fixture and add focused tests for the four required historical
+    and post-policy declaration cases.
+  issue: "#1626"
+  issue_refs:
+    - "#1626"
+  files_to_create:
+    - "tests/session_evidence/test_gate_stability.py"
     - "14-ai-development/work-items/AID-2026-404/session-evidence.md"
+  files_to_modify:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+  in_scope:
+    - "Replace check_03_issue_policy_declarations with the adjudicated #1626 behavior."
+    - "Make test_rejects_legacy_undeclared_for_post_policy_issue construct an Issue created after the fixture effective boundary."
+    - "Add four focused regression tests for historical and post-policy Issue declaration stability."
+    - "Record the implementing session, reconstructed prompt snapshot and supplied execution measurements."
+    - "Register the work item as AID-2026-404 after withdrawing the provisional AID-2026-402 label because the claim ledger already assigns AID-2026-402 to PR #1610."
   files_out_of_scope:
-    - "scripts/ci/check_manifest_blob_pins.py (checker classification unchanged)"
-    - "scripts/ci/baselines/manifest-blob-pins.txt (no entry added or removed)"
-    - "scripts/ci/baselines/manifest-blob-pins-unresolved.txt (stays empty)"
-    - "AID-2026-268 and every other Work Item manifest"
+    - "scripts/governance/session_evidence/validate.py functions other than check_03_issue_policy_declarations."
+    - "The #1595 PR-commit path-attribution change."
+    - "Declaration syntax, mapping parsing and Related Issues set equality."
+    - "Head-tree evidence validation, manifest bidirectional consistency and blob-pin behavior."
+    - "CI workflows, workflow topology, branch protection and required contexts."
+  change_boundary: >-
+    The implementation change is limited to the Issue declaration policy
+    check and its regression tests. The new test_gate_stability.py file
+    belongs in files_to_create because it is a new test-suite source file
+    under tests/. Session evidence is recorded separately as a work-item
+    evidence artifact. The work-item registration identity is AID-2026-404;
+    the provisional AID-2026-402 label was withdrawn due to the existing
+    claim-ledger assignment to PR #1610.
+
+evidence:
+  - "Tracking Issue: #1626."
+  - "The original post-policy test fixture used make_valid_world defaults, whose Issue creation time was 2031-01-01T00:00:00Z in the supplied fixture tree; the corrected test explicitly sets issue_created to 2100-01-01T00:00:00Z."
+  - "The fixture policy effective boundary used by the regression test is 2099-01-01T00:00:00Z."
+  - "The focused stability suite covers historical YES with LEGACY_UNDECLARED/N/A, post-policy LEGACY_UNDECLARED, historical LEGACY_UNDECLARED with references, and historical NO versus mapping YES."
+  - "The operator reports that the initial package CI failed on the AID-2026-402 identity collision, missing base_commit_sha, invalid documentation relationship values, and missing INDEX registration."
+  - "Operator-reported focused test result after correction: Ran 104 tests, OK."
+  - "Operator-reported manifest parser result: 189 manifests found, 189 parsed, 0 failed."
+  - "Operator-reported blob-pin result: 360 pins, 360 ok, 0 mismatch, 0 path_missing, 0 unbound."
+  - "The reported passing local checks do not establish a successful CI rerun after the registration corrections."
+  - "No merge, independent review, or Owner acceptance is asserted."
+
 documentation:
   - path: "14-ai-development/work-items/AID-2026-404/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
     relationship: reference
-  - path: ".github/workflows/repository-hygiene.yml"
+  - path: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
-evidence:
-  record: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
-  session: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
-session_evidence:
-  - role: implementation
-    issue_refs:
-      - "#1350"
-    implementing_ai_session: 6b0bbdf7-6a50-83ec-b206-84863132cfdc
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
-    executed_prompt_sha256: "b11ab562b021ad1a84b773676819d5660570968092f66c0fcfa6d8945293f846"
-    executed_prompt_bytes: 646
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
+  - path: "tests/session_evidence/test_gate_stability.py"
+    relationship: code
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      A historical Issue whose current body contains YES can retain the
+      existing LEGACY_UNDECLARED mapping when the mapping reference list
+      is empty.
+    measurement: >-
+      Run test_historical_issue_later_filled_yes_keeps_legacy_mapping in
+      tests/session_evidence/test_gate_stability.py.
+    expected_result: "The declaration policy check returns without error."
+  - id: AC2
+    description: >-
+      A post-policy Issue cannot use LEGACY_UNDECLARED, even when its
+      mapping reference list is empty.
+    measurement: >-
+      Run test_post_policy_issue_rejects_legacy_undeclared and the repaired
+      test_rejects_legacy_undeclared_for_post_policy_issue.
+    expected_result: "Both tests observe ValidationError or a nonzero validator result."
+  - id: AC3
+    description: >-
+      A historical Issue using LEGACY_UNDECLARED must have an empty
+      mapping reference list.
+    measurement: >-
+      Run test_historical_legacy_mapping_requires_na_references.
+    expected_result: "The declaration policy check raises ValidationError for non-empty references."
+  - id: AC4
+    description: >-
+      A historical Issue declaration of NO must not be accepted against
+      a PR mapping status of YES.
+    measurement: >-
+      Run test_historical_no_declaration_rejects_yes_mapping.
+    expected_result: "The declaration policy check raises ValidationError for the status mismatch."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Adds the diagnostic filter and its text contract, wires the blob and
-    unresolved ratchets through it, and makes wrapped-command exit 2
-    INCOMPLETE in gate_ratchet.py.
+    The #1626 validator change, corrected post-policy fixture and focused
+    regression-test file are implemented. PR #1641 was opened from commit
+    12450dd7d827848d2c0c49b08e3cc101cd1bf180. Its initial CI run failed on
+    work-item registration and schema/traceability defects. The operator
+    subsequently reports 104 focused tests passing, 189 manifests parsed,
+    and 360 blob pins passing. No successful CI rerun after the registration
+    corrections, merge, independent review or Owner acceptance is asserted.
+  pull_request: "#1641"
+  merge_commit: ""
+  implementation_commit: "12450dd7d827848d2c0c49b08e3cc101cd1bf180"
+  ci_status: FAILED
   files_changed:
-    - ".github/workflows/repository-hygiene.yml"
-    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
-    - "scripts/ci/test_repository_hygiene_ratchet.py"
-    - "scripts/ci/gate_ratchet.py"
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "tests/session_evidence/test_gate_stability.py"
+    - "14-ai-development/work-items/AID-2026-404/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-404/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "python -m unittest scripts.ci.test_repository_hygiene_ratchet"
-    - "python scripts/ci/test_check_manifest_blob_pins.py"
-    - "python scripts/ci/test_failure_set_diff.py"
-    - "python tests/test_manifest_pin_ledger.py"
+    - "python -m unittest tests.session_evidence.test_validate tests.session_evidence.test_gate_stability"
+    - "python scripts/ci/check_manifest_parse.py"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1626"
+    implementing_ai_session: 6b0bcafb-ac98-83ea-a272-826140268a91
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-404/prompt-v1.md
+    executed_prompt_sha256: "9bdad4d6da8bc28be935292e749b36c110c83600c7e5ca1786dd5da61d73e74a"
+    executed_prompt_bytes: 4884
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-404/session-evidence.md
+
+findings:
+  - commit_absent

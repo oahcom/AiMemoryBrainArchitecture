@@ -14,9 +14,11 @@ COMMIT = "9a2063ae1fa5d905b3817cd4eddba065a06daa73"
 
 SUMMARY = (
     "main=9a2063ae1fa5d905b3817cd4eddba065a06daa73 "
-    "manifests=108 pins=172 ok=85 mismatch=83 "
+    "manifests=108 pins=305 ok=153 mismatch=148 "
     "path_missing=0 incomplete=0 unbound=4"
 )
+
+EXPECTED_MISMATCHES = 148
 
 
 class NegativeAssertionTests(unittest.TestCase):
@@ -60,7 +62,7 @@ class NegativeAssertionTests(unittest.TestCase):
         ]
         lines.extend(
             f"print('MISMATCH fixture-{i} path=file-{i} declared=old actual=new')"
-            for i in range(83)
+            for i in range(EXPECTED_MISMATCHES)
         )
         lines.extend(
             f"print('UNBOUND_BLOB_SHA256 manifest=m{i} pointer=/p/f field=f declared=d')"
