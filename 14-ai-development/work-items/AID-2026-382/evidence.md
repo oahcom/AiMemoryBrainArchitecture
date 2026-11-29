@@ -54,7 +54,9 @@ document_metadata:
 md files            1549
 path-shaped links    792
 dangling              18
-  wrong root          15   <- repaired here
+  wrong root          15
+    repaired here     10
+    held back          5   <- mirror-pairing gate, see E8
   prompt snapshots     3   <- not editable
 ```
 
@@ -70,8 +72,8 @@ target file exists; the path was simply built from the wrong base.
 | referencing file | written | real location |
 |---|---|---|
 | `01-system-architecture/forget-fence-and-completion-contract.md` (2) | `forget-fence-operation-and-publication-gate.md` | `03-memory-brain/` |
-| `01-system-architecture/system-architecture-specification.md` (2) | `../../docs/en\|zh-CN/...` | `../docs/...` |
-| `03-memory-brain/memory-brain-guide.md` (2) | `../../docs/en\|zh-CN/...` | `../docs/...` |
+| `01-system-architecture/system-architecture-specification.md` (2) — held back | `../../docs/en\|zh-CN/...` | `../docs/...` |
+| `03-memory-brain/memory-brain-guide.md` (2) — held back | `../../docs/en\|zh-CN/...` | `../docs/...` |
 | `03-memory-brain/memory-brain-overview.md` | `forget-fence-and-completion-contract.md` | `01-system-architecture/` |
 | `03-memory-brain/memory-lifecycle-manager.md` | same | same |
 | `docs/en\|zh-CN/03-memory-brain/README.md` | same | `../01-system-architecture/` |
@@ -90,10 +92,10 @@ three entries the baseline still carries.
 ```
 $ python scripts/ci/check_markdown_link_integrity.py --tree HEAD
 ::error::baseline entry is no longer dangling; remove it from the baseline: ...
-   (15 lines, one per repaired reference)
-$ # baseline rewritten to the 3 remaining entries
+   (10 lines, one per repaired reference)
+$ # baseline rewritten to the 8 remaining entries
 $ python scripts/ci/check_markdown_link_integrity.py --tree HEAD
-Markdown link integrity: PASS (3 pre-existing dangling references)
+Markdown link integrity: PASS (8 pre-existing dangling references)
 ```
 
 No `new dangling Markdown reference` line appeared at any point, which is the check
@@ -117,3 +119,34 @@ mirrors.
 ## E7 — what is not claimed
 
 No CI run, review verdict or acceptance decision is claimed.
+
+## E8 — five repairs are held back by the mirror-pairing gate
+
+The first version of this change repaired all 15. `check_bilingual_docs.py` then failed:
+
+```
+::error::01-system-architecture/system-architecture-specification.md requires all counterparts
+changed in this PR: 01-system-architecture/system-architecture-specification.md,
+docs/en/01-system-architecture/system-architecture-specification.md,
+docs/zh-CN/01-system-architecture/system-architecture-specification.md
+::error::03-memory-brain/memory-brain-guide.md requires all counterparts changed in this PR: ...
+::error::03-memory-brain/memory-lifecycle-manager.md requires all counterparts changed in this PR: ...
+```
+
+Those three documents are the three whose mirrors already carry a **correct** link. The
+canonical file says `../../docs/en/...`, which from `01-system-architecture/` escapes the
+repository root; the mirror says `../../zh-CN/...`, which from `docs/en/01-system-architecture/`
+resolves correctly. There is nothing to repair on the mirror side, and inventing an edit there
+to satisfy the gate would be a fabricated change.
+
+So those three files were reverted and their five baseline entries stay. This is a real defect
+in the pairing gate, not in the documents: a link-target-only repair of a canonical document
+cannot be landed when the mirrors are already correct. It is recorded as its own finding.
+
+## E9 — the two gates this manifest had to satisfy
+
+- `check_work_item_documentation_links.py` rule C3(b): at least one declared document must live
+  outside `work-items/`, and rule C4: a declared document with language siblings must declare
+  them too. The manifest declares the `forget-fence-and-completion-contract.md` trio.
+- `check_session_identity.py`: the evidence file must contain the exact line
+  `implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db`.
