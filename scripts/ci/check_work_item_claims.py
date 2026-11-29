@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Verify that every newly introduced work-item id holds a valid claim ref.
 
 This checker owns exactly one question: *outside* the candidate tree, does

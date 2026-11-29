@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Inventory, verify, plan and apply historical work-item claims.
 
 Read-only first (p76 section 6.1). ``inventory`` never creates a ref;
