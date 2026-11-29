@@ -49,7 +49,7 @@ acceptance:
   C6: "The probe pull request is closed unmerged and its branch is kept, so the failing run stays auditable."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1040
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1040
   merge_commit_sha: 6358232963460e993ff3bf4f7cdeb71a3ede15bd

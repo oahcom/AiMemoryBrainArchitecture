@@ -75,7 +75,7 @@ acceptance:
   C6: "Any review recorded for this change is stated at the session level. Settled by the review naming the reviewing session and not asserting an account-level approval; `EX-20261123-01` records that zero APPROVED reviews exist in this repository."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1073
   merge_commit_sha: edbc36329fbae924a7e91e46bb196efdc92e59a0
   note: "Merged via PR #1073 (head 77d29627) at 2026-11-25T07:20:12Z. This records integration only; merge status does not establish acceptance. Issue #262 AC2 remains PARTIAL because the named assessment-signature enforcement attachment point is not yet implemented."
