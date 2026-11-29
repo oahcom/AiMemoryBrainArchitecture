@@ -60,15 +60,18 @@ session_evidence:
     session_reference_status: "RECORDED"
 
 implementation:
-  status: IN_PROGRESS
-  implementation_commit_sha: "5be272451b7d90077f8f78befee26033bf35cc36"
+  status: IMPLEMENTED
+  implementation_commit_sha: "b51da8c0d4a58727c5a0d407ee76675f71648797"
+  merge_commit_sha: "b51da8c0d4a58727c5a0d407ee76675f71648797"
+  merge_commit_kind: SQUASH_MERGED
   summary: >-
     Split the combined GOV-DOC-001 workflow step into two independently named
     steps. The #1196 step runs its owner-namespace unit test and checker; the
     #1208 step runs its governance-operation unit test and checker. Each step
     fails if either its test command or checker command fails. Local workflow
     execution is unavailable in the Windows PowerShell environment, and no
-    CI success is claimed.
+    CI success is claimed. The original branch commit 5be272451 was superseded
+    by squash merging; the implementation commit on main is b51da8c0d.
   files_changed:
     - .github/workflows/bilingual-docs.yml
   tests:
