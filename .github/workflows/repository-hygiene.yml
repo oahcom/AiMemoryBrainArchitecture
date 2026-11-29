@@ -134,7 +134,41 @@ jobs:
             --baseline scripts/ci/baselines/manifest-blob-pins.txt \
             --baseline-ref "$BASELINE_REF" \
             --format schema \
-            --command "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD | sed -n '/^MISMATCH /p; /^PATH_MISSING /p; /^INCOMPLETE /p; /^UNBOUND_BLOB_SHA256 /p; /^VIOLATION /p'"
+            --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope blob -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+      - name: Ratchet unresolved manifest blob-pin diagnostics
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-id manifest-blob-pins-unresolved \
+            --baseline scripts/ci/baselines/manifest-blob-pins-unresolved.txt \
+            --baseline-ref "$BASELINE_REF" \
+            --format schema \
+            --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope unresolved -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+      - name: Self-check manifest blob pin verification
+        run: |
+          python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_failure_set_diff.py
+          python3 tests/test_manifest_pin_ledger.py
+
+      - name: Self-check repository hygiene ratchet wiring
+        run: |
+          python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
+
+      - name: Self-check manifest blob-pin base resolution and negative assertion
+        run: |
+          set -euo pipefail
+          python3 -m unittest \
+            scripts/ci/test_resolve_manifest_blob_pin_base.py \
+            scripts/ci/test_assert_manifest_blob_pin_negative.py
 
       - name: Self-check manifest blob pin verification
         run: |

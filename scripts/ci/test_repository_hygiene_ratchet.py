@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from scripts.ci.filter_manifest_blob_pin_diagnostics import (
+    classify,
+    is_summary,
+)
+
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / ".github" / "workflows" / "repository-hygiene.yml"
+RATCHET = ROOT / "scripts" / "ci" / "gate_ratchet.py"
+
+
+class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
+    def test_blob_field_path_missing_is_blob_scope(self):
+        self.assertEqual(
+            classify(
+                "PATH_MISSING blob_sha256 path=<not-declared> declared=abc"
+            ),
+            "blob",
+        )
+        self.assertEqual(
+            classify(
+                "PATH_MISSING bytes path=<not-declared> declared=123"
+            ),
+            "blob",
+        )
+
+    def test_prompt_snapshot_path_missing_is_not_blob_scope(self):
+        self.assertEqual(
+            classify(
+                "PATH_MISSING path=14-ai-development/work-items/"
+                "AID-2026-261/prompt-v1.md; declared=0000"
+            ),
+            "other",
+        )
+
+    def test_ledger_violation_is_unresolved_scope(self):
+        self.assertEqual(
+            classify("VIOLATION ledger=/tmp/ledger.yaml: invalid row"),
+            "unresolved",
+        )
+        self.assertEqual(
+            classify(
+                "VIOLATION ledger row does not authorize actual blob"
+            ),
+            "unresolved",
+        )
+        self.assertEqual(
+            classify(
+                "VIOLATION ledger repin is not a matching first-parent"
+            ),
+            "unresolved",
+        )
+
+    def test_blob_diagnostics_are_blob_scope(self):
+        for line in (
+            "MISMATCH blob_sha256 manifest=x",
+            "INCOMPLETE ledger cannot be read",
+            "UNBOUND_BLOB_SHA256 manifest=x",
+            "NON_BLOB path=x",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(classify(line), "blob")
+
+    def test_checker_summary_is_not_a_failure_item(self):
+        self.assertTrue(
+            is_summary(
+                "main=695040001604bc7555a4cb763b1fe370b021b740 "
+                "manifests=181 pins=332 ok=332 mismatch=0 "
+                "path_missing=0 incomplete=0 unbound=0"
+            )
+        )
+        self.assertEqual(
+            classify(
+                "main=695040001604bc7555a4cb763b1fe370b021b740 "
+                "manifests=181 pins=332 ok=332 mismatch=0 "
+                "path_missing=0 incomplete=0 unbound=0"
+            ),
+            "other",
+        )
+
+    def test_unknown_path_missing_kind_fails_closed(self):
+        self.assertIsNone(
+            classify("PATH_MISSING unrelated_field path=x declared=y")
+        )
+
+
+class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = WORKFLOW.read_text(encoding="utf-8")
+        cls.ratchet = RATCHET.read_text(encoding="utf-8")
+
+    def _step(self, name: str, next_name: str | None = None) -> str:
+        marker = f"      - name: {name}\n"
+        self.assertIn(marker, self.workflow)
+        start = self.workflow.index(marker)
+
+        if next_name is None:
+            return self.workflow[start:]
+
+        next_marker = f"      - name: {next_name}\n"
+        self.assertIn(next_marker, self.workflow[start + len(marker):])
+        end = self.workflow.index(next_marker, start + len(marker))
+        return self.workflow[start:end]
+
+    def test_candidate_scan_retains_diff_base(self):
+        measure = self._step(
+            "Measure manifest blob-pin baseline and negative sample",
+            "Ratchet manifest blob pins",
+        )
+        self.assertIn('--diff-base "$BASE_SHA"', measure)
+
+    def test_base_measurement_remains_advisory(self):
+        measure = self._step(
+            "Measure manifest blob-pin baseline and negative sample",
+            "Ratchet manifest blob pins",
+        )
+        self.assertIn('if [ "$base_status" -gt 1 ]; then', measure)
+        self.assertIn("echo \"::warning::Base manifest blob-pin measurement", measure)
+        self.assertIn("The base measurement is advisory", measure)
+        self.assertNotIn('if [ "$base_status" -gt 1 ]; then\n            exit', measure)
+
+    def test_candidate_exit_one_remains_ratchet_adjudicated(self):
+        measure = self._step(
+            "Measure manifest blob-pin baseline and negative sample",
+            "Ratchet manifest blob pins",
+        )
+        self.assertIn('[ "$candidate_status" -gt 1 ]', measure)
+        self.assertNotIn('[ "$candidate_status" -ne 0 ]', measure)
+
+    def test_blob_ratchet_uses_diagnostic_filter(self):
+        step = self._step(
+            "Ratchet manifest blob pins",
+            "Ratchet unresolved manifest blob-pin diagnostics",
+        )
+        self.assertIn("--baseline-id manifest-blob-pins", step)
+        self.assertIn("--scope blob", step)
+        self.assertIn(
+            "filter_manifest_blob_pin_diagnostics.py",
+            step,
+        )
+        self.assertNotIn("sed -n", step)
+
+    def test_unresolved_ratchet_is_wired(self):
+        step = self._step(
+            "Ratchet unresolved manifest blob-pin diagnostics",
+            "Self-check manifest blob pin verification",
+        )
+        self.assertIn(
+            "--baseline-id manifest-blob-pins-unresolved",
+            step,
+        )
+        self.assertIn(
+            "scripts/ci/baselines/manifest-blob-pins-unresolved.txt",
+            step,
+        )
+        self.assertIn("--scope unresolved", step)
+
+    def test_original_blob_pin_self_checks_are_retained(self):
+        step = self._step(
+            "Self-check manifest blob pin verification",
+            "Self-check repository hygiene ratchet wiring",
+        )
+        self.assertIn(
+            "python3 scripts/ci/test_check_manifest_blob_pins.py",
+            step,
+        )
+        self.assertIn(
+            "python3 scripts/ci/test_failure_set_diff.py",
+            step,
+        )
+        self.assertIn(
+            "python3 tests/test_manifest_pin_ledger.py",
+            step,
+        )
+
+    def test_gate_ratchet_preserves_incomplete_exit_two(self):
+        self.assertIn(
+            "if proc.returncode not in (0, 1):",
+            self.ratchet,
+        )
+        self.assertIn(
+            "return 2",
+            self.ratchet,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

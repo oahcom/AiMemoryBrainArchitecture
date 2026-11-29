@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Select manifest blob-pin diagnostics without hiding checker failures.
+
+The checker has two valid failure classes (exit 1): blob-pin diagnostics
+and unresolved-ledger diagnostics. Each ratchet consumes only its own
+class. Exit 2, unexpected output, or an unclassified exit-1 result is
+INCOMPLETE and must not be interpreted as a clean failure set.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+
+
+SUMMARY_RE = re.compile(
+    r"^main=[0-9a-fA-F]{40,64}\s+"
+    r"manifests=\d+\s+pins=\d+\s+ok=\d+\s+"
+    r"mismatch=\d+\s+path_missing=\d+\s+"
+    r"incomplete=\d+\s+unbound=\d+$"
+)
+
+# These are the blob field-family labels emitted by the checker in the
+# PATH_MISSING <kind> path=<not-declared> diagnostic form.
+BLOB_MISSING_KINDS = frozenset(
+    {
+        "blob_sha",
+        "blob_sha256",
+        "blob_bytes",
+        "bytes",
+    }
+)
+
+
+def is_summary(line: str) -> bool:
+    return bool(SUMMARY_RE.fullmatch(line.strip()))
+
+
+def classify(line: str) -> str | None:
+    """Return 'blob', 'unresolved', 'other', or None for unknown output."""
+    value = line.strip()
+
+    if not value or is_summary(value):
+        return "other"
+
+    if value.startswith(
+        (
+            "MISMATCH ",
+            "INCOMPLETE ",
+            "UNBOUND_BLOB_SHA256 ",
+            "NON_BLOB ",
+        )
+    ):
+        return "blob"
+
+    if value.startswith("PATH_MISSING "):
+        fields = value.split()
+
+        # Blob-field diagnostics use:
+        # PATH_MISSING <field-kind> path=<not-declared> ...
+        # Prompt-snapshot diagnostics use:
+        # PATH_MISSING path=<path>; declared=<sha>
+        if len(fields) >= 2 and fields[1] in BLOB_MISSING_KINDS:
+            return "blob"
+
+        if len(fields) >= 2 and fields[1].startswith("path="):
+            return "other"
+
+        return None
+
+    if value.startswith("VIOLATION ledger"):
+        return "unresolved"
+
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--scope",
+        choices=("blob", "unresolved"),
+        required=True,
+    )
+    parser.add_argument(
+        "command",
+        nargs=argparse.REMAINDER,
+        help="checker command, following --",
+    )
+    args = parser.parse_args(argv)
+
+    command = args.command
+    if command and command[0] == "--":
+        command = command[1:]
+
+    if not command:
+        print(
+            "INCOMPLETE: missing checker command",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        proc = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        print(
+            f"INCOMPLETE: cannot execute manifest blob-pin checker: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+
+    # Keep the checker output's individual diagnostic lines. The checker
+    # currently emits its findings on stdout; stderr is also inspected so
+    # a future diagnostic stream change cannot silently drop failures.
+    output_lines = (
+        proc.stdout.splitlines()
+        + proc.stderr.splitlines()
+    )
+
+    selected: list[str] = []
+    recognized_diagnostic = False
+    unknown: list[str] = []
+
+    for line in output_lines:
+        kind = classify(line)
+
+        if kind is None:
+            unknown.append(line)
+            continue
+
+        if kind == "other":
+            continue
+
+        recognized_diagnostic = True
+        if kind == args.scope:
+            selected.append(line)
+
+    if unknown:
+        for line in unknown:
+            print(line, file=sys.stderr)
+        print(
+            "INCOMPLETE: checker emitted unclassified output",
+            file=sys.stderr,
+        )
+        return 2
+
+    for line in selected:
+        print(line)
+
+    if proc.returncode not in (0, 1):
+        print(
+            f"INCOMPLETE: checker exited {proc.returncode}",
+            file=sys.stderr,
+        )
+        return 2
+
+    if proc.returncode == 1 and not recognized_diagnostic:
+        print(
+            "INCOMPLETE: checker exited 1 without a recognized diagnostic",
+            file=sys.stderr,
+        )
+        return 2
+
+    # Exit 1 is a valid completed scan. A diagnostic belonging to the
+    # other ratchet scope is intentionally not emitted into this scope.
+    return 1 if selected else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
