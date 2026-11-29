@@ -173,14 +173,17 @@ class GateRatchetTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("lower the candidate baseline", proc.stdout)
 
-    def test_exit_status_outside_zero_one_is_not_comparable(self):
+    def test_exit_status_outside_zero_one_is_incomplete(self):
+        # A wrapped command that cannot produce a comparable failure set is
+        # INCOMPLETE (exit 2), not a ratchet FAIL (exit 1): the two mean
+        # different things to the calling workflow.
         proc = run_gate(
             "a.md\n",
             "a.md\n",
             python("print('a.md')", "import sys", "sys.exit(2)"),
         )
-        self.assertEqual(proc.returncode, 1, proc.stdout)
-        self.assertIn("only exit 0 and 1", proc.stdout)
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertIn("INCOMPLETE: wrapped command exited 2", proc.stdout)
 
 
 class ItemFidelityTests(unittest.TestCase):

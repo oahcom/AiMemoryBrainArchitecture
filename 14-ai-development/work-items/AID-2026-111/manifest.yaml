@@ -45,10 +45,13 @@ scope:
     - "No Owner acceptance or production conformance fabricated"
 source_pins:
   aid_095_matrix_blob: "1d162b527eacb96e2cff24eec5fcf5a66014039a"
-  aid_107_evidence_blob: "cce956d97b7a6d969bb3245fe0890905ca6d3979"
-  aid_108_correction_manifest_blob: "1164fb16a65c2a252697751dce76fa9584a36165"
+  aid_095_matrix: "00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md"
+  aid_107_evidence_artifact_sha1: "cce956d97b7a6d969bb3245fe0890905ca6d3979"
+  aid_108_correction_manifest_artifact_sha1: "1164fb16a65c2a252697751dce76fa9584a36165"
   storage_contract_blob: "d571f086505b312c40b6ae2e56a868131cfffc78"
+  storage_contract: "10-storage-consistency/storage-physical-consistency-contract.md"
   h_contract_blob: "f64dd8f520b98e52a7151619cb279fc0b4c38c89"
+  h_contract: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
 latest_sync_main_commit_sha: "d6cad634f1341a8943aa89dd5ef8bf75f6d56199"
 execution_evidence:
   sqlite_backend:
@@ -60,7 +63,7 @@ execution_evidence:
     passed: 99
     failed: 0
     stdout_bytes: 9465
-    stdout_sha256: "a15e3862af4d6cd97a4cd8caf6f133f57e3c3636ba284bdfd5afaa9237ba2952"
+    stdout_sha256_recorded: "a15e3862af4d6cd97a4cd8caf6f133f57e3c3636ba284bdfd5afaa9237ba2952"
     stdout_sha256_scope: "THIS_CAPTURE_ONLY"
     normalised_digest: "92c368733aa89e426d1508a55584a5a4b8f0cc4f9b91aab6723820f6260ca086"
     normalised_digest_algorithm: "SHA-256 over exit code + passed/failed totals + sorted multiset of per-harness passed counts; excludes ordering, durations and process interleaving"
@@ -79,7 +82,7 @@ execution_evidence:
     passed: 276
     failed: 0
     stdout_bytes: 47066
-    stdout_sha256: "C18EF5FC121EEB9B486000180F52BAE8385385722A369ADDAB873FCF8716D7B9"
+    stdout_sha256_recorded: "C18EF5FC121EEB9B486000180F52BAE8385385722A369ADDAB873FCF8716D7B9"
     stdout_sha256_scope: "THIS_CAPTURE_ONLY"
     normalised_digest: "73d97ed8f536aa06cf483f84e750ddbda610d56e8f5caee501fac6f198934eee"
     normalised_digest_algorithm: "SHA-256 over exit code + passed/failed totals + sorted multiset of per-harness passed counts; excludes ordering, durations and process interleaving"
@@ -95,7 +98,7 @@ execution_evidence:
     failed: 0
     harness_count_rule: "Sum complete `test result:` lines; exclude rows with filtered out > 0"
     stdout_bytes: "NOT_RECORDED"
-    stdout_sha256: "NOT_RECORDED"
+    stdout_sha256_recorded: "NOT_RECORDED"
     normalised_digest: "NOT_SUPPLIED"
     harness_passed_counts: "NOT_SUPPLIED"
     test_name_inventory: "NOT_SUPPLIED"
@@ -106,7 +109,7 @@ execution_evidence:
     exit_code: 101
     reason: "libsqlite3-sys v0.40.0 build script cannot execute cc1; MSVC cl.exe/link.exe absent"
     stdout_bytes: 12456
-    stdout_sha256: "93BCDC26AB0B29CEDBEC56DD11BB735C8050DB18366A3F296B45C699C072C2B2"
+    stdout_sha256_recorded: "93BCDC26AB0B29CEDBEC56DD11BB735C8050DB18366A3F296B45C699C072C2B2"
     stdout_sha256_scope: "THIS_CAPTURE_ONLY"
 rejudgment:
   test_names_mapped: 94
@@ -166,17 +169,6 @@ prompt_version: 1
 prompt_file: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
 prompt_status: "RECORDED_NOT_FROZEN"
 prompt_provenance: "USER_AUTHORIZED_DELEGATED_REQUEST"
-session_evidence:
-  - role: "IMPLEMENTATION_SESSION"
-    issue_refs:
-    implementing_ai_session: "NOT_RECORDED"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
-    executed_prompt_sha256: "063f5aae30e72ecd6afff94a8b63d34b81999251158543a14522c4558accac87"
-    executed_prompt_bytes: 3215
-    executed_prompt_provenance: "NOT_VERIFIED"
-    session_reference_status: "NOT_RECORDED"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-111/evidence.md"
-
 documentation:
   - path: "14-ai-development/work-items/AID-2026-111/evidence.md"
     relationship: reference
@@ -186,3 +178,15 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
     relationship: reference
+
+session_evidence:
+  - role: "IMPLEMENTATION_SESSION"
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-111/prompt-v1.md"
+    executed_prompt_sha256: "063f5aae30e72ecd6afff94a8b63d34b81999251158543a14522c4558accac87"
+    executed_prompt_bytes: 3215
+    executed_prompt_provenance: "NOT_VERIFIED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-111/evidence.md"
