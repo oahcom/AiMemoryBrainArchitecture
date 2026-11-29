@@ -132,3 +132,7 @@ These supplied facts do not establish successful full CI validation or independe
 - Merge: NOT_ESTABLISHED.
 
 This document records the implementing AI session's input and visible outputs, together with explicitly attributed supplied execution evidence. It does not replace CI records, independent review evidence, Owner acceptance or merge records.
+
+## Session identity
+
+implementing_ai_session: 6b0bf4d2-4438-83ec-a535-c38bcf9ea926
