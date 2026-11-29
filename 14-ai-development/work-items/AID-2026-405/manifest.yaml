@@ -62,8 +62,8 @@ scope:
   files_changed:
     - "scripts/ci/manifest-pin-ledger.md"
     - "scripts/ci/baselines/manifest-blob-pins.txt"
-    - "scripts/ci/ledgers/no-scope.md"
-    - "scripts/ci/ledgers/unverifiable.md"
+    - "scripts/ci/ledgers/no-scope.txt"
+    - "scripts/ci/ledgers/unverifiable.txt"
     - "scripts/ci/test_scope_classification_ledgers.py"
     - "14-ai-development/work-items/AID-2026-405/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-405/prompt-v1.md"
@@ -155,8 +155,8 @@ implementation:
   files_changed:
     - "scripts/ci/manifest-pin-ledger.md"
     - "scripts/ci/baselines/manifest-blob-pins.txt"
-    - "scripts/ci/ledgers/no-scope.md"
-    - "scripts/ci/ledgers/unverifiable.md"
+    - "scripts/ci/ledgers/no-scope.txt"
+    - "scripts/ci/ledgers/unverifiable.txt"
     - "scripts/ci/test_scope_classification_ledgers.py"
     - "14-ai-development/work-items/AID-2026-405/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-405/prompt-v1.md"

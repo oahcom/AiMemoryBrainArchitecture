@@ -8,8 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-NO_SCOPE_PATH = ROOT / "scripts/ci/ledgers/no-scope.md"
-UNVERIFIABLE_PATH = ROOT / "scripts/ci/ledgers/unverifiable.md"
+NO_SCOPE_PATH = ROOT / "scripts/ci/ledgers/no-scope.txt"
+UNVERIFIABLE_PATH = ROOT / "scripts/ci/ledgers/unverifiable.txt"
 
 NO_SCOPE_FIELDS = {
     "record_id", "manifest_path", "work_item_id", "object_identity",
