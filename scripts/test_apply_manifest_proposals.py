@@ -3,6 +3,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import importlib.util
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -958,3 +960,421 @@ def test_prepare_manifest_splices_two_required_keys(
         1,
     )
     assert restored == original
+
+
+def git_repository(
+    root: Path,
+    relative: str,
+    content: bytes,
+    stamp: str = "2026-11-27T12:34:56+00:00",
+) -> tuple[str, str]:
+    """Create a one-commit repository whose single commit added `relative`.
+
+    Returns the commit SHA and the exact `%cI` committer timestamp Git reports,
+    because that is the value Stage-1 records and Stage-2 re-verifies.
+    """
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+    environment = dict(
+        os.environ,
+        GIT_AUTHOR_DATE=stamp,
+        GIT_COMMITTER_DATE=stamp,
+        GIT_AUTHOR_NAME="test",
+        GIT_AUTHOR_EMAIL="test@example.invalid",
+        GIT_COMMITTER_NAME="test",
+        GIT_COMMITTER_EMAIL="test@example.invalid",
+    )
+
+    subprocess.run(["git", "init", "-q", str(root)], check=True, env=environment)
+    subprocess.run(
+        ["git", "-C", str(root), "add", "--", relative],
+        check=True,
+        env=environment,
+    )
+    subprocess.run(
+        ["git", "-C", str(root), "commit", "-q", "-m", "add the manifest"],
+        check=True,
+        env=environment,
+    )
+    completed = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment,
+    )
+    shown = subprocess.run(
+        ["git", "-C", str(root), "show", "-s", "--format=%cI", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment,
+    )
+    return completed.stdout.strip(), shown.stdout.strip()
+
+
+def date_entry(
+    relative: str,
+    value: str,
+    first_add: str,
+    timestamp: str = "2026-11-27T12:34:56+00:00",
+    utc_date: str | None = None,
+) -> dict:
+    return {
+        "finding": {
+            "manifest": relative,
+            "rule": "top_level.date.required",
+            "pointer": "/date",
+            "category": "OTHER_SCHEMA",
+            "message": "date is required",
+        },
+        "status": "PROPOSED",
+        "proposed_value": value,
+        "operation": {
+            "type": "insert_top_level_key",
+            "key": "date",
+            "value": value,
+        },
+        "source": {
+            "type": "git_first_add_commit",
+            "path": relative,
+            "first_add_commit": first_add,
+            "committer_timestamp": timestamp,
+            "utc_date": value if utc_date is None else utc_date,
+        },
+        "reason": "Derived from the unique first-add commit's committer timestamp.",
+    }
+
+
+def test_insert_top_level_date_uses_first_available_anchor() -> None:
+    original = (
+        b"work_item_id: AID-TEST-001\n"
+        b"title: Test\n"
+        b"status: MERGED\n"
+        b"repository: oahcom/example\n"
+        b"scope:\n"
+        b"  objective: keep\n"
+    )
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    assert actual == (
+        b"work_item_id: AID-TEST-001\n"
+        b"title: Test\n"
+        b"status: MERGED\n"
+        b'date: "2026-11-27"\n'
+        b"repository: oahcom/example\n"
+        b"scope:\n"
+        b"  objective: keep\n"
+    )
+
+
+def test_insert_top_level_date_appends_after_last_top_level_key() -> None:
+    original = (
+        b"work_item_id: AID-TEST-002\n"
+        b"title: Test\n"
+        b"custom_field: preserve\n"
+    )
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    assert actual == original + b'date: "2026-11-27"\n'
+
+
+def test_insert_top_level_date_terminates_a_file_without_a_trailing_newline() -> None:
+    original = b"work_item_id: AID-TEST-002\ntitle: Test"
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    assert actual == original + b'\ndate: "2026-11-27"\n'
+
+
+def test_insert_top_level_date_rejects_terminal_block_scalar() -> None:
+    original = (
+        b"work_item_id: AID-TEST-003\n"
+        b"title: Test\n"
+        b"custom_note: |-\n"
+        b"  preserve this block\n"
+    )
+
+    with pytest.raises(app.InsertionUnavailable):
+        app.insert_top_level_date(original, "2026-11-27")
+
+
+def test_insert_top_level_date_rejects_duplicate_top_level_key() -> None:
+    original = (
+        b"work_item_id: AID-TEST-004\n"
+        b"title: First\n"
+        b"title: Second\n"
+        b"repository: oahcom/example\n"
+    )
+
+    with pytest.raises(app.ProposalError, match="duplicate top-level"):
+        app.insert_top_level_date(original, "2026-11-27")
+
+
+def test_insert_top_level_date_rejects_an_existing_date() -> None:
+    original = (
+        b"work_item_id: AID-TEST-004\n"
+        b'date: "2026-01-01"\n'
+        b"repository: oahcom/example\n"
+    )
+
+    with pytest.raises(app.ProposalError, match="already exists"):
+        app.insert_top_level_date(original, "2026-11-27")
+
+
+@pytest.mark.parametrize("value", [
+    "2026-02-29",
+    "2026-13-01",
+    "2026-1-01",
+    "not-a-date",
+])
+def test_insert_top_level_date_rejects_malformed_date(value: str) -> None:
+    with pytest.raises(app.ProposalError):
+        app.insert_top_level_date(
+            b"work_item_id: AID-TEST-005\nrepository: x\n",
+            value,
+        )
+
+
+def test_insert_top_level_date_preserves_surrounding_bytes() -> None:
+    original = (
+        "# keep comment\n"
+        "work_item_id: AID-TEST-006\n"
+        'title: "保留中文"\n'
+        "custom_note: >-\n"
+        "  this block scalar is not at EOF\n"
+        "  and must remain untouched\n"
+        "repository: oahcom/example\n"
+        "custom_metadata:\n"
+        '  quoted: "preserve this"\n'
+    ).encode("utf-8")
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    inserted = b'date: "2026-11-27"\n'
+    assert actual.count(inserted) == 1
+    assert actual.replace(inserted, b"", 1) == original
+
+
+def test_insert_top_level_date_preserves_crlf() -> None:
+    original = (
+        b"work_item_id: AID-TEST-007\r\n"
+        b"title: Test\r\n"
+        b"repository: oahcom/example\r\n"
+    )
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    assert actual == (
+        b"work_item_id: AID-TEST-007\r\n"
+        b"title: Test\r\n"
+        b'date: "2026-11-27"\r\n'
+        b"repository: oahcom/example\r\n"
+    )
+
+
+def test_insert_top_level_date_places_the_line_after_non_ascii_bytes() -> None:
+    original = (
+        "work_item_id: AID-TEST-008\n"
+        'title: "中文标题，用于验证字节偏移"\n'
+        "repository: oahcom/example\n"
+    ).encode("utf-8")
+
+    actual = app.insert_top_level_date(original, "2026-11-27")
+
+    assert actual.decode("utf-8") == (
+        "work_item_id: AID-TEST-008\n"
+        'title: "中文标题，用于验证字节偏移"\n'
+        'date: "2026-11-27"\n'
+        "repository: oahcom/example\n"
+    )
+
+
+def test_insert_top_level_date_rejects_a_flow_mapping_root() -> None:
+    with pytest.raises(app.InsertionUnavailable):
+        app.insert_top_level_date(
+            b"{work_item_id: AID-TEST-009, title: Test}\n",
+            "2026-11-27",
+        )
+
+
+def test_validate_source_rejects_a_short_sha(tmp_path: Path) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-010/manifest.yaml"
+    content = b"work_item_id: AID-TEST-010\n"
+    sha, _stamp = git_repository(tmp_path, relative, content)
+
+    entry = date_entry(relative, "2026-11-27", sha[:8])
+
+    with pytest.raises(app.ProposalError, match="full 40-hex SHA"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_a_forged_first_add_commit(tmp_path: Path) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-011/manifest.yaml"
+    content = b"work_item_id: AID-TEST-011\n"
+    git_repository(tmp_path, relative, content)
+
+    entry = date_entry(relative, "2026-11-27", "f" * 40)
+
+    with pytest.raises(app.ProposalError, match="does not match the commit"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_a_forged_timestamp(tmp_path: Path) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-012/manifest.yaml"
+    content = b"work_item_id: AID-TEST-012\n"
+    sha, _stamp = git_repository(tmp_path, relative, content)
+
+    entry = date_entry(
+        relative,
+        "2026-11-27",
+        sha,
+        timestamp="2026-11-28T00:00:00+00:00",
+    )
+
+    with pytest.raises(app.ProposalError, match="committer_timestamp"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_a_forged_utc_date(tmp_path: Path) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-013/manifest.yaml"
+    content = b"work_item_id: AID-TEST-013\n"
+    sha, stamp = git_repository(tmp_path, relative, content)
+
+    entry = date_entry(
+        relative, "2026-11-27", sha, stamp, utc_date="2026-11-26",
+    )
+
+    with pytest.raises(app.ProposalError, match="utc_date"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_a_manifest_without_an_add_commit(
+    tmp_path: Path,
+) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-014/manifest.yaml"
+    git_repository(
+        tmp_path,
+        "14-ai-development/work-items/AID-TEST-OTHER/manifest.yaml",
+        b"work_item_id: AID-TEST-OTHER\n",
+    )
+    content = b"work_item_id: AID-TEST-014\n"
+
+    entry = date_entry(relative, "2026-11-27", "0" * 40)
+
+    with pytest.raises(app.ProposalError):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_a_path_that_differs_from_the_finding(
+    tmp_path: Path,
+) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-015/manifest.yaml"
+    content = b"work_item_id: AID-TEST-015\n"
+    sha, stamp = git_repository(tmp_path, relative, content)
+
+    entry = date_entry(relative, "2026-11-27", sha, stamp)
+    entry["source"]["path"] = "14-ai-development/work-items/OTHER/manifest.yaml"
+
+    with pytest.raises(app.ProposalError, match="source.path"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_validate_source_rejects_an_unauthorized_operation_shape(
+    tmp_path: Path,
+) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-016/manifest.yaml"
+    content = b"work_item_id: AID-TEST-016\n"
+    sha, stamp = git_repository(tmp_path, relative, content)
+
+    entry = date_entry(relative, "2026-11-27", sha, stamp)
+    entry["operation"]["key"] = "evidence"
+
+    with pytest.raises(app.ProposalError, match="unauthorized insert_top_level_key"):
+        app.validate_operation(
+            entry, yaml.safe_load(content), tmp_path, schema(),
+        )
+
+
+def test_prepare_manifest_splices_date_without_reformatting(
+    tmp_path: Path,
+) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-020/manifest.yaml"
+    original = (
+        b"# keep this comment\n"
+        b"work_item_id: AID-TEST-020\n"
+        b"title: Test\n"
+        b"repository: oahcom/example\n"
+        b"scope:\n"
+        b"  objective: keep\n"
+    )
+    sha, stamp = git_repository(tmp_path, relative, original)
+
+    item = make_proposal(
+        tmp_path / relative,
+        tmp_path,
+        [date_entry(relative, "2026-11-27", sha, stamp)],
+    )
+    prepared = app.prepare_manifest(tmp_path, item, schema())
+
+    expected = original.replace(
+        b"repository: oahcom/example\n",
+        b'date: "2026-11-27"\nrepository: oahcom/example\n',
+        1,
+    )
+
+    assert prepared["after_bytes"] == expected
+    assert prepared["after_sha256"] == digest(expected)
+
+    # The Stage-1 canonical hash still describes the proposal document, where
+    # `date` is the last key; the splice puts it at the anchor line.
+    canonical = yaml.safe_load(original)
+    canonical["date"] = "2026-11-27"
+    assert item["proposed_sha256"] == digest(app.render_yaml(canonical))
+
+    app.commit_batch([prepared])
+
+    assert (tmp_path / relative).read_bytes() == expected
+
+
+def test_prepare_manifest_rejects_date_mixed_with_another_operation(
+    tmp_path: Path,
+) -> None:
+    relative = "14-ai-development/work-items/AID-TEST-021/manifest.yaml"
+    original = (
+        b"work_item_id: AID-TEST-021\n"
+        b"title: Test\n"
+        b"repository: oahcom/example\n"
+        b"scope:\n"
+        b"  objective: Implement the feature\n"
+        b"implementation: {}\n"
+    )
+    sha, stamp = git_repository(tmp_path, relative, original)
+
+    item = make_proposal(
+        tmp_path / relative,
+        tmp_path,
+        [
+            date_entry(relative, "2026-11-27", sha, stamp),
+            summary_entry(relative, "Implement the feature"),
+        ],
+    )
+
+    with pytest.raises(app.ProposalError, match="must be the only operation"):
+        app.prepare_manifest(tmp_path, item, schema())

@@ -1,0 +1,185 @@
+work_item_id: AID-2026-411
+title: "Derive the Work Item registration date from the first-add commit and splice it byte-for-byte"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change adds one narrowly authorized Stage-2 operation that inserts a
+  missing top-level `date` key into a manifest, plus the Stage-1 resolver that
+  derives the value from the commit that first added the manifest. It does not
+  touch any existing manifest, the ledger, the schema, the workflows, branch
+  protection or any runtime code. The principal risk is a wrong insertion
+  position or a wrong derived date, both of which are guarded by byte-level
+  comparison, semantic projection of every other key, and an independent Git
+  re-verification of the cited commit and its committer timestamp.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "15fb2013c2dcf4a3ea8fdd6b301197de3b50cbb8"
+tracking_issue: "#1521"
+
+prompt_id: AID-2026-411-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-411/prompt-v1.md
+prompt_sha256: "abb8407c8dee1d6fae7a2a9e0198253771745e319060376497ab632385dfe6f9"
+prompt_bytes: 4464
+
+scope:
+  objective: >-
+    Give Stage-2 an authorized, byte-preserving way to insert the missing
+    top-level `date` key, and give Stage-1 the matching resolver that derives
+    the value from the unique commit that first added the manifest.
+  issue: "#1521"
+  issue_refs:
+    - "#1521"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+  files_to_modify:
+    - "scripts/ci/apply_manifest_proposals.py"
+    - "scripts/ci/autofill_work_item_manifests.py"
+    - "scripts/test_apply_manifest_proposals.py"
+    - "scripts/test_autofill_work_item_manifests.py"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Authorize exactly one insert_top_level_key operation for rule top_level.date.required at pointer /date."
+    - "Insert the date line before the first present top-level anchor, or after the last top-level key when none is present."
+    - "Re-verify the cited first-add commit, its committer timestamp and the derived UTC date against Git at Stage-2."
+    - "Derive the same value in Stage-1 from git log --diff-filter=A and refuse anything that is not exactly one commit."
+    - "Register the tool change as AID-2026-411."
+  files_out_of_scope:
+    - "Every existing Work Item manifest; the migration of the 71 derivable findings is a separate pull request."
+    - "The legacy disposition ledger and its dispositions."
+    - "The manifest schema, the checker rules, the workflows and branch protection."
+    - "Any other top-level key; evidence, attribution, id_status, acceptance_authority and base_branch stay unsupported."
+  change_boundary: >-
+    The Stage-2 change is limited to one operation type, one source type, one
+    insertion function and their tests. The Stage-1 change is limited to the
+    date resolver and the matching apply_operation branch. No manifest outside
+    this Work Item is written by this change.
+
+evidence:
+  - "Owner ruling on prompt 112: approve the /date batch of 71 records, split the tool change and the data migration into separate pull requests, and require the tool change to carry its own Work Item record."
+  - "Owner ruling on prompt 111: merge future #1521 batch pull requests with merge_method merge instead of squash, so a ledger resolution_commit stays an ancestor of main."
+  - "Derivability measured on main 15fb2013c: 73 OPEN top_level.date.required findings, 71 manifests with exactly one first-add commit, 2 without any (AID-2026-047 and AID-2026-092), 0 with more than one."
+  - "Top-level key order is not uniform across the 71 manifests: more than twenty distinct shapes were observed, so the insertion anchor is resolved per document rather than by a fixed line number."
+  - "Local test result at the time of registration: 60 passed in scripts/test_apply_manifest_proposals.py and 12 passed in scripts/test_autofill_work_item_manifests.py."
+  - "No CI result, merge, independent review or Owner acceptance is asserted by this record."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/apply_manifest_proposals.py"
+    relationship: implementation
+  - path: "scripts/ci/autofill_work_item_manifests.py"
+    relationship: implementation
+  - path: "scripts/test_apply_manifest_proposals.py"
+    relationship: code
+  - path: "scripts/test_autofill_work_item_manifests.py"
+    relationship: code
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      A date proposal is the only operation a manifest may carry, and the
+      operation shape is authorized for exactly one rule, pointer and key.
+    measurement: >-
+      Run test_prepare_manifest_rejects_date_mixed_with_another_operation and
+      test_validate_source_rejects_an_unauthorized_operation_shape.
+    expected_result: "Both cases raise ProposalError."
+  - id: AC2
+    description: >-
+      The inserted line lands at the first present top-level anchor and every
+      other byte of the file is unchanged.
+    measurement: >-
+      Run test_insert_top_level_date_preserves_surrounding_bytes,
+      test_insert_top_level_date_preserves_crlf,
+      test_insert_top_level_date_places_the_line_after_non_ascii_bytes and
+      test_prepare_manifest_splices_date_without_reformatting.
+    expected_result: "Removing the inserted line restores the original bytes exactly."
+  - id: AC3
+    description: >-
+      A shape the splice cannot express is rejected instead of re-rendered.
+    measurement: >-
+      Run test_insert_top_level_date_rejects_terminal_block_scalar,
+      test_insert_top_level_date_rejects_a_flow_mapping_root and
+      test_insert_top_level_date_rejects_duplicate_top_level_key.
+    expected_result: "InsertionUnavailable or ProposalError, never a whole-file rewrite."
+  - id: AC4
+    description: >-
+      Stage-2 re-derives the value from Git rather than trusting the proposal.
+    measurement: >-
+      Run test_validate_source_rejects_a_forged_first_add_commit,
+      test_validate_source_rejects_a_forged_timestamp,
+      test_validate_source_rejects_a_forged_utc_date and
+      test_validate_source_rejects_a_manifest_without_an_add_commit.
+    expected_result: "Every forged source raises ProposalError."
+  - id: AC5
+    description: >-
+      Stage-1 refuses to invent a date when the history does not identify one.
+    measurement: >-
+      Run test_date_without_a_first_add_commit_stays_blocked.
+    expected_result: "The proposal is BLOCKED with no proposed value."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Stage-2 gains one authorized operation, insert_top_level_key, for the single
+    rule top_level.date.required at pointer /date. The value is inserted by a
+    byte-level splice at the first present top-level anchor, or after the last
+    top-level key when none is present, and Stage-2 re-verifies the cited
+    first-add commit, its committer timestamp and the derived UTC date against
+    the repository's Git history. Stage-1 gains the matching resolver. No
+    existing manifest, ledger entry, schema rule or workflow is modified.
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/apply_manifest_proposals.py"
+    - "scripts/ci/autofill_work_item_manifests.py"
+    - "scripts/test_apply_manifest_proposals.py"
+    - "scripts/test_autofill_work_item_manifests.py"
+    - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m pytest -q scripts/test_apply_manifest_proposals.py"
+    - "python -m pytest -q scripts/test_autofill_work_item_manifests.py"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-411/prompt-v1.md
+    executed_prompt_sha256: "abb8407c8dee1d6fae7a2a9e0198253771745e319060376497ab632385dfe6f9"
+    executed_prompt_bytes: 4464
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-411/session-evidence.md
