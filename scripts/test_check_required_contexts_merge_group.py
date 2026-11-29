@@ -137,6 +137,29 @@ class GateTest(unittest.TestCase):
         self.assertEqual(code, 1, error)
         self.assertIn("does not request `checks_requested`", error)
 
+    def test_block_sequence_merge_group_types_is_a_subscription(self):
+        """`types:` as a block sequence is valid YAML and must be read.
+
+        The parser only looked at the inline form (`types: [checks_requested]`),
+        so a workflow using the block form was reported as not subscribing and
+        its required context blocked every pull request.
+        """
+        events = "  merge_group:\n    types:\n      - checks_requested\n"
+        code, error = self.run_gate(
+            {"fixture.yml": WORKFLOW.format(events=events)},
+            protection=["Gate one"],
+        )
+        self.assertEqual(code, 0, error)
+
+    def test_block_sequence_with_a_wrong_type_is_a_violation(self):
+        events = "  merge_group:\n    types:\n      - labeled\n"
+        code, error = self.run_gate(
+            {"fixture.yml": WORKFLOW.format(events=events)},
+            protection=["Gate one"],
+        )
+        self.assertEqual(code, 1, error)
+        self.assertIn("does not request `checks_requested`", error)
+
     def test_declared_but_not_required_context_is_exempt(self):
         """The 17/16 regression: an extra declared context needs no wiring."""
         code, error = self.run_gate(
