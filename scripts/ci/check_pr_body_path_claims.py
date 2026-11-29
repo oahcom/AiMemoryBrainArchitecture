@@ -67,6 +67,8 @@ PATH_RE = re.compile(
     rf"(?::(?P<line>[0-9]+)(?:-(?P<end>[0-9]+))?)?"
 )
 
+BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
+
 SECTION_RE = re.compile(
     r"§([A-Z]|[0-9]+(?:\.[0-9]+)*)(?![A-Za-z0-9_])"
 )
@@ -173,29 +175,30 @@ def extract_claims(body: str) -> list[Claim]:
     """Extract bare paths, path:line, and path §section occurrences."""
     claims: list[Claim] = []
 
-    for text in strip_fenced_blocks(body):
-        for match in PATH_RE.finditer(text):
-            path = match.group("path")
-            line_text = match.group("line")
-            end_text = match.group("end")
+    for line in strip_fenced_blocks(body):
+        for text in BR_RE.split(line):
+            for match in PATH_RE.finditer(text):
+                path = match.group("path")
+                line_text = match.group("line")
+                end_text = match.group("end")
 
-            quote = None
-            section = None
+                quote = None
+                section = None
 
-            if line_text is not None:
-                quote = extract_immediate_quote(text, match.end())
-            else:
-                section = extract_section(text, match.end())
+                if line_text is not None:
+                    quote = extract_immediate_quote(text, match.end())
+                else:
+                    section = extract_section(text, match.end())
 
-            claims.append(
-                Claim(
-                    path=path,
-                    line=int(line_text) if line_text else None,
-                    range_end=int(end_text) if end_text else None,
-                    quote=quote,
-                    section=section,
+                claims.append(
+                    Claim(
+                        path=path,
+                        line=int(line_text) if line_text else None,
+                        range_end=int(end_text) if end_text else None,
+                        quote=quote,
+                        section=section,
+                    )
                 )
-            )
 
     return claims
 
