@@ -244,3 +244,239 @@ AID-2026-383 must record the implementation as integrated and the
 governance/review state as blocked.
 
 ## 5.1 Required top-level and implementation values
+
+```yaml
+work_item_id: AID-2026-383
+status: BLOCKED
+implementation:
+  status: IMPLEMENTED
+  pull_request: 1617
+  merge_commit_sha: bb759e89869af8114c70322ea9dfdb021b1ead1c
+  merged_at: "2026-11-29T08:06:22Z"
+  merge_method: SQUASH
+  merge_actor: oahcom
+  merged_head_sha: 8c362c40016e81a9b5ead9189e32b70ac4d1372d
+  recorded_base_sha: d34f06467f03eb17755b3ae31df9522f7a2ab309
+```
+
+The merge metadata above records the observed event. It does not assert
+that the merge was governance-conforming.
+
+## 5.2 Required nine-key review mapping
+
+The review mapping must contain exactly these nine keys:
+
+```yaml
+review:
+  required: true
+  status: BLOCKED
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-383/review-r8-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-415/evidence.md"
+  blocker_reason: >-
+    PR #1617 was merged by external automation while its recorded disposition
+    remained BLOCKED — NOT READY TO MERGE and this work item's review remained
+    PENDING with reviewer_identity NOT_ASSIGNED. The r9 post-merge exact-head
+    review concluded BLOCKED — CORRECTIONS REQUIRED. BLK-04 and BLK-05 were
+    only PARTIALLY RESOLVED; BLK-06 and BLK-07 were NOT RESOLVED. The observed
+    merge is not pre-merge approval or retroactive authorization.
+  exception_ref: null
+  reviewed_base_sha: d34f06467f03eb17755b3ae31df9522f7a2ab309
+  reviewed_head_sha: 8c362c40016e81a9b5ead9189e32b70ac4d1372d
+```
+
+The nine-key contract is unchanged. `reviewer_identity: NOT_AVAILABLE`
+does not invent a reviewer identity. The session identifier records the
+review session; it is not a natural-person identity.
+
+## 5.3 Owner acceptance
+
+Owner acceptance remains:
+
+`NOT_RECORDED`
+
+Neither the PR #1617 merge, the r9 report, nor a post-merge Integration
+Owner disposition is Owner acceptance.
+
+# 6. Required evidence corrections
+
+## 6.1 BLK-04 — PR #1500 merge-time body evidence
+
+The r9 review found that the AID-2026-383 manifest and evidence still
+made unqualified claims that the PR #1500 body recorded particular
+values at merge time.
+
+There is no archived PR #1500 merge-time body snapshot in the evidence
+described by the r9 report. The preserved r7 review artifact quotes:
+
+- `Disposition: BLOCKED`;
+- `Review state: NOT_REVIEWED`;
+- `Actual merge commit SHA: NOT MERGED`.
+
+The r7 artifact is the source for those quoted values. Its reviewer
+identity is `NOT_RECORDED`, and its timestamp is `NOT_VERIFIED`.
+
+The corrected manifest and evidence must say that the values are
+quoted in the preserved r7 post-merge review artifact. They must not
+claim that the quoted values were independently verified against a
+merge-time PR-body snapshot.
+
+The independently observed PR #1500 merge metadata remains a separate
+evidence category and must not be weakened or conflated with the
+unverified historical body snapshot.
+
+## 6.2 BLK-05 — local validation provenance
+
+The local command outputs previously recorded against
+`d9c803da12da218328c20e8a6e13a59b01e14698` are historical
+operator-produced observations.
+
+The r9 reviewer established:
+
+- d9 is not an ancestor of the r9 tree;
+- the d9 and r9 versions of
+  `scripts/governance/session_evidence/validate.py` differ;
+- the d9 and r9 versions of
+  `tests/session_evidence/test_validate.py` differ;
+- the evidence-bearing commit and d9 have diverged from their common
+  merge base.
+
+Therefore the d9 command outputs do not prove local validation of
+the r9 tree.
+
+The recorded historical outputs include:
+
+- traceability: 142 warnings;
+- blob pins: 190 manifests, 362 pins, 362 valid;
+- repository hygiene: 189 manifests and zero reported violations;
+- manifest schema: 36 AC4 violations and 119 other schema violations,
+  with exit code 0;
+- line endings: 2,275 files inspected and zero violations;
+- session identity: 89 violations, 89 baselined, zero new;
+- document management: 1,001 classified and 365 unclassified.
+
+These values are retained only as historical operator-produced
+observations for d9. They are not represented as r9 exact-head local
+validation, and they are not GitHub Actions results.
+
+Any future local rerun must record the exact commit/tree, command,
+arguments, complete output, and exit code.
+
+## 6.3 BLK-06 — merge-state correction and post-merge disposition
+
+The r9 report established that PR #1617 had already been merged while
+its recorded pre-merge disposition remained BLOCKED and its work-item
+review remained PENDING / NOT_ASSIGNED.
+
+The record correction must:
+
+- replace the current-state assertion `Actual merge commit SHA: NOT_MERGED`
+  with the observed merge commit SHA;
+- retain the historical fact that the PR body at merge recorded
+  `BLOCKED — NOT READY TO MERGE`;
+- retain the fact that AID-2026-383 review was PENDING and the reviewer
+  was NOT_ASSIGNED at merge;
+- preserve the empty GitHub PR reviews API result;
+- preserve the r9 verdict as a post-merge BLOCKED review;
+- record a separate proposed post-merge disposition.
+
+The proposed disposition is not effective until a natural person's
+identity and authority are established from an authoritative source
+and that person actually signs it.
+
+No signer, appointment, delegation, signature, or effective timestamp
+is inferred or invented in this evidence file.
+
+## 6.4 BLK-07 — Owner acceptance terminology
+
+The AID-2026-361 INDEX acceptance summary previously used `PENDING`.
+The r9 report found that this disagreed with the authoritative
+AID-2026-361 manifest and INDEX state, both of which record
+`NOT_RECORDED`.
+
+The corrected AID-2026-383 evidence and INDEX summary must use:
+
+`Owner acceptance: NOT_RECORDED`
+
+A signed Integration Owner disposition is not Owner acceptance.
+
+# 7. Other r9 invariants
+
+The r9 report recorded the following invariant results:
+
+| Invariant | r9 result | Evidence |
+|---|---|---|
+| AID-2026-361 manifest | PASS | Top-level BLOCKED; implementation IMPLEMENTED; nine-key review mapping; review BLOCKED |
+| AID-2026-383 state at r9 head | PASS | Top-level IN_PROGRESS; implementation IN_PROGRESS; review PENDING; reviewer NOT_ASSIGNED |
+| Diff/path equality | PASS | Nine changed paths equalled `implementation.files_changed` |
+| AID-2026-268 exclusion | PASS | AID-2026-268 manifest was absent from the PR #1617 diff |
+| Signed disposition integrity | PASS — text integrity | Original signed text remained a prefix; errata was append-only |
+| r8 report preservation | PASS — file content | Complete r8 report retained |
+
+The AID-2026-383 state recorded in the r9 report is a historical
+observation of the r9 target tree. This work item's post-merge
+correction changes its current record to BLOCKED / IMPLEMENTED /
+BLOCKED as specified in section 5.
+
+The signed AID-2026-361 disposition must remain textually unchanged.
+Any correction to its locator or metadata must be append-only errata.
+The r9 text-integrity finding is not a claim of cryptographic signature
+verification.
+
+# 8. Post-merge disposition boundary
+
+The separate disposition record is:
+
+`14-ai-development/work-items/AID-2026-415/post-merge-disposition.md`
+
+Its required decision boundary is:
+
+1. Record the merge as an observed repository fact.
+2. Do not retroactively authorize or ratify the merge.
+3. Do not grant a retroactive exception.
+4. Preserve r8 and r9 reports and their original verdicts.
+5. Keep AID-2026-383 top-level BLOCKED, implementation IMPLEMENTED,
+   and review BLOCKED.
+6. Do not roll back or revert PR #1617 solely because its governance
+   preconditions were not met.
+7. Require a separate explicit decision for any rollback or remedial
+   implementation change.
+8. Do not treat the disposition as Owner acceptance of AID-2026-361
+   or AID-2026-383.
+
+Until the signer and authority are verified and a signature is recorded,
+the disposition must remain proposed, unsigned, and not effective.
+
+# 9. Scope and file-change accounting
+
+The new work item's `implementation.files_changed` must be generated
+from the final PR diff. It must equal the actual changed-path set:
+no missing path, extra path, or duplicate path.
+
+The AID-2026-383 correction must not claim that AID-2026-268 was
+changed by PR #1617. The AID-2026-268 manifest was not in that PR's diff.
+
+Do not assume the N34 path list or an earlier draft remains current
+after the new PR is created. Recompute the set from the final diff.
+
+# 10. Explicit non-claims
+
+This evidence does not claim:
+
+- that PR #1617 was governance-conforming;
+- that PR #1617 received pre-merge independent review;
+- that the r9 report is pre-merge approval;
+- that successful CI is equivalent to review or authorization;
+- that the r7 quotes are independently verified merge-time PR #1500
+  body contents;
+- that d9 local command outputs apply to the r9 tree;
+- that a proposed unsigned disposition is effective;
+- that any signed Integration Owner disposition is Owner acceptance;
+- that Owner acceptance of AID-2026-361 or AID-2026-383 exists;
+- that a rollback or revert is authorized.
+
+The merge is recorded, not ratified. The existing implementation is
+not rolled back solely to erase the governance violation.
