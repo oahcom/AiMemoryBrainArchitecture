@@ -67,6 +67,41 @@ This authoring session received a work package concerning the session-identity r
 - The required governance gate list, including the session-identity ratchet, document-management changed-document validation, traceability index validation, and the remaining repository-required schema and prompt-traceability checks.
 - The required PR description, including the verbatim violation, historical CI run references, expected post-correction ratchet result, coordinator-filled gate results, and explicit non-claims.
 
+## AI-visible output
+
+The authoring session's recorded delivery result is:
+
+~~~text
+SEND prompt-r1.md -> 200
+~~~
+
+The work package and resulting authoring record identify the prompt snapshot as:
+
+~~~text
+14-ai-development/work-items/AID-2026-031/prompt-v1.md
+~~~
+
+The concrete session-identity correction specified in the authoring output is:
+
+~~~yaml
+implementing_ai_session: NOT_RECORDED
+session_reference_status: NOT_RECORDED
+~~~
+
+The AID-2026-031 registration output was specified to include these work-item artifacts:
+
+~~~text
+14-ai-development/work-items/AID-2026-031/manifest.yaml
+14-ai-development/work-items/AID-2026-031/evidence.md
+14-ai-development/work-items/AID-2026-031/session-evidence.md
+14-ai-development/work-items/AID-2026-031/prompt-v1.md
+14-ai-development/work-items/INDEX.md
+~~~
+
+The authoring output also specified that the coordinator would perform repository writes, governance and CI execution, result recording, commit, push, and pull-request creation. It did not report those operations as completed by this authoring session.
+
+No additional tool transcript, complete transmitted prompt body, or byte-for-byte prompt export is asserted by this section. The delivery status above establishes only the recorded `200` response for `prompt-r1.md`; it does not independently establish the content later present in the repository or successful execution of the coordinator's steps.
+
 ## Delivery record
 
 SEND prompt-r1.md -> 200
