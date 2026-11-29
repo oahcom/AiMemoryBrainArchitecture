@@ -2252,6 +2252,33 @@ def _load_context(
         issues=issues,
     )
 
+def _validate_member_body_digest(
+    member: dict,
+    number: int,
+    body: str,
+) -> None:
+    expected_body_sha256 = member.get("body_sha256")
+
+    if (
+        not isinstance(expected_body_sha256, str)
+        or re.fullmatch(r"[0-9a-f]{64}", expected_body_sha256) is None
+    ):
+        raise IncompleteValidationError(
+            "QUEUE_MEMBERSHIP_INCOMPLETE: "
+            f"PR #{number} is missing a valid body_sha256"
+        )
+
+    actual_body_sha256 = hashlib.sha256(
+        body.encode("utf-8")
+    ).hexdigest()
+
+    if expected_body_sha256 != actual_body_sha256:
+        raise IncompleteValidationError(
+            "QUEUE_MEMBERSHIP_INCOMPLETE: "
+            f"PR #{number} body does not match the resolved body digest"
+        )
+
+
 def _load_merge_group_contexts() -> tuple[list[ValidationContext], str, str]:
     path = os.environ.get("MERGE_GROUP_MEMBERS_JSON", "").strip()
     if not path:
@@ -2389,16 +2416,11 @@ def _load_merge_group_contexts() -> tuple[list[ValidationContext], str, str]:
 
         # Every member uses the same base for changed-path comparisons.
         # The candidate tree was loaded directly by _load_context above.
-        expected_body_sha256 = member.get("body_sha256")
-        if expected_body_sha256 is not None:
-            actual_body_sha256 = hashlib.sha256(
-                body.encode("utf-8")
-            ).hexdigest()
-            if expected_body_sha256 != actual_body_sha256:
-                raise IncompleteValidationError(
-                    "QUEUE_MEMBERSHIP_INCOMPLETE: PR "
-                    f"#{number} body does not match the resolved body digest"
-                )
+        _validate_member_body_digest(
+            member=member,
+            number=number,
+            body=body,
+        )
 
         if ctx.pr.get("state") != "open":
             raise IncompleteValidationError(
