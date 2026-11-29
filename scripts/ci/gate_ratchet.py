@@ -24,6 +24,7 @@ BASELINES = {
     ),
     "bilingual-docs": "scripts/ci/baselines/bilingual-docs.txt",
     "manifest-base-pointers": "scripts/ci/baselines/manifest-base-pointers.txt",
+    "red-required-merges": "scripts/ci/baselines/red-required-merges.txt",
 }
 
 NUMBERED_PREFIX = re.compile(r"^\d{3,4}\.\s+")

@@ -138,7 +138,8 @@ jobs:
           python3 scripts/ci/check_manifest_blob_pins.py \
             --commit "$BASE_SHA" \
             --allow-missing-ledger \
-            --allow-missing-reference-mode
+            --allow-missing-reference-mode \
+            --allow-legacy-prompt-pairs
           base_status=$?
 
           # The immutable negative sample remains under the strict default.

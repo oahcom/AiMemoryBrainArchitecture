@@ -245,6 +245,10 @@ def make_valid_world(
     def fake_api(path):
         if path == f"/repos/{REPOSITORY}/pulls/{number}":
             return pr
+        if path == (
+            f"/repos/{REPOSITORY}/pulls/{number}/files?per_page=100"
+        ):
+            return {"items": []}
         if path == f"/repos/{REPOSITORY}/issues/{number}":
             return issue
         if "/git/blobs/" in path:
