@@ -1,10 +1,57 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-345/manifest.yaml"
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Every verdict in this record was produced by running scripts/ci/verify_claim_carrier.py and the prompt-commit trace checker locally; they are not CI results. Anchor drift is recorded, not repaired."
+    usage_status: Active
+    modification_status: Active-Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "AID-2026-345 claim-carrier record for Issue #262 AC6: per-anchor verification of issue comment 7153382475."
+    canonical_scope_id: "ai-development/aid-2026-345-claim-carrier"
+    canonical_scope_keywords:
+      - "AID-2026-345"
+      - "Issue #262"
+      - "AC6"
+      - "claim carrier"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: "14-ai-development/work-items/AID-2026-345/claim-carrier.en.md"
+    zh-CN: "14-ai-development/work-items/AID-2026-345/claim-carrier.zh-CN.md"
+  steward: "user-authorized operator (delegated by account owner)"
+---
 # #262 AC6 断言复核载体（claim carrier）
 
-本目录把 Issue #262 评论 `7153382475` 里那 22 条断言的复核结果，从「只存在于一条评论」变成**树内可重跑**的载体。它由三部分组成：
+本文把 Issue #262 评论 `7153382475` 里那 22 条断言的复核结果，从「只存在于一条评论」变成**树内可重跑**的载体。载体由三部分组成，本文是其中的说明与逐条核对记录：
 
 | 文件 | 作用 |
 |---|---|
-| `claims.yaml` | 逐锚点数据：`assertion` 是评论原文的逐字片段，`quote` 是 `path_line` 处的整行原文，`verdict` 是判定 |
+| `reviews/architecture/claim-verification/claims.yaml` | 逐锚点数据：`assertion` 是评论原文的逐字片段，`quote` 是 `path_line` 处的整行原文，`verdict` 是判定 |
 | `scripts/ci/verify_claim_carrier.py` | 失败关闭的校验器（规则 C1–C7） |
 | `tests/claim_carrier/test_verify_claim_carrier.py` | 13 条用例，含 10 个变异，证明校验器不是橡皮章 |
 

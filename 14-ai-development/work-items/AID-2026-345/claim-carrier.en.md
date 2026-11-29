@@ -1,10 +1,57 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-345/manifest.yaml"
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Every verdict in this record was produced by running scripts/ci/verify_claim_carrier.py and the prompt-commit trace checker locally; they are not CI results. Anchor drift is recorded, not repaired."
+    usage_status: Active
+    modification_status: Active-Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "AID-2026-345 claim-carrier record for Issue #262 AC6: per-anchor verification of issue comment 7153382475."
+    canonical_scope_id: "ai-development/aid-2026-345-claim-carrier"
+    canonical_scope_keywords:
+      - "AID-2026-345"
+      - "Issue #262"
+      - "AC6"
+      - "claim carrier"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: "14-ai-development/work-items/AID-2026-345/claim-carrier.en.md"
+    zh-CN: "14-ai-development/work-items/AID-2026-345/claim-carrier.zh-CN.md"
+  steward: "user-authorized operator (delegated by account owner)"
+---
 # #262 AC6 claim carrier
 
-This directory turns the 22-claim review in issue comment `7153382475` from "it exists in one comment" into **something the tree can re-run**. Three parts:
+This record turns the 22-claim review in issue comment `7153382475` from "it exists in one comment" into **something the tree can re-run**. The carrier has three parts, and this record is the explanation plus the per-anchor results:
 
 | File | Role |
 |---|---|
-| `claims.yaml` | Per-anchor data: `assertion` is a verbatim fragment of the comment, `quote` is the whole line at `path_line`, `verdict` is the finding |
+| `reviews/architecture/claim-verification/claims.yaml` | Per-anchor data: `assertion` is a verbatim fragment of the comment, `quote` is the whole line at `path_line`, `verdict` is the finding |
 | `scripts/ci/verify_claim_carrier.py` | Fail-closed validator (rules C1–C7) |
 | `tests/claim_carrier/test_verify_claim_carrier.py` | 13 cases, 10 of them mutations, proving the validator is not a rubber stamp |
 
