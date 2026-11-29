@@ -48,7 +48,7 @@ document_metadata:
 
 Attribution: user-authorized operator (delegated by account owner)  
 Date: 2026-11-28  
-AI session: ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3  
+implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
 Session role: PR evidence review and governance record
 
 ## Session role / use case
