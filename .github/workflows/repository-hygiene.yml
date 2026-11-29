@@ -69,7 +69,7 @@ jobs:
       # using its fully qualified package path. This also keeps the test
       # reachable by the repository-hygiene test-reachability gate.
       - name: Self-check PR body preflight
-        run: python3 scripts/ci/test_precheck_pr_body.py
+        run: python3 -m scripts.ci.test_precheck_pr_body
 
       - name: Check PR body path claims
         env:

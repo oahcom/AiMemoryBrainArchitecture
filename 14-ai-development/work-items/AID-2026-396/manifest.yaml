@@ -60,7 +60,8 @@ documentation:
     relationship: evidence
 session_evidence:
   - role: IMPLEMENTATION_SESSION
-    issue_refs: []
+    issue_refs:
+      - "#1684"
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-396/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-396/prompt-v1.md
