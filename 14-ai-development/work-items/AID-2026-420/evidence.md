@@ -244,3 +244,165 @@ result, and exit status must not be guessed or fabricated.
 
 The existing baseline must remain intact throughout the implementation
 and verification process.
+
+## AID-2026-420 — Work Item ID Correction and Claim Reference Disposition Evidence
+
+### 1. Original registration and collision discovery
+
+The work item was originally registered under `AID-2026-415`.
+
+- Original claim ref: `refs/heads/aid-claims/AID-2026-415`
+- `create_status: 201`
+- `created_at: 2026-11-29T09:19:20Z`
+- Original PR: #1692 (subsequently closed).
+
+The `GOV-DOC-002 metadata checks` failed with the following actual CI output:
+
+```text
+VIOLATION: AID-2026-415 is already CLAIMED in the claim ledger by pull request 1673 (oahcom/AiMemoryBrainArchitecture)
+WORK-ITEM UNIQUENESS: VIOLATION (base=928be58a74d059fdaab177d4c931bbe5339531d1 head=a5963c164b653490fd60b68bd122b749518d8f06 candidate_ids=200 target_ids=199 introduced=1 shared=199 duplicate_declarations=0 registry=refs/remotes/origin/work-item-claims (05265e6d2e1dcbfc19d632cabdec7fcb334e3079))
+```
+
+The conflicting ledger entry, retrieved verbatim from `origin/work-item-claims`, file `14-ai-development/work-items/registry/work-item-claims.yaml`, is:
+
+```yaml
+- work_item_id: AID-2026-415
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 1673
+  owner_work_item: AID-2026-415
+  claimed_at: '2026-11-29T08:55:29Z'
+```
+
+PR #1673 is titled:
+
+`GOVERNANCE: record PR #1617 post-merge disposition and correct review evidence (AID-2026-415)`
+
+Its head branch is `gov/aid-2026-415`, its state is `open`, and its creation time is `2026-11-29T08:55:15Z`.
+
+The existing claim therefore predates this work item's registration:
+
+- PR #1673 creation: `2026-11-29T08:55:15Z`
+- Existing ledger claim: `2026-11-29T08:55:29Z`
+- This work item's original claim creation: `2026-11-29T09:19:20Z`
+
+The collision was an actual prior claim, not a false-positive uniqueness check.
+
+### 2. Corrected Work Item ID
+
+The claim ledger was already occupied through `AID-2026-419`:
+
+| Work Item ID | Claim status |
+|---|---|
+| AID-2026-415 | CLAIMED by PR #1673 |
+| AID-2026-416 | CLAIMED by PR #1676 |
+| AID-2026-417 | CLAIMED by PR #1679 |
+| AID-2026-418 | CLAIMED |
+| AID-2026-419 | CLAIMED |
+
+The next available ID was selected:
+
+`AID-2026-420`
+
+New claim registration:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-420`
+- `create_status: 201`
+- `created_at: 2026-11-29T10:52:39Z`
+- `expires_at: 2026-12-13T10:52:39Z`
+- `nonce: 49f188dcb1883fe2026b1be811b8c34c`
+
+### 3. Mechanical migration and prompt repinning
+
+The following migration has been completed:
+
+1. Directory renamed from `14-ai-development/work-items/AID-2026-415/` to `14-ai-development/work-items/AID-2026-420/`.
+2. All four work-item files received the following full replacements:
+   - `AID-2026-415` → `AID-2026-420`
+   - `aid-2026-415` → `aid-2026-420`
+   - `aid415` → `aid420`
+3. The corresponding INDEX entry was synchronized.
+4. The prompt was repinned after the replacements.
+
+New prompt fingerprint:
+
+- `bytes=30067`
+- `SHA-256=b02978187c5125c7a8ec5de11b3b4f7e8eac815c1df5e39c37334786b19fb72b`
+- `blob=766544a53006c920eaece2ebe25b331dfc47ed5c`
+
+Carrier metadata:
+
+- `carrier.branch: fix/2026-11-29-aid420-protection-fingerprint-fail-closed`
+- `carrier.pull_request: 1698`
+
+### 4. Acceptance semantics
+
+**The Work Item ID change from `AID-2026-415` to `AID-2026-420` does not change acceptance semantics.**
+
+This is an identifier correction resulting from an independently established prior claim. It does not constitute a change to the work item's intended scope, requirements, acceptance criteria, protection obligations, or expected behavior.
+
+The new identifier is used consistently in the migrated directory, four work-item files, INDEX entry, prompt fingerprint, and carrier metadata.
+
+The original ID remains owned by PR #1673 in the claim ledger. This work item does not attempt to replace, modify, or supersede that existing ownership.
+
+### 5. Original claim reference disposition
+
+The original claim ref was:
+
+`refs/heads/aid-claims/AID-2026-415`
+
+#### Disposition record (executed)
+
+- disposition: DELETED
+- deleted_ref: refs/heads/aid-claims/AID-2026-415
+- reason: Erroneous duplicate claim created after the ID had already been claimed by PR #1673.
+- replacement_work_item_id: AID-2026-420
+- replacement_claim_ref: refs/heads/aid-claims/AID-2026-420
+- replacement_pull_request: 1698
+- protected_existing_owner: PR #1673
+- deletion_http_status: 204
+- verification: 404 Not Found
+
+The original ref represented this work item's erroneous duplicate claim attempt, not legitimate ownership of `AID-2026-415`. Deleting it does not authorize deletion or modification of PR #1673's ledger entry or claim ref; the replacement claim ref `refs/heads/aid-claims/AID-2026-420` was confirmed present (`HTTP 200`) after the deletion.
+
+The original PR #1692 was closed and its explanatory comment was recorded:
+
+- PR: #1692
+- Comment ID: `7254871387`
+- Original remote branch: deleted.
+
+### 6. Replacement PR and observed verification results
+
+The replacement PR is:
+
+- PR: #1698
+- Head: `bb4cc306b057220a708d315ed7ee3301da794c0a`
+- Base: `928be58a74d059fdaab177d4c931bbe5339531d1`
+- State: `open`
+
+The following checks were actually executed locally against head `bb4cc306…` and passed:
+
+| Check | Observed result |
+|---|---|
+| `check_work_item_uniqueness` | PASS |
+| `check_document_management --require-changed origin/main` | PASS |
+| `check_work_item_claims` | PASS |
+| `check_manifest_blob_pins` | PASS — manifests=200 pins=573 ok=573 |
+| `check_repository_hygiene` | PASS — violations=0 |
+| `check_work_item_manifest_schema` | PASS — no AID-2026-415 or AID-2026-420 violation |
+| `test_check_protection_fingerprint` | PASS — 66 tests OK |
+
+These results document local execution only. They do not assert that any additional CI checks or unlisted validations passed.
+
+### 7. Final disposition
+
+- Original ID: `AID-2026-415`, already owned by PR #1673.
+- Corrected ID: `AID-2026-420`.
+- Replacement claim ref: `refs/heads/aid-claims/AID-2026-420`.
+- Replacement PR: #1698.
+- Acceptance semantics: unchanged.
+- Original PR #1692: closed.
+- Original remote branch: deleted.
+- Original erroneous claim ref: deleted (`HTTP 204`, verified `404`); PR #1673's ledger ownership untouched.
+
+The corrected work item proceeds exclusively under `AID-2026-420`.
