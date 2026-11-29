@@ -594,6 +594,29 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
+    def test_checker_ignores_base_edits_to_an_untouched_manifest(self):
+        """A stale branch must not look like it reverted main's own edits."""
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        fork = self.fixture.commit("base owns 381")
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381") + "note: edited on main after the fork\n",
+        )
+        self.fixture.commit("main edits 381 after the fork")
+        self.fixture.git("checkout", "-q", "-b", "topic", fork)
+        self.fixture.claim("AID-2026-382", record_for("AID-2026-382"))
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        head = self.fixture.commit("add 382 on a stale branch")
+        code, output = self.check(head, base_ref="main")
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
     def test_checker_accepts_one_new_manifest_with_matching_claim(self):
         self.fixture.claim("AID-2026-381", record_for("AID-2026-381"))
         self.fixture.write(

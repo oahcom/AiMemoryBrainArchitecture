@@ -87,6 +87,19 @@ def resolve(ref: str, label: str) -> str:
     return git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
+def merge_base(base: str, head: str) -> str:
+    """The commit this change actually forks from.
+
+    ``git diff base head`` on a stale branch also reports the base's own newer
+    commits as if the candidate reverted them. That would turn main's edits to
+    somebody else's manifest into a claim/tree mismatch on this pull request.
+    """
+    result = try_git("merge-base", base, head)
+    if result is None or result.returncode or not result.stdout.strip():
+        raise Incomplete(f"cannot compute a merge base for {base} and {head}")
+    return result.stdout.strip()
+
+
 def list_claim_refs(remote: str) -> dict[str, str]:
     """Map AID -> ref object SHA. A failed listing is INCOMPLETE, never empty."""
     result = try_git("ls-remote", "--heads", remote, f"{CLAIM_REF_PREFIX}*")
@@ -297,8 +310,9 @@ def _check(
 
     base_ids, _ = manifest_map_at(base)
     head_ids, head_mismatches = manifest_map_at(head)
-    changed = changed_paths(base, head)
-    index_added = added_index_ids(base, head)
+    fork = merge_base(base, head)
+    changed = changed_paths(fork, head)
+    index_added = added_index_ids(fork, head)
 
     touched: set[str] = set()
     for _, path in changed:
