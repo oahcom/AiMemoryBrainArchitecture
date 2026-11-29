@@ -42,19 +42,20 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-313/session-evidence.md
     relationship: evidence
-  - path: "https://github.com/oahcom/chatgpt-session-ops/pull/161"
+  - path: 09-security-governance/principal-actor-and-authorization-contract.md
     relationship: reference
 
 session_evidence:
   - role: IMPLEMENTATION_SESSION
-    issue_refs: []
-    implementing_ai_session: "subagent-session-2026-11-27-aid313"
+    issue_refs:
+      - "#1562"
+    implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-313/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-313/prompt-v1.md
     executed_prompt_sha256: "7fb1d53aaf31c80a95222872f9b8608fd5208953c79ee2560051ead6b7b74679"
     executed_prompt_bytes: 3821
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: "RECORDED"
+    session_reference_status: "NOT_RECORDED"
 
 implementation:
   status: IMPLEMENTED
