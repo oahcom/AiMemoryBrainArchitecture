@@ -1,3 +1,26 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: research
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      evidence_reference: []
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # Attention and Context-Switching Cost Assessment
 
 - Assessment ID: ATTENTION-COST-001
