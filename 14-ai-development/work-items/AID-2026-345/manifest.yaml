@@ -194,7 +194,19 @@ documentation:
     relationship: reference
   - path: reviews/architecture/SYS-RISK-001-REVIEW.zh-CN.md
     relationship: reference
+  - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.en.md
+    relationship: evidence
+  - path: 14-ai-development/reports/issue-266-ac2-ac3-coverage.zh-CN.md
+    relationship: evidence
   - path: scripts/ci/aid_2026_345_carrier_validation.py
+    relationship: code
+  - path: 14-ai-development/work-items/AID-2026-345/claim-carrier.en.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-345/claim-carrier.zh-CN.md
+    relationship: evidence
+  - path: reviews/architecture/claim-verification/claims.yaml
+    relationship: evidence
+  - path: scripts/ci/verify_claim_carrier.py
     relationship: code
   - path: tests/session_evidence/test_aid_2026_345_carriers.py
     relationship: code

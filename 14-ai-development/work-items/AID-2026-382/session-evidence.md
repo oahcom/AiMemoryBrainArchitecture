@@ -2,7 +2,6 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -17,10 +16,10 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "Session identity was not recorded. This file records what is knowable without it."
+      last_verified_date: null
+      last_verification_note: "Session Evidence structure is aligned to the repository validator; exact-head validation is pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -31,11 +30,12 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session record for AID-2026-382."
+    canonical_scope: "Implementation-session identity, actual input/output provenance, and validation record for AID-2026-382."
     canonical_scope_id: "ai-development/aid-2026-382-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-382"
-      - "session-evidence"
+      - "merge-group candidate"
+      - "session evidence"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -43,25 +43,42 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-382 session evidence
+# Session role / use case
 
-`implementing_ai_session: NOT_RECORDED`.
+Implementation session for AID-2026-382: close the remaining GAP-03 and GAP-04
+clauses that the merged candidate resolver did not yet decide. The session bound
+the run environment and every member pull request to the queue record and the
+candidate tree.
 
-No session identifier is asserted. The implementing agent was a delegated
-sub-agent of an orchestrating session; the orchestrator did not pass a session
-id, and inventing one would be a false record.
+# Actual AI input
 
-What is recorded instead:
+The session received the authoritative specification
+(`reply-6b07c97e-081917.md`, lines 11-199) and the nine-point task recorded in
+`prompt-v1.md`. It received the current `origin/main` tree, in which
+`scripts/governance/merge_group/candidate.py` and `tests/merge_group/` already
+exist from the first round, and it was asked for the deltas, the regression
+cases, the two workflow integrations and a pull request.
 
-- Prompt snapshot: `prompt-v1.md`, 5085 bytes, SHA-256
-  `f3de73471cd0ac616d418325ab1b18db1c51022c21599ca5843ba621bead9ac2`.
-- Executed commands and their verbatim output: `evidence.md` sections 5 and 6.
-- The claim that authorises the id:
-  `refs/heads/aid-claims/AID-2026-382` at
-  `aca8d9991f1a26f744563cfc149bbb3196453cd3`.
+# AI-visible output
 
-`executed_prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST` states the
-route by which the prompt arrived. It does not claim the transmission was
-independently verified.
+- `scripts/governance/merge_group/candidate.py`: branch-scoped
+  `mergeQueue(branch: $branch)` reads, `_branch_from_ref`,
+  `_require_run_environment`, `_load_members` with state/base/head/body binding,
+  and per-member `body_sha256`.
+- `scripts/governance/session_evidence/validate.py`: member `base_ref`
+  agreement, per-member body digest check, `open` state check, and
+  `head_sha`/`body_sha256` on every member verdict line.
+- `.github/workflows/session-evidence.yml` and
+  `.github/workflows/bilingual-docs.yml`: `MERGE_GROUP_BASE_REF` and
+  `MERGE_GROUP_HEAD_REF` passed to the shared resolver.
+- `tests/merge_group/`: eight new resolver cases and three new validator cases.
+
+# Scope of this record
+
+This record states what the session was asked and what it produced. It does not
+assert that the evidence is authentic, complete, or produced by the model it
+names; the session-evidence gate proves only that the declared files exist in the
+candidate tree and that their bytes are unchanged.

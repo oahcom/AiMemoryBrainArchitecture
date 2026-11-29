@@ -56,7 +56,12 @@ from pathlib import PurePosixPath
 # structurally and a base-to-head finding ratchet reports only newly introduced
 # `(manifest_path, violation_code)` identities (AID-2026-361). The admission
 # rules above are unchanged.
-CHECK_VERSION = "2026-11-28.4"
+#
+# 2026-11-29.1 is a rule change on one exact path: the #262 AC6 claim carrier
+# `reviews/architecture/claim-verification/claims.yaml` is admitted so the
+# review it records can be re-run from the tree. Sibling YAML in the same
+# directory stays refused, and the M24/M25 pair below pins both halves.
+CHECK_VERSION = "2026-11-29.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -130,6 +135,13 @@ ALLOWED_DATA_PATHS = frozenset({
 # This is deliberately an exact path, not a work-item-wide YAML allowance.
 AID_293_CARRIER_DATA_PATH = (
     "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+)
+
+# #262 AC6 (AID-2026-345): the claim carrier is data, and only this exact path
+# is admitted. A directory pattern would admit any future YAML beside it, which
+# is how an unreviewed data file becomes evidence.
+CLAIM_CARRIER_DATA_PATH = (
+    "reviews/architecture/claim-verification/claims.yaml"
 )
 
 REQUIREMENTS_FILE_RE = re.compile(r"requirements(?:-[A-Za-z0-9_.-]+)?\.txt\Z")
@@ -427,6 +439,9 @@ def is_allowed_new_path(path):
         return True
 
     if path == AID_293_CARRIER_DATA_PATH:
+        return True
+
+    if path == CLAIM_CARRIER_DATA_PATH:
         return True
 
     if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
