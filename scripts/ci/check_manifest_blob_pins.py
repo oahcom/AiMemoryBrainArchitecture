@@ -896,7 +896,6 @@ def extract_manifest_pins(
                 document.get("executed_prompt_sha256"),
                 algorithm="sha256",
                 reference_mode="current",
-                excluded=True,
             )
 
         if "executed_prompt_bytes" in document:
@@ -906,7 +905,6 @@ def extract_manifest_pins(
                 document.get("executed_prompt_bytes"),
                 algorithm="bytes",
                 reference_mode="current",
-                excluded=True,
             )
 
     for index, item in enumerate(
@@ -931,7 +929,6 @@ def extract_manifest_pins(
                 item.get("executed_prompt_sha256"),
                 algorithm="sha256",
                 reference_mode="current",
-                excluded=True,
             )
 
         if "executed_prompt_bytes" in item:
@@ -941,7 +938,6 @@ def extract_manifest_pins(
                 item.get("executed_prompt_bytes"),
                 algorithm="bytes",
                 reference_mode="current",
-                excluded=True,
             )
 
     return PinCollection(
@@ -1834,7 +1830,7 @@ def verify(
 
         is_related_evidence = kind.startswith("related_evidence[")
 
-        if pin.algorithm == "bytes":
+        if pin.algorithm in {"bytes", "prompt-history-bytes"}:
             if not declared or not re.fullmatch(r"[0-9]+", declared):
                 incomplete += 1
                 evidence = (
@@ -1854,7 +1850,7 @@ def verify(
                 )
                 continue
 
-        elif pin.algorithm == "sha256":
+        elif pin.algorithm in {"sha256", "prompt-history-sha256"}:
             if not HEX64.fullmatch(declared):
                 incomplete += 1
                 evidence = (
@@ -2003,9 +1999,9 @@ def verify(
             )
             continue
 
-        if pin.algorithm == "sha256":
+        if pin.algorithm in {"sha256", "prompt-history-sha256"}:
             actual = hashlib.sha256(data).hexdigest()
-        elif pin.algorithm == "bytes":
+        elif pin.algorithm in {"bytes", "prompt-history-bytes"}:
             actual = str(len(data))
         else:
             actual = git_blob_sha(data)
