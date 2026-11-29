@@ -1,19 +1,18 @@
 work_item_id: AID-2026-386
-title: "Recognize explicitly unrecorded prompt snapshots in the manifest blob-pin checker"
+title: "Restore exact scope of the absent-prompt snapshot sentinel exception"
 class: GATE/TEST
 risk: R1
 risk_rationale: >-
-  PR #1570 restored the repository hygiene gate by exempting one exact
-  AID-2026-261 manifest path and prompt snapshot path. Although main is now
-  green, this implementation does not recognize equivalent legitimate
-  absent-prompt records in other work items. Future work items would therefore
-  encounter the same false-positive PATH_MISSING failure. Generalizing the
-  exception without structural validation would introduce the opposite risk:
-  silently ignoring malformed or genuinely missing prompt evidence. The
-  replacement must require a nonempty declared snapshot path, an exact
-  64-zero SHA-256 sentinel, and an integer byte count of exactly zero.
-  Nonzero digests, malformed values, and ordinary missing-path declarations
-  must continue to fail.
+  PR #1570 established a narrowly scoped exception for one historical
+  AID-2026-261 manifest and its exact absent prompt snapshot path. PR #1645
+  generalized that exception to any manifest containing a nonempty snapshot
+  path, an all-zero SHA-256 value, and an integer byte count of zero. That
+  content-only rule can silently suppress missing prompt evidence in unrelated
+  work items. The corrective implementation restores the original exact
+  manifest-path and snapshot-path constraints while retaining the exact
+  all-zero SHA-256 and integer-zero byte-count checks. Equivalent declarations
+  in other manifests, altered snapshot paths, malformed values, and ordinary
+  missing-path declarations must not receive the exception.
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -27,20 +26,26 @@ base_branch: main
 base_commit_sha: "84b1454bdd31914417c4ded3a46dab4a4396fc19"
 scope:
   objective: >-
-    Generalize the absent-prompt snapshot sentinel handling introduced by PR
-    #1570. Replace its single-manifest-path whitelist with a path-independent
-    structural rule that recognizes an explicitly recorded absent prompt
-    snapshot using the executed_prompt_snapshot_file, executed_prompt_sha256,
-    and executed_prompt_bytes tuple. Preserve the historical AID-2026-261
-    manifest without rewriting its evidence, while allowing other work items
-    to use the same valid sentinel representation.
+    Restore the exact historical scope of the absent-prompt snapshot
+    sentinel exception established by PR #1570. The exception is permitted
+    only for the exact AID-2026-261 manifest path, its exact prompt-v1.md
+    snapshot path, an exact 64-zero SHA-256 value, and an integer byte count
+    of exactly zero. Both checker call sites must apply the same predicate
+    with the manifest path supplied. Equivalent declarations in other
+    manifests or declarations using another snapshot path must remain
+    subject to ordinary blob-pin validation and must not be silently skipped.
   issue: "#1627"
   decisions:
-    - "Use the complete sentinel tuple as the recognition boundary; do not treat an isolated zero digest or zero byte count as sufficient."
-    - "Do not modify AID-2026-261 or manufacture a prompt snapshot for a session explicitly recorded as NOT_RECORDED."
-    - "Count skipped sentinels separately in the checker summary so that their exclusion is observable."
-    - "A nonzero digest pointing to an absent prompt snapshot remains PATH_MISSING and fails the gate."
-    - "The checker change is a narrowly scoped compatibility correction, not an exemption for incomplete or unverified recorded evidence."
+    - "The AID-2026-261 exception is a historical, exact-path exception, not a general absent-prompt policy."
+    - "Recognition requires the exact AID-2026-261 manifest path and exact AID-2026-261 prompt-v1.md snapshot path."
+    - "Recognition additionally requires an exact 64-zero SHA-256 value and an integer byte count of exactly zero; boolean false is not an acceptable byte count."
+    - "Both walk_declarations and extract_manifest_pins must call the same predicate with the manifest path supplied."
+    - "An equivalent all-zero/zero-byte declaration in another work-item manifest must not be exempted."
+    - "An AID-2026-261 declaration with a different snapshot path must not be exempted."
+    - "Nonzero digests, malformed values, and ordinary missing-path declarations must continue to fail closed."
+    - "Do not restore the retired AID-2026-261 digest or byte-count declarations, recreate its absent prompt snapshot, or modify its retirement record."
+    - "Do not modify the blob-pin ledger or baseline unless a separately demonstrated transition or ratchet requirement makes such a change necessary."
+    - "The generalized behavior introduced by PR #1645 is not treated as Owner-accepted policy."
 evidence: 14-ai-development/work-items/AID-2026-386/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-386/prompt-v1.md
 prompt_sha256: "f162d65fb88663886ee358821aca47011f100150f5d91375a95c604d1bd1c1bb"
@@ -71,14 +76,20 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Replaced the AID-2026-261-specific whitelist with one path-independent
-    absent-prompt sentinel predicate. Applied the predicate consistently to
-    session-evidence pin extraction and generic blob_sha256 declaration
-    verification. Retained the existing AID-2026-261 regression test, added
-    coverage proving an equivalent sentinel in a different AID is accepted,
-    and added a negative control proving a nonzero digest with an absent
-    snapshot path remains a violation. No historical manifest, ledger,
-    baseline, or unrelated checker behavior is rewritten.
+    Corrected the path-independent absent-prompt sentinel behavior by
+    restoring the exact AID-2026-261 manifest-path and prompt snapshot-path
+    constraints, together with the exact all-zero SHA-256 and integer-zero
+    byte-count checks. Both walk_declarations and extract_manifest_pins
+    receive the manifest path and use the same predicate. The cross-AID
+    sentinel regression now asserts PATH_MISSING, and a same-AID altered
+    snapshot-path regression also asserts PATH_MISSING. The existing exact
+    AID-2026-261 positive case and nonzero-digest negative case remain
+    covered. The corrective code and tests are locally committed as
+    07ca51b167198aefd0201b8ef04b5cfc1716c7ff on branch
+    fix/aid-2026-386-exact-absent-prompt-sentinel. The commit has not been
+    pushed or merged; independent review and final acceptance remain pending.
+    The AID-2026-261 retired declarations, prompt snapshot, ledger, and
+    baseline were not modified.
   files_changed:
     - scripts/ci/check_manifest_blob_pins.py
     - scripts/ci/test_check_manifest_blob_pins.py
@@ -86,10 +97,11 @@ implementation:
     - 14-ai-development/work-items/AID-2026-386/manifest.yaml
     - 14-ai-development/work-items/AID-2026-386/evidence.md
     - 14-ai-development/work-items/AID-2026-386/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-386/prompt-v1.md
   tests:
-    - "python -X utf8 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
-    - "python -X utf8 -m unittest scripts.ci.test_check_manifest_blob_pins -v"
+    - "python scripts/ci/test_check_manifest_blob_pins.py"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit 07ca51b167198aefd0201b8ef04b5cfc1716c7ff"
+    - "Workflow-equivalent manifest-blob-pins ratchet command with the workflow-defined Git sed operation"
+    - "Manifest parse, schema, registry, traceability, repository hygiene, documentation management, and Markdown-link gates"
 review:
   required: true
   status: PENDING
