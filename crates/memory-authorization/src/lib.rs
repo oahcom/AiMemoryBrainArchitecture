@@ -9,15 +9,7 @@
 //! same CapabilityReplayGuard across operations that share a replay domain.
 
 use memory_domain::{
-    scope_set_contains_all,
-    AuthorizationDecisionData,
-    AuthorizationDecisionKind,
-    AuthorizationDecisionRef,
-    IssuerId,
-    OpaqueId,
-    ScopeRef,
-    I_DEV_BASELINE_ISSUER,
-    is_rfc3339_utc,
+    is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
 use std::collections::BTreeMap;
@@ -325,6 +317,7 @@ pub struct AuthorizationDecision {
 }
 
 impl AuthorizationDecision {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         effect: AuthorizationEffect,
         principal: PrincipalRef,
@@ -378,9 +371,7 @@ impl VerifiedAuthorization {
     /// Calling this method does not mean that the decision has passed the
     /// resource-boundary checks. The boundary remains responsible for
     /// validating the resulting capability through validate_capability.
-    pub fn from_authority_decision(
-        decision: AuthorizationDecision,
-    ) -> Self {
+    pub fn from_authority_decision(decision: AuthorizationDecision) -> Self {
         Self { decision }
     }
 
@@ -510,10 +501,7 @@ impl CapabilityReplayGuard {
         match consumed.get(decision_id) {
             Some(_) => Err(AuthorizationError::ReplayDetected),
             None => {
-                consumed.insert(
-                    decision_id.to_owned(),
-                    resource.as_str().to_owned(),
-                );
+                consumed.insert(decision_id.to_owned(), resource.as_str().to_owned());
                 Ok(())
             }
         }
@@ -624,9 +612,7 @@ pub fn validate_capability(
     }
 
     // 3. Principal must be authenticated and match the expected principal.
-    if !capability.authenticated
-        || capability.principal != target.expected_principal
-    {
+    if !capability.authenticated || capability.principal != target.expected_principal {
         return Err(AuthorizationError::PrincipalMismatch);
     }
 
@@ -657,8 +643,7 @@ pub fn validate_capability(
     }
 
     // 8. Check the authoritative epoch high-watermark.
-    let high_watermark =
-        authority.permission_epoch_high_watermark(&capability.principal)?;
+    let high_watermark = authority.permission_epoch_high_watermark(&capability.principal)?;
 
     if capability.permission_epoch < high_watermark {
         return Err(AuthorizationError::EpochStale);
@@ -704,15 +689,9 @@ pub fn validate_optional_capability(
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
-    let capability =
-        capability.ok_or(AuthorizationError::MissingDecision)?;
+    let capability = capability.ok_or(AuthorizationError::MissingDecision)?;
 
-    validate_capability(
-        capability,
-        target,
-        authority,
-        replay_guard,
-    )
+    validate_capability(capability, target, authority, replay_guard)
 }
 
 // ---------------------------------------------------------------------------
@@ -724,13 +703,8 @@ mod tests {
     use super::*;
 
     use memory_domain::{
-        AuthorizationDecisionData,
-        AuthorizationDecisionKind,
-        AuthorizationDecisionRef,
-        IssuerId,
-        OpaqueId,
-        ScopeKind,
-        ScopeRef,
+        AuthorizationDecisionData, AuthorizationDecisionKind, AuthorizationDecisionRef, IssuerId,
+        OpaqueId, ScopeKind, ScopeRef, I_DEV_BASELINE_ISSUER,
     };
 
     use std::collections::BTreeSet;
@@ -787,13 +761,10 @@ mod tests {
             self.high_watermark = PermissionEpoch::new(epoch);
         }
 
-        fn decision_is_revoked(
-            &self,
-            decision_ref: &AuthorizationDecisionRef,
-        ) -> bool {
-            decision_ref.data().is_some_and(|data| {
-                self.revoked.contains(data.decision_id.as_str())
-            })
+        fn decision_is_revoked(&self, decision_ref: &AuthorizationDecisionRef) -> bool {
+            decision_ref
+                .data()
+                .is_some_and(|data| self.revoked.contains(data.decision_id.as_str()))
         }
     }
 
@@ -803,18 +774,12 @@ mod tests {
             request: &AuthorizationRequest,
         ) -> Result<VerifiedAuthorization, AuthorizationError> {
             let effect = match self.mode {
-                AuthorityMode::Normal | AuthorityMode::Unavailable => {
-                    AuthorizationEffect::Allow
-                }
-                AuthorityMode::Indeterminate => {
-                    AuthorizationEffect::Indeterminate
-                }
+                AuthorityMode::Normal | AuthorityMode::Unavailable => AuthorizationEffect::Allow,
+                AuthorityMode::Indeterminate => AuthorizationEffect::Indeterminate,
             };
 
-            let decision_ref = make_decision_ref(&format!(
-                "decision-{}",
-                request.request_context.as_str()
-            ));
+            let decision_ref =
+                make_decision_ref(&format!("decision-{}", request.request_context.as_str()));
 
             let decision = AuthorizationDecision::new(
                 effect,
@@ -877,15 +842,13 @@ mod tests {
     }
 
     fn make_decision_ref(id: &str) -> AuthorizationDecisionRef {
-        AuthorizationDecisionRef::from_issued_data(
-            AuthorizationDecisionData {
-                decision_id: OpaqueId::new(id).unwrap(),
-                issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
-                subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
-                issued_at: NOW.to_owned(),
-                decision_kind: AuthorizationDecisionKind::Approved,
-            },
-        )
+        AuthorizationDecisionRef::from_issued_data(AuthorizationDecisionData {
+            decision_id: OpaqueId::new(id).unwrap(),
+            issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+            subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
+            issued_at: NOW.to_owned(),
+            decision_kind: AuthorizationDecisionKind::Approved,
+        })
         .unwrap()
     }
 
@@ -913,10 +876,7 @@ mod tests {
         ScopeSet::new(ids.iter().map(|id| scope(id)).collect()).unwrap()
     }
 
-    fn target(
-        resource_id: &str,
-        required_scopes: &[&str],
-    ) -> AuthorizationTarget {
+    fn target(resource_id: &str, required_scopes: &[&str]) -> AuthorizationTarget {
         AuthorizationTarget::new(
             principal(),
             AuthorizationOperation::MemoryReadVersion,
@@ -949,8 +909,7 @@ mod tests {
         )
         .unwrap();
 
-        VerifiedAuthorization::from_authority_decision(decision)
-            .into_capability()
+        VerifiedAuthorization::from_authority_decision(decision).into_capability()
     }
 
     fn request() -> AuthorizationRequest {
@@ -988,12 +947,7 @@ mod tests {
         );
 
         assert_eq!(
-            validate(
-                &cap,
-                &target("memory-1", &["scope-B"]),
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target("memory-1", &["scope-B"]), &authority, &guard,),
             Err(AuthorizationError::ScopeNotGranted)
         );
     }
@@ -1013,12 +967,7 @@ mod tests {
         );
 
         assert_eq!(
-            validate(
-                &cap,
-                &target("memory-B", &["scope-A"]),
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target("memory-B", &["scope-A"]), &authority, &guard,),
             Err(AuthorizationError::ResourceMismatch)
         );
     }
@@ -1040,12 +989,7 @@ mod tests {
         );
 
         assert_eq!(
-            validate(
-                &cap,
-                &target("memory-1", &["scope-A"]),
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target("memory-1", &["scope-A"]), &authority, &guard,),
             Err(AuthorizationError::EpochStale)
         );
     }
@@ -1067,12 +1011,7 @@ mod tests {
         );
 
         assert_eq!(
-            validate(
-                &cap,
-                &target("memory-1", &["scope-A"]),
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target("memory-1", &["scope-A"]), &authority, &guard,),
             Err(AuthorizationError::DecisionRevoked)
         );
     }
@@ -1134,26 +1073,15 @@ mod tests {
             AuthorizationEffect::Allow,
         );
 
-        let publication_target =
-            target("publication-006", &["scope-A"]);
+        let publication_target = target("publication-006", &["scope-A"]);
 
         assert_eq!(
-            validate(
-                &cap,
-                &publication_target,
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &publication_target, &authority, &guard,),
             Ok(())
         );
 
         assert_eq!(
-            validate(
-                &cap,
-                &publication_target,
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &publication_target, &authority, &guard,),
             Err(AuthorizationError::ReplayDetected)
         );
     }
@@ -1197,9 +1125,7 @@ mod tests {
         )
         .unwrap();
 
-        let cap =
-            VerifiedAuthorization::from_authority_decision(decision)
-                .into_capability();
+        let cap = VerifiedAuthorization::from_authority_decision(decision).into_capability();
 
         assert_eq!(
             validate(
@@ -1222,12 +1148,7 @@ mod tests {
         let cap = verified.into_capability();
 
         assert_eq!(
-            validate(
-                &cap,
-                &target("memory-1", &["scope-A"]),
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target("memory-1", &["scope-A"]), &authority, &guard,),
             Err(AuthorizationError::Indeterminate)
         );
     }
@@ -1302,10 +1223,7 @@ mod tests {
 
     #[test]
     fn timestamp_accepts_valid_utc_value() {
-        assert_eq!(
-            Timestamp::new(NOW).unwrap().as_str(),
-            NOW
-        );
+        assert_eq!(Timestamp::new(NOW).unwrap().as_str(), NOW);
     }
 
     #[test]
@@ -1315,10 +1233,7 @@ mod tests {
 
         assert!(requested.is_subset_of(&granted));
 
-        assert!(
-            !scopes(&["scope-A", "scope-C"])
-                .is_subset_of(&granted)
-        );
+        assert!(!scopes(&["scope-A", "scope-C"]).is_subset_of(&granted));
     }
 
     #[test]
@@ -1342,9 +1257,7 @@ mod tests {
         )
         .unwrap();
 
-        let cap =
-            VerifiedAuthorization::from_authority_decision(decision)
-                .into_capability();
+        let cap = VerifiedAuthorization::from_authority_decision(decision).into_capability();
 
         assert_eq!(
             validate(
@@ -1360,8 +1273,7 @@ mod tests {
     #[test]
     fn authority_revalidation_error_is_preserved_without_consuming_decision() {
         let mut authority = TestAuthority::new();
-        authority.revalidation_error =
-            Some(AuthorizationError::DecisionRevoked);
+        authority.revalidation_error = Some(AuthorizationError::DecisionRevoked);
 
         let guard = CapabilityReplayGuard::new();
 
@@ -1373,40 +1285,21 @@ mod tests {
             AuthorizationEffect::Allow,
         );
 
-        let target =
-            target("memory-revalidation-015", &["scope-A"]);
+        let target = target("memory-revalidation-015", &["scope-A"]);
 
         assert_eq!(
-            validate(
-                &cap,
-                &target,
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target, &authority, &guard,),
             Err(AuthorizationError::DecisionRevoked)
         );
 
         // Once revalidation succeeds, the same decision remains usable.
         authority.revalidation_error = None;
 
-        assert_eq!(
-            validate(
-                &cap,
-                &target,
-                &authority,
-                &guard,
-            ),
-            Ok(())
-        );
+        assert_eq!(validate(&cap, &target, &authority, &guard,), Ok(()));
 
         // A successful validation consumes the decision exactly once.
         assert_eq!(
-            validate(
-                &cap,
-                &target,
-                &authority,
-                &guard,
-            ),
+            validate(&cap, &target, &authority, &guard,),
             Err(AuthorizationError::ReplayDetected)
         );
     }
@@ -1456,9 +1349,7 @@ mod tests {
         )
         .unwrap();
 
-        let cap =
-            VerifiedAuthorization::from_authority_decision(decision)
-                .into_capability();
+        let cap = VerifiedAuthorization::from_authority_decision(decision).into_capability();
 
         assert_eq!(
             validate(
@@ -1487,15 +1378,9 @@ mod tests {
         let second_guard = CapabilityReplayGuard::new();
         let target = target("memory-isolated-018", &["scope-A"]);
 
-        assert_eq!(
-            validate(&cap, &target, &authority, &first_guard),
-            Ok(())
-        );
+        assert_eq!(validate(&cap, &target, &authority, &first_guard), Ok(()));
 
-        assert_eq!(
-            validate(&cap, &target, &authority, &second_guard),
-            Ok(())
-        );
+        assert_eq!(validate(&cap, &target, &authority, &second_guard), Ok(()));
 
         assert_eq!(
             validate(&cap, &target, &authority, &first_guard),
