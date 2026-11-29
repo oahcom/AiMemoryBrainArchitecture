@@ -5,7 +5,7 @@
 # One AID maps to exactly one work_item_id.
 
 schema: 1
-updated_at_utc: "2026-11-29T03:12:03Z"
+updated_at_utc: "2026-11-29T05:05:54Z"
 entries:
   - id: AID-2026-082
     state: MERGED
@@ -318,3 +318,18 @@ entries:
       by other pull requests before this branch converged; 380-400 were
       verified absent from origin/main and from all 1,165 fetched pull
       request refs at allocation time.
+  - id: AID-2026-401
+    state: RESERVED
+    carrier: "PR #1596 (branch docs/aid-2026-401-authz-stage1)"
+    note: >-
+      Reserved for "Implement Stage 1 memory authorization core"
+      tracked by Issue #1605. Allocation skipped 381-400 because those
+      numbers sit in the range most exposed to concurrent merge races
+      on this single-writer branch, where a lost race would force a
+      renumber of two open implementation pull requests.
+  - id: AID-2026-402
+    state: RESERVED
+    carrier: "PR #1610 (branch docs/aid-2026-402-changeset-holes)"
+    note: >-
+      Reserved for "Fix memory-context ChangeSet immutable binding and
+      duplicate membership validation" tracked by Issue #1607.
