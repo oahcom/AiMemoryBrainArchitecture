@@ -87,7 +87,7 @@ The supplied task context established the following authoritative facts:
 The authorized modification scope is restricted to:
 
 1. `scripts/ci/check_protection_fingerprint.py`.
-2. The checker regression-test file.
+2. `scripts/ci/test_check_protection_fingerprint.py`, the actual checker regression-test file.
 3. The GitHub Actions workflow invoking the checker.
 4. The required AID-2026-415 work-item records and index entry.
 
@@ -111,8 +111,9 @@ The task supplied the following required behavior:
 - The workflow must preserve incomplete and unsuccessful results.
 - Full verification must not be claimed when the required API permission
   is unavailable.
-- The existing protection fingerprint baseline must not be changed merely
-  to suppress an unverifiable result.
+- Live `strict=false` differs from recorded `strict=true` and is classified
+  as `LOOSENED`; this work item must not eliminate that discrepancy by
+  changing the recorded baseline.
 - Final exact-head workflow evidence must record the tested commit SHA,
   run ID, complete result, and exit status.
 

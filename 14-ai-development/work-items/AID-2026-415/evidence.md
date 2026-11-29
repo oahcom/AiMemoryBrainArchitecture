@@ -67,7 +67,7 @@ The existing checker is:
 The implementation and regression-test scope is:
 
 - `scripts/ci/check_protection_fingerprint.py`
-- The checker's regression-test file.
+- `scripts/ci/test_check_protection_fingerprint.py`, the checker's actual regression-test file.
 - The GitHub Actions workflow that invokes the checker.
 - The AID-2026-415 work-item records and index entry.
 
@@ -81,8 +81,9 @@ branch-protection compliance.
 Protected fields include `strict`, `required_pull_request_reviews`, and
 the other fields belonging to the recorded full fingerprint.
 
-The existing protection fingerprint baseline must remain unchanged merely
-because the full API response cannot be retrieved.
+The live `strict=false` value differs from the recorded `strict=true`
+baseline and is classified as `LOOSENED`. This work item does not eliminate
+that discrepancy by changing the recorded baseline.
 
 ## Required verification behavior
 
