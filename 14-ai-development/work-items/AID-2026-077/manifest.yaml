@@ -82,6 +82,15 @@ implementation:
   pull_request: ASSIGNED_AT_OPEN
   merge_commit_sha: NOT_MERGED
   note: "All nine criteria are measured in this branch. The one thing this change does not do is detect a collision before either side has written its files: that needs the open-PR list and a `Work Item ID` field something reads, which is #1042's subject and is recorded here as the residual rather than claimed."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-077/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-077/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-077/session-evidence-1064-1069.md
+    - .gitattributes
+    - .github/workflows/repository-hygiene.yml
+    - 14-ai-development/work-items/INDEX.md
+    - scripts/check_traceability.py
+    - scripts/test_check_traceability.py
 
 review:
   status: NOT_ASSIGNED

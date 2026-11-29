@@ -164,6 +164,11 @@ implementation:
   pull_request: PENDING
   pull_request_url: PENDING
   implementation_commit_sha: PENDING
+  files_changed:
+    - 00-governance/requirements-registry.yaml
+    - scripts/ci/baselines/traceability.txt
+    - scripts/check_traceability.py
+    - scripts/test_check_traceability.py
 
 errata: []
 findings:

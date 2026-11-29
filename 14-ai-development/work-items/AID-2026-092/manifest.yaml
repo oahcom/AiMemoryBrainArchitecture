@@ -136,6 +136,13 @@ implementation:
     This work item creates evidence records only. The explicitly authorized merge integrates
     these records; it does not claim any Issue is accepted or closed.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-092/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-092/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-092/ISSUE-1189-approval-provenance.md
+    - 14-ai-development/work-items/AID-2026-092/ISSUE-1197-phase-freeze-audit.md
+    - 14-ai-development/work-items/AID-2026-092/ISSUE-1037-validator-and-metadata-verification.md
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: No independent review or natural-person Owner review is claimed.

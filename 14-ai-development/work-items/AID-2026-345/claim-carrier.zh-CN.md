@@ -16,7 +16,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Every verdict in this record was produced by running scripts/ci/verify_claim_carrier.py and the prompt-commit trace checker locally; they are not CI results. Anchor drift is recorded, not repaired."
+      last_verification_note: "Every verdict in this record was produced by running scripts/ci/verify_claim_carrier.py and the prompt-commit trace checker locally; they are not CI results. Five drifted anchors have been relocated by exact whole-line matching against a1533c67, while C-26 and C-28 remain structurally unreproducible. These results establish anchor and carrier verification status only and do not assert semantic completeness or AC6 closure."
     usage_status: Active
     modification_status: Active-Modified
     supersession:
@@ -53,7 +53,7 @@ document_metadata:
 
 ```console
 $ python scripts/ci/verify_claim_carrier.py --root .
-CLAIM CARRIER PASS  anchors=28  verified=19  mismatch=1  partial=1  not_reproducible=7  C1-C7 satisfied
+CLAIM CARRIER PASS  anchors=28  verified=24  mismatch=1  partial=1  not_reproducible=2  C1-C7 satisfied
 ```
 
 ## 1. 这个载体做什么，不做什么
@@ -87,7 +87,7 @@ CLAIM CARRIER PASS  anchors=28  verified=19  mismatch=1  partial=1  not_reproduc
 | M3 | 行号改成 999999 | 1 | `C3_LINE_IN_RANGE C-01 crates/memory-context/src/lib.rs has 4586 lines, cited 999999` |
 | M4 | 路径改成不存在的文件 | 1 | `C2_PATH_EXISTS C-01 no such file: nope/not-here.md` |
 | M5 | `verdict` 改成 `LOOKS_FINE` | 1 | `C1_SCHEMA C-01 \`verdict\` not in ['VERIFIED', 'MISMATCH', 'PARTIAL', 'NOT_REPRODUCIBLE']: 'LOOKS_FINE'` |
-| M6 | `counts.verified` 从 19 改成 20 | 1 | `C6_COUNTS_DECLARED verified declared 20, actual 19` |
+| M6 | `counts.verified` 从 24 改成 25 | 1 | `C6_COUNTS_DECLARED verified declared 25, actual 24` |
 | M7 | `C-01` 改成 `VERIFIED` + `NO_PATH` | 1 | `C5_VERDICT_CONSISTENCY C-01 VERIFIED without a path_line` |
 | M8 | `anchor_rows` 从 28 改成 29 | 1 | `C7_COMMENT_DECLARATION anchor_rows declared 29, actual 28` |
 
@@ -102,10 +102,10 @@ CLAIM CARRIER PASS  anchors=28  verified=19  mismatch=1  partial=1  not_reproduc
 ```
 comment_declaration: total 22 = 18 + 1 + 1 + 2      （评论自述，C7 校验其自洽）
 anchor_rows: 28
-counts: verified 19 / mismatch 1 / partial 1 / not_reproducible 7
+counts: verified 24 / mismatch 1 / partial 1 / not_reproducible 2
 ```
 
-两个数字都不改：22 是评论的声明，28 是本载体实际锚点数。差额来自「一组断言跨多个 `path:line`」（例如 §二.1 一句话里有 3 个锚点），以及 `C11` 无内容可核。
+两个数字都不改：22 是评论的声明，28 是本载体实际锚点数。差额来自「一组断言跨多个 `path:line`」（例如 §二.1 一句话里有 3 个锚点），以及 `C11` 无内容可核。上述计数反映当前校验器结果，不代表 AC6 已闭合；两条结构性不可复现记录仍明确保留。
 
 判定口径：`VERIFIED` 指**该锚点当前在 main 上仍然命中**，不指「语义结论被我重新推导过」。
 
@@ -114,15 +114,15 @@ counts: verified 19 / mismatch 1 / partial 1 / not_reproducible 7
 | id | 评论位置 | 锚点 | 判定 |
 |---|---|---|---|
 | C-01 | §二.1 | `memory-context/src/lib.rs:119` | VERIFIED |
-| C-02 | §二.1 | `memory-context/src/lib.rs:1789` | NOT_REPRODUCIBLE |
-| C-03 | §二.1 | `memory-context/src/lib.rs:1570` | NOT_REPRODUCIBLE |
+| C-02 | §二.1 | `memory-context/src/lib.rs:1808` | VERIFIED |
+| C-03 | §二.1 | `memory-context/src/lib.rs:1584` | VERIFIED |
 | C-04 | §二.2 | `memory-context/src/lib.rs:134` | VERIFIED |
-| C-05 | §二.2 | `memory-context/src/lib.rs:1594` | NOT_REPRODUCIBLE |
+| C-05 | §二.2 | `memory-context/src/lib.rs:1608` | VERIFIED |
 | C-06 | §二.3 | `brain-cli/src/main.rs:747` | VERIFIED |
 | C-07 | §二.3 | `brain-cli/src/main.rs:749` | VERIFIED |
 | C-08 | §二.3 | `agent-integration/src/lib.rs:429` | VERIFIED |
 | C-09 | §二.3 | `brain-cli/src/main.rs:387` | VERIFIED |
-| C-10 | §二.4 | `memory-context/src/lib.rs:2262` | NOT_REPRODUCIBLE |
+| C-10 | §二.4 | `memory-context/src/lib.rs:2291` | VERIFIED |
 | C-11 | §二.4 | `memory-context/src/lib.rs:169` | VERIFIED |
 | C-12 | §二.5 | `memory-storage-sqlite/src/lib.rs:249` | VERIFIED |
 | C-13 | §二.5 | `brain-cli/src/main.rs:713` | VERIFIED |
@@ -139,28 +139,33 @@ counts: verified 19 / mismatch 1 / partial 1 / not_reproducible 7
 | C-24 | §三.2 | `memory-compiler/src/publication_authority.rs:133` | VERIFIED |
 | C-25 | §三.2 | `memory-compiler/src/publication_authority.rs:10` | VERIFIED |
 | C-26 | §三.3 | `NO_PATH` | NOT_REPRODUCIBLE |
-| C-27 | §四 引文 | `14-ai-development/PR-GOVERNANCE-001.md:140` | NOT_REPRODUCIBLE |
+| C-27 | §四 引文 | `14-ai-development/PR-GOVERNANCE-001.md:139` | VERIFIED |
 | C-28 | §一 分布表 | `NO_PATH` | NOT_REPRODUCIBLE |
+
+其余行保持原有锚点与 verdict 不变。特别是 `MISMATCH` 和 `PARTIAL` 仍然是实质性判定；这些行的锚点可复现，并非锚点缺失。
 
 逐条的完整 `note` 在 `claims.yaml` 里。
 
-## 5. 漂移明细（7 条 NOT_REPRODUCIBLE 的来源）
+## 5. 漂移明细——已修复
 
-**5 条是锚点漂移**，行号按车道规则**没有改**，只记录事实：
+此前发生漂移的五条锚点现已修复。每条原锚点均取自 `source.ref_read: a1533c67` 的原始读取结果，再在 HEAD 的同名文件中按整行原文检索。每条替换锚点均恰好命中一次。
 
-| id | 原行号 | 当前该行内容 | 语义现在在哪 |
-|---|---|---|---|
-| C-02 | `memory-context/src/lib.rs:1789` | `    pub rendered_bytes: usize,` | `ContextEntryVersion` 移到 1808 |
-| C-03 | `memory-context/src/lib.rs:1570` | `        let bytes = candidate.rendered_content.len();` | 丢弃 `memory_lifecycle` 的构造点在 1584，`build_context` 在 1524 |
-| C-05 | `memory-context/src/lib.rs:1594` | `            epistemic_qualifiers: candidate.epistemic_qualifiers,` | 唯一非测试 `ContextSnapshot` 构造点在 1608-1616，`tombstones: Vec::new()` 在 1612 |
-| C-10 | `memory-context/src/lib.rs:2262` | `                }` | `snapshot_hash` 移到 2291 |
-| C-27 | `PR-GOVERNANCE-001.md:140` | （空行） | 该英文段移到 139，中文段在 141 |
+| id | 原锚点 | 现锚点 | 整行命中数 |
+|---|---|---|---:|
+| C-02 | `memory-context/src/lib.rs:1789` | `memory-context/src/lib.rs:1808` | 1 |
+| C-03 | `memory-context/src/lib.rs:1570` | `memory-context/src/lib.rs:1584` | 1 |
+| C-05 | `memory-context/src/lib.rs:1594` | `memory-context/src/lib.rs:1608` | 1 |
+| C-10 | `memory-context/src/lib.rs:2262` | `memory-context/src/lib.rs:2291` | 1 |
+| C-27 | `PR-GOVERNANCE-001.md:140` | `PR-GOVERNANCE-001.md:139` | 1 |
 
-前四条同源：`#1443`（`257736c0f`，`fix(memory-context): verify ContextEntryVersion content_hash …`）在 `memory-context/src/lib.rs` 里新增 36 行、删 7 行，把 1789 之后的所有锚点整体推后（`+14 / +19 / +29` 不等）。评论读的是 `a1533c67`，在该 ref 上四个锚点全部命中——**漂移发生在复核之后，不是复核写错**。
+四条 `memory-context/src/lib.rs` 锚点的漂移由 #1443（`257736c0f`）造成，该提交对该文件产生 +36/−7 行变化；C-02、C-03、C-05、C-10 的锚点分别后移 19、14、14、29 行。`PR-GOVERNANCE-001.md` 的漂移则由该文档自身的 +15/−6 行改动造成，原第 140 行变成空行。
 
-第五条来自 `PR-GOVERNANCE-001.md` 自身改动（+15/−6），评论引用的第 140 行现在是空行。
+在 `a1533c67` 上进行原始复核读取时，四条 Rust 源码锚点全部命中。本次重新定位修复的是行号漂移，不改变原始复核证据，也不改写断言文本。`assertion` 字段保留评论原文里的行号，因为它是引文，不是锚点。
 
-**2 条本来就无锚点**：C-26（评论自述该命题不属被复核对象，仓内无锚点）、C-28（`C11` 只有编号，正文从未写出其断言）。
+仍有两条结构性不可复现记录：
+
+- **C-26——树外对象：** 该断言涉及 R29 评论全文中不存在任何状态机数量断言这一否定命题。评论正文（`_live_7149369280.md`）不在仓库树内。`git grep -l "_live_7149369280"` 命中 3 个文件、共 6 处引用，全部位于 AID-2026-066/067/068 的 `session-evidence-r44.md` 散文中，未找到评论正文副本，因此没有可供锚定的树内原文。
+- **C-28——B 组 C11 无正文：** 评论分布表声明了 B 组 C11，但评论正文没有提供其断言文本。载体中的 `C-11` 是另一个对象，即 §二.4 的第二个锚点。没有 C11 的原始断言正文或可验证的原始评论记录，就不存在可供锚定和核验的断言。载体不伪造或代拟该断言；该缺口记录在 `claims.yaml` 的 `unresolvable_anchor` 中。
 
 ## 6. prompt→commit 实测
 
@@ -180,7 +185,7 @@ matrix PINNED_OK×REACHABLE = 0 ；HEAD_MATCH×REACHABLE = 3
 
 `HEAD_MATCH×REACHABLE = 3` 正是早先被写成「端到端 3/138」的那个弱口径数字：它只说明「文件字节一致 + commit 可达」，缺不可变 pin。严格 `TRACEABLE` 是 **0/144**。
 
-**但 main 已经动了。** 在本分支的基线 `3b2456d28` 上，同样两条命令给出：
+**但 main 已经动了。** 在测量时的基线 `3b2456d28` 上，同样两条命令给出：
 
 ```console
 manifest_count 175
@@ -193,23 +198,29 @@ matrix PINNED_OK×REACHABLE = 4 ；HEAD_MATCH×REACHABLE = 3
 
 ## 7. 这对 AC6 意味着什么
 
-本载体让 AC6 的复核**可重跑**，但没有让 AC6 成立：
+当前锚点可复现结果为 **26/28**：
 
-- 22 条断言的复核现在有树内载体、有失败关闭的校验器、有变异证明——**载体这一项补上了**。
-- 但 `counts` 是 19/1/1/7，不是评论声明的 18/1/1/2：7 条在当前 main 上不可复现，其中 5 条是 `#1443` 造成的行号漂移。
-- prompt→commit 严格 `TRACEABLE` 在 current main 上是 **4/175**，仍是 2.3%，且与 `4e56895c` 的 0/144 不是同一口径下的同一数字。
+- 24 行为 `VERIFIED`。
+- 1 行为 `MISMATCH`。
+- 1 行为 `PARTIAL`。
+- 上述 26 行均具有可复现锚点。`MISMATCH` 和 `PARTIAL` 是实质性核验判定，不是锚点失败。
+- `C-17` 和 `C-18` 由已记录的 `git grep` 证据支持，继续保持 `VERIFIED` 判定。
+- 另有 2 行为结构性 `NOT_REPRODUCIBLE`：`C-26` 指向树外评论正文；`C-28` 指向缺少原始断言正文的 B 组 C11。
 
-因此 AC6 的 `[ ]` **不应因为本目录而变成 `[x]`**。缺的东西在 Issue 里写明：根本原因与优先级的证据要成立，需要的是「断言在当前 main 上可复现」+「执行级证据」，而不是「复核记录有了载体」。
+这里的 26/28 是锚点可复现性计数，不表示 28 行全部 `VERIFIED`，也不表示 AC6 已满足。
+
+AC6 的 `[ ]` 仍然维持。当前仍有 2 行不可复现，而且 AC6 还要求执行级证据。本次修改不闭合 AC6，也不主张仅凭该载体即可满足其验收标准。
 
 ## 8. 复现命令
 
 ```console
 $ python scripts/ci/verify_claim_carrier.py --root .
-CLAIM CARRIER PASS  anchors=28  verified=19  mismatch=1  partial=1  not_reproducible=7  C1-C7 satisfied   exit 0
+CLAIM CARRIER PASS  anchors=28  verified=24  mismatch=1  partial=1  not_reproducible=2  C1-C7 satisfied   exit 0
 
 $ python -m unittest tests.claim_carrier.test_verify_claim_carrier -v
 Ran 13 tests ... OK                                                                                      exit 0
 
-$ git grep -n AlreadyExists -- .          # 4 处，全在 AID-2026-069 的散文里；crates/ 内 0
-$ git grep -n list_changes -- crates/     # 3 处定义；生产调用点 0
+$ git grep -n list_changes -- crates/     # 30 处命中 / 4 个文件；生产调用点 0
+$ git grep -c AlreadyExists -- crates/    # rc=1，无输出：crates/ 内 0 命中
+$ git grep -l AlreadyExists -- .          # 7 个文件，全部是散文引用
 ```

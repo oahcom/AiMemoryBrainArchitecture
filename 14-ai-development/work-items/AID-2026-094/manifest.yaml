@@ -102,6 +102,12 @@ implementation:
     verbatim in `session-evidence-752.md`. The pull request number cannot be written into the
     commit that opens it.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-094/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-094/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-094/session-evidence-752.md
+    - crates/memory-domain/src/authorization.rs
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-
