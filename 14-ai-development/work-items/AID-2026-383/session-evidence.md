@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Session identity and executed-prompt provenance have not been independently established."
+      last_verification_note: "Session identity and executed-prompt provenance have not been independently established; the recorded input and output are limited to the supplied task material and implementation description."
     usage_status: Active
     modification_status: Active-Modified
     supersession:
@@ -30,12 +30,14 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation-session identity, input/output provenance, and validation record for AID-2026-383."
+    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-383 implementation session."
     canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-383"
       - "implementation session"
+      - "session input and output"
       - "prompt sentinel"
+      - "execution evidence boundary"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -49,40 +51,76 @@ document_metadata:
 # Session role / use case
 
 Implementation session for AID-2026-383: correct the manifest blob-pin
-checker so an explicitly unrecorded prompt snapshot is not treated as a
-content-integrity pin.
+checker so that recognition of a legitimate absent-prompt sentinel is
+path-independent, while an absent prompt path with a nonzero digest
+continues to fail closed.
 
 # Actual AI input
 
-The task specification is preserved in `prompt-v1.md`. It identifies the
-base commit, the pristine-main failure, the exact sentinel tuple, the
-approved implementation boundary, the required positive and negative tests,
-and the measured acceptance output.
+The session received the task specification and implementation context
+supplied for AID-2026-383. The supplied material described:
 
-The implementing AI session identity is NOT_RECORDED. The authenticity and
-completeness of the original platform input are not independently established.
+- The path-specific AID-2026-261 manifest and snapshot exemptions in
+  the merged checker.
+- The defect whereby an equivalent absent-prompt record in another
+  work item remains a `PATH_MISSING` result.
+- The required path-independent sentinel predicate and its two
+  checker call sites.
+- The requirement to remove the `manifest_path` parameter.
+- The required cross-work-item positive regression and nonzero-digest
+  negative regression.
+- The measured validation requirements and evidence boundaries.
+
+The task specification is preserved in `prompt-v1.md`. The implementing
+AI session identity is `NOT_RECORDED`. The authenticity and completeness
+of the original platform input are not independently established.
 
 # AI-visible output
 
-The implementation described by the supplied diff:
+The implementation output described by the supplied diff:
 
-- Adds `is_unrecorded_prompt_snapshot`.
-- Adds `count_unrecorded_prompt_snapshots`.
-- Skips recognized sentinel entries in `extract_manifest_pins`.
-- Adds `prompt_sentinels_skipped` to the summary.
-- Adds positive and negative regression tests.
+- Replaces the path-specific exemption with one path-independent
+  absent-prompt sentinel predicate.
+- Uses that predicate at `walk_declarations` and
+  `extract_manifest_pins`.
+- Drops the `manifest_path` parameter.
+- Adds the cross-work-item absent-prompt sentinel regression test.
+- Retains the existing AID-2026-261 sentinel test without modification.
+- Adds the negative regression test proving that an absent prompt path
+  with a nonzero digest still fails.
+- Does not add a counting helper or a `prompt_sentinels_skipped`
+  summary field.
+
+The described test suite contains 35 tests.
 
 # Execution evidence
 
-The operator reports the following measurements:
+The operator reports the following measurements on
+`84b1454bdd31914417c4ded3a46dab4a4396fc19` with the diff applied:
 
-- Pristine-main hard gate: exit 1 before the change.
-- Positive sentinel test: fails when the checker patch is reverted.
-- Full checker test suite: 34 tests pass.
-- Pristine-main checker after the change: exit 0, with one sentinel skipped.
+Full checker test suite:
 
-This document records the reported execution evidence; it does not
-independently authenticate the session or the reported commands.
+```text
+python -X utf8 -m unittest scripts.ci.test_check_manifest_blob_pins -v
+Ran 35 tests in 35.348s
+OK
+```
+
+Whole-main checker gate:
+
+```text
+python -X utf8 scripts/ci/check_manifest_blob_pins.py --commit HEAD
+rc=0
+main=84b1454bdd31914417c4ded3a46dab4a4396fc19 manifests=180 pins=330 ok=330 mismatch=0 path_missing=0 incomplete=0 unbound=0
+ledger_records=2
+```
+
+The cross-work-item regression's red-before condition is established
+against the merged whitelist implementation: the AID-2026-901 sentinel
+is not exempt, so the gate exits 1 and reports `PATH_MISSING` for that
+path. The test assertions check the exit code and the absence of
+`PATH_MISSING`, `UNBOUND_BLOB_SHA256`, and `prompt-v1.md` from the
+output. No uncaptured output transcript is reproduced.
 
 # Evidence boundary
 
@@ -90,5 +128,10 @@ independently authenticate the session or the reported commands.
 `executed_prompt_provenance` is `NOT_VERIFIED`.
 `session_reference_status` is `NOT_RECORDED`.
 
-This document does not claim independent review, Owner acceptance, or
-authenticated model-session provenance.
+This document records the supplied session role, input description,
+implementation output description, and operator-reported execution
+measurements. It does not independently authenticate the AI session,
+the original platform input, or executed-prompt provenance.
+
+This document does not claim independent reproduction, independent
+review, Owner acceptance, or authenticated model-session provenance.
