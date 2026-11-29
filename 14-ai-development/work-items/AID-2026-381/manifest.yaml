@@ -1,0 +1,186 @@
+work_item_id: AID-2026-381
+title: "Re-pin the registry migration inventory to the current main tree and derive inventory scale from the selected source tree"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  The change re-pins a migration inventory to a specific commit, adds the
+  inventory entries that the pinned tree requires, and removes four fixed-scale
+  assertions from a read-only assessor so that scale is derived from the
+  selected tree instead of a constant. It writes no registry record, rewrites
+  no existing manifest, and changes no executable behaviour outside the
+  assessor's own configuration checks. The assessor remains dry-run only.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "3b2456d288cffcea04328e6f8736b2032ff38579"
+tracking_issue: "#1464"
+
+scope:
+  summary: >-
+    The migration inventory declared source_tree efbdebfa while the assessor
+    requires the declaration to identify the commit selected by --source-tree,
+    so any run against a current main exited 4 with a configuration error. The
+    inventory is re-pinned to the full SHA of the tree its entries were
+    enumerated from, the entries are extended to cover every manifest identity
+    that tree contains, and the four fixed-scale assertions (140 entries,
+    139 AID plus 1 FIX, 140 resolvable manifests, 1680 field cells) are
+    replaced by derived values, because the pin and the scale are one decision:
+    re-pinning alone still fails closed on the count.
+  in_scope:
+    - "00-governance/registry-migration/inventory.yaml: source_tree value and the entry population."
+    - "00-governance/registry-migration/policy.md: the pinned source tree and scope counts."
+    - "00-governance/registry-migration/policy.zh-CN.md: the same two lines."
+    - "tools/migrate_work_item_registry.py: source_tree shape check and the four fixed-scale assertions."
+    - "Register AID-2026-381 and its INDEX row."
+  files_out_of_scope:
+    - "Any file under 00-governance/registry/."
+    - "Any pre-existing work-item manifest."
+    - "00-governance/registry-migration/inventory.rules.md and its Chinese counterpart."
+    - "scripts/ci/check_repository_hygiene.py and its exact-path admission list."
+    - "scripts/ci/check_work_item_registry.py."
+    - "Any workflow, gate, baseline or branch-protection setting."
+  change_boundary: >-
+    One YAML pin and its entry population, two policy lines in two languages,
+    four assertions in one read-only tool, and one work-item registration. No
+    registry record is created, no manifest is rewritten, and the assessor
+    still refuses to run without --dry-run.
+
+evidence:
+  - "Tracking issue #1464"
+  - "Base commit 3b2456d288cffcea04328e6f8736b2032ff38579"
+  - "Assessor source_tree check: tools/migrate_work_item_registry.py:433-443"
+  - "Fixed-scale assertions: tools/migrate_work_item_registry.py:496-503, :1008-1009, :1063-1065 (pre-change line numbers)"
+  - "Prompt digest comparison: tools/migrate_work_item_registry.py:856-925"
+  - "Inventory rules state matrix row for a source-tree mismatch: 00-governance/registry-migration/inventory.rules.md:149"
+  - "Inventory rules section 7: 00-governance/registry-migration/inventory.rules.md:182-184"
+  - "Repository hygiene exact-path admission for the inventory: scripts/ci/check_repository_hygiene.py:233-242"
+  - "Recorded command results in evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-381/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-381/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-381/session-evidence.md"
+    relationship: evidence
+  - path: "00-governance/registry-migration/inventory.yaml"
+    relationship: implementation
+  - path: "00-governance/registry-migration/policy.md"
+    relationship: normative
+  - path: "00-governance/registry-migration/policy.zh-CN.md"
+    relationship: reference
+  - path: "tools/migrate_work_item_registry.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: "The inventory source_tree identifies the tree the entries were enumerated from."
+    measurement: >-
+      Run: python tools/migrate_work_item_registry.py --source-tree
+      3b2456d288cffcea04328e6f8736b2032ff38579 --inventory
+      00-governance/registry-migration/inventory.yaml --output
+      00-governance/registry/migration-report.json --dry-run --report json
+    expected_result: "Exit code 0; the reported source_tree equals the pin."
+  - id: AC2
+    description: "The inventory covers every resolvable manifest identity in the pinned tree, exactly once."
+    measurement: >-
+      Run: python scripts/ci/check_work_item_registry.py --tree HEAD
+      --strict-inventory
+    expected_result: >-
+      No INVENTORY_ENTRY_MISSING event for any manifest in the pinned tree; the
+      only remaining event is AID-2026-381 itself, which cannot appear in the
+      tree it pins. The inventory carries 175 entries, 174 AID and 1 FIX,
+      matching the 175 manifest paths in the pinned tree.
+  - id: AC3
+    description: "No fixed scale constant remains in the assessor."
+    measurement: >-
+      Run: git grep -n -e '!= 140' -e '!= 139' -e '!= 1680' -- tools/migrate_work_item_registry.py
+    expected_result: "Zero hits."
+  - id: AC4
+    description: "The dry run writes no registry record and leaves the working tree clean."
+    measurement: >-
+      Run the AC1 command, then: git status --porcelain; test -d 00-governance/registry
+    expected_result: >-
+      git status lists only the intended modifications; 00-governance/registry/
+      does not exist.
+  - id: AC5
+    description: "The prompt digest population is reported, not repaired."
+    measurement: "Read summary.prompt_sha256_validation_passed/_failed from the AC1 report."
+    expected_result: >-
+      pass=14, fail=83; no digest is recalculated or rewritten, and the failures
+      remain UNCONFIRMED rather than being downgraded to UNKNOWN.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AID-2026-381 implementing session"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    inventory.yaml:2 now carries the full 40-character SHA of the tree the
+    entries were enumerated from, and the entry population was extended from
+    140 to 175 so that every resolvable identity in that tree appears exactly
+    once. policy.md and policy.zh-CN.md were updated to the same pin and scope.
+    In tools/migrate_work_item_registry.py the source_tree shape check now
+    requires a full 40-character SHA and the four fixed-scale assertions were
+    removed, because inventory validation already enforces identity/path
+    correspondence in both directions. The assessor remains dry-run only and
+    still writes nothing. The dry run completed with exit code 0 and reported
+    items=175, field_cells=2100, prompt_sha256 pass=14 / fail=83,
+    schema=PRESENT/STRUCTURE_CHECKED.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "00-governance/registry-migration/inventory.yaml"
+    - "00-governance/registry-migration/policy.md"
+    - "00-governance/registry-migration/policy.zh-CN.md"
+    - "tools/migrate_work_item_registry.py"
+    - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-381/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-381/evidence.md"
+    - "14-ai-development/work-items/AID-2026-381/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python tools/migrate_work_item_registry.py --source-tree 3b2456d288cffcea04328e6f8736b2032ff38579 --inventory 00-governance/registry-migration/inventory.yaml --output 00-governance/registry/migration-report.json --dry-run --report json (exit 0; items=175; field_cells=2100; prompt_sha256 pass=14 / fail=83; schema=PRESENT/STRUCTURE_CHECKED)"
+    - "python scripts/ci/check_work_item_registry.py --tree HEAD --strict-inventory (one INVENTORY_ENTRY_MISSING event remains, for AID-2026-381 itself, because the inventory is a snapshot of the pinned tree and this work item cannot exist inside the tree it pins; the CI job runs without --strict-inventory)"
+    - "python -m unittest scripts.ci.test_check_work_item_registry -v (64 tests; test_undeclared_property_rejected errors identically on the unmodified base tree, so the error is pre-existing and not caused by this change)"
+    - "python scripts/ci/check_repository_hygiene.py --base 3b2456d2 --head HEAD (PASS; 184 directories, 184 linked, 0 violations)"
+    - "python scripts/check_bilingual_docs.py with BASE_SHA=3b2456d2 and PR_BODY=BILINGUAL-MANIFEST: COMPLETE (PASS, 9 changed paths inspected)"
+    - "python scripts/ci/check_document_management.py --require-changed 3b2456d2 (PASS, incremental)"
+    - "python scripts/ci/check_manifest_parse.py (175 manifests found, 175 parsed, 0 failed)"
+    - "python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json (exit 0; AID-2026-381 is not among the legacy violations)"
+    - "python scripts/ci/check_work_item_uniqueness.py --base 3b2456d2 --head HEAD (PASS; introduced=1, duplicate_declarations=0)"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1464"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+    executed_prompt_sha256: f0418255189558a4b1e44fe62fa8aedbc1e6a60e5d27b9e59373cb423377063b
+    executed_prompt_bytes: 9696
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-381/session-evidence.md

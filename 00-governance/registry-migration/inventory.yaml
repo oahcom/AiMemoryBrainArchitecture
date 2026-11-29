@@ -1,5 +1,5 @@
 inventory_version: 1
-source_tree: efbdebfa
+source_tree: 3b2456d288cffcea04328e6f8736b2032ff38579
 source_prefix: 14-ai-development/work-items/
 entries:
 - work_item_id: AID-2026-001
@@ -26,6 +26,10 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-006/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-007
+  source_manifest: 14-ai-development/work-items/AID-2026-007/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-008
   source_manifest: 14-ai-development/work-items/AID-2026-008/manifest.yaml
   migration_state: NOT_MIGRATED
@@ -38,8 +42,20 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-011/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-012
+  source_manifest: 14-ai-development/work-items/AID-2026-012/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-013
+  source_manifest: 14-ai-development/work-items/AID-2026-013/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-014
   source_manifest: 14-ai-development/work-items/AID-2026-014/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-016
+  source_manifest: 14-ai-development/work-items/AID-2026-016/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
 - work_item_id: AID-2026-023
@@ -64,6 +80,10 @@ entries:
   registry_path: null
 - work_item_id: AID-2026-030
   source_manifest: 14-ai-development/work-items/AID-2026-030/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-031
+  source_manifest: 14-ai-development/work-items/AID-2026-031/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
 - work_item_id: AID-2026-040
@@ -438,6 +458,10 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-211/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-212
+  source_manifest: 14-ai-development/work-items/AID-2026-212/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-240
   source_manifest: 14-ai-development/work-items/AID-2026-240/manifest.yaml
   migration_state: NOT_MIGRATED
@@ -502,6 +526,10 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-268/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-269
+  source_manifest: 14-ai-development/work-items/AID-2026-269/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-279
   source_manifest: 14-ai-development/work-items/AID-2026-279/manifest.yaml
   migration_state: NOT_MIGRATED
@@ -526,6 +554,10 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-286/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-287
+  source_manifest: 14-ai-development/work-items/AID-2026-287/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-290
   source_manifest: 14-ai-development/work-items/AID-2026-290/manifest.yaml
   migration_state: NOT_MIGRATED
@@ -534,12 +566,44 @@ entries:
   source_manifest: 14-ai-development/work-items/AID-2026-291/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-292
+  source_manifest: 14-ai-development/work-items/AID-2026-292/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-293
+  source_manifest: 14-ai-development/work-items/AID-2026-293/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-294
+  source_manifest: 14-ai-development/work-items/AID-2026-294/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-295
+  source_manifest: 14-ai-development/work-items/AID-2026-295/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-296
+  source_manifest: 14-ai-development/work-items/AID-2026-296/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-297
+  source_manifest: 14-ai-development/work-items/AID-2026-297/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-302
   source_manifest: 14-ai-development/work-items/AID-2026-302/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2026-303
+  source_manifest: 14-ai-development/work-items/AID-2026-303/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
 - work_item_id: AID-2026-311
   source_manifest: 14-ai-development/work-items/AID-2026-311/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-312
+  source_manifest: 14-ai-development/work-items/AID-2026-312/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
 - work_item_id: AID-2026-321
@@ -556,6 +620,82 @@ entries:
   registry_path: null
 - work_item_id: AID-2026-325
   source_manifest: 14-ai-development/work-items/AID-2026-325/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-326
+  source_manifest: 14-ai-development/work-items/AID-2026-326/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-327
+  source_manifest: 14-ai-development/work-items/AID-2026-327/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-328
+  source_manifest: 14-ai-development/work-items/AID-2026-328/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-329
+  source_manifest: 14-ai-development/work-items/AID-2026-329/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-330
+  source_manifest: 14-ai-development/work-items/AID-2026-330/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-331
+  source_manifest: 14-ai-development/work-items/AID-2026-331/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-332
+  source_manifest: 14-ai-development/work-items/AID-2026-332/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-340
+  source_manifest: 14-ai-development/work-items/AID-2026-340/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-341
+  source_manifest: 14-ai-development/work-items/AID-2026-341/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-342
+  source_manifest: 14-ai-development/work-items/AID-2026-342/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-343
+  source_manifest: 14-ai-development/work-items/AID-2026-343/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-344
+  source_manifest: 14-ai-development/work-items/AID-2026-344/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-345
+  source_manifest: 14-ai-development/work-items/AID-2026-345/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-347
+  source_manifest: 14-ai-development/work-items/AID-2026-347/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-348
+  source_manifest: 14-ai-development/work-items/AID-2026-348/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-349
+  source_manifest: 14-ai-development/work-items/AID-2026-349/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-360
+  source_manifest: 14-ai-development/work-items/AID-2026-360/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-361
+  source_manifest: 14-ai-development/work-items/AID-2026-361/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null
+- work_item_id: AID-2026-380
+  source_manifest: 14-ai-development/work-items/AID-2026-380/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
 - work_item_id: FIX-2026-P1-T1
