@@ -1,0 +1,164 @@
+work_item_id: AID-2026-034
+prompt_sha256: "f27723b398b172fe552e881401fec3e4bbc8572445fab6dfd27589769ca54dc5"
+prompt_file: "14-ai-development/work-items/AID-2026-034/prompt-v1.md"
+prompt_file_blob_sha: "23f6a3cede3300a80919df86e214e44536c325a8"
+prompt_commit_trace_initial_registration: true
+
+title: "Detect main-branch merges that landed while a required check was red"
+class: CI/QUALITY
+risk: R2
+risk_rationale: >-
+  This work adds an audit mechanism for detecting main-branch pull-request
+  merges whose required check evidence was red at the time of merge. Incorrect
+  head anchoring, run selection, required-context inventory selection, time
+  window handling, or baseline comparison could produce false findings or
+  conceal actual red merges. The implementation is constrained to a scheduled
+  audit workflow, its checker, required-context inventory, baseline, tests,
+  and the corresponding gate-ratchet registration. It does not add a required
+  context or modify branch protection.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8fdaac507a8133cd08705861ccc011c6b7a208e2"
+tracking_issue: "#1628"
+
+scope:
+  summary: >-
+    Add a bounded, evidence-based audit of main-branch pull-request merges to
+    identify required contexts whose latest completed check run on the PR head
+    was red at or before merge time. Preserve missing-context observability,
+    compare only red findings against the authorized baseline, and fail closed
+    when the available evidence is incomplete or ambiguous.
+  in_scope:
+    - "Add scripts/ci/check_red_required_merges.py to inspect merged pull requests and their head-commit Check Runs."
+    - "Use pull_request.head.sha as the Check Runs anchor and consider completed runs with completed_at <= merged_at."
+    - "Use merge_commit_sha + context + conclusion as the stable finding identity; do not include timestamps in the identity."
+    - "For runs sharing the same completed_at, select the highest run id when conclusions agree; return INCOMPLETE when conclusions differ."
+    - "Select required-context inventories by merged_at using effective_from <= merged_at < effective_until; retain compatibility with the legacy flat contexts format and reject overlapping effective intervals."
+    - "Keep MISSING findings observable in output and summary, but exclude them from baseline comparison and the red-finding exit decision."
+    - "Apply an exact inclusive UTC since/until filter to fetched PR details after date-granularity GitHub search, and count excluded PRs in filtered_out_of_window."
+    - "Retry transport failures and HTTP 5xx responses at most three times with 1s/2s backoff; retry HTTP 403 responses containing rate limit at most three times with 5s/15s/45s backoff."
+    - "Fail closed immediately for authentication, not-found, validation, and ordinary HTTP 403 errors."
+    - "Keep --diff-base fail-closed because live GitHub REST does not provide immutable Check Run snapshots for two commits."
+    - "Preserve the documented CLI options, text/schema output, and exit codes 0, 1, and 2."
+    - "Add the red-required-merges workflow, required-context inventory, baseline, tests, and gate_ratchet.py baseline registration."
+  files_out_of_scope:
+    - "Adding or changing a required status context."
+    - "Changing branch-protection settings."
+    - "Treating MISSING observations as red baseline regressions."
+    - "Claiming GitHub Actions CI success, independent review, or Owner acceptance."
+  change_boundary: >-
+    The implementation adds an audit workflow and checker, plus its inventory,
+    baseline, tests, and gate-ratchet registration. It does not add a required
+    context, change branch protection, or claim immutable historical Check Run
+    snapshots where the live GitHub REST API does not provide them.
+
+evidence:
+  - "Issue #1628: Detect main-branch merges that landed while a required check was red (AID-2026-034)."
+  - "Issue #1628 semantic revision comment: id 7252968488."
+  - "Implementation branch: fix/2026-11-29-aid034-red-required-merges."
+  - "Branch starting commit: 8fdaac507a8133cd08705861ccc011c6b7a208e2."
+  - "Implementation session: 6b0a8957-c720-83ec-8fe7-d8ec3acf3572; session_reference_status: RECORDED."
+  - "Readable prompt archive prompt-v1.md: 232620 bytes; SHA-256 f27723b398b172fe552e881401fec3e4bbc8572445fab6dfd27589769ca54dc5; blob 23f6a3cede3300a80919df86e214e44536c325a8."
+  - "Exact executed prompt snapshot prompt-v1-executed.md: 232636 bytes; SHA-256 8707954da62384546bc3e5db87ade0d19e04bebc1e0078b0e4759c3d937455cf."
+  - "Prompt provenance: NOT_VERIFIED."
+  - "Local pytest result for scripts/ci: 65 passed in 0.16s."
+  - "ast.parse(check_red_required_merges.py): OK."
+  - "Real GitHub API end-to-end schema run: exit 0; finding_count 2; red_count 2; missing_count 0; baselined_count 2; new_finding_count 0; filtered_out_of_window 194; elapsed 348.8s."
+  - "The end-to-end query used --since 2026-11-28T07:00:00Z --until 2026-11-28T08:00:00Z --limit 200 --format schema."
+  - "Pre-D7 full-window observation: finding_count 444; conclusions MISSING 432 and failure 12; distinct PRs with MISSING 110."
+  - "The 12 non-MISSING observations included 2 baseline findings associated with #1543 and #1550 and 10 Session Evidence failures from 2026-11-24/25 that exposed the D6 date-window leakage."
+  - "D3 tie observation: PR #1619 head a36ed99939f414cd7e85cdb19799b0f3c2c2c649; run ids 141251583087 and 141248808570; both success; both completed_at 2026-11-29T06:03:28Z."
+  - "Defect history D1-D8 and final decision rules are recorded in evidence.md."
+  - "GitHub Actions CI has not been run; independent review and Owner acceptance are NOT_ASSIGNED."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-034/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-034/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-034/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-034/prompt-v1-executed.md"
+    relationship: evidence
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_red_required_merges.py"
+    relationship: code
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: schema
+  - path: "scripts/ci/baselines/red-required-merges.txt"
+    relationship: evidence
+  - path: ".github/workflows/red-required-merges.yml"
+    relationship: implementation
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the main-branch red-required-merge audit workflow and checker,
+    including head-SHA Check Run anchoring, deterministic latest-run selection,
+    effective-dated required-context inventories, exact UTC window filtering,
+    MISSING observability with red-only baseline comparison, bounded transport
+    and rate-limit retries, and fail-closed handling of incomplete evidence.
+    Local tests and a real GitHub API end-to-end run completed successfully.
+    GitHub Actions CI, independent review, and Owner acceptance remain
+    uncompleted.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/red-required-merges.yml"
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/baselines/red-required-merges.txt"
+    - "scripts/ci/gate_ratchet.py"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-034/evidence.md"
+    - "14-ai-development/work-items/AID-2026-034/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-034/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-034/prompt-v1-executed.md"
+  tests:
+    - "pytest (scripts/ci) — 65 passed in 0.16s."
+    - "ast.parse(check_red_required_merges.py) — OK."
+    - "Real GitHub API end-to-end: python scripts/ci/check_red_required_merges.py --since 2026-11-28T07:00:00Z --until 2026-11-28T08:00:00Z --limit 200 --format schema — exit 0; elapsed 348.8s."
+    - "End-to-end schema result: finding_count 2; red_count 2; missing_count 0; baselined_count 2; new_finding_count 0; filtered_out_of_window 194."
+    - "D1 — http.client.IncompleteRead was not caught, causing a traceback and exit 1 instead of exit 2."
+    - "D2 — strict total_count equality caused persistent exit 2 on an active repository."
+    - "D3 — same-context runs with equal completed_at were incorrectly treated as ambiguous even when conclusions agreed; PR #1619 had run ids 141251583087 and 141248808570, both success at 2026-11-29T06:03:28Z."
+    - "D4 — CLI options accepted by the workflow did not match the checker's accepted options."
+    - "D5 — effective-dated required-context inventory structure was discarded and reduced to a flat contexts list."
+    - "D6 — GitHub merged search filtering had day-level precision, allowing out-of-window PRs into results; exact UTC detail-level inclusive filtering was added, with excluded PRs counted."
+    - "D7 — MISSING observations overwhelmed the finding stream: 444 findings included 432 MISSING; MISSING remains visible but is excluded from baseline comparison and the red-finding decision."
+    - "D8 — rate-limit HTTP 403 responses were treated as deterministic failures; bounded rate-limit retries were added."
+    - "Transport failures and HTTP 5xx — at most three attempts with 1s/2s backoff."
+    - "Rate-limit HTTP 403 — at most three retries with 5s/15s/45s backoff; ordinary 403 and 401/404/422 remain immediate failures."
+    - "--diff-base — fails closed because live GitHub REST does not provide immutable Check Run snapshots for two commits."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1628"
+    implementing_ai_session: "6b0a8957-c720-83ec-8fe7-d8ec3acf3572"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-034/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-034/prompt-v1-executed.md"
+    executed_prompt_sha256: "8707954da62384546bc3e5db87ade0d19e04bebc1e0078b0e4759c3d937455cf"
+    executed_prompt_bytes: 232636
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+review: PENDING
