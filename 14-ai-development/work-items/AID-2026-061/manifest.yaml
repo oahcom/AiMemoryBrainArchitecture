@@ -13,6 +13,8 @@ prompt_file: 14-ai-development/work-items/AID-2026-061/prompt-v1.md
 prompt_status: RECORDED_NOT_FROZEN
 prompt_sha256: 6c0a9cc7e47f2e30505f8b765d08663b1c032cda128f7fb79a148152cff6e3cd
 prompt_bytes: 18718
+prompt_file_blob_sha: 9a2e033cdc89e24a0307d96208df2229b7d1fbff
+prompt_file_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
 
 # ---------------------------------------------------------------------------
 # Two stages, deliberately split by an Owner close ruling on pull request
@@ -61,6 +63,12 @@ implementation:
   implementation_commit_sha: 8ef5ef90931b516f6730dfc4f826b2316774a351
   merge_commit_sha: 350be84b547d040d3a689ffe24fb75cca6bc10c7
   merged_at: 2026-11-25T02:30:13Z
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-061/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-061/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-061/session-evidence-wo01.md
+    - .github/workflows/rust-phase1.yml
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED

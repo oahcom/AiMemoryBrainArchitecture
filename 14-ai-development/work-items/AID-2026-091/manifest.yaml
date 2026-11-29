@@ -54,6 +54,14 @@ implementation:
   branch: impl/2026-11-26-applied-evidence-contract
   pull_request: 1242
   merge_commit_sha: 1e7f4d0a7baf06103dc3bd504293e25e53bd24c2
+  files_changed:
+    - 07-agent-integration/applied-evidence-contract.md
+    - docs/en/07-agent-integration/applied-evidence-contract.md
+    - docs/zh-CN/07-agent-integration/applied-evidence-contract.md
+    - 14-ai-development/work-items/AID-2026-091/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-091/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-091/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
 review: PENDING
 acceptance: PENDING
 session_evidence:

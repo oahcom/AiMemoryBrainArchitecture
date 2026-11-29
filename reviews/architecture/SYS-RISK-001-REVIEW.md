@@ -4,8 +4,8 @@
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Tracking issue: #262 (AC8 — Owner review of the final assessment result)
 - Reviewer session: `6b0a4c67-d6e4-83ec-b877-6696d8452de8` (independent reviewer; not the producer of AID-2026-345)
-- Final disposition: **ACCEPT_WITH_FINDINGS** — six open findings remain; AC8 stays `OUT-OF-SCOPE(dev-baseline)`
-- Rounds recorded: 3 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed)
+- Final disposition: **ACCEPT_WITH_FINDINGS** — one open finding remains (finding 5, `BASELINE_NOT_AVAILABLE`); AC8 stays `OUT-OF-SCOPE(dev-baseline)`
+- Rounds recorded: 4 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed); round 3 re-reviewed the AC8 findings pass at PR #1630 head `17cc5b920` (ACCEPT_WITH_FINDINGS; findings 1–4 and 6 closed; finding 5 open)
 - Authority: the round bodies are the reviewer's replies, stored verbatim. The sender's wrapper line (`# reply for <conv> (prompt <file>)`) is stripped; the document-level headings (`## A.` / `## B.` / `## C.`) and the round-1 `Reviewed objects` table (replaced by the reviewer's own required correction 9) are editorial.
 
 ## A. Round 1 — independent review of `b8e71782a` (2026-11-28) — disposition REJECT
@@ -400,3 +400,98 @@ Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨
 | `reviews/architecture/SYS-RISK-001.zh-CN.md` | `f362764aefb392aa1c945d87e9e040926a66a043` |
 
 此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
+
+## D. Round 3 — re-review of the AC8 findings pass (2026-11-29) — disposition ACCEPT_WITH_FINDINGS
+
+PR #1630 was merged as squash `c67ef50ae` before this record landed. The re-review had already been completed against head `17cc5b920`; this section is that review's record, added afterwards. The PR body's statement that the review was recorded here was therefore ahead of the tree at merge time.
+
+The six findings recorded in Round C were addressed on branch `fix/262-ac8-findings-2026-11-29`, delivered as PR #1630. The review was re-requested against the delivered bytes rather than the Round C bytes.
+
+### 1. REVIEWED OBJECTS
+
+Delivered bytes at PR #1630 head `17cc5b920`:
+
+| File | Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+| `scripts/ci/aid_2026_345_carrier_validation.py` | `49ddfd12be5e1510d156148fac6e2c6b5f1f3b0a` |
+| `tests/session_evidence/test_aid_2026_345_carriers.py` | `1413d999dcee063e0f6b0a895d3448a5221b2b69` |
+
+### 2. First re-request — response cited the pre-change bytes
+
+The first response returned a disposition whose `REVIEWED OBJECTS` table listed `66d0737e4780fa3dca1705bc6a2ae5dd1446af53` and `f362764aefb392aa1c945d87e9e040926a66a043`. Those are the `origin/main` blobs, i.e. the bytes before this pass, and its findings repeated the Round C text (including the claim that the success line still pointed at `:625`). The response was therefore not a review of the delivered bytes and is not recorded as this round's disposition.
+
+### 3. Re-issued disposition against the delivered register bytes
+
+Verbatim response to the re-request that named the delivered blobs:
+
+```text
+**本轮已按 PR #1630 的 head `17cc5b920` 重新读取，不沿用上一轮字节。** 三个 Blob SHA 均与本次指定值一致：
+
+## 1. REVIEWED OBJECTS
+
+| 文件 | 实际读取的 Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `4d9862c7d1f83581e99bf96ad1df161bdd29b150` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `abaa0bfb5839b34d05df36fef6f792cc93794199` |
+| `tests/session_evidence/test_aid_2026_345_register_quotes.py` | `0cf0fa7e5b3252182017ca39fef8d48032b7693c` |
+
+## 2. Findings 1–6
+
+1. **OPEN** — R3/R11 的职责划分在登记册中已具体记录：EN `SYS-RISK-001.en.md:1073-1081`。但本轮三个已读 Blob 不包含 `scripts/ci/aid_2026_345_carrier_validation.py`，因此我不能从实际读取的实现字节确认 `:531`、`:500-510` 及 `:68-189` 的执行行为。登记册中的说明本身不能替代实现核验。
+
+2. **OPEN** — EN `SYS-RISK-001.en.md:1083-1091` 列出了两条 CLI 负例测试及 exit `1` 断言；但实际测试实现位于 `tests/session_evidence/test_aid_2026_345_carriers.py`，不在本轮三个已读 Blob 中。第三个已读 Blob 是 `test_aid_2026_345_register_quotes.py`，不能证明那两条 CLI 负例存在并执行。
+
+3. **CLOSED** — EN `SYS-RISK-001.en.md:1096-1106` 已将成功输出引用更正为 `aid_2026_345_carrier_validation.py:642-643`，并将 Manifest 引用更正为 `:170-172`、`:288-290`；`:1106` 明确说明旧版 `:625` 和旧 Manifest 行号已纠正。此项关闭的是登记册中的错误引用修正；本轮没有读取 validator 或 manifest Blob，故不把它扩大解释为独立验证了输出与 Manifest 的运行时一致性。
+
+4. **CLOSED** — EN `SYS-RISK-001.en.md:1160-1178` 给出 90 格逐格矩阵及初次 `88 PASS / 2 DIFF / 0 MISSING`；`:1264-1287` 记录两格修正后的 `90 PASS / 0 DIFF / 0 MISSING` 和 `FULL_PARITY_PASS`。中文对应结果见 ZH `SYS-RISK-001.zh-CN.md:1250-1290`。本轮读取的两份登记册字节中，最终结果和 §27 的引用一致。
+
+5. **OPEN** — EN `SYS-RISK-001.en.md:1130-1136` 明确保留 `BASELINE_NOT_AVAILABLE`，并明确说无法建立历史八列分数是否保留，也不作 `PRESERVED` 判定。缺失的具体内容是完整历史八列基线及其可比较数据；当前字节没有提供它们。因此这项历史分数保留核验仍未完成。
+
+6. **CLOSED** — EN `SYS-RISK-001.en.md:109` 已改为 “Operational architecture and disaster recovery are under-specified relative to safety claims”；ZH `SYS-RISK-001.zh-CN.md:109` 已改为“相对于安全声明，运维架构和灾难恢复定义不足”。两处都不再把“引用证据未建立拓扑”写成“已证明不存在已选拓扑”。
+
+## 3. Disposition
+
+**DISPOSITION: `ACCEPT_WITH_FINDINGS`**
+
+**REMAINING: 2**
+
+仍开放的两项是 Finding 1（R3/R11 实现行为未由本轮读取的实现 Blob 直接核验）和 Finding 2（两条 CLI 负例测试的测试实现未包含在本轮读取的 Blob 中）；另有 Finding 5 的历史基线仍不可用。
+```
+
+### 4. Findings 1 and 2 — implementation bytes supplied, findings closed
+
+Findings 1 and 2 remained open in the response above only because the submission had not included `scripts/ci/aid_2026_345_carrier_validation.py` and `tests/session_evidence/test_aid_2026_345_carriers.py`. Those two blobs and the executed command output were supplied, and the findings were re-judged.
+
+Verbatim response:
+
+```text
+1. **Finding 1 — CLOSED**
+   - `scripts/ci/aid_2026_345_carrier_validation.py:493-510`：R3 的 `PATH_LINE` 分支调用 `validate_source_evidence`；`NO_EVIDENCE_FOUND` 分支检查检索命令、范围及 `search_executed is True`。
+   - 同文件 `:192-215`：R11 对 `NO_EVIDENCE_FOUND` 执行式零命中检索进行校验。
+   - 同文件 `:68-73`：来源证据校验声明了路径、行号或整行引文无效时 fail closed 的语义。
+   - 同文件 `:531`：每个 risk 均调用 `validate_no_evidence_search`。
+   - 成功输出位置为同文件 `:642-643`，与登记材料所引位置一致。
+
+2. **Finding 2 — CLOSED**
+   - `tests/session_evidence/test_aid_2026_345_carriers.py:303-320`：`run_cli` 通过子进程实际运行 validator，并捕获输出及退出码。
+   - 同文件 `:322-338`：伪造 `PATH_LINE` 引文的负向测试，断言退出码为 `1` 且包含 `R10_QUOTE_MATCHES_LINE`。
+   - 同文件 `:340-364`：声明 `NO_EVIDENCE_FOUND` 但检索命中的负向测试，断言退出码为 `1` 且输出包含 `expected zero`。
+   - 提供的执行记录显示 150 项测试通过；validator 实际运行输出 PASS、退出码 `0`。
+
+3. **DISPOSITION:** `ACCEPT_WITH_FINDINGS`
+
+   **REMAINING:** `1` — 仍 OPEN：
+   - **Finding 5**：`BASELINE_NOT_AVAILABLE`；历史八列基线及可比较数据仍不可用，历史分数是否保留尚未得到证明。
+```
+
+### 5. Result
+
+- Findings 1, 2, 3, 4 and 6: `CLOSED`.
+- Finding 5: `OPEN`. `BASELINE_NOT_AVAILABLE` was retained unchanged; no historical eight-column baseline was obtained, so no `PRESERVED` determination is made.
+- Disposition: `ACCEPT_WITH_FINDINGS`.
+- Remaining findings: 1 (finding 5 only).
+
+The disposition and the remaining count are the reviewer's. This record does not restate them as an Owner acceptance, and PR #1630 is not merged by this record.

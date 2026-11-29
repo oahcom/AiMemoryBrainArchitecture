@@ -81,6 +81,12 @@ implementation:
     The pull request number cannot be written into the commit that opens it, so the INDEX row carries
     the branch until a merge commit exists. The pull request is opened as a draft and is not merged.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-097/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-097/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-097/session-evidence.md
+    - 00-governance/reports/bilingual-baseline-remediation-report.md
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-
