@@ -31,6 +31,8 @@ except ImportError:
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_ROOT = "14-ai-development/work-items"
+CURRENT_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
+REPOSITORY_SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
 BASE_FIELD_HINT = re.compile(r"(?:base|commit|sha)", re.IGNORECASE)
@@ -222,6 +224,32 @@ def looks_like_base_field(name: str) -> bool:
         and ("base" in lowered)
         and (("sha" in lowered) or ("commit" in lowered))
     )
+
+
+def manifest_repository_scope(document: dict[str, Any]) -> str:
+    """Return the repository owning this manifest's commit pointers."""
+    value = document.get("repository", CURRENT_REPOSITORY)
+
+    # Support both the scalar form and the structured {name: owner/repo} form.
+    if isinstance(value, dict):
+        value = value.get("name")
+
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("repository must be a non-empty owner/repository name")
+
+    slug = value.strip()
+
+    if slug.startswith("https://github.com/"):
+        slug = slug[len("https://github.com/"):]
+
+    slug = slug.rstrip("/")
+    if slug.endswith(".git"):
+        slug = slug[:-4]
+
+    if not REPOSITORY_SLUG.fullmatch(slug):
+        raise ValueError(f"unsupported repository identifier: {value!r}")
+
+    return slug.casefold()
 
 
 def walk_fields(
@@ -451,6 +479,23 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
                 "/",
                 "reason=manifest_top_level_is_not_mapping",
             )
+            continue
+
+        try:
+            repository_scope = manifest_repository_scope(document)
+        except ValueError as exc:
+            scan.fatal = True
+            scan.add(
+                "INCOMPLETE",
+                manifest,
+                "/repository",
+                f"reason=invalid_repository_scope detail={json_quote(str(exc))}",
+            )
+            continue
+
+        # Commit pointers declared for another repository are not claims
+        # about this repository's Git object database or ancestry.
+        if repository_scope != CURRENT_REPOSITORY.casefold():
             continue
 
         for pointer, field, value in walk_fields(document):

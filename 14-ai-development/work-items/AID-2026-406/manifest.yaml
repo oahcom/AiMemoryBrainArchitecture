@@ -1,0 +1,103 @@
+work_item_id: AID-2026-406
+title: "Scope manifest base-pointer validation to the declared repository"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Corrects a false positive for explicitly external repository pointers while preserving fail-closed validation for local repository pointers. No manifest declaration is rewritten and no baseline entry is added."
+status: IN_REVIEW
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 349e840281b2af99b944bac6e9a5eea738ab0040
+
+scope:
+  objective: >-
+    Make manifest base-pointer validation repository-aware. A pointer declared in
+    a manifest explicitly owned by another repository must not be checked against
+    this repository's Git object database. Pointers owned by this repository,
+    including manifests with no repository field, retain the existing full-SHA,
+    commit-object and ancestry checks. The existing eight-entry finding-set
+    baseline must remain unchanged.
+  in_scope:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "14-ai-development/work-items/AID-2026-406/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing scripts/ci/baselines/manifest-base-pointers.txt"
+    - "Changing scripts/ci/gate_ratchet.py"
+    - "Changing the eight existing base-pointer baseline findings"
+    - "Changing 14-ai-development/work-items/AID-2026-313/manifest.yaml"
+    - "Repairing or rewriting any external repository commit SHA"
+    - "Changing blob-pin checker or Option C ledger semantics"
+    - "Changing required workflow contexts or branch protection"
+  contract:
+    - "A manifest with no repository field is treated as this repository."
+    - "A manifest declaring this repository, scalar or {name: ...} form, is validated as before."
+    - "A manifest declaring another repository contributes no finding to this repository's scan."
+    - "An unparseable or empty repository value is INCOMPLETE, never a silent skip."
+    - "The eight-entry baseline and its comparison logic are untouched."
+
+evidence: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: evidence
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1499"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    executed_prompt_sha256: "02694b38fd7c9f869e2f5fe814ed9da1bbaacbaebc27ff85091a5fd9b65fbd2b"
+    executed_prompt_bytes: 4956
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+prompt_sha256: "02694b38fd7c9f869e2f5fe814ed9da1bbaacbaebc27ff85091a5fd9b65fbd2b"
+prompt_file_blob_sha: "03eb62016ef572438214338defb798f9edda248b"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The checker now reads the manifest repository scope before walking pointer
+    fields and skips manifests owned by another repository, while an
+    unrecognised repository value is INCOMPLETE. Two regression tests cover the
+    external-repository skip and the unchanged local-repository failure. Local
+    execution is recorded in the session evidence; CI execution, independent
+    review and Owner acceptance are not verified by this record.
+  files_changed:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "14-ai-development/work-items/AID-2026-406/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python scripts/ci/test_check_manifest_base_pointers.py -> Ran 18 tests, OK"
+    - "PASS: python scripts/ci/check_manifest_base_pointers.py --commit 349e840281b2af99b944bac6e9a5eea738ab0040 --baseline scripts/ci/baselines/manifest-base-pointers.txt -> exit 0, invalid=7 incomplete=1"

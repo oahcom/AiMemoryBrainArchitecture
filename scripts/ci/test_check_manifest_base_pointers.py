@@ -351,6 +351,40 @@ nested:
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("BASELINE_NEW INVALID ", result.stdout)
 
+    def test_external_repository_pointer_is_not_checked_against_local_objects(
+        self,
+    ) -> None:
+        missing = "f" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/chatgpt-session-ops\n"
+            f"base_commit_sha: {missing}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+        self.assertNotIn("object_missing_in_complete_object_database", result.stdout)
+
+    def test_local_repository_fake_sha_remains_invalid(self) -> None:
+        missing = "f" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            f"base_commit_sha: {missing}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        findings = self.finding_lines(result.stdout)
+        self.assertEqual(len(findings), 1, result.stdout + result.stderr)
+        self.assertIn(
+            "INVALID 14-ai-development/work-items/AID-2026-999/manifest.yaml "
+            ":: /base_commit_sha "
+            "reason=object_missing_in_complete_object_database",
+            findings[0],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
