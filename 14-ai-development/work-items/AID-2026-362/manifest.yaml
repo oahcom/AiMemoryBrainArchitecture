@@ -121,7 +121,7 @@ implementation:
     - "python scripts/check_owner_namespace_references.py --check --require-group-closure -> OWNER NAMESPACE: PASS (15 registered documents scanned), exit 0 (operator-reported)."
     - "python scripts/check_governance_operation_traceability.py --check --require-group-closure -> GOVERNANCE OPERATION TRACEABILITY: PASS (7 operations x 3 mirrors), exit 0 (operator-reported)."
 
-review_contract:
+review:
   required: true
   status: PENDING
   implementation_identity: "ChatGPT session 6b08ffa5-bccc-83ec-ae24-ea58c1d913b9 (design and implementation specification); repository edits and validation performed by authorized operator oahcom"
