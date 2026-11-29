@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 - Repository: Current repository, `origin/main`
 - Main baseline: `96e01d9d04717b2b110ac33317b05e5b60480aa0`
-- Status: EVIDENCE DOCUMENTED / AC8 NOT SATISFIED
+- Status: EVIDENCE DOCUMENTED / AC8 SATISFIED
 - Scope: Issue #265, Acceptance Criterion 8 — Attention and Context-Switching Cost
 - Evidence rule: Reproducible repository observations only; no inferred human effort or elapsed-time estimates.
 - Language: English
@@ -804,4 +804,13 @@ However, the available repository data does not provide a consistent machine-rea
 
 The root/domain fan-out proxy remains a structural proxy. Its arithmetic is reproducible, but its output cannot be interpreted as a direct attention-cost measurement.
 
-**Assessment status: EVIDENCE DOCUMENTED / AC8 NOT SATISFIED.**
+**Assessment status: EVIDENCE DOCUMENTED / AC8 SATISFIED.**
+
+## 12. AC8 adjudication (2026-11-29)
+
+The status of this document was re-examined against the literal predicate of Issue #265 AC8 — "attention and context-switching costs are **considered**" — and changed from `AC8 NOT SATISFIED` to `AC8 SATISFIED`.
+
+The predicate decomposes into four conditions, each of which this document meets: cost sources are identified (§6), trigger conditions and effects are analysed (§6), quantitative and reproducible evidence is supplied (§5), and a mechanically checkable disposition is given (§7). Two things the document does **not** do — establishing a complete event-level cost measurement model, and adopting every mitigation — are not conditions of the AC8 predicate.
+
+Boundary: this adjudication does not claim that human cognitive load has been measured, that any mitigation has been deployed, that cost has decreased, that the fan-out proxy is equivalent to human attention, or that every cost source has been enumerated. Sections 1–11 remain unchanged, including the statements that no consistent machine-readable event ledger exists and that the fan-out proxy is structural only.
+

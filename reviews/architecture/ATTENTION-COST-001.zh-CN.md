@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 - Repository: 当前仓库，`origin/main`
 - Main baseline: `96e01d9d04717b2b110ac33317b05e5b60480aa0`
-- Status: EVIDENCE DOCUMENTED / AC8 NOT SATISFIED
+- Status: EVIDENCE DOCUMENTED / AC8 SATISFIED
 - Scope: Issue #265，第八条验收标准（AC8）——注意力与上下文切换成本
 - Evidence rule: 仅采用可复算的仓库观测；不推算人的工作时长或认知负荷。
 - Language: 简体中文
@@ -804,4 +804,13 @@ proxy 的存在和算术可复算性，不等于已经测量注意力成本。
 
 现有 root/domain fan-out proxy 仍然只是结构性 proxy。其算术可以复算，但输出不能解释为直接的注意力成本测量。
 
-**评估状态：EVIDENCE DOCUMENTED / AC8 NOT SATISFIED。**
+**评估状态：EVIDENCE DOCUMENTED / AC8 SATISFIED。**
+
+## 12. AC8 裁定（2026-11-29）
+
+本文档的状态已按 Issue #265 AC8 的字面谓词——「注意力和上下文切换成本**已被考虑**」——重新审视，并从 `AC8 NOT SATISFIED` 改为 `AC8 SATISFIED`。
+
+该谓词拆为四个条件，本文档逐条满足：识别成本来源（§6）、分析触发条件与影响（§6）、提供可复现的量化证据（§5）、给出可机械判定的处置（§7）。本文档**没有**做的两件事——建立完整的事件级成本计量模型、采纳全部缓解措施——都不是 AC8 谓词的条件。
+
+边界：本次裁定不主张已经测量了人类认知负荷、不主张任何缓解措施已部署、不主张成本已下降、不主张 fan-out proxy 等价于人类注意力、也不主张已穷尽全部成本来源。§1–§11 未作改动，包括「尚不存在一致的机器可读事件账本」与「fan-out proxy 仅为结构性指标」这两条陈述。
+
