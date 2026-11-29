@@ -115,7 +115,7 @@ acceptance_criteria:
   - id: AC6
     criterion: "All 16 required contexts succeed on exact final PR head before merge; post-merge blob SHAs are verified."
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: docs/aid-2026-109-i-security-root
   pull_request: 1300
   merge_commit_sha: e3a134de856bbb58581fd688462c9c0282631270
