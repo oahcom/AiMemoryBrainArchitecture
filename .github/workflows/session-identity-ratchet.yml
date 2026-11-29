@@ -2,17 +2,11 @@ name: Session identity ratchet
 
 on:
   pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
-    types:
-      - checks_requested
+    types: [checks_requested]
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
