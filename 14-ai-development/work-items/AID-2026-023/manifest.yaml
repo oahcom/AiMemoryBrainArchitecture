@@ -235,6 +235,15 @@ documentation:
   - path: "00-governance/architecture-invariants.md"
     relationship: reference
 
+  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "02-domain-model/lifecycle-model.md"
+    relationship: reference
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "reviews/architecture-breakthrough/forget-formal-verification/forget-invariants.md"
+    relationship: reference
+
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
@@ -245,11 +254,3 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-023/session-evidence.md
-  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
-    relationship: reference
-  - path: "02-domain-model/lifecycle-model.md"
-    relationship: reference
-  - path: "02-domain-model/scope-and-permission-model.md"
-    relationship: reference
-  - path: "reviews/architecture-breakthrough/forget-formal-verification/forget-invariants.md"
-    relationship: reference

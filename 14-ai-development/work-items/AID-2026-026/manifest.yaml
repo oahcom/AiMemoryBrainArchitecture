@@ -321,6 +321,9 @@ documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
 
+  - path: "14-ai-development/work-items/AID-2026-026/prompt-v2.md"
+    relationship: reference
+
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
@@ -331,5 +334,3 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-026/session-evidence.md
-  - path: "14-ai-development/work-items/AID-2026-026/prompt-v2.md"
-    relationship: reference
