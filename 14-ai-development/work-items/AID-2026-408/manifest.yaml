@@ -1,0 +1,115 @@
+work_item_id: AID-2026-408
+title: "Ratchet complete extraction coverage for prompt digest declarations"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  The change strengthens test and checker enforcement for prompt digest
+  declarations. It does not change the meaning of existing blob pins,
+  historical references, or the absent-prompt sentinel.
+status: IN_REVIEW
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
+
+scope:
+  objective: >-
+    Add an exact target-tree coverage ratchet for all supported top-level,
+    nested, historical, and session-evidence prompt digest declarations.
+    Every supported declaration must be independently inventoried and
+    represented in extract_manifest_pins output. Incomplete pairs, mixed
+    verified states, malformed values, and unrecognized prompt digest
+    declaration shapes must fail closed.
+  in_scope:
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "14-ai-development/work-items/AID-2026-003/manifest.yaml (single-field digest repair)"
+    - "14-ai-development/work-items/AID-2026-408/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing existing prompt digest values or byte counts other than the AID-2026-003 repair"
+    - "Changing blob/path identity or historical reference semantics"
+    - "Changing the append-only pin ledger or failure-set baseline"
+    - "Changing unrelated manifest declaration families"
+    - "Changing workflows, required contexts, or branch protection"
+  contract:
+    - "A top-level prompt_sha256 declared alone is valid and must be extracted and verified."
+    - "A top-level prompt_bytes declared alone is INCOMPLETE."
+    - "A top-level digest and byte count must both be verified values or both NOT_VERIFIED."
+    - "Nested current prompt and session-evidence executed prompt pairs are strict pairs."
+    - "Historical v1 and original-payload pairs keep their existing strict rule."
+    - "The exact absent-prompt snapshot sentinel is not a prompt digest declaration."
+
+acceptance_criteria:
+  - "The coverage test enumerates every manifest from the target Git tree."
+  - "Every supported prompt digest and byte declaration is counted independently."
+  - "Every counted declaration appears exactly once in the extracted pin inventory with the expected field and algorithm."
+  - "A missing pair member, mixed NOT_VERIFIED state, empty pair, malformed declaration, or unknown prompt digest shape fails closed."
+  - "The absent-prompt sentinel remains excluded only for its exact documented shape."
+  - "AID-2026-003 records the SHA-256 of its pinned prompt blob instead of NOT_VERIFIED."
+  - "Existing prompt, blob/path, historical-reference, and ledger regression tests remain green."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-408/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-408/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: evidence
+
+evidence: "14-ai-development/work-items/AID-2026-408/session-evidence.md"
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1463"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-408/prompt-v1.md"
+    executed_prompt_sha256: "8d6c88c8395302b785514c618b1e25b62b127b45e265a6a72e529945154cfebd"
+    executed_prompt_bytes: 1746
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-408/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-408/prompt-v1.md"
+prompt_sha256: "8d6c88c8395302b785514c618b1e25b62b127b45e265a6a72e529945154cfebd"
+prompt_file_blob_sha: "e2d95842901d440d339c5f0aca1fb688c9d644a8"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The checker now validates current prompt pairs at top level, in the nested
+    prompt mapping and in session evidence, rejecting a byte count without a
+    digest and a mixed verified state. A target-tree coverage test inventories
+    every supported declaration and asserts exact pin coverage. AID-2026-003
+    records the SHA-256 of its pinned prompt blob instead of NOT_VERIFIED.
+  files_changed:
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "14-ai-development/work-items/AID-2026-003/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-408/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-408/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-408/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python scripts/ci/test_check_manifest_blob_pins.py -> Ran 63 tests, OK"
+    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit HEAD -> exit 0, pins=548 ok=548 mismatch=0 incomplete=0"

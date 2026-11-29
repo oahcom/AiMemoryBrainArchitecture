@@ -465,8 +465,14 @@ def extract_manifest_pins(
     default_commit: str,
     reference_mode_issues: list[ReferenceModeIssue] | None = None,
     allow_missing_reference_mode: bool = False,
+    strict_current_pairs: bool = False,
 ) -> list[Pin]:
-    """Extract supported pins and apply the Owner Option C reference semantics."""
+    """Extract supported pins and apply the Owner Option C reference semantics.
+
+    ``strict_current_pairs`` is set only for the candidate tree. Ledger replay
+    and historical reads keep the tolerant behaviour, because a commit that
+    predates a pair rule cannot be re-judged by it.
+    """
     pins: list[Pin] = []
     issues = reference_mode_issues if reference_mode_issues is not None else []
 
@@ -726,8 +732,85 @@ def extract_manifest_pins(
             algorithm="prompt-history-bytes",
         )
 
+    def validate_current_prompt_pair(
+        container: dict,
+        scope: str,
+        digest_key: str,
+        bytes_key: str,
+        *,
+        allow_digest_only: bool = False,
+    ) -> None:
+        has_digest = digest_key in container
+        has_bytes = bytes_key in container
+
+        if not has_digest and not has_bytes:
+            return
+
+        if allow_digest_only and has_digest and not has_bytes:
+            digest = container[digest_key]
+            if not isinstance(digest, str) or not digest.strip():
+                raise Incomplete(
+                    f"invalid digest-only prompt declaration: "
+                    f"{scope}.{digest_key}"
+                )
+            return
+
+        if has_digest != has_bytes:
+            raise Incomplete(
+                f"prompt declaration must contain both "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+
+        digest = container[digest_key]
+        byte_count = container[bytes_key]
+
+        digest_unverified = (
+            isinstance(digest, str)
+            and digest.strip().upper() == "NOT_VERIFIED"
+        )
+        bytes_unverified = (
+            isinstance(byte_count, str)
+            and byte_count.strip().upper() == "NOT_VERIFIED"
+        )
+
+        if digest_unverified and bytes_unverified:
+            return
+
+        if digest_unverified != bytes_unverified:
+            raise Incomplete(
+                f"prompt declaration has mixed verified state: "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+
+        if digest is None or byte_count is None:
+            raise Incomplete(
+                f"prompt declaration has an empty pair: "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+
+        if not isinstance(digest, str) or not digest.strip():
+            raise Incomplete(
+                f"prompt declaration has an invalid digest: "
+                f"{scope}.{digest_key}"
+            )
+
+        if isinstance(byte_count, str) and not byte_count.strip():
+            raise Incomplete(
+                f"prompt declaration has an empty byte count: "
+                f"{scope}.{bytes_key}"
+            )
+
     # Legacy top-level current prompt declaration. This is intentionally
     # distinct from the nested `prompt` mapping used by the ledger model.
+    if strict_current_pairs:
+        validate_current_prompt_pair(
+            document,
+            "prompt.top_level",
+            "prompt_sha256",
+            "prompt_bytes",
+            allow_digest_only=True,
+        )
+
     if "prompt_sha256" in document:
         add(
             "prompt.top_level.prompt_file",
@@ -758,6 +841,13 @@ def extract_manifest_pins(
         )
 
     prompt = as_mapping(document.get("prompt"))
+    if strict_current_pairs:
+        validate_current_prompt_pair(
+            prompt,
+            "prompt",
+            "prompt_sha256",
+            "prompt_bytes",
+        )
     if "prompt_sha256" in prompt:
         add(
             "prompt.prompt_file",
@@ -795,6 +885,13 @@ def extract_manifest_pins(
         path_key = "executed_prompt_snapshot_file"
         if is_absent_prompt_snapshot_sentinel(item):
             continue
+        if strict_current_pairs:
+            validate_current_prompt_pair(
+                item,
+                f"session_evidence[{index}]",
+                "executed_prompt_sha256",
+                "executed_prompt_bytes",
+            )
         if "executed_prompt_sha256" in item:
             add(
                 field, item.get(path_key), item.get("executed_prompt_sha256"),
@@ -814,6 +911,7 @@ def load_manifest_pins(
     manifest_path: str,
     reference_mode_issues: list[ReferenceModeIssue] | None = None,
     allow_missing_reference_mode: bool = False,
+    strict_current_pairs: bool = False,
 ) -> list[Pin]:
     resolved = git.resolve_commit(commit)
     raw = git.object_bytes(resolved, manifest_path)
@@ -833,6 +931,7 @@ def load_manifest_pins(
         resolved,
         reference_mode_issues=reference_mode_issues,
         allow_missing_reference_mode=allow_missing_reference_mode,
+        strict_current_pairs=strict_current_pairs,
     )
 
 
@@ -840,6 +939,7 @@ def read_all_pins(
     git: Git,
     commit: str,
     allow_missing_reference_mode: bool = False,
+    strict_current_pairs: bool = False,
 ) -> tuple[list[str], list[Pin], list[ReferenceModeIssue]]:
     resolved = git.resolve_commit(commit)
     manifests = discover_manifests(git, resolved)
@@ -855,6 +955,7 @@ def read_all_pins(
                 manifest_path,
                 reference_mode_issues=issues,
                 allow_missing_reference_mode=allow_missing_reference_mode,
+                strict_current_pairs=strict_current_pairs,
             )
         )
     return manifests, pins, issues
@@ -1521,6 +1622,7 @@ def verify(
         git,
         resolved,
         allow_missing_reference_mode=allow_missing_reference_mode,
+        strict_current_pairs=True,
     )
 
     ok = mismatch = missing = incomplete = 0
