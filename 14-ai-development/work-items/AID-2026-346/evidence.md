@@ -65,7 +65,7 @@ python scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/sess
 SESSION IDENTITY: 89 violations, 89 baselined, 0 new
 SESSION IDENTITY INVENTORY: no_evidence_section=39
 
-python scripts/ci/check_session_identity.py --preflight --base-ref f732d3a4cc91a2c9a1e24c5b104dc34768899af8
+python scripts/ci/check_session_identity.py --preflight --base-ref 1139d95bf8ae2075f4a26e0923ca2561815afaf5
 SESSION IDENTITY PREFLIGHT: 0 changed entries, 0 violations
 SESSION IDENTITY PREFLIGHT RESULT: PASS
 ```
