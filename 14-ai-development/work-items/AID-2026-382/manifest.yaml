@@ -146,18 +146,6 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
     relationship: evidence
 
-session_evidence:
-  - role: IMPLEMENTATION_SESSION
-    issue_refs:
-      - "#1532"
-    implementing_ai_session: "NOT_RECORDED"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
-    executed_prompt_sha256: "f3de73471cd0ac616d418325ab1b18db1c51022c21599ca5843ba621bead9ac2"
-    executed_prompt_bytes: 5085
-    executed_prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
-    session_reference_status: "NOT_RECORDED"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
-
 acceptance_criteria:
   - id: AC1
     description: "Of two concurrent create-only requests for one claim ref, exactly one returns 201."
@@ -175,6 +163,18 @@ acceptance_criteria:
     description: "A tombstone never releases an id, and an unreadable ledger never passes."
     measurement: "python scripts/ci/test_claim_work_item_id.py"
     expected_result: "17 tests pass, including ABANDONED/EXPIRED/MERGED rejection and exit 2."
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1532"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-382/prompt-v1.md"
+    executed_prompt_sha256: "f3de73471cd0ac616d418325ab1b18db1c51022c21599ca5843ba621bead9ac2"
+    executed_prompt_bytes: 5085
+    executed_prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-382/session-evidence.md"
 
 review:
   required: true
