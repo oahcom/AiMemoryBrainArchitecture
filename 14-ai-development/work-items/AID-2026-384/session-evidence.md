@@ -20,11 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-28"
-      last_verification_note: >-
-        This record preserves the authoring-session output and the supplied
-        repository facts. The coordinator has not yet applied or executed the
-        proposed files. No CI, independent review, merge, or Owner acceptance
-        is claimed.
+      last_verification_note: Authoring-session output and supplied repository facts are preserved; coordinator execution and CI remain unverified; no independent review or Owner acceptance is claimed.
     usage_status: Active
     modification_status: Modified
   authority:
