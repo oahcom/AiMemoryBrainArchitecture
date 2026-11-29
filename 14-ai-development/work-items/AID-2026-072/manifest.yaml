@@ -51,7 +51,7 @@ acceptance:
   A6: "No dependency is added and no assertion about forget/restore behaviour changes."
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1082
   merge_commit_sha: afb0c6ceac5f4d7346c4126d2a48bc8b17ffab2e
   carrier_history: >-
