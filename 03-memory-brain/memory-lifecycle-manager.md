@@ -2,7 +2,6 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -214,7 +213,7 @@ There is no generic D-owned `Complete` state that means the whole system has for
 
 ### Failure and retry
 
-Fence installation is monotonic and idempotent by ForgetOperation ID. A worker crash cannot lower the fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves the operation in progress/blocked. A retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot. See [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md).
+Fence installation is monotonic and idempotent by ForgetOperation ID. A worker crash cannot lower the fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves the operation in progress/blocked. A retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot. See [forget-fence-and-completion-contract.md](forget-fence-and-completion-contract.md).
 
 
 ### Cursor references

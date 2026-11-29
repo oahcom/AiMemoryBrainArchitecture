@@ -1,3 +1,8 @@
+01-system-architecture/system-architecture-specification.md	../../docs/en/01-system-architecture/system-architecture-specification.md
+01-system-architecture/system-architecture-specification.md	../../docs/zh-CN/01-system-architecture/system-architecture-specification.md
+03-memory-brain/memory-brain-guide.md	../../docs/en/03-memory-brain/memory-brain-guide.md
+03-memory-brain/memory-brain-guide.md	../../docs/zh-CN/03-memory-brain/memory-brain-guide.md
+03-memory-brain/memory-lifecycle-manager.md	forget-fence-and-completion-contract.md
 14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/manifest.yaml
 14-ai-development/work-items/AID-2026-040/prompt-v1.md	AID-2026-040/prompt-v1.md
 14-ai-development/work-items/AID-2026-330/prompt-v1.md	AID-2026-287/manifest.yaml
