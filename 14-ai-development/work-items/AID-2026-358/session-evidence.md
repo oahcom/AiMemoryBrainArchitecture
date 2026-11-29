@@ -49,12 +49,16 @@ document_metadata:
 blob-pin gate change, for Issue #1350, on a delegated task.
 
 - Implementing session: an `opencode` 2.4 subagent session, model route
-  `9router_hermes`. The platform exposes no stable session identifier, so
-  `session_reference_status: RECORDED` refers to **this file**, not to a
-  platform id.
+  `9router_hermes`. The platform exposes no stable, verifiable session
+  identifier. The descriptive session context is recorded in this file, but
+  `session_reference_status: NOT_RECORDED` means that no stable platform
+  session identifier is available as a recorded reference.
 - Prompt: the three dispatch turns are preserved in `prompt-v1.md` (9114
-  bytes, SHA-256 `5771c25c5dbc299bd6ed7cc4ffe0a05dd810a820929d35daca39a62f9d03318a`).
-  The snapshot is a structured transcription of the task text, so
+  bytes, SHA-256
+  `20dd9501ad3d938044c8fe04377f2db7d961b184043163359636343096853aa5`).
+  The committed Git blob is
+  `9c24fcddd5502b8868d2291580c82f9ccb98f547`. The snapshot is a structured
+  transcription of the task text, so
   `executed_prompt_provenance: NOT_VERIFIED`.
 - Environment: Windows host, PowerShell 5.1, Windows `git`, `python` 3.x.
   No WSL, no `bash -lc`, no distribution `python3`/`git`; the two workflow
