@@ -93,14 +93,14 @@ evidence:
     scoring_scale: "1-5"
     historical_eight_number_format_retained: true
     module_count: 10
-    module_level_pointer_count: 30
+    module_level_pointer_count: 31
     module_level_path_line_quote_count: 10
-    evidence_pointer_count: 20
+    evidence_pointer_count: 21
     pointer_verification:
       result: PASS
-      total: 30
-      ok: 30
-      unique_path_line: 20
+      total: 31
+      ok: 31
+      unique_path_line: 21
       path_missing: 0
       line_out_of_range: 0
       quote_mismatch: 0
@@ -108,11 +108,19 @@ evidence:
     score_comparison: "All 10 modules retain exactly the same four-dimensional scores as the previous carrier-data."
     evidence_gap_corrections:
       module_A: >-
-        The evidence_gap explicitly names irreversibility as the dimension
-        without supporting evidence.
+        irreversibility was an evidence gap whose recorded reason was that the
+        search had been executed with 184 hits while candidates 1-2 did not
+        support the dimension. That candidate set had been drawn from
+        00-governance only, although the search scope was 00-governance and
+        01-system-architecture, and module A's own home directory is
+        01-system-architecture. The gap is now closed: the dimension is
+        supported by forget-fence-and-completion-contract.md:78, which defines
+        physical erasure as irreversible removal and states that D neither
+        performs nor proves it. Module A evidence_gap is now null.
       module_B: >-
-        The evidence_gap explicitly names concurrency_state as the dimension
-        without supporting evidence.
+        concurrency_state was an evidence gap with the same "search not
+        executed" reason. It is now supported by
+        domain-model-overview.md:510, and the module's evidence_gap is null.
     owner_acceptance: PENDING
   ac6:
     status: EXECUTED_BY_COORDINATOR_NOT_IN_CI
@@ -136,6 +144,10 @@ evidence:
       R1_R10: >-
         Existing structural and source-evidence checks, including source-path
         existence, line-number bounds and normalized whole-line quote equality.
+        R8, R9 and R10 now also cover modules[].evidence[*] and each module's
+        own path_line/quote pair; previously they covered risks only, so a
+        module pointer could drift onto a blank or unrelated line while the
+        carrier still reported PASS.
       R11: >-
         R11_B_VARIANT_REQUIRES_ZERO_HITS requires a B-variant
         NO_EVIDENCE_FOUND search to complete successfully with zero matching
@@ -221,14 +233,15 @@ implementation:
     corrected to PATH_LINE after source inspection identified supporting
     lines at system-quality-attributes.md:239, :153 and :253. Its original
     search command, scope and 392-hit result remain recorded. AC4 contains
-    30 verified module-level pointers: ten module-level path_line/quote
-    pointers and twenty evidence[*] pointers. All ten modules retain their
-    existing four-dimensional scores; the evidence_gap statements for
-    modules A and B explicitly name irreversibility and concurrency_state,
-    respectively. The AC6 checker implements R1-R12 and passes the
-    unmutated carrier data. Fifteen unit tests passed. The coordinator also
-    executed the four existing mutation cases and the R11 and R12 negative
-    cases; all failed closed as expected. These are coordinator-local
+    31 verified module-level pointers: ten module-level path_line/quote
+    pointers and twenty-one evidence[*] pointers. All ten modules retain their
+    existing four-dimensional scores; every module now has all four dimensions
+    either evidenced or named in evidence_gap, and modules A and B no longer
+    carry a gap at all. The AC6 checker implements R1-R12 and passes the
+    unmutated carrier data. Seventeen unit tests passed. The coordinator also
+    executed the four existing mutation cases, the R11 and R12 negative
+    cases, and the new module-evidence drift case; all failed closed as
+    expected. These are coordinator-local
     executions, not CI results. Independent review and Owner acceptance
     remain pending.
   files_changed:
