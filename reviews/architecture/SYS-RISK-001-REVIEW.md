@@ -1,47 +1,402 @@
 # SYS-RISK-001 Independent Review Record
 
-- Review status: `PENDING_INDEPENDENT_REVIEW`
 - Work item: AID-2026-345
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Baseline commit: `31c1e5d83e7dad326dbd4b69d4a8e19534718ff1`
-- Review date: `TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
-- Reviewer identity: `TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
-- Reviewer role: Independent session; not the author/producer of AID-2026-345
-- GitHub identity consistency: The reviewer must use the same GitHub identity across the repository review, PR review, and this record. Identity is not asserted by the producer.
+- Tracking issue: #262 (AC8 — Owner review of the final assessment result)
+- Reviewer session: `6b0a4c67-d6e4-83ec-b877-6696d8452de8` (independent reviewer; not the producer of AID-2026-345)
+- Final disposition: **ACCEPT_WITH_FINDINGS** — six open findings remain; AC8 stays `OUT-OF-SCOPE(dev-baseline)`
+- Rounds recorded: 3 exchanges — round 1 reviewed `b8e71782a` (REJECT); round 2 reviewed the 2026-11-29 correction pass (ACCEPT_WITH_FINDINGS); round 2 supplementary evidence (disposition unchanged, correction 9 closed)
+- Authority: the round bodies are the reviewer's replies, stored verbatim. The sender's wrapper line (`# reply for <conv> (prompt <file>)`) is stripped; the document-level headings (`## A.` / `## B.` / `## C.`) and the round-1 `Reviewed objects` table (replaced by the reviewer's own required correction 9) are editorial.
+
+## A. Round 1 — independent review of `b8e71782a` (2026-11-28) — disposition REJECT
+
+## 1. Review metadata
+
+| Field | Value |
+|---|---|
+| Work item | AID-2026-293 |
+| Acceptance criterion | AC8 — Independent review |
+| Review status | **COMPLETED_WITH_FINDINGS** |
+| Review date | 2026-11-28 |
+| Reviewed HEAD | `b8e71782a` |
+| Branch | `pr1487` |
+| Risk-register baseline | `31c1e5d83e7dad326dbd4b69d4a8e19534718ff1` |
+| Reviewer identity | Independent reviewer; no GitHub account identity or authorship is asserted |
+| Reviewer role | Independent architecture and evidence reviewer; not the work-item implementer, risk owner, or CI operator |
 
 ## Reviewed objects
 
-| Path | Baseline blob SHA |
+| Path | Blob SHA (reviewed HEAD b8e71782a) |
 |---|---|
-| `reviews/architecture/SYS-RISK-001.en.md` | `36aafa19bd944da07e1164f83545375410c27c90` |
-| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `b570ea243fff41af1fa4ac61b0ee8ae6da4491be` |
-| `reviews/complexity/architecture-complexity-assessment.en.md` | `fe08e712b253a4282dbe5d0877be794f2c6b8b29` |
-| `reviews/complexity/architecture-complexity-assessment.zh-CN.md` | `90d77646519459434a5703e49a1098ae7f4b3000` |
+| `reviews/architecture/SYS-RISK-001.en.md` | `df5c05f4d26e5048bdd72e729a945380a4816322` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `0a00ea2d486c294e1721e502b635af9508e1a9c3` |
+| `reviews/complexity/architecture-complexity-assessment.en.md` | `58f378108e9461c19ae606ac43768aa27f3f189a` |
+| `reviews/complexity/architecture-complexity-assessment.zh-CN.md` | `7dbb512db8a192f86aa455ffff2edcb9f1dda119` |
+| `14-ai-development/work-items/AID-2026-293/carrier-data.yaml` | `91eb79ef9f5051e747b89e48477b7f354c5007e6` |
+| `scripts/ci/check_aid_2026_293_carriers.py` | `a51da04b3d3aa9ca91e0203a9d187ca300d80d33` |
+| `scripts/ci/test_check_aid_2026_293_carriers.py` | `d90c8c0028c02257f81bdc4d5762f19bf99f6bb7` |
+| `reviews/architecture/SYS-RISK-001-REVIEW.md` | `d2dda76b3c9d200e7e4c9b144847125c10e4da9e` |
 
-## Review scope
+**Version boundary:** This review treats `b8e71782a` as the reviewed HEAD. The earlier `2c96fb76` reference is stale and is not used as the reviewed HEAD.
 
-1. Verify the ten SYS-RISK-001 §4 evidence cells against the AC3 alternatives.
-2. Verify each `path:line` and its adjacent quote, or verify the executed search command and scope for `NO_EVIDENCE_FOUND`.
-3. Verify four named complexity dimensions, the 1–5 rubric, all module scores, and per-module evidence/gap markers.
-4. Verify bilingual semantic parity and that the historical eight-score column remains unchanged.
-5. Verify the AC6 checker and inline negative fixtures without treating pending coordinator execution as a pass.
+## 3. Review scope
 
-## Findings
+| # | Scope item | Status | Review note |
+|---:|---|---|---|
+| 1 | Verify the ten risk-register entries against their stated alternatives and risk claims | 已核对 | Reviewed the supplied R-01 through R-10 source lines and assessed whether each cited line substantively supports its associated claim. |
+| 2 | Verify source paths, line references, whole-line quotations, and search evidence | 已核对 | The supplied source quotations were checked for equivalence; R-09 was re-adjudicated against the supplied raw search hits and variants. The search itself was not independently rerun by this reviewer. |
+| 3 | Review the complexity assessment and its scoring rubric | 已核对 | Reviewed the supplied English and Chinese §2.1 material, including the four dimensions, five rubric bands, ten module scores, and evidence-gap qualifications. The complete historical score column was not supplied for independent byte-level comparison. |
+| 4 | Verify bilingual parity and preservation of historical scores | 未核对 | The supplied §2.1 excerpts are semantically aligned, but the complete documents and corresponding Chinese risk-register rows were not supplied for a full-document parity check. |
+| 5 | Review the AC6 checker and test fixtures without treating a reported run as reviewer execution | 已核对 | Reviewed the supplied checker and test-module source and inspected the supplied command outputs. Runtime execution is attributed to the review environment, not to this reviewer. |
 
-### Closed findings
+## 4. Per-risk evidence assessment
 
-`TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
+**Verdict definitions:** Quote-equivalence assesses whether the cited quotation matches the identified source line. Substantive support assesses whether that line actually establishes the risk claim. A matching quotation does not by itself prove the claim.
 
-### Open findings
+| Risk | Quote-equivalence | Substantive support | Assessment |
+|---|---|---|---|
+| R-01 | PASS | FAIL | `03-memory-brain/forget-fence-operation-and-publication-gate.md:101` and `:120` support fence serialization and linearization concepts. They do not establish the risk's central claim that no physical serialization topology has been selected, nor establish the stated ADR/topology status. |
+| R-02 | PASS | FAIL | `01-system-architecture/component-interactions.md:138` supports the distinction between conflict proposals and final canonical authority unless delegated. It does not establish the asserted Fact/Claim distinction or the blocked ADR condition. |
+| R-03 | PASS | PARTIAL | `03-memory-brain/forget-fence-operation-and-publication-gate.md:120` supports a canonical transaction, serializable commit, and fence linearization. It does not prove complete end-to-end no-resurrection behavior across lifecycle, derivatives, caches, restore, and backup paths. |
+| R-04 | PASS | PARTIAL | `01-system-architecture/data-flows.md:230` supports asynchronous Adapter Applied acknowledgement; `01-system-architecture/component-interactions.md:274` supports adapter failure, missing acknowledgement, and retry. These establish some participant acknowledgement/retry semantics, not a unified cross-owner terminal proof chain. |
+| R-05 | PASS | FAIL | `01-system-architecture/forget-fence-and-completion-contract.md:53` establishes source-revision provenance. `01-system-architecture/component-interactions.md:288` identifies H BMCP/Adapter interface concerns. Neither establishes the claimed exact-version drift. |
+| R-06 | PASS | PARTIAL | `01-system-architecture/component-interactions.md:52` supports boundary checks involving identity, scope, permission, schema, and resource. It does not prove a unified end-to-end security context or an adversarial confused-deputy analysis. |
+| R-07 | PASS | PARTIAL | `01-system-architecture/data-flows.md:54` supports asynchronous work being observable, retryable, and replay-safe, including protection against downstream unavailability. It does not establish recovery cutoffs, cursor/revision/manifest consistency, or a crash/replay model. |
+| R-08 | PASS | PARTIAL | `01-system-architecture/system-boundaries.md:239` expressly requires versioned authorization/revocation and enforcement evidence at each affected boundary, and says a policy record alone is not proof. This supports an evidence requirement, but does not establish an actual TOCTOU interleaving proof. |
+| R-09 | PASS | PARTIAL | `reviews/architecture/SYS-RISK-001.en.md:109` is the risk-register entry. The supplied search hits include direct statements that RPO/RTO, deployment assumptions, and physical restore drills remain unresolved. These support the risk's operational-readiness concern. They do not prove the absolute absence of every deployment or recovery model, and some hits describe other work items or broader architecture context. |
+| R-10 | PASS | PARTIAL | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` says the IR transformation complexity benefit is not proven and identifies additional stages/version-governance costs. This supports uncertainty and added cost, but does not prove that governance/contract complexity exceeds the value. |
 
-`TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
+### R-09 reassessment
 
-### Required corrections
+The supplied search output changes the earlier assessment that the `NO_SUPPORTING_LINE` result could not be independently evaluated from the record.
 
-`TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
+The case-sensitive hit list contains direct and relevant support for R-09, including:
 
-## Review conclusion
+- `01-system-architecture/system-quality-attributes.md:153` — RTO/RPO require workload and deployment assumptions and should not be invented at architecture stage.
+- `01-system-architecture/system-quality-attributes.md:239` — QA-03 remains OPEN for defining RTO/RPO and auditing availability requirements for intended deployment modes.
+- `01-system-architecture/system-quality-attributes.md:253` — workload corpus, SLO/RTO/RPO, evaluation labels, and backup erasure semantics remain OPEN.
+- `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41` — an old-backup restore scenario calls for a physical restore drill.
+- `docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189` — a complete Forget race campaign, real multi-process concurrency test, physical restore drill, global recipient purge, and production authorization audit are not claimed.
+- `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170` — physical restore/anti-rollback remains unexecuted.
+- `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104` — physical engine/deployment details and restore drills remain unresolved.
+- `reviews/architecture/SYS-RISK-001.en.md:109` — the R-09 row itself says no deployment architecture, tested DR drill, RPO/RTO, or production evidence was established in that pass.
+- `reviews/architecture/SYS-RISK-001.en.md:836` — R-09 remains High / partially specified, with production readiness not proven.
 
-`TO_BE_FILLED_BY_INDEPENDENT_REVIEWER`
+The variants returned 90 case-sensitive matches and 87 case-insensitive whole-word matches. The 392 case-insensitive substring matches are broader and include additional incidental matches; they should not be treated as 392 independent pieces of R-09 evidence.
 
-No approval, acceptance, or review conclusion is asserted by the producer of this template.
+**Revised interpretation:** `NO_SUPPORTING_LINE` is not an accurate description of the supplied search result. There are supporting lines. The more precise conclusion is that the search results contain relevant support for the stated R-09 operational and disaster-recovery gap, but the search is not itself a complete proof of absence or a complete assessment of every deployment/recovery artifact. R-09 remains a legitimate risk; its evidence state should not be justified by claiming that no supporting lines exist.
+
+## 5. Complexity assessment
+
+### 5.1 Dimensions and rubric
+
+The supplied English and Chinese §2.1 excerpts identify the same four assessment dimensions:
+
+1. Change surface — 改动面
+2. Coupling — 耦合度
+3. Irreversibility — 不可逆性
+4. Concurrency and state — 并发与状态
+
+The supplied excerpts also present the same five rubric bands, 1–5, in both languages. No semantic divergence was identified in those supplied definitions.
+
+### 5.2 Module scores and evidence status
+
+The supplied material scores ten modules (A–I and Storage) across the four dimensions. The entries are explicitly qualified as `EVIDENCE_GAP`; the scores therefore remain assessments with stated evidence limitations, not verified implementation measurements.
+
+The historical eight-number score is described as retained and distinct from the supplementary four-dimension assessment. The complete prior column and full document history were not supplied for an independent comparison. I therefore do not certify that its values are byte-for-byte unchanged.
+
+### 5.3 Review finding
+
+The complexity assessment is internally coherent in the supplied excerpts: the dimensions and rubric are aligned across languages, and the evidence-gap qualification is visible. The record must not imply that the scores are fully evidence-backed measurements or that the historical score column was independently verified in full.
+
+## 6. Bilingual parity
+
+**Result: PARTIALLY VERIFIED; no discrepancy identified in the supplied comparison material.**
+
+- The English and Chinese complexity §2.1 excerpts preserve the same four dimensions.
+- The five rubric bands are semantically aligned in the supplied excerpts.
+- The ten module score rows and their `EVIDENCE_GAP` qualifications are represented consistently in the supplied excerpts.
+- The supplied English and Chinese R-09 rows at `reviews/architecture/SYS-RISK-001.en.md:109` and `reviews/architecture/SYS-RISK-001.zh-CN.md:109` express materially equivalent risk, impact, mitigation, ownership, evidence status, and production-blocking consequence.
+- The complete Chinese risk-register rows R-01 through R-10 and the remaining complexity sections were not supplied for comparison. Full-document bilingual parity is therefore not certified.
+- The historical eight-number score column was not supplied in full for independent preservation verification.
+
+## 7. AC6 checker and test assessment
+
+### 7.1 Checker rule coverage
+
+The supplied checker implements ten distinct rule identifiers, R1–R10:
+
+| Rule | Structural/evidence check | Review assessment |
+|---|---|---|
+| R1 | Work-item identity | Checks the carrier's work-item identifier. |
+| R2 | Required risk register | Checks required risk entries are present. |
+| R3 | Evidence state and search metadata | Checks required fields and state-dependent metadata, but does not independently verify the actual execution or output of the declared search. |
+| R4 | Module coverage | Checks required module entries. |
+| R5 | Score fields and range | Checks the four score fields and their permitted range. |
+| R6 | Module evidence-gap representation | Checks the required evidence-gap/path-line structure, but does not establish that a cited line substantively supports the module assessment. |
+| R7 | Status enum and keys | Checks accepted status values and expected structure. |
+| R8 | Source path existence and root containment | Checks that referenced source files exist within the allowed root. |
+| R9 | Line-range validity | Checks that referenced line ranges are valid. |
+| R10 | Whole-line quote comparison | Checks normalized whole-line quote equivalence. |
+
+### 7.2 Evidentiary limits
+
+The checker is useful as a structural and source-reference validator, but its PASS result must not be interpreted as independent proof that all risk claims are substantively supported.
+
+In particular:
+
+- For `NO_EVIDENCE_FOUND`, R3 accepts nonempty `search_command`, nonempty `search_scope`, and `search_executed: true`. It does not independently establish that the command was executed, that its output was retained, that the search scope was adequate, or that the result supports the asserted absence.
+- A declared `PENDING_SEARCH_EXECUTION` state can be structurally accepted when the required planned-search metadata is present. That is a representation check, not evidence that the search has been completed.
+- R6 checks the evidence-gap/path-line representation. It does not establish that a cited line proves the relevant module-specific proposition.
+- R8–R10 verify path existence, line validity, and normalized quote equivalence. Those checks do not determine whether the cited source line is semantically relevant to the risk claim.
+- The quote comparison normalizes text (including Unicode normalization, punctuation substitutions, zero-width characters, and whitespace). It is therefore a normalized equivalence check, not byte-for-byte identity.
+
+The checker docstring at `scripts/ci/check_aid_2026_293_carriers.py:2` describes the program as a structural and source-evidence validator. The actual R1–R10 coverage should be described more narrowly: it verifies carrier structure and certain source-reference/quote properties, not the substantive truth of every risk assertion.
+
+### 7.3 Test module
+
+The supplied test module contains eleven tests: one positive test and ten negative tests. The numbered index confirms the following locations:
+
+| Test | Verified line |
+|---|---:|
+| `test_positive` | `scripts/ci/test_check_aid_2026_293_carriers.py:66` |
+| `test_negative_r1_wrong_work_item` | `scripts/ci/test_check_aid_2026_293_carriers.py:81` |
+| `test_negative_r2_missing_risk` | `scripts/ci/test_check_aid_2026_293_carriers.py:86` |
+| `test_negative_r3_no_evidence_without_executed_search` | `scripts/ci/test_check_aid_2026_293_carriers.py:91` |
+| `test_negative_r4_missing_module` | `scripts/ci/test_check_aid_2026_293_carriers.py:102` |
+| `test_negative_r5_out_of_range_score` | `scripts/ci/test_check_aid_2026_293_carriers.py:107` |
+| `test_negative_r6_missing_module_evidence` | `scripts/ci/test_check_aid_2026_293_carriers.py:112` |
+| `test_negative_r7_false_pending_state` | `scripts/ci/test_check_aid_2026_293_carriers.py:117` |
+| `test_negative_r8_source_file_missing` | `scripts/ci/test_check_aid_2026_293_carriers.py:122` |
+| `test_negative_r9_line_out_of_range` | `scripts/ci/test_check_aid_2026_293_carriers.py:132` |
+| `test_negative_r10_quote_not_equal_to_whole_line` | `scripts/ci/test_check_aid_2026_293_carriers.py:144` |
+
+The negative R3 test checks the declared executed-search condition. It does not close the separate weakness that a fabricated or otherwise unverifiable search declaration can satisfy the metadata checks.
+
+## 8. Command log
+
+The following results were supplied as raw output from the review environment at `C:\tmp\v293`, branch `pr1487`, HEAD `b8e71782a`. They were not executed by this reviewer. They are recorded as supplied-output evidence, not as reviewer execution.
+
+| # | Command | Record status | Supplied result |
+|---:|---|---|---|
+| 1 | `python scripts/ci/check_aid_2026_293_carriers.py --root . --data 14-ai-development/work-items/AID-2026-293/carrier-data.yaml` | **SUPPLIED_OUTPUT_INSPECTED** | `AID-2026-293 CARRIER CHECK PASS`; `R1-R10: 10/10 structural and source-evidence rules satisfied`; exit code 0. |
+| 2 | `python -m unittest scripts.ci.test_check_aid_2026_293_carriers -v` | **SUPPLIED_OUTPUT_INSPECTED** | Eleven tests reported `ok`; `Ran 11 tests in 0.020s`; `OK`; exit code 0. |
+| 3 | `git grep -n -i -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs` | **SUPPLIED_OUTPUT_INSPECTED** | Supplied record: 392 matching lines, exit code 0. |
+| 4 | Case-sensitive variant: `git grep -n -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs` | **SUPPLIED_OUTPUT_INSPECTED** | Supplied raw hit list: 90 matching lines, exit code 0. Relevant hits include `system-quality-attributes.md:153`, `:239`, `:253`; `ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`; `ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`; `ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`; and `SYS-RISK-001.en.md:109`, `:836`. |
+| 5 | Case-insensitive whole-word variant: `git grep -n -i -w -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs` | **SUPPLIED_OUTPUT_INSPECTED** | Supplied result: 87 matching lines, exit code 0. |
+
+**Execution attribution:** None of the above commands is represented as executed by this reviewer. The reported successful runs belong to the supplied review-environment output. The supplied outputs are accepted as evidence that those commands reportedly completed successfully in that environment; they do not eliminate the semantic limitations identified in the checker or establish the substantive support of each risk.
+
+## 9. Independent negative case
+
+### 9.1 Proposed mutation
+
+Mutate the R-09 evidence metadata in a copy of the carrier to the following values, leaving unrelated carrier fields unchanged:
+
+```yaml
+  - id: R-09
+    evidence_state: NO_EVIDENCE_FOUND
+    search_command: "echo nothing"
+    search_scope: "docs/one-unrelated-file.md"
+    search_executed: true
+```
+
+### 9.2 Expected fail-closed behavior
+
+A validator intended to establish a verifiable `NO_EVIDENCE_FOUND` result should reject this mutation unless the carrier includes independently inspectable search evidence, such as the actual command/result artifact and enough scope information to assess the search.
+
+### 9.3 Expected versus current checker behavior
+
+Under the R3 behavior reviewed, this mutation appears able to satisfy the `NO_EVIDENCE_FOUND` metadata conditions: the command and scope are nonempty, and `search_executed` is true. The checker does not independently verify that `echo nothing` was executed or that it searched the declared architecture scope.
+
+**Finding:** The current R3 rule verifies a declaration of search execution, not verifiable search execution. The supplied successful checker and test runs do not resolve this gap. The existing negative R3 test at `scripts/ci/test_check_aid_2026_293_carriers.py:91` tests a missing/false execution declaration, not a fabricated positive declaration with an irrelevant command and scope.
+
+## 10. Closed findings
+
+1. The reviewed HEAD is `b8e71782a`; the earlier `2c96fb76` reference is stale and is not used as the reviewed revision.
+2. The supplied English and Chinese complexity §2.1 excerpts are semantically aligned for the four dimensions, five rubric bands, ten module scores, and `EVIDENCE_GAP` qualifications.
+3. The supplied R-09 search output contains relevant supporting lines. The earlier `NO_SUPPORTING_LINE` characterization is not sustained by the supplied case-sensitive hit list.
+4. The supplied command output reports a successful carrier checker run and eleven passing unit tests. These results are recorded as supplied-output evidence, not reviewer execution.
+5. The test-module line references in this record have been checked against the supplied numbered index and corrected to the listed line numbers.
+
+## 11. Open findings
+
+1. **Substantive support gaps in risk citations.** R-01, R-02, and R-05 have matching quotations, but the cited lines do not establish the core propositions asserted by those risks. R-03, R-04, R-06, R-07, R-08, and R-10 receive only partial substantive support. The supporting source lines are identified in §4.
+2. **R-09 search-state verification is declaration-based.** R3 does not require independently inspectable search output or validate the adequacy of the search command and scope. The independent negative case in §9 illustrates how an irrelevant command and scope can satisfy the metadata conditions.
+3. **Checker PASS wording can be overread.** The supplied output says `10/10 structural and source-evidence rules satisfied`, but the rules do not establish substantive support for every risk claim. In particular, whole-line quote equivalence is not semantic relevance.
+4. **Full bilingual parity remains unverified.** The complete Chinese risk-register rows R-01 through R-10 and the remaining complexity sections were not supplied for comparison. `EVIDENCE_GAP: full bilingual source sections were not included in the supplied review material`.
+5. **Historical score preservation remains unverified.** The complete historical eight-number score column was not supplied for independent comparison. `EVIDENCE_GAP: complete historical score column and its prior baseline were not included in the supplied review material`.
+6. **Reviewed-objects table in the review template is stale.** The template table contains four older blob SHAs rather than the eight reviewed-object SHAs recorded in §2. `EVIDENCE_GAP: the supplied review material identifies the stale table values but does not provide a numbered line reference for that table`.
+
+## 12. Required corrections
+
+1. Revisit the R-01, R-02, and R-05 evidence citations and either supply source lines that substantively establish the risk claims or narrow the claims to what the existing lines actually prove.
+2. For R-03, R-04, R-06, R-07, R-08, and R-10, distinguish explicitly between the portion supported by the cited line and the remaining proposition that is not established.
+3. Strengthen R3 so `NO_EVIDENCE_FOUND` requires verifiable search evidence rather than only nonempty metadata and a boolean declaration. At minimum, validate or retain the actual command, exact searched revision and scope, and inspectable result artifact.
+4. Add a negative test for a fabricated `NO_EVIDENCE_FOUND` declaration using an irrelevant command and unrelated scope. The test should assert rejection.
+5. Clarify the checker success wording so that it cannot reasonably be read as certifying semantic support for every risk. State that R1–R10 validate carrier structure and specified source-reference properties, not the truth or completeness of risk claims.
+6. Retain the R-09 supporting search lines and revise any `NO_SUPPORTING_LINE` description to reflect the supplied hits. Do not equate the existence of search hits with proof that every R-09 requirement is resolved.
+7. Complete the full-document bilingual comparison, including Chinese R-01 through R-10 rows and the remaining complexity sections, before claiming full bilingual parity.
+8. Compare the historical eight-number score column against its prior baseline before claiming its values are preserved.
+9. Refresh the `Reviewed objects` table in `reviews/architecture/SYS-RISK-001-REVIEW.md` so it lists the eight blob SHAs in §2 rather than stale values.
+
+## 13. Review conclusion
+
+<badge color="danger">REJECT</badge>
+
+**REJECT — the supplied checker and unit-test outputs pass, but they do not establish AC8 evidentiary adequacy.** The R-09 search output does contain relevant supporting lines, so the earlier `NO_SUPPORTING_LINE` reading is withdrawn. However, R-01, R-02, and R-05 still have substantive-support failures; the remaining partial-support risks are not fully established by their cited lines; and R3 permits a `NO_EVIDENCE_FOUND` declaration without independently verifiable search evidence. Full bilingual parity and historical score preservation are also not verified. These are material review findings, not failures of the supplied command executions.
+
+A subsequent revision can be reviewed against the required corrections above, with particular attention to R3's negative test and the substantive replacement evidence for R-01, R-02, and R-05.
+
+## B. Round 2 — review of the correction pass (2026-11-29) — disposition ACCEPT_WITH_FINDINGS
+
+## 1. DISPOSITION
+
+**ACCEPT_WITH_FINDINGS**
+
+本轮整改已实质收窄 R-01、R-02、R-05 的证据主张，为 R-03、R-04、R-06、R-07、R-08、R-10 明确划分支持范围，并修正 R-09 的检索判读。但校验器措辞、R3 检索证据加固、双语实际逐格核对及历史八列基线对比仍未完成或无法验证，因此不能作无保留 AC8 通过结论。
+
+## 2. CLOSED FINDINGS
+
+1. **原 Finding 1：风险主张与引用证据范围不匹配。**  
+   就本轮提供的风险登记册文本，R-01、R-02、R-05 已收窄为引用实际支持的命题，并明确保留未被引用证明的部分。依据：§4 的 R-01、R-02、R-05；§27 的对应整改记录。R-03、R-04、R-06、R-07、R-08、R-10 也已增加支持范围与未支持剩余命题，依据：§4 对应行及 §27 R-03、R-04、R-06、R-07、R-08、R-10。
+
+2. **原 Finding 6：Reviewed objects 信息过时。**  
+   §26.4 明确记载 Correction 9 已落盘至 `reviews/architecture/SYS-RISK-001-REVIEW.md`。但本轮没有提供更新后的 REVIEW 表格正文，因此这里只能确认文本作出了已落盘声明，不能独立核验八个对象是否全部正确刷新。此项仍列为部分未闭合，详见 Correction Status。
+
+## 3. OPEN FINDINGS
+
+1. **R3 检索证据仍未加固。**  
+   §26.4 明确记载 Correction 3 未落盘，且当前生效校验器是 `scripts/ci/aid_2026_345_carrier_validation.py`。本轮没有提供可验证的检索证据产物、检索范围充分性验证或对应实现。
+
+2. **伪造 `NO_EVIDENCE_FOUND` 的负例测试仍缺失。**  
+   §26.4 明确记载 Correction 4 未落盘。当前材料没有展示能够拒绝无关命令、无关范围或伪造检索结果的负例测试。
+
+3. **校验器成功措辞仍未修正。**  
+   §26.4 明确记载 Correction 5 未落盘，并说明成功输出仍位于 `scripts/ci/aid_2026_345_carrier_validation.py:625`。现有文本没有给出新的成功输出，因而仍不能排除将结构校验误读为风险主张语义证明的问题。
+
+4. **双语逐字段实际核对未完成。**  
+   §26.2 给出了 10 行 × 9 字段的核对方法和结论规则，但没有提供 90 个字段格的实际结果。§26.4 也明确表示不代为断言一致性结论。
+
+5. **历史八列分数保留尚未验证。**  
+   §26.3 明确表示没有取得完整历史基线，故不能判断历史八列是否保留。
+
+6. **R-09 风险标题仍有超出所列证据的表述。**  
+   R-09 行写明“尚无选定物理拓扑”，但其证据说明仅称所列来源“不能证明已选定部署架构”，这不能逻辑推出“尚无选定物理拓扑”。应将标题进一步改为证据边界表述，例如“**现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。**”依据：§4 R-09 的风险标题与同一行的验证证据段。
+
+## 4. REQUIRED CORRECTIONS
+
+1. 完成 Correction 3：针对当前生效校验器加固 `NO_EVIDENCE_FOUND`，要求保存可检查的命令、精确 revision、搜索范围和命中结果，并验证检索范围与风险命题的相关性。
+2. 完成 Correction 4：增加伪造或无关检索声明的负例测试，证明校验器拒绝不相关命令、范围或结果。
+3. 完成 Correction 5：修正当前生效校验器的成功输出，使其明确只认证载体结构和指定的来源引用属性，不认证风险主张的真实性、语义支撑或完整性。
+4. 完成 Correction 7：实际执行 R-01 至 R-10 的 90 格双语核对，记录每格结果及差异；在完成前不得声明完整双语一致。
+5. 完成 Correction 8：取得本次评审前的历史基线，逐模块、逐列比较八列历史分数；未取得基线时继续明确标注 `BASELINE_NOT_AVAILABLE`。
+6. 修正 R-09 风险标题，避免把“所列证据不能证明存在”写成“已证明不存在”。
+7. 提供更新后的 REVIEW `Reviewed objects` 表格正文，以便核验 Correction 9 的实际内容和 SHA。
+
+## 5. CORRECTION STATUS
+
+| Correction | 状态 | 理由 |
+|---|---|---|
+| 1 | APPLIED | R-01、R-02、R-05 已按引用证据收窄命题，并明确引用未证明的内容。依据：§4 对应行、§27 R-01/R-02/R-05。 |
+| 2 | APPLIED | R-03、R-04、R-06、R-07、R-08、R-10 已明确写出支持范围与未支持剩余命题。依据：§4 对应行、§27 对应整改记录。 |
+| 3 | NOT_APPLIED | §26.4 明确记载未落盘；当前生效校验器及其位置已被指出，但没有实现或可验证的检索证据产物。 |
+| 4 | NOT_APPLIED | §26.4 明确记载未落盘；没有展示针对伪造 `NO_EVIDENCE_FOUND` 的负例测试。 |
+| 5 | NOT_APPLIED | §26.4 明确记载保留原措辞；没有提供当前生效校验器的修正输出。 |
+| 6 | PARTIAL | R-09 登记册行已采纳支撑行并纠正 `NO_SUPPORTING_LINE` 判读；但本轮没有提供 carrier YAML 的更新正文，无法核验载体字段也已同步修正。 |
+| 7 | PARTIAL | §26.2 已产出完整核对方法、90 格模板和判定规则；没有实际逐格结果，且 §26.4 明确不作一致性结论。 |
+| 8 | PARTIAL | §26.3 已产出基线比较方法，并正确声明 `BASELINE_NOT_AVAILABLE`；没有历史基线及实际数值比较。 |
+| 9 | PARTIAL | §26.4 声称已更新 REVIEW 文件，但本轮没有提供更新后的 `Reviewed objects` 表格，无法核验完整性及 SHA。 |
+
+## 6. BILINGUAL PARITY
+
+<badge color="warning">PARITY_INCOMPLETE</badge>
+
+已检查的范围：
+
+- 中文 §4 的 R-01 至 R-10 风险登记册。
+- 中文 §26.2 的双语核对规则、90 格表格模板及最终结论定义。
+- 中文 §27 对 R-01 至 R-10 的整改记录与所声明的改后行号。
+- 英文风险登记册的对应内容只能依据本轮前已提供的审查上下文；当前材料没有同时呈现两份完整文档及其全部对应行，不能据此完成逐格复核。
+
+**尚无可据以确认的 90 格实际核对结果，因此不能判定 `FULL_PARITY_PASS`。** 当前也没有足够的成对英文、中文行文本和行号，能够可靠列出一个具体的双语 `DIFF` 及其双方行号。这里的 `PARITY_INCOMPLETE` 表示核对证据不足，不代表已确认存在双语差异。
+
+另有一项中文文本内部的证据范围问题：§4 R-09 的“尚无选定物理拓扑”强于同一行证据段“不能证明已选定部署架构”的表述。该问题是风险主张与证据之间的范围问题；在未核对英文对应行前，不将其认定为双语 `DIFF`。
+
+## 7. HISTORICAL SCORE
+
+**是。`BASELINE_NOT_AVAILABLE` 是当前所提供材料的正确结论。**
+
+§26.3 明确说明没有提供完整历史八列基线及其 prior baseline，并规定未取得历史基线时不得判定 `PRESERVED` 或 `PASS`。因此当前不得声称历史八列已保留。
+
+## 8. AC8 SIGN-OFF
+
+**OUT-OF-SCOPE(dev-baseline)**
+
+本轮材料足以支持部分整改项关闭，但 R3 检索证据、负例测试、校验器成功措辞、实际双语逐格核对和历史八列基线验证仍未完成或不可验证。不能据此签署完整 AC8 通过。
+
+## 9. REVIEWED OBJECTS
+
+本轮给定的两个风险登记册 Blob SHA：
+
+| 文件 | Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `df5c05f4d26e5048bdd72e729a945380a4816322` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `0a00ea2d486c294e1721e502b635af9508e1a9c3` |
+
+## C. Round 2 supplementary evidence — blob SHAs and the review record's `Reviewed objects` table — disposition ACCEPT_WITH_FINDINGS (unchanged)
+
+## 1. DISPOSITION
+
+**ACCEPT_WITH_FINDINGS**（不变）
+
+针对同一份未改动的登记册字节，补充材料没有改变登记册本身的证据范围问题，也没有完成尚未执行的校验器整改、双语逐格核对或历史分数比较。因此维持上一轮结论。
+
+## 2. CORRECTION STATUS 变更
+
+| Correction | 上轮状态 | 更新状态 | 理由 |
+|---|---|---|---|
+| 9 | PARTIAL | **APPLIED** | 已提供 `SYS-RISK-001-REVIEW.md` 中实际落盘的 `Reviewed objects` 小节。表头明确限定为 `reviewed HEAD b8e71782a`，八个对象均列出对应 Blob SHA。该表记录的是 round-1 被审对象，不要求其 SHA 等于本轮 round-2 登记册 SHA。 |
+
+**其余 Correction 1–8：不变。**
+
+Correction 9 表中的 AID-2026-293 文件在当前 `main` 上不存在，不妨碍该表作为 `b8e71782a` 历史评审对象清单的准确记录；不能把历史评审对象清单误解为当前 `main` 文件清单。
+
+## 3. CLOSED FINDINGS
+
+1. **风险主张与引用证据范围不匹配：已关闭。**  
+   R-01、R-02、R-05 已收窄主张；R-03、R-04、R-06、R-07、R-08、R-10 已区分支持范围与未支持剩余命题。依据：§4 对应风险行、§27 对应整改记录。
+
+2. **Reviewed objects 表未按 Correction 9 刷新：已关闭。**  
+   已提供实际落盘正文，表头明确标识 `reviewed HEAD b8e71782a`，并列出八个对象及其 Blob SHA。依据：`SYS-RISK-001-REVIEW.md` §A 的 `Reviewed objects` 小节。
+
+## 4. OPEN FINDINGS
+
+1. **R3 检索证据加固未完成。**  
+   Correction 3 未落盘。依据：§26.4。
+
+2. **伪造 `NO_EVIDENCE_FOUND` 的负例测试缺失。**  
+   Correction 4 未落盘。依据：§26.4。
+
+3. **当前生效校验器的成功措辞未修正。**  
+   Correction 5 未落盘；当前成功行仍指向 `scripts/ci/aid_2026_345_carrier_validation.py:625`。依据：§26.4。
+
+4. **双语逐字段实际核对未完成。**  
+   §26.2 仅提供方法、模板和判定规则，没有提供 90 格实际核对结果；§26.4 明确不代为断言一致性。
+
+5. **历史八列分数保留尚未验证。**  
+   未取得完整历史基线，不能判定 `PRESERVED`。依据：§26.3。
+
+6. **R-09 风险标题仍强于所列证据。**  
+   “尚无选定物理拓扑”不能由“所列证据不能证明已选定部署架构”推出。建议改为“现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型”。依据：§4 R-09 的风险标题及同一行验证证据段。
+
+## 5. REVIEWED OBJECTS
+
+本轮实际被审字节的 Blob SHA：
+
+| 文件 | Blob SHA |
+|---|---|
+| `reviews/architecture/SYS-RISK-001.en.md` | `66d0737e4780fa3dca1705bc6a2ae5dd1446af53` |
+| `reviews/architecture/SYS-RISK-001.zh-CN.md` | `f362764aefb392aa1c945d87e9e040926a66a043` |
+
+此前的 `df5c05f4d26e5048bdd72e729a945380a4816322` 和 `0a00ea2d486c294e1721e502b635af9508e1a9c3` 是 round-1 被审字节，不是本轮对象 SHA。
