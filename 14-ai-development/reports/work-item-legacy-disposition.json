@@ -2998,20 +2998,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "bf0b1d2ef89974a541d31a49ba46e6994e1b350e4e543e4b9691a304ff224fd4",
       "manifest_path": "14-ai-development/work-items/AID-2026-041/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -3100,14 +3100,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "0aca4fdd151d9a3518ea7eb11d22538c7b2fd801f9ee45f8fa04e6dfb1b03153",
       "manifest_path": "14-ai-development/work-items/AID-2026-041/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -3166,20 +3166,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "0fc49cd9e774ecf9db35448146678296796f742db8f7c5d6c3d94bd73b345d63",
       "manifest_path": "14-ai-development/work-items/AID-2026-042/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -3268,14 +3268,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "001df244234e69a6b3ce34f544f8e055dd32271a93c9e424f9be0bf562356319",
       "manifest_path": "14-ai-development/work-items/AID-2026-042/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -3334,20 +3334,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "764e26cc1108e57ae7ec494716ae04875b29de06f4fa65ca9f24e7b73550492b",
       "manifest_path": "14-ai-development/work-items/AID-2026-043/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -3436,14 +3436,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "c7586e1480f64cb0a8add0d6268a50589859ff69eb1b07f2821b24414ed4691a",
       "manifest_path": "14-ai-development/work-items/AID-2026-043/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -3970,20 +3970,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-047/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-047/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "d241c227a6aeac29eb979ed6bccf4e784828660837f649aa04dcf52c004cbd6d",
       "manifest_path": "14-ai-development/work-items/AID-2026-047/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-047/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -4072,14 +4072,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "2b921a1f2339cacc65413455943c0c5953f090f5af18ad0bea301dc42fc4f1f7",
       "manifest_path": "14-ai-development/work-items/AID-2026-047/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-047/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -4138,20 +4138,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "c45a1a61de935fe363a9f424bcb40b93b87277b424cb5cf0b2967142b8e47b8d",
       "manifest_path": "14-ai-development/work-items/AID-2026-048/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -4240,14 +4240,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "c258ba3828cd6650c8cd74288839ceb5d0abf60884f75c495e7c4bb6ed6087db",
       "manifest_path": "14-ai-development/work-items/AID-2026-048/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -4306,20 +4306,20 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "6b8430392a1851fb653799b59c9ef263ca1a06f34b40e67e997a991d5f9bbb67",
       "manifest_path": "14-ai-development/work-items/AID-2026-049/manifest.yaml",
       "migration_plan": "Locate an authentic session record or create a clearly dated replacement evidence record. Completion requires the required non-empty sequence and valid session references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires the session_evidence field. This finding predates its mandatory declaration. Its absence prevents reliable linkage between the work item and its recorded implementation sessions.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "session_evidence.required"
     },
     {
@@ -4408,14 +4408,14 @@
     },
     {
       "accountable_owner": "evidence-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "374620c8a08d8d66034a7fa60737758166f100769293c14c7e51bf1ad1c51307",
       "manifest_path": "14-ai-development/work-items/AID-2026-049/manifest.yaml",
       "migration_plan": "Locate the original session evidence or produce a new verifiable evidence record without fabricating historical activity. Completion requires a schema-valid session_evidence declaration with resolvable references.",
       "pointer": "/session_evidence",
       "rationale": "The schema requires session evidence metadata. This finding originates from the historical pre-enforcement cohort. Missing session evidence weakens reconstruction of implementation decisions and verification activity.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "76a694bec44f3771155a4eee085533c3bfbb011d",
+      "resolution_evidence": "Verified against Git tree at commit 76a694bec44f3771155a4eee085533c3bfbb011d: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=top_level.session_evidence.required, pointer=/session_evidence) under the pinned baseline schema.",
       "rule_id": "top_level.session_evidence.required"
     },
     {
@@ -5344,14 +5344,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "441a8dc7184afa4fb05d590112d9c2c96976fa10d8b526cbd97469955d227bec",
       "manifest_path": "14-ai-development/work-items/AID-2026-056/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-056/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5632,14 +5632,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "644b276c36e403db1f10b2b94c91ef6acdd8a94754d0cbdddd73d9fea5f612f6",
       "manifest_path": "14-ai-development/work-items/AID-2026-058/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-058/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5776,14 +5776,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "cbbca02970b945003167029d6f6a1896c1a927cb45cc5767d65750eeaa40c901",
       "manifest_path": "14-ai-development/work-items/AID-2026-059/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5818,8 +5818,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -5908,14 +5908,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "24b65075f75331ccf93a6062668cf26bc15892874700c7c99e49dc001945acc5",
       "manifest_path": "14-ai-development/work-items/AID-2026-060/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-060/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6052,14 +6052,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "7880ab624cb018ab1ea41db3fdb6eae62687011d9de28b81ce2c2026dd829360",
       "manifest_path": "14-ai-development/work-items/AID-2026-061/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6094,8 +6094,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6232,14 +6232,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "14442948ede0b65ce8151547c92a4990686a8abfa5f69428ac093e1bb9e334de",
       "manifest_path": "14-ai-development/work-items/AID-2026-062/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6274,8 +6274,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6412,14 +6412,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "4d14f7456e256b401d545b036f39a197c492bec4eb7ee867066fcae6f75ffc09",
       "manifest_path": "14-ai-development/work-items/AID-2026-063/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6454,8 +6454,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6634,8 +6634,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-064/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-064/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -6736,14 +6736,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "657ef2f7a3c2608d3bfbe49edec2d55a3474261adf8901fafadc5fbccde3aaee",
       "manifest_path": "14-ai-development/work-items/AID-2026-066/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-066/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6904,14 +6904,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "3ac90c32542a3734a7278fc0374090e3550562a4bf28e92d15e71a7714cf870f",
       "manifest_path": "14-ai-development/work-items/AID-2026-067/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-067/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7072,14 +7072,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "d69c7ae0303edaad853b5a268ce48c0684eca54157a6d185cb14ffbbdcb69650",
       "manifest_path": "14-ai-development/work-items/AID-2026-068/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-068/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7240,14 +7240,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "ec4baeb2d250825c573d5d62b8deb2f8aad5d10efd65fcc054318ba34f05f673",
       "manifest_path": "14-ai-development/work-items/AID-2026-069/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-069/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7408,14 +7408,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "ea8140e5193737046fcdf0c8b651f9079c149f91bb6a017182971308cc21f954",
       "manifest_path": "14-ai-development/work-items/AID-2026-070/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-070/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7576,14 +7576,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "f73ba126de5308a2f4764794a3e207abef2c89727c4c9b5cb25b4a40a4f0eb7a",
       "manifest_path": "14-ai-development/work-items/AID-2026-071/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7618,8 +7618,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -7756,14 +7756,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "5788971bea7070aec396b780d6235a4f5ef1e13f6e34594387c25868eb024b2d",
       "manifest_path": "14-ai-development/work-items/AID-2026-072/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7798,8 +7798,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -7936,14 +7936,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "7d3d30ded6ea2d7646f261934ee8914b827bf7899cec5d51dc5538fa9aa11d39",
       "manifest_path": "14-ai-development/work-items/AID-2026-073/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-073/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8116,14 +8116,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "e674be49d2581e152e433062c748c9f853cee415c886e8383d0ce2473a4d83a8",
       "manifest_path": "14-ai-development/work-items/AID-2026-074/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-074/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8296,14 +8296,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "a9b2a9fcd883f94e053db1baaeb48985b8a067f080deab25b0250697e9fb1377",
       "manifest_path": "14-ai-development/work-items/AID-2026-075/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-075/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8464,14 +8464,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "5fe3ed3020fde8818a21521a8e82129a8a41dfa4d1cf11e681f20e5bed0c8bca",
       "manifest_path": "14-ai-development/work-items/AID-2026-076/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8506,8 +8506,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -8644,14 +8644,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "194888e8bac47fc3116e1d2389bdfdff2faae78043db47f36b8af0bb7debe67b",
       "manifest_path": "14-ai-development/work-items/AID-2026-077/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-077/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8824,14 +8824,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "58d1a208faebcd88e0be7863a6a6f5719619d1ea95a9e123c99e74674fb6c2ed",
       "manifest_path": "14-ai-development/work-items/AID-2026-078/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-078/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8944,14 +8944,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "098aef733656b82889c0a67de5a11d2254d40bbd4ef663649b764731da250ac3",
       "manifest_path": "14-ai-development/work-items/AID-2026-079/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-079/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9064,14 +9064,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "f465ddee7c49efae020f5d708d1a5bad7a844d93944ff2a7502c889243277ec4",
       "manifest_path": "14-ai-development/work-items/AID-2026-080/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9106,8 +9106,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9184,14 +9184,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "50cd846584717aae9574320f41f4cd37ce8843b3deb1d73befbce487b350e80c",
       "manifest_path": "14-ai-development/work-items/AID-2026-081/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-081/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9304,14 +9304,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "1e2e4d79710701442865461adb7961dfe2d2abdd7c54befd1a8146f54a7f690b",
       "manifest_path": "14-ai-development/work-items/AID-2026-082/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-082/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9412,14 +9412,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "ad390d72be375783968b87adc46b133dc9ac98ef50fba515b472a5acac7a17db",
       "manifest_path": "14-ai-development/work-items/AID-2026-084/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9532,14 +9532,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "3e8fbcd07c6da58ca97c96725429602250d8f3f1a0d767aaf28dd62a2ebf4144",
       "manifest_path": "14-ai-development/work-items/AID-2026-085/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-085/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9652,14 +9652,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "9a1defc89122798dd2c51170f54e182b9923ef80b0cc7c7062d7a7765763b078",
       "manifest_path": "14-ai-development/work-items/AID-2026-089/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9694,8 +9694,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9772,14 +9772,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "06a750d620ae58a74f3a2fa740504df59dd128cd136b82a6a3984110728ec6d1",
       "manifest_path": "14-ai-development/work-items/AID-2026-090/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9814,8 +9814,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -9904,14 +9904,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "60aa808f78dc4b79f326125851c4b51cb4d93344edc8177706e7d83c521083be",
       "manifest_path": "14-ai-development/work-items/AID-2026-091/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9946,8 +9946,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -10036,14 +10036,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "35840465d42927b04d92fac1aa93cd4b06b1d362e433858bd67707d37ac9d721",
       "manifest_path": "14-ai-development/work-items/AID-2026-092/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-092/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10372,14 +10372,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "a7b1da5ba86c52d62e2afcfa7c96e17174b948e8e825492a15e945b1fbb5be2f",
       "manifest_path": "14-ai-development/work-items/AID-2026-094/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-094/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10852,14 +10852,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "459c8a9c4480cf20027a670df7e13572184945bb90d2a3b5e5f6873ff85936d3",
       "manifest_path": "14-ai-development/work-items/AID-2026-097/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-097/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10996,14 +10996,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "38dda6f147aa7987fbc11e548c066319a71ef6fa21f9d338108bc425099b363c",
       "manifest_path": "14-ai-development/work-items/AID-2026-098/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/summary",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-098/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11368,14 +11368,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "b921cdcb1b44e2bf172515e9588e2ba3029beb4e594c96502fd4447f44e578ec",
       "manifest_path": "14-ai-development/work-items/AID-2026-101/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11410,8 +11410,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -11488,14 +11488,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "38ae324a0cad519038eeab275443540bc25a1782bd7bdd17c96c3dbadbfa4d4b",
       "manifest_path": "14-ai-development/work-items/AID-2026-102/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11530,8 +11530,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -11608,14 +11608,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "92e2e14dfd0652db3b571e7122e4202d332815e07e050860014c836ecf57502c",
       "manifest_path": "14-ai-development/work-items/AID-2026-103/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-103/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11728,14 +11728,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "43b97182e1872cc4a2a5422e8461d6f8ec768a02fa1742a01416955a28ee0fbb",
       "manifest_path": "14-ai-development/work-items/AID-2026-104/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-104/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12052,14 +12052,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "6349184db301745466a768b4f2ce289097b661f228793bfa7796bdf3c13a143f",
       "manifest_path": "14-ai-development/work-items/AID-2026-106/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12094,8 +12094,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {
@@ -12424,26 +12424,26 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "6741e4569e53df44c38d338a9a4f8ab63781a2e584d5468d14ee71995677b860",
       "manifest_path": "14-ai-development/work-items/AID-2026-109/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "12486af91678553ee32593c3951ecdb30327198e3bba84cba345d37dbdc08ca9",
       "manifest_path": "14-ai-development/work-items/AID-2026-109/manifest.yaml",
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/summary",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
+      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12466,8 +12466,8 @@
       "migration_plan": "Map the existing status to a permitted value only when supported by the actual implementation state. Completion requires an allowed enum value and successful schema validation.",
       "pointer": "/implementation/status",
       "rationale": "The schema restricts implementation.status to its declared enumeration. This finding comes from a pre-enforcement historical manifest. An unsupported value can cause different consumers to interpret implementation state inconsistently.",
-      "resolution_commit": "ab895d56c84e3c52d361884b77d52a881c3536b1",
-      "resolution_evidence": "Verified against Git tree at commit ab895d56c84e3c52d361884b77d52a881c3536b1: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
+      "resolution_commit": "3c3f806012d2442b4855028ab11f6ff2b5d74789",
+      "resolution_evidence": "Verified against Git tree at commit 3c3f806012d2442b4855028ab11f6ff2b5d74789: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.status.enum, pointer=/implementation/status) under the pinned baseline schema.",
       "rule_id": "implementation.status.enum"
     },
     {

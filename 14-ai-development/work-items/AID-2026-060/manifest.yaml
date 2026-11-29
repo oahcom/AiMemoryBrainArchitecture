@@ -221,6 +221,9 @@ implementation:
   pull_request: PENDING
   pull_request_url: PENDING
   implementation_commit_sha: PENDING
+  files_changed:
+    - scripts/ci/gate_ratchet.py
+    - scripts/ci/test_gate_ratchet.py
 
 errata:
   - id: AID-2026-060-ERRATUM-01

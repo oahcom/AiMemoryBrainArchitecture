@@ -138,6 +138,13 @@ implementation:
     carried by merge_commit_sha and the top-level status. Exact-Head CI evidence was not
     recorded here and is not claimed.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-084/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-084/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-084/session-evidence-944.md
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/test_check_repository_hygiene.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-

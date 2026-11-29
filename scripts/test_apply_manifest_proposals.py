@@ -750,3 +750,211 @@ def test_prepare_manifest_rejects_wrong_replacement(
         app.prepare_manifest(tmp_path, item, schema())
 
     assert path.read_bytes() == original
+
+
+BLOCK_MANIFEST = (
+    "work_item_id: {name}\n"
+    'title: "A quoted title"\n'
+    "scope:\n"
+    '  objective: "Implement the feature"\n'
+    "  tests:\n"
+    "    - python -m pytest -q\n"
+    "implementation:\n"
+    "  status: NOT_STARTED  # keep this comment\n"
+    '  branch: "PENDING"\n'
+    "\n"
+    "custom_metadata:\n"
+    '  preserve: "quoted value"\n'
+)
+
+
+def make_block_manifest(root: Path, name: str) -> tuple[Path, bytes]:
+    directory = root / "14-ai-development" / "work-items" / name
+    directory.mkdir(parents=True)
+    path = directory / "manifest.yaml"
+    original = BLOCK_MANIFEST.format(name=name).encode("utf-8")
+    path.write_bytes(original)
+    return path, original
+
+
+def make_tests_entry(relative: str, value: list[str]) -> dict:
+    return {
+        "finding": {
+            "manifest": relative,
+            "rule": "implementation.required_key",
+            "pointer": "/implementation/tests",
+            "category": "OTHER_SCHEMA",
+            "message": "implementation.tests is required",
+        },
+        "status": "PROPOSED",
+        "proposed_value": value,
+        "operation": {
+            "type": "set_nested_key",
+            "path": ["implementation", "tests"],
+            "value": value,
+        },
+        "source": {
+            "type": "existing_manifest_field",
+            "path": "scope.tests",
+        },
+        "reason": "Copied from scope.tests",
+    }
+
+
+def test_insert_implementation_key_appends_after_the_last_child() -> None:
+    original = BLOCK_MANIFEST.format(name="AID-TEST").encode("utf-8")
+
+    actual = app.insert_implementation_key(
+        original, "/implementation/tests", ["python -m pytest -q"],
+    )
+
+    expected = original.replace(
+        b'  branch: "PENDING"\n',
+        b'  branch: "PENDING"\n  tests:\n    - python -m pytest -q\n',
+        1,
+    )
+
+    assert actual == expected
+    assert digest(actual) == digest(expected)
+
+    # Only the new block differs; deleting it restores the original bytes.
+    assert actual.replace(
+        b'  branch: "PENDING"\n  tests:\n    - python -m pytest -q\n',
+        b'  branch: "PENDING"\n',
+        1,
+    ) == original
+
+    parsed = yaml.safe_load(actual)
+    assert parsed["implementation"]["tests"] == ["python -m pytest -q"]
+    assert parsed["implementation"]["status"] == "NOT_STARTED"
+
+
+def test_insert_implementation_key_preserves_crlf() -> None:
+    original = (
+        b"work_item_id: AID-TEST\r\n"
+        b"implementation:\r\n"
+        b"  status: NOT_STARTED\r\n"
+    )
+
+    actual = app.insert_implementation_key(
+        original, "/implementation/summary", "Summary text",
+    )
+
+    assert actual.startswith(original)
+    assert b"\r\n" not in actual[len(original):]
+    assert yaml.safe_load(actual)["implementation"]["summary"] == "Summary text"
+
+
+def test_insert_implementation_key_rejects_existing_key() -> None:
+    original = (
+        b"implementation:\n"
+        b"  status: NOT_STARTED\n"
+        b"  tests:\n"
+        b"    - existing\n"
+    )
+
+    with pytest.raises(app.ProposalError, match="already present"):
+        app.insert_implementation_key(
+            original, "/implementation/tests", ["new"],
+        )
+
+
+@pytest.mark.parametrize(
+    "pointer",
+    [
+        "/implementation/status",
+        "/documentation",
+        "/implementation/branch",
+    ],
+)
+def test_insert_implementation_key_rejects_unauthorized_pointer(
+    pointer: str,
+) -> None:
+    original = b"implementation:\n  status: NOT_STARTED\n"
+
+    with pytest.raises(app.ProposalError, match="does not support pointer"):
+        app.insert_implementation_key(original, pointer, "value")
+
+
+@pytest.mark.parametrize(
+    ("original", "message"),
+    [
+        (b"work_item_id: AID-TEST\n", "no implementation block"),
+        (b"implementation: {}\n", "flow mapping"),
+        (b"implementation:\n", "not a mapping"),
+        (b"implementation: []\n", "not a mapping"),
+    ],
+)
+def test_insert_implementation_key_reports_unavailable_shapes(
+    original: bytes,
+    message: str,
+) -> None:
+    with pytest.raises(app.InsertionUnavailable, match=message):
+        app.insert_implementation_key(
+            original, "/implementation/summary", "Summary text",
+        )
+
+
+def test_prepare_manifest_splices_required_key_without_reformatting(
+    tmp_path: Path,
+) -> None:
+    path, original = make_block_manifest(tmp_path, "AID-TEST-001")
+    relative = path.relative_to(tmp_path).as_posix()
+
+    item = make_proposal(
+        path, tmp_path, [make_tests_entry(relative, ["python -m pytest -q"])],
+    )
+
+    prepared = app.prepare_manifest(tmp_path, item, schema())
+
+    expected = original.replace(
+        b'  branch: "PENDING"\n',
+        b'  branch: "PENDING"\n  tests:\n    - python -m pytest -q\n',
+        1,
+    )
+
+    assert prepared["after_bytes"] == expected
+    assert prepared["after_sha256"] == digest(expected)
+    # The Stage-1 canonical hash still describes the proposal document.
+    assert item["proposed_sha256"] == digest(
+        app.render_yaml(yaml.safe_load(expected))
+    )
+
+    app.commit_batch([prepared])
+
+    written = path.read_bytes()
+    assert written == expected
+    assert b"# keep this comment" in written
+    assert b'preserve: "quoted value"' in written
+
+
+def test_prepare_manifest_splices_two_required_keys(
+    tmp_path: Path,
+) -> None:
+    path, original = make_block_manifest(tmp_path, "AID-TEST-002")
+    relative = path.relative_to(tmp_path).as_posix()
+
+    summary = summary_entry(relative, "Implement the feature")
+    item = make_proposal(
+        path, tmp_path, [summary, make_tests_entry(relative, ["python -m pytest -q"])],
+    )
+
+    prepared = app.prepare_manifest(tmp_path, item, schema())
+    after = prepared["after_bytes"]
+
+    parsed = yaml.safe_load(after)
+    assert parsed["implementation"]["summary"] == "Implement the feature"
+    assert parsed["implementation"]["tests"] == ["python -m pytest -q"]
+    assert b"# keep this comment" in after
+    assert b'preserve: "quoted value"' in after
+
+    # Only the two new blocks differ; removing them restores the original.
+    restored = after.replace(
+        b'  branch: "PENDING"\n'
+        b"  summary: Implement the feature\n"
+        b"  tests:\n"
+        b"    - python -m pytest -q\n",
+        b'  branch: "PENDING"\n',
+        1,
+    )
+    assert restored == original

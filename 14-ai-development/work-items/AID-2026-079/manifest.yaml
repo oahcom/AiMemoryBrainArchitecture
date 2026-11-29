@@ -160,6 +160,12 @@ implementation:
     onto 1f5ba824, registered the work item and corrected the pull request body. No assertion was
     rewritten, and the counterfactual was re-run after the rebase.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-079/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-079/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-079/session-evidence-827.md
+    - scripts/test_check_document_management.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-

@@ -132,6 +132,15 @@ implementation:
     change is authorized. Existing checker semantics, Runtime/product code, schemas, APIs, DDL
     and production state remain unchanged.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-082/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-082/prompt-v1.md
+    - scripts/check_owner_namespace_references.py
+    - scripts/check_governance_operation_traceability.py
+    - tests/test_check_owner_namespace_references.py
+    - tests/test_check_governance_operation_traceability.py
+    - .github/workflows/architecture-governance-traceability.yml
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   record_ref: 14-ai-development/work-items/AID-2026-082/REVIEW-01-INDEPENDENT.md

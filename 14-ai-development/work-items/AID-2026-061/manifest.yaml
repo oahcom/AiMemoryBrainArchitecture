@@ -63,6 +63,12 @@ implementation:
   implementation_commit_sha: 8ef5ef90931b516f6730dfc4f826b2316774a351
   merge_commit_sha: 350be84b547d040d3a689ffe24fb75cca6bc10c7
   merged_at: 2026-11-25T02:30:13Z
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-061/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-061/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-061/session-evidence-wo01.md
+    - .github/workflows/rust-phase1.yml
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED
