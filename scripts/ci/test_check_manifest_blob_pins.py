@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import re
+from collections import Counter
 import subprocess
 import sys
 import tempfile
@@ -1208,6 +1210,312 @@ class PromptDigestShapeTests(unittest.TestCase):
         self.assertIn("INCOMPLETE", out + err)
         self.assertIn("prompt_file and prompt_version are both absent", out + err)
 
+
+    def test_target_tree_prompt_digest_declaration_coverage_is_exact(self):
+        """Every supported prompt declaration in HEAD is extracted exactly once."""
+        root = HERE.parents[1]
+        git_repo = checker.Git(root)
+        target = git_repo.resolve_commit("HEAD")
+        manifests = checker.discover_manifests(git_repo, target)
+
+        self.assertTrue(manifests, "target tree contains no Work Item manifests")
+
+        expected_total = 0
+        actual_total = 0
+
+        def pair_state(container, digest_key, bytes_key, scope,
+                       allow_digest_only=False):
+            has_digest = digest_key in container
+            has_bytes = bytes_key in container
+
+            if not has_digest and not has_bytes:
+                return False, False
+
+            if allow_digest_only and has_digest and not has_bytes:
+                digest = container[digest_key]
+                self.assertIsInstance(
+                    digest, str,
+                    f"{scope}.{digest_key}: digest-only declaration must be a string",
+                )
+                self.assertTrue(
+                    digest.strip(),
+                    f"{scope}.{digest_key}: empty digest-only declaration",
+                )
+                return True, False
+
+            self.assertEqual(
+                has_digest,
+                has_bytes,
+                f"{scope}: incomplete pair {digest_key}/{bytes_key}",
+            )
+
+            digest = container[digest_key]
+            byte_count = container[bytes_key]
+
+            digest_unverified = (
+                isinstance(digest, str)
+                and digest.strip().upper() == "NOT_VERIFIED"
+            )
+            bytes_unverified = (
+                isinstance(byte_count, str)
+                and byte_count.strip().upper() == "NOT_VERIFIED"
+            )
+
+            self.assertEqual(
+                digest_unverified,
+                bytes_unverified,
+                f"{scope}: mixed verified/NOT_VERIFIED pair",
+            )
+
+            if digest_unverified:
+                return True, True
+
+            self.assertIsInstance(
+                digest, str, f"{scope}.{digest_key}: digest must be a string"
+            )
+            self.assertTrue(
+                digest.strip(), f"{scope}.{digest_key}: digest is empty"
+            )
+            self.assertIsNotNone(
+                byte_count, f"{scope}.{bytes_key}: byte count is null"
+            )
+            self.assertFalse(
+                isinstance(byte_count, str) and not byte_count.strip(),
+                f"{scope}.{bytes_key}: byte count is empty",
+            )
+            return True, True
+
+        supported_prompt_keys = {
+            "prompt_sha256",
+            "prompt_bytes",
+            "prompt_sha256_v1",
+            "prompt_bytes_v1",
+            "prompt_original_payload_sha256",
+            "prompt_original_payload_bytes",
+            "executed_prompt_sha256",
+            "executed_prompt_bytes",
+        }
+
+        def reject_unknown_prompt_digest_shapes(
+            container, manifest_path, scope
+        ):
+            """Only the declaration scopes are inventoried, not every subtree.
+
+            Measurement and renumbering records elsewhere in a manifest may
+            carry prompt-related digests; they are provenance, not pins.
+            """
+            if not isinstance(container, dict):
+                return
+            for key in container:
+                if not isinstance(key, str):
+                    continue
+                lowered = key.lower()
+                if "prompt" in lowered and (
+                    "sha256" in lowered or "bytes" in lowered
+                ):
+                    self.assertIn(
+                        key,
+                        supported_prompt_keys,
+                        f"{manifest_path}: unsupported prompt declaration "
+                        f"in {scope}: {key}",
+                    )
+
+        for manifest_path in manifests:
+            raw = git_repo.object_bytes(target, manifest_path)
+            document = yaml.safe_load(raw.decode("utf-8", "strict"))
+
+            self.assertIsInstance(
+                document, dict,
+                f"{manifest_path}: manifest is not a YAML mapping",
+            )
+            reject_unknown_prompt_digest_shapes(
+                document, manifest_path, "top-level"
+            )
+            if isinstance(document.get("prompt"), dict):
+                reject_unknown_prompt_digest_shapes(
+                    document["prompt"], manifest_path, "prompt"
+                )
+            for index, item in enumerate(
+                document.get("session_evidence") or []
+            ):
+                reject_unknown_prompt_digest_shapes(
+                    item,
+                    manifest_path,
+                    f"session_evidence[{index}]",
+                )
+
+            expected = []
+
+            # Historical top-level shape: digest-only is allowed.
+            top_digest, top_bytes = pair_state(
+                document,
+                "prompt_sha256",
+                "prompt_bytes",
+                f"{manifest_path}: top-level current prompt",
+                allow_digest_only=True,
+            )
+            if top_digest:
+                value = document["prompt_sha256"]
+                if not (
+                    isinstance(value, str)
+                    and value.strip().upper() == "NOT_VERIFIED"
+                ):
+                    expected.append(
+                        ("prompt.top_level.prompt_file", "sha256")
+                    )
+            if top_bytes:
+                value = document["prompt_bytes"]
+                if not (
+                    isinstance(value, str)
+                    and value.strip().upper() == "NOT_VERIFIED"
+                ):
+                    expected.append(
+                        ("prompt.top_level.prompt_file", "bytes")
+                    )
+
+            # Nested current prompt shape remains a strict pair.
+            nested = document.get("prompt")
+            if nested is not None:
+                self.assertIsInstance(
+                    nested, dict,
+                    f"{manifest_path}: prompt must be a mapping",
+                )
+                has_digest, has_bytes = pair_state(
+                    nested,
+                    "prompt_sha256",
+                    "prompt_bytes",
+                    f"{manifest_path}: nested current prompt",
+                )
+                if has_digest:
+                    if not (
+                        isinstance(nested["prompt_sha256"], str)
+                        and nested["prompt_sha256"].strip().upper()
+                        == "NOT_VERIFIED"
+                    ):
+                        expected.extend([
+                            ("prompt.prompt_file", "sha256"),
+                            ("prompt.prompt_file", "bytes"),
+                        ])
+
+            historical_pairs = (
+                (
+                    "prompt_sha256_v1",
+                    "prompt_bytes_v1",
+                    "prompt-history-sha256",
+                    "prompt-history-bytes",
+                ),
+                (
+                    "prompt_original_payload_sha256",
+                    "prompt_original_payload_bytes",
+                    "prompt-history-sha256",
+                    "prompt-history-bytes",
+                ),
+            )
+
+            for container, scope in (
+                (document, "top-level historical"),
+                (nested if isinstance(nested, dict) else {}, "nested historical"),
+            ):
+                for digest_key, bytes_key, digest_alg, bytes_alg in historical_pairs:
+                    has_digest, _ = pair_state(
+                        container,
+                        digest_key,
+                        bytes_key,
+                        f"{manifest_path}: {scope} {digest_key}",
+                    )
+                    if has_digest:
+                        digest = container[digest_key]
+                        if not (
+                            isinstance(digest, str)
+                            and digest.strip().upper() == "NOT_VERIFIED"
+                        ):
+                            prefix = (
+                                "prompt.top_level."
+                                if container is document
+                                else "prompt."
+                            )
+                            expected.extend([
+                                (prefix + digest_key, digest_alg),
+                                (prefix + bytes_key, bytes_alg),
+                            ])
+
+            sessions = document.get("session_evidence", []) or []
+            self.assertIsInstance(
+                sessions, list,
+                f"{manifest_path}: session_evidence must be a list",
+            )
+
+            for index, item in enumerate(sessions):
+                if not isinstance(item, dict):
+                    self.fail(
+                        f"{manifest_path}: session_evidence[{index}] is not a mapping"
+                    )
+
+                if checker.is_absent_prompt_snapshot_sentinel(item):
+                    continue
+
+                has_digest, _ = pair_state(
+                    item,
+                    "executed_prompt_sha256",
+                    "executed_prompt_bytes",
+                    f"{manifest_path}: session_evidence[{index}]",
+                )
+                if has_digest:
+                    digest = item["executed_prompt_sha256"]
+                    if not (
+                        isinstance(digest, str)
+                        and digest.strip().upper() == "NOT_VERIFIED"
+                    ):
+                        field = (
+                            f"session_evidence[{index}]."
+                            "executed_prompt_snapshot_file"
+                        )
+                        expected.extend([
+                            (field, "sha256"),
+                            (field, "bytes"),
+                        ])
+
+            pins = checker.extract_manifest_pins(
+                manifest_path,
+                document,
+                target,
+            )
+            actual = [
+                (pin.field, pin.algorithm)
+                for pin in pins
+                if (
+                    pin.field.startswith("prompt.")
+                    or pin.field.startswith("session_evidence[")
+                    and "executed_prompt_snapshot_file" in pin.field
+                )
+            ]
+
+            self.assertEqual(
+                len(actual),
+                len(set(actual)),
+                f"{manifest_path}: duplicate prompt pin extraction",
+            )
+            self.assertCountEqual(
+                actual,
+                expected,
+                (
+                    f"{manifest_path}: prompt declaration extraction coverage "
+                    f"mismatch; expected={expected!r}, actual={actual!r}"
+                ),
+            )
+
+            expected_total += len(expected)
+            actual_total += len(actual)
+
+        self.assertGreater(
+            expected_total, 0,
+            "coverage assertion is vacuous: no verified prompt declarations found",
+        )
+        self.assertEqual(
+            actual_total,
+            expected_total,
+            "target-tree prompt declaration coverage total mismatch",
+        )
 
 class FailureFindingTests(unittest.TestCase):
     def test_finding_key_is_stable_and_excludes_evidence(self):
