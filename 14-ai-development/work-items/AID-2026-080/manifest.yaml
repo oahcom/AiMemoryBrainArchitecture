@@ -255,7 +255,7 @@ findings:
       `session_evidence[0]` only.
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: gov/aid-079-s5-location
   pull_request: "#1215"
   merge_commit_sha: 19952b0a86e38d577c7d5c2bfc8c3991ffef6c0f
