@@ -184,7 +184,7 @@ class ManifestBasePointerTests(unittest.TestCase):
 
     def test_abbreviated_sha_is_invalid(self) -> None:
         target = self.commit_manifest(
-            f"base_commit_sha: {self.root_commit[:8]}\n"
+            f'base_commit_sha: "{self.root_commit[:8]}"\n'
         )
         result = self.run_checker(target)
 
