@@ -167,6 +167,14 @@ deleted. 382 is never reissued.
 demands full 40-character SHAs. The command was therefore run with both SHAs
 resolved. The verdict is the same one the workflow reaches.
 
+# INDEX
+
+The row this branch added for `AID-2026-382` is deleted; main's own row is not
+touched. The union merge driver in `.gitattributes` keeps both variants of an
+edited row, so the last main sync resurrected the deleted row; it was removed
+again in the same round, and the checker caught it before the push. Until this
+pull request merges, every sync can resurrect it once more.
+
 # Not claimed
 
 No CI result, merge SHA, Owner acceptance or independent review is asserted.
