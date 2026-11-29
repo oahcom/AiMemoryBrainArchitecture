@@ -125,6 +125,73 @@ jobs:
             --format schema \
             --command "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD | sed -n '/^MISMATCH /p; /^PATH_MISSING /p; /^INCOMPLETE /p; /^UNBOUND_BLOB_SHA256 /p'"
 
+      - name: Measure manifest base-pointer baseline and negative sample
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
+          GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
+          echo "Resolved merge-candidate base for base pointers: $BASE_SHA"
+
+          set +e
+
+          # The base tree must reproduce the registered finding set exactly.
+          python3 scripts/ci/check_manifest_base_pointers.py \
+            --commit "$BASE_SHA" \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt
+          base_status=$?
+
+          # Negative cases are exercised in real temporary Git repositories.
+          python3 scripts/ci/test_check_manifest_base_pointers.py
+          negative_status=$?
+
+          # Candidate verification uses the same read-only exact-set baseline.
+          python3 scripts/ci/check_manifest_base_pointers.py \
+            --commit "$GITHUB_SHA" \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt
+          candidate_status=$?
+
+          set -e
+
+          if [ "$base_status" -gt 1 ] || \
+             [ "$negative_status" -gt 1 ] || \
+             [ "$candidate_status" -gt 1 ]; then
+            echo "INCOMPLETE: at least one base-pointer scan could not be completed"
+            exit 2
+          fi
+
+          if [ "$negative_status" -ne 0 ]; then
+            echo "VIOLATION: base-pointer negative-case tests failed"
+            exit 1
+          fi
+
+          if [ "$base_status" -ne 0 ] || \
+             [ "$candidate_status" -ne 0 ]; then
+            echo "VIOLATION: base-pointer finding set differs from its registered baseline"
+            exit 1
+          fi
+
+      - name: Ratchet manifest base pointers
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          git fetch --no-tags origin "$BASELINE_REF"
+          CANDIDATE_SHA="$(git rev-parse HEAD)"
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-ref "$BASELINE_REF" \
+            --baseline-id manifest-base-pointers \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt \
+            --format schema \
+            --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
+
       - name: Self-check manifest blob pin verification
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
