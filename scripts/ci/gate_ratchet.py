@@ -23,6 +23,7 @@ BASELINES = {
         "scripts/ci/baselines/manifest-blob-pins-unresolved.txt"
     ),
     "bilingual-docs": "scripts/ci/baselines/bilingual-docs.txt",
+    "manifest-base-pointers": "scripts/ci/baselines/manifest-base-pointers.txt",
 }
 
 NUMBERED_PREFIX = re.compile(r"^\d{3,4}\.\s+")
