@@ -47,28 +47,27 @@ document_metadata:
     en: null
     zh-CN: null
   steward: "user-authorized operator (delegated by account owner)"
-
-review:
-  review_round: r8
-  result: BLOCKED
-  reviewer_session_id: "6b0a5152-d1e8-83ec-8f8c-d5b8b5b9b56e"
-  reviewer_identity: NOT_VERIFIED
-  review_timestamp: NOT_RECORDED
-  reviewed_head_sha: "6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b"
-  reviewed_base_sha: "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a"
-  main_sha_at_dispatch: "349e840281b2af99b944bac6e9a5eea738ab0040"
-  blockers:
-    - BLK-01
-    - BLK-02
-    - BLK-03
-    - BLK-04
-    - BLK-05
 ---
 
 # Independent exact-head review — r8
 
+## Review metadata
+
+- Review round: `r8`
+- Review result: `BLOCKED`
+- Reviewer session identifier supplied at dispatch: `6b0a5152-d1e8-83ec-8f8c-d5b8b5b9b56e`
+- Reviewer identity: `NOT_VERIFIED` (a dispatch identifier is not proof of authorship)
+- Review timestamp: `NOT_RECORDED`
+- Reviewed head SHA: `6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b`
+- Reviewed base SHA: `f31cd40ec597606d7a9a7fc6812ea821f3b0d45a`
+- `origin/main` observed at dispatch: `349e840281b2af99b944bac6e9a5eea738ab0040`
+- Blocking findings recorded: `BLK-01`, `BLK-02`, `BLK-03`, `BLK-04`, `BLK-05`
+
+## Preservation note
+
 The reviewer's report is reproduced below verbatim as received. Its headings and
-wording are the reviewer's own; this file adds only the metadata block above.
+wording are the reviewer's own; this wrapper adds only the metadata above and
+performs no review of its own.
 
 ### A. Exact target
 
