@@ -24,6 +24,7 @@ tracking_issue: "NOT_RECORDED"
 prompt_file: "14-ai-development/work-items/AID-2026-417/prompt-v1.md"
 prompt_sha256: "68b3f29db54996a84357538e09f0f54fb127931c268c0939a17a6cb615b93c8d"
 prompt_file_blob_sha: "048f49b3af55c6b094f5978484f1e961b47bf84b"
+prompt_commit_trace_initial_registration: true
 
 scope:
   summary: >-
@@ -69,8 +70,6 @@ evidence:
 documentation:
   - path: "14-ai-development/PR-GOVERNANCE-001.md"
     relationship: normative
-  - path: "14-ai-development/work-items/registry/work-item-claims.yaml"
-    relationship: reference
   - path: "scripts/ci/check_work_item_uniqueness.py"
     relationship: code
   - path: "scripts/ci/claim_work_item.py"
