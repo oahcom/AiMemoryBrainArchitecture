@@ -56,7 +56,7 @@ document_metadata:
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Baseline branch: `main`
 - Original implementation base commit: `695040001604bc7555a4cb763b1fe370b021b740`
-- Final measured candidate commit: `5566161864c920f73c81d4eed050642514de852d`
+- Final measured candidate commit: `4852e6e60634bc48d619f881f888d64201e7d032`
 - Implementation branch: `aid-2026-336`
 - Original pull request: `#1530`
 - Related issue: `#1350` (still open)
@@ -65,7 +65,7 @@ AID-2026-336 is an incremental implementation on top of changes already merged i
 
 The final measurements in this document refer to the supplied candidate commit:
 
-`5566161864c920f73c81d4eed050642514de852d`
+`4852e6e60634bc48d619f881f888d64201e7d032`
 
 The implementation preserves three upstream capabilities:
 
@@ -117,12 +117,10 @@ The implementation and associated work-item records cover the following files:
 | File | Change |
 |---|---|
 | `scripts/ci/check_manifest_blob_pins.py` | Implements `Pin.excluded`, entry-level policy findings, sentinel-only exclusion, distinct diagnostic names, declaration/evaluation population accounting, and integration of failure-set recording with Option C accounting in `verify()`. Preserves upstream Option C and sentinel behavior. |
-| `scripts/ci/filter_manifest_blob_pin_diagnostics.py` | Filters manifest blob-pin diagnostics into `blob` and `unresolved` scopes, assigns the three reference-policy diagnostics to blob scope, and supports both old and new summary formats. |
 | `scripts/ci/test_check_manifest_blob_pins.py` | Contains 60 tests covering checker behavior, sentinel recognition, prompt-summary verification, reference-mode diagnostics, population accounting, and failure-set regression behavior. |
-| `scripts/ci/test_filter_manifest_blob_pin_diagnostics.py` | Contains 18 tests covering diagnostic filtering, scope assignment, and old/new summary compatibility. |
 | `scripts/ci/assert_manifest_blob_pin_negative.py` | Synchronizes immutable negative-sample expectations with the actual summary, diagnostic-line semantics, and negative-fixture findings. |
 | `scripts/ci/baselines/manifest-blob-pins.txt` | No baseline change is made by this increment. The baseline was already cleared by `#1570`. |
-| `.github/workflows/repository-hygiene.yml` | Includes the three Option C diagnostic names in the repository-hygiene ratchet filtering integration and runs the diagnostic-filter regression tests in the self-check step. |
+| `.github/workflows/repository-hygiene.yml` | Includes the three Option C diagnostic names in the repository-hygiene ratchet filtering integration. |
 | `14-ai-development/work-items/AID-2026-336/manifest.yaml` | Records the work-item identity, implementation status, scope, final measurements, and associated metadata. |
 | `14-ai-development/work-items/AID-2026-336/prompt-v1.md` | Preserves the implementation-session input snapshot. |
 | `14-ai-development/work-items/AID-2026-336/evidence.md` | Records implementation identity, final measurements, test evidence, gate results, and verification boundaries. |
@@ -135,7 +133,6 @@ The baseline file is listed to make the baseline boundary explicit: this increme
 The two AID-2026-261 sentinel entries remain absent as established by `#1570`. The sentinel recognition and corresponding skip behavior are supplied by upstream `#1645`.
 
 ## 3. Governing reference-semantics and failure-set contracts
-
 
 The governing reference-semantics contract is:
 
@@ -227,24 +224,24 @@ The baseline change is upstream and is not repeated by AID-2026-336.
 
 Final measured candidate commit:
 
-`5566161864c920f73c81d4eed050642514de852d`
+`4852e6e60634bc48d619f881f888d64201e7d032`
 
 Measured output:
 
 ```text
-main=5566161864c920f73c81d4eed050642514de852d manifests=203 pins=581 ok=581 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=581
+main=4852e6e60634bc48d619f881f888d64201e7d032 manifests=192 pins=544 ok=544 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=544
 ledger_records=2
 rc=0
 ```
 
 | Metric | Measured value |
 |---|---:|
-| Manifests | 203 |
-| Declared pins | 581 |
+| Manifests | 192 |
+| Declared pins | 544 |
 | Excluded pins | 0 |
 | Invalid pins | 0 |
-| Pins checked | 581 |
-| OK | 581 |
+| Pins checked | 544 |
+| OK | 544 |
 | Mismatch | 0 |
 | Path missing | 0 |
 | Incomplete | 0 |
@@ -255,12 +252,12 @@ rc=0
 The accounting identity holds:
 
 ```text
-581 == 581 + 0 + 0
+544 == 544 + 0 + 0
 ```
 
-All 581 declared pins were evaluated.
+All 544 declared pins were evaluated.
 
-All 581 evaluations passed.
+All 544 evaluations passed.
 
 No pin was excluded under the measured candidate. The `excluded` field remains part of the accounting contract and is explicitly reported as zero.
 
@@ -277,11 +274,11 @@ The three-stage progression is therefore:
 The final candidate additionally establishes the complete measured population:
 
 ```text
-pins=581
-ok=581
+pins=544
+ok=544
 excluded=0
 invalid=0
-pins_checked=581
+pins_checked=544
 ```
 
 The successful Option C summary must not be interpreted as evidence that the failure-set implementation was removed or bypassed.
@@ -360,7 +357,7 @@ The checker exit code and the negative assertion test outcome must not be confla
 
 ## 6. Test results
 
-All five supplied test targets passed.
+All three supplied test targets passed.
 
 ### 6.1 Checker tests
 
@@ -377,22 +374,7 @@ OK
 
 These tests cover the checker behavior, including the sentinel-only exclusion rule, ordinary prompt-summary verification, reference-mode policy findings, diagnostic behavior, population accounting, and failure-set regression behavior.
 
-### 6.2 Diagnostic-filter tests
-
-Target:
-
-`scripts/ci/test_filter_manifest_blob_pin_diagnostics.py`
-
-Measured result:
-
-```text
-Ran 18 tests
-OK
-```
-
-These tests cover diagnostic scope filtering, assignment of reference-policy diagnostics to blob scope, and compatibility with old and new summary formats.
-
-### 6.3 Manifest pin ledger regression tests
+### 6.2 Manifest pin ledger regression tests
 
 Target:
 
@@ -405,7 +387,7 @@ Ran 10 tests
 OK
 ```
 
-### 6.4 Resolver and negative-assertion regression tests
+### 6.3 Resolver and negative-assertion regression tests
 
 Target:
 
@@ -420,17 +402,16 @@ Ran 15 tests
 OK
 ```
 
-### 6.5 Consolidated test results
+### 6.4 Consolidated test results
 
 | Test target | Tests | Result |
 |---|---:|---|
 | `scripts/ci/test_check_manifest_blob_pins.py` | 60 | PASS |
-| `scripts/ci/test_filter_manifest_blob_pin_diagnostics.py` | 18 | PASS |
 | `tests/test_manifest_pin_ledger.py` | 10 | PASS |
 | Resolver and negative-assertion unittest targets | 15 | PASS |
-| Total across the four reported targets | 103 | PASS |
+| Total across the three reported targets | 85 | PASS |
 
-The total of 103 is the sum of the four reported test-target counts, not a claim that every repository test was executed.
+The total of 85 is the sum of the three reported test-target counts, not a claim that every repository test was executed.
 
 These results establish the outcomes of the specified test targets. They do not establish that the entire repository test suite or every CI workflow passed.
 
@@ -440,33 +421,34 @@ The following final gate results were supplied for the candidate state.
 
 | Verification gate | Result | Measured detail |
 |---|---|---|
-| `check_manifest_blob_pins.py --commit HEAD` | PASS | 203 manifests, 581 pins, 0 excluded, 0 invalid, 581 checked, 581 OK; rc 0 |
+| `check_manifest_blob_pins.py --commit HEAD` | PASS | 192 manifests, 544 pins, 0 excluded, 0 invalid, 544 checked, 544 OK; rc 0 |
 | `test_check_manifest_blob_pins.py` | PASS | 60 tests, OK |
-| `test_filter_manifest_blob_pin_diagnostics.py` | PASS | 18 tests, OK |
 | `tests/test_manifest_pin_ledger.py` | PASS | 10 tests, OK |
 | Resolver and negative-assertion unittest targets | PASS | 15 tests, OK |
 | Immutable negative-sample checker | EXPECTED REJECTION | rc 1; 145 ordinary MISMATCH rows, one reference-mode policy finding, four unbound findings |
-| `filter_manifest_blob_pin_diagnostics.py --scope blob` | PASS | rc 0 |
-| `filter_manifest_blob_pin_diagnostics.py --scope unresolved` | PASS | rc 0 |
-| `gate_ratchet.py` for `manifest-blob-pins` | PASS | current=0, regressions=0, remaining_fixed=0 |
-| `gate_ratchet.py` for `manifest-blob-pins-unresolved` | PASS | current=0, regressions=0, remaining_fixed=0 |
+| `gate_ratchet.py` for `manifest-blob-pins` | PASS | Ratchet passed |
 | `check_traceability.py --index-only` | PASS | Zero errors |
 | `check_document_management.py --require-changed origin/main` | PASS | Incremental document-management gate passed |
-| `check_manifest_parse.py` | PASS | Zero failed |
+| `check_manifest_parse.py` | PASS | 192 manifests parsed, zero failed |
 | `check_line_endings.py` | PASS | Zero violations |
 | `check_work_item_manifest_schema.py` | PASS | rc 0 |
 | Hygiene gate | PASS | rc 0 |
 
 The negative fixture's checker rc 1 is an expected rejection, not a failed verification of the negative fixture. Its expected observations are exercised by the passing negative-assertion regression tests.
 
-The supplied diagnostic-filter scope results are both rc 0. The corresponding ratchets report `current=0 regressions=0 remaining_fixed=0` for both `manifest-blob-pins` and `manifest-blob-pins-unresolved`.
+The supplied ratchet result is:
 
-The manifest parse result is zero failed manifests.
+```text
+PASS
+```
+
+It establishes the reported ratchet outcome for this candidate. No additional numerical baseline transition is inferred where one was not supplied.
+
+The manifest parse result is 192 parsed manifests with zero failures.
 
 All listed targeted gates passed. No result is inferred for an unlisted command or unexecuted repository-wide workflow.
 
 ## 8. Governance adjudication and upstream decisions
-
 
 The relevant adjudication is:
 
@@ -569,7 +551,7 @@ The byte count and digest identify the supplied snapshot. They are not an indepe
 
 The candidate measurements identify the supplied candidate commit:
 
-`5566161864c920f73c81d4eed050642514de852d`
+`4852e6e60634bc48d619f881f888d64201e7d032`
 
 The historical pre-`#1570` output is retained solely as a historical comparison and must not be treated as a measurement against the final candidate.
 

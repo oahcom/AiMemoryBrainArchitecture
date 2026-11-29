@@ -88,12 +88,12 @@ The incremental contribution preserves:
 The primary purpose of the counting contract is to prevent misleading interpretations such as:
 
 ```text
-pins=581 excluded=0 invalid=0 pins_checked=581 ok=581
+pins=544 excluded=0 invalid=0 pins_checked=544 ok=544
 ```
 
 In particular, `ok` describes successful evaluations, not an independent count of all declared pins regardless of classification.
 
-Under the final measurement, all 581 declared pins were checked and all 581 passed.
+Under the final measurement, all 544 declared pins were checked and all 544 passed.
 
 The `excluded` counter remains part of the accounting contract. Its measured value is zero.
 
@@ -116,7 +116,7 @@ An absent-prompt-snapshot sentinel recognized by `is_absent_prompt_snapshot_sent
 For the measured current tree:
 
 ```text
-pins=581
+pins=544
 ```
 
 This is the declaration population, not a count of successful evaluations.
@@ -176,7 +176,7 @@ The number of declared pins remaining eligible for ordinary verification after e
 For the measured current tree:
 
 ```text
-pins_checked=581
+pins_checked=544
 ```
 
 For the immutable negative fixture:
@@ -214,7 +214,7 @@ pins_checked == pins - excluded - invalid
 For the measured current tree:
 
 ```text
-581 == 581 + 0 + 0
+544 == 544 + 0 + 0
 ```
 
 For the immutable negative fixture:
@@ -244,11 +244,11 @@ They must not be interpreted as a replacement for the declaration-population acc
 For example, the final current-tree result is:
 
 ```text
-pins=581
+pins=544
 excluded=0
 invalid=0
-pins_checked=581
-ok=581
+pins_checked=544
+ok=544
 mismatch=0
 path_missing=0
 incomplete=0
@@ -257,11 +257,11 @@ unbound=0
 
 The correct interpretation is:
 
-- 581 pins were declared.
+- 544 pins were declared.
 - Zero pins were excluded.
 - Zero pins had missing or invalid reference modes.
-- All 581 pins were eligible and evaluated.
-- All 581 evaluated pins passed.
+- All 544 pins were eligible and evaluated.
+- All 544 evaluated pins passed.
 - No mismatch, missing path, incomplete verification, or unbound blob SHA-256 result was reported.
 
 The following interpretation is incorrect:
@@ -273,15 +273,15 @@ The population identity explicitly separates checked, excluded, and invalid decl
 For the supplied final candidate, all three population classifications are unambiguous:
 
 ```text
-pins=581
-pins_checked=581
+pins=544
+pins_checked=544
 excluded=0
 invalid=0
 ```
 
 The zero values for `mismatch`, `path_missing`, `incomplete`, and `unbound` apply to the reported verification result. They do not independently establish that unexecuted repository checks passed.
 
-## 5. Why the verification population is 581
+## 5. Why the verification population is 544
 
 The governing contract is:
 
@@ -338,18 +338,18 @@ The two AID-2026-261 sentinel entries remain absent from the baseline. This incr
 
 The `excluded` counter is retained but is zero in the supplied current-tree measurement. There is no additional unconditional exclusion of snapshot-family declarations.
 
-The remaining 581 pins form the complete ordinary verification population for the final candidate measurement.
+The remaining 544 pins form the complete ordinary verification population for the final candidate measurement.
 
 ## 6. Final current-tree measurement
 
 Candidate commit:
 
-`5566161864c920f73c81d4eed050642514de852d`
+`4852e6e60634bc48d619f881f888d64201e7d032`
 
 Measured checker output:
 
 ```text
-main=5566161864c920f73c81d4eed050642514de852d manifests=203 pins=581 ok=581 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=581
+main=4852e6e60634bc48d619f881f888d64201e7d032 manifests=192 pins=544 ok=544 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=544
 ledger_records=2
 rc=0
 ```
@@ -358,12 +358,12 @@ Accounting:
 
 | Field | Value | Interpretation |
 |---|---:|---|
-| `manifests` | 203 | Manifests scanned |
-| `pins` | 581 | Total declared pins |
+| `manifests` | 192 | Manifests scanned |
+| `pins` | 544 | Total declared pins |
 | `excluded` | 0 | Retained exclusion counter; no declared pins excluded |
 | `invalid` | 0 | Missing or invalid reference modes |
-| `pins_checked` | 581 | Pins actually evaluated |
-| `ok` | 581 | Successful evaluations |
+| `pins_checked` | 544 | Pins actually evaluated |
+| `ok` | 544 | Successful evaluations |
 | `mismatch` | 0 | Mismatches reported |
 | `path_missing` | 0 | Missing paths reported |
 | `incomplete` | 0 | Incomplete checks reported |
@@ -374,17 +374,16 @@ Accounting:
 The accounting identity is:
 
 ```text
-581 == 581 + 0 + 0
+544 == 544 + 0 + 0
 ```
 
-The checker returned zero because all 581 declared pins were evaluated and no verification or policy findings were reported.
+The checker returned zero because all 544 declared pins were evaluated and no verification or policy findings were reported.
 
 The result establishes that ordinary prompt-summary verification is active. Prompt-summary entries that do not match the absent-snapshot sentinel are not silently excluded.
 
 The result also retains the integrated failure-set behavior. It does not mean that the failure-set mechanism was evaluated or replaced by the population-accounting counters.
 
 ## 7. Immutable negative-fixture measurement
-
 
 Fixture commit:
 
@@ -507,7 +506,7 @@ The supplied verification results are:
 
 | Verification gate | Result |
 |---|---|
-| `check_manifest_blob_pins.py --commit HEAD` | Passed; 203 manifests, 581 pins, 0 excluded, 0 invalid, 581 checked, 581 OK |
+| `check_manifest_blob_pins.py --commit HEAD` | Passed; 192 manifests, 544 pins, 0 excluded, 0 invalid, 544 checked, 544 OK |
 | `test_check_manifest_blob_pins.py` | Passed, 60 tests |
 | `tests/test_manifest_pin_ledger.py` | Passed, 10 tests |
 | Resolver and negative-assertion unittest targets | Passed, 15 tests |
@@ -515,7 +514,7 @@ The supplied verification results are:
 | `gate_ratchet.py` for `manifest-blob-pins` | Passed |
 | `check_traceability.py --index-only` | Passed, zero errors |
 | `check_document_management.py --require-changed origin/main` | Passed |
-| `check_manifest_parse.py` | Passed, 203 manifests parsed |
+| `check_manifest_parse.py` | Passed, 192 manifests parsed |
 | `check_line_endings.py` | Passed, zero violations |
 | `check_work_item_manifest_schema.py` | Passed, rc 0 |
 | Hygiene gate | Passed, rc 0 |
