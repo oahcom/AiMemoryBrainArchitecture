@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,9 +31,9 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Reconstructed execution prompt snapshot recording the acceptance conditions for Issue #1350."
-    canonical_scope_id: "ai-development/aid-2026-409-prompt"
+    canonical_scope_id: "ai-development/aid-2026-410-prompt"
     canonical_scope_keywords:
-      - "AID-2026-409"
+      - "AID-2026-410"
       - "issue-1350"
       - "acceptance-conditions"
       - "owner-disposition"
@@ -50,7 +50,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Executed Prompt Snapshot — AID-2026-409
+# Executed Prompt Snapshot — AID-2026-410
 
 ## Purpose
 

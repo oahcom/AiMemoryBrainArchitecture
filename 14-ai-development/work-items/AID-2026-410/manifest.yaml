@@ -1,4 +1,4 @@
-work_item_id: AID-2026-409
+work_item_id: AID-2026-410
 title: "Record Owner dispositions for #1350 acceptance conditions 4.5 and 4.4"
 class: DOC/GOV/TEST
 risk: R2
@@ -20,9 +20,9 @@ repository:
 base_branch: main
 base_commit_sha: "695040001604bc7555a4cb763b1fe370b021b740"
 prompt_commit_trace_initial_registration: true
-prompt_sha256: "4836896406e5f74a760bdf4b29b464620a93406d7a6107f0fc6e06781761e6e0"
-prompt_file: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
-prompt_file_blob_sha: "cf87dd3cb1a1fd6cbc3607be5282006f0fe1e22e"
+prompt_sha256: "3f391cfa9d29703ebbb0fb9bed5bc2f37b80a1a398b09c171d3ec71a6783c573"
+prompt_file: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+prompt_file_blob_sha: "959a5d22da77983a65aa44c048c5b896c8897983"
 
 prompt_status: RECONSTRUCTED
 prompt_provenance: RECONSTRUCTED_SESSION_DESCRIPTION
@@ -31,7 +31,7 @@ approval_scope:
   type: Full-document
 
 evidence_reference:
-  - "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
 
 supersession:
   supersedes: []
@@ -65,9 +65,9 @@ scope:
     - "scripts/ci/ledgers/no-scope.txt"
     - "scripts/ci/ledgers/unverifiable.txt"
     - "scripts/ci/test_scope_classification_ledgers.py"
-    - "14-ai-development/work-items/AID-2026-409/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-410/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
 
   files_out_of_scope:
@@ -79,28 +79,28 @@ scope:
     - "Issue #1350 closure state"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-409/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-410/manifest.yaml"
     relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
     relationship: reference
   - path: "scripts/ci/ledgers/no-scope.txt"
     relationship: implementation
 evidence:
-  record: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
-  session: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+  session: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
 session_evidence:
   - role: "governance-disposition-and-ledger-design"
     issue_refs:
       - "#1350"
     implementing_ai_session: "6b0bc3ec-af8c-83ec-a83b-4df0568e17a7"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
-    executed_prompt_sha256: "4836896406e5f74a760bdf4b29b464620a93406d7a6107f0fc6e06781761e6e0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    executed_prompt_sha256: "3f391cfa9d29703ebbb0fb9bed5bc2f37b80a1a398b09c171d3ec71a6783c573"
     executed_prompt_bytes: 4432
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
 
 acceptance:
   required:
@@ -160,9 +160,9 @@ implementation:
     - "scripts/ci/ledgers/no-scope.txt"
     - "scripts/ci/ledgers/unverifiable.txt"
     - "scripts/ci/test_scope_classification_ledgers.py"
-    - "14-ai-development/work-items/AID-2026-409/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-409/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-409/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-410/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
   tests:
     - "python -m unittest scripts.ci.test_scope_classification_ledgers -v"
     - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
