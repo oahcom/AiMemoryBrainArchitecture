@@ -104,12 +104,12 @@ The AI-visible outputs produced during this implementation session included:
 The readable prompt archive and exact executed prompt snapshot are separate artifacts.
 
 - Readable archive path: `14-ai-development/work-items/AID-2026-034/prompt-v1.md`
-- Readable archive size: `230936` bytes
-- Readable archive SHA-256: `a328d9e507d18ef8ad980da0cbca7c89e73f0abdc840c4f217308d24a145e720`
-- Readable archive blob SHA: `851a2ef5ec277f31aa30ca4b5d938d2ba72e97af`
+- Readable archive size: `232620` bytes
+- Readable archive SHA-256: `f27723b398b172fe552e881401fec3e4bbc8572445fab6dfd27589769ca54dc5`
+- Readable archive blob SHA: `23f6a3cede3300a80919df86e214e44536c325a8`
 - Executed snapshot path: `14-ai-development/work-items/AID-2026-034/prompt-v1-executed.md`
-- Executed snapshot size: `230936` bytes
-- Executed snapshot SHA-256: `a328d9e507d18ef8ad980da0cbca7c89e73f0abdc840c4f217308d24a145e720`
+- Executed snapshot size: `232636` bytes
+- Executed snapshot SHA-256: `8707954da62384546bc3e5db87ade0d19e04bebc1e0078b0e4759c3d937455cf`
 - Provenance: `NOT_VERIFIED`
 
 The readable archive and executed snapshot are retained as separate artifacts. The byte counts, SHA-256 digests, and blob SHA recorded above were computed mechanically from the retained archive bytes; they do not independently establish provenance verification.

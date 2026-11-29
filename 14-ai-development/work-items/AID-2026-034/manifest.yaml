@@ -1,11 +1,13 @@
 work_item_id: AID-2026-034
-prompt_sha256: "a328d9e507d18ef8ad980da0cbca7c89e73f0abdc840c4f217308d24a145e720"
+prompt_sha256: "f27723b398b172fe552e881401fec3e4bbc8572445fab6dfd27589769ca54dc5"
 prompt_file: "14-ai-development/work-items/AID-2026-034/prompt-v1.md"
-prompt_file_blob_sha: "851a2ef5ec277f31aa30ca4b5d938d2ba72e97af"
+prompt_file_blob_sha: "23f6a3cede3300a80919df86e214e44536c325a8"
 prompt_commit_trace_initial_registration: true
 
 title: "Detect main-branch merges that landed while a required check was red"
-class: CI/QUALITY
+```
+
+```yaml
 risk: R2
 risk_rationale: >-
   This work adds an audit mechanism for detecting main-branch pull-request
@@ -63,8 +65,11 @@ evidence:
   - "Issue #1628: Detect main-branch merges that landed while a required check was red (AID-2026-034)."
   - "Issue #1628 semantic revision comment: id 7252968488."
   - "Implementation branch: fix/2026-11-29-aid034-red-required-merges."
-  - "Branch starting commit: 8fdaac507a8133cd08705861ccc011c6b7a208e2."
-  - "Implementation session: 6b0a8957-c720-83ec-8fe7-d8ec3acf3572; session_reference_status: RECORDED."
+  - "Readable prompt archive prompt-v1.md: 232620 bytes; SHA-256 f27723b398b172fe552e881401fec3e4bbc8572445fab6dfd27589769ca54dc5; blob 23f6a3cede3300a80919df86e214e44536c325a8."
+  - "Exact executed prompt snapshot prompt-v1-executed.md: 232636 bytes; SHA-256 8707954da62384546bc3e5db87ade0d19e04bebc1e0078b0e4759c3d937455cf."
+```
+
+```yaml
   - "Readable prompt archive prompt-v1.md: 230936 bytes; SHA-256 a328d9e507d18ef8ad980da0cbca7c89e73f0abdc840c4f217308d24a145e720; blob 851a2ef5ec277f31aa30ca4b5d938d2ba72e97af."
   - "Exact executed prompt snapshot prompt-v1-executed.md: 230936 bytes; SHA-256 a328d9e507d18ef8ad980da0cbca7c89e73f0abdc840c4f217308d24a145e720."
   - "Prompt provenance: NOT_VERIFIED."
@@ -151,8 +156,8 @@ implementation:
 
 session_evidence:
   - role: IMPLEMENTER
-    issue_refs:
-      - "#1628"
+    executed_prompt_sha256: "8707954da62384546bc3e5db87ade0d19e04bebc1e0078b0e4759c3d937455cf"
+    executed_prompt_bytes: 232636
     implementing_ai_session: "6b0a8957-c720-83ec-8fe7-d8ec3acf3572"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-034/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-034/prompt-v1-executed.md"

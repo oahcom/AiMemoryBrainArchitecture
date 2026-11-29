@@ -1,3 +1,52 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+        - "#1628"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-29"
+      last_verification_note: "本文件归档 AID-2026-034 实施过程的提示词投递正文；原始投递正文为 230936 字节。加入 document_metadata 后的文件字节数和摘要须重新测量；本文件本身不单独证明实际发送字节的来源链。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "本文件归档 AID-2026-034 实施过程的提示词投递正文及其轮次边界，不作为实际发送字节快照的独立证明。"
+    canonical_scope_id: "ai-development/aid-2026-034-prompt-delivery-archive"
+    canonical_scope_keywords:
+      - "AID-2026-034"
+      - "prompt"
+      - "delivery"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "Architecture Governance"
+---
+
 <!-- round 1 : N26-aid034-issue.md -->
 # 下一件：把「带红 required 合并」变成可检测的事实（AID-2026-034）
 
