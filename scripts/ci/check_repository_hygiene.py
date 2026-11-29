@@ -90,6 +90,9 @@ ALLOWED_SOURCE_SUFFIXES = frozenset({
     ".html",
     ".css",
     ".scss",
+    # Windows-native tooling. The repository forbids WSL, so PowerShell is the
+    # only scripting runtime available for the race harness.
+    ".ps1",
 })
 
 ALLOWED_DOCUMENT_SUFFIXES = frozenset({
@@ -127,6 +130,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # test_scope_classification_ledgers.py. No directory-wide TXT allowance.
     "scripts/ci/ledgers/no-scope.txt",
     "scripts/ci/ledgers/unverifiable.txt",
+    # AID-2026-382: the claim policy file. Exact path, not a scripts/**/*.yaml
+    # allowance.
+    "scripts/ci/aid-claims/schema.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.

@@ -8,12 +8,18 @@ from pathlib import Path
 
 
 EXPECTED_COMMIT = "9a2063ae1fa5d905b3817cd4eddba065a06daa73"
+
+# The checker now also reads legacy top-level and historical prompt
+# declarations. The immutable fixture therefore has additional prompt pins
+# and mismatches compared with the original checker implementation.
+#
+# These values are measured against the same immutable fixture commit.
 EXPECTED_SUMMARY = (
     "main=9a2063ae1fa5d905b3817cd4eddba065a06daa73 "
-    "manifests=108 pins=172 ok=85 mismatch=83 "
+    "manifests=108 pins=305 ok=153 mismatch=148 "
     "path_missing=0 incomplete=0 unbound=4"
 )
-EXPECTED_MISMATCHES = 83
+EXPECTED_MISMATCHES = 148
 
 # The sample also carries four unbound blob_sha256 declarations. They are
 # counted exactly, not tolerated: an extra or missing one is a changed sample.
@@ -121,7 +127,7 @@ def main():
     print(
         "NEGATIVE_ASSERTION_PASS: "
         "immutable sample rejected; "
-        "manifests=108 pins=172 ok=85 mismatch=83 "
+        "manifests=108 pins=305 ok=153 mismatch=148 "
         "path_missing=0 incomplete=0 unbound=4"
     )
     return 0

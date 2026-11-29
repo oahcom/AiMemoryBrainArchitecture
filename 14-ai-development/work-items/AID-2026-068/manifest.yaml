@@ -60,6 +60,13 @@ implementation:
   pull_request: NONE
   merge_commit_sha: NOT_MERGED
   note: "Registration only. The two existing files in scope are unchanged at this branch's head, and the bmcp-server entry point does not exist yet."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-068/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-068/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-068/session-evidence-r44.md
+    - crates/bmcp-server/ (the derivative read/publish entry point; the module path is the implementer's choice and is not fixed here)
+    - crates/memory-compiler/src/admission.rs
+    - crates/memory-storage-sqlite/src/lib.rs
 
 review:
   status: NOT_ASSIGNED

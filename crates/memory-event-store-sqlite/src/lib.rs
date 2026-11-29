@@ -425,7 +425,12 @@ impl EventStore for SqliteEventStore {
         match row {
             None => Ok(None),
             Some((digest, scope_json, accepted_at, state_json)) => {
-                Self::scope_allowed(&scope_json, scope)?;
+                match Self::scope_allowed(&scope_json, scope) {
+                    Ok(()) => {}
+                    Err(EventStoreError::ScopeMismatch) => return Ok(None),
+                    Err(error) => return Err(error),
+                }
+
                 Ok(Some(Self::receipt(
                     row_id,
                     accepted_at,
@@ -774,22 +779,49 @@ mod tests {
     }
 
     #[test]
-    fn status_and_replay_enforce_scope() {
+    fn status_and_replay_hide_existing_events_from_invisible_scopes() {
         let mut store = SqliteEventStore::in_memory().unwrap();
+
         let receipt = store
             .accept(envelope("op-1", "digest-1"), &[scope()])
             .unwrap();
+
         let other = ScopeRef {
             scope_id: id("scope-2"),
             scope_kind: ScopeKind::User,
             namespace_key: "user:scope-2".into(),
         };
+
         assert_eq!(
             store.status(&receipt.event_id, std::slice::from_ref(&other)),
-            Err(EventStoreError::ScopeMismatch)
+            Ok(None)
         );
+
         assert_eq!(
             store.replay(&receipt.event_id, &[other]),
+            Err(EventStoreError::NotFoundOrNotVisible)
+        );
+    }
+
+    #[test]
+    fn accept_still_rejects_idempotent_retry_from_invisible_scope() {
+        let mut store = SqliteEventStore::in_memory().unwrap();
+
+        store
+            .accept(envelope("op-1", "digest-1"), &[scope()])
+            .unwrap();
+
+        let other = ScopeRef {
+            scope_id: id("scope-2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:scope-2".into(),
+        };
+
+        let mut retry = envelope("op-1", "digest-1");
+        retry.scope_refs = vec![other.clone()];
+
+        assert_eq!(
+            store.accept(retry, &[other]),
             Err(EventStoreError::ScopeMismatch)
         );
     }

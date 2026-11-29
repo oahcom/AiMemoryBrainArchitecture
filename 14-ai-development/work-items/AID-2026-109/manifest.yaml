@@ -125,6 +125,35 @@ implementation:
   exact_head_checks_result: SUCCESS
   normative_acceptance: PENDING
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1300
+  files_changed:
+    - 09-security-governance/README.md
+    - 09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - 09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - 09-security-governance/principal-actor-and-authorization-contract.md
+    - 09-security-governance/scope-and-revocation-policy.md
+    - 09-security-governance/security-and-identity-overview.md
+    - docs/en/09-security-governance/README.md
+    - docs/zh-CN/09-security-governance/README.md
+    - docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md
+    - docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md
+    - docs/en/09-security-governance/principal-actor-and-authorization-contract.md
+    - docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md
+    - docs/en/09-security-governance/scope-and-revocation-policy.md
+    - docs/zh-CN/09-security-governance/scope-and-revocation-policy.md
+    - docs/en/09-security-governance/security-and-identity-overview.md
+    - docs/zh-CN/09-security-governance/security-and-identity-overview.md
+    - 14-ai-development/work-items/AID-2026-109/i-security-governance-root-restoration.md
+    - docs/en/14-ai-development/work-items/AID-2026-109/i-security-governance-root-restoration.md
+    - docs/zh-CN/14-ai-development/work-items/AID-2026-109/i-security-governance-root-restoration.md
+    - 14-ai-development/work-items/AID-2026-109/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-109/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-109/session-evidence.md
+    - 00-governance/document-scope-registry.yaml
+    - scripts/check_bilingual_docs.py
+    - 14-ai-development/work-items/INDEX.md
+  summary: Restore only five I policy/contract sources justified by F4/F6/F7, add a bounded README, and record exact source/new/frontmatter blob evidence.
 review:
   status: NOT_ASSIGNED
 acceptance:

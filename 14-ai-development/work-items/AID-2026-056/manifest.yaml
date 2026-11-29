@@ -243,6 +243,11 @@ implementation:
   pull_request: PENDING
   pull_request_url: PENDING
   implementation_commit_sha: PENDING
+  files_changed:
+    - scripts/check_bilingual_docs_full.py
+    - scripts/ci/baselines/bilingual-docs.txt
+    - tests/test_check_bilingual_docs_full.py
+    - .github/workflows/gates.yml
 
 errata:
   - id: AID-2026-056-ERRATUM-01
