@@ -52,7 +52,7 @@ class Incomplete(RuntimeError):
 def git(*args: str) -> str:
     try:
         result = subprocess.run(
-            _git_command(args), capture_output=True, timeout=TIMEOUT, text=True
+            _git_command(args), capture_output=True, timeout=TIMEOUT, text=True, encoding="utf-8", errors="replace"
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise Incomplete(f"git {' '.join(args)}: {type(exc).__name__}: {exc}") from exc
@@ -67,7 +67,7 @@ def git(*args: str) -> str:
 def try_git(*args: str) -> subprocess.CompletedProcess[str] | None:
     try:
         return subprocess.run(
-            _git_command(args), capture_output=True, timeout=TIMEOUT, text=True
+            _git_command(args), capture_output=True, timeout=TIMEOUT, text=True, encoding="utf-8", errors="replace"
         )
     except (OSError, subprocess.SubprocessError):
         return None

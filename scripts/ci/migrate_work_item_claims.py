@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Inventory, verify, plan and apply historical work-item claims.
 
 Read-only first (p76 section 6.1). ``inventory`` never creates a ref;
@@ -44,7 +44,7 @@ EXIT_OK, EXIT_VIOLATION, EXIT_INCOMPLETE = 0, 1, 2
 
 
 def git(*args: str) -> str:
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    result = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result.stdout

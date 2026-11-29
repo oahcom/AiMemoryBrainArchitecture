@@ -3,6 +3,15 @@
 # Authority: reply-6b0a78a3-173051.md (p76), section 1-2. This file is policy
 # only. It never records a claim; a claim exists only when
 # refs/heads/aid-claims/<work_item_id> exists.
+#
+# Records are not committed to main. One immutable file per claimed id lives
+# inside the commit the claim ref points to, at
+# scripts/ci/aid-claims/records/<work_item_id>.yaml. A copy on main is never
+# authoritative. Events are append-only refs
+# refs/heads/aid-claim-events/<work_item_id>/<event_id>, each pointing to an
+# immutable commit that contains
+# scripts/ci/aid-claims/events/<work_item_id>/<event_id>.yaml; an event never
+# rewrites the initial claim record.
 schema_version: 1
 
 work_item_id_pattern: '^AID-[0-9]{4}-[0-9]{3}$'

@@ -128,9 +128,7 @@ observed in this session.
 |---|---|
 | `scripts/ci/claim_work_item_id.py` | six-step writer; 201 only prints `CLAIMED` |
 | `scripts/ci/check_work_item_claims.py` | tree-external checker; exit 0/1/2 |
-| `scripts/ci/aid-claims/schema.yaml` | policy, statuses, tombstone rule |
-| `scripts/ci/aid-claims/records/README.md` | record location and read rule |
-| `scripts/ci/aid-claims/events/README.md` | event refs and event types |
+| `scripts/ci/aid-claims/schema.yaml` | policy, statuses, tombstone rule, record/event prose |
 | `.github/workflows/work-item-id-claim.yml` | job `Work item ID claim` |
 | `scripts/ci/migrate_work_item_claims.py` | inventory/verify/plan/apply/verify-remote |
 | `scripts/ci/test_claim_work_item_id.py` | 17 offline tests |

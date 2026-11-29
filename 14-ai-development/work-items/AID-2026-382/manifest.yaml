@@ -83,11 +83,11 @@ scope:
         verdicts UNCLAIMED_ID / CLAIM_INVALID / INCOMPLETE; exit 2 on an
         unreadable ledger.
     - path: "scripts/ci/aid-claims/schema.yaml"
-      detail: "Policy: ref prefixes, record path, statuses, terminal tombstones, atomic primitive."
-    - path: "scripts/ci/aid-claims/records/README.md"
-      detail: "One immutable record per claim, read from the claim ref, never from main."
-    - path: "scripts/ci/aid-claims/events/README.md"
-      detail: "Append-only event refs and the allowed event types."
+      detail: >-
+        Policy: ref prefixes, record path, statuses, terminal tombstones, atomic
+        primitive, and the record/event prose that would otherwise live in a
+        Markdown README. New Markdown outside NORMATIVE_ROOTS is rejected by
+        check_bilingual_docs.py, so the policy text is carried here.
     - path: ".github/workflows/work-item-id-claim.yml"
       detail: >-
         Job name "Work item ID claim"; pull_request opened/synchronize/reopened/
@@ -102,6 +102,11 @@ scope:
       detail: "17 offline tests: format, statuses, tombstone, fail-closed, mismatch, race, workflow wiring."
     - path: "scripts/ci/test_aid_claim_race.ps1"
       detail: "The real two-request race against a disposable repository, Windows PowerShell."
+    - path: "scripts/ci/check_repository_hygiene.py"
+      detail: >-
+        New-file admission: `.ps1` joins the source-suffix set (the repository
+        forbids WSL, so PowerShell is the available runtime) and
+        `scripts/ci/aid-claims/schema.yaml` joins the exact-path config set.
     - path: "14-ai-development/work-items/AID-2026-382/"
       detail: "Record the contract, evidence, prompt snapshot and session evidence."
   untouched:
@@ -197,11 +202,10 @@ implementation:
     - "scripts/ci/claim_work_item_id.py"
     - "scripts/ci/check_work_item_claims.py"
     - "scripts/ci/aid-claims/schema.yaml"
-    - "scripts/ci/aid-claims/records/README.md"
-    - "scripts/ci/aid-claims/events/README.md"
     - "scripts/ci/migrate_work_item_claims.py"
     - "scripts/ci/test_claim_work_item_id.py"
     - "scripts/ci/test_aid_claim_race.ps1"
+    - "scripts/ci/check_repository_hygiene.py"
     - ".github/workflows/work-item-id-claim.yml"
     - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-382/evidence.md"
