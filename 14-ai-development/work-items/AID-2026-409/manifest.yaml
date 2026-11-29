@@ -119,5 +119,5 @@ implementation:
     available and must not be represented as completed.
   files_changed: []
   tests: []
-pull_request: PENDING
-pull_request_url: PENDING
+pull_request: 1661
+pull_request_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1661"
