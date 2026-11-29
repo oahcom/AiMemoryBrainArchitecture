@@ -36,7 +36,7 @@ evidence:
     passed: 99
     failed: 0
     stdout_bytes: 9465
-    stdout_sha256: a15e3862af4d6cd97a4cd8caf6f133f57e3c3636ba284bdfd5afaa9237ba2952
+    stdout_sha256_recorded: a15e3862af4d6cd97a4cd8caf6f133f57e3c3636ba284bdfd5afaa9237ba2952
     supplied_test_names: 94
     unnamed_passes: 5
   pure_rust:
@@ -47,7 +47,7 @@ evidence:
     passed: 276
     failed: 0
     stdout_bytes: 47066
-    stdout_sha256: C18EF5FC121EEB9B486000180F52BAE8385385722A369ADDAB873FCF8716D7B9
+    stdout_sha256_recorded: C18EF5FC121EEB9B486000180F52BAE8385385722A369ADDAB873FCF8716D7B9
     supplied_test_names: 0
   memory_context:
     command: "cargo test -p memory-context --no-fail-fast"
@@ -57,7 +57,7 @@ evidence:
     passed: 177
     failed: 0
     stdout_bytes: NOT_RECORDED
-    stdout_sha256: 43b2b9b6da6521db9ef53127f1e2a3aff5226c9ef3a50a78f3a65dad6a620eee
+    stdout_sha256_recorded: 43b2b9b6da6521db9ef53127f1e2a3aff5226c9ef3a50a78f3a65dad6a620eee
     supplied_relevant_test_names: 23
     unnamed_passes: 154
   aggregate:
