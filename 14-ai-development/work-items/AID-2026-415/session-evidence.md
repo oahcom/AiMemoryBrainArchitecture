@@ -164,7 +164,7 @@ of `prompt-v1.md`. Its SHA-256 and byte count must be calculated from
 the final committed file and recorded in the new work-item manifest.
 They must not be copied from AID-2026-383 or inferred from a draft.
 
-# AI-visible outputs
+# AI-visible output
 
 The intended outputs of this work item are:
 
