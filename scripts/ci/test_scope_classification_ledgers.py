@@ -34,13 +34,15 @@ def read_ledger(path):
 
 
 def markdown_table_fields(content):
-    for line in content.splitlines():
-        if line.startswith("| record_id |"):
-            return [
-                field.strip()
-                for field in line.strip("|").split("|")
-            ]
-    return []
+    # A ledger contains two tables whose first cell is record_id: the
+    # field-definition table and the records table. The records header is
+    # the widest one, so take the longest match rather than the first.
+    headers = [
+        [field.strip() for field in line.strip("|").split("|")]
+        for line in content.splitlines()
+        if line.startswith("| record_id |")
+    ]
+    return max(headers, key=len) if headers else []
 
 
 def record_rows(content):
