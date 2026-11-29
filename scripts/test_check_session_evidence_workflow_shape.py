@@ -64,6 +64,14 @@ jobs:
             exit 1
           fi
           echo "AI-SESSION-EVIDENCE-BODY-SHA256: $digest" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${GITHUB_EVENT_NAME:-}" = "merge_group" ]; then
+            MEMBERS_FILE="$RUNNER_TEMP/merge-group-members.json"
+            python3 - "$MEMBERS_FILE" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          anchors.append(
+              f"AI-SESSION-EVIDENCE-MEMBER-BODY-SHA256: PR #{number}: {digest}"
+          )
+          PY
+          fi
       - name: Ensure job summary contains a verdict
         if: always()
         run: echo "AI-SESSION-EVIDENCE: PRESENT" >> "$GITHUB_STEP_SUMMARY"
@@ -391,6 +399,36 @@ jobs:
         self.assertEqual(code, 1)
         self.assertIn("64 lowercase hexadecimal", message)
         self.assertIn("line", message)
+
+    def test_member_digest_input_is_required(self):
+        mutated = WORKFLOW.replace(
+            '            MEMBERS_FILE="$RUNNER_TEMP/merge-group-members.json"\n',
+            "",
+        )
+        self.assertNotEqual(mutated, WORKFLOW)
+        self.write(mutated)
+        code, message = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("missing merge-group member digest input", message)
+
+    def test_per_member_digest_anchor_is_required(self):
+        mutated = WORKFLOW.replace(
+            "              f\"AI-SESSION-EVIDENCE-MEMBER-BODY-SHA256: "
+            "PR #{number}: {digest}\"\n",
+            "",
+        )
+        self.assertNotEqual(mutated, WORKFLOW)
+        self.write(mutated)
+        code, message = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("missing per-member digest anchor", message)
+
+    def test_member_digest_structures_pass_together(self):
+        self.write(WORKFLOW)
+        code, message = self.run_checker()
+        self.assertEqual(code, 0, message)
+        self.assertNotIn("missing merge-group member digest input", message)
+        self.assertNotIn("missing per-member digest anchor", message)
 
 
 if __name__ == "__main__":
