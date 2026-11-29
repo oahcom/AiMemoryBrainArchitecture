@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -29,6 +29,10 @@ LEDGER_PATH = "scripts/ci/manifest-pin-ledger.md"
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 BASELINE_COMMIT_RE = re.compile(r"Measured against main ([0-9a-f]{40})\.")
+HISTORICAL_PROMPT_ALGORITHMS = {
+    "prompt-history-sha256",
+    "prompt-history-bytes",
+}
 
 # A blob_sha256 declaration is a claim about committed file bytes. The name
 # token may carry a qualifier suffix (model_blob_sha256_lf); the declaration
@@ -434,8 +438,19 @@ def extract_manifest_pins(
             isinstance(declared, str) and not declared.strip()
         ):
             return
+        if declared == "NOT_VERIFIED":
+            return
+
         normalized_path = path.strip() if isinstance(path, str) else ""
-        if algorithm == "bytes":
+
+        if algorithm in {"sha256", "prompt-history-sha256"}:
+            if not isinstance(declared, str):
+                raise Incomplete(
+                    f"invalid SHA-256 declaration for {field}: "
+                    f"expected string, got {type(declared).__name__}"
+                )
+            declared_text = declared.strip()
+        elif algorithm in {"bytes", "prompt-history-bytes"}:
             if isinstance(declared, bool) or not isinstance(declared, (int, str)):
                 declared_text = repr(declared)
             else:
@@ -568,6 +583,136 @@ def extract_manifest_pins(
                 name, digest = entry.rsplit(":", 1)
                 add(f"d_source_blobs[{index}]", name.strip(), digest.strip(), source)
 
+    def prompt_file(document: dict) -> str:
+        explicit = document.get("prompt_file")
+        if "prompt_file" in document:
+            if not isinstance(explicit, str) or not explicit.strip():
+                raise Incomplete(
+                    f"invalid prompt_file in {manifest_path}: "
+                    "expected a non-empty string"
+                )
+            return explicit.strip()
+
+        version = document.get("prompt_version")
+        if not isinstance(version, str):
+            raise Incomplete(
+                f"cannot resolve current prompt path in {manifest_path}: "
+                "prompt_file and prompt_version are both absent"
+            )
+
+        version = version.strip().lower()
+        filenames = {
+            "v1": "prompt-v1.md",
+            "v2": "prompt-v2.md",
+        }
+        filename = filenames.get(version)
+        if filename is None:
+            raise Incomplete(
+                f"unsupported prompt_version {version!r} "
+                f"in {manifest_path}"
+            )
+
+        return str(PurePosixPath(manifest_path).parent / filename)
+
+    def add_historical_prompt_pair(
+        container: dict,
+        scope: str,
+        digest_key: str,
+        bytes_key: str,
+    ) -> None:
+        """Check one historical digest/byte pair against the sibling v1 snapshot."""
+        has_digest = digest_key in container
+        has_bytes = bytes_key in container
+        if not has_digest and not has_bytes:
+            return
+
+        if has_digest != has_bytes:
+            raise Incomplete(
+                f"historical prompt declaration must contain both "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+
+        digest = container[digest_key]
+        byte_count = container[bytes_key]
+        digest_unverified = (
+            isinstance(digest, str)
+            and digest.strip().upper() == "NOT_VERIFIED"
+        )
+        bytes_unverified = (
+            isinstance(byte_count, str)
+            and byte_count.strip().upper() == "NOT_VERIFIED"
+        )
+
+        if digest_unverified and bytes_unverified:
+            return
+        if digest_unverified != bytes_unverified:
+            raise Incomplete(
+                f"historical prompt declaration has mixed verified state: "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+        if digest is None or byte_count is None:
+            raise Incomplete(
+                f"historical prompt declaration has an empty pair: "
+                f"{scope}.{digest_key} and {scope}.{bytes_key}"
+            )
+        if isinstance(digest, str) and not digest.strip():
+            raise Incomplete(
+                f"historical prompt declaration has an empty digest: "
+                f"{scope}.{digest_key}"
+            )
+        if isinstance(byte_count, str) and not byte_count.strip():
+            raise Incomplete(
+                f"historical prompt declaration has an empty byte count: "
+                f"{scope}.{bytes_key}"
+            )
+
+        v1_path = str(
+            PurePosixPath(prompt_file(container)).parent / "prompt-v1.md"
+        )
+        add(
+            f"{scope}.{digest_key}",
+            v1_path,
+            digest,
+            algorithm="prompt-history-sha256",
+        )
+        add(
+            f"{scope}.{bytes_key}",
+            v1_path,
+            byte_count,
+            algorithm="prompt-history-bytes",
+        )
+
+    # Legacy top-level current prompt declaration. This is intentionally
+    # distinct from the nested `prompt` mapping used by the ledger model.
+    if "prompt_sha256" in document:
+        add(
+            "prompt.top_level.prompt_file",
+            prompt_file(document),
+            document.get("prompt_sha256"),
+            algorithm="sha256",
+        )
+    if "prompt_bytes" in document:
+        add(
+            "prompt.top_level.prompt_file",
+            prompt_file(document),
+            document.get("prompt_bytes"),
+            algorithm="bytes",
+        )
+
+    for digest_key, bytes_key in (
+        ("prompt_sha256_v1", "prompt_bytes_v1"),
+        (
+            "prompt_original_payload_sha256",
+            "prompt_original_payload_bytes",
+        ),
+    ):
+        add_historical_prompt_pair(
+            document,
+            "prompt.top_level",
+            digest_key,
+            bytes_key,
+        )
+
     prompt = as_mapping(document.get("prompt"))
     if "prompt_sha256" in prompt:
         add(
@@ -582,6 +727,20 @@ def extract_manifest_pins(
             prompt.get("prompt_file"),
             prompt.get("prompt_bytes"),
             algorithm="bytes",
+        )
+
+    for digest_key, bytes_key in (
+        ("prompt_sha256_v1", "prompt_bytes_v1"),
+        (
+            "prompt_original_payload_sha256",
+            "prompt_original_payload_bytes",
+        ),
+    ):
+        add_historical_prompt_pair(
+            prompt,
+            "prompt",
+            digest_key,
+            bytes_key,
         )
 
     for index, item in enumerate(document.get("session_evidence", []) or []):
@@ -1303,14 +1462,14 @@ def verify(
         path = pin.path
         kind = pin.field
 
-        if pin.algorithm == "bytes":
+        if pin.algorithm in {"bytes", "prompt-history-bytes"}:
             if not declared or not re.fullmatch(r"[0-9]+", declared):
                 incomplete += 1
                 problems.append(
                     f"INCOMPLETE {kind}: invalid byte-count declaration {declared!r}"
                 )
                 continue
-        elif pin.algorithm == "sha256":
+        elif pin.algorithm in {"sha256", "prompt-history-sha256"}:
             if not HEX64.fullmatch(declared):
                 incomplete += 1
                 problems.append(
@@ -1342,16 +1501,17 @@ def verify(
             problems.append(f"INCOMPLETE {kind} path={path}: {exc}")
             continue
 
-        if pin.algorithm == "sha256":
+        if pin.algorithm in {"sha256", "prompt-history-sha256"}:
             actual = hashlib.sha256(data).hexdigest()
-        elif pin.algorithm == "bytes":
+        elif pin.algorithm in {"bytes", "prompt-history-bytes"}:
             actual = str(len(data))
         else:
             actual = git_blob_sha(data)
 
         if actual != declared.lower():
             mismatch += 1
-            mismatch_identities.add(pin.value_identity)
+            if pin.algorithm not in HISTORICAL_PROMPT_ALGORITHMS:
+                mismatch_identities.add(pin.value_identity)
             problems.append(
                 f"MISMATCH {kind} path={path} "
                 f"declared={declared} actual={actual}"

@@ -916,5 +916,251 @@ class UnboundBlobSha256Test(unittest.TestCase):
         self.assertNotIn("PATH_MISSING", out)
 
 
+class PromptDigestShapeTests(unittest.TestCase):
+    """Legacy top-level and historical prompt digest declarations."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_gate(self, commit="HEAD"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(GATE),
+                "--root",
+                str(self.root),
+                "--commit",
+                commit,
+            ],
+            text=True,
+            capture_output=True,
+        )
+        return result.returncode, result.stdout, result.stderr
+
+    @staticmethod
+    def sha256(data):
+        return hashlib.sha256(data).hexdigest()
+
+    def test_top_level_current_prompt_digest_and_bytes_are_checked(self):
+        data = b"top-level current prompt\n"
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_version: v1\n"
+            "prompt_file: prompt-v1.md\n"
+            f"prompt_sha256: {self.sha256(data)}\n"
+            f"prompt_bytes: {len(data)}\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=2 ok=2 mismatch=0", out)
+
+    def test_top_level_historical_pair_reads_sibling_v1_not_current_v2(self):
+        v1 = b"historical v1 prompt\n"
+        v2 = b"current v2 prompt, intentionally different\n"
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_version: v2\n"
+            "prompt_file: prompt-v2.md\n"
+            f"prompt_sha256: {self.sha256(v2)}\n"
+            f"prompt_bytes: {len(v2)}\n"
+            f"prompt_sha256_v1: {self.sha256(v1)}\n"
+            f"prompt_bytes_v1: {len(v1)}\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": v1,
+            "prompt-v2.md": v2,
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=4 ok=4 mismatch=0", out)
+        self.assertNotIn("MISMATCH", out)
+
+    def test_nested_original_payload_pair_is_checked(self):
+        v1 = b"original nested payload\n"
+        v2 = b"current nested prompt\n"
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt:\n"
+            "  prompt_file: prompt-v2.md\n"
+            f"  prompt_sha256: {self.sha256(v2)}\n"
+            f"  prompt_bytes: {len(v2)}\n"
+            f"  prompt_original_payload_sha256: {self.sha256(v1)}\n"
+            f"  prompt_original_payload_bytes: {len(v1)}\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": v1,
+            "prompt-v2.md": v2,
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=4 ok=4 mismatch=0", out)
+
+    def test_both_not_verified_historical_values_are_skipped(self):
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_sha256_v1: NOT_VERIFIED\n"
+            "prompt_bytes_v1: NOT_VERIFIED\n"
+        )
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=0", out)
+        self.assertNotIn("PATH_MISSING", out)
+        self.assertNotIn("INCOMPLETE", out)
+
+    def test_historical_digest_without_byte_count_is_incomplete(self):
+        v1 = b"historical prompt\n"
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_file: prompt-v2.md\n"
+            f"prompt_sha256_v1: {self.sha256(v1)}\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": v1,
+            "prompt-v2.md": b"v2\n",
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("INCOMPLETE", out + err)
+        self.assertIn("prompt_sha256_v1", out + err)
+        self.assertIn("prompt_bytes_v1", out + err)
+
+    def test_historical_byte_count_without_digest_is_incomplete(self):
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_file: prompt-v2.md\n"
+            "prompt_bytes_v1: 18\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": b"historical prompt\n",
+            "prompt-v2.md": b"v2\n",
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("INCOMPLETE", out + err)
+        self.assertIn("prompt_sha256_v1", out + err)
+        self.assertIn("prompt_bytes_v1", out + err)
+
+    def test_real_prompt_declaration_with_missing_path_is_path_missing(self):
+        data = b"declared prompt bytes\n"
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_file: absent-prompt-v1.md\n"
+            f"prompt_sha256: {self.sha256(data)}\n"
+            f"prompt_bytes: {len(data)}\n"
+        )
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("absent-prompt-v1.md", out)
+
+    def test_unquoted_numeric_64_digit_digest_is_incomplete(self):
+        # YAML parses this unquoted scalar as an integer, not a string.
+        numeric_digest = "1" * 64
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_file: prompt-v1.md\n"
+            f"prompt_sha256_v1: {numeric_digest}\n"
+            "prompt_bytes_v1: 18\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": b"historical prompt\n",
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("invalid SHA-256 declaration", out + err)
+
+    def test_prose_correction_field_is_not_a_digest_declaration(self):
+        manifest = (
+            "work_item_id: AID-2026-900\n"
+            "prompt_digest_correction: >-\n"
+            "  Historical explanation: the original prompt snapshot was "
+            "not captured in this registration.\n"
+        )
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=0", out)
+        self.assertNotIn("INCOMPLETE", out)
+        self.assertNotIn("PATH_MISSING", out)
+
+    def test_top_level_current_prompt_without_prompt_file_uses_versioned_v2(self):
+        v2 = b"current v2 prompt for AID-2026-001\n"
+        manifest = (
+            "work_item_id: AID-2026-001\n"
+            "prompt_version: v2\n"
+            f"prompt_sha256: {self.sha256(v2)}\n"
+            f"prompt_bytes: {len(v2)}\n"
+        )
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-001/prompt-v2.md": v2,
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=2 ok=2 mismatch=0", out)
+        self.assertNotIn("PATH_MISSING", out)
+        self.assertNotIn("prompt-v1.md", out)
+
+    def test_top_level_current_prompt_without_file_or_version_is_incomplete(self):
+        data = b"prompt with unresolved version\n"
+        manifest = (
+            "work_item_id: AID-2026-001\n"
+            f"prompt_sha256: {self.sha256(data)}\n"
+            f"prompt_bytes: {len(data)}\n"
+        )
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-001/prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml":
+                manifest,
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("INCOMPLETE", out + err)
+        self.assertIn("prompt_file and prompt_version are both absent", out + err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
