@@ -5,7 +5,7 @@ registry:
   canonical_path: 14-ai-development/work-items/registry/work-item-claims.yaml
   policy: atomic-single-owner
   created_at: '2026-11-28T04:53:18Z'
-  updated_at: '2026-11-29T08:55:29Z'
+  updated_at: '2026-11-29T09:10:40Z'
 claims:
 - work_item_id: AID-2026-001
   status: MERGED
@@ -386,6 +386,25 @@ claims:
   - type: pull-request
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/372
     description: Merged work item; first adding commit f019ed157 on origin/main
+  history: []
+- work_item_id: AID-2026-034
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 1666
+  owner_work_item: AID-2026-034
+  claimed_at: '2026-11-29T09:10:40Z'
+  updated_at: '2026-11-29T09:10:40Z'
+  expires_at: '2026-12-13T09:10:40Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: git-ref
+    ref: refs/heads/work-item-claims
+    ref_commit_sha: null
+  evidence:
+  - type: pull-request
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1666
+    description: Authoritative claim request
   history: []
 - work_item_id: AID-2026-040
   status: MERGED
