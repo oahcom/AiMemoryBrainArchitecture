@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import io
+import json
 import os
 import shlex
 import sys
@@ -38,9 +42,9 @@ class CandidatePrefixTests(unittest.TestCase):
         }
 
     def test_base_is_ancestor_of_candidate(self):
-        """B ≼ C.
+        """B 鈮?C.
 
-        Input: Compare API establishes B ≼ C; H1/H2 are not in B and
+        Input: Compare API establishes B 鈮?C; H1/H2 are not in B and
         both are ancestors of C.
         Expected error: none.
         Expected exit: 0 at resolver layer.
@@ -61,7 +65,7 @@ class CandidatePrefixTests(unittest.TestCase):
         self.assertEqual([101, 102], [item["number"] for item in result])
 
     def test_base_not_ancestor_of_candidate_is_violation(self):
-        """B ⋠ C.
+        """B 鈰?C.
 
         Input: Compare API says B is not an ancestor of C.
         Expected error: BASE_NOT_IN_CANDIDATE.
@@ -86,9 +90,9 @@ class CandidatePrefixTests(unittest.TestCase):
                 )
 
     def test_member_head_is_ancestor_of_candidate(self):
-        """H_i ≼ C.
+        """H_i 鈮?C.
 
-        Input: B ≼ C, H_i ⋠ B, and H_i ≼ C.
+        Input: B 鈮?C, H_i 鈰?B, and H_i 鈮?C.
         Expected error: none.
         Expected exit: 0 at resolver layer.
         Assertion: the member is accepted into the candidate prefix.
@@ -112,9 +116,9 @@ class CandidatePrefixTests(unittest.TestCase):
         self.assertEqual([101], [item["number"] for item in result])
 
     def test_member_head_not_ancestor_of_candidate_is_violation(self):
-        """H_i ⋠ C.
+        """H_i 鈰?C.
 
-        Input: B ≼ C; H_i is not in B and not an ancestor of C.
+        Input: B 鈮?C; H_i is not in B and not an ancestor of C.
         Expected error: PR_HEAD_NOT_IN_CANDIDATE.
         Expected exit: 1.
         Assertion: offending PR number appears in the error.
@@ -141,9 +145,9 @@ class CandidatePrefixTests(unittest.TestCase):
                 )
 
     def test_head_already_in_base_is_violation(self):
-        """H_i ≼ B is a confirmed no-increment violation.
+        """H_i 鈮?B is a confirmed no-increment violation.
 
-        Input: B ≼ C and H_i is already an ancestor of B.
+        Input: B 鈮?C and H_i is already an ancestor of B.
         Expected error: PR_HEAD_ALREADY_IN_BASE.
         Expected exit: 1.
         Assertion: CandidateViolation, not QueueMembershipIncomplete.
@@ -324,7 +328,7 @@ class CandidatePrefixTests(unittest.TestCase):
             side_effect=responses,
         ) as graphql:
             entries = candidate._stable_queue_snapshot(
-                "token", "owner", "repo"
+                "token", "owner", "repo", "main"
             )
 
         self.assertEqual(4, graphql.call_count)
@@ -350,7 +354,7 @@ class CandidatePrefixTests(unittest.TestCase):
             side_effect=responses,
         ):
             entries = candidate._stable_queue_snapshot(
-                "token", "owner", "repo"
+                "token", "owner", "repo", "main"
             )
 
         with self.assertRaisesRegex(
@@ -381,7 +385,7 @@ class CandidatePrefixTests(unittest.TestCase):
                 candidate.QueueMembershipIncomplete,
                 "without endCursor",
             ):
-                candidate._queue_snapshot("token", "owner", "repo")
+                candidate._queue_snapshot("token", "owner", "repo", "main")
 
     def test_changed_queue_snapshot_is_incomplete(self):
         """Queue changes between the two complete snapshots.
@@ -403,7 +407,7 @@ class CandidatePrefixTests(unittest.TestCase):
                 "changed between snapshots",
             ):
                 candidate._stable_queue_snapshot(
-                    "token", "owner", "repo"
+                    "token", "owner", "repo", "main"
                 )
 
     def test_compare_api_reports_ancestor(self):
@@ -646,6 +650,220 @@ class ExecCommandTests(unittest.TestCase):
             ],
             calls,
         )
+
+
+class MergeGroupRunIdentityTests(unittest.TestCase):
+    """The run environment and every member PR must match the queue record."""
+
+    HEAD_REF = (
+        "refs/heads/gh-readonly-queue/main/pr-102-" + fx.CANDIDATE_SHA
+    )
+
+    def setUp(self):
+        self.directory = tempfile.mkdtemp()
+        self.output = os.path.join(self.directory, "members.json")
+
+    def _relations(self):
+        return {
+            (fx.BASE_SHA, fx.CANDIDATE_SHA): True,
+            (fx.HEAD_1, fx.BASE_SHA): False,
+            (fx.HEAD_1, fx.CANDIDATE_SHA): True,
+            (fx.HEAD_2, fx.BASE_SHA): False,
+            (fx.HEAD_2, fx.CANDIDATE_SHA): True,
+        }
+
+    def _pr(self, number, head_sha, **overrides):
+        response = {
+            "number": number,
+            "state": "open",
+            "base": {"ref": "main"},
+            "head": {"sha": head_sha},
+            "body": f"body for #{number}",
+        }
+        response.update(overrides)
+        return response
+
+    def _environment(self, **overrides):
+        environment = {
+            "GITHUB_TOKEN": "token",
+            "GITHUB_REPOSITORY": "owner/repo",
+            "GITHUB_SHA": fx.CANDIDATE_SHA,
+            "GITHUB_REF": self.HEAD_REF,
+            "MERGE_GROUP_BASE_SHA": fx.BASE_SHA,
+            "MERGE_GROUP_HEAD_SHA": fx.CANDIDATE_SHA,
+            "MERGE_GROUP_BASE_REF": "refs/heads/main",
+            "MERGE_GROUP_HEAD_REF": self.HEAD_REF,
+        }
+        environment.update(overrides)
+        return environment
+
+    def _run(self, environment=None, pr_responses=None, graphql=None):
+        environment = environment or self._environment()
+        pr_responses = pr_responses or {
+            101: self._pr(101, fx.HEAD_1),
+            102: self._pr(102, fx.HEAD_2),
+        }
+        pages = graphql or fx.one_page_graphql_sequence(
+            [fx.entry(1, 101, fx.HEAD_1), fx.entry(2, 102, fx.HEAD_2)]
+        )
+        relations = self._relations()
+
+        def request_json(url, token):
+            return pr_responses[int(url.rsplit("/", 1)[-1])]
+
+        def is_ancestor(ancestor, descendant, repository=None):
+            return relations[(ancestor, descendant)]
+
+        with mock.patch.dict(os.environ, environment, clear=False):
+            with mock.patch.object(
+                candidate, "_graphql", side_effect=pages
+            ) as graphql_mock:
+                with mock.patch.object(
+                    candidate, "_git_is_ancestor", side_effect=is_ancestor
+                ):
+                    with mock.patch.object(
+                        candidate, "_request_json", side_effect=request_json
+                    ):
+                        stderr = io.StringIO()
+                        with contextlib.redirect_stderr(stderr):
+                            code = candidate.main(["--output", self.output])
+
+        document = None
+        if os.path.exists(self.output):
+            with open(self.output, "r", encoding="utf-8") as stream:
+                document = json.load(stream)
+        return code, stderr.getvalue(), document, graphql_mock
+
+    def test_candidate_run_writes_every_member_with_digest(self):
+        """输入：2 个成员的完整队列，运行环境与事件一致。
+        期望错误码：无；期望退出码：0。
+        断言点：document 记录 base_ref 与逐 PR 的 head_sha/body_sha256；
+        GraphQL 查询按目标分支（main）限定。
+        """
+        code, stderr, document, graphql_mock = self._run()
+
+        self.assertEqual(0, code, stderr)
+        self.assertEqual("main", document["base_ref"])
+        self.assertEqual(self.HEAD_REF, document["head_ref"])
+        self.assertEqual([101, 102], [m["number"] for m in document["members"]])
+        self.assertEqual(
+            [fx.HEAD_1, fx.HEAD_2],
+            [m["head_sha"] for m in document["members"]],
+        )
+        self.assertEqual(
+            hashlib.sha256(b"body for #101").hexdigest(),
+            document["members"][0]["body_sha256"],
+        )
+        self.assertEqual("main", document["members"][1]["base_ref"])
+        self.assertEqual("open", document["members"][1]["state"])
+
+        variables = graphql_mock.call_args_list[0].args[2]
+        self.assertEqual("main", variables["branch"])
+        self.assertIn("mergeQueue(branch: $branch)", candidate._QUERY)
+
+    def test_github_sha_not_equal_candidate_is_incomplete(self):
+        """输入：GITHUB_SHA 与 merge_group.head_sha 不同。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：不产出成员文件，输出带 INCOMPLETE 前缀。
+        """
+        code, stderr, document, _ = self._run(
+            environment=self._environment(GITHUB_SHA=fx.HEAD_1)
+        )
+
+        self.assertEqual(2, code)
+        self.assertIsNone(document)
+        self.assertIn("INCOMPLETE:", stderr)
+        self.assertIn("GITHUB_SHA does not equal", stderr)
+
+    def test_github_ref_not_equal_head_ref_is_incomplete(self):
+        """输入：GITHUB_REF 与 merge_group.head_ref 不同。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：运行环境不一致时不得判定候选。
+        """
+        code, stderr, _, _ = self._run(
+            environment=self._environment(
+                GITHUB_REF=(
+                    "refs/heads/gh-readonly-queue/main/pr-101-" + fx.HEAD_1
+                )
+            )
+        )
+
+        self.assertEqual(2, code)
+        self.assertIn("GITHUB_REF does not equal", stderr)
+
+    def test_missing_base_ref_is_incomplete(self):
+        """输入：merge_group.base_ref 缺失。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：无法确定目标分支时不查询队列。
+        """
+        code, stderr, _, graphql_mock = self._run(
+            environment=self._environment(MERGE_GROUP_BASE_REF="")
+        )
+
+        self.assertEqual(2, code)
+        self.assertIn("MERGE_GROUP_BASE_REF is missing", stderr)
+        self.assertEqual(0, graphql_mock.call_count)
+
+    def test_closed_member_is_incomplete(self):
+        """输入：队列记录的 PR 已关闭。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：关闭的 PR 无法证明属于候选。
+        """
+        code, stderr, _, _ = self._run(
+            pr_responses={
+                101: self._pr(101, fx.HEAD_1),
+                102: self._pr(102, fx.HEAD_2, state="closed"),
+            }
+        )
+
+        self.assertEqual(2, code)
+        self.assertIn("PR #102 is no longer open", stderr)
+
+    def test_member_base_ref_mismatch_is_violation(self):
+        """输入：成员 PR 的目标分支不是 merge_group.base_ref。
+        期望错误码：PR_BASE_MISMATCH；期望退出码：1。
+        断言点：确认的 base 不符是 VIOLATION，不是 INCOMPLETE。
+        """
+        code, stderr, _, _ = self._run(
+            pr_responses={
+                101: self._pr(101, fx.HEAD_1),
+                102: self._pr(102, fx.HEAD_2, base={"ref": "release/1.x"}),
+            }
+        )
+
+        self.assertEqual(1, code)
+        self.assertIn("VIOLATION:", stderr)
+        self.assertIn("PR_BASE_MISMATCH", stderr)
+
+    def test_member_head_moved_after_snapshot_is_incomplete(self):
+        """输入：PR API 的 head 与队列 headRefOid 不同。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：队列记录无法对应到当前 PR。
+        """
+        code, stderr, _, _ = self._run(
+            pr_responses={
+                101: self._pr(101, fx.HEAD_1),
+                102: self._pr(102, fx.HEAD_3),
+            }
+        )
+
+        self.assertEqual(2, code)
+        self.assertIn("head changed after the queue snapshot", stderr)
+
+    def test_unreadable_member_body_is_incomplete(self):
+        """输入：PR body 为 null。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：不得用空 body 顶替缺失 body。
+        """
+        code, stderr, _, _ = self._run(
+            pr_responses={
+                101: self._pr(101, fx.HEAD_1),
+                102: self._pr(102, fx.HEAD_2, body=None),
+            }
+        )
+
+        self.assertEqual(2, code)
+        self.assertIn("body is unreadable", stderr)
 
 
 if __name__ == "__main__":

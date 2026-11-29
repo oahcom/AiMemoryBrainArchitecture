@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import tempfile
@@ -24,38 +25,40 @@ EFFECTIVE_AT = support.EFFECTIVE_AT
 
 
 class MergeGroupValidateIntegrationTests(unittest.TestCase):
-    def _member(self, position, number, head_sha, body):
-        return {
+    def _member(self, position, number, head_sha, body, body_sha256=None):
+        member = {
             "position": position,
             "number": number,
             "head_sha": head_sha,
             "body": body,
         }
+        if body_sha256 is not None:
+            member["body_sha256"] = body_sha256
+        return member
 
-    def _write_members_file(self, directory, members):
+    def _write_members_file(self, directory, members, **extra):
+        document = {
+            "repository": REPOSITORY,
+            "tail_pr": members[-1]["number"],
+            "base_sha": BASE_SHA,
+            "candidate_sha": CANDIDATE_SHA,
+            "members": members,
+        }
+        document.update(extra)
         path = Path(directory) / "merge-group-members.json"
-        path.write_text(
-            json.dumps(
-                {
-                    "repository": REPOSITORY,
-                    "tail_pr": members[-1]["number"],
-                    "base_sha": BASE_SHA,
-                    "candidate_sha": CANDIDATE_SHA,
-                    "members": members,
-                }
-            ),
-            encoding="utf-8",
-        )
+        path.write_text(json.dumps(document), encoding="utf-8")
         return str(path)
 
-    def _merge_group_environment(self, members_path):
-        return {
+    def _merge_group_environment(self, members_path, **extra):
+        environment = {
             "GITHUB_EVENT_NAME": "merge_group",
             "GITHUB_REPOSITORY": REPOSITORY,
             "AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC": EFFECTIVE_AT,
             "MERGE_GROUP_MEMBERS_JSON": members_path,
             "GITHUB_STEP_SUMMARY": "",
         }
+        environment.update(extra)
+        return environment
 
     def _single_pr_environment(self):
         return {
@@ -111,8 +114,10 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         pr_responses = {
             101: {
                 "number": 101,
+                "state": "open",
                 "body": body_101,
                 "created_at": "2030-01-01T00:00:00Z",
+                "base": {"ref": "main", "sha": BASE_SHA},
                 "head": {
                     "sha": HEAD_1,
                     "repo": {"full_name": REPOSITORY},
@@ -120,8 +125,10 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
             },
             102: {
                 "number": 102,
+                "state": "open",
                 "body": body_102,
                 "created_at": "2030-01-01T00:00:00Z",
+                "base": {"ref": "main", "sha": BASE_SHA},
                 "head": {
                     "sha": HEAD_2,
                     "repo": {"full_name": REPOSITORY},
@@ -217,12 +224,18 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
             "candidate_tree": tree,
         }
 
-    def _run_merge_group(self, members, world):
+    def _run_merge_group(
+        self, members, world, document_extra=None, environment_extra=None
+    ):
         with tempfile.TemporaryDirectory() as directory:
-            members_path = self._write_members_file(directory, members)
+            members_path = self._write_members_file(
+                directory, members, **(document_extra or {})
+            )
             summary_path = Path(directory) / "step-summary.txt"
 
-            environment = self._merge_group_environment(members_path)
+            environment = self._merge_group_environment(
+                members_path, **(environment_extra or {})
+            )
             environment["GITHUB_STEP_SUMMARY"] = str(summary_path)
 
             output = []
@@ -415,7 +428,8 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         ]
         self.assertEqual(verdict_lines, ["AI-SESSION-EVIDENCE: INCOMPLETE"])
         self.assertIn(
-            "PR #unknown: INCOMPLETE: QUEUE_MEMBERSHIP_INCOMPLETE",
+            "PR #unknown: INCOMPLETE: head=unknown body_sha256=unknown: "
+            "QUEUE_MEMBERSHIP_INCOMPLETE",
             summary,
         )
 
@@ -482,6 +496,83 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         self.assertIn("AI-SESSION-EVIDENCE: PRESENT", "".join(output))
         self.assertIn("AI-SESSION-EVIDENCE: PRESENT", summary)
 
+
+    def test_member_body_digest_mismatch_is_incomplete(self):
+        """输入：成员记录的 body_sha256 与其 body 不符。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：传输层被篡改的 body 不得进入校验。
+        """
+        world = self._make_cumulative_world()
+        members = [
+            self._member(1, 101, HEAD_1, world["body_101"], "0" * 64),
+            self._member(2, 102, HEAD_2, world["body_102"]),
+        ]
+
+        exit_code, stdout, summary, run_checks = self._run_merge_group(
+            members, world
+        )
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("AI-SESSION-EVIDENCE: INCOMPLETE", stdout)
+        self.assertIn("does not match the resolved body digest", summary)
+        self.assertEqual(0, run_checks.call_count)
+
+    def test_member_json_base_ref_mismatch_is_incomplete(self):
+        """输入：成员文件 base_ref 与 merge_group.base_ref 不一致。
+        期望错误码：QUEUE_MEMBERSHIP_INCOMPLETE；期望退出码：2。
+        断言点：目标分支无法对应时不猜历史，直接 INCOMPLETE。
+        """
+        world = self._make_cumulative_world()
+        members = [
+            self._member(1, 101, HEAD_1, world["body_101"]),
+            self._member(2, 102, HEAD_2, world["body_102"]),
+        ]
+
+        exit_code, stdout, summary, _ = self._run_merge_group(
+            members,
+            world,
+            document_extra={"base_ref": "release/1.x"},
+            environment_extra={"MERGE_GROUP_BASE_REF": "refs/heads/main"},
+        )
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("AI-SESSION-EVIDENCE: INCOMPLETE", stdout)
+        self.assertIn("base_ref does not match", summary)
+
+    def test_summary_records_member_head_and_body_digest(self):
+        """输入：合法双成员候选，记录 base_ref 与逐 PR body_sha256。
+        期望错误码：无；期望退出码：0。
+        断言点：summary 每个 PR 行都带 head 与 body_sha256。
+        """
+        world = self._make_cumulative_world()
+        digest_101 = hashlib.sha256(
+            world["body_101"].encode("utf-8")
+        ).hexdigest()
+        digest_102 = hashlib.sha256(
+            world["body_102"].encode("utf-8")
+        ).hexdigest()
+        members = [
+            self._member(1, 101, HEAD_1, world["body_101"], digest_101),
+            self._member(2, 102, HEAD_2, world["body_102"], digest_102),
+        ]
+
+        exit_code, stdout, summary, _ = self._run_merge_group(
+            members,
+            world,
+            document_extra={"base_ref": "main"},
+            environment_extra={"MERGE_GROUP_BASE_REF": "refs/heads/main"},
+        )
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("AI-SESSION-EVIDENCE: PRESENT", stdout)
+        self.assertIn(
+            f"PR #101: PRESENT: head={HEAD_1} body_sha256={digest_101}",
+            summary,
+        )
+        self.assertIn(
+            f"PR #102: PRESENT: head={HEAD_2} body_sha256={digest_102}",
+            summary,
+        )
 
 class _StringIO:
     """Minimal write-only stdout collector."""
