@@ -1,4 +1,3 @@
-
 ---
 document_metadata:
   domain: ai-development
