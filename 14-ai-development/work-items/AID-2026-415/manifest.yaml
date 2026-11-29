@@ -202,6 +202,6 @@ implementation:
     - "Verify final exact-head workflow run records tested commit SHA, run ID, complete result, and exit status"
 carrier:
   branch: fix/2026-11-29-aid415-protection-fingerprint-fail-closed
-  pull_request: PENDING
+  pull_request: 1692
   merge_method: squash
   merge_sha: PENDING
