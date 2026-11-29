@@ -69,7 +69,7 @@ Each record must satisfy all of the following validity rules:
 1. `manifest`, `field`, and `path` identify exactly one declared pin in the manifest.
 2. `previous_pin` equals the pin value in the first parent of `repin_commit`.
 3. `new_pin` equals the pin value introduced by `repin_commit`.
-4. `repin_commit` is a valid full commit SHA and is an ancestor of the commit being verified.
+4. `repin_commit` is a valid full commit SHA and is an ancestor of the commit being verified. For a squash-merged pull request, `repin_commit` must identify the resulting squash commit on the target branch, not the original pull-request branch commit, even when the squash commit contains the same changes.
 5. Records for the same `(manifest, field, path)` form a continuous history, and the target commit's pin equals the latest recorded `new_pin`.
 
 | manifest | field | path | previous_pin | new_pin | repin_commit |

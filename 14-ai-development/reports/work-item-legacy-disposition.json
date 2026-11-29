@@ -5350,8 +5350,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-056/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-056/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5638,8 +5638,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-058/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-058/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5782,8 +5782,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -5914,8 +5914,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-060/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-060/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6058,8 +6058,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6238,8 +6238,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6418,8 +6418,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6742,8 +6742,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-066/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-066/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -6910,8 +6910,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-067/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-067/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7078,8 +7078,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-068/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-068/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7246,8 +7246,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-069/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-069/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7414,8 +7414,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-070/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-070/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7582,8 +7582,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7762,8 +7762,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -7942,8 +7942,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-073/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-073/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8122,8 +8122,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-074/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-074/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8302,8 +8302,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-075/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-075/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8470,8 +8470,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8650,8 +8650,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-077/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-077/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8830,8 +8830,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-078/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-078/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -8950,8 +8950,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-079/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-079/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9070,8 +9070,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9190,8 +9190,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-081/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-081/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9310,8 +9310,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-082/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-082/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9418,8 +9418,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9538,8 +9538,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-085/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-085/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9658,8 +9658,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9778,8 +9778,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -9910,8 +9910,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10042,8 +10042,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-092/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-092/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10378,8 +10378,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-094/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-094/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -10858,8 +10858,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-097/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-097/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11002,8 +11002,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/summary",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-098/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-098/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11374,8 +11374,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11494,8 +11494,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11614,8 +11614,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-103/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-103/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -11734,8 +11734,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-104/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-104/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12058,8 +12058,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12430,8 +12430,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/files_changed",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/files_changed) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
@@ -12442,8 +12442,8 @@
       "migration_plan": "Populate every missing implementation key from the work-item README, implementation PR, committed diff, and verifiable test records. Completion requires all required keys to exist with the schema-defined types and the manifest to pass validation.",
       "pointer": "/implementation/summary",
       "rationale": "The implementation schema requires summary, files_changed, and tests. This finding originates from a manifest created before the current schema contract became effective. Retaining the missing implementation detail weakens traceability between the declared change, changed files, and verification evidence.",
-      "resolution_commit": "0f96991dfcbc7c7ed8b0e06c025792efa9a0e468",
-      "resolution_evidence": "Verified against Git tree at commit 0f96991dfcbc7c7ed8b0e06c025792efa9a0e468: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
+      "resolution_commit": "f31cd40ec597606d7a9a7fc6812ea821f3b0d45a",
+      "resolution_evidence": "Verified against Git tree at commit f31cd40ec597606d7a9a7fc6812ea821f3b0d45a: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=implementation.required_key, pointer=/implementation/summary) under the pinned baseline schema.",
       "rule_id": "implementation.required_key"
     },
     {
