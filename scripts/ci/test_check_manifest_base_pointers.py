@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Real temporary-Git-repository tests for check_manifest_base_pointers.py."""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parent / "check_manifest_base_pointers.py"
+
+
+class ManifestBasePointerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory(prefix="base-pointer-test-")
+        self.root = Path(self.temp.name) / "repo"
+        self.root.mkdir()
+
+        self.git("init", "-b", "main")
+        self.git("config", "user.name", "Base Pointer Tests")
+        self.git("config", "user.email", "base-pointer-tests@example.invalid")
+
+        (self.root / "README.md").write_text("fixture\n", encoding="utf-8")
+        self.git("add", "README.md")
+        self.git("commit", "-m", "initial")
+        self.root_commit = self.git_text("rev-parse", "HEAD")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def git(self, *args: str, cwd: Path | None = None) -> None:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cwd or self.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode:
+            self.fail(
+                f"git command failed: {args!r}\n"
+                f"{result.stderr.decode('utf-8', 'replace')}"
+            )
+
+    def git_text(self, *args: str, cwd: Path | None = None) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cwd or self.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode:
+            self.fail(
+                f"git command failed: {args!r}\n"
+                f"{result.stderr.decode('utf-8', 'replace')}"
+            )
+        return result.stdout.decode("utf-8", "strict").strip()
+
+    def write_manifest(self, body: str) -> None:
+        path = (
+            self.root
+            / "14-ai-development/work-items/AID-2026-999/manifest.yaml"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "work_item_id: AID-2026-999\n"
+            "title: fixture\n"
+            + body
+            + "\n",
+            encoding="utf-8",
+        )
+
+    def commit_manifest(self, body: str) -> str:
+        self.write_manifest(body)
+        self.git(
+            "add",
+            "14-ai-development/work-items/AID-2026-999/manifest.yaml",
+        )
+        self.git("commit", "-m", "add manifest fixture")
+        return self.git_text("rev-parse", "HEAD")
+
+    def run_checker(
+        self,
+        commit: str | None,
+        *extra: str,
+        root: Path | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        selected_root = root or self.root
+        command = [
+            sys.executable,
+            str(SCRIPT),
+            "--root",
+            str(selected_root),
+        ]
+        if commit is not None:
+            command.extend(["--commit", commit])
+        command.extend(extra)
+        return subprocess.run(
+            command,
+            cwd=selected_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+
+    @staticmethod
+    def finding_lines(output: str) -> list[str]:
+        return [
+            line for line in output.splitlines()
+            if line.startswith(("INVALID ", "POLICY ", "INCOMPLETE "))
+        ]
+
+    def test_ancestor_commit_passes(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("valid=1", result.stdout)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_valid_non_ancestor_commit_is_policy_violation(self) -> None:
+        self.git("checkout", "-b", "side")
+        (self.root / "side.txt").write_text("side\n", encoding="utf-8")
+        self.git("add", "side.txt")
+        self.git("commit", "-m", "side commit")
+        side_commit = self.git_text("rev-parse", "HEAD")
+
+        self.git("checkout", "main")
+        target = self.commit_manifest(f"base_commit_sha: {side_commit}\n")
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("POLICY ", result.stdout)
+        self.assertIn("reason=commit_is_not_ancestor", result.stdout)
+
+    def test_missing_object_in_complete_repository_is_invalid(self) -> None:
+        missing = "f" * 40
+        target = self.commit_manifest(f"base_commit_sha: {missing}\n")
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("INVALID ", result.stdout)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+
+    def test_tree_object_is_not_a_commit(self) -> None:
+        tree_sha = self.git_text(
+            "rev-parse", f"{self.root_commit}^{{tree}}"
+        )
+        target = self.commit_manifest(f"base_commit_sha: {tree_sha}\n")
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_is_not_commit object_type=tree",
+            result.stdout,
+        )
+
+    def test_base_tree_sha_field_is_not_a_commit_pointer(self) -> None:
+        tree_sha = self.git_text(
+            "rev-parse", f"{self.root_commit}^{{tree}}"
+        )
+        target = self.commit_manifest(
+            "baseline:\n"
+            f"  base_tree_sha: {tree_sha}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=tree_sha_is_not_a_commit_pointer",
+            result.stdout,
+        )
+
+    def test_abbreviated_sha_is_invalid(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit[:8]}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("reason=sha_must_be_40_hex", result.stdout)
+
+    def test_prose_value_is_invalid(self) -> None:
+        target = self.commit_manifest(
+            "base_commit_sha: branch created from current main; "
+            "exact base recorded on PR\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("reason=sha_must_be_40_hex", result.stdout)
+
+    def test_note_and_source_fields_are_not_pointer_declarations(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit}\n"
+            "base_commit_sha_note: this is explanatory prose\n"
+            "baseline:\n"
+            "  base_sha_source: PR description\n"
+            "  base_sha_note: historical explanation\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+        self.assertIn("excluded_note_source=3", result.stdout)
+
+    def test_commit_argument_is_required(self) -> None:
+        result = self.run_checker(None)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--commit", result.stderr)
+
+    def test_commit_argument_rejects_head_alias(self) -> None:
+        result = self.run_checker("HEAD")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(
+            "INCOMPLETE: --commit must be a full 40-character commit SHA",
+            result.stderr,
+        )
+
+    def test_shallow_missing_object_is_incomplete_not_pass(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+
+        shallow_root = Path(self.temp.name) / "shallow"
+        clone = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth=1",
+                self.root.resolve().as_uri(),
+                str(shallow_root),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(clone.returncode, 0, clone.stderr)
+
+        shallow = subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            cwd=shallow_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(shallow.stdout.strip(), "true", shallow.stderr)
+
+        result = self.run_checker(target, root=shallow_root)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("INCOMPLETE ", result.stdout)
+        self.assertIn(
+            "object_missing_in_incomplete_object_database",
+            result.stdout,
+        )
+
+    def test_baseline_exact_match_passes_without_erasing_findings(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit[:8]}\n"
+        )
+        first = self.run_checker(target)
+        lines = self.finding_lines(first.stdout)
+        self.assertEqual(len(lines), 1)
+
+        baseline = self.root / "baseline.txt"
+        baseline.write_text(
+            "# exact finding set\n" + lines[0] + "\n",
+            encoding="utf-8",
+        )
+        result = self.run_checker(
+            target,
+            "--baseline",
+            "baseline.txt",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("BASE POINTERS:", result.stdout)
+        self.assertIn("INVALID ", result.stdout)
+
+    def test_baseline_stale_entry_fails(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text(
+            "INVALID 14-ai-development/work-items/AID-2026-999/manifest.yaml "
+            ":: /old_field reason=old\n",
+            encoding="utf-8",
+        )
+        result = self.run_checker(target, "--baseline", "baseline.txt")
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BASELINE_STALE ", result.stdout)
+
+    def test_baseline_new_entry_fails(self) -> None:
+        target = self.commit_manifest(
+            f"base_commit_sha: {self.root_commit[:8]}\n"
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# deliberately empty\n", encoding="utf-8")
+        result = self.run_checker(target, "--baseline", "baseline.txt")
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BASELINE_NEW INVALID ", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,94 @@
+work_item_id: AID-2026-361
+title: "Add independent fail-closed validation for manifest base commit pointers"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Adds a read-only Git commit identity and ancestry checker, temporary-repository regression tests, and an independent ratcheted workflow step. It does not modify existing manifest declarations."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: f0843a8f38a420883921cfda96b515204967f885
+
+scope:
+  objective: >-
+    Add a standalone, fail-closed checker for supported base commit pointer
+    declarations in Work Item manifests. A declared pointer is a candidate-tree
+    base only when it resolves to a commit and is an ancestor of the explicitly
+    supplied target commit. Missing or incomplete Git history must never be
+    treated as a successful validation.
+  in_scope:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/baselines/manifest-base-pointers.txt (seeded by prerequisite PR)"
+    - "scripts/ci/gate_ratchet.py baseline-id registration (seeded by prerequisite PR)"
+    - "14-ai-development/work-items/AID-2026-361/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing Work Item manifest"
+    - "Changing scripts/ci/check_manifest_blob_pins.py"
+    - "Changing the Option C reference semantics implemented by PR #1530"
+    - "Treating base_commit_sha as a path-existence assertion for the AID carrier directory"
+    - "Validating frontmatter_blob_sha or other Git blob declarations"
+    - "Repairing AID-2026-109 or any other existing pointer declaration"
+    - "Adding exceptions that bypass the exact failure-set ratchet"
+    - "Changing required check context names, branch protection, or merge-queue policy"
+  contract:
+    - "The --commit argument is required and must be a full 40-character commit SHA."
+    - "Only an actual commit object that is an ancestor of --commit is a valid candidate-tree base."
+    - "A valid commit that is not an ancestor of --commit is a POLICY finding."
+    - "An object that is not a commit is an INVALID finding."
+    - "A base_tree_sha declaration is not a commit pointer and is INVALID in this checker."
+    - "A missing object in a shallow or partial object database is INCOMPLETE."
+    - "A missing object in a complete object database is INVALID."
+    - "The checker reads manifest content from the selected Git tree, not the working tree."
+    - "The checker does not require the AID carrier directory to exist in the declared base tree."
+    - "Note and source fields are excluded by exact suffix rules; unknown base-like fields fail closed."
+    - "The baseline is an exact finding-set lock, not an authorization to accept invalid pointers."
+    - "The blob-pin checker and its Option C reference model remain untouched."
+
+evidence: "14-ai-development/work-items/AID-2026-361/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-361/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1499"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: NOT_VERIFIED
+    executed_prompt_sha256: NOT_VERIFIED
+    executed_prompt_bytes: NOT_VERIFIED
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-361/session-evidence.md"
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Complete checker, real-Git unittest suite, baseline, workflow wiring, and
+    work-item record have been authored as a proposed landing package.
+    Coordinator application, local execution, CI execution, independent review,
+    and Owner acceptance have not been verified by this record.
+  files_changed:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - ".github/workflows/repository-hygiene.yml"
+    - "14-ai-development/work-items/AID-2026-361/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-361/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: python3 scripts/ci/test_check_manifest_base_pointers.py"
+    - "NOT_RUN: python3 scripts/ci/check_manifest_base_pointers.py --commit <full-40-character-commit>"
+    - "NOT_RUN: repository-hygiene workflow and gate_ratchet execution"
