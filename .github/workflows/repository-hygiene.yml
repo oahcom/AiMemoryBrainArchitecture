@@ -64,6 +64,13 @@ jobs:
       - name: Self-check PR body path claims gate
         run: python3 scripts/ci/test_check_pr_body_path_claims.py
 
+      # The PR-body preflight has its own regression tests. Run them from the
+      # repository root because the test imports scripts.ci.precheck_pr_body
+      # using its fully qualified package path. This also keeps the test
+      # reachable by the repository-hygiene test-reachability gate.
+      - name: Self-check PR body preflight
+        run: python3 scripts/ci/test_precheck_pr_body.py
+
       - name: Check PR body path claims
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
