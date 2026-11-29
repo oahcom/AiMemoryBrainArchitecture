@@ -130,8 +130,29 @@ def merge_group_subscription(text: str) -> tuple[int, bool] | None:
                 break
             if line.strip().startswith("types:"):
                 value = line.split("types:", 1)[1].strip()
-                items = re.findall(r"[A-Za-z_][\w-]*", value)
-                types_ok = "checks_requested" in items
+                if value:
+                    items = re.findall(r"[A-Za-z_][\w-]*", value)
+                    types_ok = "checks_requested" in items
+                else:
+                    # A block-style `types:` list is valid workflow YAML.
+                    types_ok = False
+                    types_indent = child_indent
+                    for item_offset in range(child + 1, end):
+                        item_line = stripped[item_offset]
+                        if not item_line.strip():
+                            continue
+                        item_indent = (
+                            len(item_line) - len(item_line.lstrip())
+                        )
+                        if item_indent <= types_indent:
+                            break
+                        item = re.fullmatch(
+                            r"-\s*(['\"]?)([A-Za-z_][\w-]*)\1\s*",
+                            item_line.strip(),
+                        )
+                        if item and item.group(2) == "checks_requested":
+                            types_ok = True
+                            break
                 break
         return offset + 1, types_ok
     return None

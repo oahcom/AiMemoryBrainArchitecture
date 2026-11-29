@@ -1,0 +1,164 @@
+work_item_id: AID-2026-405
+title: "Parse block-style merge_group subscriptions and declare the Session identity ratchet context"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change widens one parser in a read-only checker so that a legal YAML
+  block list is read the same way as the inline flow form, and it records a
+  required context that the platform already enforces. It does not change any
+  workflow trigger, branch protection, required-context set, baseline or
+  merge-queue policy. The principal risk is a parser that silently accepts a
+  malformed subscription, which the added negative test covers.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9ff0221f1efe1058898e8c37412b6156217d1048"
+tracking_issue: "#1671"
+
+prompt_id: AID-2026-405-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-405/prompt-v1.md
+prompt_file_blob_sha: "45d390640ed0070e8e537bd88df522e04a5fa4ee"
+prompt_sha256: "8d87cd05b184f55e878f310893febe959895ca286994937249270377c42b5b80"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Teach check_required_contexts_merge_group.py to read a block-style
+    `merge_group: types:` list, add a positive and a negative regression test
+    for that form, and declare the already-required `Session identity ratchet`
+    context in the governance declaration so the required set is documented.
+  issue: "#1671"
+  issue_refs:
+    - "#1671"
+  in_scope:
+    - "Parse block-style `types:` lists in merge_group_subscription()."
+    - "Add a block-list acceptance test and a block-list wrong-activity-type rejection test."
+    - "Add `Session identity ratchet` to the fenced declared-context block."
+    - "Move the current-state counts from 16/17 to 17/18 in the English and Chinese sections."
+    - "Record the work item, its prompt snapshot and its session evidence."
+  files_out_of_scope:
+    - "Any workflow trigger, concurrency group or job definition."
+    - "Branch protection, required status checks and merge-queue policy."
+    - "The historical 2026-11-25 measurement paragraph and its figures."
+    - "Any baseline file under scripts/ci/baselines/."
+    - "AID-2026-401 and AID-2026-402 records."
+  change_boundary: >-
+    The implementation boundary is one parser function, one test module and one
+    governance declaration. Nothing that decides whether a check runs, or which
+    contexts the platform requires, is changed.
+
+evidence:
+  - "Tracking Issue: #1671."
+  - "main failed check_declared_check_contexts.py with required_not_declared=['Session identity ratchet']."
+  - "Declaring the context alone then failed check_required_contexts_merge_group.py: .github/workflows/session-identity-ratchet.yml:10 produces a platform-required context whose merge_group entry does not request checks_requested."
+  - "The workflow is correct: `merge_group:\\n    types:\\n      - checks_requested` is valid YAML; the checker only read the inline flow form."
+  - "Live protection payload read on 2026-11-29: 17 required contexts."
+  - "Declared block after the change: 18 contexts; required_not_declared=[]; declared_extra=['Protection fingerprint']."
+  - "python -m unittest test_check_required_contexts_merge_group: 15 tests, OK (run from scripts/)."
+  - "No CI result, independent review or Owner acceptance is asserted by this record."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-405/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-405/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-405/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/check_required_contexts_merge_group.py"
+    relationship: implementation
+  - path: "scripts/test_check_required_contexts_merge_group.py"
+    relationship: code
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      A block-style `merge_group: types:` list containing checks_requested is
+      accepted as a subscription.
+    measurement: >-
+      Run test_block_list_merge_group_type_is_accepted in
+      scripts/test_check_required_contexts_merge_group.py.
+    expected_result: "The gate exits 0 for the fixture workflow."
+  - id: AC2
+    description: >-
+      A block-style list naming a different activity type is still a violation.
+    measurement: >-
+      Run test_block_list_wrong_merge_group_type_is_a_violation.
+    expected_result: "The gate exits 1 and names the missing checks_requested request."
+  - id: AC3
+    description: >-
+      The inline flow form keeps its existing behaviour in both directions.
+    measurement: >-
+      Run the pre-existing inline acceptance and rejection tests.
+    expected_result: "Both keep their previous conclusions."
+  - id: AC4
+    description: >-
+      Every platform-required context is declared, and every declared context is
+      produced by a workflow in this tree.
+    measurement: >-
+      Compare the live protection payload with the fenced declaration block at
+      the pull-request Head.
+    expected_result: "required_not_declared is empty; the only surplus is Protection fingerprint."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    merge_group_subscription() now reads a block-style `types:` list as well as
+    the inline flow form, two regression tests cover the block form, and the
+    governance declaration lists the already-required Session identity ratchet
+    context with the current-state counts moved to 17 required and 18 declared.
+    No workflow, protection payload or baseline is changed.
+  pull_request: PENDING
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/check_required_contexts_merge_group.py"
+    - "scripts/test_check_required_contexts_merge_group.py"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "14-ai-development/work-items/AID-2026-405/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-405/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-405/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest test_check_required_contexts_merge_group (run from scripts/)"
+    - "python scripts/check_declared_check_contexts.py"
+    - "python scripts/check_required_contexts_merge_group.py"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1671"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-405/prompt-v1.md
+    executed_prompt_sha256: "8d87cd05b184f55e878f310893febe959895ca286994937249270377c42b5b80"
+    executed_prompt_bytes: 5473
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-405/session-evidence.md
+
+findings:
+  - commit_absent

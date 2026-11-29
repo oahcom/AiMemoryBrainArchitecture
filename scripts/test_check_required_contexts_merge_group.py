@@ -128,6 +128,31 @@ class GateTest(unittest.TestCase):
         self.assertIn("no `merge_group` entry", error)
         self.assertIn("fixture.yml:", error)
 
+    def test_block_list_merge_group_type_is_accepted(self):
+        events = (
+            "  merge_group:\n"
+            "    types:\n"
+            "      - checks_requested\n"
+        )
+        code, error = self.run_gate(
+            {"fixture.yml": WORKFLOW.format(events=events)},
+            protection=["Gate one"],
+        )
+        self.assertEqual(code, 0, error)
+
+    def test_block_list_wrong_merge_group_type_is_a_violation(self):
+        events = (
+            "  merge_group:\n"
+            "    types:\n"
+            "      - some_other_event\n"
+        )
+        code, error = self.run_gate(
+            {"fixture.yml": WORKFLOW.format(events=events)},
+            protection=["Gate one"],
+        )
+        self.assertEqual(code, 1, error)
+        self.assertIn("does not request `checks_requested`", error)
+
     def test_wrong_merge_group_type_is_a_violation(self):
         events = "  merge_group:\n    types: [some_other_event]\n"
         code, error = self.run_gate(
