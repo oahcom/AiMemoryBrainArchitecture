@@ -77,12 +77,14 @@ This work item closes the resulting record gap and nothing else:
 - `14-ai-development/work-items/INDEX.md` — AID-2026-361 row refreshed,
   AID-2026-383 row appended.
 
-One additional manifest is touched: `AID-2026-268/manifest.yaml`. Main-side
-PR #1570 added a third session-evidence entry whose identifier was written as
-`ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3`, which the Session
-identity ratchet rejects as unparseable; the baseline cannot be expanded, so the
-required context was red on `main` before this branch existed. The same UUID is
-recorded in its supported bare form. No new identity is asserted.
+`AID-2026-268/manifest.yaml` is not changed by this PR. The third
+session-evidence identifier normalization originating in main-side PR #1570
+was independently landed by upstream PR #1619 (commit `695040001`). The
+AID-2026-268 manifest is byte-identical between the upstream main tree and
+this branch's pre-correction tree, and it is absent from this PR's diff.
+Accordingly, AID-2026-268 is not listed in this work item's
+`implementation.files_changed` and is not claimed as an action performed by
+AID-2026-383.
 
 No checker, test, workflow, required-context or branch-protection file is
 touched.

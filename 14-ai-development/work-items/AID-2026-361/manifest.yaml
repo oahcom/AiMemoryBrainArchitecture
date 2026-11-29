@@ -11,7 +11,7 @@ status: BLOCKED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: "Authorized Integration Owner post-merge disposition pending; Owner acceptance not recorded"
+acceptance_authority: "Post-merge disposition recorded as SIGNED by the signer acting as Integration Owner, effective 2026-11-29T05:15:54Z; the repository contains no separate natural-person appointment or delegation record naming the current Integration Owner; Owner acceptance not recorded"
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-27"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -119,9 +119,9 @@ review:
   evidence_refs:
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1500"
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/3b2456d288cffcea04328e6f8736b2032ff38579"
-    - "14-ai-development/work-items/AID-2026-382/post-merge-review.md"
-    - "14-ai-development/work-items/AID-2026-382/post-merge-disposition.md"
+    - "14-ai-development/work-items/AID-2026-383/post-merge-review.md"
+    - "14-ai-development/work-items/AID-2026-383/post-merge-disposition.md"
   blocker_reason: "PR #1500 was merged at 2026-11-29T03:54:25Z by external automation while the PR body still recorded Disposition: BLOCKED and Review state: NOT_REVIEWED. The resulting squash commit is 3b2456d288cffcea04328e6f8736b2032ff38579. The GitHub PR reviews API returned an empty list. The seventh-round post-merge exact-head review of d2be277a7e900eac029040e2588dd15aaeafbb07 concluded BLOCKED because the merge conflicts with the recorded pre-merge governance conditions. This is a governance-record blocker, not a newly identified implementation defect. No pre-merge independent approval or retroactive Owner exception is established by the available evidence."
-  exception_ref: "14-ai-development/work-items/AID-2026-382/post-merge-disposition.md — proposed post-merge disposition; no exception is granted and the record is not effective until signed by the verified Integration Owner"
+  exception_ref: "14-ai-development/work-items/AID-2026-383/post-merge-disposition.md — signed post-merge disposition, Decision status SIGNED, effective from 2026-11-29T05:15:54Z; no retroactive exception is granted. The disposition records the signer's Integration Owner role and explicitly records that the repository contains no separate natural-person appointment or delegation record naming the current Integration Owner. Owner acceptance of AID-2026-361 remains NOT_RECORDED."
   reviewed_base_sha: "a30cd767b5a9df0f367cab5706096cba775445ad"
   reviewed_head_sha: "d2be277a7e900eac029040e2588dd15aaeafbb07"

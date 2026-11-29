@@ -262,3 +262,19 @@ The signer issued the explicit instruction, verbatim: 「我以 Integration Owne
 cryptographic signature is claimed.
 
 Signed at (UTC): `2026-11-29T05:15:54Z`
+
+## Errata — archived review report path
+
+- Erratum ID: `AID-2026-383-ERRATA-001`
+- Recorded at: `2026-11-29`
+- Scope: correction of the archived post-merge review report locator in section 3 only.
+
+Section 3 currently names the following path:
+
+`14-ai-development/work-items/AID-2026-382/post-merge-review.md`
+
+That locator is incorrect. The seventh-round post-merge review report preserved by this disposition is located at:
+
+`14-ai-development/work-items/AID-2026-383/post-merge-review.md`
+
+This erratum corrects the report locator only. It does not amend the signed disposition, its decision, its effective timestamp, its signature block, or any of its substantive findings. The original signed text is retained unchanged so that the signed record remains auditable.
