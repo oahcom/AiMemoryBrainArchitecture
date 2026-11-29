@@ -131,12 +131,12 @@ session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
       - "#1532"
-    implementing_ai_session: "CLAIM-LEDGER"
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-357/prompt-v1.md"
     executed_prompt_sha256: "713dc0b1b0a5ce8bf4702e47708939569ecc722c50a5515ba53328fa0d23d7b5"
     executed_prompt_bytes: 4520
-    executed_prompt_provenance: "USER_AUTHORIZED_DELEGATED_REQUEST"
-    session_reference_status: "RECORDED"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-357/session-evidence.md"
 implementation:
   status: IN_PROGRESS
