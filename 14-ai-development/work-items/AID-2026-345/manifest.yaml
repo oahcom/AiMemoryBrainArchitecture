@@ -198,6 +198,10 @@ documentation:
     relationship: code
   - path: tests/session_evidence/test_aid_2026_345_carriers.py
     relationship: code
+  - path: scripts/ci/check_work_item_documentation_links.py
+    relationship: code
+  - path: scripts/test_check_work_item_documentation_links.py
+    relationship: code
   - path: 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-345/manifest.yaml
