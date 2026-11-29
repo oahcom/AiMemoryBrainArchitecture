@@ -107,86 +107,63 @@ touched.
 | 6 | Index row refresh | old AID-2026-361 activity cells replaced, no cell left claiming the carrier is open | pass |
 | 7 | Ranged hygiene | zero new review-contract findings relative to the base | pass |
 
+```markdown
 # Exact-head verification
 
-All commands below were run against exact PR head
-`6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b`.
+All commands below were run against PR head
+`d9c803da12da218328c20e8a6e13a59b01e14698`.
 
-The earlier values retained in the preceding historical test record were
-produced on an earlier tree and are not the results for this exact head.
-The current exact-head measurements supersede those earlier measurements
-for the current verification record; they do not rewrite the historical
-fact that the earlier commands produced their earlier outputs.
+The commit carrying this verification record is later than the tested head
+and changes documentation only. The validation inputs and implementation
+tree examined by these commands were not changed by that documentation-only
+commit. These results therefore describe the tested `d9c803da` tree; they
+are not represented as commands rerun against the later commit carrying
+this record.
 
 ## Current exact-head command results
 
-```text
-$ python scripts/check_traceability.py --index-only
-PASS TRACEABILITY: 0 requirements / 186 work items / 0 errors / 141 warnings
-exit=0
-
-$ python scripts/ci/check_manifest_blob_pins.py --commit HEAD
-main=6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b manifests=187 pins=356 ok=356 mismatch=0 path_missing=0 incomplete=0 unbound=0
-ledger_records=2
-exit=0
-
-$ python scripts/ci/check_repository_hygiene.py --base 349e840281b2af99b944bac6e9a5eea738ab0040 --head 6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b
-review_contract_violation_count=0
-Work-item manifest consistency version=2026-11-29.1 manifests=186 in_scope=171 excluded_by_record_type=5 unrecognized=10 violations=0
-Repository new-file admission passed: 6 new path(s) checked.
-merge_base=f31cd40ec597606d7a9a7fc6812ea821f3b0d45a
-exit=0
-
-$ python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-AC4 violations: 36 manifest(s)
-Other schema violations: 119 manifest(s)
-exit=0
-
-$ python scripts/ci/check_line_endings.py
-Line-ending check: 2263 files inspected, 0 binary skipped, 0 violations.
-exit=0
-
-$ python scripts/ci/check_session_identity.py
-SESSION IDENTITY: 89 violations, 89 baselined, 0 new
-SESSION IDENTITY INVENTORY: no_evidence_section=33
-exit=0
-
-$ python scripts/check_document_management.py --require-changed origin/main
-PASS (incremental): no GOV-DOC-002 violations; 992 classified, 365 unclassified
-exit=0
-```
+| Command | Exact-head result | Exit |
+|---|---|---:|
+| `python scripts/check_traceability.py --index-only` | `0 requirements / 189 work items / 0 errors / 142 warnings` | `0` |
+| `python scripts/ci/check_manifest_blob_pins.py --commit HEAD` | `manifests=190 pins=362 ok=362 mismatch=0 path_missing=0 incomplete=0 unbound=0; ledger_records=2` | `0` |
+| `python scripts/ci/check_repository_hygiene.py --base d73d52bd9cac91990bb803a6e28bbb81eef6e142 --head d9c803da12da218328c20e8a6e13a59b01e14698` | `review_contract_violation_count=0; manifests=189; in_scope=174; excluded_by_record_type=5; unrecognized=10; violations=0; 7 new paths admitted; merge_base=d73d52bd9cac91990bb803a6e28bbb81eef6e142` | `0` |
+| `python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json` | `AC4 violations: 36 manifest(s); Other schema violations: 119 manifest(s)` | `0` |
+| `python scripts/ci/check_line_endings.py` | `2275 files inspected, 0 binary skipped, 0 violations` | `0` |
+| `python scripts/ci/check_session_identity.py` | `89 violations, 89 baselined, 0 new; no_evidence_section=33` | `0` |
+| `python scripts/check_document_management.py --require-changed origin/main` | `PASS (incremental): no GOV-DOC-002 violations; 1001 classified, 365 unclassified` | `0` |
 
 ## Reconciliation with earlier recorded values
 
-| Check | Earlier recorded value | Earlier source / status | Current exact-head value |
+| Check | Earlier recorded value | Earlier source / status | Current tested-head value |
 |---|---|---|---|
-| Traceability warnings | `138 warnings` | Earlier `evidence.md` test output, produced on an earlier head with an earlier work-item inventory | `141 warnings`; 186 work items; 0 errors; exit 0 |
-| Manifest inventory in blob-pin check | `manifests=181` | Earlier `evidence.md` validation, produced before the current tree and inventory | `manifests=187`; 356 pins; exit 0 |
-| Blob-pin result | `pins=332 ok=330 path_missing=2`, exit 1 | Earlier `evidence.md` validation; the two missing paths were reported as pre-existing at that earlier base | `pins=356 ok=356 path_missing=0 mismatch=0 incomplete=0 unbound=0`, exit 0 |
-| Hygiene manifest inventory | `manifests=180` | Earlier `evidence.md` test output, using an earlier base/head comparison | `manifests=186`; 0 violations; 6 new paths admitted; exit 0 |
+| Traceability warnings | `138 warnings` / later `141 warnings` | Earlier evidence snapshots produced on earlier trees and inventories | `142 warnings`; 189 work items; 0 errors; exit 0 |
+| Manifest inventory in blob-pin check | `manifests=181` / later `manifests=187` | Earlier evidence snapshots produced on earlier trees | `manifests=190`; 362 pins; exit 0 |
+| Blob-pin result | `pins=332 ok=330 path_missing=2`, exit 1; later `pins=356 ok=356 path_missing=0`, exit 0 | Earlier evidence snapshots produced on earlier trees | `pins=362 ok=362 path_missing=0 mismatch=0 incomplete=0 unbound=0`, exit 0 |
+| Hygiene manifest inventory | `manifests=180` / later `manifests=186` | Earlier evidence snapshots produced on earlier base/head comparisons | `manifests=189`; 0 violations; 7 new paths admitted; exit 0 |
+| Line-ending inventory | Earlier count not retained as the current result | Earlier evidence snapshot | `2275 files inspected; 0 violations`; exit 0 |
+| Document-management inventory | Earlier count not retained as the current result | Earlier evidence snapshot | `1001 classified; 365 unclassified`; exit 0 |
 
-The earlier blob-pin failure (`path_missing=2`, exit 1) and the earlier
-traceability count (`138 warnings`) are historical outputs from an earlier
-head. They must not be represented as results from
-`6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b`. The current exact-head blob-pin
-run reports all 356 pins valid and no missing paths. The current traceability
-run reports 141 warnings, not 138.
+The earlier values are historical outputs from earlier trees and inventories.
+They are not results for tested head
+`d9c803da12da218328c20e8a6e13a59b01e14698`. The values in the current
+tested-head column supersede those earlier values for this verification
+record without rewriting the historical record of what the earlier runs
+reported.
 
-The manifest-schema command exits 0 under the supplied pinned baseline while
-reporting 36 AC4 violations and 119 other schema violations. Exit 0 is the
-observed command result; it is not a claim that those reported baseline
-violations are zero.
+The manifest-schema command reports the pinned-baseline counts shown above
+while exiting `0`; this is not a claim that the reported baseline violation
+counts are zero.
 
 The hygiene comparison used base
-`349e840281b2af99b944bac6e9a5eea738ab0040` and exact head
-`6578b9ec7fdc67a0869b9b3189b6fdb3b191a46b`. Its reported merge base was
-`f31cd40ec597606d7a9a7fc6812ea821f3b0d45a`.
+`d73d52bd9cac91990bb803a6e28bbb81eef6e142` and tested head
+`d9c803da12da218328c20e8a6e13a59b01e14698`. Its reported merge base was
+`d73d52bd9cac91990bb803a6e28bbb81eef6e142`.
 
-These are operator-produced local command outputs preserved in this record.
-They are not GitHub Actions results, and they do not substitute for
-successful exact-head CI. The `Session Evidence` CI failure caused by the
-formatted PR-body field is tracked separately in the PR body and must be
-rerun after that field is corrected.
+These are local operator-produced command outputs, not GitHub Actions
+results. The tested-head GitHub Actions results are recorded separately
+in the PR description. The documentation-only commit carrying this record
+does not convert these outputs into a rerun on that later commit.
+```
 
 # Not claimed
 
