@@ -26,7 +26,6 @@ scope:
     verified states, malformed values, and unrecognized prompt digest
     declaration shapes must fail closed.
   in_scope:
-    - "scripts/ci/check_manifest_blob_pins.py"
     - "scripts/ci/test_check_manifest_blob_pins.py"
     - "14-ai-development/work-items/AID-2026-003/manifest.yaml (single-field digest repair)"
     - "14-ai-development/work-items/AID-2026-408/"
@@ -36,6 +35,7 @@ scope:
     - "Changing blob/path identity or historical reference semantics"
     - "Changing the append-only pin ledger or failure-set baseline"
     - "Changing unrelated manifest declaration families"
+    - "Changing the checker runtime: the repository-hygiene gate evaluates the base commit with the same code, so a new runtime rule would judge history by a rule it predates"
     - "Changing workflows, required contexts, or branch protection"
   contract:
     - "A top-level prompt_sha256 declared alone is valid and must be extracted and verified."
@@ -52,6 +52,7 @@ acceptance_criteria:
   - "A missing pair member, mixed NOT_VERIFIED state, empty pair, malformed declaration, or unknown prompt digest shape fails closed."
   - "The absent-prompt sentinel remains excluded only for its exact documented shape."
   - "AID-2026-003 records the SHA-256 of its pinned prompt blob instead of NOT_VERIFIED."
+  - "The blob-pin gate exits 0 on both the base commit and the candidate commit."
   - "Existing prompt, blob/path, historical-reference, and ledger regression tests remain green."
 
 documentation:
@@ -103,7 +104,6 @@ implementation:
     every supported declaration and asserts exact pin coverage. AID-2026-003
     records the SHA-256 of its pinned prompt blob instead of NOT_VERIFIED.
   files_changed:
-    - "scripts/ci/check_manifest_blob_pins.py"
     - "scripts/ci/test_check_manifest_blob_pins.py"
     - "14-ai-development/work-items/AID-2026-003/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-408/manifest.yaml"
@@ -111,5 +111,5 @@ implementation:
     - "14-ai-development/work-items/AID-2026-408/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "PASS: python scripts/ci/test_check_manifest_blob_pins.py -> Ran 63 tests, OK"
+    - "PASS: python scripts/ci/test_check_manifest_blob_pins.py -> Ran 61 tests, OK"
     - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit HEAD -> exit 0, pins=548 ok=548 mismatch=0 incomplete=0"

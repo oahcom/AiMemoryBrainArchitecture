@@ -1517,44 +1517,6 @@ class PromptDigestShapeTests(unittest.TestCase):
             "target-tree prompt declaration coverage total mismatch",
         )
 
-    def test_top_level_digest_without_bytes_is_valid_and_verified(self):
-        data = b"legacy digest-only prompt\n"
-        manifest = (
-            "work_item_id: AID-2026-900\n"
-            "prompt_file: prompt-v1.md\n"
-            f"prompt_sha256: {self.sha256(data)}\n"
-        )
-        commit_tree(self.root, {
-            "prompt-v1.md": data,
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                manifest,
-        })
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0", out)
-        self.assertNotIn("INCOMPLETE", out)
-        self.assertNotIn("MISMATCH", out)
-
-    def test_top_level_bytes_without_digest_is_incomplete(self):
-        manifest = (
-            "work_item_id: AID-2026-900\n"
-            "prompt_file: prompt-v1.md\n"
-            "prompt_bytes: 25\n"
-        )
-        commit_tree(self.root, {
-            "prompt-v1.md": b"some prompt bytes here\n",
-            "14-ai-development/work-items/AID-2026-900/manifest.yaml":
-                manifest,
-        })
-
-        code, out, err = self.run_gate()
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("INCOMPLETE", out + err)
-        self.assertIn("prompt_bytes", out + err)
-        self.assertIn("prompt_sha256", out + err)
-
-
 class FailureFindingTests(unittest.TestCase):
     def test_finding_key_is_stable_and_excludes_evidence(self):
         first = checker.Finding(

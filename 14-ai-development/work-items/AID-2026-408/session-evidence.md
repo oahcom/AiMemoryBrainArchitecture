@@ -66,10 +66,8 @@ digest-only top-level declaration; and the final run failed on one manifest whos
 
 ## AI-visible output
 
-The session returned, in full: the coverage test method; `validate_current_prompt_pair()` in
-`check_manifest_blob_pins.py`, invoked for the top-level declaration with `allow_digest_only=True`,
-for the nested `prompt` mapping and for each `session_evidence[]` entry; two targeted regression
-tests (`test_top_level_digest_without_bytes_is_valid_and_verified`,
+The session returned, in full: the coverage test method; `validate_current_prompt_pair()` with
+the top-level `allow_digest_only=True` rule; two targeted regression tests (`test_top_level_digest_without_bytes_is_valid_and_verified`,
 `test_top_level_bytes_without_digest_is_incomplete`); the rule table; and the decision to repair
 `AID-2026-003` by recording the verified SHA-256 of its pinned prompt blob rather than relaxing
 the checker.
@@ -82,6 +80,16 @@ the checker.
 - Blob-pin gate: `python scripts/ci/check_manifest_blob_pins.py --commit HEAD` -> exit 0, `pins=548 ok=548 mismatch=0 path_missing=0 incomplete=0 unbound=0`
 - Verified prompt SHA-256: `f797be6866b0127ea51efbcbf029f683c161429eb78739e0cb5b0b37e96a47d5`
 - Verified prompt bytes: `3154`
+
+## Deviation from the authored patch
+
+The authored patch also made `check_manifest_blob_pins.py` enforce the pair rules at runtime. A
+local run of the repository-hygiene gate showed why that cannot land as written: the gate measures
+the base commit with the same checker, and `main` `9ff0221f1` still contains the mixed
+`AID-2026-003` declaration, so the base measurement exits 2 before any candidate comparison. The
+runtime change was therefore dropped and the rule is enforced by the coverage test, which runs on
+the candidate tree only. The two authored tests that asserted checker exit codes for those rules
+were dropped with it; the rule table and the `AID-2026-003` repair are kept unchanged.
 
 ## Limitations
 
