@@ -21,7 +21,7 @@ comment_declaration:
   partial: 1
   not_reproducible: 2
   note: "评论正文的 22 条是 A 组 11 + B 组 11 的合计，正文只逐条展开了 §二 的 7 组与 §三 的 C3/C4/C5，C11 仅出现在分布表；本文件按锚点逐行展开，故 anchor_rows 与 22 不等，两者都不改。数量核对见 C7_COMMENT_DECLARATION。"
-anchor_rows: 28
+anchor_rows: 26
 unresolvable_anchor:
   comment_ref: "Issue #262 comment 7153382475"
   declared_in: "评论分布表中的 B 组 C11（NOT_REPRODUCIBLE 计数行）"
@@ -43,11 +43,50 @@ unresolvable_anchor:
   not_fabricated: >-
     本载体不推测、不补写、不改写 B 组 C11 的断言内容；
     在获得原始断言正文之前，该项保持结构性不可复现。
+excluded_from_claim_denominator:
+  rationale: >-
+    Records without an attributable, independently inspectable original
+    assertion are not evidence and must not be counted in the
+    reproducible claim denominator. Exclusion does not imply that
+    the corresponding source-comment bookkeeping issue has been resolved
+    or that AC6 is satisfied.
+  records:
+    - id: C-26
+      previous_verdict: NOT_REPRODUCIBLE
+      disposition: EXCLUDED_FROM_CLAIM_DENOMINATOR
+      reason: >-
+        R29 contains no state-machine quantity assertion corresponding
+        to this record. There is no attributable original assertion
+        or repository anchor to verify. The carrier must not invent
+        an assertion or manufacture a path_line.
+      evidence_scope: >-
+        Excluded from claims and anchor_rows. Retained here as an
+        audit record of the original non-reproducible entry.
+    - id: C-28
+      previous_verdict: NOT_REPRODUCIBLE
+      disposition: EXCLUDED_FROM_CLAIM_DENOMINATOR
+      reason: >-
+        The original comment's distribution table declares B-group C11,
+        but the corresponding assertion body is absent. Existing C-11
+        in the carrier refers to a different numbering object.
+        No assertion may be inferred from the distribution count.
+      evidence_scope: >-
+        Excluded from claims and anchor_rows. The original
+        unresolvable_anchor record is retained as the audit trail.
+  accounting:
+    previous_anchor_rows: 28
+    current_anchor_rows: 26
+    excluded_records: 2
+    verified: 24
+    mismatch: 1
+    partial: 1
+    not_reproducible: 0
+  ac6_status: NOT_SATISFIED_BY_EXCLUSION
 counts:
   verified: 24
   mismatch: 1
   partial: 1
-  not_reproducible: 2
+  not_reproducible: 0
 claims:
   - id: C-01
     assertion: |
@@ -245,14 +284,6 @@ claims:
     verdict: VERIFIED
     note: |
       文件头 10-11 行称 `Three of the eight proof fields have no authoritative issuer yet`；代码只硬编码 2 个 false（138、139），canonical_commit_confirmed 走 56-73 的解析路径。
-  - id: C-26
-    assertion: |
-      **C5 不可归因**：R29 全文没有任何状态机数量断言
-    path_line: NO_PATH
-    quote: ""
-    verdict: NOT_REPRODUCIBLE
-    note: |
-      评论自述该命题不属被复核对象（R29 无状态机数量断言），因此仓内无锚点可指、无法机械复现；保留判定而不制造 path_line。
   - id: C-27
     assertion: |
       > Independence is a property of the reviewing session, not of the GitHub account that carries it. … Separate sessions may share one GitHub identity; the identity is the carrier, and independence is decided by whether the context is shared, not by whether the account differs.
@@ -261,10 +292,3 @@ claims:
       A COMMENT review is technical commentary, not an APPROVE review. **Independence is a property of the reviewing session, not of the GitHub account that carries it.** A review is independent when it is performed by a session that did not author the change and did not implement it, and that reaches its conclusion from the artifacts rather than from the author's account of them. Separate sessions may share one GitHub identity; the identity is the carrier, and independence is decided by whether the context is shared, not by whether the account differs. Where the platform enforces required approvals, GitHub additionally forbids approving one's own pull request; that is a platform constraint on the carrier and does not raise the independence bar above the session level. **AI role simulation inside the authoring session is not independent review**, because the reviewer and the author share one context and one incentive; a separate session that does not share that context is. Record exceptions explicitly; do not silently waive the requirement.
     verdict: VERIFIED
     note: "原锚点 ref_read a1533c67:140 的整行原文为以 `A COMMENT review is technical commentary` 开头的英文段；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `14-ai-development/PR-GOVERNANCE-001.md:139`（命中数 1）。语义仍成立：139 行为该英文段，141 行为对应中文段。漂移由 `PR-GOVERNANCE-001.md` 自身的 +15/−6 改动造成，原第 140 行变为空行。"
-  - id: C-28
-    assertion: |
-      | NOT_REPRODUCIBLE | 2 | B 组 C5、C11 |
-    path_line: NO_PATH
-    quote: ""
-    verdict: NOT_REPRODUCIBLE
-    note: "评论分布表中的 B 组 C11 没有对应的断言正文：原评论只逐条展开 §二的 7 组以及 §三的 C3、C4、C5，未提供 B 组 C11 的断言内容；载体中的 C-11 是 §二.4 的第二个锚点，与评论编号 B 组 C11 不同。要使该项可核，必须提供 B 组 C11 的原始断言正文或可验证的原始评论记录，并明确断言对象与预期验证条件，之后才能建立独立锚点并判定。载体不代拟该断言，也不从分布表中的计数反推断言内容。"

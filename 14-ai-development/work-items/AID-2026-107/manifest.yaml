@@ -33,6 +33,7 @@ prompt_addenda:
     prompt_status: RECORDED_NOT_FROZEN
     prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
     executed_prompt_sha256: 382758b4d19178a29fbb110090c0a7b48f60ab7f04c619164da73e48f1fa718d
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-107/prompt-v2.md
     executed_prompt_bytes: 2066
 
 scope:
@@ -54,11 +55,15 @@ scope:
 source_baseline:
   main: 44dc21a4970192118ba434801b8ca05702ac582c
   aid_095_matrix_blob: 1d162b527eacb96e2cff24eec5fcf5a66014039a
+  aid_095_matrix: 00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md
   aid_098_storage_candidate_blob: d571f086505b312c40b6ae2e56a868131cfffc78
-  aid_082_manifest_blob: ffd9077928e91c010667ff412131589654c93bbe
+  aid_098_storage_candidate: 10-storage-consistency/storage-physical-consistency-contract.md
+  aid_082_manifest_artifact_sha1: ffd9077928e91c010667ff412131589654c93bbe
   aid_100_evidence_blob: ae46c7a4424778d0c8e4c5b21c6535023a9b460d
+  aid_100_evidence: 14-ai-development/work-items/AID-2026-100/evidence.md
   aid_099_h_contract_blob: f64dd8f520b98e52a7151619cb279fc0b4c38c89
-  aid_099_manifest_blob: d580d830114311afc10d7c82776f39e2ca1a4323
+  aid_099_h_contract: 08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md
+  aid_099_manifest_artifact_sha1: d580d830114311afc10d7c82776f39e2ca1a4323
 
 rejudgment:
   checkpoint_rows: 72
@@ -153,9 +158,9 @@ impl2_scope_adjudication:
     merge_commit_sha: b5e1f2a3a54e16fd64fd0f6adb9ab3f3753bb40c
     required_contexts: 16
     successful_contexts: 16
-    canonical_evidence_blob: cce956d97b7a6d969bb3245fe0890905ca6d3979
-    en_evidence_blob: 101dcc3ca2a1d0c8358505a5a5cc221a5aa85cab
-    zh_cn_evidence_blob: 1b478d1114613adb3f7d3bbdcd913d403a78c36f
+    canonical_evidence_artifact_sha1: cce956d97b7a6d969bb3245fe0890905ca6d3979
+    en_evidence_artifact_sha1: 101dcc3ca2a1d0c8358505a5a5cc221a5aa85cab
+    zh_cn_evidence_artifact_sha1: 1b478d1114613adb3f7d3bbdcd913d403a78c36f
   gate_a_item_3: SATISFIED — 16/16 required contexts SUCCESS on exact PR Head d40a05c9abc68b2a4a9b007805e3e1c34e4128f9; merged as b5e1f2a3a54e16fd64fd0f6adb9ab3f3753bb40c
   gate_a_item_5: OPEN — scope adjudicated; 5 roots to restore separately; F/I roots need Owner identification or explicit replacement decision.
 
@@ -170,18 +175,6 @@ acceptance:
   owner_acceptance: NOT_CLAIMED
   implementation_conformance: NOT_CLAIMED
   production_conformance: NOT_CLAIMED
-
-session_evidence:
-  - role: IMPLEMENTATION_SESSION
-    issue_refs:
-      - "#1212"
-    implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-107/prompt-v2.md
-    executed_prompt_sha256: 382758b4d19178a29fbb110090c0a7b48f60ab7f04c619164da73e48f1fa718d
-    executed_prompt_bytes: 2066
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-107/evidence.md
 
 constraints:
   runtime_changes: NONE
@@ -200,3 +193,14 @@ documentation:
   - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-107/evidence.md"
     relationship: reference
 
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1212"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-107/prompt-v2.md
+    executed_prompt_sha256: 382758b4d19178a29fbb110090c0a7b48f60ab7f04c619164da73e48f1fa718d
+    executed_prompt_bytes: 2066
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-107/evidence.md
