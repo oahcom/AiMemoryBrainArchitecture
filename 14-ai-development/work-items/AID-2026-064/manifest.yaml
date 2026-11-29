@@ -85,7 +85,7 @@ verification_summary: >-
 prompt_id: AID-2026-064-PROMPT
 prompt_version: v1
 prompt_provenance_tier: T2 (coordinator-supplied task assignment, reproduced in prompt-v1.md)
-prompt_sha256_recorded: NOT_VERIFIED
+prompt_sha256: NOT_VERIFIED
 prompt_bytes: NOT_VERIFIED
 prompt_provenance_note: >-
   The assignment was supplied as a message in this session. A stable permalink and an
