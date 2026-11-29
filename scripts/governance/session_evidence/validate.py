@@ -2301,6 +2301,21 @@ def _load_merge_group_contexts() -> tuple[list[ValidationContext], str, str]:
             "match GITHUB_REPOSITORY"
         )
 
+    base_ref = document.get("base_ref")
+    if base_ref is not None:
+        if not isinstance(base_ref, str) or not base_ref.strip():
+            raise IncompleteValidationError(
+                "QUEUE_MEMBERSHIP_INCOMPLETE: member JSON base_ref is invalid"
+            )
+        expected_base_ref = os.environ.get("MERGE_GROUP_BASE_REF", "")
+        if expected_base_ref:
+            match = re.fullmatch(r"refs/heads/(.+)", expected_base_ref)
+            if not match or match.group(1) != base_ref:
+                raise IncompleteValidationError(
+                    "QUEUE_MEMBERSHIP_INCOMPLETE: member JSON base_ref does "
+                    "not match merge_group.base_ref"
+                )
+
     contexts = []
     seen_numbers = set()
     seen_positions = set()
@@ -2374,6 +2389,35 @@ def _load_merge_group_contexts() -> tuple[list[ValidationContext], str, str]:
 
         # Every member uses the same base for changed-path comparisons.
         # The candidate tree was loaded directly by _load_context above.
+        expected_body_sha256 = member.get("body_sha256")
+        if expected_body_sha256 is not None:
+            actual_body_sha256 = hashlib.sha256(
+                body.encode("utf-8")
+            ).hexdigest()
+            if expected_body_sha256 != actual_body_sha256:
+                raise IncompleteValidationError(
+                    "QUEUE_MEMBERSHIP_INCOMPLETE: PR "
+                    f"#{number} body does not match the resolved body digest"
+                )
+
+        if ctx.pr.get("state") != "open":
+            raise IncompleteValidationError(
+                f"QUEUE_MEMBERSHIP_INCOMPLETE: PR #{number} is no longer open"
+            )
+
+        if base_ref is not None:
+            member_base = ctx.pr.get("base")
+            member_base_ref = (
+                member_base.get("ref")
+                if isinstance(member_base, dict)
+                else None
+            )
+            if member_base_ref != base_ref:
+                raise ValidationError(
+                    f"PR_BASE_MISMATCH: PR #{number} targets "
+                    f"{member_base_ref!r}, candidate base is {base_ref!r}"
+                )
+
         ctx.pr["base"] = {"sha": base_sha}
         contexts.append(ctx)
 
@@ -2384,6 +2428,16 @@ def _load_merge_group_contexts() -> tuple[list[ValidationContext], str, str]:
 
     return contexts, base_sha.lower(), candidate_sha.lower()
 
+def _member_fingerprint(ctx: ValidationContext) -> dict:
+    """Identify the exact member bytes and head this verdict was made on."""
+    head = ctx.pr.get("head")
+    head_sha = head.get("sha") if isinstance(head, dict) else None
+    return {
+        "number": ctx.pr_number,
+        "head_sha": head_sha if isinstance(head_sha, str) else "unknown",
+        "body_sha256": hashlib.sha256(ctx.body.encode("utf-8")).hexdigest(),
+    }
+
 def _run_merge_group_checks(
     contexts: list[ValidationContext],
 ) -> tuple[str, list[dict]]:
@@ -2392,11 +2446,12 @@ def _run_merge_group_checks(
     saw_incomplete = False
 
     for ctx in contexts:
+        record = _member_fingerprint(ctx)
         try:
             _run_checks(ctx)
             results.append(
                 {
-                    "number": ctx.pr_number,
+                    **record,
                     "status": "PRESENT",
                     "detail": "session evidence valid",
                 }
@@ -2405,7 +2460,7 @@ def _run_merge_group_checks(
             saw_incomplete = True
             results.append(
                 {
-                    "number": ctx.pr_number,
+                    **record,
                     "status": "INCOMPLETE",
                     "detail": str(exc),
                 }
@@ -2414,7 +2469,7 @@ def _run_merge_group_checks(
             saw_violation = True
             results.append(
                 {
-                    "number": ctx.pr_number,
+                    **record,
                     "status": "VIOLATION",
                     "detail": str(exc),
                 }
@@ -2423,7 +2478,7 @@ def _run_merge_group_checks(
             saw_incomplete = True
             results.append(
                 {
-                    "number": ctx.pr_number,
+                    **record,
                     "status": "INCOMPLETE",
                     "detail": (
                         f"unexpected validation error: "
@@ -2456,6 +2511,8 @@ def _write_merge_group_summary(
     for result in results:
         lines.append(
             f"PR #{result['number']}: {result['status']}: "
+            f"head={result.get('head_sha', 'unknown')} "
+            f"body_sha256={result.get('body_sha256', 'unknown')}: "
             f"{result['detail']}"
         )
 
