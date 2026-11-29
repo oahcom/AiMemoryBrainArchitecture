@@ -1,0 +1,163 @@
+work_item_id: AID-2026-403
+title: Document squash-merge ledger commit references and add regression tests
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  Adds a preventive ledger rule and regression coverage for the existing
+  ancestor-only repin validity contract. After a pull request is squash-merged,
+  the ledger must reference the resulting squash commit on the target branch,
+  not the original pull-request branch commit. Tests prove that the target
+  ancestor squash commit is accepted and that an unmerged pull-request branch
+  commit is rejected even when its changes are present in the squash commit.
+  The underlying ledger locator defect was corrected separately by PR #1543.
+  This work item does not change checker decision logic, workflows,
+  branch-protection, baselines, or unrelated manifests.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-29
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9a452037cce7b9728b498817fe8188af31bb4eb0"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-403/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-403/evidence.md
+  session: 14-ai-development/work-items/AID-2026-403/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-403/prompt-v1.md
+prompt_sha256: "ea7707c0163d32e085f1200694c73cf92ae9134a01c872529068a0e98ba95181"
+prompt_file_blob_sha: "2b94d2304b10c43750911927708e4c3179a0d30b"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - manifest
+  - blob pin
+  - ledger
+  - squash merge
+  - first-parent history
+scope:
+  objective: >-
+    Document the required target-branch squash commit reference for manifest
+    pin-ledger records and add regression tests proving that an ancestor
+    squash commit is accepted while an unmerged pull-request branch commit
+    is rejected, even when the squash commit contains the same pin change.
+    The underlying ledger locator defect was corrected separately by PR #1543.
+  issue: "#1547"
+  files_to_change:
+    - scripts/ci/manifest-pin-ledger.md
+    - tests/test_manifest_pin_ledger.py
+    - 14-ai-development/work-items/AID-2026-403/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-403/evidence.md
+    - 14-ai-development/work-items/AID-2026-403/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-403/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Treat PR #1543 as the prior correction of the underlying squash-merge
+      ledger locator defect; this work item does not claim that correction.
+    - >-
+      Preserve the existing checker implementation and its rule that every
+      ledger repin_commit must be an ancestor of the commit being verified.
+    - >-
+      Document that after a squash merge, repin_commit must identify the
+      resulting squash commit on the target branch, not the original
+      pull-request branch commit.
+    - >-
+      Accept a ledger record referencing the actual squash commit when that
+      commit is an ancestor of the target commit and represents the recorded
+      pin transition.
+    - >-
+      Reject a ledger record referencing an unmerged pull-request branch
+      commit, even when the target-branch squash commit contains the same
+      pin transition; the existing checker reports NON_ANCESTOR_REPIN.
+    - >-
+      Do not introduce non-ancestor transition equivalence, manifest Git blob
+      equivalence authorization, or changes to verify_ledger or
+      verify_unledgered_history.
+documentation:
+  - path: scripts/ci/manifest-pin-ledger.md
+    relationship: reference
+  - path: tests/test_manifest_pin_ledger.py
+    relationship: implementation
+  - path: scripts/ci/check_manifest_blob_pins.py
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-403/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-403/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-403/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-403/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1547"
+    implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-403/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-403/prompt-v1.md
+    executed_prompt_sha256: "ea7707c0163d32e085f1200694c73cf92ae9134a01c872529068a0e98ba95181"
+    executed_prompt_bytes: 3095
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - The ledger validity rule states that repin_commit must be an ancestor of the commit being verified.
+    - The ledger validity rule explicitly requires a squash-merged pull request to reference the resulting target-branch squash commit, not the original pull-request branch commit.
+    - A regression test proves that a ledger record referencing the ancestor squash commit is accepted.
+    - A regression test proves that an unmerged pull-request branch commit is rejected with NON_ANCESTOR_REPIN even when its changes are present in the target-branch squash commit.
+    - The existing scripts/ci/check_manifest_blob_pins.py implementation is unchanged from the target main baseline.
+    - No non-ancestor transition equivalence or manifest Git blob equivalence authorization is introduced.
+    - Manifest pin ledger regression tests pass on the final PR head.
+    - Repository hygiene passes on the final PR head.
+    - The existing ratchet reports no added or removed baseline failures.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988; coordinator performed file application"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-403/evidence.md"
+    - "14-ai-development/work-items/AID-2026-403/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds the squash-merge prevention rule to the manifest pin-ledger
+    documentation and two regression tests against the existing
+    ancestor-only checker behavior: an ancestor target-branch squash commit
+    is accepted, and an unmerged pull-request branch commit is rejected with
+    NON_ANCESTOR_REPIN even when the squash commit contains the same pin
+    transition. The underlying locator defect was corrected separately by
+    PR #1543. The checker implementation is preserved unchanged.
+  files_changed:
+    - scripts/ci/manifest-pin-ledger.md
+    - tests/test_manifest_pin_ledger.py
+    - 14-ai-development/work-items/AID-2026-403/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-403/evidence.md
+    - 14-ai-development/work-items/AID-2026-403/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-403/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python -m unittest tests.test_manifest_pin_ledger"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+carrier:
+  branch: fix/2026-11-29-aid403-pin-ledger-squash
+  pull_request: "#1629"
+  merge_method: squash
+  merge_sha: PENDING
