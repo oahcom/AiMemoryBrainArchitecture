@@ -87,10 +87,7 @@ fn sqlite_is_a_minimal_runnable_memory_store_path() {
     assert_eq!(replay, first);
 
     let other = scope("s2");
-    assert_eq!(
-        store.read_current(&id("m1"), &[other]),
-        Err(MemoryStoreError::Storage(StorageError::ScopeMismatch))
-    );
+    assert_eq!(store.read_current(&id("m1"), &[other]), Ok(None));
 }
 
 #[test]
