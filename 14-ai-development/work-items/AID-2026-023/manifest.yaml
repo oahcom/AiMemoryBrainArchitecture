@@ -15,7 +15,6 @@ status: PENDING_FORMAL_REGISTRATION
 sponsor: NOT_ASSIGNED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_APPOINTED
-implementing_ai_session: 'CURRENT_DESIGN_SESSION (session identity: NOT_RECORDED)'
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -109,6 +108,7 @@ prompt_provenance_note: >-
   identity, not byte-equivalence of the rendered delivery.
 prompt_delivery_integrity: NOT_VERIFIED
 prompt_original_payload_sha256: b7346c08e8fc07dd7293ced7f7606c4c1addd5279968d01a912f31688dcbb122
+prompt_original_payload_file: 14-ai-development/work-items/AID-2026-023/prompt-v1.md
 prompt_original_payload_bytes: 6150
 
 scope:
@@ -234,6 +234,17 @@ execution_constraints:
 documentation:
   - path: "00-governance/architecture-invariants.md"
     relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-023/prompt-v1.md
+    executed_prompt_sha256: b7346c08e8fc07dd7293ced7f7606c4c1addd5279968d01a912f31688dcbb122
+    executed_prompt_bytes: 6150
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-023/session-evidence.md
   - path: "02-domain-model/epistemic-and-temporal-semantics.md"
     relationship: reference
   - path: "02-domain-model/lifecycle-model.md"

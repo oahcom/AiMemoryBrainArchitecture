@@ -20,7 +20,6 @@ status: PROPOSED
 
 sponsor: NOT_ASSIGNED
 accountable_owner: NOT_ASSIGNED
-implementing_ai_session: NOT_RECORDED
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -137,6 +136,7 @@ prompt_provenance_note: >-
   identity, not byte-equivalence of any rendered delivery.
 prompt_delivery_integrity: NOT_VERIFIED
 prompt_original_payload_sha256: 4d52da1e3a3fa5334f51bf75201cd3b3d51f95ca170353873a754393c201150c
+prompt_original_payload_file: 14-ai-development/work-items/AID-2026-026/prompt-v1.md
 prompt_original_payload_bytes: 4267
 
 scope_revision:
@@ -320,5 +320,16 @@ execution_constraints:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-026/prompt-v2.md
+    executed_prompt_sha256: f8758829215fcc6cdb5be19030a532949dba131939d519a487867069a29fbf6f
+    executed_prompt_bytes: 9279
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-026/session-evidence.md
   - path: "14-ai-development/work-items/AID-2026-026/prompt-v2.md"
     relationship: reference
