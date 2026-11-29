@@ -58,6 +58,31 @@ document_metadata:
 - base: `origin/main` `daa935f7a7ecc808f1775be8cf153cf715961b08`, merged forward
   to `bf7fd91cbb3ccad4d2dba5662b14b849e446d706` before the ledger bootstrap
 
+## Session role / use case
+
+- Session role: `IMPLEMENTATION_SESSION`; the session was identified in the work record by the orchestrator label `CLAIM-LEDGER`, a subagent of the governance orchestration session. `CLAIM-LEDGER` is a label, not a platform session identifier.
+- Use case: Implement and test the AID-2026-357 atomic work-item ID claim ledger, including the claim writer, deterministic migration, uniqueness-gate integration, workflow wiring, and same-ID and different-ID concurrency tests. The executed task is preserved in `prompt-v1.md`, and the recorded implementation evidence is in `evidence.md`.
+
+## Actual AI input
+
+The executed prompt supplied to the CLAIM-LEDGER subagent is
+preserved verbatim in `prompt-v1.md` in this work-item directory.
+The snapshot is 4,520 bytes and has SHA-256
+`713dc0b1b0a5ce8bf4702e47708939569ecc722c50a5515ba53328fa0d23d7b5`.
+This is the recorded prompt snapshot, not a retrospective
+reconstruction or paraphrase.
+
+## AI-visible output
+
+NOT_RECORDED
+
+The complete AI-visible output transcript for the CLAIM-LEDGER
+subagent was not saved in the available session record. The
+`evidence.md` file contains selected quoted excerpts and
+execution evidence only; it is not a complete transcript and
+is not represented as one here. The complete original output
+cannot now be recovered from the recorded materials.
+
 ## Adjudication input
 
 The design was not authored in this session. The evidence in `evidence.md`
