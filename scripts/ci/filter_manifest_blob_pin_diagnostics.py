@@ -33,6 +33,7 @@ BLOB_MISSING_KINDS = frozenset(
         "blob_sha256",
         "blob_bytes",
         "bytes",
+        "prompt_snapshot",
     }
 )
 
@@ -65,7 +66,7 @@ def classify(line: str) -> str | None:
         # Blob-field diagnostics use:
         # PATH_MISSING <field-kind> path=<not-declared> ...
         # Prompt-snapshot diagnostics use:
-        # PATH_MISSING path=<path>; declared=<sha>
+        # PATH_MISSING prompt_snapshot path=<path> field=<field>
         if len(fields) >= 2 and fields[1] in BLOB_MISSING_KINDS:
             return "blob"
 

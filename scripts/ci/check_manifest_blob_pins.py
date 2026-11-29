@@ -860,6 +860,111 @@ def read_all_pins(
     return manifests, pins, issues
 
 
+def verify_unpinned_prompt_snapshot_paths(
+    git: Git,
+    commit: str,
+    manifests: list[str],
+    findings: list[Finding] | None = None,
+) -> tuple[int, int, list[str]]:
+    """Verify prompt snapshot paths even when no digest or byte pin is declared.
+
+    A non-empty executed_prompt_snapshot_file is an independent existence
+    claim. Only the exact absent-prompt sentinel is exempt. Records with
+    usable digest/byte metadata are already checked by the ordinary pin
+    verification loop and are not checked twice here.
+    """
+    missing = 0
+    incomplete = 0
+    problems: list[str] = []
+    findings = findings if findings is not None else []
+
+    for manifest_path in manifests:
+        try:
+            raw = git.object_bytes(commit, manifest_path)
+            document = yaml.safe_load(raw.decode("utf-8"))
+        except (UnicodeError, yaml.YAMLError, Incomplete, Violation) as exc:
+            incomplete += 1
+            problems.append(
+                f"INCOMPLETE manifest={manifest_path}: {exc}"
+            )
+            continue
+
+        if not isinstance(document, dict):
+            incomplete += 1
+            problems.append(
+                f"INCOMPLETE manifest={manifest_path}: "
+                "top-level YAML is not a mapping"
+            )
+            continue
+
+        session_evidence = document.get("session_evidence", []) or []
+        if not isinstance(session_evidence, list):
+            continue
+
+        for index, item in enumerate(session_evidence):
+            if not isinstance(item, dict):
+                continue
+
+            if is_absent_prompt_snapshot_sentinel(item):
+                continue
+
+            declared_path = item.get("executed_prompt_snapshot_file")
+            if not nonempty(declared_path):
+                continue
+
+            has_usable_pin = False
+            for key in (
+                "executed_prompt_sha256",
+                "executed_prompt_bytes",
+            ):
+                value = item.get(key)
+                if value is None:
+                    continue
+                if isinstance(value, str) and (
+                    not value.strip() or value == "NOT_VERIFIED"
+                ):
+                    continue
+                has_usable_pin = True
+                break
+
+            # The ordinary pin loop already checks the path for these records.
+            if has_usable_pin:
+                continue
+
+            path = declared_path.strip()
+            field = (
+                f"session_evidence[{index}]."
+                "executed_prompt_snapshot_file"
+            )
+
+            try:
+                git.object_bytes(commit, path)
+            except Violation:
+                missing += 1
+                diagnostic = (
+                    f"PATH_MISSING prompt_snapshot path={path} "
+                    f"field={field}"
+                )
+                problems.append(diagnostic)
+                add_finding(
+                    findings,
+                    "PATH_MISSING",
+                    manifest_path,
+                    field,
+                    path,
+                    "prompt_snapshot",
+                    "declared snapshot path does not resolve to a Git blob",
+                )
+            except Incomplete as exc:
+                incomplete += 1
+                problems.append(
+                    f"INCOMPLETE prompt_snapshot path={path} "
+                    f"field={field}: {exc}"
+                )
+
+    return missing, incomplete, problems
+
+
 def verify_blob_sha256_declarations(
     git: Git,
     commit: str,
@@ -1623,6 +1728,21 @@ def verify(
             )
         else:
             ok += 1
+
+    (
+        snapshot_missing,
+        snapshot_incomplete,
+        snapshot_problems,
+    ) = verify_unpinned_prompt_snapshot_paths(
+        git,
+        resolved,
+        manifests,
+        findings=findings,
+    )
+
+    missing += snapshot_missing
+    incomplete += snapshot_incomplete
+    problems.extend(snapshot_problems)
 
     (
         blob_pins,
