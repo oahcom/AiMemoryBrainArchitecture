@@ -261,7 +261,7 @@ impl SqliteMemoryStorage {
             Some((scope_json, version_json)) => {
                 Self::scope_allowed(&scope_json, scope)?;
                 let stored_scopes: Vec<ScopeRef> = Self::decode(&scope_json)?;
-                let mut version: MemoryVersion = Self::decode(&version_json)?;
+                let version: MemoryVersion = Self::decode(&version_json)?;
 
                 version
                     .validate()
