@@ -1,4 +1,4 @@
-work_item_id: AID-2026-349
+work_item_id: AID-2026-362
 title: "Enforce fail-closed validation for bilingual document groups in CI"
 class: GOV/CI
 risk: R2
@@ -20,9 +20,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: f0843a8f3
 
-prompt_sha256: fcaaf64a72c0fccd2da42df84cfe689a5f81f37cae0442bdd3d42c67b80825c4
+prompt_sha256: 54f0fe9e2d855b9e58900a51c4c06bf8bd43dba1929a9f014acc46f496a32dd6
 prompt_bytes: 8684
-prompt_file: "14-ai-development/work-items/AID-2026-349/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
 prompt_file_blob_sha: 63ca3b9a2c6bcd6c8e6ee7390b4cd36fe8d5b473
 prompt_file_commit_sha: 508ddcbeaf1523b3a80740eafcf8f03eb91604c0
 
@@ -41,10 +41,10 @@ scope:
     - "scripts/check_owner_namespace_references.py"
     - "scripts/check_governance_operation_traceability.py"
     - "tests/test_ac3_fail_closed_fixtures.py"
-    - "14-ai-development/work-items/AID-2026-349/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-349/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-349/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-349/evidence.md"
+    - "14-ai-development/work-items/AID-2026-362/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-362/evidence.md"
   in_scope:
     - "Add scripts/gov_doc_fail_closed.py with validate_group(root, registered_files) -> list[str] and report_group() using the existing check_document_management metadata and relationship validation functions."
     - "Fail closed for missing registered members, unreadable members, unclassified or invalid metadata, and invalid source/mirror mutual closure."
@@ -63,8 +63,8 @@ scope:
     - "Modify existing body-only fixtures solely to add front matter."
 
 evidence:
-  - "14-ai-development/work-items/AID-2026-349/evidence.md"
-  - "14-ai-development/work-items/AID-2026-349/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-362/evidence.md"
+  - "14-ai-development/work-items/AID-2026-362/session-evidence.md"
 
 documentation:
   - path: "scripts/gov_doc_fail_closed.py"
@@ -77,11 +77,11 @@ documentation:
     relationship: code
   - path: ".github/workflows/bilingual-docs.yml"
     relationship: code
-  - path: "14-ai-development/work-items/AID-2026-349/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-349/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-349/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-362/evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -89,9 +89,9 @@ session_evidence:
     issue_refs:
       - "#1237"
     implementing_ai_session: "6b08ffa5-bccc-83ec-ae24-ea58c1d913b9"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-349/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-349/prompt-v1.md"
-    executed_prompt_sha256: fcaaf64a72c0fccd2da42df84cfe689a5f81f37cae0442bdd3d42c67b80825c4
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
+    executed_prompt_sha256: 54f0fe9e2d855b9e58900a51c4c06bf8bd43dba1929a9f014acc46f496a32dd6
     executed_prompt_bytes: 8684
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
@@ -113,10 +113,10 @@ implementation:
     - "scripts/check_owner_namespace_references.py"
     - "scripts/check_governance_operation_traceability.py"
     - "tests/test_ac3_fail_closed_fixtures.py"
-    - "14-ai-development/work-items/AID-2026-349/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-349/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-349/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-349/evidence.md"
+    - "14-ai-development/work-items/AID-2026-362/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-362/evidence.md"
   tests:
     - "python -m pytest -q tests/test_ac3_fail_closed_fixtures.py tests/test_check_owner_namespace_references.py tests/test_check_governance_operation_traceability.py -> 36 passed in 0.35s, exit 0 (operator-reported)."
     - "python scripts/check_owner_namespace_references.py --check --require-group-closure -> OWNER NAMESPACE: PASS (15 registered documents scanned), exit 0 (operator-reported)."
