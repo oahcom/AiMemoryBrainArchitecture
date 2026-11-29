@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-349/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-362/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session input and output evidence for AID-2026-349."
-    canonical_scope_id: "ai-development/aid-2026-349-session-evidence"
+    canonical_scope: "Session input and output evidence for AID-2026-362."
+    canonical_scope_id: "ai-development/aid-2026-362-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-349"
+      - "AID-2026-362"
       - "fail-closed"
       - "bilingual document group"
       - "DM-12"
@@ -47,17 +47,17 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Session Evidence — AID-2026-349
+# Session Evidence — AID-2026-362
 
 ## Session role / use case
 
-This AI session supplied governance and CI design decisions, implementation requirements, fixture requirements, acceptance criteria, and the requested work-item delivery records for AID-2026-349. The authorized operator performed the repository changes and validation commands and supplied the resulting execution output. This record distinguishes user-supplied execution evidence from AI-visible design output.
+This AI session supplied governance and CI design decisions, implementation requirements, fixture requirements, acceptance criteria, and the requested work-item delivery records for AID-2026-362. The authorized operator performed the repository changes and validation commands and supplied the resulting execution output. This record distinguishes user-supplied execution evidence from AI-visible design output.
 
 AI session ID: `6b08ffa5-bccc-83ec-ae24-ea58c1d913b9`
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
-Work Item: `AID-2026-349`
+Work Item: `AID-2026-362`
 
 Issue: `#1237`
 
@@ -73,7 +73,7 @@ Date: `2026-11-28`
 
 The user supplied the following established facts and decisions:
 
-1. The work item identifier is AID-2026-349. The previously planned identifier is unavailable because it is already occupied in the repository.
+1. The work item identifier is AID-2026-362. The previously planned identifier is unavailable because it is already occupied in the repository.
 2. The task is based on `main` at `f0843a8f3`, uses branch `fix/2026-11-28-aid349-ac3-failclosed-fixtures`, is dated 2026-11-28, is classified `GOV/CI`, has risk `R2`, and relates to issue `#1237`.
 3. Owner decision A was selected: DM-12 is a source/mirror group-closure rule. This work must not promote existing `Non-Canonical` documents or change their canonical authority.
 4. A shared `scripts/gov_doc_fail_closed.py` helper was implemented. It exposes `validate_group(root, registered_files) -> list[str]`, reuses `read_metadata()`, `check_document()`, and `check_scope_and_relations()` from `check_document_management`, rejects symlinks and non-regular files, checks readability and metadata validity, and avoids running the relationship graph when the registered group is incomplete.
@@ -94,7 +94,7 @@ The AI supplied the following design and delivery content during this session:
 - The checker compatibility decision: `require_group_closure` defaults to false for direct legacy fixture calls, while the CI invocations must explicitly pass `--require-group-closure`.
 - The four fail-closed categories and the required fixture behavior, including targeted `PermissionError` simulation and an existing-but-wrong source relationship.
 - A proposed test-method implementation for the unreadable and source/mirror mismatch fixtures.
-- A correction to the work-item change inventory: the final `scope.files_changed` list contains nine paths, comprising five implementation/CI/test paths and the four AID-2026-349 work-item records. The two existing checker test files are not changed and are excluded.
+- A correction to the work-item change inventory: the final `scope.files_changed` list contains nine paths, comprising five implementation/CI/test paths and the four AID-2026-362 work-item records. The two existing checker test files are not changed and are excluded.
 - The current manifest, prompt, session evidence, evidence, and PR-body delivery text.
 
 The AI-visible output describes the design and supplied records. It does not independently establish repository state, branch contents, commit identity, or CI execution.

@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-349/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-362/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Executed user instruction snapshot for AID-2026-349: add fail-closed validation of registered bilingual document groups and require it in CI."
-    canonical_scope_id: "ai-development/aid-2026-349-prompt"
+    canonical_scope: "Executed user instruction snapshot for AID-2026-362: add fail-closed validation of registered bilingual document groups and require it in CI."
+    canonical_scope_id: "ai-development/aid-2026-362-prompt"
     canonical_scope_keywords:
-      - "AID-2026-349"
+      - "AID-2026-362"
       - "fail-closed"
       - "bilingual document group"
       - "DM-12"
@@ -48,13 +48,13 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-349 — Fail-closed validation for bilingual document groups
+# AID-2026-362 — Fail-closed validation for bilingual document groups
 
 ## Authorization and execution boundary
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
-Work Item: `AID-2026-349`
+Work Item: `AID-2026-362`
 
 Issue: `#1237`
 
@@ -154,10 +154,10 @@ Changed files:
 - `scripts/check_owner_namespace_references.py`
 - `scripts/check_governance_operation_traceability.py`
 - `tests/test_ac3_fail_closed_fixtures.py`
-- `14-ai-development/work-items/AID-2026-349/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-349/prompt-v1.md`
-- `14-ai-development/work-items/AID-2026-349/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-349/evidence.md`
+- `14-ai-development/work-items/AID-2026-362/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-362/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-362/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-362/evidence.md`
 
 The existing test files `tests/test_check_owner_namespace_references.py` and `tests/test_check_governance_operation_traceability.py` are not changed. Their body-only fixtures remain valid through the default compatibility mode.
 

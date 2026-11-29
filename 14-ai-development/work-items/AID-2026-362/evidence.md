@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-349/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-362/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation and validation evidence for AID-2026-349."
-    canonical_scope_id: "ai-development/aid-2026-349-evidence"
+    canonical_scope: "Implementation and validation evidence for AID-2026-362."
+    canonical_scope_id: "ai-development/aid-2026-362-evidence"
     canonical_scope_keywords:
-      - "AID-2026-349"
+      - "AID-2026-362"
       - "fail-closed"
       - "bilingual document group"
       - "DM-12"
@@ -47,11 +47,11 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Evidence — AID-2026-349
+# Evidence — AID-2026-362
 
 ## 1. Work-item identity and baseline
 
-- Work Item: `AID-2026-349`
+- Work Item: `AID-2026-362`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
 - Base commit: `f0843a8f3`
@@ -60,7 +60,7 @@ document_metadata:
 - Class: `GOV/CI`
 - Risk: `R2`
 
-The work item uses AID-2026-349. The earlier planned identifier was unavailable because it is already occupied. The implementation change inventory supplied by the operator contains five repository files; the work-item's four records bring the manifest `scope.files_changed` total to nine.
+The work item uses AID-2026-362. The earlier planned identifier was unavailable because it is already occupied. The implementation change inventory supplied by the operator contains five repository files; the work-item's four records bring the manifest `scope.files_changed` total to nine.
 
 ## 2. Implementation record
 
@@ -211,10 +211,10 @@ tests/test_ac3_fail_closed_fixtures.py
 The four work-item records are:
 
 ```text
-14-ai-development/work-items/AID-2026-349/manifest.yaml
-14-ai-development/work-items/AID-2026-349/prompt-v1.md
-14-ai-development/work-items/AID-2026-349/session-evidence.md
-14-ai-development/work-items/AID-2026-349/evidence.md
+14-ai-development/work-items/AID-2026-362/manifest.yaml
+14-ai-development/work-items/AID-2026-362/prompt-v1.md
+14-ai-development/work-items/AID-2026-362/session-evidence.md
+14-ai-development/work-items/AID-2026-362/evidence.md
 ```
 
 Accordingly, `scope.files_changed` contains nine entries. The two existing checker test files are intentionally excluded because they were not modified.
