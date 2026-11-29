@@ -18,14 +18,20 @@ accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 attribution: user-authorized operator (delegated by account owner)
 date: 2026-11-28
-repository: oahcom/AiMemoryBrainArchitecture
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: 73b3ebbee1a77b05e361990e0fd9f0911e00f097
+base_commit_sha: "73b3ebbee1a77b05e361990e0fd9f0911e00f097"
 approval_scope:
   type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-361/evidence.md
 evidence_reference:
   record: 14-ai-development/work-items/AID-2026-361/evidence.md
   session: 14-ai-development/work-items/AID-2026-361/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+prompt_sha256: "d76adb1733be0740197bf51a6455a28a07c6c06e53946bf8c0bc059e30a217a1"
+prompt_file_blob_sha: "be576152dc208cf495c688e1c714f42faf2d9433"
+prompt_commit_trace_initial_registration: true
 supersession:
   status: NONE
 archival:
@@ -37,21 +43,63 @@ canonical_scope_keywords:
   - squash merge
   - first-parent history
 scope:
+  objective: >-
+    Preserve verification of the original manifest pin-ledger repin evidence
+    across squash merges by resolving a unique equivalent transition in target
+    first-parent history and requiring exact manifest Git blob identity.
+  issue: "#1350"
   files_to_change:
     - scripts/ci/check_manifest_blob_pins.py
     - tests/test_manifest_pin_ledger.py
+    - 14-ai-development/work-items/AID-2026-361/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-361/evidence.md
+    - 14-ai-development/work-items/AID-2026-361/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Preserve the original repin commit SHA in the ledger as the source of
+      transition evidence.
+    - >-
+      Verify the original repin commit's first-parent pin and tree pin against
+      the ledger previous_pin and new_pin values.
+    - >-
+      When the original repin commit is not a target ancestor, accept only a
+      unique equivalent transition in target first-parent history.
+    - >-
+      Require the equivalent squash commit's first-parent pin and tree pin to
+      match the original transition, and require exact manifest Git blob
+      identity between the two commit trees.
+    - >-
+      Use the resolved actual transition location for unledgered-history
+      verification.
+documentation:
+  - path: scripts/ci/check_manifest_blob_pins.py
+    relationship: implementation
+  - path: tests/test_manifest_pin_ledger.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-361/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-361/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-361/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
 session_evidence:
-  - role: implementation
+  - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1350"
       - "#1349"
     implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-361/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
-    executed_prompt_sha256: null
-    executed_prompt_bytes: null
+    executed_prompt_sha256: "d76adb1733be0740197bf51a6455a28a07c6c06e53946bf8c0bc059e30a217a1"
+    executed_prompt_bytes: 3095
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-361/session-evidence.md
 acceptance:
   required:
     - The original ledger repin commit is independently resolved and its first-parent and tree pin values are verified.
@@ -63,11 +111,35 @@ acceptance:
     - Existing manifest blob-pin checker tests pass.
     - Manifest pin ledger regression tests pass.
     - Immutable negative-gate tests pass.
+    - Manifest blob-pin base-resolution tests pass.
     - The existing ratchet reports no added or removed baseline failures.
   status: PENDING_CI
 review:
   independent_reviewer: NOT_ASSIGNED
   status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Updates the manifest blob-pin checker to verify the original repin commit
+    and resolve a unique equivalent squash transition when the original commit
+    is not an ancestor of the target. The equivalence check requires matching
+    previous and new pin values and exact manifest Git blob identity. Adds
+    regression tests for accepted squash equivalence, manifest-blob
+    divergence, and forged new-pin declarations. Records the Work Item
+    evidence, prompt snapshot, session evidence, and index entry.
+  files_changed:
+    - scripts/ci/check_manifest_blob_pins.py
+    - tests/test_manifest_pin_ledger.py
+    - 14-ai-development/work-items/AID-2026-361/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-361/evidence.md
+    - 14-ai-development/work-items/AID-2026-361/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/test_check_manifest_blob_pins.py"
+    - "python -m unittest tests.test_manifest_pin_ledger"
+    - "python scripts/ci/test_assert_manifest_blob_pin_negative.py"
+    - "python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base"
 carrier:
   branch: fix/2026-11-28-aid361-pin-ledger-squash
   pull_request: PENDING
