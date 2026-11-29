@@ -44,6 +44,8 @@ scope:
     - 14-ai-development/work-items/AID-2026-268/prompt-snapshot.md
     - 14-ai-development/work-items/AID-2026-268/session-evidence-ledger-hotfix.md
     - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-ledger-hotfix.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-pr1570.md
   files_to_modify:
     - .github/workflows/repository-hygiene.yml
     - scripts/ci/manifest-pin-ledger.md
@@ -72,6 +74,16 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-ledger-hotfix.md
+  - role: pr1570-blob-pin-repair
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-pr1570.md
+    executed_prompt_sha256: "0e7e9573fa224fc4140468916de563acb36be4958b45eaec85d3785c03d5c636"
+    executed_prompt_bytes: 4510
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
 acceptance:
   required:
     - >-
