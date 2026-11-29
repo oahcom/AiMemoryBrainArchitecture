@@ -82,6 +82,8 @@ class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
             ),
             "other",
         )
+        self.assertTrue(is_summary("ledger_records=2"))
+        self.assertEqual(classify("ledger_records=2"), "other")
 
     def test_unknown_path_missing_kind_fails_closed(self):
         self.assertIsNone(

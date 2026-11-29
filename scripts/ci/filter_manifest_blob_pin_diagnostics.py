@@ -21,6 +21,10 @@ SUMMARY_RE = re.compile(
     r"incomplete=\d+\s+unbound=\d+$"
 )
 
+# The checker prints a second summary line when a ledger is present:
+#   ledger_records=<n>
+LEDGER_SUMMARY_RE = re.compile(r"^ledger_records=\d+$")
+
 # These are the blob field-family labels emitted by the checker in the
 # PATH_MISSING <kind> path=<not-declared> diagnostic form.
 BLOB_MISSING_KINDS = frozenset(
@@ -34,7 +38,8 @@ BLOB_MISSING_KINDS = frozenset(
 
 
 def is_summary(line: str) -> bool:
-    return bool(SUMMARY_RE.fullmatch(line.strip()))
+    value = line.strip()
+    return bool(SUMMARY_RE.fullmatch(value) or LEDGER_SUMMARY_RE.fullmatch(value))
 
 
 def classify(line: str) -> str | None:

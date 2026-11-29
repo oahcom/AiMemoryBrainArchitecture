@@ -28,9 +28,13 @@ request is the authoritative proposed repository change. This evidence
 file does not claim to reproduce an unavailable historical model
 response.
 
+## Session identity
+
+implementing_ai_session: 6b0bbdf7-6a50-83ec-b206-84863132cfdc
+
 ## Evidence status
 
 The implementing session identifier is recorded in the Work Item
 manifest. The original prompt and response transcript are not recorded
-in this evidence artifact. The prompt provenance and session reference
-status therefore remain explicitly unverified / not recorded.
+in this evidence artifact. The prompt provenance remains explicitly
+unverified.
