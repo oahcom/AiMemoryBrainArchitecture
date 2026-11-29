@@ -2,6 +2,11 @@
 # Generated from the comment text and the tree at the commit recorded in `source.read_at_commit`.
 # `assertion` is a verbatim fragment of the comment; `quote` is the whole line at `path_line`.
 # Validate with: python scripts/ci/verify_claim_carrier.py --root .
+#
+# The per-anchor write-up and the prompt->commit measurement live in
+# 14-ai-development/work-items/AID-2026-345/claim-carrier.en.md and .zh-CN.md.
+# They are not next to this file because check_bilingual_docs.py refuses a new
+# Markdown file under reviews/ (#1544); this YAML is admitted by exact path.
 version: 1
 source:
   issue: 262
