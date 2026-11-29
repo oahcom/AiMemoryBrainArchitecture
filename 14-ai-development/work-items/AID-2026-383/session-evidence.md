@@ -1,5 +1,5 @@
 ---
-work_item_id: AID-2026-362
+work_item_id: AID-2026-383
 role: "AI-assisted author-side implementation output; not coordinator execution or approval"
 issue_refs:
   - "#1463"
@@ -9,13 +9,13 @@ executed_prompt_sha256: NOT_VERIFIED
 executed_prompt_bytes: NOT_VERIFIED
 executed_prompt_provenance: NOT_VERIFIED
 session_reference_status: NOT_VERIFIED
-session_evidence_ref: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+session_evidence_ref: "14-ai-development/work-items/AID-2026-383/session-evidence.md"
 ---
 
 # Session role / use case
 
 This record covers only the author-side output prepared for the proposed
-AID-2026-362 migration associated with Issue #1463.
+AID-2026-383 migration associated with Issue #1463.
 
 The work concerns the prompt digest declaration shapes recognized by
 `scripts/ci/check_manifest_blob_pins.py` and the corresponding regression
@@ -82,7 +82,7 @@ repository files have been read back.
 | `executed_prompt_bytes` | `NOT_VERIFIED` |
 | `executed_prompt_provenance` | `NOT_VERIFIED` |
 | `session_reference_status` | `NOT_VERIFIED` |
-| `session_evidence_ref` | `14-ai-development/work-items/AID-2026-362/session-evidence.md` |
+| `session_evidence_ref` | `14-ai-development/work-items/AID-2026-383/session-evidence.md` |
 
 No session UUID, platform session identifier, executed-prompt snapshot,
 digest, byte count, or provenance is fabricated or inferred.

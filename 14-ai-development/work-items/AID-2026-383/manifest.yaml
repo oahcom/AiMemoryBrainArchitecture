@@ -1,4 +1,4 @@
-work_item_id: AID-2026-362
+work_item_id: AID-2026-383
 title: "Restore top-level and historical prompt digest verification in the manifest blob-pin checker"
 class: GATE/CI/TEST
 risk: R1
@@ -63,7 +63,7 @@ contract:
     - "Do not update the baseline to accommodate newly discovered findings."
 
 evidence:
-  session_evidence: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+  session_evidence: "14-ai-development/work-items/AID-2026-383/session-evidence.md"
   execution_status: NOT_RUN
   test_status: NOT_RUN
   ci_status: NOT_RUN
@@ -71,20 +71,31 @@ evidence:
   owner_acceptance_status: NOT_RECORDED
 
 documentation:
-  work_item_record: "14-ai-development/work-items/AID-2026-362/manifest.yaml"
-  session_evidence: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+  work_item_record: "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+  session_evidence: "14-ai-development/work-items/AID-2026-383/session-evidence.md"
 
 session_evidence:
-  role: "AI-assisted author-side implementation output; not coordinator execution or approval"
-  issue_refs:
-    - "#1463"
-  implementing_ai_session: NOT_RECORDED
-  executed_prompt_snapshot_file: NOT_RECORDED
-  executed_prompt_sha256: NOT_VERIFIED
-  executed_prompt_bytes: NOT_VERIFIED
-  executed_prompt_provenance: NOT_VERIFIED
-  session_reference_status: NOT_VERIFIED
-  session_evidence_ref: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
+  - role: "AI-assisted author-side output; coordinator local execution; no independent review or Owner acceptance"
+    issue_refs:
+      - "#1463"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: NOT_RECORDED
+    executed_prompt_sha256: NOT_VERIFIED
+    executed_prompt_bytes: NOT_VERIFIED
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-383/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 implementation:
   status: AUTHOR_OUTPUT_ONLY
