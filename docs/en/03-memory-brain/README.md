@@ -58,7 +58,7 @@ document_metadata:
 4. [Entity and Relationship Manager](entity-and-relationship-manager.md) — identity, typed relations and merge/split history.
 5. [Memory Versioning](memory-versioning.md) — revisions, temporal queries and concurrency.
 6. [Canonical Commit and Cursor Semantics](commit-cursor-semantics.md) — distinct cursor namespaces.
-7. [Forget Fence and Completion Contract](forget-fence-and-completion-contract.md) — D-owned suppression and proof boundary.
+7. [Forget Fence and Completion Contract](../01-system-architecture/forget-fence-and-completion-contract.md) — D-owned suppression and proof boundary.
 8. [Forget Fence Operation and Publication Gate](forget-fence-operation-and-publication-gate.md) — operation-level linearization, race and JF-10/COC decisions.
 
 ## Authority and status

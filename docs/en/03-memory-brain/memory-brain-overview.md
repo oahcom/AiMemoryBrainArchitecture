@@ -205,7 +205,7 @@ The normative cursor definitions, transaction visibility and replay rules are in
 
 ### Forget authority boundary
 
-D is authoritative for the durable ForgetOperation identity, target references, suppression fence/generation, canonical dependency inventory, producer registration barrier, target-progress evidence and canonical-domain suppression proof. D does not authorize the operation, decide retention/backup/external-recipient policy, attest remote physical erasure, or declare global system Forget complete. I supplies the governing authorization and completion policy. E/F/G/H own their local execution and acknowledgement mechanics. The detailed contract is [forget-fence-and-completion-contract.md](forget-fence-and-completion-contract.md).
+D is authoritative for the durable ForgetOperation identity, target references, suppression fence/generation, canonical dependency inventory, producer registration barrier, target-progress evidence and canonical-domain suppression proof. D does not authorize the operation, decide retention/backup/external-recipient policy, attest remote physical erasure, or declare global system Forget complete. I supplies the governing authorization and completion policy. E/F/G/H own their local execution and acknowledgement mechanics. The detailed contract is [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md).
 
 ### Fact/Claim
 

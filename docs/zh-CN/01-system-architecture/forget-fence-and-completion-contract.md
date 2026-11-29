@@ -200,7 +200,7 @@ ForgetOperation 状态不是 Memory Lifecycle。D 的 Operation 阶段包括 Req
 
 ## 10. Phase 3.5 操作级原子性契约
 
-[forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 对 CR-P1-01 / D-REV-P1-003 的 D 语义具有规范效力。它细化但不削弱上文 §§3–9。
+[forget-fence-operation-and-publication-gate.md](../03-memory-brain/forget-fence-operation-and-publication-gate.md) 对 CR-P1-01 / D-REV-P1-003 的 D 语义具有规范效力。它细化但不削弱上文 §§3–9。
 
 规范操作包括 RegisterProducerClass、RegisterProducerWork、InstallForgetFence、CaptureProducerRegistrationHighWater、RegisterDerivedDependency、PublishDerivedIfFenceCurrent、CompleteProducerWork、ResolveProducerWork 和 ReconcileForgetBarrier。其输入、输出、幂等键、错误结果和线性化点均在 Operation Contract 中定义。
 
@@ -222,7 +222,7 @@ D 的 Operation 语义和必需竞争结果已作为领域契约 DECIDED。E 映
 
 ## Phase 3.6 规范性补充 — 原子性边界
 
-D 拥有的 Phase 3.6 操作级线性化、Producer Work 状态机、Fence/Permission 双重校验规则、与实现无关的 Storage 语义要求、12 项 Fault/Race Proof Matrix 和 D/E/Storage OPEN Decision Register，均在 [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 的 “Phase 3.6 — Forget Fence Linearization & Atomicity Semantics” 中规范性定义。
+D 拥有的 Phase 3.6 操作级线性化、Producer Work 状态机、Fence/Permission 双重校验规则、与实现无关的 Storage 语义要求、12 项 Fault/Race Proof Matrix 和 D/E/Storage OPEN Decision Register，均在 [forget-fence-operation-and-publication-gate.md](../03-memory-brain/forget-fence-operation-and-publication-gate.md) 的 “Phase 3.6 — Forget Fence Linearization & Atomicity Semantics” 中规范性定义。
 
 唯一安全不变量是：只有在逻辑 Producer Work 已持久化登记并被每个适用 Forget Barrier 核算、完整依赖血缘已持久化，并且最终可见性提交校验了最新适用 D ForgetFence 以及针对已认证 Principal 和准确 Scope 的 I 当前授权/PermissionEpoch 后，派生物才可以被检索、投递、索引、推理或以其他方式暴露。Unknown 或陈旧证据意味着不可见。
 
