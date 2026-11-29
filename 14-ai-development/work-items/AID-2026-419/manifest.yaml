@@ -1,4 +1,4 @@
-work_item_id: AID-2026-418
+work_item_id: AID-2026-419
 title: "Prevent Markdown and HTML separators from merging PR body path claims"
 class: CI/QUALITY
 risk: R1
@@ -19,12 +19,12 @@ base_branch: main
 base_commit_sha: "354da02344df825d4eafe7aafff7552595c2bb45"
 tracking_issue: "#1674"
 
-prompt_id: AID-2026-418-PROMPT
+prompt_id: AID-2026-419-PROMPT
 prompt_version: v1
 prompt_status: RECORDED_NOT_FROZEN
-prompt_file: 14-ai-development/work-items/AID-2026-418/prompt-v1.md
-prompt_file_blob_sha: "ddf56b392b500e0c3cb12b719513ceca03bc3440"
-prompt_sha256: "55933ac54fcfc662000ebdbb8715661c5f272185ad304bdabf5bb92f946a9403"
+prompt_file: 14-ai-development/work-items/AID-2026-419/prompt-v1.md
+prompt_file_blob_sha: "ef11335d3b4ea00ad733f132c40475355218df08"
+prompt_sha256: "9defe71b7e3d0572bcff201ca28c9f18d82caf3772536d3f4b1a2fd8be779c5e"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -39,10 +39,10 @@ scope:
     - "#1674"
   pull_request: 1677
   files_to_create:
-    - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-418/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-418/evidence.md"
-    - "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-419/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-419/evidence.md"
+    - "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
   files_to_modify:
     - "scripts/ci/check_pr_body_path_claims.py"
     - "scripts/ci/test_check_pr_body_path_claims.py"
@@ -57,7 +57,7 @@ scope:
     - "Preserve path §section extraction."
     - "Preserve supported filename characters: -, _, ., ~, @, +, (, ), [, ], {, }."
     - "Add six regression tests covering the corrected extraction behavior and preserved syntax."
-    - "Register AID-2026-418 and its session evidence."
+    - "Register AID-2026-419 and its session evidence."
   files_out_of_scope:
     - "Git tree verification."
     - "Missing-path violation semantics."
@@ -81,7 +81,7 @@ evidence:
   - "Related Issue: #1674, [CI] Fix Markdown and HTML separator handling in PR body path claims."
   - "Issue #1674 was created at 2026-11-29T09:22:43Z and its body contains no AI-assisted declaration."
   - "The Session Evidence effective-time constant is 2026-12-01T00:00:00Z. Issue #1674 therefore requires LEGACY_UNDECLARED and N/A in the per-Issue PR body mapping."
-  - "The claim reference refs/heads/aid-claims/AID-2026-418 has been created."
+  - "The claim reference refs/heads/aid-claims/AID-2026-419 has been created."
   - "The complete implementation diff relative to origin/main contains two files: scripts/ci/check_pr_body_path_claims.py and scripts/ci/test_check_pr_body_path_claims.py."
   - "The implementation replaces a permissive path-component blacklist with an explicit filename character allowlist."
   - "The implementation retains the supported filename characters -, _, ., ~, @, +, (, ), [, ], {, }."
@@ -93,13 +93,13 @@ evidence:
   - "CI success, independent review, Owner acceptance and merge are not established."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-419/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-418/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-419/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-418/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-419/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -186,10 +186,10 @@ implementation:
   files_changed:
     - "scripts/ci/check_pr_body_path_claims.py"
     - "scripts/ci/test_check_pr_body_path_claims.py"
-    - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-418/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-418/evidence.md"
-    - "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-419/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-419/evidence.md"
+    - "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python -m unittest test_check_pr_body_path_claims -v (executed in scripts/ci; Ran 19 tests; OK)"
@@ -202,12 +202,12 @@ session_evidence:
     issue_refs:
       - "#1674"
     implementing_ai_session: "6b0bf4d2-4438-83ec-a535-c38bcf9ea926"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-418/prompt-v1.md"
-    executed_prompt_sha256: "55933ac54fcfc662000ebdbb8715661c5f272185ad304bdabf5bb92f946a9403"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
+    executed_prompt_sha256: "9defe71b7e3d0572bcff201ca28c9f18d82caf3772536d3f4b1a2fd8be779c5e"
     executed_prompt_bytes: 2745
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-418/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-419/session-evidence.md"
 
 findings:
   - "commit_absent"

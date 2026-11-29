@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -29,10 +29,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-418 implementing AI session input, drafted work-item records and visible outputs for PR #1677."
-    canonical_scope_id: "ai-development/aid-2026-418-session-evidence"
+    canonical_scope: "AID-2026-419 implementing AI session input, drafted work-item records and visible outputs for PR #1677."
+    canonical_scope_id: "ai-development/aid-2026-419-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-418"
+      - "AID-2026-419"
       - "PR #1677"
       - "implementing AI session"
       - "session evidence"
@@ -46,9 +46,9 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-418 Session Evidence
+# AID-2026-419 Session Evidence
 
-- Work item: AID-2026-418
+- Work item: AID-2026-419
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull request: #1677
 - Related Issue: #1674
@@ -59,7 +59,7 @@ document_metadata:
 
 ## Session role / use case
 
-The implementing AI session received the task declaration for AID-2026-418 and prepared the work-item governance records and PR description for the path claim extraction correction in PR #1677.
+The implementing AI session received the task declaration for AID-2026-419 and prepared the work-item governance records and PR description for the path claim extraction correction in PR #1677.
 
 The implementation scope is limited to replacing a permissive path-component blacklist with an explicit filename character allowlist in `scripts/ci/check_pr_body_path_claims.py` and adding six regression tests in `scripts/ci/test_check_pr_body_path_claims.py`.
 
@@ -69,9 +69,9 @@ The session does not claim to have independently executed repository tests, insp
 
 ## Actual AI input
 
-The task declaration supplied to this session is preserved in full in `14-ai-development/work-items/AID-2026-418/prompt-v1.md`, immediately after its `document_metadata` front-matter.
+The task declaration supplied to this session is preserved in full in `14-ai-development/work-items/AID-2026-419/prompt-v1.md`, immediately after its `document_metadata` front-matter.
 
-The declaration instructs the session to register AID-2026-418 and its session evidence for PR #1677, document the path claim extraction correction, preserve the six regression-test scope, record the supplied local test result, prepare the INDEX registration row and produce the corrected PR body.
+The declaration instructs the session to register AID-2026-419 and its session evidence for PR #1677, document the path claim extraction correction, preserve the six regression-test scope, record the supplied local test result, prepare the INDEX registration row and produce the corrected PR body.
 
 The declaration also explicitly prohibits asserting CI success, independent review, Owner acceptance or merge without evidence.
 
@@ -79,15 +79,17 @@ The complete prompt snapshot's SHA-256 and byte length are placeholders pending 
 
 The implementing AI session identifier is represented by `6b0bf4d2-4438-83ec-a535-c38bcf9ea926` pending local substitution with the actual conversation identifier.
 
+implementing_ai_session: 6b0bf4d2-4438-83ec-a535-c38bcf9ea926
+
 ## AI-visible output
 
 This session produced the following proposed governance artifacts and PR text:
 
-- `14-ai-development/work-items/AID-2026-418/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-418/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-418/evidence.md`
-- `14-ai-development/work-items/AID-2026-418/prompt-v1.md`
-- The AID-2026-418 registration row for `14-ai-development/work-items/INDEX.md`
+- `14-ai-development/work-items/AID-2026-419/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-419/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-419/evidence.md`
+- `14-ai-development/work-items/AID-2026-419/prompt-v1.md`
+- The AID-2026-419 registration row for `14-ai-development/work-items/INDEX.md`
 - The corrected PR #1677 description
 
 The drafted manifest records PR #1677 as open and implementation as in progress. Independent review remains pending, and Owner acceptance remains unassigned.
@@ -132,7 +134,3 @@ These supplied facts do not establish successful full CI validation or independe
 - Merge: NOT_ESTABLISHED.
 
 This document records the implementing AI session's input and visible outputs, together with explicitly attributed supplied execution evidence. It does not replace CI records, independent review evidence, Owner acceptance or merge records.
-
-## Session identity
-
-implementing_ai_session: 6b0bf4d2-4438-83ec-a535-c38bcf9ea926

@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-418/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -29,10 +29,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-418 evidence record for PR #1677 path claim extraction correction and regression tests."
-    canonical_scope_id: "ai-development/aid-2026-418-evidence-record"
+    canonical_scope: "AID-2026-419 evidence record for PR #1677 path claim extraction correction and regression tests."
+    canonical_scope_id: "ai-development/aid-2026-419-evidence-record"
     canonical_scope_keywords:
-      - "AID-2026-418"
+      - "AID-2026-419"
       - "Issue #1674"
       - "PR #1677"
       - "path claim extraction"
@@ -47,7 +47,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-418 Evidence Record
+# AID-2026-419 Evidence Record
 
 ## Baseline
 
@@ -57,7 +57,7 @@ document_metadata:
 - Pull request: #1677
 - Head branch: `fix/pr-body-path-claim-separators`
 - Related Issue: #1674
-- Work item: AID-2026-418
+- Work item: AID-2026-419
 
 ## Scope
 
@@ -164,7 +164,7 @@ The implementing session is identified in the manifest using the `6b0bf4d2-4438-
 
 The complete prompt snapshot is:
 
-`14-ai-development/work-items/AID-2026-418/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-419/prompt-v1.md`
 
 Its full-file SHA-256, Git blob OID and byte count must be computed locally from the final file bytes and substituted into the designated manifest and INDEX placeholders.
 
