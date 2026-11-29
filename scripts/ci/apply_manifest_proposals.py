@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import copy
+import datetime
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,22 @@ INSERTABLE_POINTERS = frozenset({
     "/implementation/files_changed",
     "/implementation/tests",
 })
+
+
+# The only top-level key this writer may insert as a new line, and the anchors
+# it may insert before. The first anchor present in the document wins; a
+# document with none of them appends after its last top-level key.
+DATE_INSERT_ANCHORS = (
+    "repository",
+    "base_branch",
+    "base_commit_sha",
+    "tracking_issue",
+    "scope",
+    "evidence",
+    "documentation",
+    "session_evidence",
+    "implementation",
+)
 
 
 def sha256_bytes(value: bytes) -> str:
@@ -209,6 +227,42 @@ def validate_documentation_value(value: Any, root: Path, schema: dict) -> None:
         seen_paths.add(relative)
 
 
+def git_stdout(root: Path, arguments: list[str]) -> str:
+    """Run one read-only Git query in `root`; fail closed on any error."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root)] + arguments,
+            capture_output=True,
+            text=True,
+        )
+    except OSError as exc:
+        raise ProposalError(f"cannot run git: {exc}") from exc
+
+    if result.returncode != 0:
+        raise ProposalError(
+            f"git {' '.join(arguments)} failed: {result.stderr.strip()}"
+        )
+    return result.stdout
+
+
+def first_add_commit(root: Path, relative: str) -> str:
+    """Return the single commit that added `relative` to the current history."""
+    lines = [
+        line
+        for line in git_stdout(
+            root,
+            ["log", "--diff-filter=A", "--format=%H", "--", relative],
+        ).splitlines()
+        if line.strip()
+    ]
+    if len(lines) != 1:
+        raise ProposalError(
+            f"{relative}: expected exactly one first-add commit, "
+            f"found {len(lines)}"
+        )
+    return lines[0].strip()
+
+
 def validate_source(
     finding: dict,
     source: Any,
@@ -233,6 +287,64 @@ def validate_source(
             raise ProposalError("documentation proposal has unsupported source type")
         if source.get("files") != value:
             raise ProposalError("documentation source.files differs from proposed value")
+        return
+
+    if rule == "top_level.date.required":
+        if pointer != "/date":
+            raise ProposalError("date proposal has unexpected pointer")
+        if source_type != "git_first_add_commit":
+            raise ProposalError("date proposal has unsupported source type")
+
+        relative = finding.get("manifest")
+        if source.get("path") != relative:
+            raise ProposalError(
+                "date source.path differs from the finding's manifest"
+            )
+
+        first_add = source.get("first_add_commit")
+        if not isinstance(first_add, str) or not re.fullmatch(
+            r"[0-9a-f]{40}", first_add
+        ):
+            raise ProposalError(
+                "date source.first_add_commit must be a full 40-hex SHA"
+            )
+
+        actual_first_add = first_add_commit(root, relative)
+        if actual_first_add != first_add:
+            raise ProposalError(
+                "date source.first_add_commit does not match the commit "
+                "that added this manifest"
+            )
+
+        timestamp = source.get("committer_timestamp")
+        actual_timestamp = git_stdout(
+            root,
+            ["show", "-s", "--format=%cI", first_add],
+        ).strip()
+        if not isinstance(timestamp, str) or actual_timestamp != timestamp:
+            raise ProposalError(
+                "date source.committer_timestamp does not match the commit"
+            )
+
+        try:
+            utc_date = (
+                datetime.datetime.fromisoformat(actual_timestamp)
+                .astimezone(datetime.timezone.utc)
+                .strftime("%Y-%m-%d")
+            )
+        except ValueError as exc:
+            raise ProposalError(
+                f"date committer timestamp is unparseable: {actual_timestamp!r}"
+            ) from exc
+
+        if source.get("utc_date") != utc_date:
+            raise ProposalError(
+                "date source.utc_date is not the UTC date of the committer "
+                "timestamp"
+            )
+
+        if value != utc_date:
+            raise ProposalError("date value is not the derived UTC date")
         return
 
     if rule == "implementation.required_key":
@@ -376,6 +488,39 @@ def validate_operation(
 
     rule = finding.get("rule")
     pointer = finding.get("pointer")
+
+    if operation.get("type") == "insert_top_level_key":
+        if (
+            rule != "top_level.date.required"
+            or pointer != "/date"
+            or operation.get("key") != "date"
+        ):
+            raise ProposalError("unauthorized insert_top_level_key operation")
+
+        if not isinstance(value, str):
+            raise ProposalError("date proposal must be a string")
+
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ProposalError("date must use YYYY-MM-DD format")
+
+        try:
+            datetime.date.fromisoformat(value)
+        except ValueError as exc:
+            raise ProposalError(
+                f"date is not a real calendar date: {value!r}"
+            ) from exc
+
+        if operation.get("value") != value:
+            raise ProposalError("operation.value differs from proposed date")
+
+        validate_source(
+            finding,
+            entry.get("source"),
+            value,
+            document,
+            root,
+        )
+        return pointer, value
 
     if operation.get("type") == "replace_top_level_key":
         if (
@@ -673,6 +818,122 @@ def insert_implementation_key(
     return original_bytes[:byte_at] + block + original_bytes[byte_at:]
 
 
+def insert_top_level_date(
+    original_bytes: bytes,
+    value: str,
+) -> bytes:
+    """Insert the one authorized missing top-level `date` without re-rendering.
+
+    The line goes before the first top-level anchor key the document already
+    has, or after its last top-level key when it has none. Every other byte --
+    comments, quoting, block scalars, line endings -- is preserved. A shape
+    this splice cannot express is rejected instead of re-rendered.
+    """
+    if not isinstance(value, str):
+        raise ProposalError("date must be a string")
+
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ProposalError("date must use YYYY-MM-DD format")
+
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError as exc:
+        raise ProposalError(
+            f"date is not a real calendar date: {value!r}"
+        ) from exc
+
+    try:
+        source = original_bytes.decode("utf-8")
+        root = yaml.compose(source, Loader=yaml.SafeLoader)
+    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise InsertionUnavailable(
+            f"cannot locate top-level insertion point: {exc}"
+        ) from exc
+
+    if not isinstance(root, yaml.MappingNode):
+        raise InsertionUnavailable("YAML root must be a mapping")
+
+    if root.flow_style:
+        raise InsertionUnavailable("YAML root is a flow mapping")
+
+    seen: set[str] = set()
+    top_level = []
+
+    for key_node, value_node in root.value:
+        if (
+            not isinstance(key_node, yaml.ScalarNode)
+            or key_node.tag != "tag:yaml.org,2002:str"
+        ):
+            raise InsertionUnavailable("top-level keys must be string scalars")
+
+        key = key_node.value
+        if key in seen:
+            raise ProposalError(f"duplicate top-level YAML key: {key!r}")
+        seen.add(key)
+        top_level.append((key, key_node, value_node))
+
+    if "date" in seen:
+        raise ProposalError("top-level date already exists")
+
+    if not top_level:
+        raise InsertionUnavailable("empty YAML mapping has no insertion anchor")
+
+    newline = "\r\n" if "\r\n" in source else "\n"
+
+    if "\r" in source.replace("\r\n", ""):
+        raise InsertionUnavailable("unsupported mixed newline conventions")
+
+    anchor = next(
+        (item for item in top_level if item[0] in DATE_INSERT_ANCHORS),
+        None,
+    )
+
+    if anchor is not None:
+        _, key_node, _ = anchor
+        if key_node.start_mark.column != 0:
+            raise InsertionUnavailable(
+                "anchor key does not start at the top-level line start"
+            )
+        line_start = source.rfind("\n", 0, key_node.start_mark.index) + 1
+        if source[line_start:key_node.start_mark.index]:
+            raise InsertionUnavailable(
+                "anchor key is not the first token on its line"
+            )
+        insert_at = len(source[:line_start].encode("utf-8"))
+        prefix = b""
+    else:
+        _, _, last_value = top_level[-1]
+
+        if (
+            isinstance(last_value, yaml.ScalarNode)
+            and last_value.style in {"|", ">"}
+        ):
+            raise InsertionUnavailable(
+                "document ends in a block scalar without a later anchor"
+            )
+
+        end = last_value.end_mark.index
+        line_end = source.find("\n", end)
+        insert_char = len(source) if line_end < 0 else line_end + 1
+        insert_at = len(source[:insert_char].encode("utf-8"))
+        # A file without a trailing newline still gets a line of its own: the
+        # newline is added before the date line, never inside the last scalar.
+        prefix = (
+            b""
+            if insert_char == 0 or source[insert_char - 1] == "\n"
+            else newline.encode("utf-8")
+        )
+
+    inserted = f'date: "{value}"{newline}'.encode("utf-8")
+
+    return (
+        original_bytes[:insert_at]
+        + prefix
+        + inserted
+        + original_bytes[insert_at:]
+    )
+
+
 def is_implementation_insert(
     proposed_entries: list[tuple[int, dict]],
     authorized: dict[str, Any],
@@ -829,8 +1090,9 @@ def prepare_manifest(
 
     # Two shapes are written as a byte-level splice so the rest of the file
     # keeps its comments, quoting and ordering: the exact MERGED -> IMPLEMENTED
-    # status migration, and the append of one allowed implementation key.
-    # Every other authorized operation retains the canonical renderer.
+    # status migration, the append of one allowed implementation key, and the
+    # insertion of a missing top-level date. Every other authorized operation
+    # retains the canonical renderer.
     status_only = (
         set(authorized) == {"/implementation/status"}
         and proposed_count > 0
@@ -851,6 +1113,27 @@ def prepare_manifest(
         )
     )
 
+    date_only = (
+        set(authorized) == {"/date"}
+        and proposed_count == 1
+        and all(
+            entry["finding"].get("rule") == "top_level.date.required"
+            and entry["finding"].get("pointer") == "/date"
+            and entry["operation"].get("type") == "insert_top_level_key"
+            and entry.get("proposed_value") == authorized["/date"]
+            for _, entry in proposed_entries
+        )
+    )
+
+    if not date_only and any(
+        entry["operation"].get("type") == "insert_top_level_key"
+        for _, entry in proposed_entries
+    ):
+        raise ProposalError(
+            f"{relative}: insert_top_level_key must be the only operation "
+            "applied to a manifest"
+        )
+
     if status_only:
         after_bytes = patch_yaml_scalar_line(
             original_bytes,
@@ -858,6 +1141,8 @@ def prepare_manifest(
             "MERGED",
             "IMPLEMENTED",
         )
+    elif date_only:
+        after_bytes = insert_top_level_date(original_bytes, authorized["/date"])
     elif is_implementation_insert(proposed_entries, authorized):
         spliced = original_bytes
         try:
