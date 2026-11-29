@@ -1,0 +1,111 @@
+work_item_id: AID-2026-387
+title: "Atomic work-item ID claims with tree-aware occupancy validation"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  Adds atomic create-only work-item ID claims and validates that claimed
+  identities do not already exist in the authoritative repository tree. The
+  writer and the checker must fail closed on incomplete tree inspection, and a
+  wrong verdict would either hand out an identity twice or block a legitimate
+  one. It does not change branch protection, the merge queue, any required
+  context, or any other pull request.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "349e840281b2af99b944bac6e9a5eea738ab0040"
+scope:
+  objective: >-
+    Prevent work-item IDs that the repository tree already owns from receiving
+    new claims, and prove bidirectional consistency between create-only claim
+    refs and the work-item manifests introduced by a pull request.
+  issue: "#1532"
+  decisions:
+    - "The writer inspects the authoritative base tree after resolving base_sha and before publishing anything; a hit exits 4 with no candidate ref, claim ref or claim commit."
+    - "Three independent occupancy signals count: the canonical manifest path, any manifest that declares the id (whatever its directory), and an INDEX registration."
+    - "A truncated tree listing or an undecodable blob is an unreadable tree: the claim does not proceed and no verdict is guessed."
+    - "The checker decides claim/tree consistency in both directions and reports CLAIM_TREE_MISMATCH separately from UNCLAIMED_ID and CLAIM_INVALID; exit codes stay 0/1/2."
+    - "AID-2026-382 was claimed by this work line and then found occupied by the merge-group candidate item on main; the 382 claim ref stays as a tombstone and 382 is never reissued."
+evidence: 14-ai-development/work-items/AID-2026-387/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+prompt_sha256: "25b386fc5fb359c84864c465d05253da79cbbc45ce14a9093865cb657599f711"
+prompt_file_blob_sha: "7a00d70976303166defb095728cda87199b918cd"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/claim_work_item_id.py
+    relationship: implementation
+  - path: scripts/ci/check_work_item_claims.py
+    relationship: implementation
+  - path: scripts/ci/aid-claims/schema.yaml
+    relationship: schema
+  - path: .github/workflows/work-item-id-claim.yml
+    relationship: implementation
+  - path: scripts/ci/check_repository_hygiene.py
+    relationship: implementation
+  - path: scripts/ci/test_claim_work_item_id.py
+    relationship: implementation
+  - path: scripts/ci/test_aid_claim_race.ps1
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-387/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-387/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-387/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1532"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-387/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+    executed_prompt_sha256: "25b386fc5fb359c84864c465d05253da79cbbc45ce14a9093865cb657599f711"
+    executed_prompt_bytes: 6342
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The writer refuses an id the authoritative base tree already owns, before any
+    blob, tree, commit, candidate ref or claim ref exists, and fails closed when
+    the tree cannot be read completely. The checker enforces claim/tree
+    consistency in both directions and reports CLAIM_TREE_MISMATCH separately
+    from an unclaimed id and from an invalid claim record.
+  files_changed:
+    - .github/workflows/work-item-id-claim.yml
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-387/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-387/evidence.md
+    - 14-ai-development/work-items/AID-2026-387/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+    - scripts/ci/aid-claims/schema.yaml
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/claim_work_item_id.py
+    - scripts/ci/test_aid_claim_race.ps1
+    - scripts/ci/test_claim_work_item_id.py
+  tests:
+    - "python scripts/ci/test_claim_work_item_id.py"
+    - "powershell -NoProfile -File scripts/ci/test_aid_claim_race.ps1"
+    - "python scripts/ci/check_work_item_claims.py --base-ref main --head-ref HEAD --repo ."
+    - "python scripts/ci/check_repository_hygiene.py"
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/ci/check_line_endings.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not been performed; implementation session identity is not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

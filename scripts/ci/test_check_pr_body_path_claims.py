@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Unit tests for check_pr_body_path_claims.py."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
+from pathlib import Path
+
+from check_pr_body_path_claims import main
+
+
+class CheckPRBodyPathClaimsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        if shutil.which("git") is None:
+            raise unittest.SkipTest("git is not available on PATH")
+
+        cls.temp_dir = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.temp_dir.name)
+
+        cls._git("init", "-q")
+
+        (cls.root / "reviews/x").mkdir(parents=True)
+        (cls.root / "scripts/ci").mkdir(parents=True)
+
+        (cls.root / "reviews/x/REVIEW.md").write_text(
+            "# A\n"
+            "second line\n"
+            "third line text\n"
+            "## B. Fixture heading\n"
+            "fifth line\n",
+            encoding="utf-8",
+        )
+
+        (cls.root / "scripts/ci/thing.py").write_text(
+            "print('fixture')\n",
+            encoding="utf-8",
+        )
+
+        cls._git(
+            "-c", "user.email=test@example.com",
+            "-c", "user.name=Test",
+            "add", ".",
+        )
+        cls._git(
+            "-c", "user.email=test@example.com",
+            "-c", "user.name=Test",
+            "commit", "-m", "fixture",
+        )
+
+        cls.sha = cls._git("rev-parse", "HEAD").strip()
+        cls.addClassCleanup(cls.temp_dir.cleanup)
+
+    @classmethod
+    def _git(cls, *args: str) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cls.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        return result.stdout
+
+    def run_gate(self, body: str, *extra: str) -> tuple[int, str]:
+        output = StringIO()
+
+        with redirect_stdout(output):
+            result = main(
+                [
+                    "--root", str(self.root),
+                    "--head", self.sha,
+                    "--body", body,
+                    *extra,
+                ]
+            )
+
+        return result, output.getvalue()
+
+    def test_bare_path_exists_passes(self) -> None:
+        code, output = self.run_gate(
+            "Reviewed reviews/x/REVIEW.md."
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("1/1 claims verified", output)
+        self.assertIn("(1 bare path, 0 path:line, 0 section)", output)
+
+    def test_bare_path_missing_exits_1(self) -> None:
+        code, output = self.run_gate(
+            "Reviewed reviews/x/MISSING.md."
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "CLAIM_PATH_MISSING reviews/x/MISSING.md",
+            output,
+        )
+
+    def test_path_line_in_range_without_quote_passes(self) -> None:
+        code, output = self.run_gate(
+            "See reviews/x/REVIEW.md:3 for details."
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("1/1 claims verified", output)
+        self.assertIn("(0 bare path, 1 path:line, 0 section)", output)
+
+    def test_path_line_out_of_range_exits_1(self) -> None:
+        code, output = self.run_gate(
+            "See reviews/x/REVIEW.md:999."
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "CLAIM_LINE_OUT_OF_RANGE reviews/x/REVIEW.md:999 "
+            "(file has 5 lines)",
+            output,
+        )
+
+    def test_quote_matches_line_passes(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md:3` `third line text`"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("1/1 claims verified", output)
+
+    def test_quote_mismatch_exits_1(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md:3` `third line`"
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "CLAIM_QUOTE_MISMATCH reviews/x/REVIEW.md:3",
+            output,
+        )
+        self.assertIn("  claimed: third line", output)
+        self.assertIn("  actual:  third line text", output)
+
+    def test_claim_followed_by_another_claim_has_no_quote(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md:3` — R-08 row, evidence "
+            "`scripts/ci/thing.py:1`"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("2/2 claims verified", output)
+        self.assertNotIn("CLAIM_QUOTE_MISMATCH", output)
+
+    def test_fenced_block_claims_are_not_checked(self) -> None:
+        body = (
+            "Normal text.\n"
+            "```text\n"
+            "reviews/x/MISSING.md\n"
+            "`reviews/x/REVIEW.md:3` `wrong quote`\n"
+            "```\n"
+        )
+
+        code, output = self.run_gate(body)
+
+        self.assertEqual(code, 0)
+        self.assertIn("0/0 claims verified", output)
+        self.assertIn(
+            "(0 bare path, 0 path:line, 0 section)",
+            output,
+        )
+        self.assertNotIn("CLAIM_PATH_MISSING", output)
+        self.assertNotIn("CLAIM_QUOTE_MISMATCH", output)
+
+    def test_missing_head_sha_exits_2(self) -> None:
+        stdout = StringIO()
+        stderr = StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = main(
+                [
+                    "--root", str(self.root),
+                    "--head", "invalid",
+                    "--body", "reviews/x/REVIEW.md",
+                ]
+            )
+
+        self.assertEqual(code, 2)
+        self.assertIn("ERROR:", stderr.getvalue())
+
+    def test_empty_body_exits_1(self) -> None:
+        code, output = self.run_gate("")
+
+        self.assertEqual(code, 1)
+        self.assertIn("PR_BODY_EMPTY", output)
+        self.assertIn(
+            "PR body path claims: 0/0 claims verified "
+            "(0 bare path, 0 path:line, 0 section), 1 violations",
+            output,
+        )
+
+    def test_section_claim_exists_passes(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md` §A"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("1/1 claims verified", output)
+        self.assertIn("(0 bare path, 0 path:line, 1 section)", output)
+
+    def test_section_claim_missing_exits_1(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md` §D"
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "CLAIM_SECTION_MISSING reviews/x/REVIEW.md §D",
+            output,
+        )
+
+    def test_section_marker_without_path_is_ignored(self) -> None:
+        code, output = self.run_gate(
+            "§D of both registers"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("0/0 claims verified", output)
+        self.assertNotIn("CLAIM_SECTION_MISSING", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
