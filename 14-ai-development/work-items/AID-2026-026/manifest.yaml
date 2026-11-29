@@ -136,6 +136,7 @@ prompt_provenance_note: >-
   Markdown structural markers. These provenance claims establish artifact
   identity, not byte-equivalence of any rendered delivery.
 prompt_delivery_integrity: NOT_VERIFIED
+prompt_original_payload_file: 14-ai-development/work-items/AID-2026-026/prompt-v1.md
 prompt_original_payload_sha256: 4d52da1e3a3fa5334f51bf75201cd3b3d51f95ca170353873a754393c201150c
 prompt_original_payload_bytes: 4267
 

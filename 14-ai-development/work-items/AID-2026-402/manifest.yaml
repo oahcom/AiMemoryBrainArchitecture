@@ -147,10 +147,16 @@ implementation:
     of H1 and H2 causes their corresponding regression tests to fail.
     The fifth test was deliberately removed under the following decision:
     第五项 `commit_rejects_replace_entry_creating_duplicate_membership` 已按你的 DECISION: A 删除。
-    The implementation remains uncommitted and unpushed.
+    Delivered as pull request #1610 and squash-merged as
+    da9dbe2e4f6a6761c75c9bfc40a285a17db196ea. That merge commit carries
+    the ChangeSet repair and the five work-item records. The earlier
+    "uncommitted and unpushed" state describes the registration
+    snapshot only and is superseded by this merge record.
 
-  pull_request: PENDING
-  ci_status: NOT_RUN
+  pull_request: 1610
+  merge_commit_sha: "da9dbe2e4f6a6761c75c9bfc40a285a17db196ea"
+  implementation_commit_sha: "da9dbe2e4f6a6761c75c9bfc40a285a17db196ea"
+  ci_status: SUCCESS
 
   files_changed:
     - "crates/memory-context/src/lib.rs"
@@ -194,7 +200,7 @@ session_evidence:
 findings:
   - commit_absent
 
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 
 review:
   required: true
