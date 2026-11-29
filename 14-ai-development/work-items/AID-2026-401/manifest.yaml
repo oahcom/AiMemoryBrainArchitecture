@@ -124,11 +124,16 @@ implementation:
     controls demonstrate that removal of scope-subset enforcement,
     pending-decision rejection or epoch high-watermark enforcement
     causes the corresponding tests to fail. Implementation remains
-    uncommitted and unpushed.
-  pull_request: PENDING
-  merge_commit: ""
-  implementation_commit: ""
-  ci_status: NOT_RUN
+    uncommitted and unpushed at registration time.
+    Delivered as pull request #1596 and squash-merged as
+    d7f1a5a52810645ae2acadfbda1416564c0c7aab. That merge commit carries the crate, the
+    workspace registration, the Cargo.lock entry and the five work-item
+    records. The earlier "uncommitted and unpushed" state describes the
+    registration snapshot only and is superseded by this merge record.
+  pull_request: 1596
+  merge_commit_sha: "d7f1a5a52810645ae2acadfbda1416564c0c7aab"
+  implementation_commit_sha: "d7f1a5a52810645ae2acadfbda1416564c0c7aab"
+  ci_status: SUCCESS
   files_changed:
     - "Cargo.toml"
     - "Cargo.lock"
@@ -167,7 +172,7 @@ session_evidence:
 findings:
   - commit_absent
 
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 
 review:
   required: true
