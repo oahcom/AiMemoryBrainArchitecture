@@ -63,6 +63,10 @@ documentation:
     relationship: reference
   - path: "scripts/ci/gate_ratchet.py"
     relationship: implementation
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: evidence
 
 session_evidence:
   - role: authoring
