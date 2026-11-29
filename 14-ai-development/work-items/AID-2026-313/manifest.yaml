@@ -12,6 +12,16 @@ id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: "Owner acceptance not recorded"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-head review has not been recorded; the PR has zero submitted reviews."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-27"
 repository: oahcom/chatgpt-session-ops
