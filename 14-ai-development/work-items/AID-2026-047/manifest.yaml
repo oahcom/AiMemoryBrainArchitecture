@@ -11,7 +11,6 @@ status: MERGED
 
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-implementing_ai_session: "Current ChatGPT delivery session; platform session identifier NOT_EXPOSED"
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -28,6 +27,8 @@ prompt_file: 14-ai-development/work-items/AID-2026-047/prompt-v1.md
 prompt_status: FROZEN
 prompt_sha256: 6d2c40800c1f40ba05653d23beea9b2f89db7467519bf7eebb1d48fef5770871
 prompt_bytes: 2185
+prompt_file_blob_sha: "42b0479e946506bc760d1d658e0b30d1e33783b1"
+prompt_file_commit_sha: "9a71aaa631b3f2ac6fc570bc6f0820700d0b5e43"
 prompt_digest_correction: "The digest recorded at registration was 1f547ad7e81f951ca8778536dc9eec860080d18b33c1cfc809ceed4db063b236 at 2185 bytes. It is the digest of the same prompt before this work item was renumbered from AID-2026-044 to AID-2026-047: substituting AID-2026-044 for AID-2026-047 in the committed file reproduces that digest exactly, at the same byte count, which is why the mismatch was not visible as a size difference. The committed bytes hash to 6d2c40800c1f40ba05653d23beea9b2f89db7467519bf7eebb1d48fef5770871. Corrected here rather than by rewriting the prompt: the prompt is the executed input and is not changed to fit its own digest. Corrected by AID-2026-101, the record that itemises the prior digest. This sentence was written while the correcting branch still held the identifier AID-2026-090; that number belongs to the ContextVersion immutability work item, which merged as PR #1241 and never mentions this file. The abandoned number is kept visible rather than deleted. The attribution itself was corrected by AID-2026-116."
 
 prompt_provenance_tier: T1
@@ -64,6 +65,7 @@ implementation:
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/629
   implementation_commit_sha: c26c11e37f698c0e7f853a43b0d32b3eb9c81df8
   merge_commit_sha: 9a71aaa631b3f2ac6fc570bc6f0820700d0b5e43
+  merge_commit_kind: MERGE_COMMIT
 
 authorization:
   registration_write: "USER-PRINCIPAL-DELEGATED (limited to this AID registration package)"
@@ -112,3 +114,14 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/GAP-10-IMPLEMENTATION-FRONTIER.md"
     relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-047/prompt-v1.md
+    executed_prompt_sha256: 6d2c40800c1f40ba05653d23beea9b2f89db7467519bf7eebb1d48fef5770871
+    executed_prompt_bytes: 2185
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-047/session-evidence.md
