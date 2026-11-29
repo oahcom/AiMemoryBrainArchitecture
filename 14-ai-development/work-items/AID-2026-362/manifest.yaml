@@ -20,7 +20,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: f0843a8f3
 
-prompt_sha256: 54f0fe9e2d855b9e58900a51c4c06bf8bd43dba1929a9f014acc46f496a32dd6
+prompt_sha256: 11e6c92da4d745cb0d8e98678aedbcd91f624d04b2a0d9785ee615aca3ff541f
 prompt_bytes: 8684
 prompt_file: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
 prompt_file_blob_sha: f04bb0201bd0b76190554291b05a5ec8ace3c3e3
@@ -91,7 +91,7 @@ session_evidence:
     implementing_ai_session: "6b08ffa5-bccc-83ec-ae24-ea58c1d913b9"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-362/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
-    executed_prompt_sha256: 54f0fe9e2d855b9e58900a51c4c06bf8bd43dba1929a9f014acc46f496a32dd6
+    executed_prompt_sha256: 11e6c92da4d745cb0d8e98678aedbcd91f624d04b2a0d9785ee615aca3ff541f
     executed_prompt_bytes: 8684
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
