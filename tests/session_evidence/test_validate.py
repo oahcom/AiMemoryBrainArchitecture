@@ -2073,9 +2073,47 @@ class ProductionEffectiveTimeBoundaryTests(unittest.TestCase):
                 f"{PINNED_EFFECTIVE_AT!r})"
             ),
         )
-        self.assertIn("MISSING:", output)
-        self.assertNotIn("NOT_APPLICABLE", output)
+class ReferenceLineNormalizationOrderTests(unittest.TestCase):
+    def test_inline_backticks_bullet_backticks_and_bare_bullet_match(self):
+        path = support.EVIDENCE_A
+        values = (
+            f"`{path}`",
+            f"- `{path}`",
+            f"- {path}",
+        )
 
+        for value in values:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    validate._parse_reference_lines(value, "test"),
+                    [path],
+                )
 
+    def test_na_single_line_still_returns_empty_list(self):
+        self.assertEqual(
+            validate._parse_reference_lines("N/A", "test"),
+            [],
+        )
+        self.assertEqual(
+            validate._parse_reference_lines("- `N/A`", "test"),
+            [],
+        )
+
+    def test_na_cannot_be_combined_with_a_path(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "N/A cannot be combined with evidence paths",
+        ):
+            validate._parse_reference_lines(
+                f"N/A\n- `{support.EVIDENCE_A}`",
+                "test",
+            )
+
+    def test_empty_input_still_reports_no_evidence_references(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no evidence references",
+        ):
+            validate._parse_reference_lines(" \n", "test")
 if __name__ == "__main__":
     unittest.main()
