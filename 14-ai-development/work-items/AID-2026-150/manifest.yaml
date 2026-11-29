@@ -55,7 +55,7 @@ scope:
     count: 11
     status: "ORPHAN_MIRROR_PENDING_DECISION"
   fence_conflict:
-    source_blob: "4da0b61ba3656a768ea56b4a2a24e09da4e21cd5"
+    source_artifact_sha1: "4da0b61ba3656a768ea56b4a2a24e09da4e21cd5"
     disposition: "Restore full source at canonical root; update the dereference stub pair with metadata and source-status correction; preserve Parts 1-4 untouched; do not concatenate"
     conflict_status: "Root source selection resolved; semantic disposition of the non-canonical stub/split mirror family remains pending Owner decision"
   evidence:
