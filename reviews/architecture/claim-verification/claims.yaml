@@ -122,11 +122,11 @@ claims:
   - id: C-10
     assertion: |
       **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
-    path_line: "crates/memory-context/src/lib.rs:2291"
+    path_line: "crates/memory-context/src/lib.rs:2301"
     quote: |-
       pub fn snapshot_hash(entries: &[ContextEntryVersion]) -> Result<String, ContextError> {
     verdict: VERIFIED
-    note: "原锚点 ref_read a1533c67:2262 的整行原文为 `pub fn snapshot_hash(entries: &[ContextEntryVersion]) -> Result<String, ContextError> {`；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `crates/memory-context/src/lib.rs:2291`（命中数 1）。语义仍成立：2291 行签名仍只接收 `&[ContextEntryVersion]`，没有增加其他参数。漂移由 #1443（257736c0f）对该文件的 +36/−7 改动造成。"
+    note: "原锚点 ref_read a1533c67:2262 的整行原文为 `pub fn snapshot_hash(entries: &[ContextEntryVersion]) -> Result<String, ContextError> {`；合并树中该签名整行位于 `crates/memory-context/src/lib.rs:2301`，且唯一命中。语义仍成立：签名只接收 `&[ContextEntryVersion]`，其字段集不含 lifecycle，函数体仅序列化 `entries.to_vec()`。origin/main 曾将该锚点因 #1443（257736c0f）的 +36/−7 改动迁至 2291；本 PR 在该位置之前又增加 10 行（`commit_change_set` 的 5 行重复成员检查及 `apply_operations` 的 5 行 immutable-binding 检查），因此合并树中的实际签名行号为 2301。"
   - id: C-11
     assertion: |
       **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
