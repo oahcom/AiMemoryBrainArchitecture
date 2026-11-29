@@ -27,6 +27,19 @@ class RollbackError(ProposalError):
     """A write failed and one or more original files could not be restored."""
 
 
+class InsertionUnavailable(ProposalError):
+    """The splice cannot express this document shape; use the canonical renderer."""
+
+
+# The only `implementation` children this writer may append as a new key.
+# Everything else must arrive as a whole-document proposal.
+INSERTABLE_POINTERS = frozenset({
+    "/implementation/summary",
+    "/implementation/files_changed",
+    "/implementation/tests",
+})
+
+
 def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
@@ -450,6 +463,28 @@ def render_yaml(document: dict) -> bytes:
     return text.encode("utf-8")
 
 
+def unique_mapping_child(mapping: Any, key: str) -> yaml.Node:
+    """Return the value node for the single string key `key` in `mapping`."""
+    if not isinstance(mapping, yaml.MappingNode):
+        raise ProposalError(f"{key!r} parent is not a mapping")
+
+    matches = []
+    for key_node, value_node in mapping.value:
+        if (
+            isinstance(key_node, yaml.ScalarNode)
+            and key_node.tag == "tag:yaml.org,2002:str"
+            and key_node.value == key
+        ):
+            matches.append(value_node)
+
+    if len(matches) != 1:
+        raise ProposalError(
+            f"expected exactly one YAML key {key!r}, found {len(matches)}"
+        )
+
+    return matches[0]
+
+
 def patch_yaml_scalar_line(
     original_bytes: bytes,
     pointer: str,
@@ -474,28 +509,8 @@ def patch_yaml_scalar_line(
     if not isinstance(root, yaml.MappingNode):
         raise ProposalError("YAML root must be a mapping")
 
-    def unique_mapping_value(mapping: Any, key: str) -> yaml.Node:
-        if not isinstance(mapping, yaml.MappingNode):
-            raise ProposalError(f"{key!r} parent is not a mapping")
-
-        matches = []
-        for key_node, value_node in mapping.value:
-            if (
-                isinstance(key_node, yaml.ScalarNode)
-                and key_node.tag == "tag:yaml.org,2002:str"
-                and key_node.value == key
-            ):
-                matches.append(value_node)
-
-        if len(matches) != 1:
-            raise ProposalError(
-                f"expected exactly one YAML key {key!r}, found {len(matches)}"
-            )
-
-        return matches[0]
-
-    implementation_node = unique_mapping_value(root, "implementation")
-    status_node = unique_mapping_value(implementation_node, "status")
+    implementation_node = unique_mapping_child(root, "implementation")
+    status_node = unique_mapping_child(implementation_node, "status")
 
     if not isinstance(status_node, yaml.ScalarNode):
         raise ProposalError("implementation.status must be a scalar")
@@ -550,6 +565,138 @@ def patch_yaml_scalar_line(
         + replacement_token.encode("utf-8")
         + original_bytes[byte_end:]
     )
+
+
+class IndentedDumper(yaml.SafeDumper):
+    """Emit block sequences indented under their key instead of indentless."""
+
+    def increase_indent(self, flow: bool = False, indentless: bool = False) -> Any:
+        return super().increase_indent(flow, False)
+
+
+def render_implementation_key(key: str, value: Any, indent: int) -> bytes:
+    """Render one `implementation` child as an indented YAML block."""
+    text = yaml.dump(
+        {key: value},
+        Dumper=IndentedDumper,
+        default_flow_style=False,
+        allow_unicode=True,
+        sort_keys=False,
+        width=4096,
+    )
+    pad = " " * indent
+    return "".join(
+        pad + line if line.strip() else line
+        for line in text.splitlines(keepends=True)
+    ).encode("utf-8")
+
+
+def insert_implementation_key(
+    original_bytes: bytes,
+    pointer: str,
+    value: Any,
+) -> bytes:
+    """Append one missing `implementation` child, preserving every other byte.
+
+    The child is inserted after the last existing child of the block mapping,
+    so comments, ordering, quoting and line endings above it are untouched.
+    Flow mappings, aliases and an empty or duplicate `implementation` block
+    are rejected rather than rewritten.
+    """
+    if pointer not in INSERTABLE_POINTERS:
+        raise ProposalError(
+            f"line insert does not support pointer {pointer!r}"
+        )
+
+    key = pointer.rsplit("/", 1)[-1]
+
+    try:
+        source = original_bytes.decode("utf-8")
+        root = yaml.compose(source, Loader=yaml.SafeLoader)
+    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise ProposalError(f"cannot locate YAML mapping: {exc}") from exc
+
+    if not isinstance(root, yaml.MappingNode):
+        raise ProposalError("YAML root must be a mapping")
+
+    implementation = None
+    for key_node, value_node in root.value:
+        if (
+            isinstance(key_node, yaml.ScalarNode)
+            and key_node.tag == "tag:yaml.org,2002:str"
+            and key_node.value == "implementation"
+        ):
+            if implementation is not None:
+                raise ProposalError(
+                    "expected exactly one YAML key 'implementation', found 2"
+                )
+            implementation = value_node
+
+    if implementation is None:
+        raise InsertionUnavailable("manifest has no implementation block")
+
+    if not isinstance(implementation, yaml.MappingNode):
+        raise InsertionUnavailable("implementation is not a mapping")
+
+    if implementation.flow_style:
+        raise InsertionUnavailable("implementation is a flow mapping")
+
+    if not implementation.value:
+        raise InsertionUnavailable("implementation has no anchor child")
+
+    for key_node, _ in implementation.value:
+        if (
+            isinstance(key_node, yaml.ScalarNode)
+            and key_node.tag == "tag:yaml.org,2002:str"
+            and key_node.value == key
+        ):
+            raise ProposalError(f"implementation.{key} is already present")
+
+    indent = implementation.value[0][0].start_mark.column
+    last_value = implementation.value[-1][1]
+    end = last_value.end_mark.index
+
+    # A scalar that ends mid-line (the usual `key: value`) is followed by its
+    # own newline, so the block goes after that line. A block scalar ends at
+    # the start of the next line it does not own, so the block goes before
+    # that line; inserting after it would land inside the following mapping.
+    line_start = source.rfind("\n", 0, end) + 1
+    if source[line_start:end].strip():
+        line_end = source.find("\n", end)
+        insert_at = len(source) if line_end < 0 else line_end + 1
+    else:
+        insert_at = line_start
+
+    block = render_implementation_key(key, value, indent)
+    byte_at = len(source[:insert_at].encode("utf-8"))
+
+    return original_bytes[:byte_at] + block + original_bytes[byte_at:]
+
+
+def is_implementation_insert(
+    proposed_entries: list[tuple[int, dict]],
+    authorized: dict[str, Any],
+) -> bool:
+    """True when every authorized pointer is an append of one allowed key."""
+    if not authorized or not proposed_entries:
+        return False
+
+    if not set(authorized) <= INSERTABLE_POINTERS:
+        return False
+
+    for _, entry in proposed_entries:
+        pointer = entry["finding"].get("pointer")
+        key = pointer.rsplit("/", 1)[-1] if isinstance(pointer, str) else None
+        if (
+            entry["finding"].get("rule") != "implementation.required_key"
+            or pointer not in authorized
+            or entry["operation"].get("type") != "set_nested_key"
+            or entry["operation"].get("path") != ["implementation", key]
+            or entry.get("proposed_value") != authorized[pointer]
+        ):
+            return False
+
+    return True
 
 
 def write_file(path: Path, content: bytes) -> None:
@@ -680,9 +827,10 @@ def prepare_manifest(
             f"recomputed={canonical_hash}"
         )
 
-    # Only the exact, source-authorized MERGED -> IMPLEMENTED migration
-    # uses byte-level patching. All other authorized operations retain
-    # the existing canonical renderer.
+    # Two shapes are written as a byte-level splice so the rest of the file
+    # keeps its comments, quoting and ordering: the exact MERGED -> IMPLEMENTED
+    # status migration, and the append of one allowed implementation key.
+    # Every other authorized operation retains the canonical renderer.
     status_only = (
         set(authorized) == {"/implementation/status"}
         and proposed_count > 0
@@ -710,6 +858,17 @@ def prepare_manifest(
             "MERGED",
             "IMPLEMENTED",
         )
+    elif is_implementation_insert(proposed_entries, authorized):
+        spliced = original_bytes
+        try:
+            for pointer in sorted(authorized):
+                spliced = insert_implementation_key(
+                    spliced, pointer, authorized[pointer],
+                )
+        except InsertionUnavailable:
+            after_bytes = canonical_bytes
+        else:
+            after_bytes = spliced
     else:
         after_bytes = canonical_bytes
 

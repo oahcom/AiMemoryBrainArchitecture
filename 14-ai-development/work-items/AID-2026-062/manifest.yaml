@@ -54,6 +54,12 @@ implementation:
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1033
   merge_commit_sha: 2570ba0c96ff0c3bf6694f2dda8d2527d73a2f24
   merged_at: 2026-11-25T02:45:19Z
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-062/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-062/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-062/session-evidence-wo01b.md
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - 14-ai-development/work-items/INDEX.md
 
 review:
   status: NOT_ASSIGNED

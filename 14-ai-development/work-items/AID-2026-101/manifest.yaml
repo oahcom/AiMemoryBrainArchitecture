@@ -242,6 +242,14 @@ implementation:
     with the new number each time. Recorded because a reader who finds those PR numbers in this
     branch's history should know they were renaming attempts, not withdrawn corrections.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-101/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-101/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-101/session-evidence-1244.md
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-047/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-072/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-076/manifest.yaml
 review:
   status: NOT_ASSIGNED
   note: >-
