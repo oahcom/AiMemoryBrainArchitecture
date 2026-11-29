@@ -1,0 +1,181 @@
+work_item_id: AID-2026-401
+prompt_sha256: "f5ff2d4e05fb1a12fb594a38b145acd310283832f238db1090f8e944eb5da0b3"
+prompt_file: "14-ai-development/work-items/AID-2026-401/prompt-v1.md"
+prompt_file_blob_sha: "81aa10621db83e9787ad38c6ac9498fac504327e"
+
+title: "Implement Stage 1 memory authorization core"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  This work implements a security-sensitive authorization core that decides
+  whether a principal may access a memory resource under granted scopes,
+  capability requirements, authority decisions and epoch constraints.
+  Incorrect authorization could permit cross-scope access, replayed decisions,
+  stale authority, or unauthorized memory access. The implementation therefore
+  receives R2 classification. The scope is limited to the standalone
+  memory-authorization crate and its workspace registration. It does not
+  authorize production deployment, change existing memory persistence,
+  modify runtime retrieval enforcement, or establish that all production
+  callers have adopted the authorization core.
+
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "a30cd767b5a9df0f367cab5706096cba775445ad"
+tracking_issue: "#1605"
+
+scope:
+  summary: >-
+    Deliver Stage 1 of memory authorization as a standalone Rust crate
+    crates/memory-authorization. Implement the authorization core, enforce
+    scope, resource, capability, authority-decision and epoch constraints,
+    protect against decision replay and duplicate publication, provide
+    production-unavailable authority rejection, and register the crate in the
+    workspace. Preserve the exact measured implementation and its test
+    evidence. Do not claim later-stage runtime integration or production
+    deployment.
+
+  in_scope:
+    - "Add crates/memory-authorization/Cargo.toml with memory-domain as its dependency."
+    - "Add crates/memory-authorization/src/lib.rs containing the Stage 1 authorization implementation."
+    - "Register crates/memory-authorization in the root Cargo.toml workspace members immediately after crates/memory-domain."
+    - "Update Cargo.lock with the memory-authorization package entry and its memory-domain dependency."
+    - "Implement scope-subset authorization and reject requested scopes not present in the grant."
+    - "Reject cross-scope resource access."
+    - "Reject authorization epochs below the authority high-watermark."
+    - "Reject revoked, pending, absent, indeterminate and unavailable authority decisions."
+    - "Preserve authority revalidation errors without consuming the decision."
+    - "Reject decision replay against a different resource."
+    - "Reject duplicate publication and enforce instance-isolated replay guards."
+    - "Require the necessary capability and a valid authenticated principal."
+    - "Reject empty required scope sets and empty granted scope sets as authorization."
+    - "Validate UTC timestamps and reject invalid calendar dates."
+    - "Provide a production authority implementation that fails closed when authority is unavailable."
+    - "Provide unit tests and mutation evidence for the three identified security-critical predicates."
+    - "Register AID-2026-401 with its five required work-item records and one INDEX.md row."
+
+  files_out_of_scope:
+    - "Existing memory-domain implementation and domain contracts."
+    - "Memory persistence, storage schema and database migrations."
+    - "Production retrieval and memory-runtime integration."
+    - "Existing authorization callers outside the new crate."
+    - "CI workflows and workflow topology."
+    - "Checker implementations and repository governance rules."
+    - "Branch protection and required status-check configuration."
+    - "Bilingual documentation baselines."
+    - "Production deployment and production authority provisioning."
+
+  change_boundary: >-
+    The implementation boundary is the new memory-authorization crate,
+    root workspace registration, Cargo.lock dependency resolution, and
+    AID-2026-401 governance records. The crate depends on memory-domain.
+    No existing runtime, persistence, workflow, checker, or bilingual
+    documentation implementation is changed. Stage 1 provides an
+    authorization core; it does not prove end-to-end production enforcement.
+
+evidence:
+  - "Implementation source: crates/memory-authorization/src/lib.rs."
+  - "Implementation source SHA-256: 2990D7B0B40A4D2B2587708FC696817B9B480ACA4F6D5EA2E13C86239FFF8400."
+  - "Implementation source size: 45,879 bytes."
+  - "Delivery mirror: _scratch/lcs/authz-impl-files/crates/memory-authorization/src/lib.rs; 45,891 bytes; SHA-256 CF4D3DB45FFCF98E3776B4A38FF0A15E7BC7F4459B6C84E759AFEBF76C2B6124."
+  - "The working-tree source and delivery mirror are byte-identical after removing the mirror's initial BOM and opening ```rust fence; measured identical: True."
+  - "Implementation delivery source document: _scratch/lcs/authz-impl-r1.md; 47,982 bytes; SHA-256 5F38A9A0E38CA98CC8FBC7AF031EB8C16717A8747043DA0AA61F4D74BB45593B."
+  - "cargo test -p memory-authorization: 22 passed, 0 failed; doc-tests: 0."
+  - "Mutation report: _scratch/lcs/authz-mutation.md; 5,602 bytes; SHA-256 53D235E26332408949BCD2FB3BDE38B7C9E393A9187841493A6661C9043C4F69."
+  - "Mutation negative control 1: removing scope-subset enforcement causes authz_rejects_scope_not_in_grant to fail with Ok(()) versus Err(ScopeNotGranted)."
+  - "Mutation negative control 2: removing MissingDecision rejection causes pending_decision_is_not_proof to fail."
+  - "Mutation negative control 3: removing the epoch high-watermark comparison causes authz_rejects_epoch_below_high_watermark to fail with Err(EpochStale)."
+  - "All three mutation experiments were performed by deleting one relevant implementation line, running the tests, and restoring the implementation."
+  - "crates/memory-authorization/Cargo.toml: 188 bytes; dependency memory-domain."
+  - "Root Cargo.toml workspace members include crates/memory-authorization immediately after crates/memory-domain."
+  - "Cargo.lock contains the new memory-authorization 0.1.0 package entry and memory-domain dependency; the supplied diff is seven added lines."
+  - "Working tree: D:\\code\\wt-authz1."
+  - "Branch: feat/aid-authz-stage1."
+  - "Branch implementation has not been committed or pushed."
+  - "Task-start origin/main: a30cd767b5a9df0f367cab5706096cba775445ad."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-401/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-401/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-401/prompt-v1-executed.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-401/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-401/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Stage 1 memory authorization core implemented in a standalone
+    memory-authorization crate. Workspace registration and Cargo.lock
+    updates are present. The supplied local test execution reports
+    22 passed and 0 failed. Three security-critical mutation negative
+    controls demonstrate that removal of scope-subset enforcement,
+    pending-decision rejection or epoch high-watermark enforcement
+    causes the corresponding tests to fail. Implementation remains
+    uncommitted and unpushed.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "crates/memory-authorization/Cargo.toml"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-401/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-401/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-401/prompt-v1-executed.md"
+    - "14-ai-development/work-items/AID-2026-401/evidence.md"
+    - "14-ai-development/work-items/AID-2026-401/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization"
+    - "Mutation negative control: authz_rejects_scope_not_in_grant"
+    - "Mutation negative control: pending_decision_is_not_proof"
+    - "Mutation negative control: authz_rejects_epoch_below_high_watermark"
+    - "python scripts/check_document_management.py --require-changed"
+    - "python scripts/check_document_management.py --strict"
+    - "python scripts/check_traceability.py"
+    - "python scripts/check_line_endings.py"
+    - "python scripts/check_repository_hygiene.py"
+    - "git diff --check"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1605"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-401/prompt-v1-executed.md
+    executed_prompt_sha256: "fe4ce541b4604db49324ce499a8248867cdb97e01adb49589ec406450c299ce7"
+    executed_prompt_bytes: 49587
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-401/session-evidence.md
+
+findings:
+  - commit_absent
+
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
