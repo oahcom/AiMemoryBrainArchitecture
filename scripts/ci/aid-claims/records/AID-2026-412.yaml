@@ -1,0 +1,21 @@
+schema_version: 1
+work_item_id: AID-2026-412
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1499
+  pull_request_number: null
+  source_branch: feat/aid-2026-409-git-only-base-validation
+  created_at: "2026-11-29T08:31:05Z"
+  expires_at: "2026-12-13T08:31:05Z"
+  nonce: "aef200f25810eaedb7685789776e3763"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-412/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
