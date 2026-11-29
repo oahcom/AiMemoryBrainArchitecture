@@ -70,6 +70,13 @@ implementation:
     The abandoned number is kept here rather than deleted, so a reader who has already followed the
     wrong pointer learns why it was wrong. Corrected by AID-2026-116.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-072/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-072/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-072/session-evidence-903.md
+    - crates/memory-event-store-sqlite/src/forget_fence.rs
+    - crates/memory-event-store-sqlite/tests/forget_fence.rs
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: "Independent review has not been recorded. The change was produced in one session with the GitHub identity that opened the pull request."

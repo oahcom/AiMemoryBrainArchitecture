@@ -69,6 +69,17 @@ implementation:
   branch: docs/forget-fence-authority-2026-11-26
   pull_request: 1232
   merge_commit_sha: d914e8a1f8a1ba24c21c41a9249489d544388185
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-089/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-089/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-089/session-evidence.md
+    - 01-system-architecture/forget-fence-and-completion-contract.md
+    - docs/en/01-system-architecture/forget-fence-and-completion-contract.md
+    - docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md
+    - 01-system-architecture/system-boundaries.md
+    - docs/en/01-system-architecture/system-boundaries.md
+    - docs/zh-CN/01-system-architecture/system-boundaries.md
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: PENDING
   record_ref: ""

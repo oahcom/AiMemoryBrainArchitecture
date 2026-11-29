@@ -165,6 +165,15 @@ implementation:
     The checker, its test module and one workflow step are written in this branch. The four
     repairs this work item depends on were made by b34c8e37 and are not this work item's.
 
+  files_changed:
+    - scripts/ci/check_manifest_parse.py
+    - scripts/ci/test_check_manifest_parse.py
+    - 14-ai-development/work-items/AID-2026-078/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-078/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-078/session-evidence-266.md
+    - 14-ai-development/work-items/AID-2026-078/session-evidence-1126.md
+    - .github/workflows/repository-hygiene.yml
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: NOT_ASSIGNED
   note: >-
