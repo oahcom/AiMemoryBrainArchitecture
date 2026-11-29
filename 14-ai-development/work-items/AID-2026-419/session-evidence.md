@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -46,11 +46,11 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Session evidence — AID-2026-411
+# Session evidence — AID-2026-419
 
 ## Session
 
-- Work Item: `AID-2026-411`
+- Work Item: `AID-2026-419`
 - Session role: `SPECIFICATION_SESSION`
 - Session identity: `NOT_RECORDED`
 - Platform session identifier: `NOT_RECORDED`
@@ -63,7 +63,7 @@ document_metadata:
 ## Session role / use case
 
 - Session role: `SPECIFICATION_SESSION`.
-- Use case: Adjudicate the repository-qualified manifest base-pointer validation design for AID-2026-411; settle the Git-only PR merge-ref first-parent strategy; define repository identity restrictions, isolated Git object-database behavior, ancestry targets, bounded deepening, ref-stability retry, fail-closed classification, baseline ordering, and offline test requirements; and author the implementation prompt and Work Item evidence wording.
+- Use case: Adjudicate the repository-qualified manifest base-pointer validation design for AID-2026-419; settle the Git-only PR merge-ref first-parent strategy; define repository identity restrictions, isolated Git object-database behavior, ancestry targets, bounded deepening, ref-stability retry, fail-closed classification, baseline ordering, and offline test requirements; and author the implementation prompt and Work Item evidence wording.
 - This session performed specification design and governance/document wording only.
 - This session did not implement or modify `scripts/ci/check_manifest_base_pointers.py`.
 - This session did not create or modify implementation test code.

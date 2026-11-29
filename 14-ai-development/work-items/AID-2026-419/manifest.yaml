@@ -1,4 +1,4 @@
-work_item_id: AID-2026-411
+work_item_id: AID-2026-419
 title: "Validate manifest base pointers through git-only PR refs"
 class: GOVERNANCE/CI
 risk: R2
@@ -36,9 +36,9 @@ base_branch: main
 base_commit_sha: be7f4a76abca77ff1c2b7fb0978b48f9d5f92e09
 prompt_status: RECORDED_NOT_FROZEN
 prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
-prompt_file: "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
-prompt_sha256: "f4a14b3f2670b0303c564e1a85d06b244736eecfc4b32ba08b69b00e27227915"
-prompt_file_blob_sha: "435bd28bb760e14fbb6da993c0b841dd9264a987"
+prompt_file: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
+prompt_sha256: "ff44e1312aa86c24700c004466abc6c4201138134787cd0b246fc37414fe64cf"
+prompt_file_blob_sha: "284c21ead7bc3ffc871f7c67f8e786a6b4acccc4"
 prompt_commit_trace_initial_registration: true
 findings:
   - commit_absent
@@ -85,21 +85,21 @@ scope:
 
   change_boundary: >-
     The planned implementation boundary is the manifest base-pointer checker
-    and its deterministic offline test coverage, together with the AID-2026-411
+    and its deterministic offline test coverage, together with the AID-2026-419
     Work Item records. The implementation must not modify the existing
     base-pointer baseline or unrelated governance state. This scope is a
     specification of intended work, not evidence that implementation files
     have already been changed.
 evidence:
   record: "NOT_CREATED — implementation evidence has not been produced."
-  prompt: "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-419/session-evidence.md"
   implementation: "NOT_RECORDED — implementation has not occurred in this specification session."
   tests: "NOT_RUN — the 24 offline tests have not been executed in this specification session."
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-419/session-evidence.md"
     relationship: evidence
   - path: "scripts/ci/check_manifest_base_pointers.py"
     relationship: implementation
@@ -108,12 +108,12 @@ session_evidence:
     issue_refs:
       - "#1499"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-411/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-419/prompt-v1.md"
     executed_prompt_sha256: "f4a14b3f2670b0303c564e1a85d06b244736eecfc4b32ba08b69b00e27227915"
     executed_prompt_bytes: 13993
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: "NOT_RECORDED"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-411/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-419/session-evidence.md"
 implementation:
   status: NOT_STARTED
   summary: >-

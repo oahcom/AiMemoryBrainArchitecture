@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-411/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-419/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -46,11 +46,11 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-411 — Implement repository-qualified manifest base-pointer validation
+# AID-2026-419 — Implement repository-qualified manifest base-pointer validation
 
 ## Role and authority boundary
 
-You are the implementation session for AID-2026-411 in
+You are the implementation session for AID-2026-419 in
 oahcom/AiMemoryBrainArchitecture.
 
 The accepted specification is the design recorded in this Work Item and
