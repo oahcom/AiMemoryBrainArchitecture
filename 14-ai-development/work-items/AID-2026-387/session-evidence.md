@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-387/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation-session identity, actual input/output provenance, and validation record for AID-2026-383."
-    canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
+    canonical_scope: "Implementation-session identity, actual input/output provenance, and validation record for AID-2026-387."
+    canonical_scope_id: "ai-development/aid-2026-387-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-387"
       - "aid-claims"
       - "tree occupancy"
       - "session evidence"
@@ -49,7 +49,7 @@ document_metadata:
 
 # Session role / use case
 
-Implementation session for AID-2026-383: close the two defects that the first
+Implementation session for AID-2026-387: close the two defects that the first
 round left open. First, the writer accepted an id that the authoritative tree
 already owned, because it only asked whether a claim ref existed. Second, the
 checker verified claim records without ever comparing them to the candidate
@@ -78,8 +78,11 @@ new tests including the real accident, and a renumbered work-item record.
   `CLAIM_TREE_MISMATCH` verdict.
 - `scripts/ci/test_claim_work_item_id.py`: `FakeApi` tree/blob endpoints with a
   `truncated` switch and ten new cases.
-- `14-ai-development/work-items/AID-2026-383/`: manifest, evidence, session
+- `14-ai-development/work-items/AID-2026-387/`: manifest, evidence, session
   evidence and the prompt snapshot, plus the INDEX row.
+- `scripts/ci/migrate_work_item_claims.py`: not this change. The branch first
+  rewrote that path, then main merged PR #1537's own tool at the same path; the
+  merge keeps main's version and this pull request no longer ships one.
 - `14-ai-development/work-items/INDEX.md`: the duplicated AID-2026-382 row that
   this branch had added is removed; main's own row is untouched.
 

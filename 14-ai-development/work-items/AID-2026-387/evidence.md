@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-387/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Execution and audit evidence for AID-2026-383 tree-aware work-item ID occupancy."
-    canonical_scope_id: "ai-development/aid-2026-383-execution-evidence"
+    canonical_scope: "Execution and audit evidence for AID-2026-387 tree-aware work-item ID occupancy."
+    canonical_scope_id: "ai-development/aid-2026-387-execution-evidence"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-387"
       - "aid-claims"
       - "tree occupancy"
       - "CLAIM_TREE_MISMATCH"
@@ -137,19 +137,45 @@ OK
 
 The 17 pre-existing cases stay green; the twelve above are additive.
 
+# 改号记录：382 → 383 → 387
+
+This line has now been renumbered twice, both times because the id was already
+taken somewhere the earlier check could not see:
+
+| Step | Id | Why it did not hold |
+|---:|---|---|
+| 1 | `AID-2026-382` | already on main as the merge-group candidate item (issue #1517); the ref claim was legal because nothing read the tree |
+| 2 | `AID-2026-383` | p77 ordered it, and `refs/heads/aid-claims/AID-2026-383` was created at 06:34:04Z, but main merged PR #1537's file ledger, where PR #1617 had already registered 383 at 06:59:58Z; the required `GOV-DOC-002 metadata checks` job reads that ledger and refused this pull request |
+| 3 | `AID-2026-387` | first free number in both mechanisms (ledger max was 386); claimed here |
+
+p78 (`reply-6b0b9c69-153050.md`) ruled: keep 383 for PR #1617, renumber this
+line to 387, claim 387 in both mechanisms before using it, and treat 382 and 383
+as already-conflicting ids that this work item must not reuse. The ruling also
+names the structural cause: a create-only ref and a file ledger are two
+authorities for one number, so they must share one atomic allocation point. That
+redesign is a separate follow-up; this round only renumbers and claims.
+
+`refs/heads/aid-claims/AID-2026-383` stays where it is as a historical
+occupancy record: never deleted, never moved, never forced. 383 is not reissued
+by this line. 382 is not reissued either.
+
 # Claim ref
 
+Both mechanisms had to agree before 387 counted:
+
 ```
-CLAIMED AID-2026-383
-claim_ref: refs/heads/aid-claims/AID-2026-383
+CLAIMED AID-2026-387 for PR 1599 at 165d7011ba48ed427f5b3ebd163e996a0d9e03f8   # file ledger
+CLAIMED AID-2026-387
+claim_ref: refs/heads/aid-claims/AID-2026-387
 create_status: 201
-claim_commit: 8539298179a1263793b2f8c19a3f414855b5976b
-expires_at: 2026-12-13T06:34:04Z
+claim_commit: d6154dc83177698fbdd30a60a94ffe366f236054
+expires_at: 2026-12-13T07:33:15Z
 ```
 
 `refs/heads/aid-claims/AID-2026-382` was `aca8d9991f1a26f744563cfc149bbb3196453cd3`
-before and after this claim; it is a tombstone and is never moved, rewritten or
-deleted. 382 is never reissued.
+before and after every claim in this round; it is a tombstone and is never
+moved, rewritten or deleted. `refs/heads/aid-claims/AID-2026-383` is
+`8539298179a1263793b2f8c19a3f414855b5976b`, also untouched.
 
 # Validation run in this working tree
 
@@ -160,7 +186,7 @@ deleted. 382 is never reissued.
 | `python scripts/ci/check_repository_hygiene.py --base <origin/main sha> --head <head sha>` | exit 0; `directories=191 linked=191`; `manifests=180 violations=0`; 11 new paths admitted |
 | `python scripts/ci/check_line_endings.py` | 2224 files, 0 violations |
 | `python scripts/ci/check_manifest_blob_pins.py` | `pins=332 ok=332 mismatch=0 path_missing=0` |
-| `python scripts/ci/check_work_item_manifest_schema.py --all-manifests` | exit 0 (diagnostic); no finding mentions AID-2026-383 |
+| `python scripts/ci/check_work_item_manifest_schema.py --all-manifests` | exit 0 (diagnostic); no finding mentions AID-2026-387 |
 | `python scripts/ci/check_session_identity.py` | 90 violations, 89 baselined, 1 new — the new one is `AID-2026-268`, main's own `FIX-268-IDENTITY` line, not this change |
 
 `check_repository_hygiene.py` refuses `--base origin/main` and `--head HEAD`: it
@@ -174,6 +200,13 @@ touched. The union merge driver in `.gitattributes` keeps both variants of an
 edited row, so the last main sync resurrected the deleted row; it was removed
 again in the same round, and the checker caught it before the push. Until this
 pull request merges, every sync can resurrect it once more.
+
+# Merge note: migrate_work_item_claims.py
+
+This branch originally rewrote `scripts/ci/migrate_work_item_claims.py`. While
+the pull request was open, main merged PR #1537's own tool at the same path. The
+conflict is resolved by keeping main's file: this change no longer touches it,
+and the historical import of existing ids into claim refs stays a follow-up.
 
 # Not claimed
 

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-383
+work_item_id: AID-2026-387
 title: "Atomic work-item ID claims with tree-aware occupancy validation"
 class: GATE/TEST
 risk: R2
@@ -19,7 +19,7 @@ date: "2026-11-29"
 repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "ecddc9a3567b8c29adcf30a943e3621613bcba00"
+base_commit_sha: "349e840281b2af99b944bac6e9a5eea738ab0040"
 scope:
   objective: >-
     Prevent work-item IDs that the repository tree already owns from receiving
@@ -32,10 +32,10 @@ scope:
     - "A truncated tree listing or an undecodable blob is an unreadable tree: the claim does not proceed and no verdict is guessed."
     - "The checker decides claim/tree consistency in both directions and reports CLAIM_TREE_MISMATCH separately from UNCLAIMED_ID and CLAIM_INVALID; exit codes stay 0/1/2."
     - "AID-2026-382 was claimed by this work line and then found occupied by the merge-group candidate item on main; the 382 claim ref stays as a tombstone and 382 is never reissued."
-evidence: 14-ai-development/work-items/AID-2026-383/evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
-prompt_sha256: "9f5656458b78ed31b919890dab3691ceb904caf6fb973d296a4b5680aac6ca42"
-prompt_file_blob_sha: "a751c3f25df301f8c807d041a7a8aeec6a8157ae"
+evidence: 14-ai-development/work-items/AID-2026-387/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+prompt_sha256: "25b386fc5fb359c84864c465d05253da79cbbc45ce14a9093865cb657599f711"
+prompt_file_blob_sha: "7a00d70976303166defb095728cda87199b918cd"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/ci/claim_work_item_id.py
@@ -46,31 +46,29 @@ documentation:
     relationship: schema
   - path: .github/workflows/work-item-id-claim.yml
     relationship: implementation
-  - path: scripts/ci/migrate_work_item_claims.py
-    relationship: implementation
   - path: scripts/ci/check_repository_hygiene.py
     relationship: implementation
   - path: scripts/ci/test_claim_work_item_id.py
     relationship: implementation
   - path: scripts/ci/test_aid_claim_race.ps1
     relationship: implementation
-  - path: 14-ai-development/work-items/AID-2026-383/manifest.yaml
+  - path: 14-ai-development/work-items/AID-2026-387/manifest.yaml
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-383/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-387/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-383/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-387/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
     relationship: evidence
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1532"
     implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-383/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-383/prompt-v1.md
-    executed_prompt_sha256: "9f5656458b78ed31b919890dab3691ceb904caf6fb973d296a4b5680aac6ca42"
-    executed_prompt_bytes: 6020
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-387/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-387/prompt-v1.md
+    executed_prompt_sha256: "25b386fc5fb359c84864c465d05253da79cbbc45ce14a9093865cb657599f711"
+    executed_prompt_bytes: 6342
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 implementation:
@@ -84,15 +82,14 @@ implementation:
   files_changed:
     - .github/workflows/work-item-id-claim.yml
     - 14-ai-development/work-items/INDEX.md
-    - 14-ai-development/work-items/AID-2026-383/manifest.yaml
-    - 14-ai-development/work-items/AID-2026-383/evidence.md
-    - 14-ai-development/work-items/AID-2026-383/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-383/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-387/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-387/evidence.md
+    - 14-ai-development/work-items/AID-2026-387/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-387/prompt-v1.md
     - scripts/ci/aid-claims/schema.yaml
     - scripts/ci/check_repository_hygiene.py
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/claim_work_item_id.py
-    - scripts/ci/migrate_work_item_claims.py
     - scripts/ci/test_aid_claim_race.ps1
     - scripts/ci/test_claim_work_item_id.py
   tests:

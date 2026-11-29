@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-383/evidence.md"
+        - "14-ai-development/work-items/AID-2026-387/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation instructions for AID-2026-383: tree-aware work-item ID occupancy."
+    canonical_scope: "Implementation instructions for AID-2026-387: tree-aware work-item ID occupancy."
     canonical_scope_id: "ai-development/aid-2026-383-prompt-v1"
     canonical_scope_keywords:
-      - "AID-2026-383"
+      - "AID-2026-387"
       - "prompt"
       - "aid-claims"
       - "tree-occupancy"
@@ -90,3 +90,12 @@ Session identity ratchet         failure  -> SESSION IDENTITY: 90 violations, 89
 - 未覆盖的判断持锁投 ChatGPT：`D:\code\_aimb\round\.chatgpt.lock` 独占打开（失败 15s 重试），`$env:PYTHONIOENCODING='utf-8'`，`python D:\code\chatgpt-session-ops\scripts\chatgpt_send.py --account acct1 6b0b9c69-6ab4-83ec-aab3-60ab55208867 <prompt_file>`。
 - 报告更新到 `D:\code\_aimb\round\CLAIM-LEDGER.md`（追加 §9 p77 改号与树内占号）。
 - 最终回复给出：新 head SHA、测试计数（多少 pass）、10 个测试逐条结果、`check_work_item_claims.py` 原始输出、INDEX 改动行数、claim ref 的 SHA、仍未达标项。
+
+
+---
+
+# 改号说明（p78）
+
+本文件是 p77 任务书的原始快照，正文中的 `AID-2026-383` 是当时的任务编号，不改写。
+p78 裁决（reply-6b0b9c69-153050.md）认定 383 已被 PR #1617 在文件型 claim ledger 中登记，
+本线改用 `AID-2026-387`；改号细节见同目录 `evidence.md`。
