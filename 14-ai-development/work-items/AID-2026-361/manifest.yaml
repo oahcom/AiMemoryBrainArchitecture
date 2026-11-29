@@ -28,7 +28,7 @@ evidence: 14-ai-development/work-items/AID-2026-361/evidence.md
 evidence_reference:
   record: 14-ai-development/work-items/AID-2026-361/evidence.md
   session: 14-ai-development/work-items/AID-2026-361/session-evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+prompt_file: 14-ai-development/work-items/AID-2026-361/prompt-v1.md
 prompt_sha256: "d76adb1733be0740197bf51a6455a28a07c6c06e53946bf8c0bc059e30a217a1"
 prompt_file_blob_sha: "be576152dc208cf495c688e1c714f42faf2d9433"
 prompt_commit_trace_initial_registration: true
@@ -54,7 +54,7 @@ scope:
     - 14-ai-development/work-items/AID-2026-361/manifest.yaml
     - 14-ai-development/work-items/AID-2026-361/evidence.md
     - 14-ai-development/work-items/AID-2026-361/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    - 14-ai-development/work-items/AID-2026-361/prompt-v1.md
     - 14-ai-development/work-items/INDEX.md
   decisions:
     - >-
@@ -84,7 +84,7 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-361/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+  - path: 14-ai-development/work-items/AID-2026-361/prompt-v1.md
     relationship: evidence
   - path: 14-ai-development/work-items/INDEX.md
     relationship: reference
@@ -95,7 +95,7 @@ session_evidence:
       - "#1349"
     implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
     session_evidence_ref: 14-ai-development/work-items/AID-2026-361/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-361/prompt-v1.md
     executed_prompt_sha256: "d76adb1733be0740197bf51a6455a28a07c6c06e53946bf8c0bc059e30a217a1"
     executed_prompt_bytes: 3095
     executed_prompt_provenance: NOT_VERIFIED
@@ -133,7 +133,7 @@ implementation:
     - 14-ai-development/work-items/AID-2026-361/manifest.yaml
     - 14-ai-development/work-items/AID-2026-361/evidence.md
     - 14-ai-development/work-items/AID-2026-361/session-evidence.md
-    - 14-ai-development/work-items/AID-2026-361/prompt-snapshot.md
+    - 14-ai-development/work-items/AID-2026-361/prompt-v1.md
     - 14-ai-development/work-items/INDEX.md
   tests:
     - "python scripts/ci/test_check_manifest_blob_pins.py"
