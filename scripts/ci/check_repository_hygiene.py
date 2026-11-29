@@ -61,7 +61,14 @@ from pathlib import PurePosixPath
 # `reviews/architecture/claim-verification/claims.yaml` is admitted so the
 # review it records can be re-run from the tree. Sibling YAML in the same
 # directory stays refused, and the M24/M25 pair below pins both halves.
-CHECK_VERSION = "2026-11-29.1"
+#
+# 2026-11-29.2 is a rule change on one exact path:
+# `.governance/supersession-index.json` is admitted as the generated
+# supersession index required by the document-management policy.
+# This is an exact-path rule, not a directory allowance. Other JSON
+# files under `.governance/` remain refused. The change does not alter
+# the verdict for any previously admitted or rejected path.
+CHECK_VERSION = "2026-11-29.2"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -235,6 +242,14 @@ BASELINE_FILE_RE = re.compile(
 # B9-B12: four singleton governance files. Each is an exact path, not a
 # pattern; a sibling with a different name must stay refused.
 GOV_DOC_001_INHERITANCE_RE = re.compile(r"\.governance/GOV-DOC-001-inheritance\.json")
+
+# The derived supersession index is admitted by exact path only.
+# This is not a directory pattern: other JSON files under .governance
+# remain refused until separately reviewed and explicitly admitted.
+GOVERNANCE_SUPERSESSION_INDEX_RE = re.compile(
+    r"\.governance/supersession-index\.json"
+)
+
 ARCHITECTURE_METADATA_SCHEMA_RE = re.compile(
     r"00-governance/architecture-document-metadata\.schema\.yaml"
 )
@@ -424,6 +439,9 @@ def is_allowed_new_path(path):
         return True
 
     if GOV_DOC_001_INHERITANCE_RE.fullmatch(path):
+        return True
+
+    if GOVERNANCE_SUPERSESSION_INDEX_RE.fullmatch(path):
         return True
 
     if ARCHITECTURE_METADATA_SCHEMA_RE.fullmatch(path):

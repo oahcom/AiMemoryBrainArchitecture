@@ -193,3 +193,13 @@ jobs:
             }
           fi
 
+      # This is a full-tree derivation, independent of PR diffs and event
+      # payloads. #1606 demonstrated that github.event.pull_request is null
+      # for merge_group, and a github.sha fallback can produce an empty diff.
+      # Do not add event-dependent env, SHA fallbacks or changed-file filters.
+      - name: Self-test the supersession index gate
+        run: python3 scripts/test_supersession_index.py
+
+      - name: Verify the generated supersession index is current
+        run: python3 scripts/supersession_index.py --check
+
