@@ -52,6 +52,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-404/prompt-v1.md"
     relationship: reference
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
 evidence:
   record: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
   session: "14-ai-development/work-items/AID-2026-404/session-evidence.md"
