@@ -5,7 +5,7 @@ registry:
   canonical_path: 14-ai-development/work-items/registry/work-item-claims.yaml
   policy: atomic-single-owner
   created_at: '2026-11-28T04:53:18Z'
-  updated_at: '2026-11-29T07:56:28Z'
+  updated_at: '2026-11-29T08:00:05Z'
 claims:
 - work_item_id: AID-2026-001
   status: MERGED
@@ -3447,13 +3447,13 @@ claims:
     description: Authoritative claim request
   history: []
 - work_item_id: AID-2026-406
-  status: CLAIMED
+  status: ABANDONED
   repository: oahcom/AiMemoryBrainArchitecture
   pull_request: 1648
   owner_work_item: AID-2026-406
   claimed_at: '2026-11-29T07:13:52Z'
-  updated_at: '2026-11-29T07:35:00Z'
-  expires_at: '2026-12-13T07:35:00Z'
+  updated_at: '2026-11-29T08:00:05Z'
+  expires_at: null
   head_sha: null
   merge_commit_sha: null
   reservation:
@@ -3464,12 +3464,20 @@ claims:
   - type: pull-request
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1648
     description: Authoritative claim request; pull request attached after the claim was created
+  - type: manual
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1648
+    description: 'AID-2026-406: ABANDONED - Superseded by the equivalent repository-aware EXTERNAL_REPOSITORY implementation already present on main; PR #1648 was not merged.'
   history:
   - previous_status: CLAIMED
     previous_pull_request: null
     previous_owner_work_item: AID-2026-406
     released_at: '2026-11-29T07:13:52Z'
     reason: attach the opened pull request to the existing claim
+  - previous_status: CLAIMED
+    previous_pull_request: 1648
+    previous_owner_work_item: AID-2026-406
+    released_at: '2026-11-29T07:35:00Z'
+    reason: Superseded by an equivalent repository-aware EXTERNAL_REPOSITORY implementation already present on main; this PR was not merged.
 - work_item_id: AID-2026-407
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
