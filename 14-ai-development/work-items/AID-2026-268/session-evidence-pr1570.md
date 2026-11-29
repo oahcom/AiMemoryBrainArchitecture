@@ -55,6 +55,10 @@ Session role: PR evidence review and governance record
 
 implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
 
+The machine-readable implementing_ai_session value is the canonical
+UUID component of the platform-formatted session label above. The
+platform prefix and account suffix are not part of the session UUID.
+
 ## Session role / use case
 
 This session records the AI-assisted review and governance decisions for PR #1570:
