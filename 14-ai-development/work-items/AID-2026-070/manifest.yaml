@@ -63,6 +63,13 @@ implementation:
   pull_request: NONE
   merge_commit_sha: NOT_MERGED
   note: "Registration only. The files in scope are unchanged at this branch's head."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-070/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-070/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-070/session-evidence-r45.md
+    - crates/brain-cli/src/main.rs
+    - crates/brain-cli/tests/compile_persists_store.rs
+    - crates/memory-store/src/lib.rs
 
 review:
   status: NOT_ASSIGNED

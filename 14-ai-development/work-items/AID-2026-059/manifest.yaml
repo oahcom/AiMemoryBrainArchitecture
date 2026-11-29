@@ -88,6 +88,14 @@ implementation:
   pull_request: 965
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/965
   implementation_commit_sha: ebadbe843eb69e0e3e2db84b4956d9e8e635e5a8
+  files_changed:
+    - .github/workflows/session-evidence.yml
+    - scripts/governance/session_evidence/validate.py
+    - tests/session_evidence/support.py
+    - tests/session_evidence/test_validate.py
+    - 14-ai-development/work-items/AID-2026-059/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-059/session-evidence-799.md
+    - 14-ai-development/work-items/INDEX.md
 
 errata: []
 

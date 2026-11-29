@@ -291,6 +291,20 @@ implementation:
     because a reader comparing `merged_head_sha` against the reviewed Head should not have to
     discover the one case where they match by running `git log`.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-080/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-080/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-080/session-evidence-1201.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-01-INDEPENDENT.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-AMENDMENT.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-03-INDEPENDENT.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-04-INDEPENDENT.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-05-INDEPENDENT.md
+    - 14-ai-development/work-items/AID-2026-080/REVIEW-06-INDEPENDENT.md
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - 14-ai-development/work-items/AID-2026-071/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-075/manifest.yaml
+    - 14-ai-development/work-items/INDEX.md
 review:
   status: "ROUND_6_RETROSPECTIVE - round 5's B1 and B2 are closed on substance; round 6 is a retrospective review of a Head that had already merged, and it records a third pre-merge exact-Head deviation rather than an approval"
   record_ref: 14-ai-development/work-items/AID-2026-080/REVIEW-01-INDEPENDENT.md
