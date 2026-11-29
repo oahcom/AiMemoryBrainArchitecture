@@ -14,3 +14,4 @@ INVALID 14-ai-development/work-items/AID-2026-116/manifest.yaml :: /base_commit_
 INVALID 14-ai-development/work-items/AID-2026-253/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="branch created from current main; exact base recorded on PR"
 INVALID 14-ai-development/work-items/AID-2026-342/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="3da2e32cf"
 INVALID 14-ai-development/work-items/AID-2026-362/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="f0843a8f3"
+INVALID 14-ai-development/work-items/AID-2026-313/manifest.yaml :: /base_commit_sha reason=object_missing_in_complete_object_database sha=ea7bdd36607bcf99d8b68ccd647f4ee2ea7639e5
