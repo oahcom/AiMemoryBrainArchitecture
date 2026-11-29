@@ -231,6 +231,61 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
         self.assertIn("0/0 claims verified", output)
         self.assertNotIn("CLAIM_SECTION_MISSING", output)
 
+    def test_two_existing_paths_separated_by_br_pass(self) -> None:
+        code, output = self.run_gate(
+            "| #1569 | YES | "
+            "reviews/x/REVIEW.md<br>scripts/ci/thing.py |"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("2/2 claims verified", output)
+        self.assertIn(
+            "(2 bare path, 0 path:line, 0 section)",
+            output,
+        )
+        self.assertNotIn("CLAIM_PATH_MISSING", output)
+
+    def test_br_separated_paths_report_only_missing_path(self) -> None:
+        code, output = self.run_gate(
+            "| #1569 | YES | "
+            "reviews/x/REVIEW.md<br>reviews/x/MISSING.md |"
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "CLAIM_PATH_MISSING reviews/x/MISSING.md",
+            output,
+        )
+        self.assertNotIn(
+            "CLAIM_PATH_MISSING reviews/x/REVIEW.md<br>",
+            output,
+        )
+        self.assertNotIn(
+            "reviews/x/REVIEW.md<br>reviews/x/MISSING.md",
+            output,
+        )
+        self.assertIn("1/2 claims verified", output)
+        self.assertIn(
+            "(2 bare path, 0 path:line, 0 section), 1 violations",
+            output,
+        )
+
+    def test_br_variants_are_case_insensitive_separators(self) -> None:
+        code, output = self.run_gate(
+            "reviews/x/REVIEW.md<BR/>"
+            "scripts/ci/thing.py<Br />"
+            "reviews/x/REVIEW.md<br>"
+            "scripts/ci/thing.py"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("4/4 claims verified", output)
+        self.assertIn(
+            "(4 bare path, 0 path:line, 0 section)",
+            output,
+        )
+        self.assertNotIn("CLAIM_PATH_MISSING", output)
+
 
 if __name__ == "__main__":
     unittest.main()
