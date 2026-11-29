@@ -48,6 +48,18 @@ evidence:
   - "crates/memory-compiler/src/lib.rs:653-656 (tests-01)."
 
 documentation:
+  - path: "04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
+  - path: "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
+  - path: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
+  - path: "04-memory-compiler/extraction-and-normalization.md"
+    relationship: normative
+  - path: "docs/en/04-memory-compiler/extraction-and-normalization.md"
+    relationship: normative
+  - path: "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"
+    relationship: normative
   - path: "14-ai-development/work-items/AID-2026-350/decision-request.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-350/prompt-v1.md"
