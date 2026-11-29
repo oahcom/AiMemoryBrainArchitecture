@@ -1,0 +1,143 @@
+work_item_id: AID-2026-381
+prompt_sha256: 4fc18df61db39d9ada64f68eb7227c3733cc025fe3827979d6ca135add4b3e7d
+prompt_file: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+prompt_file_blob_sha: 64a3c3cb4d59882b510fb99801842fd4ea89ed44
+prompt_commit_trace_initial_registration: true
+title: Project Memory scope_refs to the caller's scopes on read_memory
+class: SECURITY
+risk: R2
+risk_rationale: >-
+  A caller authorized for only a subset of a memory's scopes could receive
+  the complete stored scope_refs collection through read_memory, disclosing
+  hidden scope membership. The change projects returned scope_refs onto the
+  caller's authorized scopes without changing storage or authorization
+  semantics. The change is limited to one read path and introduces no public
+  signature changes.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-29
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3
+tracking_issue: "#1129"
+scope:
+  summary: >-
+    Prevent read_memory from disclosing stored scope membership outside
+    the caller's supplied scopes by projecting returned Memory.scope_refs
+    onto the caller's scopes.
+  in_scope:
+    - >-
+      crates/memory-storage-sqlite/src/lib.rs:
+      impl MemoryStorage for SqliteMemoryStorage, fn read_memory.
+    - Make the decoded Memory mutable.
+    - >-
+      Immediately after the existing memory identity check, retain only
+      scope_refs contained in the caller's supplied scope.
+    - >-
+      Validate the projected Memory and map validation failures to
+      StorageError::InvalidSchema.
+    - >-
+      Add tests covering single-scope, two-scope, alternate single-scope,
+      and hidden-set-size-indistinguishable projections.
+  files_out_of_scope:
+    - read_current
+    - read_version
+    - Other MemoryStorage read paths
+    - scope_allowed authorization semantics
+    - Stored SQLite rows and serialization format
+    - Public API signatures
+    - Other crates and unrelated security invariants
+  change_boundary: >-
+    The production change is confined to read_memory in
+    crates/memory-storage-sqlite/src/lib.rs. The test addition is confined
+    to the existing crate tests module. No stored row changes, public
+    signature changes, authorization-semantic changes, or claims about
+    other read paths are included.
+evidence:
+  - >-
+    Issue #1129 documents the disclosure defect. A prior probe on the same
+    code reported: PROBE reader holding [s1] sees scope_refs=["s1", "s2"].
+  - >-
+    Red-before evidence: with the regression test present and the production
+    change reverted, read_memory_reduces_scope_refs_to_the_callers_scopes
+    failed because the returned scope_refs contained s1 and s2 when only
+    s1 was requested.
+  - >-
+    Green-after evidence: cargo test -p memory-storage-sqlite
+    -p memory-store completed successfully, with all reported test groups
+    passing.
+  - >-
+    The regression test checks exact projections for [s1], [s1, s2],
+    and [s2], and checks that a memory declaring [s1, s2, s3] read with
+    [s1] produces the same projection as a memory declaring [s1, s2].
+  - >-
+    Executed prompt snapshot:
+    14-ai-development/work-items/AID-2026-381/prompt-v1-executed.md,
+    4500 bytes, SHA-256
+    419420e898945d3ac7c0bd34ae1910c65eaf6966236147aa0c53ccc88ca9659b,
+    blob bd28026170cbb2d65f3bb5176a01042d067a88e0.
+  - >-
+    Task-start base is 29dfd1b5f4c4215cabd4df07a2e7998ae9f933d3.
+    origin/main subsequently advanced to
+    f732d3a4cc91a2c9a1e24c5b104dc34768899af8; the intervening changes
+    affect none of this work item's paths.
+documentation:
+  - path: crates/memory-storage-sqlite/src/lib.rs
+    relationship: code
+  - path: 14-ai-development/work-items/AID-2026-381/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-381/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-381/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-381/prompt-v1-executed.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+    path_must_exist_in_git_tree: true
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The described implementation and regression test were executed in the
+    worktree. The decoded Memory is mutable; after the existing identity
+    check, scope_refs is reduced to entries contained in the caller's scope,
+    and the projected Memory is validated with failures mapped to
+    StorageError::InvalidSchema. The regression test covers the specified
+    projection cases. This record does not assert merge or acceptance.
+  pull_request: NOT_RECORDED
+  merge_commit: NOT_RECORDED
+  implementation_commit: NOT_RECORDED
+  ci_status: NOT_RECORDED
+  files_changed:
+    - crates/memory-storage-sqlite/src/lib.rs
+    - 14-ai-development/work-items/AID-2026-381/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-381/evidence.md
+    - 14-ai-development/work-items/AID-2026-381/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-381/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-381/prompt-v1-executed.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - command: cargo test -p memory-storage-sqlite read_memory_reduces_scope_refs
+      result: RED before production fix; GREEN after production fix.
+    - command: cargo test -p memory-storage-sqlite -p memory-store
+      result: GREEN; all reported test groups passed.
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#1129"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-381/prompt-v1-executed.md
+    executed_prompt_sha256: 979bd1472f7eb7665f8e44b746b9070ca9cb94b712f13cdaef32a76568ec799b
+    executed_prompt_bytes: 5988
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-381/session-evidence.md
+
+review: PENDING

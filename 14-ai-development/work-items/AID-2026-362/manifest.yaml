@@ -9,8 +9,8 @@ risk_rationale: >-
   making group closure opt-in at the check() call boundary; CI explicitly
   opts in. The change is bounded to the shared validation helper, two
   checkers, their CI invocations, tests, and this work-item record.
-status: DISPATCHED
-id_status: PROVISIONAL
+status: MERGED
+id_status: ASSIGNED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
@@ -97,7 +97,8 @@ session_evidence:
     session_reference_status: RECORDED
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
+  merge_commit_sha: d1cd6f374c16c3cf71c7ed0bba69d509cb3e831f
   summary: >-
     Implemented a shared fail-closed document-group validator, connected it
     to both registered-document checkers through the opt-in
@@ -133,5 +134,5 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
-pull_request: PIN_PULL_REQUEST_NUMBER
-pull_request_url: "PIN_PULL_REQUEST_URL"
+pull_request: 1561
+pull_request_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1561"

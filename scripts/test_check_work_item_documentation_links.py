@@ -363,6 +363,113 @@ class DocumentationLinkGateTests(unittest.TestCase):
         self.assert_exit(result, 1)
         self.assertIn("enforced=1", result.stdout)
 
+    def add_defective_baseline(self) -> str:
+        """Baseline whose only documentation entry is a C3 defect."""
+        self.repo.write(MANIFEST, manifest_with(yaml_entry(SELF_DOCUMENT)))
+        self.repo.write(SELF_DOCUMENT, "# Own evidence\n")
+        return self.repo.commit("defective baseline")
+
+    def test_non_documentation_change_is_not_enforced(self) -> None:
+        baseline = self.add_defective_baseline()
+
+        self.repo.write(
+            MANIFEST,
+            manifest_with(yaml_entry(SELF_DOCUMENT))
+            + "implementation:\n  status: IMPLEMENTED\n",
+        )
+        self.repo.commit("status-only change")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 0)
+        self.assertIn("enforced=0", result.stdout)
+        self.assertIn("grandfathered=1", result.stdout)
+        self.assertIn("violations=0", result.stdout)
+
+    def test_documentation_change_is_still_enforced(self) -> None:
+        baseline = self.add_defective_baseline()
+
+        self.repo.write(
+            MANIFEST,
+            manifest_with(
+                yaml_entry(SELF_DOCUMENT)
+                + yaml_entry("14-ai-development/design/missing.md")
+            )
+            + "implementation:\n  status: IMPLEMENTED\n",
+        )
+        self.repo.commit("documentation and status change")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C1_DOC_PATH_EXISTS", result.stdout)
+        self.assertIn("enforced=1", result.stdout)
+        self.assertIn("grandfathered=0", result.stdout)
+
+    def test_equivalent_documentation_reformat_is_not_enforced(self) -> None:
+        baseline = self.add_defective_baseline()
+
+        self.repo.write(
+            MANIFEST,
+            "work_item_id: AID-TEST\n"
+            "title: Test Work Item\n"
+            'documentation: [{path: "' + SELF_DOCUMENT
+            + '", relationship: design}]\n',
+        )
+        self.repo.commit("same documentation, different style")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 0)
+        self.assertIn("enforced=0", result.stdout)
+
+    def test_unparseable_baseline_manifest_is_enforced(self) -> None:
+        self.repo.write(
+            MANIFEST,
+            "work_item_id: AID-TEST\n"
+            "title: Test\n"
+            "documentation:\n"
+            "  - path: 14-ai-development/design/a.md\n"
+            "    path: 14-ai-development/design/b.md\n",
+        )
+        baseline = self.repo.commit("unparseable baseline")
+
+        self.repo.write(MANIFEST, manifest_with(yaml_entry(SELF_DOCUMENT)))
+        self.repo.write(SELF_DOCUMENT, "# Own evidence\n")
+        self.repo.commit("readable manifest that keeps the C3 defect")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C3_DOC_EXTERNAL_TO_WORK_ITEMS", result.stdout)
+        self.assertIn("enforced=1", result.stdout)
+
+    def test_renamed_manifest_is_enforced(self) -> None:
+        baseline = self.add_defective_baseline()
+
+        renamed = f"{WORK_ITEMS}/AID-RENAMED/manifest.yaml"
+        self.repo.write(renamed, manifest_with(yaml_entry(SELF_DOCUMENT)))
+        self.repo.git("rm", "-q", MANIFEST)
+        self.repo.commit("rename manifest")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C3_DOC_EXTERNAL_TO_WORK_ITEMS", result.stdout)
+        self.assertIn("enforced=1", result.stdout)
+
+    def test_deleted_manifest_is_not_enforced(self) -> None:
+        baseline = self.add_defective_baseline()
+
+        self.repo.git("rm", "-q", MANIFEST)
+        self.repo.commit("delete manifest")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 0)
+        self.assertIn("enforced=0", result.stdout)
+        self.assertIn("grandfathered=0", result.stdout)
+
     # -- fail-closed configuration ---------------------------------------
 
     def test_unresolvable_baseline_exits_two(self) -> None:

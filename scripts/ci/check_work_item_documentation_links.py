@@ -14,12 +14,17 @@ Rules (Issue #266 acceptance criterion 4, "Work Items link relevant documents"):
   C4_BILINGUAL_PAIR_DECLARED      an existing language sibling is declared too
 
 The gate is a ratchet. Every manifest that is unchanged relative to the
-baseline commit is grandfathered, counted, and never failed; a new or
-modified manifest is enforced in full. `--all` switches to diagnostic mode.
+baseline commit is grandfathered, counted, and never failed. A manifest is
+enforced in full when it is new, when its blob cannot be parsed on either
+side, or when its parsed `documentation` subtree differs from the baseline
+blob. A manifest whose only change is outside `documentation` -- an
+`implementation.status` migration, for example -- stays grandfathered, so
+this gate never forces documentation work that the change did not touch.
+`--all` switches to diagnostic mode.
 
 CI passes the pull request's own base commit as `--baseline`, so a change is
-enforced only for the manifests it touches; the default is BASELINE_COMMIT,
-the origin/main commit this gate was measured against.
+enforced only for the manifests whose documentation it touches; the default
+is BASELINE_COMMIT, the origin/main commit this gate was measured against.
 """
 from __future__ import annotations
 
@@ -206,6 +211,34 @@ def parse_manifest(content: str, path: str) -> dict:
 
     return data
 
+def documentation_is_unchanged(
+    root: Path,
+    baseline_tree: str,
+    baseline_paths: set[str],
+    candidate_tree: str,
+    path: str,
+) -> bool:
+    """True only when both blobs parse and their documentation subtrees match.
+
+    A path with no baseline counterpart (new or renamed manifest) and a blob
+    that cannot be parsed on either side are never evidence that the
+    documentation is unchanged. Both are treated as changed so the manifest
+    keeps the full C1-C4 enforcement it would have had before this function
+    existed. The comparison is on the parsed `documentation` value, so a
+    quoting or block-style rewrite that preserves the semantics does not
+    re-open documentation enforcement.
+    """
+    if path not in baseline_paths:
+        return False
+
+    try:
+        before = parse_manifest(git_show(root, baseline_tree, path), path)
+        after = parse_manifest(git_show(root, candidate_tree, path), path)
+    except (ConfigurationError, GitCommandError):
+        return False
+
+    return before.get("documentation") == after.get("documentation")
+
 
 def safe_repository_path(value: Any) -> bool:
     if not isinstance(value, str) or not value:
@@ -388,12 +421,18 @@ def evaluate(
     candidate_paths = git_tree_paths(root, candidate_tree)
     candidate_manifests = discover_manifest_paths(candidate_paths)
 
+    baseline_paths = git_tree_paths(root, baseline_tree)
+
     changed = git_changed_paths(root, baseline_revision, candidate_tree)
     enforced = [
-        path for path in candidate_manifests if path in changed
+        path for path in candidate_manifests
+        if path in changed
+        and not documentation_is_unchanged(
+            root, baseline_tree, baseline_paths, candidate_tree, path,
+        )
     ]
     grandfathered = [
-        path for path in candidate_manifests if path not in changed
+        path for path in candidate_manifests if path not in enforced
     ]
 
     evaluated_paths = candidate_manifests if diagnostic_all else enforced
