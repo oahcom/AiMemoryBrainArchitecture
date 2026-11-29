@@ -177,12 +177,6 @@ acceptance_criteria:
     expected_result: "17 tests pass, including ABANDONED/EXPIRED/MERGED rejection and exit 2."
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent review has not been assigned or recorded. No reviewer approval
-    or review completion is claimed.
-
-review_contract:
   required: true
   status: PENDING
   implementation_identity: "CLAIM-LEDGER (delegated sub-agent)"
