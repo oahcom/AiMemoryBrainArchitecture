@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Generate and verify the derived supersession index.
+"""Generate and verify the derived supersession relationship index.
 
 This script does not establish document authority, validate semantic
 supersession, or replace DM-13. Markdown frontmatter remains the sole
-declaration source. The reverse relation is a read-only projection.
+declaration source. The generated reverse relation is a read-only projection.
+
+The artifact contains relationships only. Its check compares the set of
+supersession links declared by the complete governed tree with the set of
+links represented by the artifact. Unrelated document additions or removals
+do not change the verdict.
 
 The artifact lives at .governance/supersession-index.json because the
 scope registry already excludes .governance as not-documentation:
@@ -16,6 +21,10 @@ The HTML marker is stored as a JSON string field because JSON has no
 Markdown body in which to place a comment while retaining valid JSON.
 DM-09 scans governed Markdown; this artifact is outside that scan.
 The marker does not exempt any Markdown document from DM-09.
+
+Version 2 intentionally removes the old governed_documents, declarations,
+and supersedes fields. A version 1 artifact is rejected by --check and must
+be regenerated with --write; legacy statistics are not accepted or ignored.
 
 No third-party dependencies. The repository's YAML subset parser is
 reused through check_document_management.read_metadata().
@@ -34,7 +43,7 @@ import check_document_management as dm  # noqa: E402
 
 
 ARTIFACT_REL = ".governance/supersession-index.json"
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 MARKER = (
     "<!-- GENERATED FILE: DO NOT EDIT. "
     "Regenerate with: python scripts/supersession_index.py --write -->"
@@ -44,10 +53,7 @@ FIX_COMMAND = "python scripts/supersession_index.py --write"
 REQUIRED_KEYS = {
     "marker",
     "index_version",
-    "governed_documents",
-    "declarations",
     "superseded_by",
-    "supersedes",
 }
 
 
@@ -82,7 +88,7 @@ def regular_repo_file(root: Path, rel: str) -> bool:
 
 
 def load_tree(root: Path) -> dict:
-    """Read the complete governed set and derive both index projections.
+    """Read the complete governed set and derive its reverse relation.
 
     collect_governed() is essential here: governed_files() deliberately
     discards traversal problems and is diagnostic-only. Using it to make
@@ -95,7 +101,6 @@ def load_tree(root: Path) -> dict:
             + "\n  ".join(problems)
         )
 
-    supersedes: dict[str, list[str]] = {}
     reverse: dict[str, set[str]] = defaultdict(set)
 
     for path in files:
@@ -157,14 +162,8 @@ def load_tree(root: Path) -> dict:
 
             targets.append(normalized)
 
-        if not targets:
-            continue
-
-        # Duplicate links do not create duplicate index entries.
-        targets = sorted(set(targets))
-        supersedes[rel] = targets
-
-        for target in targets:
+        # Duplicate declarations do not create duplicate relationship links.
+        for target in set(targets):
             reverse[target].add(rel)
 
     superseded_by = {
@@ -172,18 +171,10 @@ def load_tree(root: Path) -> dict:
         for target, successors in sorted(reverse.items())
     }
 
-    supersedes = {
-        successor: targets
-        for successor, targets in sorted(supersedes.items())
-    }
-
     return {
         "marker": MARKER,
         "index_version": INDEX_VERSION,
-        "governed_documents": len(files),
-        "declarations": len(supersedes),
         "superseded_by": superseded_by,
-        "supersedes": supersedes,
     }
 
 
@@ -223,151 +214,84 @@ def write_index(root: Path, expected: dict) -> int:
         report_error(f"{ARTIFACT_REL}: cannot write generated artifact: {exc}")
         return 2
 
+    link_count = sum(
+        len(successors)
+        for successors in expected["superseded_by"].values()
+    )
     print(
         f"PASS: wrote {ARTIFACT_REL} "
-        f"({expected['governed_documents']} governed documents, "
-        f"{expected['declarations']} declarations)"
+        f"({link_count} supersession links, "
+        f"{len(expected['superseded_by'])} superseded documents)"
     )
     return 0
 
 
 def artifact_link_set(mapping: dict) -> set[tuple[str, str]]:
+    """Convert target -> successors into (successor, target) link pairs."""
     links: set[tuple[str, str]] = set()
 
-    for source, targets in mapping.items():
-        if not isinstance(source, str) or not isinstance(targets, list):
+    for target, successors in mapping.items():
+        if not isinstance(target, str) or not isinstance(successors, list):
             continue
-        for target in targets:
-            if isinstance(target, str):
-                links.add((source, target))
+
+        for successor in successors:
+            if isinstance(successor, str):
+                links.add((successor, target))
 
     return links
 
 
 def compare_links(expected: dict, actual: dict) -> list[str]:
-    """Report link-level drift rather than merely reporting byte drift."""
+    """Require exact set equality between declared and indexed relationships.
+
+    Each pair is represented as (successor, superseded target), so diagnostics
+    identify the declaration in the same direction as frontmatter:
+    "<successor> supersedes <target>".
+    """
+    expected_links = artifact_link_set(expected["superseded_by"])
+    actual_links = artifact_link_set(actual["superseded_by"])
+
     messages: list[str] = []
 
-    expected_forward = expected["supersedes"]
-    actual_forward = actual.get("supersedes")
-
-    expected_reverse = expected["superseded_by"]
-    actual_reverse = actual.get("superseded_by")
-
-    if not isinstance(actual_forward, dict):
-        actual_forward = {}
-    if not isinstance(actual_reverse, dict):
-        actual_reverse = {}
-
-    expected_links = artifact_link_set(expected_forward)
-    actual_links = artifact_link_set(actual_forward)
-
-    missing = expected_links - actual_links
-    extra = actual_links - expected_links
-
-    # A successor retaining its identity but changing its target is a
-    # different failure from adding or deleting a declaration.
-    expected_by_successor = {
-        key: set(value) for key, value in expected_forward.items()
-    }
-    actual_by_successor = {
-        key: set(value)
-        for key, value in actual_forward.items()
-        if isinstance(key, str)
-        and isinstance(value, list)
-        and all(isinstance(item, str) for item in value)
-    }
-
-    changed_successors = {
-        successor
-        for successor in expected_by_successor.keys()
-        & actual_by_successor.keys()
-        if expected_by_successor[successor]
-        != actual_by_successor[successor]
-    }
-
-    for successor in sorted(changed_successors):
+    for successor, target in sorted(expected_links - actual_links):
         messages.append(
-            f"successor changed: {successor}; "
-            f"expected targets={sorted(expected_by_successor[successor])}, "
-            f"artifact targets={sorted(actual_by_successor[successor])}"
+            f"missing in artifact: {successor} supersedes {target}"
         )
 
-    for successor, target in sorted(missing):
-        if successor not in changed_successors:
-            messages.append(
-                f"missing in artifact: {successor} -> {target}"
-            )
-
-    for successor, target in sorted(extra):
-        if successor not in changed_successors:
-            messages.append(
-                f"extra in artifact: {successor} -> {target}"
-            )
-
-    # The reverse projection is independently compared. This catches
-    # hand-edited reverse links even if the forward projection is intact.
-    if actual_reverse != expected_reverse:
-        for target in sorted(
-            set(expected_reverse) | set(actual_reverse)
-        ):
-            expected_successors = expected_reverse.get(target)
-            actual_successors = actual_reverse.get(target)
-
-            if expected_successors == actual_successors:
-                continue
-
-            if expected_successors is None:
-                messages.append(
-                    f"extra in artifact: superseded_by[{target}] "
-                    f"= {actual_successors!r}"
-                )
-            elif actual_successors is None:
-                messages.append(
-                    f"missing in artifact: superseded_by[{target}] "
-                    f"expected {expected_successors!r}"
-                )
-            else:
-                messages.append(
-                    f"successor changed: superseded_by[{target}]; "
-                    f"expected={expected_successors!r}, "
-                    f"artifact={actual_successors!r}"
-                )
+    for successor, target in sorted(actual_links - expected_links):
+        messages.append(
+            f"extra in artifact: {successor} supersedes {target}"
+        )
 
     return messages
 
 
 def validate_artifact_paths(root: Path, artifact: dict) -> list[str]:
-    """Check only that indexed paths still identify ordinary repo files.
+    """Check that indexed paths still identify ordinary repository files.
 
     This is artifact/tree consistency, not a second implementation of
     DM-13. DM-13 owns target existence, self-reference and cycle policy.
-    It runs earlier in the same document-management job.
     """
     messages: list[str] = []
+    mapping = artifact.get("superseded_by")
 
-    mappings = (
-        ("supersedes", artifact.get("supersedes")),
-        ("superseded_by", artifact.get("superseded_by")),
-    )
+    if not isinstance(mapping, dict):
+        return messages
 
-    for relation, mapping in mappings:
-        if not isinstance(mapping, dict):
-            continue
+    for target, successors in mapping.items():
+        paths = [target]
+        if isinstance(successors, list):
+            paths.extend(successors)
 
-        for source, targets in mapping.items():
-            paths = [source]
-            if isinstance(targets, list):
-                paths.extend(targets)
+        for rel in paths:
+            if not isinstance(rel, str):
+                continue
 
-            for rel in paths:
-                if not isinstance(rel, str):
-                    continue
-                if not regular_repo_file(root, rel):
-                    messages.append(
-                        f"extra in artifact: {relation} references "
-                        f"{rel}, which is not an ordinary repository file"
-                    )
+            if not regular_repo_file(root, rel):
+                messages.append(
+                    "extra in artifact: superseded_by references "
+                    f"{rel}, which is not an ordinary repository file"
+                )
 
     return messages
 
@@ -375,13 +299,20 @@ def validate_artifact_paths(root: Path, artifact: dict) -> list[str]:
 def check_index(root: Path, expected: dict) -> int:
     path = artifact_path(root)
 
+    if path.is_symlink():
+        report_error(
+            f"{ARTIFACT_REL}: artifact is not an ordinary file; "
+            f"repair with {FIX_COMMAND}"
+        )
+        return 1
+
     if not path.exists():
         report_error(
             f"artifact absent: {ARTIFACT_REL}; regenerate with {FIX_COMMAND}"
         )
         return 1
 
-    if path.is_symlink() or not path.is_file():
+    if not path.is_file():
         report_error(
             f"{ARTIFACT_REL}: artifact is not an ordinary file; "
             f"repair with {FIX_COMMAND}"
@@ -413,11 +344,28 @@ def check_index(root: Path, expected: dict) -> int:
         )
         return 1
 
-    missing_keys = sorted(REQUIRED_KEYS - set(actual))
-    if missing_keys:
+    if actual.get("index_version") != INDEX_VERSION:
         report_error(
-            f"{ARTIFACT_REL}: required keys missing: "
-            f"{', '.join(missing_keys)}; repair with {FIX_COMMAND}"
+            f"{ARTIFACT_REL}: unsupported index_version "
+            f"{actual.get('index_version')!r}; expected {INDEX_VERSION}; "
+            f"regenerate with {FIX_COMMAND}"
+        )
+        return 1
+
+    actual_keys = set(actual)
+    missing_keys = sorted(REQUIRED_KEYS - actual_keys)
+    extra_keys = sorted(actual_keys - REQUIRED_KEYS)
+
+    if missing_keys or extra_keys:
+        details: list[str] = []
+        if missing_keys:
+            details.append(f"required keys missing: {', '.join(missing_keys)}")
+        if extra_keys:
+            details.append(f"unexpected keys: {', '.join(extra_keys)}")
+
+        report_error(
+            f"{ARTIFACT_REL}: {'; '.join(details)}; "
+            f"repair with {FIX_COMMAND}"
         )
         return 1
 
@@ -428,61 +376,40 @@ def check_index(root: Path, expected: dict) -> int:
         )
         return 1
 
-    if actual.get("index_version") != INDEX_VERSION:
+    mapping = actual.get("superseded_by")
+    if not isinstance(mapping, dict):
         report_error(
-            f"{ARTIFACT_REL}: unsupported index_version "
-            f"{actual.get('index_version')!r}; "
+            f"{ARTIFACT_REL}: superseded_by must be a JSON object; "
             f"repair with {FIX_COMMAND}"
         )
         return 1
 
-    for field in ("supersedes", "superseded_by"):
-        if not isinstance(actual.get(field), dict):
+    for target, successors in mapping.items():
+        if not isinstance(target, str):
             report_error(
-                f"{ARTIFACT_REL}: {field} must be a JSON object; "
+                f"{ARTIFACT_REL}: superseded_by keys must be strings; "
                 f"repair with {FIX_COMMAND}"
             )
             return 1
 
-    if (
-        isinstance(actual.get("governed_documents"), bool)
-        or not isinstance(actual.get("governed_documents"), int)
-    ):
-        report_error(
-            f"{ARTIFACT_REL}: governed_documents must be an integer; "
-            f"repair with {FIX_COMMAND}"
-        )
-        return 1
-
-    if (
-        isinstance(actual.get("declarations"), bool)
-        or not isinstance(actual.get("declarations"), int)
-    ):
-        report_error(
-            f"{ARTIFACT_REL}: declarations must be an integer; "
-            f"repair with {FIX_COMMAND}"
-        )
-        return 1
+        if not isinstance(successors, list) or any(
+            not isinstance(successor, str)
+            for successor in successors
+        ):
+            report_error(
+                f"{ARTIFACT_REL}: superseded_by[{target!r}] "
+                "must be an array of strings; "
+                f"repair with {FIX_COMMAND}"
+            )
+            return 1
 
     problems = compare_links(expected, actual)
     problems.extend(validate_artifact_paths(root, actual))
 
-    if actual["governed_documents"] != expected["governed_documents"]:
-        problems.append(
-            "governed_documents changed: "
-            f"expected {expected['governed_documents']}, "
-            f"artifact {actual['governed_documents']}"
-        )
-
-    if actual["declarations"] != expected["declarations"]:
-        problems.append(
-            "declarations changed: "
-            f"expected {expected['declarations']}, "
-            f"artifact {actual['declarations']}"
-        )
-
-    # Canonical rendering also catches key-order, whitespace, line-ending,
-    # duplicate-key and other noncanonical byte-level edits.
+    # Canonical rendering catches noncanonical ordering, whitespace,
+    # duplicate relationship entries, line endings and other byte edits.
+    # It does not include unrelated tree statistics: only the relation map,
+    # marker and version participate in the expected artifact.
     if raw != render(expected) and not problems:
         problems.append(
             "artifact bytes differ from the canonical generated rendering"
@@ -495,10 +422,10 @@ def check_index(root: Path, expected: dict) -> int:
             )
         return 1
 
+    link_count = len(artifact_link_set(expected["superseded_by"]))
     print(
-        f"PASS: {ARTIFACT_REL} matches the complete current governed tree "
-        f"({expected['governed_documents']} documents, "
-        f"{expected['declarations']} declarations)"
+        f"PASS: {ARTIFACT_REL} matches the complete current governed "
+        f"supersession relationship set ({link_count} links)"
     )
     return 0
 
