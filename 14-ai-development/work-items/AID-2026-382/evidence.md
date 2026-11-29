@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Record for AID-2026-381; it establishes no normative requirement and no acceptance."
-    canonical_scope_id: "ai-development/aid-2026-381-record"
+    canonical_scope: "Record for AID-2026-382; it establishes no normative requirement and no acceptance."
+    canonical_scope_id: "ai-development/AID-2026-382-record"
     canonical_scope_keywords:
-      - "AID-2026-381"
+      - "AID-2026-382"
       - "markdown"
       - "relative links"
     canonical_conflict_status: None
@@ -46,7 +46,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-381 — Evidence
+# AID-2026-382 — Evidence
 
 ## E1 — the measurement
 

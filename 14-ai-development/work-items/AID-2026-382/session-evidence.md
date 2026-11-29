@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-382/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Record for AID-2026-381; it establishes no normative requirement and no acceptance."
-    canonical_scope_id: "ai-development/aid-2026-381-record"
+    canonical_scope: "Record for AID-2026-382; it establishes no normative requirement and no acceptance."
+    canonical_scope_id: "ai-development/AID-2026-382-record"
     canonical_scope_keywords:
-      - "AID-2026-381"
+      - "AID-2026-382"
       - "markdown"
       - "relative links"
     canonical_conflict_status: None
@@ -46,7 +46,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-381 — Session evidence
+# AID-2026-382 — Session evidence
 
 ## Session role / use case
 
@@ -57,11 +57,15 @@ exist, without changing any sentence's meaning and without creating a file.
 
 ## Session identification
 
-- Work item: `AID-2026-381`.
+- Work item: `AID-2026-382`.
 - Tracking issue: `#1600`.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
 - Branch: `fix/2026-11-29-aid381-dangling-markdown-refs`.
 - Implementing AI session identifier: `6b0b9da8-24a0-83ec-97f6-13b793e113db`.
+
+```
+implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db
+```
 - Session role: `IMPLEMENTER`.
 
 ## Executed prompt snapshot
