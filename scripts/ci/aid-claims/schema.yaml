@@ -1,0 +1,79 @@
+# AID claim policy — create-only git refs (single source of occupancy)
+#
+# Authority: reply-6b0a78a3-173051.md (p76), section 1-2. This file is policy
+# only. It never records a claim; a claim exists only when
+# refs/heads/aid-claims/<work_item_id> exists.
+#
+# Records are not committed to main. One immutable file per claimed id lives
+# inside the commit the claim ref points to, at
+# scripts/ci/aid-claims/records/<work_item_id>.yaml. A copy on main is never
+# authoritative. Events are append-only refs
+# refs/heads/aid-claim-events/<work_item_id>/<event_id>, each pointing to an
+# immutable commit that contains
+# scripts/ci/aid-claims/events/<work_item_id>/<event_id>.yaml; an event never
+# rewrites the initial claim record.
+schema_version: 1
+
+work_item_id_pattern: '^AID-[0-9]{4}-[0-9]{3}$'
+
+claim_ref_prefix: refs/heads/aid-claims/
+event_ref_prefix: refs/heads/aid-claim-events/
+candidate_ref_prefix: refs/heads/aid-claim-candidates/
+
+record_path_template: scripts/ci/aid-claims/records/{work_item_id}.yaml
+event_path_template: scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml
+
+# The only atomic primitive: POST /git/refs on the claim ref. 201 means the
+# caller owns the id; 409/422 means somebody else already created it. No other
+# mechanism (file lock, Contents API If-Match, ref update, PR concurrency) is
+# accepted as an occupancy decision.
+atomic_primitive:
+  method: POST
+  endpoint: /git/refs
+  success_status: 201
+  conflict_statuses: [409, 422]
+  on_conflict: READ_ONLY  # read the existing ref; never rewrite, overwrite or delete
+
+# Every status is a permanent tombstone. None of them releases the id.
+statuses:
+  CLAIMED: "ref exists, claim valid, no terminal condition observed"
+  MERGED: "exactly one manifest with this id and manifest_path exists on main"
+  ABANDONED: "the bound pull request closed unmerged, or the principal abandoned it"
+  EXPIRED: "expires_at passed with no open associated pull request"
+terminal_statuses: [MERGED, ABANDONED, EXPIRED]
+reusable_statuses: []   # by decision: an id is never reissued
+
+claim:
+  required:
+    - work_item_id
+    - status
+    - principal
+    - actor
+    - created_at
+    - expires_at
+    - nonce
+    - manifest_path
+  # principal is the authenticated GitHub identity that created the ref; actor
+  # is the identity that performed the call. Neither may be supplied by the
+  # caller as free text and then trusted.
+  identity_source: authenticated_api_user
+  default_lease_days: 14
+  # The record lives inside the commit the claim ref points to, so it cannot
+  # contain that commit's own SHA. The literal value SELF is resolved by the
+  # checker to the ref's object SHA; any other literal must equal it.
+  claim_commit_sentinel: SELF
+
+# Status is a projection of the initial claim plus append-only events plus
+# GitHub-verifiable state. A hand-edited status field never decides anything.
+events:
+  required: [work_item_id, event_type, actor, created_at, reason, related_pr, claim_ref_sha]
+  types: [RENEWED, PR_BOUND, ABANDONED, EXPIRED]
+  append_only: true
+
+checks:
+  name: Work item ID claim
+  fail_closed: true
+  exit_codes:
+    0: CLAIM_VALID
+    1: UNCLAIMED_ID or CLAIM_INVALID
+    2: INCOMPLETE

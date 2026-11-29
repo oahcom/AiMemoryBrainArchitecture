@@ -1,0 +1,690 @@
+#!/usr/bin/env python3
+"""Tests for the create-only claim tool, the claim checker and the workflow.
+
+Offline: a fake API exercises the six-step claim flow including the race, and a
+throwaway local Git repository is the "remote" for the checker. The real
+GitHub concurrency proof is scripts/ci/test_aid_claim_race.ps1, run manually
+against a disposable repository; it is not part of this file.
+"""
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import check_work_item_claims as checker  # noqa: E402
+import claim_work_item_id as claim_tool  # noqa: E402
+
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "work-item-id-claim.yml")
+
+
+class FakeApi:
+    """In-memory GitHub git-data API with create-only ref semantics."""
+
+    def __init__(
+        self,
+        refs: dict[str, str] | None = None,
+        login: str = "alice",
+        tree: dict[str, str] | None = None,
+        truncated: bool = False,
+    ) -> None:
+        self.refs = dict(refs or {})
+        self.login = login
+        self.tree = dict(tree or {})
+        self.truncated = truncated
+        self.lock = threading.Lock()
+        self.create_calls: list[tuple[str, str]] = []
+        self.deleted: list[str] = []
+        self.blobs: dict[str, str] = {}
+        self._objects: dict[str, dict] = {}
+
+    def _store(self, kind: str, payload: dict) -> str:
+        digest = hashlib.sha1(
+            (kind + repr(sorted(payload.items()))).encode("utf-8")
+        ).hexdigest()
+        self._objects[digest] = payload
+        return digest
+
+    def _blob_sha(self, text: str) -> str:
+        digest = hashlib.sha1(text.encode("utf-8")).hexdigest()
+        self.blobs[digest] = text
+        return digest
+
+    def repo_path(self, suffix: str) -> str:
+        return "/repos/o/r" + suffix
+
+    def call(self, method: str, path: str, body: dict | None = None):
+        if method == "GET" and path == "/user":
+            return 200, {"login": self.login}
+        if path.startswith("/repos/o/r/git/trees/") and method == "GET":
+            entries = [
+                {"path": name, "type": "blob", "sha": self._blob_sha(text)}
+                for name, text in self.tree.items()
+            ]
+            return 200, {"sha": "tree-base", "tree": entries, "truncated": self.truncated}
+        if path.startswith("/repos/o/r/git/blobs/") and method == "GET":
+            sha = path.rsplit("/", 1)[1]
+            text = self.blobs.get(sha)
+            if text is None:
+                return 404, {"message": "Not Found"}
+            return 200, {
+                "sha": sha,
+                "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+                "encoding": "base64",
+            }
+        if path.startswith("/repos/o/r/git/ref/heads/"):
+            suffix = path[len("/repos/o/r/git/ref/heads/") :]
+            sha = self.refs.get("refs/heads/" + suffix)
+            if sha is None:
+                return 404, {"message": "Not Found"}
+            return 200, {"ref": "refs/heads/" + suffix, "object": {"sha": sha}}
+        if path.startswith("/repos/o/r/git/commits/") and method == "GET":
+            return 200, {"sha": path.rsplit("/", 1)[1], "tree": {"sha": "tree-base"}}
+        if path == "/repos/o/r/git/blobs" and method == "POST":
+            return 201, {"sha": self._store("blob", body)}
+        if path == "/repos/o/r/git/trees" and method == "POST":
+            return 201, {"sha": self._store("tree", body)}
+        if path == "/repos/o/r/git/commits" and method == "POST":
+            return 201, {"sha": self._store("commit", body)}
+        if path == "/repos/o/r/git/refs" and method == "POST":
+            with self.lock:
+                self.create_calls.append((body["ref"], body["sha"]))
+                if body["ref"] in self.refs:
+                    return 422, {"message": "Reference already exists"}
+                self.refs[body["ref"]] = body["sha"]
+                return 201, {"ref": body["ref"], "object": {"sha": body["sha"]}}
+        if method == "DELETE" and path.startswith("/repos/o/r/git/refs/"):
+            ref = "refs/" + path[len("/repos/o/r/git/refs/") :]
+            with self.lock:
+                self.deleted.append(ref)
+                self.refs.pop(ref, None)
+            return 204, None
+        raise AssertionError(f"unexpected call {method} {path}")
+
+
+class GitFixture:
+    """A throwaway repository that is also the 'origin' for the checker."""
+
+    def __init__(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = self._tmp.name
+        self.git("init", "-b", "main")
+        self.git("config", "user.email", "t@example.invalid")
+        self.git("config", "user.name", "t")
+
+    def git(self, *args: str) -> str:
+        result = subprocess.run(
+            ["git", *args], cwd=self.path, capture_output=True, text=True
+        )
+        if result.returncode:
+            raise AssertionError(f"git {' '.join(args)}: {result.stderr}")
+        return result.stdout.strip()
+
+    def write(self, relative: str, text: str) -> None:
+        target = os.path.join(self.path, relative)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+
+    def commit(self, message: str) -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def claim(self, work_item_id: str, record: str) -> str:
+        path = f"scripts/ci/aid-claims/records/{work_item_id}.yaml"
+        self.write(path, record)
+        sha = self.commit(f"claim {work_item_id}")
+        self.git("update-ref", f"refs/heads/aid-claims/{work_item_id}", sha)
+        # Leave the claim commit behind so the next commit is the candidate head.
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        return sha
+
+    def close(self) -> None:
+        self._tmp.cleanup()
+
+
+def record_for(work_item_id: str, **overrides) -> str:
+    base = {
+        "schema_version": 1,
+        "work_item_id": work_item_id,
+        "status": "CLAIMED",
+        "claim": {
+            "principal": "alice",
+            "actor": "alice",
+            "issue_number": 1,
+            "pull_request_number": None,
+            "source_branch": "work/x",
+            "created_at": "2026-11-29T00:00:00Z",
+            "expires_at": "2026-12-13T00:00:00Z",
+            "nonce": "n",
+        },
+        "target": {
+            "manifest_path": f"14-ai-development/work-items/{work_item_id}/manifest.yaml"
+        },
+        "provenance": {"kind": "live_claim", "claim_commit": "SELF"},
+    }
+    for key, value in overrides.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            base[key] = {**base[key], **value}
+        else:
+            base[key] = value
+    return yaml.safe_dump(base, sort_keys=False)
+
+
+def manifest(work_item_id: str) -> str:
+    return f"work_item_id: {work_item_id}\ntitle: t\n"
+
+
+class ClaimToolTests(unittest.TestCase):
+    def claim(self, api, **overrides):
+        kwargs = dict(
+            work_item_id="AID-2026-381",
+            manifest_path="14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            issue_number=1,
+            source_branch="work/x",
+            expires_days=14,
+            base_ref="main",
+        )
+        kwargs.update(overrides)
+        return claim_tool.claim(api, **kwargs)
+
+    def test_create_status_classification(self):
+        self.assertEqual(claim_tool.classify_create(201), "CLAIMED")
+        self.assertEqual(claim_tool.classify_create(409), "ALREADY_CLAIMED")
+        self.assertEqual(claim_tool.classify_create(422), "ALREADY_CLAIMED")
+        with self.assertRaises(claim_tool.ApiError):
+            claim_tool.classify_create(500)
+
+    def test_record_is_utc_rfc3339_and_complete(self):
+        text = claim_tool.render_record(
+            work_item_id="AID-2026-381",
+            principal="alice",
+            actor="alice",
+            issue_number=None,
+            source_branch="work/x",
+            created_at=claim_tool.utc_now(),
+            expires_at=claim_tool.utc_now(),
+            nonce="abc",
+            manifest_path="14-ai-development/work-items/AID-2026-381/manifest.yaml",
+        )
+        data = yaml.safe_load(text)
+        self.assertEqual(data["schema_version"], 1)
+        self.assertEqual(data["status"], "CLAIMED")
+        self.assertIsNone(data["claim"]["issue_number"])
+        self.assertRegex(data["claim"]["created_at"], r"Z$")
+        self.assertRegex(data["claim"]["expires_at"], r"Z$")
+        self.assertEqual(data["provenance"]["claim_commit"], "SELF")
+
+    def test_claim_happy_path_creates_ref_and_cleans_candidate(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(api, nonce="a" * 32)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["result"], "CLAIMED")
+        self.assertIn("refs/heads/aid-claims/AID-2026-381", api.refs)
+        self.assertEqual(report["candidate_cleanup_status"], 204)
+        self.assertNotIn(report["candidate_ref"], api.refs)
+
+    def test_already_claimed_is_read_only(self):
+        api = FakeApi(
+            {
+                "refs/heads/main": "base",
+                "refs/heads/aid-claims/AID-2026-381": "existing",
+            }
+        )
+        code, report = self.claim(api, nonce="b" * 32)
+        self.assertEqual(code, 3)
+        self.assertEqual(report["result"], "ALREADY_CLAIMED")
+        self.assertEqual(api.refs["refs/heads/aid-claims/AID-2026-381"], "existing")
+        self.assertEqual(report["existing"]["sha"], "existing")
+
+    def test_race_has_exactly_one_winner_and_never_a_third_sha(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        results: list[tuple[int, dict]] = []
+        lock = threading.Lock()
+
+        def run(nonce: str) -> None:
+            outcome = self.claim(api, nonce=nonce)
+            with lock:
+                results.append(outcome)
+
+        threads = [
+            threading.Thread(target=run, args=("1" * 32,)),
+            threading.Thread(target=run, args=("2" * 32,)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        codes = sorted(code for code, _ in results)
+        self.assertEqual(codes, [0, 3], results)
+        winner = next(report for code, report in results if code == 0)
+        loser = next(report for code, report in results if code == 3)
+        final = api.refs["refs/heads/aid-claims/AID-2026-381"]
+        self.assertIn(final, {winner["candidate_sha"], loser["candidate_sha"]})
+        self.assertEqual(final, winner["candidate_sha"])
+        # A third attempt with a different base cannot move the ref.
+        before = dict(api.refs)
+        code, _ = self.claim(api, nonce="3" * 32)
+        self.assertEqual(code, 3)
+        self.assertEqual(api.refs, before)
+
+    def test_principal_mismatch_is_rejected_before_any_write(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(api, declared_principal="mallory")
+        self.assertEqual(code, 2)
+        self.assertEqual(report["result"], "ERROR")
+        self.assertEqual(api.create_calls, [])
+
+    def test_invalid_id_and_manifest_path_are_rejected(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, _ = self.claim(api, work_item_id="AID-26-1")
+        self.assertEqual(code, 2)
+        code, _ = self.claim(
+            api,
+            manifest_path="14-ai-development/work-items/AID-2026-999/manifest.yaml",
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(api.create_calls, [])
+
+
+class CheckerTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+        self.aid = "AID-2026-381"
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def head_with_manifest(self, work_item_id: str | None = None) -> str:
+        work_item_id = work_item_id or self.aid
+        self.fixture.write(
+            f"14-ai-development/work-items/{work_item_id}/manifest.yaml",
+            manifest(work_item_id),
+        )
+        return self.fixture.commit("add manifest")
+
+    def run_checker(self, head: str, **kwargs) -> int:
+        args = dict(
+            base_ref=self.base,
+            head_ref=head,
+            remote=self.fixture.path,
+            pull_request=None,
+            verify_all=False,
+            repo=self.fixture.path,
+        )
+        args.update(kwargs)
+        return checker.check(**args)
+
+    def test_valid_claim_passes(self):
+        self.fixture.claim(self.aid, record_for(self.aid))
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head), 0)
+
+    def test_unclaimed_id_fails(self):
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head), 1)
+
+    def test_terminal_status_is_not_reusable(self):
+        for status in ("ABANDONED", "EXPIRED", "MERGED"):
+            with self.subTest(status=status):
+                fixture = GitFixture()
+                try:
+                    fixture.write("README.md", "base\n")
+                    base = fixture.commit("base")
+                    fixture.claim(self.aid, record_for(self.aid, status=status))
+                    fixture.write(
+                        f"14-ai-development/work-items/{self.aid}/manifest.yaml",
+                        manifest(self.aid),
+                    )
+                    head = fixture.commit("add manifest")
+                    code = checker.check(
+                        base_ref=base,
+                        head_ref=head,
+                        remote=fixture.path,
+                        pull_request=None,
+                        verify_all=False,
+                        repo=fixture.path,
+                    )
+                    self.assertEqual(code, 1, status)
+                finally:
+                    fixture.close()
+
+    def test_record_id_mismatch_is_invalid(self):
+        self.fixture.claim(self.aid, record_for("AID-2026-999"))
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head), 1)
+
+    def test_manifest_path_mismatch_is_invalid(self):
+        self.fixture.claim(
+            self.aid,
+            record_for(
+                self.aid,
+                target={"manifest_path": "14-ai-development/work-items/AID-2026-999/manifest.yaml"},
+            ),
+        )
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head), 1)
+
+    def test_pull_request_binding_mismatch_is_invalid(self):
+        self.fixture.claim(
+            self.aid,
+            record_for(self.aid, claim={"pull_request_number": 111}),
+        )
+        head = self.head_with_manifest()
+        self.assertEqual(
+            self.run_checker(head, pull_request=222), 1
+        )
+        self.assertEqual(
+            self.run_checker(head, pull_request=111), 0
+        )
+
+    def test_missing_record_on_claim_commit_is_invalid(self):
+        self.fixture.write("other.txt", "x\n")
+        sha = self.fixture.commit("claim without record")
+        self.fixture.git("update-ref", f"refs/heads/aid-claims/{self.aid}", sha)
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head), 1)
+
+    def test_unreadable_ledger_fails_closed(self):
+        head = self.head_with_manifest()
+        code = checker.check(
+            base_ref=self.base,
+            head_ref=head,
+            remote=os.path.join(self.fixture.path, "does-not-exist"),
+            pull_request=None,
+            verify_all=False,
+            repo=self.fixture.path,
+        )
+        self.assertEqual(code, 2)
+
+    def test_verify_all_requires_every_manifest_to_be_claimed(self):
+        self.fixture.claim(self.aid, record_for(self.aid))
+        head = self.head_with_manifest()
+        self.assertEqual(self.run_checker(head, verify_all=True), 0)
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        head2 = self.fixture.commit("second manifest")
+        self.assertEqual(self.run_checker(head2, verify_all=True), 1)
+
+
+class TreeOccupancyTests(unittest.TestCase):
+    """p77: the id must be absent from the authoritative tree, not just unref'd."""
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def request(self, api, work_item_id="AID-2026-382", **overrides):
+        kwargs = dict(
+            work_item_id=work_item_id,
+            manifest_path=f"14-ai-development/work-items/{work_item_id}/manifest.yaml",
+            issue_number=1532,
+            source_branch="work/x",
+            expires_days=14,
+            base_ref="main",
+        )
+        kwargs.update(overrides)
+        return claim_tool.claim(api, **kwargs)
+
+    def check(self, head, **overrides):
+        kwargs = dict(
+            base_ref=self.base,
+            head_ref=head,
+            remote=self.fixture.path,
+            pull_request=None,
+            verify_all=False,
+            repo=self.fixture.path,
+        )
+        kwargs.update(overrides)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(**kwargs)
+        return code, buffer.getvalue()
+
+    # ---- writer -------------------------------------------------------
+
+    def test_claim_rejected_when_manifest_exists_in_base_tree(self):
+        """Regression for the real AID-2026-382 accident."""
+        api = FakeApi(
+            {"refs/heads/main": "base"},
+            tree={
+                "14-ai-development/work-items/AID-2026-382/manifest.yaml":
+                    "work_item_id: AID-2026-382\ntitle: t\n",
+                "14-ai-development/work-items/INDEX.md":
+                    "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
+            },
+        )
+        code, report = self.request(api, nonce="4" * 32)
+        self.assertEqual(code, 4)
+        self.assertEqual(report["result"], "ID_ALREADY_PRESENT_IN_BASE_TREE")
+        self.assertIn("ID_ALREADY_PRESENT_IN_BASE_TREE", report["reason"])
+        self.assertEqual(api.create_calls, [])
+        self.assertEqual(api.deleted, [])
+        self.assertNotIn("refs/heads/aid-claims/AID-2026-382", api.refs)
+
+    def test_claim_rejected_when_index_already_registers_id(self):
+        api = FakeApi(
+            {"refs/heads/main": "base"},
+            tree={
+                "14-ai-development/work-items/INDEX.md":
+                    "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
+            },
+        )
+        code, report = self.request(api, nonce="5" * 32)
+        self.assertEqual(code, 4)
+        self.assertIn("INDEX.md", report["reason"])
+        self.assertEqual(api.create_calls, [])
+
+    def test_claim_rejected_when_manifest_declares_id_under_wrong_directory(self):
+        api = FakeApi(
+            {"refs/heads/main": "base"},
+            tree={
+                "14-ai-development/work-items/AID-2026-999/manifest.yaml":
+                    "work_item_id: AID-2026-382\ntitle: t\n",
+            },
+        )
+        code, report = self.request(api, nonce="6" * 32)
+        self.assertEqual(code, 4)
+        self.assertIn("AID-2026-999", report["reason"])
+        self.assertEqual(api.create_calls, [])
+
+    def test_claim_rejected_when_tree_response_is_truncated(self):
+        api = FakeApi({"refs/heads/main": "base"}, truncated=True)
+        with self.assertRaises(claim_tool.ApiError):
+            self.request(api, nonce="7" * 32)
+        self.assertEqual(api.create_calls, [])
+
+    # ---- checker ------------------------------------------------------
+
+    def test_checker_rejects_claim_for_existing_base_manifest(self):
+        """Regression: base owns the id, a claim exists, the PR registers it."""
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        base = self.fixture.commit("base owns 382")
+        self.fixture.claim("AID-2026-382", record_for("AID-2026-382"))
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
+        )
+        head = self.fixture.commit("register 382 again")
+        code, output = self.check(head, base_ref=base)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_checker_rejects_claim_without_candidate_manifest(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        base = self.fixture.commit("base owns 381")
+        self.fixture.claim("AID-2026-381", record_for("AID-2026-381"))
+        os.remove(
+            os.path.join(
+                self.fixture.path,
+                "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            )
+        )
+        head = self.fixture.commit("delete 381 manifest")
+        code, output = self.check(head, base_ref=base)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_checker_rejects_manifest_without_claim(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        head = self.fixture.commit("add 381 without claim")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("UNCLAIMED_ID", output)
+
+    def test_checker_rejects_manifest_directory_id_mismatch(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-999/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        head = self.fixture.commit("wrong directory")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_checker_rejects_claim_target_path_mismatch(self):
+        self.fixture.claim(
+            "AID-2026-381",
+            record_for(
+                "AID-2026-381",
+                target={
+                    "manifest_path":
+                        "14-ai-development/work-items/AID-2026-999/manifest.yaml"
+                },
+            ),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        head = self.fixture.commit("add 381")
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_checker_ignores_base_edits_to_an_untouched_manifest(self):
+        """A stale branch must not look like it reverted main's own edits."""
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        fork = self.fixture.commit("base owns 381")
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381") + "note: edited on main after the fork\n",
+        )
+        self.fixture.commit("main edits 381 after the fork")
+        self.fixture.git("checkout", "-q", "-b", "topic", fork)
+        self.fixture.claim("AID-2026-382", record_for("AID-2026-382"))
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        head = self.fixture.commit("add 382 on a stale branch")
+        code, output = self.check(head, base_ref="main")
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
+    def test_checker_ignores_manifests_inherited_from_base(self):
+        """A merged-in base manifest is not this change's registration."""
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        fork = self.fixture.commit("fork")
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
+        )
+        self.fixture.commit("main registers 382 after the fork")
+        self.fixture.git("checkout", "-q", "-b", "topic", fork)
+        self.fixture.claim("AID-2026-383", record_for("AID-2026-383"))
+        # The branch carries main's files unchanged, as a merge would.
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-382/manifest.yaml",
+            manifest("AID-2026-382"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-383/manifest.yaml",
+            manifest("AID-2026-383"),
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n"
+            "| [AID-2026-383](AID-2026-383/manifest.yaml) | t |\n",
+        )
+        head = self.fixture.commit("add 383")
+        code, output = self.check(head, base_ref="main")
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
+    def test_checker_accepts_one_new_manifest_with_matching_claim(self):
+        self.fixture.claim("AID-2026-381", record_for("AID-2026-381"))
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            manifest("AID-2026-381"),
+        )
+        head = self.fixture.commit("add 381 with claim")
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_required_wiring(self):
+        with open(WORKFLOW, encoding="utf-8") as handle:
+            data = yaml.safe_load(handle)
+        # PyYAML parses the bare `on:` key as boolean True.
+        triggers = data.get("on", data.get(True))
+        self.assertEqual(
+            triggers["pull_request"]["types"],
+            ["opened", "synchronize", "reopened", "ready_for_review"],
+        )
+        self.assertEqual(data["permissions"], {"contents": "read", "pull-requests": "read"})
+        job = data["jobs"]["work-item-id-claim"]
+        self.assertEqual(job["name"], "Work item ID claim")
+        self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 0)
+        text = open(WORKFLOW, encoding="utf-8").read()
+        self.assertIn("refs/heads/aid-claims/*", text)
+        self.assertIn("check_work_item_claims.py", text)
+        self.assertNotIn("continue-on-error", text)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
