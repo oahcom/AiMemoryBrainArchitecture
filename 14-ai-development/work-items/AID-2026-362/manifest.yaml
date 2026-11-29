@@ -23,8 +23,8 @@ base_commit_sha: f0843a8f3
 prompt_sha256: 11e6c92da4d745cb0d8e98678aedbcd91f624d04b2a0d9785ee615aca3ff541f
 prompt_bytes: 8684
 prompt_file: "14-ai-development/work-items/AID-2026-362/prompt-v1.md"
+prompt_commit_trace_initial_registration: true
 prompt_file_blob_sha: f04bb0201bd0b76190554291b05a5ec8ace3c3e3
-prompt_file_commit_sha: 0d528aaaf3c7c234b6f4a5ef6e9e1f9cf7001f00
 
 scope:
   objective: >-
