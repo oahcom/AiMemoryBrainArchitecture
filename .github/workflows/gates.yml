@@ -440,7 +440,7 @@ jobs:
           echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
           echo "GITHUB_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
       - name: Run prompt-to-commit trace regression tests
-        run: python -m unittest scripts.ci.test_check_prompt_commit_trace -v
+        run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
       - name: Generate auditable main and PR snapshots
         shell: bash
         env:
@@ -448,36 +448,40 @@ jobs:
         run: |
           set -euo pipefail
 
-          python scripts/ci/check_prompt_commit_trace.py \
+          python scripts/ci/run_captured.py \
+            "$RUNNER_TEMP/main-baseline.stdout.json" -- \
+            python scripts/ci/check_prompt_commit_trace.py \
             --commit "$BASE_SHA" \
             --base "$BASE_SHA" \
-            --emit-baseline "$RUNNER_TEMP/main-baseline.json" \
-            > "$RUNNER_TEMP/main-baseline.stdout.json"
+            --emit-baseline "$RUNNER_TEMP/main-baseline.json"
 
-          python scripts/ci/check_prompt_commit_trace.py \
+          python scripts/ci/run_captured.py \
+            "$RUNNER_TEMP/pr-snapshot.stdout.json" -- \
+            python scripts/ci/check_prompt_commit_trace.py \
             --commit "$HEAD_SHA" \
             --base "$BASE_SHA" \
-            --emit-baseline "$RUNNER_TEMP/pr-snapshot.json" \
-            > "$RUNNER_TEMP/pr-snapshot.stdout.json"
+            --emit-baseline "$RUNNER_TEMP/pr-snapshot.json"
 
           # The exact base snapshot is the comparison baseline for both
           # audits. New-item admission is decided by the checker itself,
           # using the manifest and immutable prompt blob at the audited head.
-          python scripts/ci/check_prompt_commit_trace.py \
+          python scripts/ci/run_captured.py \
+            "$RUNNER_TEMP/main-summary.json" -- \
+            python scripts/ci/check_prompt_commit_trace.py \
             --commit "$BASE_SHA" \
             --base "$BASE_SHA" \
             --baseline "$RUNNER_TEMP/main-baseline.json" \
             --base-snapshot "$RUNNER_TEMP/main-baseline.json" \
-            --json \
-            > "$RUNNER_TEMP/main-summary.json"
+            --json
 
-          python scripts/ci/check_prompt_commit_trace.py \
+          python scripts/ci/run_captured.py \
+            "$RUNNER_TEMP/pr-summary.json" -- \
+            python scripts/ci/check_prompt_commit_trace.py \
             --commit "$HEAD_SHA" \
             --base "$BASE_SHA" \
             --baseline "$RUNNER_TEMP/main-baseline.json" \
             --base-snapshot "$RUNNER_TEMP/main-baseline.json" \
-            --json \
-            > "$RUNNER_TEMP/pr-summary.json"
+            --json
 
           python - "$RUNNER_TEMP/main-summary.json" "$RUNNER_TEMP/pr-summary.json" <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os, sys
