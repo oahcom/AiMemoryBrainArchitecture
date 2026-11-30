@@ -644,12 +644,15 @@ def check(
         assert len(head_map[work_item_id]) == 1
 
     blocked: dict[str, dict] = {}
-    for claim in claims:
-        if claim["status"] not in BLOCKING_STATUSES:
-            continue
-        if is_own_claim(claim, pull_request, repository):
-            continue
-        blocked.setdefault(claim["work_item_id"], claim)
+    if not registry_ref:
+        # Legacy mode: the base-tree ledger is the only claim source, so
+        # retain its original blocking behavior.
+        for claim in claims:
+            if claim["status"] not in BLOCKING_STATUSES:
+                continue
+            if is_own_claim(claim, pull_request, repository):
+                continue
+            blocked.setdefault(claim["work_item_id"], claim)
 
     violations: list[str] = []
     for work_item_id in sorted(introduced):
