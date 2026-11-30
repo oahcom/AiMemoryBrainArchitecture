@@ -33,7 +33,7 @@ prompt:
   conversation_session_id: NOT_EXPOSED_BY_INTERFACE
   stable_permalink: NOT_EXPOSED_BY_INTERFACE
   raw_platform_message_bytes: NOT_AVAILABLE
-  snapshot_file: prompt-v1.md
+  snapshot_file: 14-ai-development/work-items/AID-2026-029/prompt-v1.md
   snapshot_kind: VISIBLE_TEXT_TRANSCRIPTION
   snapshot_capture_timing: POST_HOC_AFTER_IMPLEMENTATION_STARTED
   snapshot_sha256: 0a2b379718bd28a7fdeaba4ff69f5f24d8b98dee46981b4cab0935af080389da
