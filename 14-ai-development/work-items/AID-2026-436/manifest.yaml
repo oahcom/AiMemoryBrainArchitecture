@@ -31,6 +31,8 @@ scope:
   in_scope:
     - "scripts/ci/claim_authority.py"
     - "scripts/ci/test_claim_authority.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/precheck_pr_body.py"
     - "scripts/ci/test_precheck_pr_body.py"
     - "14-ai-development/work-items/AID-2026-436/prompt-v1.md"
@@ -48,6 +50,7 @@ scope:
     - "register runs preflight, claim ref, ledger, then agreement, in that order."
     - "A claim ref that already won the race is never deleted or overwritten."
     - "resume repairs a missing ledger entry without reallocating the id or resetting the claim time."
+    - "A pull request may be bound to an existing unbound claim; binding reallocates no id and touches no claim ref."
     - "verify is read-only and reports READY or the exact disagreeing field."
     - "A ledger entry with no claim ref is an error in the local preflight, not a warning."
     - "The two existing claim primitives stay the only writers of their own authority."
@@ -109,6 +112,8 @@ implementation:
   files_changed:
     - "scripts/ci/claim_authority.py"
     - "scripts/ci/test_claim_authority.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/precheck_pr_body.py"
     - "scripts/ci/test_precheck_pr_body.py"
     - "14-ai-development/work-items/AID-2026-436/prompt-v1.md"
@@ -118,3 +123,4 @@ implementation:
   tests:
     - "PASS: python scripts/ci/test_claim_authority.py (16 tests)"
     - "PASS: python -m unittest scripts.ci.test_precheck_pr_body (13 tests)"
+    - "PASS: python -m unittest scripts.ci.test_work_item_claims (14 tests)"

@@ -99,9 +99,28 @@ def claim_for(data: dict, work_item_id: str) -> dict | None:
     return matches[0] if matches else None
 
 
+def _binds_pull_request(existing: dict, args) -> bool:
+    """True when the request only binds a pull request to an unbound live claim.
+
+    A pull request does not exist when the id is first claimed, so the record
+    starts with ``pull_request: null``.  Binding the real number afterwards is
+    not a new claim: the ref was already won, the owner does not change and no
+    id is reallocated.  Without this path the first claim would have to guess
+    the number, and the uniqueness gate only exempts a claim whose recorded
+    pull request matches the one being evaluated.
+    """
+    return (
+        existing.get("status") == "CLAIMED"
+        and existing.get("pull_request") is None
+        and args.pull_request is not None
+        and (args.repository is None or existing.get("repository") == args.repository)
+    )
+
+
 def write_ledger(work_item_id: str, data: dict, args, stamp: dt.datetime) -> bytes:
     existing = claim_for(data, work_item_id)
-    if existing is not None and existing.get("status") in BLOCKING:
+    binding = existing is not None and _binds_pull_request(existing, args)
+    if existing is not None and existing.get("status") in BLOCKING and not binding:
         raise SystemExit_refused(
             f"{work_item_id} is already {existing.get('status')} by pull request "
             f"{existing.get('pull_request')} ({existing.get('repository')})"
@@ -114,7 +133,12 @@ def write_ledger(work_item_id: str, data: dict, args, stamp: dt.datetime) -> byt
                 "previous_pull_request": existing.get("pull_request"),
                 "previous_owner_work_item": existing.get("owner_work_item"),
                 "released_at": existing.get("updated_at"),
-                "reason": args.note or "released by a new atomic claim",
+                "reason": args.note
+                or (
+                    "pull request bound to an existing unbound claim"
+                    if binding
+                    else "released by a new atomic claim"
+                ),
             }
         )
     record = {

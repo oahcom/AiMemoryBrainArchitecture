@@ -304,6 +304,44 @@ class ClaimWriterTests(unittest.TestCase):
         data = yaml.safe_load(git(second, "show", f"origin/{REF}:{REGISTRY}"))
         self.assertEqual(len(data["claims"]), 2)
 
+    def test_writer_binds_a_pull_request_to_an_unbound_live_claim(self):
+        # The pull request does not exist when the id is first claimed, so the
+        # record starts unbound.  Binding it later is not a new claim: no id is
+        # reallocated and the ref that won the race is untouched.
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        remote = root / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+
+        seed = init_repo(root)
+        seed.rename(root / "seed")
+        seed = root / "seed"
+        git(seed, "remote", "add", "origin", str(remote))
+        git(seed, "push", "-q", "origin", "main")
+        publish_ledger(seed, ledger([claim("AID-2099-004", "CLAIMED", None)]))
+        git(seed, "push", "-q", "origin", f"refs/heads/{REF}")
+
+        writer = root / "writer"
+        subprocess.run(["git", "clone", "-q", str(remote), str(writer)], check=True)
+        git(writer, "config", "user.email", "t@example.com")
+        git(writer, "config", "user.name", "t")
+
+        result = run(
+            writer,
+            CLAIM,
+            "--id", "AID-2099-004",
+            "--repository", REPOSITORY,
+            "--ref", f"refs/heads/{REF}",
+            "--pull-request", "42",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        git(seed, "fetch", "-q", "origin")
+        data = yaml.safe_load(git(seed, "show", f"origin/{REF}:{REGISTRY}"))
+        entry = [c for c in data["claims"] if c["work_item_id"] == "AID-2099-004"][0]
+        self.assertEqual(entry["pull_request"], 42)
+        self.assertEqual(entry["history"][0]["previous_pull_request"], None)
+
     def test_writer_refuses_an_id_held_by_another_pull_request(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
