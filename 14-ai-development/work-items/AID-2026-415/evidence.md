@@ -929,3 +929,185 @@ The historical claim records and their previously recorded commit identities rem
 No attempt to recreate or restore either ref is authorized by this observation.
 
 This section does not resolve the historical AID-2026-383 or AID-2026-415 claim-governance issues and does not change AID-2026-415 from `BLOCKED`.
+
+## N58 — Fifth observed external merge: PR #1749
+
+PR #1749 was externally merged while AID-2026-415 remained BLOCKED.
+
+- Pull request: #1749
+- URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1749
+- State after merge: closed
+- Merged: true
+- Merged at: `2026-11-30T06:43:31Z`
+- Merge commit: `cecf692f59c4525b5ba59fa90fe2c5bb137d972f`
+- Merged PR head: `53a09e9de65068b5aa273544c58648ab08d9d03d`
+- Merged PR base: `e8878cee1eed055aaca591ebd0f31a72ebf2cd1a`
+- Merge event actor: `oahcom`
+- Main tip observed after the merge: `cb342829e` (abbreviated observation; full object identity is not asserted here)
+
+The merge event is recorded as an observed external event only. It is not retroactively ratified by this evidence entry or by subsequent corrective work. No rollback or revert is authorized.
+
+The PR #1749 merged head contained the N55 claim-ref section Markdown-fence and heading-encoding defects and the unresolved `review-r12-prompt.md` evidence reference. The corrective commit `600c71f2ca0538dab53fd0935717a0a45f2a223c` was created and pushed after the merge. It was not included in the PR #1749 merge commit and was not part of main at the time of this observation.
+
+This entry does not sign or activate the proposed post-merge disposition. AID-2026-415 remains BLOCKED, and the disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+
+## N58 — Post-merge defect observation and corrective commit
+
+The PR #1749 merge introduced the following archival defects into the main-line content because the merged head was `53a09e9de65068b5aa273544c58648ab08d9d03d`:
+
+1. In `14-ai-development/work-items/AID-2026-415/evidence.md`, the N55 historical claim-ref availability section was enclosed by two stray standalone Markdown code-fence delimiters, and its heading contained the observed encoding corruption `鈥?`.
+2. In `14-ai-development/work-items/AID-2026-415/review-r12-exact-head.md`, `document_metadata.evidence_reference` included `14-ai-development/work-items/AID-2026-415/review-r12-prompt.md`, which was not present at the reviewed PR #1749 head.
+3. The PR #1749 body omitted `manifest.yaml` from its Files changed description. This is a PR metadata/documentation defect, not a third file-content defect in the merged repository tree.
+
+The first two defects were present in the merged repository content. The third defect was present in the merged PR description.
+
+A corrective commit was subsequently created and pushed:
+
+- Corrective commit: `600c71f2ca0538dab53fd0935717a0a45f2a223c`
+- Branch: `gov/aid-2026-415-audit-r12`
+- Reported changed files: `evidence.md` and `review-r12-exact-head.md`
+- Reported validation: six gates exited successfully
+- Corrective commit status at this observation: pushed to its branch, not merged into main
+
+The corrective changes remove the two stray code fences, restore the N55 heading, and remove the nonexistent prompt path from the r12 archive evidence references. The recorded claim-ref observation timestamps remain `2026-11-30T06:10:57Z` and `2026-11-30T06:10:58Z`.
+
+The reported byte comparison against the source reply was not equal because the source reply still contained timestamp placeholders, whereas the repository record contains the actual observed timestamps. The reported comparison was 68 of 70 lines equal. This difference is intentional and does not authorize replacing the observed timestamps with placeholders. It does not, by itself, establish byte identity with any other source artifact.
+
+The corrective commit has not been independently reviewed by r13 at this point. Its reported six successful validation gates are implementation-reported results until independently verified against the corrective PR's exact head.
+
+No attribution is made concerning who introduced, approved, or caused the defects. The fact that the defects were present in the merged head does not establish an individual's intent or responsibility.
+
+## N62 — Sixth observed external merge: PR #1754
+
+The sixth observed external merge affecting AID-2026-415 was PR #1754.
+
+- PR: #1754
+- URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1754
+- State: `closed`
+- Merged: `true`
+- Merged at: `2026-11-30T07:33:13Z`
+- Merge commit: `ed489c7ff47b4e3f445d934fd7132ced00776492`
+- Merged head: `414d8ea55eed49368d4dcd2163c429abbad44f2f`
+
+The merged PR contained the two-file corrective change:
+- `evidence.md`: removal of the stray Markdown fences and restoration of the N55 heading;
+- `review-r12-exact-head.md`: removal of the dangling `review-r12-prompt.md` evidence reference.
+
+The merged head did not contain the subsequent `## Corrective archival session (PR #1754)` disclosure in `session-evidence.md`.
+
+The disclosure was present on a follow-up branch but had not been merged at the time of this observation. Its branch presence does not establish that the disclosure is part of the main branch.
+
+The r13 review of the merged head returned `BLOCKED`, specifically because the semantic relationship between the existing Session Evidence record and the corrective work for PR #1754 remained unverified.
+
+This merge is recorded as an observed external event only. It does not retroactively ratify PR #1754 or its merge. No rollback, revert, or causal attribution is authorized or inferred.
+
+The work item remains `BLOCKED`. The proposed disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+
+### N65 — Seventh observed external merge: PR #1762
+
+The following PR metadata was observed for PR #1762:
+
+- PR: `#1762`
+- Title: `docs(governance): disclose AID-2026-415 corrective archival session`
+- State: `closed`
+- `merged`: `true`
+- `merged_at`: `2026-11-30T07:58:46Z`
+- Merge commit: `10caf9276ed5dd8d7fef8a4496aaf06d36b94f27`
+- Merged head: `0752bd5736b9cc6277b5d2a5bd782ca2612ff56b`
+- Merged base: `0085ca713abccea73ca4088c1d8193548a9028f9`
+
+The merged head is the exact head reviewed by the independent r13-bis review. The r13-bis verdict was `BLOCKED`, including a blocking finding that PR #1762 had been merged before the independent review and required pre-merge authority condition had been satisfied.
+
+This is an observed historical event, not a ratification or retroactive authorization. The review verdict remains `BLOCKED`.
+
+This is the seventh observed external merge in the AID-2026-415 history. The record does not infer the actor, authorization, or cause of the merge beyond the metadata stated above.
+
+No historical claim ref is reconstructed, restored, rebound, or attributed by this entry.
+
+### N65 — Correction of the observed external-merge count in Session Evidence
+
+After PR #1762 was merged, inspection of the merged `session-evidence.md` found that the section `Corrective archival session (PR #1754)` contained the phrase `five observed external merges`.
+
+That phrase was incorrect for the historical time period described by the section. At the time of the corrective archival work associated with PR #1754, six external merges had been observed, not five.
+
+The historical count in `session-evidence.md` is therefore corrected from `five` to `six`. This correction preserves the time context of the corrective archival work and does not retroactively include the later PR #1762 merge in that earlier count.
+
+Separately, as of this N65 observation, seven external merges have been observed in the AID-2026-415 governance history:
+
+1. PR #1617
+2. PR #1673
+3. PR #1722
+4. PR #1740
+5. PR #1749
+6. PR #1754
+7. PR #1762
+
+The distinction is intentional: six is the historically correct count at the time of the PR #1754 corrective archival work; seven is the cumulative observed count after the later PR #1762 merge.
+
+The r13-bis finding concerning the incorrect `five` count remains a historical finding and is not rewritten. The correction does not change the r13-bis verdict `BLOCKED`.
+
+All seven external merges remain observed-only. This correction does not ratify or retroactively authorize any merge.
+
+No claim-ref history, work-item status, review status, reviewer identity, reviewed SHA field, or disposition state is changed by this correction.
+
+### N66 — r13 and r13-bis report archival integrity observations
+
+Two historical independent review reports for AID-2026-415 were added as separate archival files in the PR #1775 change set:
+
+1. `review-r13-exact-head.md`
+2. `review-r13-bis-exact-head.md`
+
+The source reply files and report identities are:
+
+**r13**
+
+- Source reply: `reply-6b0d21e8-152053.md`
+- Review session: `6b0d21e8-1d04-83ec-8bd7-4a784ea29b22`
+- PR reviewed: `#1754`
+- Reviewed base: `7a3d3ecff2203c07ed4a7b94ae826578696012eb`
+- Reviewed head: `414d8ea55eed49368d4dcd2163c429abbad44f2f`
+- Historical verdict: `BLOCKED`
+- Archived path: `14-ai-development/work-items/AID-2026-415/review-r13-exact-head.md`
+
+Reported report-body SHA-256:
+
+- Source report body: `dcd7cee3437fc1396c4fe390406e9271ba549e8aa6d93735f9ef47399d9a09ed`
+- Archived report body, excluding the added front matter and archival note: `dcd7cee3437fc1396c4fe390406e9271ba549e8aa6d93735f9ef47399d9a09ed`
+
+The reported source and archived report-body hashes match.
+
+**r13-bis**
+
+- Source reply: `reply-6b0d2d42-160754.md`
+- Review session: `6b0d2d42-7a14-83ec-9fc2-13dbaea27d64`
+- PR reviewed: `#1762`
+- Reviewed base: `0085ca713abccea73ca4088c1d8193548a9028f9`
+- Reviewed head: `0752bd5736b9cc6277b5d2a5bd782ca2612ff56b`
+- Historical verdict: `BLOCKED`
+- Archived path: `14-ai-development/work-items/AID-2026-415/review-r13-bis-exact-head.md`
+
+Reported report-body SHA-256:
+
+- Source report body: `41fc968247433a2f71d6723359c20efc19e28ab3f8d521d63f8fea94e073d43a`
+- Archived report body, excluding the added front matter and archival note: `41fc968247433a2f71d6723359c20efc19e28ab3f8d521d63f8fea94e073d43a`
+
+The reported source and archived report-body hashes match.
+
+**Archival method and integrity boundary**
+
+The archived files include front matter conforming to the repository's existing `document_metadata` schema and an archival note preceding the original report content.
+
+The reported hash comparison covers the original report body only. It excludes the newly added front matter and archival note. The source reply wrapper, the Owner's closing text outside the report body, and the source reply's initial `# reply for …` line were not part of the archived report body.
+
+The report-body hashes above document the reported source-to-archive byte-identity checks. They do not represent hashes of the complete archived files.
+
+The complete archived-file SHA-256 values were not supplied in the N66 observation; only the following prefixes were reported:
+
+- r13 archived file: `c0b561cf…`
+- r13-bis archived file: `eae4407f…`
+
+No full-file hash is inferred from these prefixes.
+
+Both historical reports retain their own review session identifiers, exact reviewed coordinates, findings, and `BLOCKED` verdicts. Their archival does not revise either review, retroactively authorize either reviewed PR, or change AID-2026-415 governance state.
+
+This record documents the reported archival-integrity measurements. Any subsequent independent review should recompute the source and archived report-body hashes from the actual available files before treating the comparison as independently reverified.
