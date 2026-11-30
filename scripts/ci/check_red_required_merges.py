@@ -44,6 +44,13 @@ RATE_LIMIT_BACKOFF_SECONDS = (5, 15, 45)
 CHECKER = "red-required-merges"
 VIOLATION_TYPE = "RED_REQUIRED_MERGE"
 
+# The gate's own activation instant: PR #1666, commit 675708b13, authored
+# 2026-11-29T10:57:57Z. A merge that landed before this gate existed cannot be
+# a *new* finding of it; the same instant keeps every post-activation red merge
+# in view. Single source of truth: callers may narrow the window, never widen it
+# past this boundary.
+GATE_ACTIVATION_UTC = "2026-11-29T10:57:57Z"
+
 REQUIRED_CONTEXTS = (
     "GOV-DOC-001 structural checks",
     "Branch freshness vs base",
@@ -1016,6 +1023,20 @@ def _schema_output(
     }
 
 
+def effective_since(
+    requested: str | None,
+    until: dt.datetime,
+    days: int,
+) -> dt.datetime:
+    requested_since = (
+        parse_timestamp(requested)
+        if requested
+        else until - dt.timedelta(days=days)
+    )
+    activation = parse_timestamp(GATE_ACTIVATION_UTC)
+    return max(requested_since, activation)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -1035,11 +1056,7 @@ def main(argv: list[str] | None = None) -> int:
         baseline = load_baseline(args.baseline)
 
         until = parse_timestamp(args.until) if args.until else utc_now()
-        since = (
-            parse_timestamp(args.since)
-            if args.since
-            else until - dt.timedelta(days=args.days)
-        )
+        since = effective_since(args.since, until, args.days)
         if since > until:
             raise Incomplete("--since is later than --until")
 

@@ -48,7 +48,7 @@ jobs:
           # the same instant keeps every post-activation red merge visible.
           python3 scripts/ci/check_red_required_merges.py \
             --repo "${GITHUB_REPOSITORY}" \
-            --since "2026-11-29T10:57:57Z" \
+
             --limit 200 \
             --baseline scripts/ci/baselines/red-required-merges.txt \
             --format text > red-required-merges.txt

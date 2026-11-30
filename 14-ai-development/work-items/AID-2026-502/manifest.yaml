@@ -1,0 +1,118 @@
+work_item_id: AID-2026-502
+title: "Centralize the red-required-merges gate activation window anchor"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Centralizes an existing effective lower-bound timestamp in the checker and adds an offline pure-function test. The activation instant, finding classification, baseline, API behavior, exit codes and historical window semantics are preserved."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 5fb48774ef707afee8e58169a52aab78a63134b2
+
+scope:
+  objective: >-
+    Establish GATE_ACTIVATION_UTC as the sole source of truth for the
+    lower boundary of the red-required-merges audit. Clamp caller-requested
+    lower bounds so they can narrow but never widen the audit before gate
+    activation. Remove the duplicated timestamp argument from the workflow.
+  in_scope:
+    - "scripts/ci/check_red_required_merges.py"
+    - ".github/workflows/red-required-merges.yml"
+    - "tests/session_evidence/test_red_merge_window_anchor.py"
+    - "Add GATE_ACTIVATION_UTC immediately after VIOLATION_TYPE."
+    - "Add the pure function effective_since(requested, until, days)."
+    - "Make main() calculate its effective lower bound through effective_since()."
+    - "Remove the duplicated --since timestamp argument from the workflow."
+    - "Test earlier-request clamping, later-request preservation and the exact activation constant."
+    - "Test that the workflow no longer contains the --since argument."
+  out_of_scope:
+    - "Changing the activation instant or its source commit."
+    - "Repeating the already-landed PR #1839 workflow window correction."
+    - "Changing failure-set comparison or supersession logic."
+    - "Changing red-required-merges baseline contents."
+    - "Changing required contexts or thresholds."
+    - "Changing API pagination, retry or rate-limit behavior."
+    - "Changing exit-code semantics."
+    - "Changing unrelated workflows or pull requests."
+  contract:
+    - "The activation instant is 2026-11-29T10:57:57Z."
+    - "The source is PR #1666, commit 675708b13, authored 2026-11-29T10:57:57Z."
+    - "GATE_ACTIVATION_UTC is the only literal timestamp source for the activation boundary."
+    - "effective_since accepts requested: str | None, until: dt.datetime and days: int."
+    - "A requested lower bound earlier than activation is clamped to activation."
+    - "A requested lower bound later than activation remains unchanged."
+    - "The default rolling-window lower bound is also clamped."
+    - "main() must call effective_since()."
+    - "The workflow must not contain a --since argument."
+    - "The effective lower bound must not be widened beyond the activation boundary."
+    - "The already-landed PR #1839 correction must not be repeated."
+    - "Finding classification, baselines, exit codes and API behavior remain unchanged."
+
+evidence: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: ".github/workflows/red-required-merges.yml"
+    relationship: implementation
+  - path: "tests/session_evidence/test_red_merge_window_anchor.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1845"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    executed_prompt_sha256: d3690046199ee19c6744423a72541f0699e6a72f2525db7676cbf87e3d436c84
+    executed_prompt_bytes: 3618
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+prompt_sha256: d3690046199ee19c6744423a72541f0699e6a72f2525db7676cbf87e3d436c84
+prompt_file_blob_sha: fc27c0f847c43e76a1a98ae379e4a3b432fc0f6b
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The activation-boundary constant, pure effective_since helper,
+    workflow argument removal and offline regression-test blocks have
+    been authored. Repository application, test execution, CI,
+    independent review and Owner acceptance remain unverified.
+  files_changed:
+    - "scripts/ci/check_red_required_merges.py"
+    - ".github/workflows/red-required-merges.yml"
+    - "tests/session_evidence/test_red_merge_window_anchor.py"
+    - "14-ai-development/work-items/AID-2026-502/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+  tests:
+    - "Earlier requested --since is clamped to the activation instant."
+    - "Later requested --since remains unchanged."
+    - "Default rolling window is clamped to the activation instant."
+    - "Activation constant equals 2026-11-29T10:57:57Z."
+    - "Workflow text contains no --since argument."
+    - "Corrected-head test execution pending."
