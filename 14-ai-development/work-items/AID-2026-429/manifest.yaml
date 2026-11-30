@@ -198,7 +198,7 @@ implementation:
     - "python scripts/ci/check_bilingual_docs.py"
     - "python scripts/ci/check_pr_body_path_claims.py --head HEAD --body-file <body>"
 carrier:
-  branch: fix/2026-11-29-aid415-prompt-path-fail-closed
-  pull_request: PENDING
+  branch: ci/laneC-manifest-blob-pin-fail-closed
+  pull_request: 1699
   merge_method: squash
   merge_sha: PENDING

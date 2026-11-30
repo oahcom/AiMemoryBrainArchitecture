@@ -430,8 +430,12 @@ def pointer_token(key: Any) -> str:
 def walk_declarations(
     node: Any,
     pointer: str = "",
+    *,
+    manifest_path: str,
+    git: Git,
+    commit: str,
 ):
-    """Yield blob_sha256 declarations, excluding valid absent-prompt sentinels."""
+    """Yield blob_sha256 declarations, excluding only valid absent-prompt sentinels."""
     stack = [(pointer, node)]
     while stack:
         ptr, current = stack.pop()
@@ -441,7 +445,9 @@ def walk_declarations(
                 if isinstance(key, str) and BLOB_SHA256_KEY.match(key):
                     if not (
                         key == "executed_prompt_sha256"
-                        and is_absent_prompt_snapshot_sentinel(current)
+                        and is_absent_prompt_snapshot_sentinel(
+                            manifest_path, current, git, commit
+                        )
                     ):
                         yield child, key, value, current
                 stack.append((child, value))
@@ -486,15 +492,29 @@ def discover_manifests(git: Git, commit: str) -> list[str]:
     )
 
 
-def is_absent_prompt_snapshot_sentinel(container: Any) -> bool:
-    """Recognize an explicitly recorded prompt snapshot that was absent."""
-    return (
-        isinstance(container, dict)
-        and nonempty(container.get("executed_prompt_snapshot_file"))
+def is_absent_prompt_snapshot_sentinel(
+    manifest_path: str,
+    container: Any,
+    git: Git,
+    commit: str,
+) -> bool:
+    """Recognize only the exact historical AID-2026-261 absent-prompt sentinel."""
+    if not (
+        manifest_path
+        == "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+        and isinstance(container, dict)
+        and container.get("executed_prompt_snapshot_file")
+        == "14-ai-development/work-items/AID-2026-261/prompt-v1.md"
         and container.get("executed_prompt_sha256") == "0" * 64
         and type(container.get("executed_prompt_bytes")) is int
         and container.get("executed_prompt_bytes") == 0
-    )
+    ):
+        return False
+
+    snapshot_path = container["executed_prompt_snapshot_file"]
+
+    # The exception represents an absent path, not an empty real file.
+    return not git.has_path(commit, snapshot_path)
 
 
 def validate_current_prompt_pair(
@@ -561,6 +581,8 @@ def extract_manifest_pins(
     reference_mode_issues: list[PolicyFinding] | None = None,
     allow_missing_reference_mode: bool = False,
     allow_legacy_prompt_pairs: bool = False,
+    *,
+    git: Git,
 ) -> PinCollection:
     """Extract supported pins and apply the Owner Option C reference semantics.
 
@@ -958,7 +980,9 @@ def extract_manifest_pins(
     # Top-level executed-prompt snapshot declarations.
     # These are retained as excluded pins rather than treated as active
     # manifest blob pins.
-    if not is_absent_prompt_snapshot_sentinel(document):
+    if not is_absent_prompt_snapshot_sentinel(
+        manifest_path, document, git, default_commit
+    ):
         if "executed_prompt_sha256" in document:
             add(
                 "executed_prompt_snapshot_file",
@@ -988,8 +1012,9 @@ def extract_manifest_pins(
             "executed_prompt_snapshot_file"
         )
         path_key = "executed_prompt_snapshot_file"
-
-        if is_absent_prompt_snapshot_sentinel(item):
+        if is_absent_prompt_snapshot_sentinel(
+            manifest_path, item, git, default_commit
+        ):
             continue
         if not allow_legacy_prompt_pairs:
             validate_current_prompt_pair(
@@ -1054,6 +1079,7 @@ def load_manifest_pins(
         reference_mode_issues=reference_mode_issues,
         allow_missing_reference_mode=allow_missing_reference_mode,
         allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
+        git=git,
     )
 
 
@@ -1134,7 +1160,9 @@ def verify_unpinned_prompt_snapshot_paths(
             if not isinstance(item, dict):
                 continue
 
-            if is_absent_prompt_snapshot_sentinel(item):
+            if is_absent_prompt_snapshot_sentinel(
+                manifest_path, item, git, commit
+            ):
                 continue
 
             declared_path = item.get("executed_prompt_snapshot_file")
@@ -1228,7 +1256,12 @@ def verify_blob_sha256_declarations(
             )
             continue
 
-        for pointer, field, declared, container in walk_declarations(document):
+        for pointer, field, declared, container in walk_declarations(
+            document,
+            manifest_path=manifest_path,
+            git=git,
+            commit=commit,
+        ):
             # Empty/null placeholders are not blob identities.
             if declared is None or (
                 isinstance(declared, str) and not declared.strip()

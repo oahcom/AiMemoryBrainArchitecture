@@ -243,21 +243,125 @@ class BlobPinsTest(unittest.TestCase):
         )
 
         self.assertEqual(classify(line), "blob")
-    def test_different_aid_absent_prompt_sentinel_is_not_a_pin(self):
+
+    def test_absent_prompt_sentinel_requires_integer_zero_and_missing_path(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+        )
+        snapshot_path = (
+            "14-ai-development/work-items/AID-2026-261/prompt-v1.md"
+        )
+        digest = "0" * 64
+
+        def manifest(byte_literal):
+            return (
+                "session_evidence:\n"
+                f"  - executed_prompt_snapshot_file: {snapshot_path}\n"
+                f'    executed_prompt_sha256: "{digest}"\n'
+                f"    executed_prompt_bytes: {byte_literal}\n"
+            )
+
+        invalid_counts = (
+            ("boolean_false", "false"),
+            ("string_zero", '"0"'),
+            ("float_zero", "0.0"),
+        )
+
+        for case_name, byte_literal in invalid_counts:
+            with self.subTest(byte_count=case_name):
+                commit = commit_tree(
+                    self.root,
+                    {
+                        manifest_path: manifest(byte_literal),
+                    },
+                )
+
+                git_repo = checker.Git(self.root)
+                document = yaml.safe_load(
+                    (self.root / manifest_path).read_text(encoding="utf-8")
+                )
+                item = document["session_evidence"][0]
+
+                self.assertFalse(
+                    checker.is_absent_prompt_snapshot_sentinel(
+                        manifest_path, item, git_repo, commit
+                    ),
+                    f"{case_name} must not qualify as integer-zero sentinel",
+                )
+
+                code, out, err = self.run_gate(commit)
+                self.assertNotEqual(
+                    code,
+                    0,
+                    f"{case_name} unexpectedly passed:\n{out}\n{err}",
+                )
+
+        with self.subTest(byte_count="integer_zero_but_real_empty_file"):
+            commit = commit_tree(
+                self.root,
+                {
+                    manifest_path: manifest("0"),
+                    snapshot_path: b"",
+                },
+            )
+
+            git_repo = checker.Git(self.root)
+            document = yaml.safe_load(
+                (self.root / manifest_path).read_text(encoding="utf-8")
+            )
+            item = document["session_evidence"][0]
+
+            self.assertFalse(
+                checker.is_absent_prompt_snapshot_sentinel(
+                    manifest_path, item, git_repo, commit
+                ),
+                "an existing zero-byte file must not qualify as absent",
+            )
+
+            code, out, err = self.run_gate(commit)
+
+            self.assertNotEqual(
+                code,
+                0,
+                f"real zero-byte snapshot unexpectedly passed:\n{out}\n{err}",
+            )
+            self.assertIn("MISMATCH", out + err)
+
+    def test_different_aid_absent_prompt_sentinel_is_path_missing(self):
+        digest = "0" * 64
         commit_tree(self.root, {
             "14-ai-development/work-items/AID-2026-901/manifest.yaml": (
                 "session_evidence:\n"
                 "  - executed_prompt_snapshot_file: "
                 "14-ai-development/work-items/AID-2026-901/prompt-v1.md\n"
-                f"    executed_prompt_sha256: \"{'0' * 64}\"\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
                 "    executed_prompt_bytes: 0\n"
             ),
         })
+
         code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertNotIn("PATH_MISSING", out)
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
-        self.assertNotIn("prompt-v1.md", out)
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("AID-2026-901/prompt-v1.md", out)
+
+    def test_aid_2026_261_sentinel_with_different_snapshot_path_is_path_missing(
+        self,
+    ):
+        digest = "0" * 64
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml": (
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-261/other-prompt.md\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
+                "    executed_prompt_bytes: 0\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("other-prompt.md", out)
 
     def test_absent_prompt_path_with_nonzero_digest_still_fails(self):
         digest = "1" * 64
@@ -1956,7 +2060,9 @@ class PromptDigestShapeTests(unittest.TestCase):
                         f"{manifest_path}: session_evidence[{index}] is not a mapping"
                     )
 
-                if checker.is_absent_prompt_snapshot_sentinel(item):
+                if checker.is_absent_prompt_snapshot_sentinel(
+                    manifest_path, item, git_repo, target
+                ):
                     continue
 
                 has_digest, _ = pair_state(
@@ -1984,6 +2090,7 @@ class PromptDigestShapeTests(unittest.TestCase):
                 manifest_path,
                 document,
                 target,
+                git=git_repo,
             )
             actual = [
                 (pin.field, pin.algorithm)

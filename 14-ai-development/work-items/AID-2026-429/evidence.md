@@ -32,7 +32,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Evidence and decision record for the Issue #1655 prompt snapshot path validation defect."
-    canonical_scope_id: "ai-development/aid-2026-415/prompt-path-evidence"
+    canonical_scope_id: "ai-development/aid-2026-429/prompt-path-evidence"
     canonical_scope_keywords:
       - "manifest"
       - "blob-pin"
@@ -88,17 +88,21 @@ The baseline comments are corrected to describe the two sentinel fields as histo
 
 The expected corrected candidate therefore does not introduce a new baseline diagnostic.
 
-## 5. Test evidence required
+## 5. Local verification evidence
 
-The implementation is not considered verified until temporary-repository tests establish:
+The coordinator reports the following results for the merged local candidate:
 
-1. Missing path-only declaration returns 1 and emits the exact diagnostic.
-2. Existing path-only declaration returns 0 without that diagnostic.
-3. Exact absent-prompt sentinel remains exempt.
-4. Non-sentinel missing paths continue to fail.
-5. The prompt snapshot diagnostic is classified as blob scope.
+1. `scripts/ci/test_check_manifest_blob_pins.py`: 78 tests passed.
+2. Manifest blob-pin gate: exit code 0.
+3. Repository hygiene: 225 directories, 225 linked, zero violations.
+4. Prompt-to-commit trace main summary: exit code 0.
+5. Prompt-to-commit trace PR summary: exit code 0.
+6. Prompt-to-commit trace ratchet: no violations.
+7. Historical ratchet: exit code 0.
 
-The full-repository scan is a separate verification step. Tests must not encode assumptions about concurrent Git object-store behavior.
+These are coordinator-reported local results. They are not represented as independently reproduced results.
+
+GitHub CI remains pending. Independent exact-Head review, natural-person Owner acceptance, and PR merge remain unrecorded.
 
 ## 6. Non-claims
 
