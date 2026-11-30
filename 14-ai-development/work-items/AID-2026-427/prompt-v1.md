@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,7 +31,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-426"
+      - "AID-2026-427"
       - "PR-GOVERNANCE-001-ENFORCEMENT"
       - "Branch-protection fact synchronization"
     canonical_conflict_status: None
@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-426 — DEF-gates-25: Correct branch-protection facts
+# AID-2026-427 — DEF-gates-25: Correct branch-protection facts
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
@@ -83,14 +83,14 @@ Correct the AID-2026-423 row using the supplied verified facts:
 - Local `tests/session_evidence`: 163 tests OK
 - PR #1715 merged at `5da5425e4`
 
-Add the AID-2026-426 row immediately after the AID-2026-423 row, using the nine-column index format.
+Add the AID-2026-427 row immediately after the AID-2026-423 row, using the nine-column index format.
 
 ## Scope and exclusions
 
-- Modify only the two specified governance documents, `14-ai-development/work-items/INDEX.md`, and the AID-2026-426 work-item records.
+- Modify only the two specified governance documents, `14-ai-development/work-items/INDEX.md`, and the AID-2026-427 work-item records.
 - Do not change check evaluation criteria, workflows, branch protection, or any other documentation.
 - Do not add a required-context list or introduce context names beyond those already present in the supplied source lines.
-- Do not claim that edits have been applied, tests have run, or review/Owner acceptance has occurred for AID-2026-426.
+- Do not claim that edits have been applied, tests have run, or review/Owner acceptance has occurred for AID-2026-427.
 
 ## Validation
 
@@ -99,7 +99,7 @@ Local validation remains to be executed by the implementing operator:
 - Confirm all six exact old lines are replaced.
 - Confirm both mirror documents express the same updated facts and retain the conditional rule.
 - Confirm the AID-2026-423 INDEX correction matches the supplied digest, blob SHA, Issue, test, and merge facts.
-- Confirm the AID-2026-426 INDEX row has nine columns.
+- Confirm the AID-2026-427 INDEX row has nine columns.
 - Run the applicable bilingual mirror-pairing and document-management checks.
 - Review the final diff to ensure no workflow, branch-protection, check logic, or unrelated documentation changed.
 
