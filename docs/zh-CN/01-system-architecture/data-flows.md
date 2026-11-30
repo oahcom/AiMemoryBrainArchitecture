@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 278f31e7eaf5c50bde9c421719880ab687448015
+- 源版本： fa97812059b60eda66ef5ad1bef950523fb80f13
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 

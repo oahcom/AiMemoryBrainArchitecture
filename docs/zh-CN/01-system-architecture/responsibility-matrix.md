@@ -35,7 +35,7 @@ document_metadata:
 - 文档 ID：SYS-RESP-001
 - 版本：1.0
 - 源规范：[项目规范性原文](../../../01-system-architecture/responsibility-matrix.md)
-- 源版本：7fc26ca93f4db3b5074156e76bee3555ac744e3a
+- 源版本：241214b414af93e857dfcadca53bd47e5c841d8b
 - 对应英文：[Subsystem Responsibility Matrix](../../en/01-system-architecture/responsibility-matrix.md)
 - 状态：DECIDED（职责基线）；明确列出的详细边界问题仍为 OPEN
 

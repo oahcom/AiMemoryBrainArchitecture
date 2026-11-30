@@ -43,7 +43,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 713d6d06157bfa7d4a72ac696513e0ece6ff23bd
+- Source revision: e090542fcb9bbcd28fc278261de11f623cd33a8d
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Status: Separation and isolation DECIDED; policy language and inheritance edge cases OPEN
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them

@@ -35,7 +35,7 @@ document_metadata:
 - Document ID: SYS-RESP-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/responsibility-matrix.md)
-- Source revision: 7fc26ca93f4db3b5074156e76bee3555ac744e3a
+- Source revision: 241214b414af93e857dfcadca53bd47e5c841d8b
 - Chinese counterpart: [子系统职责矩阵](../../zh-CN/01-system-architecture/responsibility-matrix.md)
 - Status: DECIDED ownership baseline; detailed boundary questions remain OPEN where stated
 

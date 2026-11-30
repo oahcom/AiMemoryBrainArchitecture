@@ -11,7 +11,7 @@ risks:
 
   - id: R-02
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/component-interactions.md:138"
+    path_line: "01-system-architecture/component-interactions.md:139"
     quote: "| Consolidation & Conflict | Candidate claims, canonical candidates, evidence | Consolidation proposal, conflict set, resolution proposal | Work-item state; not final canonical authority unless delegated explicitly | Silently overwrite conflicting claims |"
 
   - id: R-03
@@ -21,10 +21,10 @@ risks:
 
   - id: R-04
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/data-flows.md:230"
+    path_line: "01-system-architecture/data-flows.md:231"
     quote: "| Adapter Applied acknowledgement | Async report after boundary application | Exact context/version/boundary evidence | Report may be delayed; state not inferred |"
     additional_evidence:
-      - path_line: "01-system-architecture/component-interactions.md:274"
+      - path_line: "01-system-architecture/component-interactions.md:275"
         quote: "| Adapter failure | No Applied acknowledgement; retry/reconcile later |"
 
   - id: R-05
@@ -32,17 +32,17 @@ risks:
     path_line: "01-system-architecture/forget-fence-and-completion-contract.md:54"
     quote: "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head."
     additional_evidence:
-      - path_line: "01-system-architecture/component-interactions.md:288"
+      - path_line: "01-system-architecture/component-interactions.md:289"
         quote: "| H — BMCP / Adapter | Message envelope, auth, capability negotiation, ack state names, error codes, compatibility |"
 
   - id: R-06
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/component-interactions.md:52"
+    path_line: "01-system-architecture/component-interactions.md:53"
     quote: "- Every external boundary performs identity, Scope, Permission, schema, and resource-limit checks."
 
   - id: R-07
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/data-flows.md:54"
+    path_line: "01-system-architecture/data-flows.md:55"
     quote: "8. Async work must be observable, retryable, and replay-safe; accepted source data must not be lost because a downstream stage is unavailable."
 
   - id: R-08
@@ -52,12 +52,12 @@ risks:
 
   - id: R-09
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/system-quality-attributes.md:239"
+    path_line: "01-system-architecture/system-quality-attributes.md:240"
     quote: "| QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |"
     additional_evidence:
-      - path_line: "01-system-architecture/system-quality-attributes.md:153"
+      - path_line: "01-system-architecture/system-quality-attributes.md:154"
         quote: "Availability SLOs and recovery objectives (RTO/RPO) require workload and deployment assumptions; do not invent values at architecture stage."
-      - path_line: "01-system-architecture/system-quality-attributes.md:253"
+      - path_line: "01-system-architecture/system-quality-attributes.md:254"
         quote: "- **OPEN:** Workload corpus, SLO/RTO/RPO, evaluation labels, and backup erasure semantics."
     search_command: 'git grep -n -i -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs'
     search_scope: "Baseline commit 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1; paths: 01-system-architecture, 03-memory-brain, 04-memory-compiler, 05-memory-runtime, 06-memory-context, 09-security-governance, reviews, docs"
@@ -78,13 +78,13 @@ modules:
     coupling: 5
     irreversibility: 3
     concurrency_state: 4
-  path_line: 01-system-architecture/responsibility-matrix.md:50
+  path_line: 01-system-architecture/responsibility-matrix.md:51
   quote: '| Forgetting/retention governance | S | S | S | S | S | S | S | S | S | — | S | S | P | S |'
   evidence:
-  - path_line: 01-system-architecture/responsibility-matrix.md:50
+  - path_line: 01-system-architecture/responsibility-matrix.md:51
     quote: '| Forgetting/retention governance | S | S | S | S | S | S | S | S | S | — | S | S | P | S |'
     supports: 'change_surface: Forgetting/retention governance 在多个职责列中被标记为 Supporting，显示该治理关注点横跨多个模块，而不是局部改动。coupling: 多个模块共同承担该治理关注点，体现跨职责依赖。'
-  - path_line: 01-system-architecture/component-interactions.md:240
+  - path_line: 01-system-architecture/component-interactions.md:241
     quote: '- Forget creates a durable governance job/fence before asynchronous derivative cleanup.'
     supports: 'concurrency_state: 持久化 governance job/fence 与异步 derivative cleanup 之间存在明确先后关系，说明治理状态必须跨异步清理过程维持。'
   - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:79
@@ -97,16 +97,16 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 4
-  path_line: 02-domain-model/phase-2-domain-extension.md:36
+  path_line: 02-domain-model/phase-2-domain-extension.md:76
   quote: '| ClaimRevision and exact ClaimRevisionRef | `domain-model-overview.md` §2.4; `06-memory-context/context-versioning.md` §§13.2–13.3 requires exact immutable ClaimRevision references | `Claim` currently combines proposition and assertion state; no separate revision type | IN SCOPE |'
   evidence:
-  - path_line: 02-domain-model/phase-2-domain-extension.md:36
+  - path_line: 02-domain-model/phase-2-domain-extension.md:76
     quote: '| ClaimRevision and exact ClaimRevisionRef | `domain-model-overview.md` §2.4; `06-memory-context/context-versioning.md` §§13.2–13.3 requires exact immutable ClaimRevision references | `Claim` currently combines proposition and assertion state; no separate revision type | IN SCOPE |'
     supports: 'change_surface: Claim 与 ClaimRevision 的分离涉及 Domain Model 和 Memory Context 的跨模块引用契约，且当前 Claim 同时承载 proposition 与 assertion state。coupling: Context Versioning 要求精确 immutable ClaimRevision 引用，Domain Model 与 Context 的版本语义相互依赖。'
-  - path_line: 02-domain-model/core-entities.md:125
+  - path_line: 02-domain-model/core-entities.md:126
     quote: FactRevision is immutable and references exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
     supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef，形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
-  - path_line: 02-domain-model/domain-model-overview.md:510
+  - path_line: 02-domain-model/domain-model-overview.md:511
     quote: '- concurrent proposals must not silently overwrite one another.'
     supports: 'concurrency_state: 并发提案不得静默覆盖彼此，明确要求竞争更新不能以无冲突方式覆盖已有提案状态，直接体现并发状态冲突约束。'
   evidence_gap: null
@@ -116,13 +116,13 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 07-agent-integration/applied-evidence-contract.md:62
+  path_line: 07-agent-integration/applied-evidence-contract.md:63
   quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
   evidence:
-  - path_line: 07-agent-integration/applied-evidence-contract.md:62
+  - path_line: 07-agent-integration/applied-evidence-contract.md:63
     quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
     supports: 'change_surface: Agent Integration 的 Applied 语义跨越 G Context、H Adapter 和最终 inference boundary。coupling: G 必须验证由 C/H 提供的 AppliedAttestation，并绑定精确 DeliveryAttempt 与 ContextVersion。concurrency_state: 证明绑定到精确 attempt 和 version，不能将其他交付尝试或版本的确认混用。'
-  - path_line: 01-system-architecture/component-interactions.md:239
+  - path_line: 01-system-architecture/component-interactions.md:240
     quote: '- Adapter Applied reports are monotonic for a given Context Session; stale acknowledgements cannot roll back applied version.'
     supports: 'irreversibility: Applied 报告对给定 Context Session 单调推进，旧 acknowledgement 不得回滚已应用版本。concurrency_state: 明确规定 stale acknowledgement 与当前已应用版本之间的竞争处理规则。'
   evidence_gap: null
@@ -180,10 +180,10 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 06-memory-context/context-reconciliation.md:227
+  path_line: 06-memory-context/context-reconciliation.md:267
   quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
   evidence:
-  - path_line: 06-memory-context/context-reconciliation.md:227
+  - path_line: 06-memory-context/context-reconciliation.md:267
     quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
     supports: 'change_surface: Context ChangeSet、Context head、delivery 和 snapshot 需要协同处理。coupling: Delivery Prepared 状态依赖 Context head version 和 delivery state。concurrency_state: 明确描述并发 ChangeSet commit 时旧 delivery 必须 Superseded，并通过 CAS 与 head versions 防止 stale send。'
   - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:166
@@ -228,13 +228,13 @@ modules:
     coupling: 5
     irreversibility: 5
     concurrency_state: 5
-  path_line: 01-system-architecture/component-interactions.md:241
+  path_line: 01-system-architecture/component-interactions.md:242
   quote: '- Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; no assumption of a distributed ACID transaction across all components.'
   evidence:
-  - path_line: 01-system-architecture/component-interactions.md:241
+  - path_line: 01-system-architecture/component-interactions.md:242
     quote: '- Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; no assumption of a distributed ACID transaction across all components.'
     supports: 'change_surface: Storage 需要承载跨组件、多记录 workflow，而非单一存储操作。coupling: 多组件状态必须通过 durable state machines/outbox 或等效协议协调。concurrency_state: recoverable protocol 和 durable state machine 约束跨组件操作及故障恢复状态。'
-  - path_line: 02-domain-model/lifecycle-model.md:197
+  - path_line: 02-domain-model/lifecycle-model.md:198
     quote: '- `SuppressionCommitted` is the canonical linearization event: the tombstone, ForgetFence generation and operation/outbox record must be durably committed together. After that point, cancellation/rollback cannot remove the fence or restore ordinary access.'
     supports: 'irreversibility: SuppressionCommitted 后 cancellation/rollback 不能移除 fence 或恢复普通访问，明确规定不可逆的状态边界。concurrency_state: tombstone、ForgetFence generation 和 operation/outbox record 必须共同持久化提交，并以 canonical linearization event 确定状态顺序。coupling: 多类记录必须原子协调提交。'
   evidence_gap: null
