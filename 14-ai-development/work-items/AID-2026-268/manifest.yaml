@@ -105,6 +105,16 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-six-class-render.md
+  - role: implementation-phase-two-shape-discovery
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: 6b0d358e-2ffc-83ec-b8b5-de88cf47f885
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-phase-two-discovery.md
+    executed_prompt_sha256: f5b481b6891fc6b4a40312e932647493f8ab49d858398f9628a302ba533ddaa6
+    executed_prompt_bytes: 21467
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-phase-two-discovery.md
 acceptance:
   required:
     - >-
