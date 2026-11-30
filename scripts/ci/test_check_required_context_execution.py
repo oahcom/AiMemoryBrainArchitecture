@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 import unittest
 import urllib.error
@@ -405,7 +406,6 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(result["head_age_seconds"], 30)
         self.assertEqual(result["reason"], "not-yet-scheduled")
 
-
     def test_skipped_conclusion_is_rejected_not_success(self):
         # N3: a skipped job reports Success to branch protection, so the
         # auditor must reject it explicitly rather than inherit that verdict.
@@ -636,6 +636,149 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertIn(path, message)
         self.assertIn("HTTP 200", message)
         self.assertIn(json.dumps(payload), message)
+
+    # ------------------------------------------------------------------
+    # Scope-selection regressions for PR A.
+    # These tests patch all API-facing functions and never access network.
+    # ------------------------------------------------------------------
+
+    def test_cli_single_pr_does_not_list_or_audit_other_prs(self):
+        evaluated_prs = []
+
+        def fake_evaluate_pr(pr, **kwargs):
+            evaluated_prs.append(pr)
+            return {
+                "verdict": "EXECUTED",
+                "head_sha": "a" * 40,
+                "mergeable_state": "clean",
+                "merge_sha": "b" * 40,
+                "merge_ref_head_sha": "a" * 40,
+                "merge_ref_fresh": True,
+                "missing": [],
+                "failed": [],
+                "pending": [],
+                "stale": [],
+                "retries_used": 0,
+                "checks": [],
+                "head_age_seconds": None,
+                "head_age_source": None,
+                "reason": None,
+                "error": None,
+            }
+
+        with (
+            patch.object(
+                checker,
+                "open_pull_requests",
+                side_effect=AssertionError(
+                    "single-PR mode must not list open pull requests"
+                ),
+            ) as list_open,
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=fake_evaluate_pr,
+            ) as evaluate_pr,
+            patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            exit_code = checker.main([
+                "--pr",
+                "1469",
+                "--require-test-merge",
+                "--json",
+            ])
+
+        self.assertEqual(exit_code, 0)
+        list_open.assert_not_called()
+        evaluate_pr.assert_called_once()
+
+        args, kwargs = evaluate_pr.call_args
+
+        self.assertEqual(args, ())
+        self.assertEqual(kwargs["pr"], 1469)
+        self.assertEqual(kwargs["require_test_merge"], True)
+        self.assertEqual(evaluated_prs, [1469])
+
+    def test_cli_all_open_preserves_full_audit_and_exit_aggregation(self):
+        verdicts = {
+            10: "EXECUTED",
+            11: "ABSENT",
+            12: "INCOMPLETE",
+        }
+
+        def evaluate_pr(pr, **kwargs):
+            return checker._result(
+                verdicts[pr],
+                head_sha=(str(pr) * 40)[:40],
+                mergeable_state="clean",
+            )
+
+        with (
+            patch.dict(os.environ, {"GH_TOKEN": "test-token"}),
+            patch.object(
+                checker,
+                "open_pull_requests",
+                return_value=[10, 11, 12],
+            ) as list_open,
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=evaluate_pr,
+            ) as evaluate_many,
+        ):
+            exit_code = checker.main(["--all-open", "--json"])
+
+        self.assertEqual(exit_code, 2)
+        list_open.assert_called_once_with(
+            repo=checker.DEFAULT_REPO,
+            token="test-token",
+        )
+        self.assertEqual(
+            [call.kwargs["pr"] for call in evaluate_many.call_args_list],
+            [10, 11, 12],
+        )
+        self.assertTrue(
+            all(
+                call.kwargs["require_test_merge"] is False
+                for call in evaluate_many.call_args_list
+            )
+        )
+
+    def test_cli_all_open_audits_each_listed_pr(self):
+        numbers = [101, 202, 303]
+        audited = []
+
+        def evaluate_pr(pr, **kwargs):
+            audited.append(pr)
+            return checker._result(
+                "EXECUTED",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+            )
+
+        with (
+            patch.dict(os.environ, {"GH_TOKEN": "test-token"}),
+            patch.object(
+                checker,
+                "open_pull_requests",
+                return_value=numbers,
+            ),
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=evaluate_pr,
+            ),
+        ):
+            exit_code = checker.main(["--all-open", "--json"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(audited, numbers)
+
+    def test_cli_rejects_mutually_exclusive_scope_arguments(self):
+        with self.assertRaises(SystemExit) as ctx:
+            checker.main(["--pr", "1469", "--all-open"])
+
+        self.assertEqual(ctx.exception.code, 2)
 
 
 if __name__ == "__main__":
