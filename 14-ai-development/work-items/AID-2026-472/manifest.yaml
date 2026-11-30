@@ -1,0 +1,214 @@
+work_item_id: AID-2026-472
+title: "Close declaration-identity gaps in Session Identity preflight — Issue #1498 Fix B"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded correction to the existing Session Identity preflight.
+  It adds Git-object-based evidence change detection and deletion detection
+  without changing the baseline ratchet semantics, workflow configuration,
+  historical baseline entries, or third-party dependencies. The supplied
+  measurements report 48 focused tests passing and the listed local gates
+  exiting zero. Independent review, CI workflow execution, merge, and Owner
+  acceptance are not claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b3a8e7f625872bdfb26882aa9596db202183d53a"
+tracking_issue: "#1498"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-11-30"
+      last_verification_note: >-
+        The implementation and local gate results in this record are
+        operator-supplied measurements. This record does not claim an
+        independent reproduction, GitHub Actions run, independent review,
+        merge, or Owner acceptance.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Work-item authorization, implementation scope, and evidence record for Issue #1498 Fix B."
+    canonical_scope_id: ai-development/work-item/AID-2026-472
+    canonical_scope_keywords:
+      - session-identity
+      - session-evidence
+      - preflight
+      - issue-1498
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+    prompt_sha256: "cd2706e612a5f3d2482263b6bb31eba03a1b16db4e9f2ae2dece61a06ba3ff27"
+    prompt_bytes: 6419
+    prompt_file_blob_sha: "33c7d052552b65b40ba63b167bfa6adfdbeabcb5"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+
+scope:
+  objective: >-
+    Audit Issue #1498 and deliver the first bounded implementation batch,
+    Fix B, closing declaration-identity gaps in
+    scripts/ci/check_session_identity.py. Ensure changes to the declared
+    evidence reference or its Git blob trigger preflight revalidation, and
+    make removed entries and removed manifests visible in the preflight
+    comparison.
+  in_scope:
+    - "scripts/ci/check_session_identity.py"
+    - "scripts/ci/test_check_session_identity.py"
+    - "14-ai-development/work-items/AID-2026-472/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Fix A: complete declaration-field-family coverage, unknown-field fail-closed behavior, and coverage: summary."
+    - "The committed-tree gap in precheck_pr_body.py."
+    - "Any changes to existing session-identity baseline entries."
+    - "Any workflow, job, required-context, branch-protection, or ruleset changes."
+    - "Any change to _entry_violations semantics or compatibility function signatures."
+    - "Any unrelated Issue or Work Item scope."
+  contract:
+    - "_identity_pair() includes session_evidence_ref in the declaration identity tuple."
+    - "Preflight compares the union of base and head session-evidence entry keys."
+    - "A base entry absent from head produces SESSION_EVIDENCE_ENTRY_REMOVED in preflight."
+    - "Removal of an entire manifest is reported at manifest level using SESSION_EVIDENCE_ENTRY_REMOVED."
+    - "The entry-removal finding is preflight-specific and does not enter baseline-ratchet semantics."
+    - "Every head RECORDED entry compares its declared evidence path's base and head Git blob identities."
+    - "Evidence blob creation, deletion, or content replacement triggers revalidation."
+    - "The evidence blob comparison uses Git objects and does not read uncommitted working-tree bytes."
+    - "A missing or invalid head evidence reference is reported as SESSION_EVIDENCE_REF_INVALID."
+    - "Identical base and head declaration/evidence state produces no changed entry."
+    - "Existing _entry_violations behavior, compatibility signatures, baseline entries, workflows, and dependencies remain unchanged."
+    - "Preflight output retains the existing two-line result format."
+
+evidence:
+  - "The supplied branch is fix/aid-446-identity-preflight at head 6051cc2ef4f69ef848e1543d1e3d1e671d861002."
+  - "The supplied claim ref is refs/heads/aid-claims/AID-2026-472 at commit c1cac1cd983a8284d25fdfe92782f70a473a9bc7."
+  - "The supplied baseline reference is b3a8e7f625872bdfb26882aa9596db202183d53a; the actual PR base, if different, takes precedence."
+  - "The supplied implementation changes _identity_pair() to include session_evidence_ref."
+  - "The supplied implementation adds _session_evidence_git_path, _git_blob_identity, _manifest_paths_in_tree, and _session_evidence_blob_changed."
+  - "The supplied implementation compares Git object identities for evidence files and distinguishes a missing path from a different blob."
+  - "The supplied implementation compares base and head entry-key sets and reports removed entries as SESSION_EVIDENCE_ENTRY_REMOVED."
+  - "The supplied implementation reports a removed manifest at manifest level with the same violation code."
+  - "The supplied implementation revalidates RECORDED entries when their evidence blob changes."
+  - "The supplied implementation does not read uncommitted working-tree evidence bytes for the blob comparison."
+  - "The supplied regression suite adds commit_head_tree() and seven preflight tests for reference change, entry removal, manifest removal, evidence identity-line removal, line-ending-only change, evidence creation, and unchanged base/head state."
+  - "Operator-reported command: python -m unittest scripts.ci.test_check_session_identity."
+  - "Operator-reported result: Ran 48 tests in 42.7s; OK."
+  - "Operator-reported check_document_management.py --require-changed <base>: exit 0."
+  - "Operator-reported check_manifest_blob_pins.py --commit 6051cc2e: exit 0; 671 pins verified."
+  - "Operator-reported check_repository_hygiene.py --base <base> --head 6051cc2e: exit 0; 0 new paths and 0 review-contract violations."
+  - "Operator-reported check_test_reachability.py: exit 0; 108/108."
+  - "Operator-reported check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 0; new regressions 0."
+  - "Operator-reported check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt: exit 0; 89 baselined and 0 new."
+  - "Operator-reported check_session_identity.py --preflight --base-ref <branch base>: exit 0; 0 changed entries and 0 violations."
+  - "The blob-pin checker reports six-class conservation and 671 VERIFIED pins, but its discovery currently enumerates only *blob_sha256* fields."
+  - "The uncovered declaration families, including blob_sha, prompt_file_blob_sha, source_blob_sha, restored_blob_sha, frontmatter_blob_sha, git_blob_sha, en_mirror_blob, and zh_cn_mirror_blob, are deferred to Fix A."
+  - "The exact-set ratchet behavior in which a fixed finding changes the result from fixed to FAIL is the declared behavior, not a defect."
+  - "The precheck_pr_body.py distinction between local presence and committed presence is deferred to a later batch."
+  - "All test and gate results in this section are operator-supplied; independent reproduction and GitHub Actions execution are not claimed."
+
+documentation:
+  - path: "scripts/ci/check_session_identity.py"
+    kind: source_code
+    relationship: implementation
+    normative_status: Informative
+  - path: "scripts/ci/test_check_session_identity.py"
+    kind: test_code
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-472/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1498"
+    implementing_ai_session: "6b0d41cc-df80-83e8-a490-61df8459fea6"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+    executed_prompt_sha256: "cd2706e612a5f3d2482263b6bb31eba03a1b16db4e9f2ae2dece61a06ba3ff27"
+    executed_prompt_bytes: 6419
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Fix B is implemented on the supplied branch. The declaration identity
+    tuple includes session_evidence_ref; preflight compares base/head entry
+    key sets and Git blob identities for recorded evidence; removed entries
+    and manifests become visible to preflight; changed evidence is revalidated.
+    The supplied local test and gate measurements are recorded as operator
+    evidence. Fix A and the precheck_pr_body.py committed-tree gap remain
+    deferred. No workflow change, baseline-entry change, merge, independent
+    review, or Owner acceptance is claimed.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: "6051cc2ef4f69ef848e1543d1e3d1e671d861002"
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/check_session_identity.py"
+    - "scripts/ci/test_check_session_identity.py"
+    - "14-ai-development/work-items/AID-2026-472/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python -m unittest scripts.ci.test_check_session_identity — 48 tests OK in 42.7s"
+    - "EXECUTED_BY_OPERATOR: check_document_management.py --require-changed <base> — exit 0"
+    - "EXECUTED_BY_OPERATOR: check_manifest_blob_pins.py --commit 6051cc2e — exit 0; 671 pins verified"
+    - "EXECUTED_BY_OPERATOR: check_repository_hygiene.py --base <base> --head 6051cc2e — exit 0; 0 new paths and 0 review-contract violations"
+    - "EXECUTED_BY_OPERATOR: check_test_reachability.py — exit 0; 108/108"
+    - "EXECUTED_BY_OPERATOR: check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json — exit 0; new regressions 0"
+    - "EXECUTED_BY_OPERATOR: check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt — exit 0; 89 baselined, 0 new"
+    - "EXECUTED_BY_OPERATOR: check_session_identity.py --preflight --base-ref <branch base> — exit 0; 0 changed entries, 0 violations"
+    - "NOT_RUN: GitHub Actions workflow execution"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"
+
