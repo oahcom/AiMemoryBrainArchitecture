@@ -52,6 +52,8 @@ prompt_sha256: "cf8e6cf5fc17cd12223e67376d8579f683fba3143718fa1619359c24c74e5b45
 prompt_file_blob_sha: "7d5276b061269ad90dbb8b3ebf2046abe8c1d29a"
 prompt_commit_trace_initial_registration: true
 documentation:
+  - path: "00-governance/architecture-invariants.md"
+    relationship: normative
   - path: 14-ai-development/work-items/AID-2026-422/evidence.md
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-422/session-evidence.md
