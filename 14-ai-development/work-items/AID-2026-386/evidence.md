@@ -277,3 +277,45 @@ This corrective record does not claim:
 AID-2026-386 remains in progress pending PR integration, independent
 review of an exact acceptance revision, and the applicable Owner
 acceptance decision.
+
+## Corrective boundary — candidate-tree absence (BF-01)
+
+### Required predicate contract
+
+The AID-2026-386 corrective sentinel predicate is valid only when all four declaration conditions hold:
+
+1. `manifest_path` is exactly `14-ai-development/work-items/AID-2026-261/manifest.yaml`.
+2. `executed_prompt_snapshot_file` is exactly `14-ai-development/work-items/AID-2026-261/prompt-v1.md`.
+3. `executed_prompt_sha256` is exactly 64 zero characters.
+4. `executed_prompt_bytes` is an actual Python integer zero: `type(value) is int` and `value == 0`.
+
+These four conditions are necessary but not sufficient.
+
+### BF-01 — candidate commit tree must not contain the snapshot
+
+A fifth condition is required: the exact snapshot path must be absent from the candidate commit tree being checked.
+
+The implementation evaluates this condition using the Git context and target commit supplied to the predicate:
+
+```python
+return not git.has_path(commit, snapshot_path)
+```
+
+`Git.has_path(commit, snapshot_path)` is evaluated against the committed tree identified by `commit`. It is not a check of whether a file happens to be absent from the operator's current working directory.
+
+Consequently:
+
+- If the exact snapshot path is absent from the target commit tree, BF-01 is satisfied.
+- If the exact snapshot path exists in the target commit tree, BF-01 is not satisfied.
+- A real zero-byte file at that path is still an existing path and must not qualify.
+- A file's absence from the working tree, an untracked state, or a local deletion is not a substitute for absence from the specified candidate commit tree.
+
+The sentinel exception therefore requires the conjunction of all four exact declaration conditions **and** BF-01. No single zero-like declaration value is sufficient.
+
+### Scope and evidence boundary
+
+The candidate-tree condition is part of the existing corrective implementation merged by PR #1678; this section records its intended semantics and evidence boundary. It does not claim that the original path-independent implementation had this condition.
+
+The post-merge independent review of merge commit `ef47699acf11782a677050aec3183234a44dc971` returned `FAIL` with findings F-01 through F-10. This record addition does not change that verdict, resolve the outstanding findings, or constitute Owner acceptance.
+
+The implementation's source and tests remain the authority for executable behavior. This section is explanatory evidence and does not alter the historical AID-2026-261 manifest, snapshot, ledger, or baseline.
