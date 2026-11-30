@@ -75,9 +75,9 @@ The declaration instructs the session to register AID-2026-419 and its session e
 
 The declaration also explicitly prohibits asserting CI success, independent review, Owner acceptance or merge without evidence.
 
-The complete prompt snapshot's SHA-256 and byte length are placeholders pending local computation from the final UTF-8/LF file bytes. Its Git blob OID is likewise pending computation from the final committed file. Prompt provenance is therefore `NOT_VERIFIED`.
+The complete prompt snapshot is pinned to its committed Git blob. Its SHA-256 is `d3667fac173d45923132d381a6961bca955350867f57effc2865083194cf3b38`, its byte length is 2754, and its Git blob OID is `c9daf9b7089960cf2f4588616012b057ce9f8b43`. Prompt provenance remains `NOT_VERIFIED`; these content pins establish byte identity, not platform-side execution provenance.
 
-The implementing AI session identifier is represented by `6b0bf4d2-4438-83ec-a535-c38bcf9ea926` pending local substitution with the actual conversation identifier.
+The implementing AI session identifier is `6b0bf4d2-4438-83ec-a535-c38bcf9ea926`.
 
 implementing_ai_session: 6b0bf4d2-4438-83ec-a535-c38bcf9ea926
 

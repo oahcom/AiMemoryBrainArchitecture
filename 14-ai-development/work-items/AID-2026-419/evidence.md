@@ -160,13 +160,13 @@ The PR-level AI-assisted declaration and session-evidence reference are separate
 
 ## Session and prompt provenance
 
-The implementing session is identified in the manifest using the `6b0bf4d2-4438-83ec-a535-c38bcf9ea926` placeholder pending local substitution.
+The implementing session is identified in the manifest and session-evidence document using `6b0bf4d2-4438-83ec-a535-c38bcf9ea926`.
 
 The complete prompt snapshot is:
 
 `14-ai-development/work-items/AID-2026-419/prompt-v1.md`
 
-Its full-file SHA-256, Git blob OID and byte count must be computed locally from the final file bytes and substituted into the designated manifest and INDEX placeholders.
+Its full-file SHA-256 is `d3667fac173d45923132d381a6961bca955350867f57effc2865083194cf3b38`, its Git blob OID is `c9daf9b7089960cf2f4588616012b057ce9f8b43`, and its byte count is 2754. These pins identify the committed snapshot bytes.
 
 Prompt provenance remains `NOT_VERIFIED`. The snapshot's existence and recorded task declaration do not independently prove platform-side prompt identity or execution provenance.
 
