@@ -46,8 +46,12 @@ jobs:
 
       - name: Fetch the authoritative claim ledger
         run: |
-          git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims" \
-            || echo "::warning::the authoritative claim ledger ref is absent; the pull-request and merge-group checks will report INCOMPLETE"
+          if ! git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
+            echo "::error::the authoritative claim ledger ref is unreadable; the verdict is INCOMPLETE"
+            exit 3
+          fi
+          git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null \
+            || { echo "::error::the claim ledger does not resolve to a commit"; exit 3; }
 
       # A PR's event base SHA can be stale by the time this job executes.
       # Fetch the target branch itself and evaluate the exact generated merge
@@ -86,6 +90,7 @@ jobs:
               --base "refs/remotes/origin/$BASE_REF" \
               --head "$CANDIDATE_SHA" \
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
               --repository "$REPOSITORY"
 
@@ -122,6 +127,7 @@ jobs:
               --base "$MG_BASE" \
               --head "$MG_HEAD" \
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin} \
               --pull-request "$RESOLVED" \
               --repository "$REPOSITORY"
 
@@ -137,7 +143,9 @@ jobs:
             # the event does not carry.
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$PUSH_BEFORE" \
-              --head "$CANDIDATE_SHA"
+              --head "$CANDIDATE_SHA" \
+              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin}
 
           else
             echo "::error::unsupported event '$EVENT_NAME'; uniqueness verdict is INCOMPLETE"
@@ -225,10 +233,14 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -237,13 +249,32 @@ jobs:
               [[ "$1" != "0000000000000000000000000000000000000000" ]]
           }
 
+          # A claim this pull request made itself is not a competing claim.
+          # The identity flags are optional so the push and merge_group paths
+          # can omit them when no single pull request owns the candidate.
           run_checker() {
             local base="$1"
             local head="$2"
+            shift 2
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$base" \
-              --head "$head"
+              --head "$head" \
+              --registry-ref refs/remotes/origin/work-item-claims \
+              --remote origin \
+              "$@"
           }
+
+          if ! git fetch origin \
+            "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
+            echo "::error::unable to fetch refs/heads/work-item-claims; the ledger is unreadable and uniqueness cannot be evaluated"
+            exit 3
+          fi
+
+          if ! git rev-parse --verify -q \
+            "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
+            echo "::error::the fetched claim ledger does not resolve to a commit"
+            exit 3
+          fi
 
           case "$EVENT_NAME" in
             pull_request)
@@ -264,12 +295,31 @@ jobs:
                 exit 2
               fi
 
-              run_checker "$BASE_REF" "$CANDIDATE_SHA"
+              run_checker "$BASE_REF" "$CANDIDATE_SHA" \
+                --pull-request "$PR_NUMBER" \
+                --repository "$REPOSITORY"
               ;;
 
             merge_group)
               if ! is_commit_sha "$MG_BASE" || ! is_commit_sha "$MG_HEAD"; then
                 echo "::error::merge_group payload lacks valid base_sha or head_sha"
+                exit 2
+              fi
+
+              if [ -z "$MG_HEAD_REF" ]; then
+                echo "::error::merge_group carries no head_ref; the claim owner cannot be resolved"
+                exit 2
+              fi
+
+              BRANCH="${MG_HEAD_REF#refs/heads/}"
+              OWNER="${REPOSITORY%%/*}"
+              RESOLVED="$(curl -sS -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${REPOSITORY}/pulls?head=${OWNER}:${BRANCH}&state=open" \
+                | jq -r 'if length == 1 then .[0].number else empty end')"
+
+              if [ -z "$RESOLVED" ]; then
+                echo "::error::merge_group head ref does not resolve to exactly one open pull request"
                 exit 2
               fi
 
@@ -283,7 +333,9 @@ jobs:
                 exit 2
               fi
 
-              run_checker "$MG_BASE" "$MG_HEAD"
+              run_checker "$MG_BASE" "$MG_HEAD" \
+                --pull-request "$RESOLVED" \
+                --repository "$REPOSITORY"
               ;;
 
             push)

@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import io
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import check_required_context_execution as checker
 
@@ -516,7 +518,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
 
     def test_all_open_lists_every_page(self):
         pages = {
-            1: [{"number": 1}, {"number": 2}],
+            1: [{"number": 1}, {"number": 2}, {"number": "3"}, {"not_number": 4}],
         }
 
         def api_get(path, token):
@@ -530,6 +532,43 @@ class RequiredContextExecutionTests(unittest.TestCase):
         )
 
         self.assertEqual(numbers, [1, 2])
+
+    def test_api_get_list_accepts_json_array(self):
+        payload = [{"number": 1}, {"number": 2}]
+        response = io.BytesIO(json.dumps(payload).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            self.assertEqual(
+                checker._api_get_list("repos/x/y/pulls", "token"), payload
+            )
+
+    def test_api_get_list_rejects_json_object(self):
+        response = io.BytesIO(json.dumps({"number": 1}).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_list("repos/x/y/pulls", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-list payload", str(ctx.exception)
+        )
+
+    def test_api_get_object_rejects_json_array(self):
+        response = io.BytesIO(json.dumps([{"number": 1}]).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_object("repos/x/y", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-object payload", str(ctx.exception)
+        )
 
 
 if __name__ == "__main__":
