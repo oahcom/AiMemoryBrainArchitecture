@@ -39,7 +39,7 @@ document_metadata:
 
 # Session Evidence — AID-2026-356
 
-## 1. Work item
+## Work item
 
 - Work Item ID: AID-2026-356
 - Role: DOCUMENTATION
@@ -67,7 +67,7 @@ The work is limited to:
 No checker, writer, workflow, existing claim, or unrelated
 governance object is authorized for modification.
 
-## 3. Actual AI input
+## Actual AI input
 
 NOT_AVAILABLE
 
@@ -77,7 +77,7 @@ complete serialized session input, including inherited prompt
 composition and original raw payload bytes. No reconstructed prompt
 is claimed as an exact executed-prompt snapshot.
 
-## 4. AI-visible output
+## AI-visible output
 
 NOT_AVAILABLE
 
@@ -86,7 +86,7 @@ assistant-output artifact or message identifier to this evidence
 authoring context. This record does not claim to be a byte-exact
 archive of the complete assistant output.
 
-## 5. Evidence and provenance
+## Evidence and provenance
 
 The four governance documents have previously received
 MIRROR_RULING: ACCEPTED.
@@ -105,7 +105,7 @@ GOV-DOC-002 incremental verification was reported PASS:
 
 Bilingual gap remained 76, equal to baseline 76.
 
-## 6. Authorization
+## Authorization
 
 Human project-owner authorization H1-H5 was supplied on 2026-11-29.
 
@@ -119,7 +119,7 @@ The authorization permits:
 It does not authorize changing #1661, changing any checker,
 writer or workflow, or allocating another AID.
 
-## 7. Verification status
+## Verification status
 
 NOT_RUN
 
