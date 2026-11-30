@@ -1,0 +1,176 @@
+work_item_id: AID-2026-450
+title: Keep AID occupancy durable when a claim ref is deleted
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change protects permanent work-item identifier allocation against loss
+  of a GitHub claim ref. Incorrect handling could permit identifier reuse or
+  misclassify an incomplete authoritative source as an available identifier.
+  The change preserves fail-closed behavior and does not automatically repair
+  or recreate refs.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-30
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "4e6e90c8fb028c8669f1f425d442bf65b96a4f10"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-450/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-450/evidence.md
+  session: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+prompt_sha256: "c67f88ca265f7d57dbe18a2d13254600426efca0561279ffedc3fffa14a0749a"
+prompt_file_blob_sha: "1053d6ef68c9d924330280599b70f4309f744b42"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - AID-claim-ref-durability
+  - permanent-occupancy
+  - append-only-history
+  - uniqueness-check
+  - integrity-detector
+scope:
+  objective: >-
+    Preserve permanent AID occupancy when a create-only claim ref is deleted.
+    Retain the live A claim-ref enumeration and record-validation mechanisms,
+    add base-tree append-only historical occupancy protection, reconcile
+    current and historical authority evidence, and detect missing or
+    inconsistent durable records without automatic repair.
+  issue: "#1741"
+  files_to_change:
+    - .github/workflows/aid-claim-integrity.yml
+    - scripts/ci/aid-claims/AUTHORITY.md
+    - scripts/ci/aid-claims/ever-seen.json
+    - scripts/ci/check_aid_claim_integrity.py
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/test_check_aid_claim_integrity.py
+    - 14-ai-development/adr/aid-claim-ref-durability.md
+    - 14-ai-development/work-items/AID-2026-450/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-450/evidence.md
+    - 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Treat A as the allocation linearization authority and B and D as durable
+      occupancy records; absence of a current A ref never proves availability.
+    - >-
+      Preserve the live claim-ref enumeration, fetch, record-validation, and
+      A/B/D reconciliation mechanisms from main.
+    - >-
+      Preserve append-only A_ever snapshot protection and read the snapshot
+      from the target base tree rather than the candidate tree.
+    - >-
+      Reject introduced identifiers already present in A_ever, B, or D.
+    - >-
+      Keep both claim-ref and historical-snapshot counters in the checker
+      summary.
+    - >-
+      Move the authority document into the pair-exempt governed ADR root at
+      14-ai-development/adr/aid-claim-ref-durability.md.
+    - >-
+      Do not recreate missing refs, rewrite historical ledger rows, modify
+      manifests outside the new work item, or change branch protection.
+documentation:
+  - path: .github/workflows/aid-claim-integrity.yml
+    relationship: implementation
+  - path: scripts/ci/aid-claims/ever-seen.json
+    relationship: evidence
+  - path: scripts/ci/check_aid_claim_integrity.py
+    relationship: implementation
+  - path: scripts/ci/test_check_aid_claim_integrity.py
+    relationship: implementation
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: implementation
+  - path: scripts/ci/check_repository_hygiene.py
+    relationship: implementation
+  - path: 14-ai-development/adr/aid-claim-ref-durability.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2026-450/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-450/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: 6b0d47ba-8cbc-83ec-b85e-ad2fef178de6
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    executed_prompt_sha256: "c67f88ca265f7d57dbe18a2d13254600426efca0561279ffedc3fffa14a0749a"
+    executed_prompt_bytes: 7036
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - The integrity detector reconciles A_now, A_ever, B, and D without treating incomplete authoritative data as empty.
+    - The uniqueness checker preserves live claim-ref protections and rejects identifiers present in the base-tree historical snapshot.
+    - The merge conflict is resolved without dropping either claim-ref machinery or append-only snapshot protection.
+    - The authority document is moved into a governed, bilingual-pair-exempt ADR location.
+    - Existing tests and baselines remain intact.
+    - Exact-head CI and independent review are recorded before acceptance is asserted.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0d47ba-8cbc-83ec-b85e-ad2fef178de6; coordinator performs file application"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-450/evidence.md"
+    - "14-ai-development/work-items/AID-2026-450/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The branch adds an append-only historical claim-ref snapshot and an
+    integrity detector that reconciles current refs, historical ref evidence,
+    the B ledger, and D manifests. The uniqueness checker must retain main's
+    live claim-ref machinery while also rejecting identifiers in the
+    base-tree snapshot. The detector currently reports pre-existing
+    A_ONLY_ALLOCATION findings for AID-2026-424, AID-2026-425,
+    AID-2026-428, and AID-2026-438. No automatic repair is authorized.
+  files_changed:
+    - .github/workflows/aid-claim-integrity.yml
+    - scripts/ci/aid-claims/AUTHORITY.md
+    - scripts/ci/aid-claims/ever-seen.json
+    - scripts/ci/check_aid_claim_integrity.py
+    - scripts/ci/check_repository_hygiene.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/test_check_aid_claim_integrity.py
+    - 14-ai-development/adr/aid-claim-ref-durability.md
+    - 14-ai-development/work-items/AID-2026-450/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-450/evidence.md
+    - 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/test_check_aid_claim_integrity.py"
+    - "python scripts/ci/test_work_item_uniqueness.py"
+    - "python -m scripts.ci.check_repository_hygiene --base 58668e08f --head @HEAD_SHA@"
+    - "python scripts/ci/check_line_endings.py"
+    - "python scripts/ci/check_aid_claim_integrity.py"
+carrier:
+  branch: fix/aid-claim-ref-durability
+  pull_request: 1752
+  merge_method: merge_commit
+  head_sha: "@HEAD_SHA@"
+  base_sha: "@BASE_SHA@"

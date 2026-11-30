@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
 """Merge-time uniqueness gate for AID work-item registry records.
 
+Migration contract (DUAL-AUTHORITY final ruling, conv 6b0cfe9b): during the
+migration, ``work-item-claims`` (B) is still the blocking claim ledger the
+current required gate reads, while ``aid-claims/<AID>`` (A) is the sole
+allocation authority and the reservation/provenance evidence in the target
+architecture. The gate's current read behaviour is not an architectural
+endorsement of B as an allocator.
+
+Target state: every new AID is reserved through A's create-only POST and then
+projected into B by the controlled writer; if A succeeds and the B projection
+fails, A is kept, the work item is not READY, and the projection is retried
+idempotently. Historical B-only and D-only records stay permanently reserved as
+``HISTORICAL_RESERVED``; no A ref may be fabricated for them and their original
+reservation evidence may never be rewritten.
+
 A duplicate declaration is one work-item id declared by two different
 registry record paths inside the *same* tree. Modifying or deleting a record
 that the target branch already owns is not a duplicate declaration: the
@@ -29,11 +43,18 @@ Rules:
      (``WORK_ITEM_ID_MISSING`` / ``WORK_ITEM_PATH_ID_MISMATCH``).
   2. A candidate merge tree is rejected when it contains multiple record paths
      declaring the same work-item id. Otherwise VIOLATION.
-  3. A newly introduced id is rejected when the target tree's claim ledger
-     contains a blocking ``CLAIMED`` or ``MERGED`` claim owned by another pull
-     request. The candidate may not supply that ledger.
+  3. A newly introduced id is rejected unless the allocation authority holds it
+     *and* the ledger projects it: ``A`` (refs/heads/aid-claims/*) is the only
+     source that can allocate, ``B`` (the work-item-claims ledger) is a
+     read-only projection, and ``D`` (the base tree) is permanent history.
+     ``A`` alone is ``WORK_ITEM_PROJECTION_INCOMPLETE``; ``B`` or ``D`` alone is
+     ``WORK_ITEM_ID_ALREADY_RESERVED``; none of them is
+     ``WORK_ITEM_ID_UNALLOCATED``. A ledger row can never authorise a new id.
   4. An id present in both trees is shared, not duplicated: the candidate may
      modify or delete its record as long as it does not add a second path.
+
+Every status (``CLAIMED``, ``MERGED``, ``ABANDONED``, ``EXPIRED``) is a permanent
+reservation: a terminal state explains the lifecycle, it never releases the id.
 
 Authoritative ledger mode (``--registry-ref``): the ledger is read from that
 ref instead of the base tree, and a newly introduced id must also carry a
@@ -60,13 +81,19 @@ FIX_ID_RE = re.compile(r"FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\Z")
 RECORD_RE = re.compile(
     rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
 )
-BLOCKING_STATUSES = frozenset({"CLAIMED", "MERGED"})
-RELEASED_STATUSES = frozenset({"ABANDONED", "EXPIRED"})
+# Every status is a permanent reservation. A released or abandoned id is a
+# tombstone, not a free number: the four states only explain the lifecycle of
+# the reservation, they never return the id to the pool (DUAL-AUTHORITY Q1/Q5).
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
+PERMANENT_STATUSES = KNOWN_STATUSES
+BLOCKING_STATUSES = PERMANENT_STATUSES
+RELEASED_STATUSES = frozenset()
 # Append-only history of every claim ref ever observed. A deleted ref is gone
 # from origin, so the live refs alone cannot prove an id was already allocated.
 CLAIM_SNAPSHOT = "scripts/ci/aid-claims/ever-seen.json"
 TIMEOUT = 60
+CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
+CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 
 
 def valid_work_item_id(value: object) -> bool:
@@ -77,6 +104,14 @@ def valid_work_item_id(value: object) -> bool:
 
 class Incomplete(RuntimeError):
     """The gate cannot reach a verdict; never a PASS."""
+
+
+class SourceUnavailable(Incomplete):
+    """An authoritative source could not be enumerated or read at all.
+
+    This is a stronger failure than a malformed document: no verdict is
+    possible, and the caller must exit 3 rather than 2 (DUAL-AUTHORITY Q4).
+    """
 
 
 def run_git(
@@ -419,6 +454,105 @@ def load_claim_ref_history(base: str, path: str = CLAIM_SNAPSHOT) -> set[str]:
     return ids
 
 
+def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str, str]:
+    """Map AID -> claim ref object SHA. An incomplete listing is exit 3.
+
+    The listing is the only complete census of the allocation authority; a
+    failed ``ls-remote`` must never be read as "no claim exists".
+    """
+    result = run_git("ls-remote", "--heads", remote, f"{prefix}*")
+    if result.returncode:
+        raise SourceUnavailable(
+            f"A_REF_ENUMERATION_FAILED: cannot list {prefix}* on {remote}: "
+            f"{result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+    claims: dict[str, str] = {}
+    for line in result.stdout.decode("utf-8", "strict").splitlines():
+        sha, _, ref = line.partition("\t")
+        if not ref.startswith(prefix):
+            continue
+        work_item_id = ref[len(prefix):]
+        if not AID_ID_RE.match(work_item_id):
+            raise Incomplete(f"claim ref {ref} does not carry an AID suffix")
+        claims[work_item_id] = sha.strip()
+    return claims
+
+
+def fetch_aid_claim_refs(remote: str, claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX) -> None:
+    if not claims:
+        return
+    result = run_git(
+        "fetch", "--no-tags", "--quiet", remote, f"+{prefix}*:refs/aid-claims-gate/*"
+    )
+    if result.returncode:
+        raise SourceUnavailable(
+            "A_REF_ENUMERATION_INCOMPLETE: cannot fetch claim refs from "
+            f"{remote}: {result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+
+
+def read_aid_claim_records(
+    claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX
+) -> tuple[dict[str, dict], list[str]]:
+    """Read every A record. Missing or malformed records are violations."""
+    records: dict[str, dict] = {}
+    problems: list[str] = []
+    for work_item_id in sorted(claims):
+        path = CLAIM_RECORD_TEMPLATE.format(work_item_id=work_item_id)
+        result = run_git("show", f"{claims[work_item_id]}:{path}")
+        if result.returncode:
+            problems.append(
+                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
+                f"commit={claims[work_item_id]}: claim ref carries no readable {path}"
+            )
+            continue
+        try:
+            data = load_yaml(result.stdout)
+        except Exception as exc:  # noqa: BLE001 - a bad record is a violation
+            problems.append(
+                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
+                f"commit={claims[work_item_id]}: {path} is not valid YAML: {exc}"
+            )
+            continue
+        if not isinstance(data, dict):
+            problems.append(
+                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
+                f"commit={claims[work_item_id]}: {path} is not a mapping"
+            )
+            continue
+        if data.get("work_item_id") != work_item_id:
+            problems.append(
+                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
+                f"commit={claims[work_item_id]}: record declares "
+                f"{data.get('work_item_id')!r}"
+            )
+            continue
+        if data.get("status") not in KNOWN_STATUSES:
+            problems.append(
+                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
+                f"commit={claims[work_item_id]}: unknown status "
+                f"{data.get('status')!r}"
+            )
+            continue
+        records[work_item_id] = data
+    return records, problems
+
+
+def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
+    """Only a live CLAIMED record bound to this exact pull request authorises.
+
+    A record without a pull request binding never defaults to the current pull
+    request; terminal tombstones never authorise anything.
+    """
+    if record.get("status") != "CLAIMED":
+        return False
+    if pull_request is None:
+        # A push event is post-merge: ownership was decided before the merge.
+        return True
+    claim = record.get("claim")
+    return isinstance(claim, dict) and claim.get("pull_request_number") == pull_request
+
+
 def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
     """Only a CLAIMED record owned by this exact pull request is exempt.
 
@@ -442,6 +576,8 @@ def check(
     pull_request: int | None = None,
     repository: str | None = None,
     registry_ref: str | None = None,
+    remote: str | None = None,
+    aid_claims_prefix: str = CLAIM_REF_PREFIX,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -459,9 +595,24 @@ def check(
 
         base_map, base_problems = build_id_map(base)
         head_map, head_problems = build_id_map(head)
+        a_claims: dict[str, str] = {}
+        a_records: dict[str, dict] = {}
+        a_problems: list[str] = []
         if registry_ref:
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
+            )
+            # The allocation authority must be read completely: the required
+            # gate is A∪B∪D, and an unreadable A is never an empty A.
+            if not remote:
+                raise Incomplete(
+                    "authoritative mode requires --remote: refs/heads/"
+                    "aid-claims/* cannot be enumerated without a remote"
+                )
+            a_claims = list_aid_claim_refs(remote, aid_claims_prefix)
+            fetch_aid_claim_refs(remote, a_claims, aid_claims_prefix)
+            a_records, a_problems = read_aid_claim_records(
+                a_claims, aid_claims_prefix
             )
         else:
             claims, registry_source = load_claims(base, head, registry)
@@ -469,6 +620,10 @@ def check(
         print(f"VIOLATION: DUPLICATE_CURRENT_CLAIM {exc}")
         print("WORK-ITEM UNIQUENESS: VIOLATION (authoritative ledger)")
         return 1
+    except SourceUnavailable as exc:
+        print(f"ERROR: {exc}")
+        print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
+        return 3
     except Incomplete as exc:
         print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
         return 2
@@ -489,6 +644,7 @@ def check(
         f"target_ids={len(base_map)} introduced={len(introduced)} "
         f"shared={len(shared)} "
         f"duplicate_declarations={len(duplicates)} "
+        f"claim_refs={len(a_claims)} "
         f"claim_ref_history={len(claim_history)} registry={registry_source}"
     )
 
@@ -547,21 +703,92 @@ def check(
         )
 
     if registry_ref:
-        registered = {claim["work_item_id"]: claim for claim in claims}
+        ledger_by_id = {claim["work_item_id"]: claim for claim in claims}
+        historical: list[str] = []
+        violations.extend(a_problems)
         for work_item_id in sorted(introduced):
-            claim = registered.get(work_item_id)
-            if claim is None:
+            in_a = work_item_id in a_claims
+            in_b = work_item_id in ledger_by_id
+            in_d = work_item_id in base_map
+            if in_d:
                 violations.append(
-                    f"WORK_ITEM_ID_UNREGISTERED {work_item_id} is introduced by "
-                    f"the candidate but has no claim in {registry_source}; claim "
-                    "the id on the authoritative ledger before adding the record"
+                    f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is already "
+                    f"present in the base tree at {base_map[work_item_id]}; a new "
+                    "id can never reuse a number the tree already owns"
                 )
-            elif claim["status"] in RELEASED_STATUSES:
+            elif in_b and not in_a:
                 violations.append(
-                    f"WORK_ITEM_ID_RELEASED {work_item_id} was released as "
-                    f"{claim['status']} (pull request {claim.get('pull_request')}); "
-                    "claim it again instead of reusing the released record"
+                    f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is registered "
+                    f"in {registry_source} but holds no "
+                    f"{aid_claims_prefix}{work_item_id}; the ledger cannot "
+                    "allocate a new id, and an existing row is a permanent "
+                    "reservation"
                 )
+            elif in_a and not in_b:
+                violations.append(
+                    f"WORK_ITEM_PROJECTION_INCOMPLETE {work_item_id} holds "
+                    f"{aid_claims_prefix}{work_item_id} but has no row in "
+                    f"{registry_source}; the A claim was never projected into the "
+                    "ledger, so the allocation is not READY"
+                )
+            elif in_a and in_b:
+                row = ledger_by_id[work_item_id]
+                reservation = row.get("reservation")
+                reservation = reservation if isinstance(reservation, dict) else {}
+                record = a_records.get(work_item_id)
+                if record is None:
+                    continue  # already reported by a_problems
+                # A row is a projection only when it says it projects the A ref.
+                # Historical rows point at the ledger itself; they are permanent
+                # reservations, not projections, and their original evidence is
+                # never rewritten (DUAL-AUTHORITY Q4/Q5).
+                is_projection = (
+                    reservation.get("ref") == f"{aid_claims_prefix}{work_item_id}"
+                )
+                if not is_projection:
+                    owner = row.get("pull_request")
+                    if pull_request is not None and owner != pull_request:
+                        violations.append(
+                            f"AID_ALREADY_CLAIMED {work_item_id} is held by a "
+                            f"historical ledger row owned by pull request {owner}; "
+                            "only the owning pull request may introduce the record"
+                        )
+                    else:
+                        historical.append(work_item_id)
+                elif (
+                    reservation.get("ref_commit_sha") != a_claims[work_item_id]
+                    or row.get("status") != record.get("status")
+                ):
+                    violations.append(
+                        f"A_B_PROJECTION_MISMATCH {work_item_id}: ledger row "
+                        f"(status={row.get('status')!r} "
+                        f"ref={reservation.get('ref')!r} "
+                        f"sha={reservation.get('ref_commit_sha')!r}) does not "
+                        f"match A (status={record.get('status')!r} "
+                        f"sha={a_claims[work_item_id]})"
+                    )
+                elif not a_claim_authorises(record, pull_request):
+                    owner = (record.get("claim") or {}).get("pull_request_number")
+                    violations.append(
+                        f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
+                        f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
+                        "only the claiming pull request may introduce the record"
+                    )
+            else:
+                violations.append(
+                    f"WORK_ITEM_ID_UNALLOCATED {work_item_id} is introduced by the "
+                    "candidate with no A claim ref, no ledger row and no base-tree "
+                    "record; allocate it through the claim writer first"
+                )
+
+    if registry_ref:
+        summary += f" historical_reserved={len(historical)}"
+        for work_item_id in historical:
+            print(
+                f"NOTE: HISTORICAL_RESERVED {work_item_id} holds a ledger "
+                "reservation but no A projection; it stays permanently reserved "
+                "and its original evidence is not rewritten"
+            )
 
     if violations:
         for violation in violations:
@@ -588,6 +815,19 @@ def main(argv: list[str] | None = None) -> int:
             "when set, the ledger is read from this ref and a newly introduced "
             "id must carry a blocking claim"
         ),
+    )
+    parser.add_argument(
+        "--remote",
+        default=None,
+        help=(
+            "remote whose refs/heads/aid-claims/* are the allocation authority; "
+            "required together with --registry-ref"
+        ),
+    )
+    parser.add_argument(
+        "--aid-claims-prefix",
+        default=CLAIM_REF_PREFIX,
+        help="claim ref prefix (tests point it at a fixture prefix)",
     )
     parser.add_argument(
         "--pull-request",
@@ -624,6 +864,8 @@ def main(argv: list[str] | None = None) -> int:
         args.pull_request,
         args.repository,
         args.registry_ref,
+        args.remote,
+        args.aid_claims_prefix,
     )
 
 
