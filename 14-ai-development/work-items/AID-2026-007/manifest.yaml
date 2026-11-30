@@ -99,7 +99,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-007/prompt-v1.md"
     relationship: reference
-
+  - path: "14-ai-development/design/session-identity-ratchet.en.md"
+    relationship: design
+  - path: "14-ai-development/design/session-identity-ratchet.zh-CN.md"
+    relationship: design
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

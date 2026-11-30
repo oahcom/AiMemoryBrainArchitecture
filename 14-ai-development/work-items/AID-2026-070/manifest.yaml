@@ -98,3 +98,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-070/session-evidence-r45.md"
     relationship: reference
+  - path: "crates/brain-cli/tests/compile_persists_store.rs"
+    relationship: code

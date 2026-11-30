@@ -1,4 +1,5 @@
 work_item_id: AID-2026-006
+repository: oahcom/AiMemoryBrainArchitecture
 title: Session management hierarchy baseline (AI-SESSION-MGMT-001)
 owner: Integration Owner
 accountable_owner: Project Owner (adoption authority)
@@ -60,7 +61,8 @@ lifecycle:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "00-governance/bilingual-governance-migration-register.md"
+    relationship: reference
 review:
   required: true
   status: PENDING
