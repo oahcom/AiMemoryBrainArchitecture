@@ -45,14 +45,16 @@ scope:
     - "A B-ledger row with a non-null pull_request is owned only by that exact pull-request number in the same repository."
     - "A non-null B pull_request binding to another PR is never overridden by an A-record source-branch match."
     - "A null-bound B row is eligible for the legacy projection fallback only when its reservation ref is exactly refs/heads/aid-claims/<work_item_id>."
-    - "The corresponding A record must exist and have status CLAIMED."
-    - "The corresponding A record must contain a claim mapping."
-    - "The A record's pull_request_number must be null or equal to the current pull-request number."
-    - "The A record's source_branch must be a non-empty string, must not equal manual, and must exactly equal the current pull-request head ref."
-    - "Missing A evidence, malformed projection identity, terminal A status, conflicting PR identity, missing source branch, manual source branch, or branch mismatch fails closed."
+    - "For the B projection fallback, the corresponding A record must exist and have status CLAIMED."
+    - "For the B projection fallback, the corresponding A record must contain a claim mapping."
+    - "For the B projection fallback, the A record's pull_request_number must be null or equal to the current pull-request number."
+    - "For the B projection fallback, the A record's source_branch must be a non-empty string, must not equal manual, and must exactly equal the current pull-request head ref."
+    - "Missing A evidence, malformed projection identity, terminal A status, conflicting PR identity, missing source branch, manual source branch, or branch mismatch fails closed for the B projection fallback."
     - "The B ledger remains in the blocking evaluation; the implementation does not skip B projection checks."
-    - "Push handling does not use the source-branch fallback."
-    - "Merge-group handling continues to resolve the owning PR and supplies that PR's head ref."
+    - "Push handling does not use the B projection source-branch fallback."
+    - "Merge-group handling continues to resolve the owning PR and supplies that PR's head ref for the B projection fallback."
+    - "A-record authorization remains limited to an explicit matching pull_request_number or one exact PR_BOUND event; source_branch matching does not authorize an A record."
+    - "This change introduces no third A-record authorization mechanism."
     - "No existing A claim record or B projection row is rewritten or transferred."
 
 evidence: "14-ai-development/work-items/AID-2026-521/session-evidence.md"
@@ -101,14 +103,20 @@ review:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    PR #1857 contains the work-item claim uniqueness checker correction,
-    regression tests and workflow head-ref input wiring. The coordinator
-    reports 52 local tests passing and an old/new checker comparison across
-    30 open PRs: three previously failing PRs changed to passing, four
-    expected out-of-scope failures remained failing, and the other 23 PRs
-    retained their previous passing result. Session Evidence validation for
-    the final head containing this work-item package, independent exact-head
-    review and Owner acceptance remain pending.
+    PR #1857 fixes B-ledger ownership evaluation for legacy null-bound
+    projections. A null-bound B row is exempted only when its reservation
+    ref, corresponding live A claim, PR identity and source-branch evidence
+    establish that it belongs to the current PR. Explicit B pull_request
+    bindings remain authoritative. A-record authorization is unchanged and
+    remains limited to an explicit matching pull_request_number or one exact
+    PR_BOUND event; this change introduces no source-branch-based A
+    authorization and no third A authorization mechanism. The coordinator
+    reports 64 local tests passing. On the measured checker rerun, PR
+    #1840's B-layer violation disappeared while its A-layer violation
+    remained; PRs #1834, #1795, #1820 and #1812 passed, while PRs #1810,
+    #1797 and #1814 remained blocked by A-layer authorization evidence, and
+    PR #1752 remained blocked by an unrelated
+    WORK_ITEM_PROJECTION_INCOMPLETE violation.
   files_changed:
     - "scripts/ci/check_work_item_uniqueness.py"
     - "scripts/ci/test_work_item_uniqueness.py"
@@ -117,10 +125,22 @@ implementation:
     - "14-ai-development/work-items/AID-2026-521/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-521/prompt-v1.md"
   tests:
-    - "Coordinator-reported local result: python scripts/ci/test_work_item_uniqueness.py — Ran 52 tests; OK."
-    - "Coordinator-reported old/new checker comparison across 30 open PRs using the same base, registry and head-ref inputs: PRs #1844, #1840 and #1834 changed from failing to passing."
-    - "Coordinator-reported old/new checker comparison: PRs #1814, #1810, #1797 and #1752 remained failing as expected and outside this work item's scope."
-    - "Coordinator-reported old/new checker comparison: the other 23 PRs retained their previous passing result."
+    - >-
+      Coordinator-reported local result: python
+      scripts/ci/test_work_item_uniqueness.py — Ran 64 tests in 106.952s;
+      OK. With the new checker and --pull-request-head-ref supplied, PR
+      #1840 changed from two violations (B projection and A authorization)
+      to one remaining A-layer AID_ALREADY_CLAIMED violation; its B-layer
+      ownership violation was eliminated. PRs #1834, #1795, #1820 and #1812
+      returned PASS. PRs #1810 and #1797 remained blocked by both B
+      projection and A-layer authorization violations; the A record for
+      AID-2026-449 has source_branch fix/branch-freshness-doctrine, which
+      does not match those PR heads and does not provide A authorization. PR
+      #1814 remained blocked by B projection and A-layer authorization
+      violations for AID-2026-450. Those A-layer failures require the
+      appropriate exact PR_BOUND event or explicit PR binding through the
+      controlled process; this PR does not bypass them. PR #1752 remained
+      blocked by the unrelated WORK_ITEM_PROJECTION_INCOMPLETE violation.
     - "Corrected-head Session Evidence validation: PENDING."
     - "Exact-head GitHub CI after adding this work-item package: PENDING."
     - "Independent exact-head review: PENDING."
