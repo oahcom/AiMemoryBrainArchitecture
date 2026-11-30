@@ -52,6 +52,8 @@ The ChatGPT session identifier is:
 - Session model: `not recorded by the executor`
 - Channel: ChatGPT conversation
 
+implementing_ai_session: 6b0dc94f-5eb0-83ec-aebb-c43c59fe43c4
+
 The executed prompt is archived as:
 
 `14-ai-development/work-items/AID-2026-520/prompt-v1.md`
