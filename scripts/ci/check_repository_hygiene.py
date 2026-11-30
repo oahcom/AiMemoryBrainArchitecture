@@ -1167,7 +1167,8 @@ REVIEW_INVALID_IDENTITIES = frozenset({
 # the gate cannot verify.
 REVIEW_EVIDENCE_URL_RE = re.compile(
     r"https://github\.com/oahcom/AiMemoryBrainArchitecture/"
-    r"(?:pull|issues|commit)/[A-Za-z0-9._-]+\Z"
+    r"(?:pull|issues|commit)/[A-Za-z0-9._-]+"
+    r"(?:#issuecomment-[0-9]+)?\Z"
 )
 # Exit status of `git cat-file --batch-check` for a missing object, and the
 # token it prints in place of the object type.
@@ -1654,7 +1655,7 @@ def _review_findings(root, commit, paths):
     offset = 0
     findings = set()
     lookups = []
-    lookup_codes = []
+    lookup_meta = []
 
     for path in manifest_paths:
         header_end = output.find(b"\n", offset)
@@ -1719,15 +1720,22 @@ def _review_findings(root, commit, paths):
                 if ref.startswith("/") or "\\" in ref or ".." in ref.split("/"):
                     findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
                     continue
+                # Repository-relative is the canonical spelling; a manifest may
+                # also name evidence beside itself. Both resolve against the
+                # reviewed tree, so neither can pass on a working-copy file.
+                group = ("evidence", path, len(lookups))
                 lookups.append(f"{commit}:{ref}")
-                lookup_codes.append((path, "REVIEW_EVIDENCE_REFS_INVALID"))
+                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
+                lookups.append(f"{commit}:{path.rsplit('/', 1)[0]}/{ref}")
+                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
 
         for key in ("reviewed_base_sha", "reviewed_head_sha"):
             value = values.get(key)
             if not isinstance(value, str):
                 continue
+            group = ("sha", path, len(lookups))
             lookups.append(f"{value}^{{commit}}")
-            lookup_codes.append((path, "REVIEW_SHA_INVALID"))
+            lookup_meta.append((path, "REVIEW_SHA_INVALID", group))
 
     if offset != len(output):
         raise RuntimeError(
@@ -1762,8 +1770,15 @@ def _review_findings(root, commit, paths):
                 "git cat-file --batch-check returned "
                 f"{len(resolved)} lines for {len(lookups)} references"
             )
-        for (path, code), line in zip(lookup_codes, resolved):
+        missing = []
+        present = set()
+        for (path, code, group), line in zip(lookup_meta, resolved):
             if line.rstrip().endswith(f" {REVIEW_MISSING_OBJECT}"):
+                missing.append((path, code, group))
+            else:
+                present.add(group)
+        for path, code, group in missing:
+            if group not in present:
                 findings.add((path, code))
 
     return findings
