@@ -16,10 +16,10 @@ accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: "Owner acceptance not recorded"
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-29"
+base_branch: main
+base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
 repository:
   name: oahcom/AiMemoryBrainArchitecture
-  base_branch: main
-  base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
 scope:
   objective: >-
     Record the design decision for making authorization a required part
@@ -48,8 +48,8 @@ scope:
     - "Issue #1134 remains OPEN; this decision record does not implement or close the defect."
 evidence: 14-ai-development/work-items/AID-2026-422/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-422/prompt-v1.md
-prompt_sha256: "257229cbba3c494487349993fc7d27617cf7db81e1d1e1d3ba541cedd48e4fd3"
-prompt_file_blob_sha: "c31c6f78173891985c23732b20dc630151956f5f"
+prompt_sha256: "cf8e6cf5fc17cd12223e67376d8579f683fba3143718fa1619359c24c74e5b45"
+prompt_file_blob_sha: "7d5276b061269ad90dbb8b3ebf2046abe8c1d29a"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: 14-ai-development/work-items/AID-2026-422/evidence.md
@@ -65,8 +65,8 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-422/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-422/prompt-v1.md
-    executed_prompt_sha256: "257229cbba3c494487349993fc7d27617cf7db81e1d1e1d3ba541cedd48e4fd3"
-    executed_prompt_bytes: 8484
+    executed_prompt_sha256: "cf8e6cf5fc17cd12223e67376d8579f683fba3143718fa1619359c24c74e5b45"
+    executed_prompt_bytes: 10144
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 implementation:
