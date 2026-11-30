@@ -1,0 +1,176 @@
+work_item_id: AID-2026-448
+title: "Synchronize the protection fingerprint baseline and restore authorized full-mode workflow reads"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This change synchronizes a recorded branch-protection fingerprint with an
+  Administration-authorized read of the actual main branch protection
+  configuration and restores the workflow's ability to perform that full read.
+  The workflow consumes a dedicated repository secret which must be rotated
+  to a credential verified to read the root /protection endpoint. The checker,
+  its comparison direction, its twelve fingerprint fields, and its exit-code
+  contract remain unchanged. No branch protection setting, required context,
+  ruleset, or review policy is modified. The principal risk is credential
+  configuration: an incorrectly configured secret will continue to produce
+  an INCOMPLETE result, which must remain fail-closed. The evidence record
+  explicitly distinguishes the root endpoint's missing reviews key from the
+  successful reviews sub-endpoint response.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+tracking_issue: "NOT_ASSIGNED"
+
+prompt_id: AID-2026-448-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+prompt_file_blob_sha: "2bdad21e2c759230311ba58e0192184e2535f17d"
+prompt_sha256: "ed26c2895c189555b4c0cc3252b8345363b30caef8a1215947e3573040890238"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Restore full-mode Protection fingerprint verification on main by ensuring
+    that the dedicated workflow credential can read the root branch-protection
+    endpoint, synchronize the schema-v4 baseline with the measured live
+    fingerprint, and preserve the checker's fail-closed behavior for
+    incomplete or unverifiable protection reads.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-448/evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".github/workflows/protection-fingerprint.yml"
+    - "Rotation of the existing PROTECTION_FINGERPRINT_TOKEN repository secret to a credential verified to read GET /branches/main/protection."
+    - "Exact-Head verification of the resulting pull request."
+  out_of_scope:
+    - "Any modification to scripts/ci/check_protection_fingerprint.py."
+    - "Any deletion, weakening, omission, or direction change in the twelve-field fingerprint comparison."
+    - "Any change to summary-only INCOMPLETE behavior or exit-code semantics."
+    - "Any modification to existing tests in scripts/ci/test_check_protection_fingerprint.py."
+    - "Any branch protection, required status check, required context, ruleset, or review-policy change."
+    - "Any change to PR-GOVERNANCE-001.md or its bilingual counterpart; the existing stale count and strict-value statements are recorded as pre-existing documentation drift."
+    - "Any claim that the reviews sub-endpoint response proves that the root endpoint contains required_pull_request_reviews."
+    - "Any claim of CI success, independent review, merge, or Owner acceptance before those events are independently verified."
+  change_boundary: >-
+    Synchronize the recorded schema-v4 baseline and make the workflow's
+    full-read credential failure explicit and diagnosable. The existing
+    PROTECTION_FINGERPRINT_TOKEN secret must be rotated outside the repository
+    contents to a credential whose successful root /protection read has been
+    verified. No checker comparison logic or platform protection setting is
+    changed.
+
+evidence:
+  - "The target origin/main commit at registration is f21a82040d7162fa4acf20d4343ce0565a41c7cd."
+  - "AID-2026-448 was atomically claimed at 2026-11-30T08:52:59Z; POST /git/refs returned HTTP 201 for refs/heads/aid-claims/AID-2026-448."
+  - "The claim commit is 529edb051489a1263b390f4034d9e7c12983f1d1; principal and actor are oahcom; expiry is 2026-12-14T08:52:59Z; nonce is 1105f0b2d8e0ff38077b7b565fbe7dc2."
+  - "AID-2026-444, AID-2026-445, AID-2026-446 and AID-2026-447 were occupied by concurrent sessions; AID-2026-448 was the first available identifier."
+  - "The Administration-authorized GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection returned HTTP 200 at 2026-11-30T08:37Z."
+  - "The normalized root response contains the twelve schema-v4 fingerprint fields, strict=true, enforce_admins=true, nineteen required contexts, and required_pull_request_reviews=null because that key is absent from the root payload."
+  - "The required status-checks sub-endpoint returned HTTP 200 with strict=true and nineteen contexts."
+  - "The enforce-admins sub-endpoint returned HTTP 200 with enabled=true."
+  - "The required-pull-request-reviews sub-endpoint returned HTTP 200 with dismiss_stale_reviews=false, require_code_owner_reviews=false, require_last_push_approval=false and required_approving_review_count=1. The root /protection payload did not contain the required_pull_request_reviews key. The checker reads the root payload, so its fingerprint value is null. This null is not a claim that the repository does not require reviews."
+  - "GET /repos/oahcom/AiMemoryBrainArchitecture/rules/branches/main returned an empty array; the branch uses legacy branch protection and no branch ruleset was found."
+  - "The branch summary endpoint reported protected=true, protection.enabled=true, enforcement_level=everyone, and the same nineteen contexts."
+  - "The nineteen required contexts are BMCP conformance suite (hard gate), BMCP protocol index (hard gate), Bilingual docs coverage (ratchet), Branch freshness vs base, GOV-DOC-001 structural checks, GOV-DOC-002 metadata checks, Repository hygiene (hard gate), Rust clippy (hard gate), Rust doctests (hard gate), Rust format (hard gate), Schema non-empty audit (hard gate), Session Evidence, Session Evidence self-test (base), Session Evidence self-test (head), Session identity preflight, Session identity ratchet, Work-item claim uniqueness, audit, and rust-workspace-test."
+  - "The three contexts added relative to the old sixteen-context baseline are Session identity ratchet, Work-item claim uniqueness and Session identity preflight."
+  - "The failed workflow run was 46373306503, job 141694932597, on main at head e7ecf40dc41850ddec3a853d6a32f17e93056e4a. Run offline tests succeeded; Check live protection fingerprint failed with process exit code 2."
+  - "The failed workflow log reported DEGRADED: /protection returned HTTP 403; using the branch summary endpoint. The summary comparison reported enabled=true and enforcement_level=everyone unchanged and contexts tightened. It then reported eleven UNVERIFIABLE fields and INCOMPLETE."
+  - "The summary-only branch of the checker unconditionally returns exit code 2. The failure was therefore caused by the inability of the workflow credential to read /protection and the designed INCOMPLETE result, not by the contexts TIGHTENED notice."
+  - "A previous log showing enabled=false belongs to an earlier run. The latest measured summary reports enabled=true."
+  - "The local full-mode checker was run on the origin/main tree with an Administration-authorized GITHUB_TOKEN. It reported contexts TIGHTENED, all other compared fields unchanged, zero loosened fields, one tightened field, and rc=0."
+  - "The local full-mode result demonstrates that a tightened contexts set does not fail the checker. Full-mode access is the necessary condition for avoiding summary-only INCOMPLETE."
+  - "The old baseline contains sixteen contexts. The new baseline is synchronized to the measured nineteen contexts, strict=true, the measured boolean values, required_pull_request_reviews=null, and summary enabled=true/enforcement_level=everyone."
+  - "The existing baseline experiment metadata identifies historical experiment #1038, head b5cf4f2578de0e9aa2ba3e7e86a110ce1d8f69d9, run 138943464904 and date 2026-11-25. Those fields are preserved as historical provenance rather than overwritten with identifiers that did not exist at the time of baseline authoring."
+  - "The declared-check-contexts check on origin/main reported declared=20, required=19, produced=64, required_not_declared=[], declared_not_produced=[], and PASS. Protection fingerprint is declared but is not one of the nineteen platform-required contexts. No declaration block change is required."
+  - "PR-GOVERNANCE-001.md still contains the stale statements '17 platform-required contexts' and 'strict: false' at the locations reported by the operator. These statements are pre-existing documentation drift and are explicitly out of scope for this change; correcting them requires a separately verified bilingual semantic-parity change."
+  - "No checker comparison logic, fingerprint field, exit-code contract, existing test assertion, branch protection setting, or ruleset is changed by this work item."
+  - "No CI result on this pull request head, independent review, merge, or Owner acceptance is asserted."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-448/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: implementation
+  - path: ".github/workflows/protection-fingerprint.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: code
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: code
+  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
+    relationship: schema
+  - path: ".github/PULL_REQUEST_TEMPLATE.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    executed_prompt_sha256: "ed26c2895c189555b4c0cc3252b8345363b30caef8a1215947e3573040890238"
+    executed_prompt_bytes: 9157
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Author the synchronized schema-v4 protection fingerprint baseline,
+    update the protection fingerprint workflow to emit an explicit diagnostic
+    when the root /protection read is denied, and record the measured evidence
+    and prompt snapshot. The existing dedicated workflow secret must be
+    rotated to a credential verified to read the root protection endpoint.
+    Checker logic and existing tests remain unchanged.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-448/evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".github/workflows/protection-fingerprint.yml"
+  tests:
+    - "python scripts/ci/test_check_protection_fingerprint.py — required after authoring; result NOT_RECORDED."
+    - "python scripts/check_document_management.py --require-changed origin/main — required after authoring; result NOT_RECORDED."
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD — required after prompt pinning; result NOT_RECORDED."
+    - "python scripts/check_traceability.py --index-only — required after authoring; result NOT_RECORDED."
+    - "python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json — required after authoring; result NOT_RECORDED."
+    - "Local full-mode checker on origin/main before this change: rc=0; this is not an exact-PR-Head result."
+    - "Workflow run 46373306503 on prior main head e7ecf40dc41850ddec3a853d6a32f17e93056e4a: failed with exit code 2 due to degraded summary-only verification."
+    - "No CI verification on the new PR Head has yet been performed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance is asserted."
