@@ -48,9 +48,9 @@ It does not perform or attest to independent review. Every migrated item without
 - Initial measured base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
 - Base merged into the migration branch: `f21a82040`
 - Migration branch: `fix/1701-review-contract-migration`
-- Landing head: `LANDING_HEAD_SHA`
+- Landing head: `4f77d07e12be155add7080bcc23d31a60ed7de57`
 
-`LANDING_HEAD_SHA` is a literal substitution token to be replaced with the final pushed head at push time; it is not a CI-verified revision value.
+`4f77d07e12be155add7080bcc23d31a60ed7de57` is the last commit whose full tree was gated locally before the pull request was opened; the commit that records this line changes no other file and carries no local gate result of its own. Neither value is a CI-verified revision.
 
 ## 3. Checker contract
 
