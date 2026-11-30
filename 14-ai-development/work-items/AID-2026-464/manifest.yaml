@@ -1,7 +1,7 @@
-work_item_id: AID-2026-449
-prompt_sha256: "2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0"
-prompt_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-prompt_file_blob_sha: "be061eac9f1618d85ab69f2370dabc095d4a9cde"
+work_item_id: AID-2026-464
+prompt_sha256: "70310ef6edd21b665171183b68871250fe8de688964164e5d1262a85b287c7cc"
+prompt_file: "14-ai-development/work-items/AID-2026-464/prompt-v1.md"
+prompt_file_blob_sha: "5a06279a83d570822da512c01481e429806372bb"
 prompt_commit_trace_initial_registration: true
 
 title: "Add a required gate to detect divergence between A-side claims and the B-side work-item ledger"
@@ -71,7 +71,7 @@ evidence:
   - "Base branch: main."
   - "Recorded base commit SHA: 927de900ba22f596a15e46ae31d5e3991f3dab30; the implementation branch is to be rebased onto the latest main before push, and the executor will record any resulting base change."
   - "Implementation session: 6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2 (ChatGPT, acct3); five prompt deliveries returned HTTP 200."
-  - "Prompt archive: 14-ai-development/work-items/AID-2026-449/prompt-v1.md. The executor will mechanically fill 2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0, 122942, and be061eac9f1618d85ab69f2370dabc095d4a9cde after the prompt archive has been written."
+  - "Prompt archive: 14-ai-development/work-items/AID-2026-464/prompt-v1.md. The executor will mechanically fill 70310ef6edd21b665171183b68871250fe8de688964164e5d1262a85b287c7cc, 122942, and 5a06279a83d570822da512c01481e429806372bb after the prompt archive has been written."
   - "Prompt provenance: NOT_VERIFIED."
   - "Local unittest result: python -m unittest discover -s scripts/ci -p 'test_check_claim_authority_drift.py' — 16 tests, OK (0 failures, 0 errors)."
   - "Real-ref checker result: python scripts/ci/check_claim_authority_drift.py — exit 0; A=31 B=229 in_flight=4 baselined=34; final line CLAIM-AUTHORITY-DRIFT: PASS."
@@ -81,16 +81,16 @@ evidence:
   - "The local test fixture schema assertion was corrected because baseline_stale is a list."
   - "The 34 baseline entries represent known historical drift; the baseline is a ratchet and does not authorize new drift."
   - "GitHub Actions CI has not run; independent review and Owner acceptance are NOT_ASSIGNED."
-  - "The three prompt archive placeholders 2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0, 122942, and be061eac9f1618d85ab69f2370dabc095d4a9cde are to be mechanically backfilled by the executor after the prompt archive is persisted; no prompt digest, byte count, or blob identity is asserted before that operation."
+  - "The three prompt archive placeholders 70310ef6edd21b665171183b68871250fe8de688964164e5d1262a85b287c7cc, 122942, and 5a06279a83d570822da512c01481e429806372bb are to be mechanically backfilled by the executor after the prompt archive is persisted; no prompt digest, byte count, or blob identity is asserted before that operation."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-464/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-449/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-464/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-464/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-464/prompt-v1.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -120,10 +120,10 @@ implementation:
     - "scripts/ci/test_check_claim_authority_drift.py"
     - "scripts/ci/baselines/claim-authority-drift.txt"
     - ".github/workflows/claim-authority-drift.yml"
-    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-449/evidence.md"
-    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-464/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-464/evidence.md"
+    - "14-ai-development/work-items/AID-2026-464/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-464/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python -m unittest discover -s scripts/ci -p 'test_check_claim_authority_drift.py' — 16 tests, OK; 0 failures and 0 errors."
@@ -141,9 +141,9 @@ session_evidence:
     issue_refs:
       - "#1789"
     implementing_ai_session: "6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-    executed_prompt_sha256: "2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-464/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-464/prompt-v1.md"
+    executed_prompt_sha256: "70310ef6edd21b665171183b68871250fe8de688964164e5d1262a85b287c7cc"
     executed_prompt_bytes: "122942"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED

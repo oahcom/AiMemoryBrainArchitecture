@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-464/manifest.yaml"
         - "#1789"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件记录 AID-2026-449 实施会话身份、实际 AI 输入、AI 可见输出及执行方动作边界。"
-    canonical_scope_id: "ai-development/aid-2026-449-implementation-session-trace"
+    canonical_scope: "本文件记录 AID-2026-464 实施会话身份、实际 AI 输入、AI 可见输出及执行方动作边界。"
+    canonical_scope_id: "ai-development/aid-2026-464-implementation-session-trace"
     canonical_scope_keywords:
-      - "AID-2026-449"
+      - "AID-2026-464"
       - "session"
       - "AI-input"
       - "AI-output"
@@ -49,7 +49,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Session Evidence — AID-2026-449
+# Session Evidence — AID-2026-464
 
 ## Session identity
 
@@ -57,13 +57,13 @@ implementing_ai_session: 6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2
 
 - `conv_id`: `6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2`
 - `session_reference_status`: `RECORDED`
-- Work item: `AID-2026-449`
+- Work item: `AID-2026-464`
 - Issue: [#1789](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1789)
 - Role: `IMPLEMENTER`
 
 ## Session role
 
-This session was used for AI-assisted implementation of AID-2026-449, tracked by Issue #1789.
+This session was used for AI-assisted implementation of AID-2026-464, tracked by Issue #1789.
 
 The AI role was `IMPLEMENTER`. The session produced the implementation and work-item content for the read-only claim-authority drift checker, its tests, baseline, workflow, and associated records.
 
@@ -83,16 +83,16 @@ SEND p5.txt -> 200 respLen=868873 in 22s
 
 ## AI-visible output
 
-The AI session produced the implementation content and work-item artifacts delivered for AID-2026-449. The resulting implementation files are:
+The AI session produced the implementation content and work-item artifacts delivered for AID-2026-464. The resulting implementation files are:
 
 - `scripts/ci/check_claim_authority_drift.py`
 - `scripts/ci/test_check_claim_authority_drift.py`
 - `scripts/ci/baselines/claim-authority-drift.txt`
 - `.github/workflows/claim-authority-drift.yml`
-- `14-ai-development/work-items/AID-2026-449/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-449/evidence.md`
-- `14-ai-development/work-items/AID-2026-449/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-449/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-464/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-464/evidence.md`
+- `14-ai-development/work-items/AID-2026-464/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-464/prompt-v1.md`
 - `14-ai-development/work-items/INDEX.md`
 
 The AI-visible outputs included the checker implementation, temporary-Git-repository self-tests, historical drift baseline, workflow definition, and work-item records. The recorded local test and real-ref checker results appear in `evidence.md`.

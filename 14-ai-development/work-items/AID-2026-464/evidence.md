@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-464/manifest.yaml"
         - "#1789"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件记录 AID-2026-449 的问题背景、漂移判据、宽限期与基线语义、失败处理、测试覆盖及本地验证结果。"
-    canonical_scope_id: "ai-development/aid-2026-449-implementation-verification-evidence"
+    canonical_scope: "本文件记录 AID-2026-464 的问题背景、漂移判据、宽限期与基线语义、失败处理、测试覆盖及本地验证结果。"
+    canonical_scope_id: "ai-development/aid-2026-464-implementation-verification-evidence"
     canonical_scope_keywords:
-      - "AID-2026-449"
+      - "AID-2026-464"
       - "claim-authority-drift"
       - "A-side"
       - "B-side"
@@ -50,7 +50,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Evidence — AID-2026-449
+# Evidence — AID-2026-464
 
 ## Problem and context
 

@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-464/manifest.yaml"
         - "#1789"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-449 的提示词归档：投递给实施会话的五段提示词全文"
-    canonical_scope_id: "ai-development/aid-2026-449-prompt-archive"
+    canonical_scope: "AID-2026-464 的提示词归档：投递给实施会话的五段提示词全文"
+    canonical_scope_id: "ai-development/aid-2026-464-prompt-archive"
     canonical_scope_keywords:
-      - "AID-2026-449"
+      - "AID-2026-464"
       - "prompt"
       - "prompt-archive"
       - "implementation-session"
@@ -48,7 +48,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Prompt Archive — AID-2026-449
+# Prompt Archive — AID-2026-464
 
 This archive is intended to contain the five prompt segments delivered to the implementation session. The executor will concatenate the delivered prompt text verbatim, preserving the delivery order p1 through p5. Delivery p1 contains the materials package and implementation specification; deliveries p2 through p4 contain test-fixture repairs; delivery p5 contains the baseline additions and Issue body. This provenance note describes the archive assembly and does not claim independent verification of the prompt source bytes.
 
@@ -3177,13 +3177,13 @@ AID-2026-425 与 AID-2026-428 的 A claim 建于今天 03:30Z 左右，B 投影�
 
 硬要求：
 - `## AI-assisted work` 下第一行非空内容必须是 `YES`。
-- `## Session evidence reference(s)` 下第一行非空内容必须是 `14-ai-development/work-items/AID-2026-449/session-evidence.md`。
+- `## Session evidence reference(s)` 下第一行非空内容必须是 `14-ai-development/work-items/AID-2026-464/session-evidence.md`。
 - `## Related issue(s)` 下写 `N/A`（本 Issue 是该项的跟踪 Issue，没有上游 Issue）。
 - 正文里出现的**每个仓库路径单独成行**，禁止用 `、` `,` `;` 把两条路径串在一行。
 - 标题一行，英文，具体到能力，不要 "improve"、"misc" 这类空话。
 
 事实（写 Issue 用）：
-- 工作项 id：`AID-2026-449`（AID-2026-445 已被并行工作占用，顺延到 449）。
+- 工作项 id：`AID-2026-464`（AID-2026-445 已被并行工作占用，顺延到 449）。
 - 能力：新增 `scripts/ci/check_claim_authority_drift.py`，比较 A（`refs/heads/aid-claims/<AID>` 分支里的 `scripts/ci/aid-claims/records/<AID>.yaml`）与 B（`refs/heads/work-item-claims` 上的 `14-ai-development/work-items/registry/work-item-claims.yaml`）对同一个 work item id 的结论，把「两边永久分叉而两道既有门禁各自 PASS」变成可 required 的门禁。
 - 缺陷背景：PR #1733（main tip 58668e08f）加了 A→B 投影写入，但没有任何检查器断言两边一致；写入失败/手工补录/并发 claim 会造成永久分叉。
 - 四种违规：只在 A（超出宽限期）、只在 B 且活跃态、status 不一致、PR 或 work-item 路径绑定不一致。fail-closed：读不到 ref / YAML 不可解析 / 记录缺必填字段 → exit 2 INCOMPLETE。退出码 0/1/2。`--offline` 模式用本地记录 + 本地 ledger。自带 16 用例自测（临时 git 仓库、不联网）。新增 `.github/workflows/claim-authority-drift.yml`，`pull_request` 与 `merge_group` 两条事件都声明，job 显示名即将来 required context `Claim authority drift`。
