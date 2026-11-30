@@ -1,3 +1,49 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Records the composite task input supplied for AID-2026-424; it is a concatenation of retained instruction files, not a byte-for-byte chat transcript."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Recorded task input for AID-2026-424 Stage-0 work-item identity consistency work"
+    canonical_scope_id: "ai-development/aid-2026-424-prompt-snapshot"
+    canonical_scope_keywords:
+      - "prompt"
+      - "stage-0"
+      - "work-item-identity"
+      - "claim"
+      - "uniqueness"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 <!-- prompt-snapshot: concatenation of three executed task-bearing instruction files; not a single-message transcript -->
 <!-- snapshot-scope: includes the task-bearing instruction files listed below; payload-only preceding shards of 122b are intentionally excluded -->
 <!-- source 1/3: 122a-claim-id.md -->

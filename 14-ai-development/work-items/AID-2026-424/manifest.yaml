@@ -21,8 +21,8 @@ base_commit_sha: "e8878cee1eed055aaca591ebd0f31a72ebf2cd1a"
 tracking_issue: "#1521"
 
 prompt_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
-prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
-prompt_file_blob_sha: "762856142bde19041c664e9e6d649342dddd30e3"
+prompt_sha256: "451fd52fdb92029d8a53a88718cc7838a0844b647581bae5ba3f3993793ea727"
+prompt_file_blob_sha: "5547307565e501178b991f00b173f40f007da617"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -43,6 +43,7 @@ scope:
     - "14-ai-development/work-items/AID-2026-424/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-424/session-evidence-co-authoring.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Any migration or modification of existing work-item manifest identity declarations."
@@ -101,8 +102,8 @@ session_evidence:
       - "#1521"
     implementing_ai_session: "6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
-    executed_prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
-    executed_prompt_bytes: 49573
+    executed_prompt_sha256: "451fd52fdb92029d8a53a88718cc7838a0844b647581bae5ba3f3993793ea727"
+    executed_prompt_bytes: 51074
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-424/session-evidence.md"
@@ -111,11 +112,11 @@ session_evidence:
       - "#1521"
     implementing_ai_session: "6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
-    executed_prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
-    executed_prompt_bytes: 49573
+    executed_prompt_sha256: "451fd52fdb92029d8a53a88718cc7838a0844b647581bae5ba3f3993793ea727"
+    executed_prompt_bytes: 51074
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-424/session-evidence-co-authoring.md"
 
 review:
   required: true
@@ -156,6 +157,7 @@ implementation:
     - "14-ai-development/work-items/AID-2026-424/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-424/session-evidence-co-authoring.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: python -m pytest -q scripts/ci/test_claim_work_item_id.py scripts/ci/test_work_item_uniqueness.py scripts/test_check_work_item_manifest_schema.py — 121 passed, 8 subtests passed."

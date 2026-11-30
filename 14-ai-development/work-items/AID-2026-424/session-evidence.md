@@ -44,9 +44,9 @@ document_metadata:
 
 # Session role / use case
 
-This document records the two AI sessions associated with AID-2026-424 and Issue #1521. The work concerns consistent identity handling across the claim, manifest-schema, and uniqueness checkers.
+This document records the authoring AI session associated with AID-2026-424 and Issue #1521. The work concerns consistent identity handling across the claim, manifest-schema, and uniqueness checkers. The co-authoring session is recorded separately in `session-evidence-co-authoring.md`.
 
-It records the supplied task-bearing prompt-file identities, the session identifiers, the changed-file boundary, and the operator-reported test and checker outcomes. It does not claim exact-Head CI, independent review, merge, or Owner acceptance.
+It records the supplied task-bearing prompt-file identities, the session identifier, the changed-file boundary, and the operator-reported test and checker outcomes. It does not claim exact-Head CI, independent review, merge, or Owner acceptance.
 
 ## Session identities
 
@@ -63,20 +63,6 @@ It records the supplied task-bearing prompt-file identities, the session identif
 | Snapshot provenance | `NOT_VERIFIED` |
 | Session evidence reference status | `RECORDED` |
 
-### Session 2 — co-authoring and supporting implementation work
-
-| Field | Recorded value |
-|---|---|
-| Role | `co_authoring` |
-| Issue references | `#1521` |
-| Implementing AI session | `6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d` |
-| Prompt input represented in snapshot | `122c-2.md` |
-| Reply reference | `reply-6b0d1ce0-145553.md` |
-| Associated task segments | `122c`, `122d`, and `123` |
-| Snapshot file | `14-ai-development/work-items/AID-2026-424/prompt-v1.md` |
-| Snapshot provenance | `NOT_VERIFIED` |
-| Session evidence reference status | `RECORDED` |
-
 ## Prompt snapshot construction
 
 `prompt-v1.md` is a concatenation of three task-bearing instruction files:
@@ -87,11 +73,13 @@ It records the supplied task-bearing prompt-file identities, the session identif
 
 The first three 122b shards were payload-only and are not represented as independent task instructions in the composite snapshot. The snapshot is not described as one original message or one complete platform transcript.
 
+Source files 1 and 2 are attributed to the authoring session recorded in this document; source file 3 is attributed to the co-authoring session recorded in `session-evidence-co-authoring.md`.
+
 The source-file hashes above identify the three input files. The concatenated `prompt-v1.md` has its own independently calculated SHA-256, byte count, and Git blob SHA. Those final-file values are recorded in the manifest and INDEX after the file is assembled. Provenance remains `NOT_VERIFIED`.
 
 ## Changed-file boundary
 
-The reported change set contains exactly these ten paths:
+The reported change set contains exactly these eleven paths:
 
 1. `scripts/ci/claim_work_item_id.py`
 2. `scripts/ci/test_claim_work_item_id.py`
@@ -102,13 +90,10 @@ The reported change set contains exactly these ten paths:
 7. `14-ai-development/work-items/AID-2026-424/manifest.yaml`
 8. `14-ai-development/work-items/AID-2026-424/prompt-v1.md`
 9. `14-ai-development/work-items/AID-2026-424/session-evidence.md`
-10. `14-ai-development/work-items/INDEX.md`
+10. `14-ai-development/work-items/AID-2026-424/session-evidence-co-authoring.md`
+11. `14-ai-development/work-items/INDEX.md`
 
 No existing work-item manifest migration is included in this change set.
-
-## Local test result
-
-The operator-reported focused pytest command was:
 
 ## Actual AI input
 
@@ -129,22 +114,11 @@ This session is associated with the following retained task-bearing input files:
   - SHA-256: `ea966d73b77cd1684b88eb3232bf476d342b96d6e6c843f3acdd058e3fe95dd3`
   - Retained reply artifact: `reply-6b0b9a72-145622.md`
 
-The first three 122b shards were payload-only and are not represented here as independent task-bearing instructions. The two files listed above are the task-bearing inputs attributed to this session.
-
-### Session 6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d
-
-implementing_ai_session: 6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d
-
-This session is associated with the following retained task-bearing input file:
-
-- `122c-2.md`
-  - Size: 14,923 bytes
-  - SHA-256: `b4a8bb25fef6970c5a410bd06fc22dfb59cda2e5186088c54864222f8dc47a91`
-  - Retained reply artifact: `reply-6b0d1ce0-145553.md`
+The first three 122b shards were payload-only and are not represented here as independent task-bearing instructions. The two files listed above are the task-bearing inputs attributed to this session. The third snapshot source, `122c-2.md`, is attributed to the co-authoring session and recorded in `session-evidence-co-authoring.md`.
 
 ### Snapshot scope and provenance
 
-`prompt-v1.md` is a composite snapshot assembled from the three task-bearing source files listed above. It is not a single-message transcript. The source-file byte counts and SHA-256 values above identify the individual inputs, not the concatenated snapshot.
+`prompt-v1.md` is a composite snapshot assembled from the three task-bearing source files. It is not a single-message transcript. The source-file byte counts and SHA-256 values above identify the individual inputs, not the concatenated snapshot.
 
 The concatenated snapshot's own byte count, SHA-256, and Git blob identifier are separate integrity values and must be taken from the committed `prompt-v1.md`.
 
@@ -154,14 +128,12 @@ Executed-prompt provenance: NOT_VERIFIED. The retained files establish the liste
 
 NOT_RECORDED
 
-The platform interface messages for these sessions were not retained as an independently archived, verbatim platform transcript. Therefore, the exact AI-visible output as displayed by the platform is NOT_RECORDED.
+The platform interface messages for this session were not retained as an independently archived, verbatim platform transcript. Therefore, the exact AI-visible output as displayed by the platform is NOT_RECORDED.
 
-The following reply files are retained on disk and are identifiable as reply artifacts associated with the respective sessions:
+The following reply files are retained on disk and are identifiable as reply artifacts associated with this session:
 
 - Session `6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8`:
   - `reply-6b0b9a72-143801.md`
   - `reply-6b0b9a72-145622.md`
-- Session `6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d`:
-  - `reply-6b0d1ce0-145553.md`
 
-These retained reply files are available artifacts, but are not represented as a complete archive of every platform-visible message or as proof that the platform UI transcript was preserved. The prompt files and reply files are the retained evidence; no unarchived platform message content is reconstructed or inferred here.
+The co-authoring session's reply artifact is recorded in `session-evidence-co-authoring.md`. These retained reply files are available artifacts, but are not represented as a complete archive of every platform-visible message or as proof that the platform UI transcript was preserved. The prompt files and reply files are the retained evidence; no unarchived platform message content is reconstructed or inferred here.
