@@ -48,12 +48,13 @@ document_metadata:
 
 - Work item: `AID-2026-484`
 - Role: `IMPLEMENTER`
-- Implementing AI session: `NOT_RECORDED`
-- Session reference status: `NOT_RECORDED`
+- Implementing AI session: `ChatGPT session 6b0a1fba-10a4-83ec-af85-8b199b214178`
+- Session reference status: `RECORDED`
 - Session provenance: `NOT_VERIFIED`
 
-No session UUID or conversation identifier is recorded here. These values are
-not invented; they stay `NOT_RECORDED` until an attributable identity exists.
+The session identity is the ChatGPT session supplied by the operator for this
+Work Item. Recording it here does not claim independent system verification of
+the identifier; session provenance remains `NOT_VERIFIED`.
 
 ## Actual AI input
 
