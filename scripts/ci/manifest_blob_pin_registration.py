@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Validate optional blob-pin registration metadata.
 
-Registrations are supplementary metadata. Candidate discovery is independent
-of registration presence, and missing registrations are never issues.
+Registration metadata supplements candidate discovery. It does not create
+digest candidates, and absent registrations are not errors.
 """
 from __future__ import annotations
 
@@ -23,15 +23,99 @@ class RegistrationIssue:
 
 
 REASONS = (
-    "MISSING_PIN_ID",
+    "INVALID_PIN_ID",
     "MISSING_FIELD_PATH",
-    "NO_SUCH_CANDIDATE",
-    "NON_CANDIDATE_TARGET",
-    "DUPLICATE_PIN_ID",
+    "REGISTRATION_TARGET_MISSING",
+    "REGISTRATION_TARGET_NOT_CANDIDATE",
     "DUPLICATE_REGISTRATION",
-    "AMBIGUOUS_BINDING",
-    "MALFORMED_RECORD",
+    "AMBIGUOUS_REGISTRATION_BINDING",
+    "MALFORMED_REGISTRATION",
 )
+
+
+def _registration_path_exists(document: object, path: str) -> bool:
+    """Resolve an escaped structural path through mappings and lists.
+
+    Mapping keys use backslash escapes for '\\', '.', '[' and ']'.
+    List indices use decimal bracket notation, for example
+    'related_evidence[0].blob'.
+    """
+    if not isinstance(path, str) or not path:
+        return False
+
+    parts: list[str | int] = []
+    index = 0
+    length = len(path)
+
+    try:
+        while index < length:
+            # Every path segment starts with a non-empty mapping key.
+            key: list[str] = []
+
+            while index < length:
+                char = path[index]
+
+                if char == "\\":
+                    index += 1
+                    if index >= length or path[index] not in "\\.[]":
+                        return False
+                    key.append(path[index])
+                    index += 1
+                    continue
+
+                if char in ".[":
+                    break
+
+                if char == "]":
+                    return False
+
+                key.append(char)
+                index += 1
+
+            if not key:
+                return False
+
+            parts.append("".join(key))
+
+            # A key may be followed by zero or more list indices.
+            while index < length and path[index] == "[":
+                close = path.find("]", index + 1)
+                if close < 0:
+                    return False
+
+                raw_index = path[index + 1:close]
+                if not raw_index or not raw_index.isdecimal():
+                    return False
+
+                parts.append(int(raw_index))
+                index = close + 1
+
+            if index == length:
+                break
+
+            # After a key and its optional indices, only a dot or end
+            # of path is valid. The next loop parses the following key.
+            if path[index] != ".":
+                return False
+
+            index += 1
+            if index >= length:
+                return False
+
+        node = document
+        for part in parts:
+            if isinstance(part, int):
+                if not isinstance(node, list) or part >= len(node):
+                    return False
+                node = node[part]
+            else:
+                if not isinstance(node, Mapping) or part not in node:
+                    return False
+                node = node[part]
+
+        return True
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def validate_registrations(
@@ -39,16 +123,11 @@ def validate_registrations(
     manifest_path: str,
     candidates: list[Candidate],
 ) -> list[RegistrationIssue]:
-    """Return one issue per malformed or conflicting registration.
-
-    Candidate matching is restricted to the supplied manifest and uses exact
-    structural paths. No source declaration is modified or inferred here.
-    """
+    """Return one stable issue for each malformed registration occurrence."""
     if not isinstance(document, Mapping) or "blob_pins" not in document:
         return []
 
     registrations = document["blob_pins"]
-
     if registrations is None or registrations == []:
         return []
 
@@ -58,7 +137,7 @@ def validate_registrations(
                 manifest=manifest_path,
                 field="blob_pins",
                 pin_id="",
-                reason="MALFORMED_RECORD",
+                reason="MALFORMED_REGISTRATION",
             )
         ]
 
@@ -69,93 +148,131 @@ def validate_registrations(
 
     issues_by_index: dict[int, RegistrationIssue] = {}
     valid_records: list[tuple[int, str, str]] = []
-    seen_pairs: set[tuple[str, str]] = set()
-    paths_by_pin: dict[str, set[str]] = defaultdict(set)
-    pins_by_path: dict[str, set[str]] = defaultdict(set)
 
-    # First pass: validate each record and collect structurally valid
-    # registrations that point to actual non-sentinel candidates.
+    def issue(
+        index: int,
+        field: str,
+        pin_id: str,
+        reason: str,
+    ) -> None:
+        issues_by_index[index] = RegistrationIssue(
+            manifest=manifest_path,
+            field=field,
+            pin_id=pin_id,
+            reason=reason,
+        )
+
     for index, record in enumerate(registrations):
-        field = f"blob_pins[{index}]"
-        pin_id = ""
-
-        def add(reason: str) -> None:
-            issues_by_index[index] = RegistrationIssue(
-                manifest=manifest_path,
-                field=field,
-                pin_id=pin_id,
-                reason=reason,
-            )
-
+        default_field = f"blob_pins[{index}]"
         if not isinstance(record, Mapping):
-            add("MALFORMED_RECORD")
+            issue(
+                index,
+                default_field,
+                "",
+                "MALFORMED_REGISTRATION",
+            )
             continue
 
         try:
             raw_pin_id = record.get("pin_id")
             raw_field_path = record.get("field_path")
         except Exception:
-            add("MALFORMED_RECORD")
+            issue(
+                index,
+                default_field,
+                "",
+                "MALFORMED_REGISTRATION",
+            )
             continue
 
-        if isinstance(raw_pin_id, str) and raw_pin_id.strip():
-            pin_id = raw_pin_id
-        else:
-            add("MISSING_PIN_ID")
+        pin_id = (
+            raw_pin_id.strip()
+            if isinstance(raw_pin_id, str)
+            else ""
+        )
+        field_path = (
+            raw_field_path
+            if isinstance(raw_field_path, str)
+            else ""
+        )
+
+        # Deterministic precedence for records with multiple faults:
+        # malformed record shape, invalid ID, missing path, then target.
+        if not pin_id:
+            issue(
+                index,
+                default_field,
+                str(raw_pin_id) if raw_pin_id is not None else "",
+                "INVALID_PIN_ID",
+            )
             continue
 
-        if not (
-            isinstance(raw_field_path, str)
-            and raw_field_path.strip()
-        ):
-            add("MISSING_FIELD_PATH")
+        if not field_path or not field_path.strip():
+            issue(
+                index,
+                default_field,
+                pin_id,
+                "MISSING_FIELD_PATH",
+            )
             continue
 
-        field_path = raw_field_path
-        field = field_path
-
-        matching_candidates = candidate_by_field.get(field_path, [])
-        if not matching_candidates:
-            add("NO_SUCH_CANDIDATE")
+        matches = candidate_by_field.get(field_path, [])
+        if len(matches) > 1:
+            issue(
+                index,
+                field_path,
+                pin_id,
+                "AMBIGUOUS_REGISTRATION_BINDING",
+            )
             continue
 
-        if any(candidate.kind == "sentinel"
-               for candidate in matching_candidates):
-            add("NON_CANDIDATE_TARGET")
+        if not matches:
+            if _registration_path_exists(document, field_path):
+                issue(
+                    index,
+                    field_path,
+                    pin_id,
+                    "REGISTRATION_TARGET_NOT_CANDIDATE",
+                )
+            else:
+                issue(
+                    index,
+                    field_path,
+                    pin_id,
+                    "REGISTRATION_TARGET_MISSING",
+                )
+            continue
+
+        if matches[0].category == "sentinel":
+            issue(
+                index,
+                field_path,
+                pin_id,
+                "REGISTRATION_TARGET_NOT_CANDIDATE",
+            )
             continue
 
         valid_records.append((index, pin_id, field_path))
-        seen_pairs.add((pin_id, field_path))
-        paths_by_pin[pin_id].add(field_path)
-        pins_by_path[field_path].add(pin_id)
 
-    # Second pass: classify duplicates in input order. A repeated pin ID
-    # takes precedence over a duplicated field path. The first occurrence
-    # of an identical pair remains clean.
+    # A duplicate pin ID or field registration is attributed to each
+    # subsequent conflicting record, preserving input order.
     seen_pin_ids: set[str] = set()
-    seen_record_pairs: set[tuple[str, str]] = set()
+    seen_field_paths: set[str] = set()
 
     for index, pin_id, field_path in valid_records:
-        pair = (pin_id, field_path)
-        duplicate_pair = pair in seen_record_pairs
-        duplicate_pin_id = pin_id in seen_pin_ids
-
-        seen_record_pairs.add(pair)
+        duplicate = (
+            pin_id in seen_pin_ids
+            or field_path in seen_field_paths
+        )
         seen_pin_ids.add(pin_id)
+        seen_field_paths.add(field_path)
 
-        if duplicate_pair or duplicate_pin_id:
-            issues_by_index[index] = RegistrationIssue(
-                manifest=manifest_path,
-                field=field_path,
-                pin_id=pin_id,
-                reason="DUPLICATE_PIN_ID",
-            )
-        elif len(pins_by_path[field_path]) >= 2:
-            issues_by_index[index] = RegistrationIssue(
-                manifest=manifest_path,
-                field=field_path,
-                pin_id=pin_id,
-                reason="DUPLICATE_REGISTRATION",
+        if duplicate:
+            issue(
+                index,
+                field_path,
+                pin_id,
+                "DUPLICATE_REGISTRATION",
             )
 
     return [
@@ -169,7 +286,7 @@ def registration_findings(
     issues: list[RegistrationIssue],
     manifest_path: str,
 ) -> list[Finding]:
-    """Convert malformed registration issues into UNCLASSIFIED findings."""
+    """Convert registration issues to UNCLASSIFIED findings."""
     return [
         Finding(
             manifest=issue.manifest or manifest_path,

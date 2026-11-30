@@ -2185,12 +2185,94 @@ class ShapeOccurrenceLedger:
         ]
 
 
+_SHAPE_PATH_ESCAPES = {
+    "\\": "\\\\",
+    ".": "\\.",
+    "[": "\\[",
+    "]": "\\]",
+}
+
+
+def structural_path(parts: tuple[str | int, ...]) -> str:
+    """Encode mapping keys and list indexes without structural collisions."""
+    result = ""
+    for part in parts:
+        if isinstance(part, int):
+            if part < 0:
+                raise Violation(f"negative structural list index: {part}")
+            result += f"[{part}]"
+            continue
+        if not isinstance(part, str):
+            raise Violation(
+                f"unsupported structural mapping key type: {type(part).__name__}"
+            )
+        escaped = "".join(
+            _SHAPE_PATH_ESCAPES.get(char, char)
+            for char in part
+        )
+        if result:
+            result += "."
+        result += escaped
+    return result
+
+
+def _shape_walk(
+    document: Any,
+):
+    """Yield (path, parent, key_or_index, value) for every child occurrence."""
+    active: set[int] = set()
+
+    def visit(node: Any, parts: tuple[str | int, ...]):
+        if isinstance(node, dict):
+            identity = id(node)
+            if identity in active:
+                raise Violation("recursive YAML mapping alias is not supported")
+            active.add(identity)
+            try:
+                for key, value in node.items():
+                    if not isinstance(key, str):
+                        raise Violation(
+                            "non-string YAML mapping keys are not supported "
+                            "in shape structural paths"
+                        )
+                    child_parts = parts + (key,)
+                    yield (
+                        structural_path(child_parts),
+                        node,
+                        key,
+                        value,
+                    )
+                    yield from visit(value, child_parts)
+            finally:
+                active.remove(identity)
+        elif isinstance(node, list):
+            identity = id(node)
+            if identity in active:
+                raise Violation("recursive YAML list alias is not supported")
+            active.add(identity)
+            try:
+                for item_index, value in enumerate(node):
+                    child_parts = parts + (item_index,)
+                    yield (
+                        structural_path(child_parts),
+                        node,
+                        item_index,
+                        value,
+                    )
+                    yield from visit(value, child_parts)
+            finally:
+                active.remove(identity)
+
+    yield from visit(document, ())
+
+
 @dataclass
 class ShapeDiscoveryResult:
     counts: dict[str, int]
     documents: dict[str, Any]
     base_documents: dict[str, Any]
     candidates: list[Any]
+    registration_issues: list[Any] = field(default_factory=list)
 
 
 @dataclass
@@ -2209,52 +2291,28 @@ def _shape_candidate_container(
     candidate: Any,
 ) -> tuple[Any | None, str | int | None]:
     target = candidate.field
-
-    def visit(
-        node: Any,
-        parts: tuple[str | int, ...],
-    ) -> tuple[Any | None, str | int | None] | None:
-        if isinstance(node, dict):
-            for key, value in node.items():
-                child_parts = parts + (str(key),)
-                if structural_path(child_parts) == target:
-                    return node, key
-                found = visit(value, child_parts)
-                if found is not None:
-                    return found
-        elif isinstance(node, list):
-            for index, value in enumerate(node):
-                child_parts = parts + (index,)
-                if structural_path(child_parts) == target:
-                    return node, index
-                found = visit(value, child_parts)
-                if found is not None:
-                    return found
-        return None
-
-    return visit(document, ()) or (None, None)
+    for path, container, key, _value in _shape_walk(document):
+        if path == target:
+            return container, key
+    return None, None
 
 
 def _shape_candidate_locator(
     document: Any,
     candidate: Any,
 ) -> tuple[str | None, str | None]:
-    container, field_tail = _shape_candidate_container(
-        document,
-        candidate,
-    )
-    if not isinstance(container, dict) or field_tail is None:
+    container, field_tail = _shape_candidate_container(document, candidate)
+    if not isinstance(container, dict) or not isinstance(field_tail, str):
         return None, "LOCATOR_MISSING"
 
-    field_name = str(field_tail)
     base = re.sub(
         r"(?:_blob)?_sha256(?:_(?:lf|crlf))?$",
         "",
-        field_name,
+        field_tail,
     )
 
     def valid_locator(value: Any) -> bool:
-        if not isinstance(value, str) or not value or not value.strip():
+        if not isinstance(value, str) or not value or value != value.strip():
             return False
         if value.startswith("/") or "\\" in value:
             return False
@@ -2264,73 +2322,47 @@ def _shape_candidate_locator(
             return False
         return True
 
-    def candidates_for(keys: list[str]) -> list[str]:
-        return [
-            str(container[key])
-            for key in keys
-            if key in container and valid_locator(container[key])
-        ]
+    def resolve_level(keys: list[str]) -> tuple[str | None, str | None, bool]:
+        declared = [key for key in keys if key in container]
+        if not declared:
+            return None, None, False
+        if len(declared) != 1:
+            return None, "LOCATOR_UNRESOLVED", True
+        value = container[declared[0]]
+        if not valid_locator(value):
+            return None, "LOCATOR_UNRESOLVED", True
+        return value, None, True
 
-    # Level 1: field-specific locator keys.
     specific_keys = [f"{base}_path", f"{base}_file"]
-    specific = candidates_for(specific_keys)
-    if len(specific) > 1:
-        return None, "LOCATOR_UNRESOLVED"
-    if len(specific) == 1:
-        return specific[0], None
+    locator, reason, declared = resolve_level(specific_keys)
+    if declared:
+        return locator, reason
 
-    # Level 2: generic locator keys.
     generic_keys = ["path", "file"]
-    generic = candidates_for(generic_keys)
-    if len(generic) > 1:
-        return None, "LOCATOR_UNRESOLVED"
-    if len(generic) == 1:
-        return generic[0], None
+    locator, reason, declared = resolve_level(generic_keys)
+    if declared:
+        return locator, reason
 
-    # Level 3: a unique remaining path/file sibling in this mapping.
     checked_keys = set(specific_keys + generic_keys)
     sibling_keys = [
-        str(key)
+        key
         for key in container
-        if str(key) not in checked_keys
-        and (str(key).endswith("_path") or str(key).endswith("_file"))
+        if isinstance(key, str)
+        and key not in checked_keys
+        and (key.endswith("_path") or key.endswith("_file"))
     ]
-    siblings = candidates_for(sibling_keys)
-    if len(siblings) > 1:
-        return None, "LOCATOR_UNRESOLVED"
-    if len(siblings) == 1:
-        return siblings[0], None
+    locator, reason, declared = resolve_level(sibling_keys)
+    if declared:
+        return locator, reason
 
     return None, "LOCATOR_MISSING"
 
 
 def _shape_value_at_path(document: Any, target: str) -> Any:
-    missing = object()
-
-    def visit(
-        node: Any,
-        parts: tuple[str | int, ...],
-    ) -> Any:
-        if isinstance(node, dict):
-            for key, value in node.items():
-                child_parts = parts + (str(key),)
-                if structural_path(child_parts) == target:
-                    return value
-                found = visit(value, child_parts)
-                if found is not missing:
-                    return found
-        elif isinstance(node, list):
-            for index, value in enumerate(node):
-                child_parts = parts + (index,)
-                if structural_path(child_parts) == target:
-                    return value
-                found = visit(value, child_parts)
-                if found is not missing:
-                    return found
-        return missing
-
-    value = visit(document, ())
-    return None if value is missing else value
+    for path, _container, _key, value in _shape_walk(document):
+        if path == target:
+            return value
+    return None
 
 
 def collect_shape_candidates(
@@ -2350,13 +2382,10 @@ def collect_shape_candidates(
     documents: dict[str, Any] = {}
     base_documents: dict[str, Any] = {}
     all_candidates: list[Any] = []
+    all_registration_issues: list[Any] = []
 
     for manifest_path in manifests:
-        try:
-            candidate_bytes = git.object_bytes(commit, manifest_path)
-        except (Violation, Incomplete):
-            raise
-
+        candidate_bytes = git.object_bytes(commit, manifest_path)
         try:
             text = candidate_bytes.decode("utf-8")
             list(iter_document_scalars(text))
@@ -2369,19 +2398,26 @@ def collect_shape_candidates(
 
         documents[manifest_path] = document
 
-        base_document = None
         try:
             base_bytes = git.object_bytes(base_commit, manifest_path)
-        except (Violation, Incomplete):
+        except Violation:
+            # A successful Git lookup reporting the manifest absent is the
+            # only condition treated as a genuinely absent historical file.
             base_bytes = None
 
-        if base_bytes is not None:
+        if base_bytes is None:
+            base_document = None
+        else:
             try:
                 base_text = base_bytes.decode("utf-8")
                 list(iter_document_scalars(base_text))
                 base_document = yaml.safe_load(base_text)
-            except (UnicodeDecodeError, yaml.YAMLError):
-                base_document = None
+            except (UnicodeDecodeError, yaml.YAMLError) as exc:
+                raise Incomplete(
+                    f"cannot decode or parse trusted base manifest "
+                    f"{manifest_path}: {exc}"
+                ) from exc
+
         base_documents[manifest_path] = base_document
 
         candidates = discover_candidates(
@@ -2391,7 +2427,6 @@ def collect_shape_candidates(
             raw_text=text,
         )
         all_candidates.extend(candidates)
-        counts["candidate_instances"] += len(candidates)
 
         for candidate in candidates:
             if candidate.category == "mapping_hex":
@@ -2406,6 +2441,7 @@ def collect_shape_candidates(
             manifest_path,
             candidates,
         )
+        all_registration_issues.extend(issues)
         counts["malformed_registration_instances"] += len(issues)
 
     counts["discovered_occurrences"] = (
@@ -2413,12 +2449,17 @@ def collect_shape_candidates(
         + counts["list_scalar_hex_instances"]
         + counts["sentinel_instances"]
     )
+    counts["candidate_instances"] = (
+        counts["discovered_occurrences"]
+        + counts["malformed_registration_instances"]
+    )
 
     return ShapeDiscoveryResult(
         counts=counts,
         documents=documents,
         base_documents=base_documents,
         candidates=all_candidates,
+        registration_issues=all_registration_issues,
     )
 
 
@@ -2437,12 +2478,7 @@ def verify_shape_candidate(
     normalized_declared = declared.lower()
 
     if HEX40.fullmatch(normalized_declared):
-        algorithm = "git"
-        try:
-            object_type = git.object_type(normalized_declared)
-        except (Incomplete, Violation):
-            object_type = None
-
+        object_type = git.object_type(normalized_declared)
         if object_type is None:
             return ClassifiedFinding(
                 manifest=candidate.manifest,
@@ -2452,7 +2488,7 @@ def verify_shape_candidate(
                 declared=declared,
                 actual="<not-queried>",
                 path="",
-                algorithm=algorithm,
+                algorithm="git",
                 object_type="not_queried",
             )
 
@@ -2465,28 +2501,14 @@ def verify_shape_candidate(
                 declared=declared,
                 actual="<not-applicable>",
                 path="",
-                algorithm=algorithm,
+                algorithm="git",
                 object_type=object_type,
             )
 
-        try:
-            data = git.object_bytes_by_oid(normalized_declared)
-        except (Incomplete, Violation):
-            return ClassifiedFinding(
-                manifest=candidate.manifest,
-                field=field,
-                classification="UNRESOLVED",
-                reason="GIT_OBJECT_MISSING",
-                declared=declared,
-                actual="<not-queried>",
-                path="",
-                algorithm=algorithm,
-                object_type="not_queried",
-            )
-
+        data = git.object_bytes_by_oid(normalized_declared)
         actual = git_blob_sha(data)
         classification = (
-            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+            "VERIFIED" if actual == normalized_declared else "MISMATCH"
         )
         return ClassifiedFinding(
             manifest=candidate.manifest,
@@ -2500,17 +2522,16 @@ def verify_shape_candidate(
             declared=declared,
             actual=actual,
             path="",
-            algorithm=algorithm,
+            algorithm="git",
             object_type=object_type,
         )
 
     if HEX64.fullmatch(normalized_declared):
-        algorithm = "sha256"
         locator, locator_reason = _shape_candidate_locator(
             document,
             candidate,
         )
-        if not locator:
+        if locator is None:
             return ClassifiedFinding(
                 manifest=candidate.manifest,
                 field=field,
@@ -2519,7 +2540,7 @@ def verify_shape_candidate(
                 declared=declared,
                 actual="<not-queried>",
                 path="",
-                algorithm=algorithm,
+                algorithm="sha256",
                 object_type="not_queried",
             )
 
@@ -2534,13 +2555,13 @@ def verify_shape_candidate(
                 declared=declared,
                 actual="<not-queried>",
                 path=locator,
-                algorithm=algorithm,
+                algorithm="sha256",
                 object_type="not_queried",
             )
 
         actual = hashlib.sha256(data).hexdigest()
         classification = (
-            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+            "VERIFIED" if actual == normalized_declared else "MISMATCH"
         )
         return ClassifiedFinding(
             manifest=candidate.manifest,
@@ -2554,18 +2575,13 @@ def verify_shape_candidate(
             declared=declared,
             actual=actual,
             path=locator,
-            algorithm=algorithm,
+            algorithm="sha256",
             object_type="not_queried",
         )
 
-    return ClassifiedFinding(
-        manifest=candidate.manifest,
-        field=field,
-        classification="UNCLASSIFIED",
-        reason="INVALID_DISCOVERED_CANDIDATE",
-        declared=declared,
-        actual="<not-queried>",
-        path="",
+    raise Incomplete(
+        f"discovered shape candidate has an unsupported digest: "
+        f"{candidate.manifest} field={candidate.field}"
     )
 
 
@@ -2586,15 +2602,19 @@ def verify_shape_candidates(
         if candidate.category == "sentinel":
             sentinel_instances += 1
             base_document = discovery.base_documents.get(candidate.manifest)
-            base_value = _shape_value_at_path(
-                base_document,
-                candidate.field,
-            ) if base_document is not None else None
-            base_declared = str(base_value) if base_value is not None else ""
+            base_value = (
+                _shape_value_at_path(base_document, candidate.field)
+                if base_document is not None
+                else None
+            )
+            base_declared = (
+                str(base_value) if base_value is not None else ""
+            )
+            normalized_base = base_declared.lower()
 
-            if HEX40.fullmatch(base_declared):
+            if HEX40.fullmatch(normalized_base):
                 algorithm = "git"
-            elif HEX64.fullmatch(base_declared):
+            elif HEX64.fullmatch(normalized_base):
                 algorithm = "sha256"
             else:
                 sentinel_suppressed_instances += 1
@@ -2618,61 +2638,20 @@ def verify_shape_candidates(
             continue
 
         document = discovery.documents[candidate.manifest]
-        try:
-            finding = verify_shape_candidate(
-                git,
-                commit,
-                document,
-                candidate,
-            )
-        except Incomplete as exc:
-            incomplete += 1
-            finding = ClassifiedFinding(
-                manifest=candidate.manifest,
-                field=candidate.field,
-                classification="UNCLASSIFIED",
-                reason="GIT_DATA_UNAVAILABLE",
-                declared=str(candidate.value),
-                actual="<not-queried>",
-                path="",
-            )
-            diagnostics.append(
-                f"INCOMPLETE {candidate.manifest} "
-                f"field={candidate.field}: {exc}"
-            )
-        except Violation as exc:
-            violations += 1
-            finding = ClassifiedFinding(
-                manifest=candidate.manifest,
-                field=candidate.field,
-                classification="UNCLASSIFIED",
-                reason="SHAPE_VERIFICATION_VIOLATION",
-                declared=str(candidate.value),
-                actual="<not-queried>",
-                path="",
-            )
-            diagnostics.append(
-                f"VIOLATION {candidate.manifest} "
-                f"field={candidate.field}: {exc}"
-            )
-
+        finding = verify_shape_candidate(
+            git,
+            commit,
+            document,
+            candidate,
+        )
         if finding is None:
-            finding = ClassifiedFinding(
-                manifest=candidate.manifest,
-                field=candidate.field,
-                classification="UNCLASSIFIED",
-                reason="SHAPE_CANDIDATE_NOT_CLASSIFIED",
-                declared=str(candidate.value),
-                actual="<not-queried>",
-                path="",
+            raise Incomplete(
+                f"shape candidate was not classified: "
+                f"{candidate.manifest} field={candidate.field}"
             )
-            diagnostics.append(finding.render_line())
 
         findings.append(finding)
-        occurrence_ledger.add(
-            finding.manifest,
-            finding.field,
-        )
+        occurrence_ledger.add(finding.manifest, finding.field)
 
         if finding.classification != "VERIFIED":
             diagnostics.append(finding.render_line())
@@ -2686,6 +2665,33 @@ def verify_shape_candidates(
         }:
             violations += 1
 
+    for issue in discovery.registration_issues:
+        finding = ClassifiedFinding(
+            manifest=issue.manifest,
+            field=issue.field,
+            classification="UNCLASSIFIED",
+            reason=issue.reason,
+            declared=issue.pin_id,
+            actual="<not-queried>",
+            path="",
+            algorithm="registration",
+            object_type="not_queried",
+        )
+        findings.append(finding)
+        occurrence_ledger.add(finding.manifest, finding.field)
+        diagnostics.append(finding.render_line())
+        violations += 1
+
+    expected = (
+        discovery.counts["candidate_instances"]
+        - sentinel_suppressed_instances
+    )
+    if len(findings) != expected:
+        raise Incomplete(
+            "shape candidate accounting mismatch: "
+            f"candidates={expected} findings={len(findings)}"
+        )
+
     return ShapeVerificationResult(
         findings=findings,
         diagnostics=diagnostics,
@@ -2695,100 +2701,6 @@ def verify_shape_candidates(
         incomplete=incomplete,
         violations=violations,
     )
-
-
-def measure_shape_discovery(
-    git: Git,
-    commit: str,
-    base_commit: str,
-    manifests: list[str],
-) -> dict[str, int]:
-    return collect_shape_candidates(
-        git,
-        commit,
-        base_commit,
-        manifests,
-    ).counts
-    counts = {
-        "candidate_instances": 0,
-        "discovered_occurrences": 0,
-        "mapping_hex_instances": 0,
-        "list_scalar_hex_instances": 0,
-        "sentinel_instances": 0,
-        "malformed_registration_instances": 0,
-    }
-
-    for manifest_path in manifests:
-        try:
-            candidate_bytes = git.object_bytes(commit, manifest_path)
-        except (Violation, Incomplete):
-            raise
-
-        try:
-            text = candidate_bytes.decode("utf-8")
-            # Force complete scalar traversal so malformed YAML cannot be
-            # silently ignored by discovery.
-            list(iter_document_scalars(text))
-            document = yaml.safe_load(text)
-        except (UnicodeDecodeError, yaml.YAMLError) as exc:
-            raise Incomplete(
-                f"cannot decode or parse candidate manifest "
-                f"{manifest_path}: {exc}"
-            ) from exc
-
-        base_text = None
-        try:
-            base_bytes = git.object_bytes(base_commit, manifest_path)
-        except (Violation, Incomplete):
-            base_bytes = None
-
-        if base_bytes is not None:
-            try:
-                base_text = base_bytes.decode("utf-8")
-                list(iter_document_scalars(base_text))
-                yaml.safe_load(base_text)
-            except (UnicodeDecodeError, yaml.YAMLError):
-                base_text = None
-
-        # The discovery module's current interface accepts base_document,
-        # rather than base_raw_text. Parse the base text and pass that
-        # document so sentinel matching uses the same structural paths.
-        base_document = None
-        if base_text is not None:
-            try:
-                base_document = yaml.safe_load(base_text)
-            except yaml.YAMLError:
-                base_document = None
-
-        candidates = discover_candidates(
-            document,
-            manifest_path,
-            base_document=base_document,
-            raw_text=text,
-        )
-
-        for candidate in candidates:
-            if candidate.category == "mapping_hex":
-                counts["mapping_hex_instances"] += 1
-            elif candidate.category == "list_scalar_hex":
-                counts["list_scalar_hex_instances"] += 1
-            elif candidate.category == "sentinel":
-                counts["sentinel_instances"] += 1
-
-        issues = validate_registrations(
-            document,
-            manifest_path,
-            candidates,
-        )
-        counts["malformed_registration_instances"] += len(issues)
-
-    counts["discovered_occurrences"] = (
-        counts["mapping_hex_instances"]
-        + counts["list_scalar_hex_instances"]
-        + counts["sentinel_instances"]
-    )
-    return counts
-
 
 def verify(
     root: Path,
@@ -3337,9 +3249,6 @@ def verify(
             manifests,
         )
         shape_counts = shape_discovery.counts
-        shape_counts["candidate_instances"] = (
-            pins_checked + shape_counts["discovered_occurrences"]
-        )
 
         shape_result = verify_shape_candidates(
             git,
@@ -3347,6 +3256,45 @@ def verify(
             shape_discovery,
         )
         classified.extend(shape_result.findings)
+
+        shape_tally = Tally()
+        for finding in shape_result.findings:
+            shape_tally.add(finding)
+
+        six_classification_total = (
+            shape_tally.verified
+            + shape_tally.mismatch
+            + shape_tally.path_missing
+            + shape_tally.unresolved
+            + shape_tally.non_blob
+            + shape_tally.unclassified
+        )
+        source_occurrence_total = (
+            shape_counts["mapping_hex_instances"]
+            + shape_counts["list_scalar_hex_instances"]
+            + shape_counts["sentinel_instances"]
+            + shape_counts["malformed_registration_instances"]
+        )
+
+        accounted_instances = (
+            shape_counts["candidate_instances"]
+            - shape_result.sentinel_suppressed_instances
+        )
+
+        if not (
+            accounted_instances == six_classification_total
+            and accounted_instances == source_occurrence_total
+            and len(shape_result.findings) == accounted_instances
+        ):
+            raise Incomplete(
+                "shape occurrence conservation failed: "
+                f"candidate_instances={shape_counts['candidate_instances']} "
+                f"sentinel_suppressed_instances="
+                f"{shape_result.sentinel_suppressed_instances} "
+                f"six_classification_total={six_classification_total} "
+                f"source_occurrence_total={source_occurrence_total} "
+                f"findings={len(shape_result.findings)}"
+            )
 
     integrity.silent = pins_checked - phase1_classified_count
     if integrity.silent < 0:
@@ -3388,10 +3336,6 @@ def verify(
                 shape_tally.add(finding)
 
             classified_occurrences = (
-                shape_counts["discovered_occurrences"]
-                - shape_result.sentinel_suppressed_instances
-            )
-            classified_total = (
                 shape_tally.verified
                 + shape_tally.mismatch
                 + shape_tally.path_missing
@@ -3399,12 +3343,22 @@ def verify(
                 + shape_tally.non_blob
                 + shape_tally.unclassified
             )
+            accounted_instances = (
+                shape_counts["candidate_instances"]
+                - shape_result.sentinel_suppressed_instances
+            )
             unaccounted_occurrences = (
-                classified_occurrences - classified_total
+                accounted_instances - classified_occurrences
             )
             shape_conservation_holds = (
                 unaccounted_occurrences == 0
-                and classified_total == classified_occurrences
+                and accounted_instances
+                == shape_counts["mapping_hex_instances"]
+                + shape_counts["list_scalar_hex_instances"]
+                + shape_counts["sentinel_instances"]
+                - shape_result.sentinel_suppressed_instances
+                + shape_counts["malformed_registration_instances"]
+                and accounted_instances == classified_occurrences
             )
 
             print(
@@ -3428,40 +3382,6 @@ def verify(
                 f"shape_conservation_holds={shape_conservation_holds}"
             )
 
-            if not shape_conservation_holds:
-                candidate_totals: dict[tuple[str, str, str, str], int] = {}
-                for candidate in discovery_result.candidates:
-                    key = (
-                        candidate.manifest,
-                        candidate.field,
-                        candidate.category,
-                        str(candidate.value),
-                    )
-                    candidate_totals[key] = candidate_totals.get(key, 0) + 1
-
-                finding_totals: dict[tuple[str, str, str], int] = {}
-                for finding in shape_result.findings:
-                    key = (
-                        finding.manifest,
-                        finding.field,
-                        str(finding.declared),
-                    )
-                    finding_totals[key] = finding_totals.get(key, 0) + 1
-
-                print("shape_unaccounted_candidates:")
-                for key, count in candidate_totals.items():
-                    manifest, field, category, declared = key
-                    matched = finding_totals.get(
-                        (manifest, field, declared),
-                        0,
-                    )
-                    missing = max(0, count - matched)
-                    for _ in range(missing):
-                        print(
-                            f"UNACCOUNTED manifest={manifest} "
-                            f"field={field} category={category} "
-                            f"declared={declared}"
-                        )
             print(
                 "shape_occurrence_ledger: "
                 + " ".join(shape_result.occurrence_ledger.summary_fields())
@@ -3470,6 +3390,7 @@ def verify(
                 print(diagnostic)
         else:
             print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
+
         print("integrity: " + " ".join(integrity.summary_fields()))
         print(f"ledger_violations={ledger_violations_count}")
         for finding in classified:
