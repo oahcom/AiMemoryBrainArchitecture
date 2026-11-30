@@ -7,8 +7,8 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "This is a reconstructed session record. Prompt provenance and original platform-transmitted bytes have not been independently verified. No implementation test result, CI success, merge, independent review, or Owner acceptance is asserted."
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Local post-rebase verification recorded 117 Session Evidence validator tests and 25 offline precheck tests passing, together with the listed repository checks. The work-item manifest schema check failed against the original DISPATCHED implementation status and has not yet been rerun against the corrected manifest. GitHub CI on the post-rebase head, independent review, and Owner acceptance have not been established. Prompt provenance remains unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -59,7 +59,7 @@ The absence of an independently verified session identifier or original transcri
 
 ## Implementation and verification status
 
-The proposed change is limited to:
+The implementation changes:
 
 - `scripts/governance/session_evidence/validate.py`
 - `.github/PULL_REQUEST_TEMPLATE.md`
@@ -75,7 +75,23 @@ The new Work Item record consists of:
 
 The baseline validator suite was reported as 109 tests passing at base commit `cc2ddcea5c25c940359b20078c0fcd94d17a801a`. That baseline result is not a result for this change.
 
-No post-change test result is recorded here. No successful CI run, merge, independent exact-Head review, or Owner acceptance is claimed.
+Post-rebase local verification recorded:
+
+- `python -X utf8 -m unittest tests.session_evidence.test_validate`: 117 tests, OK.
+- `python -X utf8 -m unittest scripts.ci.test_precheck_pr_body`: 25 tests, OK.
+- `scripts\ci\check_line_endings.py`: 0 violations.
+- `scripts\ci\check_manifest_parse.py .`: 224 manifests, 0 failed.
+- `scripts\ci\check_work_item_documentation_links.py`: 0 violations.
+- `scripts\check_document_management.py`: incremental validation passed.
+- `scripts\ci\check_repository_hygiene.py`: new-file admission passed, 3 new paths.
+- `scripts\ci\check_session_identity.py --preflight`: 0 violations.
+- `scripts\ci\check_work_item_uniqueness.py`: duplicate_declarations=0.
+- `scripts\ci\check_work_item_claims.py`: 0 violations.
+- `scripts\ci\precheck_pr_body.py`: passed for PR #1756.
+
+The original manifest failed the work-item manifest schema check because `implementation.status` was `DISPATCHED`, outside the permitted implementation-status enumeration. The same failure was reproduced locally and reported by GitHub Actions run `46377274899` on the pre-rebase head. The manifest has been corrected to use `IMPLEMENTED`; that specific check has not yet been rerun against the corrected manifest.
+
+No successful GitHub CI run on the post-rebase head is asserted. No merge, independent exact-Head review, or Owner acceptance is claimed.
 
 ## Scope boundary
 
@@ -88,7 +104,7 @@ The implementation PR itself references tracking Issue #1716. That Issue predate
 ## Review, merge and acceptance state
 
 - Independent review: NOT_RECORDED.
-- CI result: NOT_RECORDED.
+- CI result on corrected post-rebase head: NOT_RECORDED.
 - Merge status: NOT_MERGED.
 - Owner acceptance: NOT_RECORDED.
 - Prompt provenance: NOT_VERIFIED.

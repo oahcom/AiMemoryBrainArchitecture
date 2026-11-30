@@ -102,15 +102,17 @@ documentation:
     relationship: reference
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     The implementation recognizes NONE only as the complete value of exactly
     one canonical Related issue(s) field. It permits an empty per-Issue
     mapping table only when the required three-column header and separator
     are present and there are no Issue rows. Issue-bearing PRs retain their
-    existing parsing and validation behavior. The branch has been rebased;
-    post-rebase verification remains pending.
-  pull_request: PENDING
+    existing parsing and validation behavior. Post-rebase local regression
+    tests and the listed repository checks have been executed successfully,
+    except for the independently reproduced legacy work-item manifest
+    schema ratchet failure. GitHub CI and independent review remain pending.
+  pull_request: 1756
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_RUN
@@ -124,11 +126,71 @@ implementation:
     - "14-ai-development/work-items/AID-2026-438/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-438/session-evidence.md"
   tests:
-    - "FAILED (pre-correction): python -m unittest scripts.ci.test_precheck_pr_body — test_none_with_empty_mapping_table_passes_body_checks"
-    - "NOT_RUN (after correction): python -m unittest scripts.ci.test_precheck_pr_body"
-    - "NOT_RUN (after rebase): Session Evidence validator regression suite"
-    - "NOT_RUN (after rebase): repository hygiene gate"
-    - "NOT_RUN: independent review"
+    - >-
+      PASS: python -X utf8 -m unittest tests.session_evidence.test_validate
+      — 117 tests, OK.
+    - >-
+      PASS: python -X utf8 -m unittest scripts.ci.test_precheck_pr_body
+      — 25 tests, OK.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_line_endings.py
+      — 0 violations, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_manifest_parse.py .
+      — 224 manifests, 0 failed, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_work_item_documentation_links.py
+      --root . --tree HEAD --baseline 0085ca71...
+      — violations=0, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\check_document_management.py
+      --require-changed 0085ca71...
+      — incremental validation, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_repository_hygiene.py
+      --base 0085ca71... --head the-head-under-review
+      — new-file admission passed, 3 new paths, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_session_identity.py
+      --preflight --base-ref origin/main
+      — 0 violations, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_work_item_uniqueness.py
+      — duplicate_declarations=0, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\check_work_item_claims.py
+      — violations=0, exit code 0.
+    - >-
+      PASS: python -X utf8 scripts\ci\precheck_pr_body.py
+      --body <current PR body> --work-item AID-2026-438
+      --pull-request 1756
+      — exit code 0.
+    - >-
+      FAIL: Local reproduction of
+      python -X utf8 scripts\ci\check_work_item_manifest_schema.py
+      --tree HEAD --baseline
+      14-ai-development\reports\work-item-manifest-ac4-baseline.json
+      — implementation.status was DISPATCHED, outside the allowed
+      enumeration; Legacy ratchet new regressions: 1. This was the
+      pre-fix manifest failure.
+    - >-
+      FAIL: GitHub Actions run 46377274899, job
+      Work Item manifest schema (read-only baseline), on pre-fix
+      head 75e2c7dbc. The reported failure was implementation.status
+      DISPATCHED outside the allowed enumeration; Legacy ratchet
+      new regressions: 1.
+    - >-
+      The manifest-schema failure was corrected by changing
+      implementation.status from DISPATCHED to IMPLEMENTED.
+      The corrected manifest has not yet been reconfirmed by
+      GitHub Actions.
+    - >-
+      NOT_RUN: GitHub Actions manifest-schema check on the corrected
+      head under review.
+    - >-
+      NOT_RUN: independent exact-Head review of the head under review.
+    - >-
+      NOT_RUN: Owner acceptance.
 
 session_evidence:
   - role: IMPLEMENTER
@@ -146,7 +208,7 @@ evidence:
   - >-
     The supplied baseline is commit cc2ddcea5c25c940359b20078c0fcd94d17a801a.
     The baseline validator suite was reported as 109 tests passing. This
-    is a supplied measurement, not a result for this proposed change.
+    is a supplied measurement, not a result for this change.
   - >-
     Tracking Issue #1716 predates the effective declaration policy and has
     no AI-assisted declaration. Its PR mapping disposition is
@@ -156,8 +218,13 @@ evidence:
     reconstructed representation, not an original platform-transmitted
     prompt or independently verified transcript.
   - >-
-    No implementation test result, CI success, merge, independent review,
-    or Owner acceptance is asserted by this manifest.
+    Post-rebase local verification recorded 117 Session Evidence validator
+    tests and 25 offline PR-body precheck tests passing. The listed
+    repository checks passed except for the work-item manifest schema
+    ratchet failure reproduced against the pre-correction manifest.
+  - >-
+    GitHub CI on the post-rebase head, independent review, merge, and Owner
+    acceptance have not been established. No such success is asserted.
 
 review:
   required: true
