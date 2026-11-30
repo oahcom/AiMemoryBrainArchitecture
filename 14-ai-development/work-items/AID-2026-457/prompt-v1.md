@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-457/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Authored implementation task snapshot for AID-2026-450: post-merge ownership evaluation in the work-item uniqueness checker."
+    canonical_scope: "Authored implementation task snapshot for AID-2026-457: post-merge ownership evaluation in the work-item uniqueness checker."
     canonical_scope_id: "ai-development/aid-2026-450-prompt-snapshot"
     canonical_scope_keywords:
-      - "AID-2026-450"
+      - "AID-2026-457"
       - "CI gate repair"
       - "work-item uniqueness"
       - "claim ownership"
@@ -47,7 +47,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-450 — Implementation task snapshot
+# AID-2026-457 — Implementation task snapshot
 
 ## 1. Objective
 
@@ -177,7 +177,7 @@ corresponding evidence.
 
 ## 8. Delivery
 
-Work item: AID-2026-450
+Work item: AID-2026-457
 
 Tracking issue: #1796
 

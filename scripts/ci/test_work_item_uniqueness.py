@@ -588,7 +588,7 @@ class WorkItemUniquenessTests(unittest.TestCase):
             root = Path(temp)
             repo, base = init_repo(root)
 
-            work_item_id = "AID-2026-450"
+            work_item_id = "AID-2026-457"
             pull_request = 42
             prefix = "refs/heads/test-aid-claims/"
 

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-450
+work_item_id: AID-2026-457
 title: "Correct post-merge ownership handling in the work-item uniqueness gate"
 class: GATE/TEST
 risk: R2
@@ -36,10 +36,10 @@ scope:
     - "Keep A-claim authorization and all A/B/D allocation checks unchanged."
     - "Preserve MERGED, ABANDONED and EXPIRED as permanent reservations."
     - "Reject an identical pull-request number presented by another repository."
-evidence: 14-ai-development/work-items/AID-2026-450/evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
-prompt_sha256: "57de57fc54bf69506fadffd685f7dc94c2d13d95bf5031c021536bb22a8f2327"
-prompt_file_blob_sha: "49bcb787bfeccae81ffc66da72dd3653764b6f80"
+evidence: 14-ai-development/work-items/AID-2026-457/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
+prompt_sha256: "bb1c5e067c26b8c1ddcfb52b38cff59d8c2c171e91b0cf9685662e8aae86cb29"
+prompt_file_blob_sha: "073fc91365d4dc1ea6eed7e7eb2536addb42d633"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: "00-governance/architecture-invariants.md"
@@ -50,20 +50,20 @@ documentation:
     relationship: code
   - path: .github/workflows/document-management.yml
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-450/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-457/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-457/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
     relationship: evidence
 session_evidence:
   - role: implementation
     issue_refs:
       - "#1796"
     implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-450/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
-    executed_prompt_sha256: "57de57fc54bf69506fadffd685f7dc94c2d13d95bf5031c021536bb22a8f2327"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-457/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
+    executed_prompt_sha256: "bb1c5e067c26b8c1ddcfb52b38cff59d8c2c171e91b0cf9685662e8aae86cb29"
     executed_prompt_bytes: 5198
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED

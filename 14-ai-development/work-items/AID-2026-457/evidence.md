@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-457/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation evidence for AID-2026-450: post-merge ownership handling in the work-item uniqueness gate."
+    canonical_scope: "Implementation evidence for AID-2026-457: post-merge ownership handling in the work-item uniqueness gate."
     canonical_scope_id: "ai-development/aid-2026-450-implementation-evidence"
     canonical_scope_keywords:
-      - "AID-2026-450"
+      - "AID-2026-457"
       - "check_work_item_uniqueness.py"
       - "post-merge ownership"
       - "A/B/D allocation projection"
@@ -50,7 +50,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-450 — Implementation evidence
+# AID-2026-457 — Implementation evidence
 
 ## 1. Defect statement
 
@@ -326,7 +326,7 @@ FAIL: test_post_merge_push_skips_ownership_but_keeps_authoritative_projection
 Expected first execution:
 
 ```text
-VIOLATION: AID-2026-450 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
+VIOLATION: AID-2026-457 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
 WORK-ITEM UNIQUENESS: VIOLATION (... introduced=1 ... claim_refs=1 ...)
 ```
 
