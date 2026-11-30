@@ -80,6 +80,30 @@ The work proceeded in four rounds:
 
 The first three rounds produced the code work. Round 4 produced the governance records and pull-request text. The executing operator supplied the executed test and command results recorded in `evidence.md`.
 
+## Actual AI input
+
+The implementing session received the AID-2026-467 work item brief and the six requested detector deliverables. The brief specified the required-context drift problem, the repair deadlock, the `--diff-base` ratchet behavior, the expected distinction between pre-existing baseline violations and newly introduced violations, fail-closed behavior, workflow integration, and the required regression coverage and governance outputs.
+
+For the detector implementation rounds, the session was supplied with the full current text of the four repository files under change and the relevant governance declaration region. These contents were pasted into the prompt as text; they were not supplied as uploaded files. The four repository files were:
+
+- `.github/workflows/required-context-drift.yml`
+- `scripts/ci/check_required_context_drift.py`
+- `scripts/ci/test_check_required_context_drift.py`
+- `scripts/ci/config/main-required-contexts.json`
+
+The prompt also included the relevant fenced `declared-check-contexts` declaration region from `14-ai-development/PR-GOVERNANCE-001.md`.
+
+The round-specific inputs included the following executor-provided observations and diagnostics:
+
+- **Round 1:** the work item brief and the six detector deliverables, together with the current file contents and declaration region described above.
+- **Round 2:** the exact local failure output from the first implementation attempt and the four tests that were wrong. Those failures and test expectations were supplied as prompt content so the session could diagnose and correct the implementation. This record does not reconstruct or paraphrase the unavailable literal failure text.
+- **Round 3:** the offline-mode regression output from the second round, supplied to guide the correction of offline and ratchet-mode behavior. This record does not reconstruct or paraphrase the unavailable literal output.
+- **Round 4:** executor-supplied verification facts for the governance records, including the 29-test local result, offline absolute result, unresolved-base and offline/ratchet incompatibility results, historical live absolute and ratchet results, current ratchet result after snapshot restoration, and the Owner platform update attempt and read-back. These were supplied as reported execution facts; the session did not execute the commands or independently observe the platform.
+- **Identifier history:** the supplied facts that `AID-2026-452` was unavailable because its create-only claim ref already existed for a different session, that fallback identifiers `AID-2026-453` and `AID-2026-454` were held by ledger entries, and that `AID-2026-467` was available. The supplied history included the claim-ref target, timestamp, expiry, associated Issue/PR and branch facts, and the ledger associations recorded in the Identifier renumbering section.
+- **Owner platform update:** the executor-supplied measured facts that the protection GET returned HTTP 200 with 19 required contexts, strict mode enabled, admin enforcement enabled, and 19 checks entries; the PATCH attempt to add `Required context drift` returned HTTP 404 Not Found; and the subsequent GET returned HTTP 200 with the required-context count still at 19. The supplied facts also stated that the repository snapshot was restored to the observed 19-context platform state while the produced-context declaration retained `Required context drift`, and that the current PR ratchet evaluation passed with `V(base)` empty, `V(candidate)` empty, and `NEW` empty.
+
+The session was not supplied with repository access, a working tree, GitHub credentials, or authority to perform platform operations. It did not execute tests or verification commands, query GitHub, perform the Owner update, or obtain CI results. No CI results or credentials were supplied to the session. The session produced content only: implementation and test-change content in response to the first three rounds, and governance-record and PR-text content in the fourth round. Repository application, command execution, platform observations, and their outcomes are executor-reported facts, not actions performed by the session.
+
 ## AI-visible output and repository scope
 
 The work item records the following changed paths:
@@ -194,4 +218,3 @@ The read access demonstrated by GET, combined with the PATCH denial, indicates t
 The executor restored `scripts/ci/config/main-required-contexts.json` to the platform observation: the same 19 contexts and the same `source` and `note` strings as on `main`. The snapshot does not claim `Required context drift` as platform-required. The fenced declaration in `14-ai-development/PR-GOVERNANCE-001.md` retains that context because it describes produced workflow contexts. The declaration records 21 produced contexts, 19 platform-required, with `Protection fingerprint` and `Required context drift` as declaration-only entries.
 
 After the snapshot restoration, the pull-request ratchet evaluation passed with `V(base)` empty, `V(candidate)` empty, `NEW` empty, and `declared_only=Required context drift`. This is the current observed ratchet state. The safe future repair behavior for a 20-context platform remains derived from the ratchet semantics and tests, not demonstrated by a successful platform update in this execution.
-
