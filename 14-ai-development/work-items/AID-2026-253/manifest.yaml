@@ -13,7 +13,7 @@ date: "2026-11-27"
 repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "branch created from current main; exact base recorded on PR"
+base_commit_sha: 3daebd2cad699b5ecccd7ffa7df86029dfbecec6
 prompt_status: RECORDED_NOT_FROZEN
 prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
 scope:
