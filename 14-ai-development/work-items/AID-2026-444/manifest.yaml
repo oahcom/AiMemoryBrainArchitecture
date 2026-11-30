@@ -1,0 +1,185 @@
+work_item_id: AID-2026-444
+title: "Audit and disposition the 77 existing unpaired normative paths"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work item addresses an existing bilingual-document governance
+  discrepancy through a bounded audit and disposition. It must preserve the
+  distinction between research/evidence records and normative documents,
+  respect the existing AID-2026-056 write grant, and avoid manufacturing
+  translations or changing exemption policy without the required authority.
+  No implementation, exemption, translation, or issue closure is asserted
+  at dispatch.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+tracking_issue: "#407"
+
+prompt_file: "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+prompt_sha256: "73c1b8132869abbe03e1c75702ba708d8337cc10ad917b1d488ab1ed51ee9c89"
+prompt_file_blob_sha: "a393ad6b225afb464bd75eb8b65b5c397fb4449d"
+prompt_file_commit_sha: "PENDING"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Establish an auditable, authority-compliant disposition for the 77
+    remaining unpaired normative paths tracked by Issue #407. Preserve the
+    Owner ruling that 61 research/evidence records are exempt by class and
+    must not be translated, individually assess the 16 normative documents
+    requiring disposition, and correct the full-tree scanner and its
+    relationship to the incremental GOV-DOC-001 gate without introducing
+    inconsistent root or exemption definitions. Resolve the existing
+    implementation authorization boundary before modifying the full scanner.
+  in_scope:
+    - "scripts/check_bilingual_docs_full.py"
+    - "scripts/check_bilingual_docs.py"
+    - "scripts/bilingual-baseline.txt"
+    - "14-ai-development/work-items/AID-2026-444/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-444/evidence.md"
+    - "14-ai-development/work-items/AID-2026-444/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "The 16 normative paths individually identified from the authoritative Issue #407 evidence, subject to explicit path-level authorization before any modification."
+    - "Regression tests directly required to verify the full-tree and incremental GOV-DOC-001 scanner contract, subject to repository inspection and exact change authorization."
+  out_of_scope:
+    - "Translating the 61 research/evidence records identified by the Owner ruling."
+    - "Manufacturing bilingual counterparts for research or evidence records."
+    - "Treating appearance in scripts/bilingual-baseline.txt as an exemption decision."
+    - "Changing the 61-record class-based exemption ruling without a new Owner decision."
+    - "Bulk translation or bulk disposition of the 16 normative documents without individual authority and recorded decisions."
+    - "Changing normative roots, exemption definitions, or authoritative language policy without explicit evidence and authorization."
+    - "Changing unrelated GOV-DOC-001 checks, workflows, branch protection, or required contexts."
+    - "Changing unrelated bilingual documents."
+    - "Closing Issue #407 as part of dispatch or implementation preparation."
+    - "Claiming that any of the 77 paths has already been corrected, translated, or formally exempted by this dispatch."
+    - "Modifying scripts/check_bilingual_docs_full.py before the AID-2026-056 write-grant conflict has been explicitly resolved by an authorized decision."
+    - "Overwriting, silently transferring, or assuming ownership of the AID-2026-056 write grant."
+  contract:
+    - "The issue's pinned baseline is 8dc92c3debde36929d34808bead0a62ffc4f64fa."
+    - "At that baseline, the full scanner measured 409 in-scope Markdown files, 107 exempt files, and 83 violations."
+    - "Measurements of 88, 207, 85, 81, and 77 from later commits and differing scanner definitions are distinct measurements and must not be represented as a monotonic trend."
+    - "The incremental GOV-DOC-001 gate uses changed_paths() and evaluates the diff; it does not establish full-tree compliance."
+    - "The incremental gate and the full scanner must use the same authoritative NORMATIVE_ROOTS and exemption definitions."
+    - "The prior discrepancy was nine roots in the incremental gate versus fifteen roots in the full scanner; seven of the latter roots did not exist, and the real 08-bmcp-protocol root was omitted."
+    - "Issue #910 replaced the full scanner's duplicated definitions with imports from the authority; the current shared-definition state must be verified against the target base before implementation."
+    - "The Owner ruling recorded in comment 710235 identifies 61 research/evidence records under 13-engineering-decisions/domain-model-research/, technology-research/, and 14-ai-development/research/phase-0 as exempt by class, not candidates for translation."
+    - "The same Owner ruling identifies 16 normative documents requiring individual disposition and directs that the issue be retitled to 77."
+    - "The 61 class-exempt records must not be translated merely to create bilingual counterparts."
+    - "The measurement recorded in comment 7123193132 states that 0 of 81 unpaired paths carried bilingual: exempt, exemption:, or authoritative_language: declarations; their frozen status came only from scripts/bilingual-baseline.txt."
+    - "Presence in scripts/bilingual-baseline.txt is historical inventory evidence, not an exemption decision or normative authorization."
+    - "The accountability record in comment 7183517462 identifies scripts/check_bilingual_docs_full.py as the repair target and AID-2026-056 as holding the only write grant for that script."
+    - "No modification to scripts/check_bilingual_docs_full.py is authorized until the AID-2026-056 write-grant conflict is explicitly resolved by an authorized decision and recorded."
+    - "The 16 normative documents require individual, traceable disposition; no blanket exemption or translation is inferred."
+    - "Every exemption or authoritative-language decision must have an explicit policy basis and evidence; a baseline entry alone is insufficient."
+    - "Full-tree scanning and incremental changed-path checking answer different questions and must not be conflated."
+    - "The full-tree scanner must not silently narrow its scope by omitting an existing normative root."
+    - "The incremental gate must not claim that unchanged, pre-existing unpaired normative files have been audited merely because changed_paths() passes."
+    - "Any proposed scanner correction must preserve fail-closed behavior for missing or inconsistent authoritative definitions."
+    - "No final count is asserted until the scanner definition, roots, exemptions, and target commit are pinned and the measurement is reproduced."
+    - "The final disposition must account for all 77 paths individually or by the expressly authorized 61-record class exemption, without double counting."
+    - "Issue #407 remains open until its separately defined completion and acceptance conditions are satisfied."
+    - "Dispatch does not constitute implementation approval, reviewer approval, Owner acceptance, or permission to override another Work Item's write grant."
+
+evidence:
+  - "Issue #407 is titled [GOVERNANCE] Audit and disposition 83 existing unpaired normative paths."
+  - "At pinned baseline 8dc92c3debde36929d34808bead0a62ffc4f64fa, the full scanner counted 409 in-scope Markdown files, 107 exempt files, and 83 violations."
+  - "Later measurements of 88, 207, 85, 81, and 77 were produced on different commits and under different scanner definitions; they are not a monotonic trend."
+  - "scripts/check_bilingual_docs.py determines incremental GOV-DOC-001 compliance from changed_paths() and does not inspect the entire tree."
+  - "The incremental gate used 9 NORMATIVE_ROOTS while the earlier full scanner used 15."
+  - "Seven roots in the earlier full-scanner definition did not exist, and the real 08-bmcp-protocol root was omitted."
+  - "Issue #910 replaced the full scanner's duplicated root and exemption definitions with imports from the authority; current target-base behavior remains to be independently verified."
+  - "Owner ruling recorded in Issue #407 comment 710235: 61 research/evidence records are exempt by class and must not be translated; 16 normative documents require individual disposition."
+  - "The Owner ruling directs retitling the issue to 77 and prohibits manufacturing translations of the 61 evidence files."
+  - "Measurement comment 7123193132 reports that 0 of 81 unpaired paths carried bilingual: exempt, exemption:, or authoritative_language: declarations."
+  - "The same measurement states that the 81 paths were frozen only by their presence in scripts/bilingual-baseline.txt; the baseline is a list, not a decision."
+  - "Accountability comment 7183517462 identifies scripts/check_bilingual_docs_full.py as the repair target."
+  - "Comment 7183517462 identifies AID-2026-056 as holding the only write grant for scripts/check_bilingual_docs_full.py."
+  - "The supplied issue facts state that no registered work item authorizes the proposed repair target; the exact grant ownership and any subsequent authorization change remain subject to repository verification."
+  - "Issue #407 is OPEN."
+  - "The supplied issue facts state that the issue body contains no AID-2026-NNN reference and that no existing work item tracks Issue #407."
+  - "The exact 16 normative paths, their current contents, their counterpart state, and their individual disposition decisions have not been supplied in the dispatch facts and remain to be enumerated and verified."
+  - "The current full-scanner implementation, its test coverage, and the post-#910 target-base behavior have not been independently executed in this authoring session."
+  - "No translation, exemption mutation, scanner modification, local test, CI result, independent review, or Owner acceptance is claimed by this work item dispatch."
+
+documentation:
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: implementation
+  - path: "scripts/check_bilingual_docs_full.py"
+    relationship: implementation
+  - path: "scripts/bilingual-baseline.txt"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-444/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-444/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-444/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#407"
+    implementing_ai_session: "6b0d278b-9d80-83ec-90fc-9fb366a663c0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+    executed_prompt_sha256: "73c1b8132869abbe03e1c75702ba708d8337cc10ad917b1d488ab1ed51ee9c89"
+    executed_prompt_bytes: 13388
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-444/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    This dispatch establishes a bounded work item for the audit and disposition
+    of Issue #407. The 61 research/evidence records remain class-exempt and are
+    not to be translated. The 16 normative documents require individual
+    disposition. The full-tree scanner is the identified repair target, but
+    AID-2026-056 holds its existing write grant; no scanner modification may
+    proceed until an authorized decision resolves that conflict. Repository
+    inspection, path-level disposition, implementation, tests, CI, review, and
+    acceptance remain pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-444/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-444/evidence.md"
+    - "14-ai-development/work-items/AID-2026-444/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: repository inspection of the exact base commit and existing scanner authority"
+    - "NOT_RUN: enumeration and reconciliation of the 77-path disposition set"
+    - "NOT_RUN: verification of the 61 class-exempt research/evidence records"
+    - "NOT_RUN: individual disposition review of the 16 normative documents"
+    - "NOT_RUN: scripts/check_bilingual_docs_full.py test suite"
+    - "NOT_RUN: scripts/check_bilingual_docs.py test suite"
+    - "NOT_RUN: full-tree GOV-DOC-001 scan on the exact implementation head"
+    - "NOT_RUN: incremental changed-path GOV-DOC-001 regression tests"
+    - "NOT_RUN: repository hygiene and documentation governance checks"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent exact-Head review"
