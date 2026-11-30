@@ -76,6 +76,9 @@ implementation:
     - "python3 scripts/ci/test_work_item_uniqueness.py — invoked by GOV-DOC-002 on PR and main push."
     - "Execution output is emitted by the required GitHub Actions job; no local execution is claimed."
 
+documentation:
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
 review:
   required: true
   status: PENDING

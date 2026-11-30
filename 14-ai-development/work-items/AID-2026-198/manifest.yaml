@@ -153,6 +153,9 @@ carrier:
     was rechecked, and no conflict remained.
   closeout_pull_request: PENDING
 
+documentation:
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
 review:
   required: true
   status: PENDING

@@ -40,6 +40,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-260/prompt-v1.md"
     relationship: reference
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
 session_evidence:
   - role: "DELEGATED_SCOPE_DETERMINATION_SESSION"
     issue_refs:

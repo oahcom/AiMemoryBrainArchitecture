@@ -74,6 +74,9 @@ prompt_file_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
 implementation_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
 merge_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
 
+documentation:
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
 review:
   required: true
   status: PENDING

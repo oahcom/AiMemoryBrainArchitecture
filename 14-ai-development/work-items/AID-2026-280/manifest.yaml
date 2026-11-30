@@ -71,6 +71,9 @@ implementation:
     - "Source pins and body/comment text read via cache-busted GitHub API."
     - "No local test or shell command executed."
 
+documentation:
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
 review:
   required: true
   status: PENDING
