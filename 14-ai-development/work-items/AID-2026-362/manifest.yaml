@@ -18,7 +18,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-28"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: f0843a8f3
+base_commit_sha: f0843a8f38a420883921cfda96b515204967f885
 
 prompt_sha256: 11e6c92da4d745cb0d8e98678aedbcd91f624d04b2a0d9785ee615aca3ff541f
 prompt_bytes: 8684
