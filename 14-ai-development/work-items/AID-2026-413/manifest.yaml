@@ -1,0 +1,146 @@
+work_item_id: AID-2026-413
+title: "Insert the derived registration date into the 71 derivable manifests"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change inserts one `date` line into each of 71 existing manifests and
+  rebuilds the legacy disposition ledger from the result. It uses only the
+  Stage-2 operation that AID-2026-411 added and that the Owner authorised: one
+  line per file, every other byte preserved, every value re-derived from the
+  commit that first added the manifest. No schema rule, workflow, checker or
+  branch protection is touched, and no finding other than the 71
+  `top_level.date.required` records changes disposition.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "928be58a74d059fdaab177d4c931bbe5339531d1"
+tracking_issue: "#1521"
+
+prompt_id: AID-2026-413-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-413/prompt-v1.md
+prompt_file_blob_sha: "22bc7466ad5df98c24aac63fcf5ee9b31d38f198"
+prompt_sha256: "f921b79a937a2d19c02712527f67ce62f95ab39bf49d91a1c12201aae3bbbbc6"
+prompt_bytes: 3329
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Migrate the 71 `top_level.date.required` findings whose registration date is
+    derivable from the commit that first added the manifest, and record the
+    result in the legacy disposition ledger.
+  issue: "#1521"
+  issue_refs:
+    - "#1521"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-413/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-413/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-413/session-evidence.md"
+  files_to_modify:
+    - "14-ai-development/work-items/AID-2026-001/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-049/manifest.yaml"
+    - "14-ai-development/reports/work-item-legacy-disposition.json"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "One inserted `date` line per manifest, produced by the authorised Stage-2 splice."
+    - "Ledger dispositions for exactly the 71 migrated findings."
+    - "Registration of this data change as AID-2026-413."
+  files_out_of_scope:
+    - "AID-2026-047 and AID-2026-092, which have no unique first-add commit in the current history and stay OPEN."
+    - "Every other finding, rule, manifest field, schema rule and workflow."
+    - "The tool implementation, which landed as AID-2026-411."
+  change_boundary: >-
+    71 manifests each gain exactly one line and nothing else; the ledger gains
+    the 71 corresponding dispositions and no other disposition changes.
+
+evidence:
+  - "Owner ruling on prompt 112 approved 71 `/date` records, required the data change to be its own pull request, and required `merge_method: merge`."
+  - "Stage-1 regenerated from `main` at 928be58a7: 72 manifests derivable, 1 without a unique first-add commit."
+  - "The batch was cut to the 71 approved records: AID-2026-047 and AID-2026-092 are excluded by the ruling and stay OPEN."
+  - "Stage-2 dry-run: manifests=71 proposed_findings=71 blocked=0 files_to_change=71 files_written=0."
+  - "Stage-2 apply: files_written=71, and `git diff --stat` reports 71 files changed, 71 insertions, 0 deletions."
+  - "Ledger rebuilt at the data commit 1d8f5bed8: MIGRATED=315, OPEN=777, `/date` MIGRATED=71, `/date` OPEN=2, zero migrated entries without a resolution commit."
+  - "No CI result, merge, independent review or Owner acceptance is asserted by this record."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-413/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-413/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-413/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/reports/work-item-legacy-disposition.json"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: "Each of the 71 manifests gains exactly one `date` line and no other byte changes."
+    measurement: "`git show --stat` on the data commit reports 71 files changed, 71 insertions, 0 deletions."
+    expected_result: "71/71."
+  - id: AC2
+    description: "Every inserted value is the UTC calendar date of the commit that first added that manifest."
+    measurement: "Stage-2 re-derives the commit, its committer timestamp and the UTC date from Git for every record before writing."
+    expected_result: "Zero rejections on the 71 approved records."
+  - id: AC3
+    description: "Only the 71 migrated findings change disposition."
+    measurement: "`build_legacy_ledger.py` at the data commit; compare per-pointer counts before and after."
+    expected_result: "`/date` MIGRATED=71, `/date` OPEN=2, no other pointer moved."
+  - id: AC4
+    description: "The two records without a unique first-add commit stay OPEN and untouched."
+    measurement: "`AID-2026-047` and `AID-2026-092` absent from the proposals file and from the diff."
+    expected_result: "Both still OPEN in the ledger; neither manifest modified."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The authorised Stage-2 splice inserted one `date` line into each of the 71
+    manifests whose registration date is derivable from the commit that first
+    added them, and the legacy disposition ledger was rebuilt at the data
+    commit. `/date` now reports 71 MIGRATED and 2 OPEN; no other pointer moved.
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-413/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-413/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-413/session-evidence.md"
+    - "14-ai-development/reports/work-item-legacy-disposition.json"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/apply_manifest_proposals.py --root . --proposals proposals-date-71.json --schema 14-ai-development/work-items/work-item-manifest.schema.yaml"
+    - "python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-413/prompt-v1.md
+    executed_prompt_sha256: "f921b79a937a2d19c02712527f67ce62f95ab39bf49d91a1c12201aae3bbbbc6"
+    executed_prompt_bytes: 3329
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-413/session-evidence.md

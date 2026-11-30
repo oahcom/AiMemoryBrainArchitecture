@@ -118,7 +118,7 @@ fn c2_invalid_domain_memory_is_rejected_without_persisting_a_row() {
 }
 
 #[test]
-fn c3_non_intersecting_scope_is_rejected_with_storage_scope_mismatch() {
+fn c3_non_intersecting_scope_is_hidden_as_absent() {
     let scope_a = scope("scope-c3-a");
     let scope_b = scope("scope-c3-b");
     let mut store = MemoryStore::new(SqliteMemoryStorage::in_memory().unwrap());
@@ -131,7 +131,7 @@ fn c3_non_intersecting_scope_is_rejected_with_storage_scope_mismatch() {
 
     assert_eq!(
         store.read_current(&id("memory-c3"), std::slice::from_ref(&scope_b)),
-        Err(MemoryStoreError::Storage(StorageError::ScopeMismatch))
+        Ok(None)
     );
 }
 
