@@ -254,3 +254,91 @@ The evidence reconciliation is complete only after the snapshot blob comparisons
 The original repair objective remains partially outstanding: five unique references remain unresolved.
 
 No approval, acceptance, or issue-closure status is implied by this evidence update.
+
+## E11 — four canonical link-only repairs (Issue #1613)
+
+Rows 2–5 of E10 refer to the same four canonical references repaired in E11, and E11's measured result supersedes the UNRESOLVED statuses recorded in those rows.
+
+This follow-up repairs four of the five remaining wrong-root references
+identified in the original evidence.
+
+### E11.1 — exact replacements and destination resolution
+
+| Canonical source | Old target | New target | Resolved repository path |
+|---|---|---|---|
+| `01-system-architecture/system-architecture-specification.md` | `../../docs/en/01-system-architecture/system-architecture-specification.md` | `../docs/en/01-system-architecture/system-architecture-specification.md` | `docs/en/01-system-architecture/system-architecture-specification.md` |
+| `01-system-architecture/system-architecture-specification.md` | `../../docs/zh-CN/01-system-architecture/system-architecture-specification.md` | `../docs/zh-CN/01-system-architecture/system-architecture-specification.md` | `docs/zh-CN/01-system-architecture/system-architecture-specification.md` |
+| `03-memory-brain/memory-brain-guide.md` | `../../docs/en/03-memory-brain/memory-brain-guide.md` | `../docs/en/03-memory-brain/memory-brain-guide.md` | `docs/en/03-memory-brain/memory-brain-guide.md` |
+| `03-memory-brain/memory-brain-guide.md` | `../../docs/zh-CN/03-memory-brain/memory-brain-guide.md` | `../docs/zh-CN/03-memory-brain/memory-brain-guide.md` | `docs/zh-CN/03-memory-brain/memory-brain-guide.md` |
+
+All four destinations exist in the repository tree. Their existence is
+verified by the following commands against the repair BASE:
+
+```bash
+git cat-file -e <BASE_SHA>:docs/en/01-system-architecture/system-architecture-specification.md
+git cat-file -e <BASE_SHA>:docs/zh-CN/01-system-architecture/system-architecture-specification.md
+git cat-file -e <BASE_SHA>:docs/en/03-memory-brain/memory-brain-guide.md
+git cat-file -e <BASE_SHA>:docs/zh-CN/03-memory-brain/memory-brain-guide.md
+```
+
+### E11.2 — unchanged mirror evidence
+
+The English and Chinese mirrors of both repaired canonical documents are
+not modified.
+
+The repair PR must verify the following four counterpart blobs at BASE_SHA
+and HEAD_SHA:
+
+| Counterpart | BASE blob |
+|---|---|
+| `docs/en/01-system-architecture/system-architecture-specification.md` | `4504c6574e5e468329dfeaffbfb0b68065b01342` |
+| `docs/zh-CN/01-system-architecture/system-architecture-specification.md` | `6373328d28f1be2d089fcf976d4056e20e891833` |
+| `docs/en/03-memory-brain/memory-brain-guide.md` | `314cf9ff425e6798f6dbe9f23213ff6f02deb0a8` |
+| `docs/zh-CN/03-memory-brain/memory-brain-guide.md` | `cd07783d24f07eeb6646bb50704746f0ffbc907e` |
+
+The acceptance condition is identical BASE and HEAD blob IDs for all
+four paths. Both declarations must pass the gate's independent verification.
+
+### E11.3 — gate declarations
+
+The repair PR declares:
+
+```text
+BILINGUAL-LINK-REPAIR: source=01-system-architecture/system-architecture-specification.md counterparts=docs/en/01-system-architecture/system-architecture-specification.md,docs/zh-CN/01-system-architecture/system-architecture-specification.md
+BILINGUAL-LINK-REPAIR: source=03-memory-brain/memory-brain-guide.md counterparts=docs/en/03-memory-brain/memory-brain-guide.md,docs/zh-CN/03-memory-brain/memory-brain-guide.md
+```
+
+The gate verifies that each source is changed, neither counterpart is
+changed, both counterpart blobs remain identical, and the canonical
+source's normalized ordered line sequence is unchanged except for
+Markdown link targets.
+
+### E11.4 — explicit residual
+
+The following fifth reference is deliberately not repaired:
+
+| Canonical source | Remaining target | Reason |
+|---|---|---|
+| `03-memory-brain/memory-lifecycle-manager.md` | `forget-fence-and-completion-contract.md` | The governed canonical document lacks a DM-15 steward declaration. Adding one changes front matter and invalidates the link-only exception. |
+
+Its correct destination is
+`01-system-architecture/forget-fence-and-completion-contract.md`.
+
+The lifecycle-manager canonical document and both language mirrors are
+unchanged by this PR.
+
+The residual is retained in
+`scripts/ci/baselines/dangling-markdown-refs.txt`. The three prompt-snapshot
+references also remain verbatim.
+
+### E11.5 — acceptance boundary
+
+The following checks remain required on the actual repair PR HEAD:
+
+- Markdown link-integrity check passes with exactly four remaining entries.
+- Bilingual gate accepts both declarations.
+- All four counterpart blobs match their BASE identities.
+- Both canonical normalized-line comparisons pass.
+- No lifecycle-manager file or mirror is changed.
+
+No independent review verdict or Owner acceptance is claimed.
