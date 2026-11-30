@@ -54,7 +54,7 @@ document_metadata:
 
 ## Session identity
 
-implementing_ai_session: `6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4`
+implementing_ai_session: 6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4
 
 - `conv_id`: `6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4`
 - Account: `acct2`
@@ -168,4 +168,3 @@ GitHub Actions CI, independent review, and Owner acceptance have not been obtain
 - Merge and post-merge status: not yet known.
 
 This session record is informative evidence of the reported implementation session and its work sequence. It is not an independent authentication of provenance, a review record, an acceptance record, or a merge record.
-
