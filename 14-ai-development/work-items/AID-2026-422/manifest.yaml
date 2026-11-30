@@ -1,0 +1,97 @@
+work_item_id: AID-2026-422
+title: "Record design decision for authorization at durable Event ingress"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Records a documentation-only design decision concerning authorization
+  before durable Event acceptance. The record evaluates four candidate
+  designs and selects an authorization-aware EventStore::accept contract
+  backed by an injected authorization authority and trusted per-call
+  principal context. It does not implement the decision, change production
+  behavior, modify tests, or change workflows. Issue #1134 remains OPEN.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+  base_branch: main
+  base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
+scope:
+  objective: >-
+    Record the design decision for making authorization a required part
+    of durable Event acceptance. Evaluate authority injection, a
+    brain-cli-only guard, a parallel authorized acceptance method, and
+    an authorization-aware EventStore trait signature. Select the
+    authorization-aware acceptance contract backed by an injected
+    authorization authority and trusted per-call principal context.
+    Document the measured current behavior, migration ordering, costs,
+    unresolved protocol decisions, and independently checkable acceptance
+    criteria for a future implementation.
+  issue: "#1134"
+  decisions:
+    - "The authorization requirement belongs at the durable Event acceptance boundary."
+    - "Select an authorization-aware EventStore::accept contract backed by an injected AuthorizationAuthority."
+    - "Authenticated principal context must be trusted per-call context, not caller-controlled producer_actor_ref."
+    - "Authorization must be established before durable persistence begins."
+    - "Missing, invalid, denied, or unverifiable authorization must fail closed."
+    - "A brain-cli-only guard is insufficient as the final authorization boundary."
+    - "A parallel authorized method is insufficient while an unauthenticated acceptance method remains capable of persistence."
+    - "Authority injection without trustworthy per-call principal binding is insufficient for a general multi-principal store."
+    - "An acceptance-only contract change does not inherently require changing the 105 measured read_* call sites."
+    - "If a shared MemoryStorage contract exposes durable acceptance, that exposure must also require authorization context."
+    - "The exact Rust types, authentication mechanism, capability format, and compatibility schedule remain implementation decisions."
+    - "Read authorization and issue #1138 remain outside this decision."
+    - "Issue #1134 remains OPEN; this decision record does not implement or close the defect."
+evidence: 14-ai-development/work-items/AID-2026-422/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-422/prompt-v1.md
+prompt_sha256: "257229cbba3c494487349993fc7d27617cf7db81e1d1e1d3ba541cedd48e4fd3"
+prompt_file_blob_sha: "c31c6f78173891985c23732b20dc630151956f5f"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-422/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-422/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-422/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: DESIGN_DECISION_SESSION
+    issue_refs:
+      - "#1134"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-422/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-422/prompt-v1.md
+    executed_prompt_sha256: "257229cbba3c494487349993fc7d27617cf7db81e1d1e1d3ba541cedd48e4fd3"
+    executed_prompt_bytes: 8484
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only design decision. The existing decision record
+    evaluates four candidate designs and selects an authorization-aware
+    EventStore::accept contract backed by an injected authorization
+    authority and trusted per-call principal context. No production
+    implementation, test modification, or workflow modification was
+    performed.
+  files_changed:
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-422/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-422/evidence.md
+    - 14-ai-development/work-items/AID-2026-422/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-422/prompt-v1.md
+  tests: []
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review has been performed; design-decision session identity and executed-prompt provenance are not independently established."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
