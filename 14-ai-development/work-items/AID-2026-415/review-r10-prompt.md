@@ -1,3 +1,55 @@
+---
+document_metadata:
+  domain: ai-development
+  role: guide
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-415/evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "The review instructions were extracted from the prior Owner decision and preserved byte-for-byte in the prompt body. This metadata does not assert that the review findings or repository state have been independently verified."
+    usage_status: Active
+    modification_status: Active-Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Independent exact-head review instructions for the post-merge governance disposition of AID-2026-383 and PR #1617, tracked by AID-2026-415."
+    canonical_scope_id: "ai-development/aid-2026-415-r10-review-prompt"
+    canonical_scope_keywords:
+      - "AID-2026-415"
+      - "AID-2026-383"
+      - "PR #1673"
+      - "PR #1617"
+      - "r10 exact-head review"
+      - "independent review"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
+---
+
 # Independent Exact-Head Review — AID-2026-415 / PR #1673
 ## Review generation: r10
 
