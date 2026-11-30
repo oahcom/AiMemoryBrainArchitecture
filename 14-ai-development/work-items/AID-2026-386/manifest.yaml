@@ -76,10 +76,22 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Applies a manifest-aware absent-prompt-snapshot predicate at both checker
-    call sites, walk_declarations and extract_manifest_pins, and updates the
-    corresponding test call site to pass manifest_path and the session item
-    according to the predicate's two-argument signature.
+    Applies an exact-scope, four-argument absent-prompt-snapshot sentinel
+    predicate. The predicate requires the exact AID-2026-261 manifest path,
+    the exact AID-2026-261 prompt-v1.md snapshot path, a 64-character
+    all-zero SHA-256 value, and an integer byte count equal to zero. It
+    additionally requires that the snapshot path be absent from the
+    candidate commit tree, checked through Git.has_path. The same
+    manifest-aware and candidate-tree-aware predicate is used by
+    walk_declarations and extract_manifest_pins, including the top-level
+    manifest document check. extract_manifest_pins retains main's
+    PinCollection return type and excluded/invalid finding accounting,
+    with git supplied as a keyword-only argument. Regression coverage
+    verifies invalid zero representations and rejects a real empty file
+    at the sentinel path. The merged-tree test suite reports 75 passing
+    tests; the blob-pin checker reports 211 manifests and 608 pins,
+    with zero mismatches, missing paths, incomplete, unbound, excluded,
+    or invalid pins.
   files_changed:
     - scripts/ci/check_manifest_blob_pins.py
     - scripts/ci/test_check_manifest_blob_pins.py
@@ -91,7 +103,9 @@ implementation:
     - "python scripts/ci/test_check_manifest_blob_pins.py"
     - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
     - "Workflow-equivalent manifest-blob-pins ratchet command with the workflow-defined Git sed operation"
-    - "Manifest parse, schema, registry, traceability, repository hygiene, documentation management, and Markdown-link gates"
+    - "python scripts/check_traceability.py --index-only"
+    - "python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+    - "Manifest parse, schema, registry, documentation management, and Markdown-link gates"
 review:
   required: true
   status: PENDING
