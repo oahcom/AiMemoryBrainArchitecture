@@ -264,3 +264,80 @@ The current main snapshot contains Storage-local `canonical_forget_fences` and l
 - Normative approval: NOT CLAIMED.
 - Runtime/validator changes: NONE.
 - Merge, Issue closure, implementation and production activation: NOT AUTHORIZED by this document.
+
+## Atomic Producer-Admission, Fence & Publication Addendum — Candidate Contract (2026-11-30)
+
+**Status: CANDIDATE ADDENDUM — PENDING D/E/I/STORAGE ACCEPTANCE.**
+
+This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation.
+
+### Core Atomicity Requirements
+
+1. Producer admission, authority validation, and durable publication MUST form one recoverable transaction boundary.
+2. Every accepted write MUST validate the current D-issued logical fence and I-issued PermissionEpoch before becoming durable.
+3. Storage MUST NOT independently generate, increment, reconstruct, or substitute authority sequence numbers.
+4. Fence validation and event publication MUST be serialized against concurrent authority changes.
+5. A rejected, expired, or stale admission MUST NOT produce a partially visible committed event.
+6. A successful publication MUST survive process restart and satisfy the configured durability guarantees.
+7. Recovery MUST preserve monotonic authority state and MUST reject stale or conflicting snapshots.
+8. Replicas MUST converge on the same authoritative ordering without independently inventing logical authority.
+
+### D/I Authority Validation & Storage Atomic Coordination Protocol
+
+D is the sole logical Fence and Cursor issuer. I is the sole PermissionEpoch issuer. Storage is exclusively responsible for physical atomic persistence and participation in linearization coordination; it is not an authority issuer.
+
+The protocol MUST enforce the following sequence:
+
+1. Obtain the authoritative D-issued Fence/Cursor and I-issued PermissionEpoch.
+2. Validate both values against the current authoritative state before admission.
+3. Enter the storage transaction and serialize validation against publication and concurrent authority updates.
+4. Persist the accepted authority references and event data atomically.
+5. Commit only if all validation conditions remain satisfied at the transaction's linearization point.
+6. Return success only after the configured durable commit boundary is reached.
+7. On failure or restart, recover from committed authoritative state; never synthesize replacement Fence, Cursor, or PermissionEpoch values.
+
+Storage-generated database IDs, transaction counters, and physical sequence values MUST NOT be exposed or interpreted as logical authority.
+
+### Known Implementation Discrepancy Remediation Plan
+
+The following implementation discrepancies MUST be remediated before implementation acceptance:
+
+**1. `crates/memory-storage-sqlite/src/lib.rs` — `canonical_forget_fences`**
+
+- Remove any behavior that independently establishes or advances canonical logical Fence authority.
+- Convert the storage path into validation and atomic persistence of D-issued Fence values.
+- Reject conflicting, stale, or non-authoritative inputs without silently repairing them.
+- Preserve transaction-level serialization and rollback guarantees.
+- Add migration and recovery tests proving existing records cannot be reinterpreted as newly issued authority.
+
+**2. `crates/memory-event-store-sqlite/src/forget_fence.rs` — `forget_fence` / `next_seq`**
+
+- Remove locally generated logical sequence authority from `forget_fence` and `next_seq`.
+- Obtain Fence/Cursor values exclusively from D.
+- Validate I-issued PermissionEpoch independently before publication.
+- Persist the supplied authoritative values atomically with their associated records.
+- Define an explicit migration for existing locally generated sequence values; never silently promote them into D-issued authority.
+- Verify crash recovery, concurrent admission, rollback, and stale-authority rejection.
+
+Migration MUST preserve historical evidence, identify records whose authority provenance cannot be established, and prevent unverifiable records from being silently accepted as authoritative.
+
+### SC-04/05/06/10/12/13/17/18 Evidence Closure Mapping
+
+All eight checks remain `EVIDENCE_REQUIRED` and MUST continue to return `FAIL` until their corresponding evidence packages are durably recorded and independently reviewable.
+
+| Check | Required evidence closure |
+|---|---|
+| SC-04 | Crash during admission and publication; atomic rollback evidence |
+| SC-05 | Durable flush and restart recovery evidence |
+| SC-06 | Concurrent Fence validation and publication linearization evidence |
+| SC-10 | Multi-replica ordering and convergence evidence |
+| SC-12 | Stale Fence and PermissionEpoch rejection evidence |
+| SC-13 | Snapshot recovery and authority provenance preservation evidence |
+| SC-17 | Rollback and replay resistance under crash/recovery testing |
+| SC-18 | Anti-regression and anti-rollback evidence across replicas and restored backups |
+
+Each evidence package MUST contain the test procedure, environment and version identifiers, reproducible execution results, relevant logs or durable snapshots, failure-case results, and reviewer-verifiable artifact references.
+
+Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
+
+**Acceptance Boundary:** This addendum becomes normative only after explicit D, E, I, and Storage acceptance. Until then, it is a candidate contract; implementation claims and all eight evidence gates retain their existing verification status.

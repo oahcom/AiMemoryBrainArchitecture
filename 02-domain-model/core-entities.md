@@ -226,7 +226,7 @@ Scope-filter objects and references before disclosure. Evidence access may be st
 
 **Status: CANDIDATE ADDENDUM — PENDING OWNER B & CROSS-OWNER ACCEPTANCE (D/E/F/G/I).**
 
-This Addendum does not override the document frontmatter: `decision_status: Draft`, `verification_status: Unverified`, and `canonical_status: Non-Canonical`. It does not independently解除 `ADR-BLOCKED`. The block remains until formal ADR approval and recorded acceptance evidence are available.
+This Addendum does not override the document frontmatter: `decision_status: Draft`, `verification_status: Unverified`, and `canonical_status: Non-Canonical`. It does not independently lift `ADR-BLOCKED`. The block remains until formal ADR approval and recorded acceptance evidence are available.
 
 1. **Fact/Claim Identity Boundary.** A `Fact` represents an accepted domain-level assertion under an explicitly defined scope and authority policy. A `Claim` represents an attributed assertion that may be unverified, disputed, superseded, or rejected. A Claim MUST NOT become a Fact through repetition, ingestion, confidence scoring, or supporting evidence alone. Promotion MUST require explicit authorized resolution.
 2. **Claim Revision Immutability.** Every Claim MUST have a stable `claim_id` and immutable, uniquely identified `ClaimRevision`. Any material change MUST create a new revision linked to its predecessor. Existing revisions MUST NOT be overwritten or silently mutated.
