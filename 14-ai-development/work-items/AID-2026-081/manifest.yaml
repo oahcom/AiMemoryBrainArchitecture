@@ -179,3 +179,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/ci-gates-and-ratchets.en.md"
     relationship: reference
+  - path: "14-ai-development/ci-gates-and-ratchets.zh-CN.md"
+    relationship: reference

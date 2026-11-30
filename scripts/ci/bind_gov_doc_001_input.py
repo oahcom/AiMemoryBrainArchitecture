@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,6 +20,10 @@ from typing import Any
 MARKER = "AI-GATE-INPUT-SHA256:"
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
+# The summary PATCH above is read-after-write lagging: an immediate GET can
+# still return the pre-PATCH summary. Poll instead of failing on the first read.
+VERIFY_ATTEMPTS = 6
+VERIFY_DELAY_SECONDS = 2.0
 
 
 class BindingError(Exception):
@@ -352,6 +357,29 @@ class GitHubAPI:
         return summary
 
 
+def verify_summary_marker(
+    api: "GitHubAPI",
+    check_run_id: int,
+    expected_digest: str,
+) -> None:
+    """Confirm the PATCHed marker is readable, tolerating read-after-write lag."""
+    last_error: Exception | None = None
+    for attempt in range(VERIFY_ATTEMPTS):
+        if attempt:
+            time.sleep(VERIFY_DELAY_SECONDS)
+        try:
+            digest = marker_digest(api.get_check_run_summary(check_run_id))
+        except BindingError as exc:
+            last_error = exc
+            continue
+        if digest == expected_digest:
+            return
+        last_error = BindingError(
+            "Check Run output.summary did not retain the expected input digest"
+        )
+    raise last_error or BindingError("Check Run output.summary could not be verified")
+
+
 def capture() -> int:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
     path = snapshot_path()
@@ -472,10 +500,7 @@ def finalize(api: GitHubAPI) -> int:
 
     api.patch_check_run_summary(check_run_id, new_summary)
 
-    verified_summary = api.get_check_run_summary(check_run_id)
-    verified_digest = marker_digest(verified_summary)
-    if verified_digest != expected_digest:
-        raise BindingError("Check Run output.summary did not retain the expected input digest")
+    verify_summary_marker(api, check_run_id, expected_digest)
 
     if event_name == "pull_request":
         live_body = api.get_pull_body(pr_number)

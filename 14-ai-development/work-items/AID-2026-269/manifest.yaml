@@ -171,17 +171,20 @@ evidence:
   review_case: 14-ai-development/work-items/AID-2026-269/review-case-1278.md
 
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-269/exact-head-review-protocol-v1.md
+  - path: "14-ai-development/work-items/AID-2026-269/exact-head-review-protocol-v1.md"
     relationship: design
-  - path: 14-ai-development/work-items/AID-2026-269/review-case-1278.md
+  - path: "14-ai-development/work-items/AID-2026-269/review-case-1278.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-269/evidence.md
+  - path: "14-ai-development/work-items/AID-2026-269/evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-269/session-evidence.md
+  - path: "14-ai-development/work-items/AID-2026-269/session-evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-269/prompt-v1.md
+  - path: "14-ai-development/work-items/AID-2026-269/prompt-v1.md"
     relationship: reference
-
+  - path: "14-ai-development/prompts/global/independent-reviewer-session-v1.md"
+    relationship: reference
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-A/independent-review-handoff.md"
+    relationship: reference
 session_evidence:
   - role: "GOVERNANCE_RECORDS_AUTHOR"
     issue_refs:

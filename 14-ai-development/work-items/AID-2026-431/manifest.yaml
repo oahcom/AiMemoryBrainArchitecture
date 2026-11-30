@@ -104,8 +104,6 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-431/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-034/manifest.yaml"
-    relationship: implementation
   - path: ".github/workflows/session-evidence.yml"
     relationship: implementation
   - path: ".github/workflows/repository-hygiene.yml"
@@ -120,7 +118,6 @@ documentation:
     relationship: code
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
 acceptance_criteria:
   - id: AC1
     description: "The review-contract baseline contains exactly the 1,137 identities frozen at the immutable source commit."
