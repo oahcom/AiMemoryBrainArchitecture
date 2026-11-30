@@ -2,11 +2,16 @@ name: Required Context Audit
 
 # Read-only drift alarm for the 19 required contexts. It audits the check runs
 # that GitHub actually attached to each open pull request's head SHA and, when
-# `--require-test-merge` is set, also refuses a head whose
-# `refs/pull/N/merge` does not witness it. That second condition is what makes
-# a merge conflict visible: `pull_request` workflows are not scheduled for a
+# `--require-test-merge` is set, also refuses a head whose pull request merge
+# commit does not witness it. That second condition is what makes a merge
+# conflict visible: `pull_request` workflows are not scheduled for a
 # conflicting pull request, so the head carries no runs at all and the required
 # contexts stay ABSENT instead of silently passing.
+#
+# All reads use the GraphQL API, whose primary rate-limit bucket is separate
+# from the REST core bucket that the rest of the CI fan-out exhausts. Rate
+# limits and transient 5xx are retried a bounded number of times and then fail
+# closed as INCOMPLETE; they are never reported as a pass.
 #
 # This workflow is not a required context and does not replace any of them. It
 # only reports; blocking still comes from the existing required checks.
@@ -19,6 +24,11 @@ on:
     - cron: "17 */2 * * *"
   workflow_dispatch:
 
+# One audit at a time: push, schedule and dispatch must not overlap.
+concurrency:
+  group: required-context-audit
+  cancel-in-progress: false
+
 permissions:
   contents: read
   pull-requests: read
@@ -29,14 +39,20 @@ jobs:
   required-context-audit:
     name: required-context-audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Self-check the audit
         run: python3 scripts/ci/test_check_required_context_execution.py
       - name: Audit every open pull request
+        # REPO_ADMIN_TOKEN is a valid token; the historical 403 was the REST
+        # core budget, not a permission problem. Do not swap it for
+        # `github.token` silently.
         env:
           GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
         run: |
           python3 scripts/ci/check_required_context_execution.py \
             --all-open \
-            --require-test-merge
+            --require-test-merge \
+            --max-workers 4 \
+            --max-retry-wait 300

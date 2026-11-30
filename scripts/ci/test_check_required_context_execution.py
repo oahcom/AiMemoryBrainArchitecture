@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Offline behavioral tests for check_required_context_execution."""
+"""Offline behavioral tests for check_required_context_execution.
+
+Every test is hermetic: GraphQL is faked at the callable boundary and the HTTP
+transport is faked at `urlopen`, so nothing touches the network.
+"""
 
 from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 import unittest
 import urllib.error
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import check_required_context_execution as checker
 
@@ -34,6 +40,8 @@ CONTEXTS = [
     "rust-workspace-test",
 ]
 
+NOW = datetime(2026, 11, 27, 12, 0, 0, tzinfo=timezone.utc)
+
 
 def iso(value):
     return value.astimezone(timezone.utc).isoformat().replace(
@@ -41,87 +49,245 @@ def iso(value):
     )
 
 
+def repo_contexts():
+    """The real declaration in this checkout, so CLI tests match the doc."""
+    doc = Path(checker.__file__).resolve().parents[2] / checker.DOC_PATH
+
+    try:
+        return checker.declared_contexts(doc.read_text(encoding="utf-8"))
+    except Exception:
+        return list(CONTEXTS)
+
+
 def make_run(
     name,
-    status="completed",
-    conclusion="success",
+    status="COMPLETED",
+    conclusion="SUCCESS",
     started_at="2026-11-27T10:00:00Z",
     run_id=1,
+    app_id=None,
+    typename="CheckRun",
 ):
-    return {
+    run = {
+        "__typename": typename,
         "name": name,
         "status": status,
         "conclusion": conclusion,
-        "started_at": started_at,
-        "id": run_id,
+        "startedAt": started_at,
+        "databaseId": run_id,
+    }
+
+    if app_id is not None:
+        run["checkSuite"] = {"app": {"databaseId": app_id}}
+
+    return run
+
+
+def context_page(nodes, has_next=False, end_cursor=None):
+    return {
+        "nodes": nodes,
+        "pageInfo": {"hasNextPage": has_next, "endCursor": end_cursor},
     }
 
 
-class RequiredContextExecutionTests(unittest.TestCase):
+class PR:
+    """A controllable GraphQL `pullRequest` node."""
+
+    UNSPECIFIED = object()
+
+    def __init__(
+        self,
+        number,
+        head="a" * 40,
+        mergeable="MERGEABLE",
+        age=30,
+        runs=None,
+        pages=None,
+        merge_oid="b" * 40,
+        merge_parents=None,
+        merge=True,
+        updated_age=UNSPECIFIED,
+        committed_age=UNSPECIFIED,
+        commit_oid=None,
+        commit=True,
+        now=NOW,
+    ):
+        self.number = number
+        self.head = head
+        self.mergeable = mergeable
+        self.age = age
+        self.runs = runs if runs is not None else []
+        self.pages = pages
+        self.merge_oid = merge_oid
+        self.merge_parents = (
+            merge_parents
+            if merge_parents is not None
+            else ["c" * 40, head]
+        )
+        self.merge = merge
+        self.updated_age = (
+            age if updated_age is PR.UNSPECIFIED else updated_age
+        )
+        self.committed_age = (
+            age if committed_age is PR.UNSPECIFIED else committed_age
+        )
+        self.commit_oid = commit_oid
+        self.commit = commit
+        self.now = now
+
+    def page(self, cursor):
+        if self.pages is not None:
+            container = self.pages[cursor]
+        else:
+            container = context_page(self.runs)
+
+        if self.commit:
+            committed = (
+                None
+                if self.committed_age is None
+                else iso(self.now - timedelta(seconds=self.committed_age))
+            )
+            commits = [{
+                "commit": {
+                    "oid": self.commit_oid or self.head,
+                    "committedDate": committed,
+                    "statusCheckRollup": {"contexts": container},
+                }
+            }]
+        else:
+            commits = []
+
+        merge_commit = None
+
+        if self.merge:
+            merge_commit = {
+                "oid": self.merge_oid,
+                "parents": {
+                    "nodes": [{"oid": parent} for parent in self.merge_parents]
+                },
+            }
+
+        return {
+            "number": self.number,
+            "headRefOid": self.head,
+            "mergeable": self.mergeable,
+            "updatedAt": iso(
+                self.now - timedelta(seconds=self.updated_age)
+            ),
+            "mergeCommit": merge_commit,
+            "headRef": {
+                "target": {
+                    "committedDate": (
+                        None
+                        if self.committed_age is None
+                        else iso(
+                            self.now
+                            - timedelta(seconds=self.committed_age)
+                        )
+                    )
+                }
+            },
+            "commits": {"nodes": commits},
+        }
+
+
+class FakeGraphQL:
+    """Fake GraphQL callable that distinguishes the two queries by text."""
+
+    def __init__(self):
+        self.open_pages = [
+            {
+                "nodes": [],
+                "pageInfo": {"hasNextPage": False, "endCursor": None},
+            }
+        ]
+        self.prs = {}
+        self.sequence = {}
+        self.raw_prs = {}
+        self.open_error = None
+        self.calls = []
+        self.queries = 0
+
+    def __call__(self, query, variables):
+        self.queries += 1
+        self.calls.append((query, dict(variables)))
+
+        if "pullRequests(states: OPEN" in query:
+            if self.open_error is not None:
+                raise self.open_error
+
+            cursor = variables.get("cursor")
+            index = 0 if cursor is None else int(cursor)
+            return {"repository": {"pullRequests": self.open_pages[index]}}
+
+        number = variables["number"]
+
+        if number in self.raw_prs:
+            return {"repository": {"pullRequest": self.raw_prs[number]}}
+
+        queue = self.sequence.get(number)
+
+        if queue:
+            item = queue.pop(0)
+            if isinstance(item, dict) and "repository" in item:
+                return item
+            return {"repository": {"pullRequest": item}}
+
+        return {"repository": {"pullRequest": self.prs[number].page(
+            variables.get("cursor")
+        )}}
+
+
+class FakeResponse:
+    def __init__(self, payload, status=200, headers=None):
+        self.status = status
+        self.headers = headers or {}
+        self._buffer = io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+    def read(self):
+        return self._buffer.read()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+
+class AuditTestCase(unittest.TestCase):
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.root = Path(self.tempdir.name)
+        self.contexts = repo_contexts()
 
         doc = self.root / checker.DOC_PATH
         doc.parent.mkdir(parents=True)
         doc.write_text(
             "<!-- declared-check-contexts: test -->\n"
             "```text\n"
-            + "\n".join(CONTEXTS)
+            + "\n".join(self.contexts)
             + "\n```\n",
             encoding="utf-8",
         )
 
-        self.current_time = datetime(
-            2026, 11, 27, 12, 0, 0, tzinfo=timezone.utc
-        )
-
-        self.pr = {
-            "head": {"sha": "a" * 40},
-            "mergeable_state": "clean",
-            "draft": False,
-            "updated_at": iso(
-                self.current_time - timedelta(seconds=30)
-            ),
-        }
-
-        self.commit_data = {
-            "commit": {
-                "committer": {
-                    "date": iso(
-                        self.current_time - timedelta(seconds=30)
-                    )
-                }
-            }
-        }
-
+        self.current_time = NOW
         self.runs = [
-            make_run(name, run_id=i + 1)
-            for i, name in enumerate(CONTEXTS)
+            make_run(name, run_id=index + 1)
+            for index, name in enumerate(self.contexts)
         ]
-
-        self.calls = []
+        self.fake = FakeGraphQL()
+        self.fake.prs[1469] = PR(1469, runs=self.runs, now=self.current_time)
         self.sleep = Mock()
-
-        def api_get(path, token):
-            self.calls.append(path)
-
-            if "/pulls/" in path:
-                return dict(self.pr)
-
-            if "/check-runs?" in path:
-                return {"check_runs": list(self.runs)}
-
-            if "/commits/" in path:
-                return dict(self.commit_data)
-
-            raise AssertionError(f"Unexpected API path: {path}")
-
-        self.api_get = api_get
 
     def tearDown(self):
         self.tempdir.cleanup()
+
+    def set_runs(self, runs):
+        """Replace the check-run set and keep the fake PR in sync."""
+        self.runs = list(runs)
+        self.fake.prs[1469].runs = self.runs
+        return self.runs
 
     def evaluate(self, **kwargs):
         options = {
@@ -129,7 +295,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
             "repo": "oahcom/AiMemoryBrainArchitecture",
             "token": "test-token",
             "root": self.root,
-            "api_get": self.api_get,
+            "graphql": self.fake,
             "sleep": self.sleep,
             "retries": 5,
             "retry_delay": 0,
@@ -139,323 +305,13 @@ class RequiredContextExecutionTests(unittest.TestCase):
         options.update(kwargs)
         return checker.evaluate(**options)
 
-    def test_all_green_is_executed(self):
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "EXECUTED")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 0)
-        self.assertEqual(len(result["checks"]), 16)
-        self.assertEqual(result["missing"], [])
-        self.assertEqual(result["failed"], [])
-        self.assertEqual(result["pending"], [])
-
-    def test_one_missing_context_is_not_yet_scheduled(self):
-        missing_context = CONTEXTS[5]
-        self.runs = [
-            run for run in self.runs
-            if run["name"] != missing_context
-        ]
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
-        self.assertEqual(result["missing"], [missing_context])
-        self.assertEqual(result["reason"], "not-yet-scheduled")
-        self.assertEqual(result["head_age_seconds"], 30)
-        self.assertEqual(
-            result["head_age_source"],
-            "commit.committer.date",
-        )
-
-    def test_dirty_head_is_stale_even_if_all_runs_are_green(self):
-        self.pr["mergeable_state"] = "dirty"
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "STALE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
-        self.assertEqual(result["stale"], CONTEXTS)
-        self.assertEqual(result["missing"], [])
-        self.assertNotIn(
-            "check-runs?",
-            "\n".join(self.calls),
-        )
-
-    def test_unknown_after_retries_is_incomplete(self):
-        self.pr["mergeable_state"] = "unknown"
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
-        self.assertEqual(result["retries_used"], 5)
-        self.assertEqual(len(self.calls), 6)
-        self.assertEqual(self.sleep.call_count, 5)
-        self.assertEqual(result["mergeable_state"], "unknown")
-        self.assertEqual(result["reason"], "unknown-state")
-
-    def test_latest_run_is_selected_by_started_at_not_list_order(self):
-        name = CONTEXTS[0]
-
-        old_failure = make_run(
-            name,
-            conclusion="failure",
-            started_at="2026-11-27T09:00:00Z",
-            run_id=100,
-        )
-        new_success = make_run(
-            name,
-            conclusion="success",
-            started_at="2026-11-27T11:00:00Z",
-            run_id=101,
-        )
-
-        # Deliberately put the older failure last.
-        self.runs.extend([new_success, old_failure])
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "EXECUTED")
-        selected = next(
-            item for item in result["checks"]
-            if item["name"] == name
-        )
-        self.assertEqual(selected["run_id"], 101)
-        self.assertEqual(selected["conclusion"], "success")
-
-    def test_api_exception_is_incomplete_not_absent(self):
-        def failing_api(path, token):
-            raise OSError("simulated network failure")
-
-        result = self.evaluate(api_get=failing_api)
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
-        self.assertEqual(result["missing"], [])
-        self.assertEqual(result["reason"], "api-error")
-        self.assertIn("simulated network failure", result["error"])
-
-    def test_in_progress_run_is_incomplete(self):
-        name = CONTEXTS[3]
-        self.runs = [
-            (
-                make_run(
-                    run["name"],
-                    status="in_progress",
-                    conclusion=None,
-                    started_at=run["started_at"],
-                    run_id=run["id"],
-                )
-                if run["name"] == name
-                else run
-            )
-            for run in self.runs
-        ]
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(result["pending"], [name])
-        self.assertEqual(result["missing"], [])
-        self.assertEqual(result["reason"], "pending")
-
-    def test_completed_failure_is_failed_not_absent(self):
-        name = CONTEXTS[7]
-        self.runs = [
-            (
-                make_run(
-                    run["name"],
-                    conclusion="failure",
-                    started_at=run["started_at"],
-                    run_id=run["id"],
-                )
-                if run["name"] == name
-                else run
-            )
-            for run in self.runs
-        ]
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "FAILED")
-        self.assertEqual(result["failed"], [name])
-        self.assertEqual(result["missing"], [])
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
-
-    def test_missing_token_is_incomplete_without_api_call(self):
-        result = self.evaluate(token=None)
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
-        self.assertEqual(result["calls"] if "calls" in result else [], [])
-        self.assertEqual(self.calls, [])
-        self.assertEqual(result["reason"], "api-error")
-
-    def test_declaration_parse_failure_is_incomplete(self):
-        doc = self.root / checker.DOC_PATH
-        doc.write_text("no declaration here\n", encoding="utf-8")
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
-        self.assertEqual(self.calls, [])
-
-    def test_head_change_during_unknown_retry_is_incomplete(self):
-        responses = [
-            {
-                "head": {"sha": "a" * 40},
-                "mergeable_state": "unknown",
-            },
-            {
-                "head": {"sha": "b" * 40},
-                "mergeable_state": "clean",
-            },
-        ]
-
-        def changing_api(path, token):
-            return responses.pop(0)
-
-        result = self.evaluate(api_get=changing_api)
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertIn("head changed", result["error"])
-
-    def test_missing_run_old_head_is_absent(self):
-        missing_context = CONTEXTS[2]
-        self.runs = [
-            run for run in self.runs
-            if run["name"] != missing_context
-        ]
-
-        self.commit_data["commit"]["committer"]["date"] = iso(
-            self.current_time - timedelta(seconds=1200)
-        )
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "ABSENT")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
-        self.assertEqual(result["missing"], [missing_context])
-        self.assertEqual(result["head_age_seconds"], 1200)
-        self.assertIsNone(result["reason"])
-
-    def test_missing_run_dirty_head_remains_stale(self):
-        self.pr["mergeable_state"] = "dirty"
-        self.runs = []
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "STALE")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
-        self.assertEqual(result["missing"], [])
-        self.assertEqual(result["stale"], CONTEXTS)
-
-    def test_commit_failure_falls_back_to_pull_updated_at(self):
-        missing_context = CONTEXTS[4]
-        self.runs = [
-            run for run in self.runs
-            if run["name"] != missing_context
-        ]
-
-        self.pr["updated_at"] = iso(
-            self.current_time - timedelta(seconds=30)
-        )
-
-        def api_get(path, token):
-            self.calls.append(path)
-
-            if "/pulls/" in path:
-                return dict(self.pr)
-
-            if "/check-runs?" in path:
-                return {"check_runs": list(self.runs)}
-
-            if "/commits/" in path:
-                raise OSError("commit endpoint unavailable")
-
-            raise AssertionError(f"Unexpected API path: {path}")
-
-        result = self.evaluate(api_get=api_get)
-
-        self.assertEqual(result["verdict"], "INCOMPLETE")
-        self.assertEqual(result["reason"], "not-yet-scheduled")
-        self.assertEqual(result["head_age_source"], "pull.updated_at")
-        self.assertEqual(result["head_age_seconds"], 30)
-
-    def test_unreadable_commit_date_falls_back_to_updated_at(self):
-        missing_context = CONTEXTS[4]
-        self.runs = [
-            run for run in self.runs
-            if run["name"] != missing_context
-        ]
-
-        self.commit_data = {
-            "commit": {
-                "committer": {
-                    "date": None
-                }
-            }
-        }
-
-        result = self.evaluate()
-
-        self.assertEqual(result["head_age_source"], "pull.updated_at")
-        self.assertEqual(result["head_age_seconds"], 30)
-        self.assertEqual(result["reason"], "not-yet-scheduled")
-
-
-    def test_skipped_conclusion_is_rejected_not_success(self):
-        # N3: a skipped job reports Success to branch protection, so the
-        # auditor must reject it explicitly rather than inherit that verdict.
-        self.runs[0] = make_run(CONTEXTS[0], conclusion="skipped")
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "FAILED")
-        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
-        self.assertIn(CONTEXTS[0], result["failed"])
-
-    def test_neutral_conclusion_is_rejected_not_success(self):
-        self.runs[1] = make_run(CONTEXTS[1], conclusion="neutral")
-
-        result = self.evaluate()
-
-        self.assertEqual(result["verdict"], "FAILED")
-        self.assertIn(CONTEXTS[1], result["failed"])
-
-    def _merge_api(self, second_parent, ref_error=None):
-        """Wrap the default stub with refs/pull/N/merge resolution."""
-
-        def api_get(path, token):
-            self.calls.append(path)
-
-            if "/git/ref/pull/" in path:
-                if ref_error is not None:
-                    raise ref_error
-
-                return {"object": {"sha": "b" * 40}}
-
-            if path.endswith("/commits/" + "b" * 40):
-                parents = [{"sha": "c" * 40}]
-
-                if second_parent is not None:
-                    parents.append({"sha": second_parent})
-
-                return {"parents": parents}
-
-            return self.api_get(path, token)
-
-        return api_get
-
     def evaluate_pr(self, **kwargs):
         options = {
             "pr": 1469,
             "repo": "oahcom/AiMemoryBrainArchitecture",
             "token": "test-token",
             "root": self.root,
-            "api_get": self._merge_api(self.pr["head"]["sha"]),
+            "graphql": self.fake,
             "sleep": self.sleep,
             "retries": 5,
             "retry_delay": 0,
@@ -466,176 +322,1020 @@ class RequiredContextExecutionTests(unittest.TestCase):
         options.update(kwargs)
         return checker.evaluate_pr(**options)
 
-    def test_fresh_merge_ref_keeps_executed(self):
-        # N7: every context executed and the merge ref witnesses the head.
+
+class EvaluationTests(AuditTestCase):
+
+    def test_all_green_is_executed(self):
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 0)
+        self.assertEqual(len(result["checks"]), len(self.contexts))
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(result["failed"], [])
+        self.assertEqual(result["pending"], [])
+        self.assertEqual(result["merge_ref_fresh"], True)
+        self.assertEqual(self.fake.queries, 1)
+
+    def test_latest_run_is_selected_by_started_at_not_list_order(self):
+        name = self.contexts[0]
+
+        self.runs.extend([
+            make_run(
+                name,
+                conclusion="SUCCESS",
+                started_at="2026-11-27T11:00:00Z",
+                run_id=101,
+            ),
+            make_run(
+                name,
+                conclusion="FAILURE",
+                started_at="2026-11-27T09:00:00Z",
+                run_id=100,
+            ),
+        ])
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        selected = next(
+            item for item in result["checks"] if item["name"] == name
+        )
+        self.assertEqual(selected["run_id"], 101)
+        self.assertEqual(selected["conclusion"], "success")
+
+    def test_in_progress_run_is_incomplete(self):
+        name = self.contexts[3]
+        self.runs[3] = make_run(
+            name, status="IN_PROGRESS", conclusion=None
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(result["pending"], [name])
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(result["reason"], "pending")
+
+    def test_completed_failure_is_failed_not_absent(self):
+        name = self.contexts[7]
+        self.runs[7] = make_run(name, conclusion="FAILURE")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "FAILED")
+        self.assertEqual(result["failed"], [name])
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+
+    def test_skipped_conclusion_is_rejected_not_success(self):
+        # A skipped job reports Success to branch protection, so the auditor
+        # must reject it explicitly rather than inherit that verdict.
+        self.runs[0] = make_run(self.contexts[0], conclusion="SKIPPED")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "FAILED")
+        self.assertIn(self.contexts[0], result["failed"])
+
+    def test_neutral_conclusion_is_rejected_not_success(self):
+        self.runs[1] = make_run(self.contexts[1], conclusion="NEUTRAL")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "FAILED")
+        self.assertIn(self.contexts[1], result["failed"])
+
+    def test_missing_context_young_head_is_not_yet_scheduled(self):
+        missing = self.contexts[5]
+        self.set_runs(
+            run for run in self.runs if run["name"] != missing
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
+        self.assertEqual(result["missing"], [missing])
+        self.assertEqual(result["reason"], "not-yet-scheduled")
+        self.assertEqual(result["head_age_seconds"], 30)
+        self.assertEqual(
+            result["head_age_source"], "commit.committedDate"
+        )
+
+    def test_missing_run_old_head_is_absent(self):
+        missing = self.contexts[2]
+        self.set_runs(
+            run for run in self.runs if run["name"] != missing
+        )
+        self.fake.prs[1469] = PR(
+            1469, runs=self.runs, age=1200, now=self.current_time
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "ABSENT")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+        self.assertEqual(result["missing"], [missing])
+        self.assertEqual(result["head_age_seconds"], 1200)
+        self.assertIsNone(result["reason"])
+
+    def test_dirty_head_is_stale_without_reading_checks(self):
+        self.fake.prs[1469] = PR(
+            1469, mergeable="CONFLICTING", runs=[], now=self.current_time
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "STALE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+        self.assertEqual(result["stale"], self.contexts)
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(self.fake.queries, 1)
+
+    def test_unknown_after_retries_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469, mergeable="UNKNOWN", runs=self.runs, now=self.current_time
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(result["retries_used"], 5)
+        self.assertEqual(self.fake.queries, 6)
+        self.assertEqual(self.sleep.call_count, 5)
+        self.assertEqual(result["mergeable_state"], "unknown")
+        self.assertEqual(result["reason"], "unknown-state")
+
+    def test_head_change_during_unknown_retry_is_incomplete(self):
+        self.fake.sequence[1469] = [
+            PR(1469, mergeable="UNKNOWN", now=self.current_time).page(None),
+            PR(
+                1469,
+                head="b" * 40,
+                mergeable="MERGEABLE",
+                now=self.current_time,
+            ).page(None),
+        ]
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("head changed", result["error"])
+
+    def test_missing_token_is_incomplete_without_api_call(self):
+        result = self.evaluate(token=None, graphql=None)
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
+        self.assertEqual(self.fake.queries, 0)
+        self.assertEqual(result["reason"], "api-error")
+
+    def test_declaration_parse_failure_is_incomplete(self):
+        doc = self.root / checker.DOC_PATH
+        doc.write_text("no declaration here\n", encoding="utf-8")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
+        self.assertEqual(self.fake.queries, 0)
+
+    def test_unreadable_commit_date_falls_back_to_updated_at(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs[:-1],
+            committed_age=None,
+            updated_age=30,
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["head_age_source"], "pull.updatedAt")
+        self.assertEqual(result["head_age_seconds"], 30)
+        self.assertEqual(result["reason"], "not-yet-scheduled")
+
+    def test_unparseable_timestamps_are_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs[:-1],
+            committed_age=None,
+            now=self.current_time,
+        )
+        node = self.fake.prs[1469].page(None)
+        node["commits"]["nodes"][0]["commit"]["committedDate"] = "not-a-date"
+        node["updatedAt"] = "also-not-a-date"
+        node["headRef"] = None
+        self.fake.raw_prs[1469] = node
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(result["reason"], "api-error")
+        self.assertIn("head age", result["error"])
+
+    def test_check_run_evidence_bound_to_other_oid_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs,
+            commit_oid="f" * 40,
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("bound to", result["error"])
+
+    def test_pull_payload_bound_to_other_number_is_incomplete(self):
+        node = PR(999, runs=self.runs, now=self.current_time).page(None)
+        self.fake.raw_prs[1469] = node
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("bound to", result["error"])
+
+    def test_missing_head_sha_is_incomplete(self):
+        node = PR(1469, runs=self.runs, now=self.current_time).page(None)
+        node["headRefOid"] = None
+        self.fake.raw_prs[1469] = node
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("headRefOid", result["error"])
+
+    def test_unknown_mergeable_value_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469, mergeable="SOMETHING_ELSE", now=self.current_time
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("mergeable", result["error"])
+
+    def test_api_exception_is_incomplete_not_absent(self):
+        def exploding(query, variables):
+            raise OSError("simulated network failure")
+
+        result = self.evaluate(graphql=exploding)
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(result["reason"], "api-error")
+        self.assertIn("simulated network failure", result["error"])
+
+    def test_contexts_not_a_list_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            pages={
+                None: {
+                    "nodes": {"not": "a list"},
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                }
+            },
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("not a list", result["error"])
+
+    def test_non_object_check_run_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=list(self.runs) + ["not-a-check-run"],
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("non-object", result["error"])
+
+    def test_check_run_without_name_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=list(self.runs) + [{"status": "COMPLETED"}],
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("name", result["error"])
+
+    def test_unknown_status_context_type_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=list(self.runs) + [{
+                "__typename": "DeploymentStatus",
+                "name": "deploy",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+            }],
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("DeploymentStatus", result["error"])
+
+    def test_legacy_status_context_is_ignored(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=list(self.runs) + [{
+                "__typename": "StatusContext",
+                "context": "continuous-integration/legacy",
+                "state": "SUCCESS",
+            }],
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+
+    def test_expected_app_id_filters_foreign_runs(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=[
+                make_run(run["name"], run_id=run["databaseId"], app_id=1)
+                for run in self.runs
+            ],
+            now=self.current_time,
+        )
+
+        result = self.evaluate(expected_app_id=999)
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertEqual(result["missing"], self.contexts)
+        self.assertEqual(result["reason"], "not-yet-scheduled")
+
+    def test_expected_app_id_accepts_matching_runs(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=[
+                make_run(run["name"], run_id=run["databaseId"], app_id=42)
+                for run in self.runs
+            ],
+            now=self.current_time,
+        )
+
+        result = self.evaluate(expected_app_id=42)
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+
+
+class PaginationTests(AuditTestCase):
+
+    def test_check_run_pagination_collects_every_page(self):
+        half = len(self.contexts) // 2
+        first = list(self.runs[:half])
+        second = list(self.runs[half:])
+        self.fake.prs[1469] = PR(
+            1469,
+            pages={
+                None: context_page(first, True, "cursor-1"),
+                "cursor-1": context_page(second, False, None),
+            },
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(
+            [check["name"] for check in result["checks"]],
+            self.contexts,
+        )
+        self.assertEqual(self.fake.queries, 2)
+
+    def test_pagination_without_cursor_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            pages={
+                None: context_page(list(self.runs), True, None),
+            },
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("endCursor", result["error"])
+        self.assertNotEqual(result["verdict"], "EXECUTED")
+
+    def test_pagination_without_page_info_is_incomplete(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            pages={None: {"nodes": list(self.runs)}},
+            now=self.current_time,
+        )
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("pageInfo", result["error"])
+
+    def test_check_run_pagination_limit_is_incomplete(self):
+        endless = {
+            None: context_page(list(self.runs), True, "cursor-1"),
+            "cursor-1": context_page(list(self.runs), True, "cursor-2"),
+        }
+        self.fake.prs[1469] = PR(
+            1469, pages=endless, now=self.current_time
+        )
+
+        with patch.object(checker, "CHECK_RUNS_PAGE_LIMIT", 1):
+            result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "INCOMPLETE")
+        self.assertIn("pagination exceeded", result["error"])
+
+    def test_open_pull_requests_keeps_every_number_across_pages(self):
+        self.fake.open_pages = [
+            {
+                "nodes": [{"number": 11}, {"number": 12}],
+                "pageInfo": {"hasNextPage": True, "endCursor": "1"},
+            },
+            {
+                "nodes": [{"number": 13}],
+                "pageInfo": {"hasNextPage": False, "endCursor": None},
+            },
+        ]
+
+        numbers = checker.open_pull_requests(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            token="test-token",
+            graphql=self.fake,
+        )
+
+        self.assertEqual(numbers, [11, 12, 13])
+        self.assertEqual(self.fake.queries, 2)
+
+    def test_open_pull_requests_without_cursor_is_incomplete(self):
+        self.fake.open_pages = [
+            {
+                "nodes": [{"number": 11}],
+                "pageInfo": {"hasNextPage": True, "endCursor": None},
+            },
+        ]
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            checker.open_pull_requests(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                token="test-token",
+                graphql=self.fake,
+            )
+
+        self.assertIn("endCursor", str(ctx.exception))
+
+    def test_open_pull_requests_invalid_node_is_incomplete(self):
+        self.fake.open_pages = [
+            {
+                "nodes": [{"number": "11"}],
+                "pageInfo": {"hasNextPage": False, "endCursor": None},
+            },
+        ]
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            checker.open_pull_requests(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                token="test-token",
+                graphql=self.fake,
+            )
+
+        self.assertIn("valid number", str(ctx.exception))
+
+    def test_open_pull_requests_duplicate_is_incomplete(self):
+        self.fake.open_pages = [
+            {
+                "nodes": [{"number": 11}, {"number": 12}],
+                "pageInfo": {"hasNextPage": True, "endCursor": "1"},
+            },
+            {
+                "nodes": [{"number": 11}],
+                "pageInfo": {"hasNextPage": False, "endCursor": None},
+            },
+        ]
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            checker.open_pull_requests(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                token="test-token",
+                graphql=self.fake,
+            )
+
+        self.assertIn("duplicates", str(ctx.exception))
+
+    def test_open_pull_requests_page_limit_is_incomplete(self):
+        self.fake.open_pages = [
+            {
+                "nodes": [{"number": 11 + index}],
+                "pageInfo": {"hasNextPage": True, "endCursor": str(index + 1)},
+            }
+            for index in range(3)
+        ]
+
+        with patch.object(checker, "OPEN_PR_PAGE_LIMIT", 2):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker.open_pull_requests(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    token="test-token",
+                    graphql=self.fake,
+                )
+
+        self.assertIn("exceeded", str(ctx.exception))
+
+
+class MergeWitnessTests(AuditTestCase):
+
+    def test_fresh_merge_commit_keeps_executed(self):
         result = self.evaluate_pr()
 
         self.assertEqual(result["verdict"], "EXECUTED")
         self.assertEqual(result["merge_ref_fresh"], True)
         self.assertEqual(result["merge_sha"], "b" * 40)
-        self.assertEqual(
-            result["merge_ref_head_sha"], self.pr["head"]["sha"]
+        self.assertEqual(result["merge_ref_head_sha"], "a" * 40)
+
+    def test_stale_merge_commit_blocks_even_when_head_is_green(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs,
+            merge_parents=["c" * 40, "d" * 40],
+            now=self.current_time,
         )
 
-    def test_stale_merge_ref_blocks_even_when_head_is_green(self):
-        # N8: 19 successes on the head are not evidence that the current merge
-        # result was tested; a merge ref pinned to an older head blocks.
-        result = self.evaluate_pr(
-            api_get=self._merge_api("d" * 40)
-        )
+        result = self.evaluate_pr()
 
         self.assertEqual(result["verdict"], "MERGE_REF_STALE")
         self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
         self.assertEqual(result["merge_ref_fresh"], False)
         self.assertEqual(result["reason"], "merge-ref-unsynchronised")
-        self.assertEqual(result["stale"], CONTEXTS)
+        self.assertEqual(result["stale"], self.contexts)
 
-    def test_stale_merge_ref_on_dirty_head_reports_conflict(self):
-        self.pr["mergeable_state"] = "dirty"
-
-        result = self.evaluate_pr(
-            api_get=self._merge_api("d" * 40)
+    def test_mergeable_flag_is_not_accepted_as_witness(self):
+        # mergeable=MERGEABLE says nothing about which head the merge result
+        # was built from; only the second parent is witness evidence.
+        self.fake.prs[1469] = PR(
+            1469,
+            mergeable="MERGEABLE",
+            runs=self.runs,
+            merge_parents=["c" * 40, "d" * 40],
+            now=self.current_time,
         )
 
-        # The dirty head is already STALE; the witness names the cause.
-        self.assertEqual(result["verdict"], "STALE")
-        self.assertEqual(result["merge_ref_fresh"], False)
+        result = self.evaluate_pr()
 
-    def test_unavailable_merge_ref_blocks(self):
-        # N9: no refs/pull/N/merge at all.
-        result = self.evaluate_pr(
-            api_get=self._merge_api(None, ref_error=OSError("404"))
+        self.assertNotEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(result["verdict"], "MERGE_REF_STALE")
+
+    def test_absent_merge_commit_blocks_as_unavailable(self):
+        self.fake.prs[1469] = PR(
+            1469, runs=self.runs, merge=False, now=self.current_time
         )
+
+        result = self.evaluate_pr()
 
         self.assertEqual(result["verdict"], "MERGE_REF_UNAVAILABLE")
         self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
         self.assertIsNone(result["merge_ref_fresh"])
+        self.assertIn("merge", result["error"])
 
-    def test_merge_commit_without_two_parents_is_stale(self):
-        result = self.evaluate_pr(api_get=self._merge_api(None))
+    def test_single_parent_merge_commit_is_stale(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs,
+            merge_parents=["c" * 40],
+            now=self.current_time,
+        )
+
+        result = self.evaluate_pr()
 
         self.assertEqual(result["verdict"], "MERGE_REF_STALE")
         self.assertEqual(result["merge_ref_fresh"], False)
 
-    def test_all_open_lists_every_page(self):
-        pages = {
-            1: [{"number": 1}, {"number": 2}, {"number": "3"}, {"not_number": 4}],
-        }
-
-        def api_get(path, token):
-            page = int(path.rsplit("page=", 1)[1])
-            return pages.get(page, [])
-
-        numbers = checker.open_pull_requests(
-            repo="oahcom/AiMemoryBrainArchitecture",
-            token="test-token",
-            api_get=api_get,
+    def test_unreadable_second_parent_is_unavailable(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs,
+            merge_parents=["c" * 40, None],
+            now=self.current_time,
         )
 
-        self.assertEqual(numbers, [1, 2])
+        result = self.evaluate_pr()
 
-    def test_api_get_list_accepts_json_array(self):
-        payload = [{"number": 1}, {"number": 2}]
-        response = io.BytesIO(json.dumps(payload).encode())
+        self.assertEqual(result["verdict"], "MERGE_REF_UNAVAILABLE")
+        self.assertIsNone(result["merge_ref_fresh"])
 
-        with patch.object(
-            checker.urllib.request, "urlopen", return_value=response
-        ):
-            self.assertEqual(
-                checker._api_get_list("repos/x/y/pulls", "token"), payload
-            )
-
-    def test_api_get_list_rejects_json_object(self):
-        response = io.BytesIO(json.dumps({"number": 1}).encode())
-
-        with patch.object(
-            checker.urllib.request, "urlopen", return_value=response
-        ):
-            with self.assertRaises(checker.IncompleteError) as ctx:
-                checker._api_get_list("repos/x/y/pulls", "token")
-
-        self.assertIn(
-            "GitHub API returned a non-list payload", str(ctx.exception)
+    def test_dirty_head_keeps_stale_and_reports_witness(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            mergeable="CONFLICTING",
+            runs=[],
+            merge=False,
+            now=self.current_time,
         )
 
-    def test_api_get_object_rejects_json_array(self):
-        response = io.BytesIO(json.dumps([{"number": 1}]).encode())
+        result = self.evaluate_pr()
 
-        with patch.object(
-            checker.urllib.request, "urlopen", return_value=response
-        ):
-            with self.assertRaises(checker.IncompleteError) as ctx:
-                checker._api_get_object("repos/x/y", "token")
+        self.assertEqual(result["verdict"], "STALE")
+        self.assertIsNone(result["merge_ref_fresh"])
 
-        self.assertIn(
-            "GitHub API returned a non-object payload", str(ctx.exception)
+    def test_without_require_test_merge_witness_does_not_change_verdict(self):
+        self.fake.prs[1469] = PR(
+            1469,
+            runs=self.runs,
+            merge_parents=["c" * 40, "d" * 40],
+            now=self.current_time,
         )
 
-    def test_open_pull_requests_uses_real_http_array_response(self):
-        payload = [{"number": 1766}, {"number": 1767}]
-        response = io.BytesIO(json.dumps(payload).encode())
-        response.status = 200
+        result = self.evaluate()
 
-        with patch.object(
-            checker.urllib.request, "urlopen", return_value=response
-        ) as urlopen:
-            numbers = checker.open_pull_requests(
-                repo="oahcom/AiMemoryBrainArchitecture",
-                token="test-token",
-            )
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(result["merge_ref_fresh"], False)
 
-        self.assertEqual(numbers, [1766, 1767])
-        self.assertIn("page=1", urlopen.call_args.args[0].full_url)
 
-    def test_open_pull_requests_http_error_has_bounded_diagnostics(self):
-        path = (
-            "repos/oahcom/AiMemoryBrainArchitecture/"
-            "pulls?state=open&per_page=100&page=1"
+class GraphQLClientTests(unittest.TestCase):
+
+    def make_client(self, responses, **kwargs):
+        calls = []
+
+        def transport(query, variables, token):
+            calls.append((query, variables, token))
+            item = responses.pop(0)
+
+            if isinstance(item, Exception):
+                raise item
+
+            return item
+
+        client = checker.GraphQLClient(
+            "test-token",
+            transport=transport,
+            sleep=kwargs.pop("sleep", Mock()),
+            clock=kwargs.pop("clock", lambda: 1000.0),
+            **kwargs,
         )
-        body = ("permission denied " * 40).encode()
+        return client, calls
+
+    def test_primary_rate_limit_honours_reset_and_terminates(self):
+        sleep = Mock()
+        client, calls = self.make_client(
+            [
+                (
+                    403,
+                    {
+                        "x-ratelimit-remaining": "0",
+                        "x-ratelimit-reset": "1003",
+                    },
+                    {"message": "API rate limit exceeded"},
+                ),
+                (
+                    403,
+                    {
+                        "x-ratelimit-remaining": "0",
+                        "x-ratelimit-reset": "1003",
+                    },
+                    {"message": "API rate limit exceeded"},
+                ),
+            ],
+            sleep=sleep,
+            max_attempts=2,
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { rateLimit { remaining } }", {})
+
+        self.assertEqual(sleep.call_args_list, [call(3.0)])
+        self.assertEqual(len(calls), 2)
+        self.assertIn("gave up", str(ctx.exception))
+
+    def test_rate_limit_reset_beyond_bound_fails_fast(self):
+        sleep = Mock()
+        client, calls = self.make_client(
+            [
+                (
+                    403,
+                    {
+                        "x-ratelimit-remaining": "0",
+                        "x-ratelimit-reset": "4000",
+                    },
+                    {"message": "API rate limit exceeded"},
+                ),
+            ],
+            sleep=sleep,
+            max_attempts=3,
+            max_wait=60.0,
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { rateLimit { remaining } }", {})
+
+        self.assertEqual(len(calls), 1)
+        sleep.assert_not_called()
+        self.assertIn("bounded", str(ctx.exception))
+
+    def test_secondary_rate_limit_honours_retry_after(self):
+        sleep = Mock()
+        client, _ = self.make_client(
+            [
+                (
+                    403,
+                    {"retry-after": "7"},
+                    {"message": "You have exceeded a secondary rate limit"},
+                ),
+                (200, {}, {"data": {"ok": 1}}),
+            ],
+            sleep=sleep,
+        )
+
+        self.assertEqual(client("query Q { x }", {}), {"ok": 1})
+        self.assertEqual(sleep.call_args_list, [call(7.0)])
+
+    def test_transient_500_is_retried_with_bounded_backoff(self):
+        sleep = Mock()
+        client, calls = self.make_client(
+            [
+                (503, {}, None),
+                (200, {}, {"data": {"ok": 2}}),
+            ],
+            sleep=sleep,
+            retry_delay=1.5,
+        )
+
+        self.assertEqual(client("query Q { x }", {}), {"ok": 2})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleep.call_args_list, [call(1.5)])
+
+    def test_retries_exhausted_is_incomplete(self):
+        client, calls = self.make_client(
+            [(502, {}, None), (502, {}, None), (502, {}, None)],
+            max_attempts=3,
+            retry_delay=0.0,
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { x }", {})
+
+        self.assertEqual(len(calls), 3)
+        self.assertIn("502", str(ctx.exception))
+
+    def test_graphql_errors_are_incomplete_not_retried(self):
+        client, calls = self.make_client(
+            [
+                (
+                    200,
+                    {},
+                    {
+                        "errors": [
+                            {
+                                "type": "FORBIDDEN",
+                                "message": "Resource not accessible",
+                            }
+                        ]
+                    },
+                )
+            ]
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { x }", {})
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("Resource not accessible", str(ctx.exception))
+
+    def test_rate_limited_error_in_payload_is_retried(self):
+        sleep = Mock()
+        client, calls = self.make_client(
+            [
+                (
+                    200,
+                    {},
+                    {
+                        "errors": [
+                            {
+                                "type": "RATE_LIMITED",
+                                "message": "API rate limit exceeded",
+                            }
+                        ]
+                    },
+                ),
+                (200, {}, {"data": {"ok": 3}}),
+            ],
+            sleep=sleep,
+        )
+
+        self.assertEqual(client("query Q { x }", {}), {"ok": 3})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(sleep.call_args_list), 1)
+
+    def test_missing_data_object_is_incomplete(self):
+        client, calls = self.make_client([(200, {}, {"data": None})])
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { x }", {})
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("data object", str(ctx.exception))
+
+    def test_non_object_payload_is_incomplete(self):
+        client, _ = self.make_client([(200, {}, ["not", "an", "object"])])
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { x }", {})
+
+        self.assertIn("JSON object", str(ctx.exception))
+
+    def test_http_403_without_rate_limit_is_not_retried(self):
+        client, calls = self.make_client(
+            [(403, {}, {"message": "Resource not accessible by token"})]
+        )
+
+        with self.assertRaises(checker.IncompleteError) as ctx:
+            client("query Q { x }", {})
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("403", str(ctx.exception))
+
+    def test_transport_posts_bearer_query_to_graphql_endpoint(self):
+        with patch.object(
+            checker.urllib.request,
+            "urlopen",
+            return_value=FakeResponse({"data": {"ok": 1}}),
+        ) as mocked:
+            client = checker.GraphQLClient("secret-token")
+            self.assertEqual(client("query Q { x }", {"a": 1}), {"ok": 1})
+
+        request = mocked.call_args[0][0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(
+            request.full_url, "https://api.github.com/graphql"
+        )
+        self.assertEqual(
+            request.headers.get("Authorization"), "Bearer secret-token"
+        )
+        self.assertEqual(
+            json.loads(request.data.decode("utf-8")),
+            {"query": "query Q { x }", "variables": {"a": 1}},
+        )
+
+    def test_http_error_body_is_parsed_for_the_retry_decision(self):
         error = urllib.error.HTTPError(
-            "https://api.github.com/" + path,
+            "https://api.github.com/graphql",
             403,
             "Forbidden",
-            {},
-            io.BytesIO(body),
+            {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1001"},
+            io.BytesIO(b'{"message": "API rate limit exceeded"}'),
         )
+        sleep = Mock()
 
         with patch.object(
             checker.urllib.request, "urlopen", side_effect=error
         ):
-            with self.assertRaises(checker.IncompleteError) as ctx:
-                checker.open_pull_requests(
-                    repo="oahcom/AiMemoryBrainArchitecture",
-                    token="test-token",
-                )
+            client = checker.GraphQLClient(
+                "secret-token", sleep=sleep, clock=lambda: 1000.0,
+                max_attempts=2,
+            )
+            with self.assertRaises(checker.IncompleteError):
+                client("query Q { x }", {})
 
-        message = str(ctx.exception)
-        self.assertIn("HTTP 403", message)
-        self.assertIn(path, message)
-        self.assertIn("page=1", message)
-        excerpt = message.split("body=", 1)[1].strip("'")
-        self.assertLessEqual(len(excerpt), 203)
-        self.assertNotIn("PASS", message)
-        self.assertNotIn("ABSENT", message)
+        self.assertEqual(sleep.call_args_list, [call(1.0)])
 
-    def test_object_endpoint_array_error_has_path_status_and_excerpt(self):
-        path = "repos/oahcom/AiMemoryBrainArchitecture/pulls/1766"
-        payload = [{"number": 1766}]
-        response = io.BytesIO(json.dumps(payload).encode())
-        response.status = 200
 
-        with patch.object(
-            checker.urllib.request, "urlopen", return_value=response
+class CommandLineTests(AuditTestCase):
+
+    def run_main(self, argv):
+        with patch.dict(
+            os.environ, {"GITHUB_TOKEN": "test-token"}, clear=False
+        ), patch.object(
+            checker, "GraphQLClient", side_effect=lambda *a, **k: self.fake
         ):
-            with self.assertRaises(checker.IncompleteError) as ctx:
-                checker._api_get_object(path, "test-token")
+            return checker.main(argv)
 
-        message = str(ctx.exception)
-        self.assertIn("non-object payload", message)
-        self.assertIn(path, message)
-        self.assertIn("HTTP 200", message)
-        self.assertIn(json.dumps(payload), message)
+    def green(self, number, head="a" * 40):
+        return PR(
+            number,
+            head=head,
+            runs=[
+                make_run(name, run_id=index + 1)
+                for index, name in enumerate(self.contexts)
+            ],
+            now=self.current_time,
+        )
+
+    def test_single_pr_mode_is_unchanged(self):
+        buffer = io.StringIO()
+
+        with redirect_stdout(buffer):
+            code = self.run_main(["--pr", "1469", "--json"])
+
+        payload = json.loads(buffer.getvalue())
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["verdict"], "EXECUTED")
+        self.assertEqual(payload["head_sha"], "a" * 40)
+
+    def test_single_pr_mode_reports_incomplete_as_exit_2(self):
+        self.fake.prs[1469] = PR(
+            1469, mergeable="UNKNOWN", now=self.current_time
+        )
+
+        with redirect_stdout(io.StringIO()):
+            code = self.run_main(
+                ["--pr", "1469", "--retries", "0", "--json"]
+            )
+
+        self.assertEqual(code, 2)
+
+    def test_all_open_readiness_failure_exits_1(self):
+        failing = self.green(12)
+        failing.runs[0] = make_run(self.contexts[0], conclusion="FAILURE")
+        self.fake.open_pages = [{
+            "nodes": [{"number": 11}, {"number": 12}],
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+        }]
+        self.fake.prs[11] = self.green(11)
+        self.fake.prs[12] = failing
+
+        with redirect_stdout(io.StringIO()):
+            code = self.run_main(
+                [
+                    "--all-open", "--require-test-merge", "--json",
+                    "--max-workers", "1", "--retry-delay", "0",
+                ]
+            )
+
+        self.assertEqual(code, 1)
+
+    def test_all_open_audit_integrity_failure_exits_2(self):
+        self.fake.open_pages = [{
+            "nodes": [{"number": 11}, {"number": 12}],
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+        }]
+        self.fake.prs[11] = self.green(11)
+        self.fake.prs[12] = PR(
+            12, mergeable="UNKNOWN", now=self.current_time
+        )
+
+        with redirect_stdout(io.StringIO()):
+            code = self.run_main(
+                [
+                    "--all-open", "--require-test-merge", "--json",
+                    "--max-workers", "1", "--retries", "0",
+                    "--retry-delay", "0",
+                ]
+            )
+
+        self.assertEqual(code, 2)
+
+    def test_all_open_listing_failure_exits_2(self):
+        self.fake.open_error = checker.IncompleteError("HTTP 403")
+
+        with redirect_stdout(io.StringIO()):
+            code = self.run_main(["--all-open"])
+
+        self.assertEqual(code, 2)
+
+    def test_all_open_keeps_independent_verdicts_bound_to_each_pr(self):
+        self.fake.open_pages = [{
+            "nodes": [{"number": 11}, {"number": 12}],
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+        }]
+        self.fake.prs[11] = self.green(11, head="a" * 40)
+        self.fake.prs[12] = PR(
+            12,
+            head="e" * 40,
+            runs=[
+                make_run(name, run_id=index + 1)
+                for index, name in enumerate(self.contexts)
+            ],
+            merge_parents=["c" * 40, "a" * 40],
+            now=self.current_time,
+        )
+
+        buffer = io.StringIO()
+
+        with redirect_stdout(buffer):
+            code = self.run_main(
+                [
+                    "--all-open", "--require-test-merge", "--json",
+                    "--max-workers", "2", "--retry-delay", "0",
+                ]
+            )
+
+        results = json.loads(buffer.getvalue())
+        self.assertEqual(code, 1)
+        self.assertEqual([item["pr"] for item in results], [11, 12])
+        self.assertEqual(results[0]["verdict"], "EXECUTED")
+        self.assertEqual(results[0]["head_sha"], "a" * 40)
+        self.assertEqual(results[1]["verdict"], "MERGE_REF_STALE")
+        self.assertEqual(results[1]["head_sha"], "e" * 40)
+        self.assertEqual(results[1]["merge_ref_head_sha"], "a" * 40)
 
 
 if __name__ == "__main__":
