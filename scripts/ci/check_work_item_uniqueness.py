@@ -89,6 +89,11 @@ BLOCKING_STATUSES = PERMANENT_STATUSES
 RELEASED_STATUSES = frozenset()
 TIMEOUT = 60
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
+EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
+EVENT_RECORD_TEMPLATE = (
+    "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
+)
+EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 
 
@@ -565,34 +570,233 @@ def read_aid_claim_records(
     return records, problems
 
 
-def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
-    """Only a live CLAIMED record bound to this exact pull request authorises.
+def list_aid_event_refs(remote: str, prefix: str = EVENT_REF_PREFIX) -> dict[str, dict[str, str]]:
+    """Enumerate every immutable event ref; a failed census is INCOMPLETE."""
+    result = run_git("ls-remote", "--heads", remote, f"{prefix}*")
+    if result.returncode:
+        raise SourceUnavailable(
+            f"EVENT_REF_ENUMERATION_FAILED: cannot list {prefix}* on {remote}: "
+            f"{result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+    events: dict[str, dict[str, str]] = {}
+    for line in result.stdout.decode("utf-8", "strict").splitlines():
+        sha, _, ref = line.partition("\t")
+        if not ref.startswith(prefix):
+            continue
+        suffix = ref[len(prefix):].split("/")
+        if len(suffix) != 2 or not AID_ID_RE.fullmatch(suffix[0]) or not EVENT_ID_RE.fullmatch(suffix[1]):
+            raise Incomplete(f"malformed event ref name: {ref}")
+        work_item_id, event_id = suffix
+        events.setdefault(work_item_id, {})[event_id] = sha.strip()
+    return events
 
-    A record without a pull request binding never defaults to the current pull
-    request; terminal tombstones never authorise anything.
+
+def fetch_aid_event_refs(remote: str, events: dict[str, dict[str, str]],
+                         prefix: str = EVENT_REF_PREFIX) -> None:
+    if not events:
+        return
+    result = run_git("fetch", "--no-tags", "--quiet", remote,
+                     f"+{prefix}*:refs/aid-claim-events-gate/*")
+    if result.returncode:
+        raise SourceUnavailable(
+            "EVENT_REF_ENUMERATION_INCOMPLETE: cannot fetch event refs from "
+            f"{remote}: {result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+
+
+def read_aid_claim_events(
+    events: dict[str, dict[str, str]], claim_refs: dict[str, str],
+) -> tuple[dict[str, list[dict]], list[str]]:
+    """Validate event records against schema.yaml, including non-binding types.
+
+    The schema's seven required fields are authoritative. Optional extension
+    fields are accepted; when event_id is supplied it must agree with the ref.
+    Problems are returned with their AID so callers can fail closed only when
+    that AID's event evidence is needed for authorization.
+    """
+    required = {
+        "work_item_id",
+        "event_type",
+        "actor",
+        "created_at",
+        "reason",
+        "related_pr",
+        "claim_ref_sha",
+    }
+    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+
+    parsed: dict[str, list[dict]] = {}
+    problems: list[str] = []
+
+    for work_item_id in sorted(events):
+        for event_id, sha in sorted(events[work_item_id].items()):
+            path = EVENT_RECORD_TEMPLATE.format(
+                work_item_id=work_item_id, event_id=event_id
+            )
+
+            def invalid(detail: str) -> None:
+                problems.append(
+                    f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: {detail}"
+                )
+
+            result = run_git("show", f"{sha}:{path}")
+            if result.returncode:
+                invalid(f"unreadable {path}")
+                continue
+
+            try:
+                data = load_yaml(result.stdout)
+            except Exception as exc:  # noqa: BLE001
+                invalid(f"invalid YAML: {exc}")
+                continue
+
+            if not isinstance(data, dict):
+                invalid("not a mapping")
+                continue
+
+            missing = sorted(required - data.keys())
+            if missing:
+                invalid(f"missing required fields: {', '.join(missing)}")
+                continue
+
+            valid = (
+                data.get("work_item_id") == work_item_id
+                and data.get("event_type") in allowed_types
+                and isinstance(data.get("actor"), str)
+                and bool(data["actor"].strip())
+                and isinstance(data.get("created_at"), str)
+                and re.fullmatch(
+                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ",
+                    data["created_at"],
+                ) is not None
+                and isinstance(data.get("reason"), str)
+                and bool(data["reason"].strip())
+                and isinstance(data.get("related_pr"), int)
+                and not isinstance(data.get("related_pr"), bool)
+                and data["related_pr"] > 0
+                and isinstance(data.get("claim_ref_sha"), str)
+                and re.fullmatch(
+                    r"[0-9a-f]{40}", data["claim_ref_sha"]
+                ) is not None
+            )
+
+            if "event_id" in data and data["event_id"] != event_id:
+                valid = False
+            if "schema_version" in data and data["schema_version"] != 1:
+                valid = False
+            if "repository" in data and (
+                not isinstance(data["repository"], str)
+                or not data["repository"].strip()
+            ):
+                valid = False
+
+            if not valid:
+                invalid("field value or optional extension does not match the event contract")
+                continue
+
+            # Valid non-PR_BOUND events remain parsed and validated, but the
+            # binding predicate below deliberately ignores them.
+            parsed.setdefault(work_item_id, []).append(data)
+
+    return parsed, problems
+
+def event_binds_claim(
+    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
+    claim_ref_sha: str,
+) -> bool:
+    matching = [
+        event
+        for event in events.get(work_item_id, [])
+        if event.get("event_type") == "PR_BOUND"
+        and event.get("work_item_id") == work_item_id
+        and event.get("related_pr") == pull_request
+        and event.get("claim_ref_sha") == claim_ref_sha
+    ]
+    # Zero matches is not bound; two or more exact matches are ambiguous.
+    return len(matching) == 1
+
+def a_claim_authorises(
+    record: dict, pull_request: int | None,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+) -> bool:
+    """A CLAIMED record authorises only its explicit PR number or one exact event.
+
+    A push remains post-merge and needs no PR binding. Multiple matching events
+    are treated as ambiguous and therefore do not authorise.
     """
     if record.get("status") != "CLAIMED":
         return False
     if pull_request is None:
-        # A push event is post-merge: ownership was decided before the merge.
         return True
     claim = record.get("claim")
-    return isinstance(claim, dict) and claim.get("pull_request_number") == pull_request
+    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
+        return True
+    return bool(
+        events is not None and claim_ref_sha
+        and event_binds_claim(events, record.get("work_item_id", ""),
+                              pull_request, claim_ref_sha)
+    )
 
 
-def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
-    """Only a CLAIMED record owned by this exact pull request is exempt.
+def is_own_claim(
+    claim: dict,
+    pull_request: int | None,
+    repository: str | None,
+    a_record: dict | None = None,
+    pull_request_head_ref: str | None = None,
+) -> bool:
+    """Exempt an exact B owner or a verified legacy null-bound A projection.
 
-    ``MERGED`` is permanent ownership and is never exempted; a released claim
-    cannot be revived by the identity that released it; and a missing identity
-    never defaults to ownership.
+    An explicit B pull_request binding is authoritative and is never
+    overridden by branch evidence. A null-bound B row is exempt only when
+    its exact A-claim reservation ref and corresponding live A record prove
+    the current PR's source branch. This B projection fallback does not
+    authorize the A record; A authorization still requires its explicit PR
+    number or one exact PR_BOUND event.
     """
+    if (
+        claim.get("status") != "CLAIMED"
+        or pull_request is None
+        or repository is None
+        or claim.get("repository") != repository
+    ):
+        return False
+
+    b_pull_request = claim.get("pull_request")
+    if b_pull_request is not None:
+        return b_pull_request == pull_request
+
+    work_item_id = claim.get("work_item_id")
+    reservation = claim.get("reservation")
+    if not isinstance(reservation, dict):
+        return False
+    if reservation.get("ref") != f"refs/heads/aid-claims/{work_item_id}":
+        return False
+
+    if not isinstance(a_record, dict):
+        return False
+    if a_record.get("work_item_id") != work_item_id:
+        return False
+    if a_record.get("status") != "CLAIMED":
+        return False
+
+    a_claim = a_record.get("claim")
+    if not isinstance(a_claim, dict):
+        return False
+
+    a_pull_request = a_claim.get("pull_request_number")
+    if a_pull_request is not None and a_pull_request != pull_request:
+        return False
+
+    source_branch = a_claim.get("source_branch")
     return (
-        claim.get("status") == "CLAIMED"
-        and pull_request is not None
-        and repository is not None
-        and claim.get("pull_request") == pull_request
-        and claim.get("repository") == repository
+        isinstance(source_branch, str)
+        and bool(source_branch)
+        and source_branch != "manual"
+        and isinstance(pull_request_head_ref, str)
+        and bool(pull_request_head_ref)
+        and source_branch == pull_request_head_ref
     )
 
 
@@ -605,6 +809,7 @@ def check(
     registry_ref: str | None = None,
     remote: str | None = None,
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
+    pull_request_head_ref: str | None = None,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -637,9 +842,19 @@ def check(
                 )
             a_claims = list_aid_claim_refs(remote, aid_claims_prefix)
             fetch_aid_claim_refs(remote, a_claims, aid_claims_prefix)
+            a_events = list_aid_event_refs(remote)
+            fetch_aid_event_refs(remote, a_events)
+            event_records, event_problems = read_aid_claim_events(a_events, a_claims)
             a_records, a_problems = read_aid_claim_records(
                 a_claims, aid_claims_prefix
             )
+            # Event problems are scoped to the AID whose binding evidence is needed.
+            # A malformed event for an unrelated AID must not red this candidate.
+            event_problems_by_id: dict[str, list[str]] = {}
+            for problem in event_problems:
+                match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3})/", problem)
+                if match:
+                    event_problems_by_id.setdefault(match.group(1), []).append(problem)
         else:
             claims, registry_source = load_claims(base, head, registry)
     except DuplicateClaims as exc:
@@ -712,7 +927,13 @@ def check(
             # post-merge and is unchanged: an unidentified candidate can
             # never prove it owns a base-tree row.
             continue
-        if is_own_claim(claim, pull_request, repository):
+        if is_own_claim(
+            claim,
+            pull_request,
+            repository,
+            a_records.get(claim["work_item_id"]),
+            pull_request_head_ref,
+        ):
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
@@ -791,7 +1012,17 @@ def check(
                         f"match A (status={record.get('status')!r} "
                         f"sha={a_claims[work_item_id]})"
                     )
-                elif not a_claim_authorises(record, pull_request):
+                elif pull_request is not None and event_problems_by_id.get(work_item_id):
+                    violations.extend(event_problems_by_id[work_item_id])
+                    violations.append(
+                        f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
+                        "this AID's event evidence is malformed; no event can "
+                        "authorize the requested pull request"
+                    )
+                elif not a_claim_authorises(
+                    record, pull_request, event_records,
+                    a_claims[work_item_id],
+                ):
                     owner = (record.get("claim") or {}).get("pull_request_number")
                     violations.append(
                         f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
@@ -864,6 +1095,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="owner/name; only used with --pull-request",
     )
+    parser.add_argument(
+        "--pull-request-head-ref",
+        default=None,
+        help=(
+            "exact source branch name for the pull-request candidate; "
+            "used only to verify legacy null-bound B projections"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if not args.base or not args.head:
@@ -890,6 +1129,7 @@ def main(argv: list[str] | None = None) -> int:
         args.registry_ref,
         args.remote,
         args.aid_claims_prefix,
+        args.pull_request_head_ref,
     )
 
 

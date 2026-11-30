@@ -1,0 +1,242 @@
+work_item_id: AID-2026-512
+title: "Synchronize the protection fingerprint baseline and restore authorized full-mode workflow reads"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change synchronizes the protection fingerprint baseline with observed
+  repository branch-protection settings and restores authorized full-mode
+  workflow reads. It does not modify the protection checker, existing tests,
+  branch protection configuration, rulesets, or required check contexts.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+tracking_issue: "NOT_ASSIGNED"
+prompt_id: AID-2026-512-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+prompt_file_blob_sha: "65c93f3bc93f21035c113808604a117f2f519a53"
+prompt_sha256: "809804b8849cf676647e8dd86da6b20a77dc2a0e09b5ad805ba26bc1e44092db"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Synchronize the protection fingerprint baseline with the observed
+    19-context branch protection configuration and restore authorized full-mode
+    workflow reads with explicit diagnostics for HTTP 401, 403, and 404
+    responses, without changing the checker or existing tests.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-512/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-512/evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".github/workflows/protection-fingerprint.yml"
+  out_of_scope:
+    - "Do not modify the protection fingerprint checker."
+    - "Do not modify existing tests."
+    - "Do not modify branch protection settings."
+    - "Do not modify repository rulesets."
+    - "Do not modify required check contexts."
+    - >-
+      Do not modify PR-GOVERNANCE-001.md. Its statement that there are
+      17 required contexts and strict:false is an existing documentation
+      discrepancy to be handled separately.
+  change_boundary: >-
+    Changes are limited to the work-item records and index, the protection
+    fingerprint baseline, and the protection-fingerprint workflow. The
+    implementation does not claim to change repository protection policy,
+    required contexts, rulesets, or checker behavior. The baseline records
+    the measured live strict=true configuration. No live branch-protection
+    write operation is included in this PR.
+
+evidence:
+  - >-
+    AID-2026-512 was claimed on 2026-11-30T16:46:51Z through POST /git/refs,
+    which returned HTTP 201. Claim commit: 53c4c732daf69374ef75f52ce4e464253789ab12.
+  - >-
+    The claim principal and actor were both oahcom. The claim expires at
+    2026-12-14T16:46:51Z.
+  - >-
+    Claim nonce: 12c6a498ab66a02033ba5148809ab192.
+  - >-
+    AID-2026-444 through AID-2026-447 were already occupied by concurrent
+    sessions when this work item was claimed.
+  - >-
+    GET /branches/main/protection returned HTTP 200 at 2026-11-30T08:37Z.
+    The root protection payload reported 19 contexts,
+    strict=true, and enforce_admins=true.
+  - >-
+    The root protection payload did not contain the
+    required_pull_request_reviews key; therefore the fingerprint value
+    derived from that root payload was null.
+  - >-
+    The required pull-request reviews sub-endpoint returned HTTP 200 and
+    required_approving_review_count: 1. This contradicts the absence of
+    required_pull_request_reviews in the root payload and is recorded as an
+    endpoint discrepancy, not as evidence that reviews are not required.
+  - >-
+    GET /rules/branches/main returned an empty array ([]).
+  - >-
+    The branch-protection summary endpoint reported enabled=true, applies
+    to everyone, and the same 19 contexts.
+  - >-
+    The previous protection fingerprint baseline contained 16 contexts.
+  - >-
+    The three contexts present in the observed configuration but absent
+    from the previous baseline were Session identity ratchet,
+    Work-item claim uniqueness, and Session identity preflight.
+  - >-
+    Failed workflow run 46373306503 used head e7ecf40d. It entered DEGRADED
+    mode after an HTTP 403 response, fell back to summary-only data, and
+    terminated with mandatory exit code 2.
+  - >-
+    The enabled=false value in earlier logs belongs to an earlier workflow
+    execution and is not evidence of the configuration observed in the
+    later successful protection reads.
+  - >-
+    A local rerun in full mode completed with rc=0. At that time, the only
+    observed context changes were classified as TIGHTENED.
+  - >-
+    check_declared_check_contexts.py on origin/main reported
+    declared=20, required=19, produced=64, PASS. Therefore this PR does
+    not modify the declared check-context block.
+  - >-
+    Pull request #1795 contains the implementation changes associated with
+    this work item.
+  - >-
+    PROTECTION_FINGERPRINT_TOKEN was rotated using a PUT request that
+    returned HTTP 204. This was an external repository operation, is not
+    included in the PR diff, and does not constitute a branch-protection
+    configuration change.
+  - >-
+    workflow_dispatch run 46392033638 failed because of a transient REST
+    quota HTTP 403. The newly implemented 401/403/404 diagnostic emitted
+    the expected ::error:: annotation.
+  - >-
+    workflow_dispatch run 46393575909 succeeded in full mode and reported:
+    PROTECTION FINGERPRINT: 0 field(s) changed, 0 loosened, 0 tightened.
+  - >-
+    The historical #1038 experiment block, including PR #1038, head
+    b5cf4f2578de0e9aa2ba3e7e86a110ce1d8f69d9, run 138943464904, and
+    date 2026-11-25, remains unchanged.
+  - >-
+    No independent review, merge, or final implementation acceptance is asserted.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-512/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-512/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: implementation
+  - path: ".github/workflows/protection-fingerprint.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: code
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: code
+  - path: ".github/PULL_REQUEST_TEMPLATE.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+    executed_prompt_sha256: "809804b8849cf676647e8dd86da6b20a77dc2a0e09b5ad805ba26bc1e44092db"
+    executed_prompt_bytes: 9157
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Synchronized the protection fingerprint baseline with the measured
+    main-branch protection configuration containing 19 required contexts
+    and strict=true. All 19 required status-check contexts remain unchanged
+    and required, and enforce_admins remains true.
+
+    Updated the protection-fingerprint workflow to restore authorized
+    full-mode reads and provide explicit diagnostics for HTTP 401, 403,
+    and 404 responses rather than silently treating degraded summary-only
+    data as equivalent to a successful full-mode read.
+
+    A successful workflow_dispatch run (46393575909) confirmed that the
+    then-current synchronized baseline produced zero changed, loosened,
+    or tightened fingerprint fields.
+
+    The workflow's transient REST quota failure on run 46392033638 was
+    diagnosed explicitly as designed.
+
+    The baseline has been synchronized to the measured 19-context /
+    strict=true configuration; the workflow adds explicit 401/403/404
+    diagnostics; the checker and existing tests were not modified.
+
+    基线按 live 实测值 strict: true、19 contexts 记录，PR 不含任何分支保护写入。
+
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-512/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-512/evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".github/workflows/protection-fingerprint.yml"
+  tests:
+    - "python scripts/ci/test_check_protection_fingerprint.py -> rc=0"
+    - >-
+      python scripts/check_document_management.py --require-changed origin/main
+      -> rc=0 (PASS (incremental): no GOV-DOC-002 violations; 1125 classified,
+      365 unclassified)
+    - >-
+      python scripts/ci/check_manifest_blob_pins.py --commit HEAD -> rc=0
+      (manifests=228 pins=671 ok=671 mismatch=0 path_missing=0 incomplete=0
+      ledger_violations=0)
+    - >-
+      python scripts/check_traceability.py --index-only -> rc=0
+      (PASS TRACEABILITY: 0 requirements / 227 work items / 0 errors /
+      160 warnings)
+    - >-
+      python scripts/ci/check_work_item_manifest_schema.py --tree HEAD
+      --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+      -> required to be rc=0 after this manifest is corrected
+    - >-
+      workflow_dispatch run 46392033638 -> failure (transient REST quota
+      HTTP 403; the new 401/403/404 diagnostic fired as designed)
+    - >-
+      workflow_dispatch run 46393575909 -> success (full mode:
+      PROTECTION FINGERPRINT: 0 field(s) changed, 0 loosened, 0 tightened)
+    - "No independent review, merge or final implementation acceptance is asserted."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."

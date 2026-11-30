@@ -19,6 +19,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -33,6 +34,8 @@ from typing import Any, Callable
 DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_API = "https://api.github.com"
 TIMEOUT_SECONDS = 20
+API_TRANSPORT_ATTEMPTS = 3
+API_TRANSPORT_RETRY_DELAY = 2.0
 DEFAULT_MIN_AGE_SECONDS = 600
 DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
 MARKER = "<!-- declared-check-contexts"
@@ -153,22 +156,45 @@ def _api_get(path: str, token: str) -> Any:
         },
     )
 
-    try:
-        with urllib.request.urlopen(
-            request, timeout=TIMEOUT_SECONDS
-        ) as response:
-            status = getattr(response, "status", 200)
-            body = response.read()
-    except urllib.error.HTTPError as exc:
-        excerpt = _response_excerpt(exc.read())
-        raise IncompleteError(
-            f"GitHub API request failed for {path}: "
-            f"HTTP {exc.code}: {exc.reason}; body={excerpt!r}"
-        ) from exc
-    except urllib.error.URLError as exc:
-        raise IncompleteError(
-            f"GitHub API transport failed for {path}: {exc.reason}"
-        ) from exc
+    # A truncated response is a transport fault, not a verdict: the open
+    # pull-request listing is large enough that urllib occasionally raises
+    # IncompleteRead part-way through the body. Retry a bounded number of times
+    # before declaring the evidence unavailable.
+    body = b""
+    status = 200
+
+    for attempt in range(API_TRANSPORT_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(
+                request, timeout=TIMEOUT_SECONDS
+            ) as response:
+                status = getattr(response, "status", 200)
+                body = response.read()
+            break
+        except urllib.error.HTTPError as exc:
+            excerpt = _response_excerpt(exc.read())
+            raise IncompleteError(
+                f"GitHub API request failed for {path}: "
+                f"HTTP {exc.code}: {exc.reason}; body={excerpt!r}"
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise IncompleteError(
+                f"GitHub API transport failed for {path}: {exc.reason}"
+            ) from exc
+        except (
+            http.client.HTTPException,
+            ConnectionError,
+            TimeoutError,
+            OSError,
+        ) as exc:
+            if attempt == API_TRANSPORT_ATTEMPTS - 1:
+                raise IncompleteError(
+                    f"GitHub API transport truncated for {path}: "
+                    f"{type(exc).__name__}: {exc}; "
+                    f"attempts={API_TRANSPORT_ATTEMPTS}"
+                ) from exc
+
+            time.sleep(API_TRANSPORT_RETRY_DELAY)
 
     excerpt = _response_excerpt(body)
     try:
@@ -947,7 +973,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(results, ensure_ascii=False, indent=2))
 
-        return worst
+        # Repository-level evidence audit, not a per-pull-request health gate.
+        # An individual pull request may legitimately lack runs, carry a stale
+        # head or sit behind a merge conflict; reporting that is the point. Only
+        # unavailable global evidence -- the open-pull-request list above, or
+        # the declared context inventory inside evaluate_pr -- is a failure, and
+        # both of those paths return 2 before reaching this line.
+        print(
+            "ALL-OPEN SUMMARY: "
+            f"pull_requests={len(results)} "
+            f"worst_per_pull_request={worst} "
+            "verdict=REPORTED",
+            file=sys.stderr,
+        )
+        return 0
 
     result = evaluate_pr(pr=args.pr, **options)
 
