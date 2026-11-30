@@ -1,0 +1,202 @@
+work_item_id: AID-2026-430
+title: "Enforce INDEX prompt evidence parity with work-item manifests"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  This change adds blocking validation to a repository traceability gate.
+  Incorrect parsing or comparison could reject legitimate work-item
+  registrations or allow inconsistent prompt evidence declarations to pass.
+  The change is confined to governance validation, its regression tests,
+  the existing baseline ratchet, the existing required workflow context,
+  and the narrowly scoped INDEX corrections. It does not alter runtime
+  product behavior, wire schemas, branch protection, or merge-queue policy.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution:
+  actor: "user-authorized operator (delegated by account owner)"
+  implementing_ai_session: "6b0cf54b-8138-83ec-955b-9e467416d8a8"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f1313bbe6783535518889ee0aa77a9e130a287b1"
+tracking_issue: "#1540"
+
+scope:
+  objective: >-
+    Enforce parity between each INDEX Prompt cell's byte count and SHA-256
+    declaration and the corresponding work-item manifest's top-level
+    prompt_bytes and prompt_sha256 fields. The check must fail closed for
+    mismatches, incomplete pairs, malformed declarations, conflicting
+    digests, and undeclared claims, while preserving the existing T-04
+    duplicate-row responsibility and the repository's baseline ratchet.
+  in_scope:
+    - "scripts/check_traceability.py: T-09 INDEX-to-manifest top-level prompt declaration parity."
+    - "scripts/test_check_traceability_index_prompt.py: offline regression coverage for T-09."
+    - "scripts/ci/baselines/t09-index-prompt.txt: explicit ratchet for the pre-existing findings."
+    - ".github/workflows/repository-hygiene.yml: keep T-09 in the existing required repository-hygiene context."
+    - "14-ai-development/work-items/INDEX.md: six Prompt cell corrections and one Status cell correction only."
+    - "14-ai-development/work-items/AID-2026-430/: this work item's registration and evidence records."
+  out_of_scope:
+    - "Bulk repair of the 95 historical T-09 findings or approximately 80 manifests."
+    - "Changing unrelated INDEX Review or Acceptance cells."
+    - "Changing INDEX layout, header, separator, row order, or unrelated rows."
+    - "Adding a trailing pipe to AID-2026-071."
+    - "Changing the separate manifest blob-pin checker implementation."
+    - "Changing branch protection, required contexts, or merge-queue policy."
+    - "Changing runtime behavior, product semantics, or wire schemas."
+    - "Suppressing, weakening, or making T-09 advisory."
+  contract:
+    - "Compare INDEX Prompt byte declarations with manifest top-level prompt_bytes."
+    - "Compare INDEX Prompt SHA-256 declarations with manifest top-level prompt_sha256."
+    - "Do not substitute nested session_evidence executed_prompt_sha256 for the top-level manifest declaration."
+    - "Reject byte mismatch, digest mismatch, conflicting digests, incomplete pairs, malformed digests, and undeclared claims."
+    - "Use a closed explicit placeholder set; do not use fuzzy placeholder inference."
+    - "Continue parsing rows without a trailing pipe."
+    - "Leave duplicate INDEX row diagnosis to T-04."
+    - "Run from both --index-only and the default checker entry point."
+    - "Keep the check in the existing required repository-hygiene context."
+    - "Keep the baseline ratchet fail-closed for both new and no-longer-reproducing findings."
+    - "Limit INDEX edits to the six Prompt cells and one Status cell specified by PR #1704."
+
+evidence:
+  - "PR #1704 body identifies the defect as stale INDEX Prompt and Status cells that were not detected by T-03 or T-04."
+  - "PR #1704 reports six Prompt cell corrections and one Status cell correction."
+  - "PR #1704 reports 95 pre-existing findings: 41 INCOMPLETE, 39 UNDECLARED, and 15 BYTES_MISSING."
+  - "PR #1704 reports that scripts/ci/baselines/t09-index-prompt.txt enumerates those findings and enforces a shrink-only ratchet."
+  - "PR #1704 reports 14 new T-09 regression tests and 47 combined traceability tests passing."
+  - "PR #1704 reports test reachability of 106 test files, all reachable."
+  - "These test and measurement statements are preserved as PR-author-reported evidence; they are not independently reproduced by this manifest."
+
+acceptance_criteria:
+  - id: AC1
+    description: "INDEX prompt byte declarations must equal manifest top-level prompt_bytes."
+    measurement: "Run scripts/check_traceability.py --index-only with a fixture that changes one INDEX byte count while leaving its manifest unchanged."
+    expected_result: "Non-zero exit and a named T-09 BYTES_MISMATCH diagnostic."
+  - id: AC2
+    description: "INDEX prompt digest declarations must equal manifest top-level prompt_sha256."
+    measurement: "Run scripts/check_traceability.py --index-only with a fixture that changes one INDEX digest while leaving its manifest unchanged."
+    expected_result: "Non-zero exit and a named T-09 SHA_MISMATCH diagnostic."
+  - id: AC3
+    description: "Incomplete pairs, malformed digests, conflicting digests, and undeclared claims fail closed."
+    measurement: "Run the corresponding offline regression tests and negative fixtures."
+    expected_result: "Each invalid fixture fails with the intended diagnostic."
+  - id: AC4
+    description: "Nested session_evidence prompt hashes do not satisfy missing top-level manifest prompt declarations."
+    measurement: "Run the regression fixture with only nested executed_prompt_sha256 present."
+    expected_result: "T-09 reports the top-level declaration as incomplete or undeclared."
+  - id: AC5
+    description: "The placeholder set is closed and parser compatibility is retained."
+    measurement: "Run placeholder, no-trailing-pipe, and duplicate-row regression tests."
+    expected_result: "Unknown placeholders fail; no-trailing-pipe rows parse; duplicate rows remain T-04 findings."
+  - id: AC6
+    description: "The 95 historical findings are ratcheted without suppressing new findings or retaining resolved findings."
+    measurement: "Run T-09 against the committed baseline and compare the actual finding set."
+    expected_result: "Unlisted findings and listed findings that no longer reproduce both fail."
+  - id: AC7
+    description: "The required workflow context and regression test reachability remain intact."
+    measurement: "Inspect the workflow wiring and run scripts/ci/check_test_reachability.py."
+    expected_result: "T-09 remains in the existing required context and the new test module is reachable."
+  - id: AC8
+    description: "INDEX changes are limited to the authorized seven cell corrections."
+    measurement: "Inspect the exact INDEX diff against the declared base."
+    expected_result: "Six Prompt cells and one Status cell change; no unrelated layout or row changes occur."
+  - id: AC9
+    description: "No independent review or Owner acceptance is inferred from merge or CI."
+    measurement: "Inspect review and acceptance records."
+    expected_result: "Both remain pending until separately authorized evidence is recorded."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-430/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-430/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/check_traceability.py"
+    relationship: implementation
+  - path: "scripts/test_check_traceability_index_prompt.py"
+    relationship: evidence
+  - path: "scripts/ci/baselines/t09-index-prompt.txt"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+prompt_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+prompt_bytes: 12069
+prompt_file_blob_sha: "204d6b8ca947fc026ef29de540073b9c0ed75498"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Owner-authored task input; coordinator applies and verifies the PR changes"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    PR #1704 proposes T-09 parity enforcement between INDEX Prompt cells and
+    top-level manifest prompt declarations, an explicit historical-finding
+    baseline, regression tests, required workflow wiring, and seven narrowly
+    scoped INDEX cell corrections. The implementation facts and test results
+    are taken from the PR head and PR description; this work-item registration
+    does not independently certify CI or review outcomes.
+  pull_request: 1704
+  merge_commit: ""
+  implementation_commit: "fbbfca1084d8532d5ad77964120b868667408af0"
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/check_traceability.py"
+    - "scripts/ci/baselines/t09-index-prompt.txt"
+    - "scripts/test_check_traceability_index_prompt.py"
+  tests:
+    - "PR-author-reported: python -m unittest test_check_traceability_index_prompt — 14 tests, OK."
+    - "PR-author-reported: python -m unittest test_check_traceability test_check_traceability_sanitize — 47 tests, OK."
+    - "PR-author-reported: python scripts/ci/check_test_reachability.py — 106 test files, 106 reachable, 0 unreachable."
+    - "NOT_INDEPENDENTLY_REPRODUCED: required GitHub Actions checks on the exact current head."
+    - "NOT_CLAIMED: independent exact-Head review and Owner acceptance."
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+findings:
+  - id: T09-HISTORICAL-BASELINE
+    status: BASELINED
+    description: "The PR reports 95 pre-existing findings: 41 INCOMPLETE, 39 UNDECLARED, and 15 BYTES_MISSING."
+    source: "scripts/ci/baselines/t09-index-prompt.txt"
+    disposition: "Remain tracked by the shrink-only baseline; bulk manifest repair is out of scope."
+  - id: PR-BODY-DIGEST
+    status: OPEN_DIAGNOSTIC
+    description: "The supplied Session Evidence workflow log reports 'could not compute the PR body digest'. This is a separate PR-body digest/API diagnostic and is not proven to be caused by missing work-item evidence."
+    disposition: "Diagnose HTTP status, response body, transport stderr, and JSON parsing separately. Preserve fail-closed behavior; do not bypass digest validation."
+  - id: REVIEW-AND-ACCEPTANCE
+    status: PENDING
+    description: "A merged PR or passing CI does not by itself establish independent exact-Head review or Owner acceptance."
+    disposition: "Record each only when its separate authority and evidence exist."
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1540"
+    implementing_ai_session: "6b0cf54b-8138-83ec-955b-9e467416d8a8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+    executed_prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+    executed_prompt_bytes: 12069
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-430/session-evidence.md"

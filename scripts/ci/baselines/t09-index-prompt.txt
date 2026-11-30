@@ -1,0 +1,77 @@
+# T-09 historical baseline for INDEX/manifest prompt evidence parity.
+# The baseline records unresolved historical defects, not policy exceptions.
+#
+# Policy:
+# T-09 compares INDEX digest and byte-count assertions when the manifest
+# declares both a valid top-level prompt_sha256 and a valid top-level
+# prompt_bytes. Both sides must agree in digest and byte count.
+# A valid manifest prompt_sha256 without prompt_bytes is NOT_COMPARABLE
+# and is not an error or a baseline finding.
+# A manifest prompt_bytes without a valid prompt_sha256 is INCOMPLETE.
+# UNDECLARED, INVALID, and CONFLICT remain errors.
+#
+# Baseline composition:
+# 35 UNDECLARED findings.
+# 15 BYTES_MISSING findings.
+# SHA-only findings are not recorded in this ledger.
+# AID-2026-415 has been repaired and removed from the ledger.
+#
+# Shrink-only policy:
+# Every entry must reproduce under the current checker.
+# A stale entry is an error and must be removed.
+# New findings must fail; this ledger must never be expanded to
+# accommodate new work items or new discrepancies.
+# Remove repaired findings rather than retaining them as exceptions.
+#
+# Format: <work item id> <code>, one per line, sorted.
+# Format: <work item id> <code>, one per line, sorted.
+AID-2026-002 BYTES_MISSING
+AID-2026-003 BYTES_MISSING
+AID-2026-014 BYTES_MISSING
+AID-2026-024 UNDECLARED
+AID-2026-025 UNDECLARED
+AID-2026-029 UNDECLARED
+AID-2026-040 BYTES_MISSING
+AID-2026-041 BYTES_MISSING
+AID-2026-042 BYTES_MISSING
+AID-2026-043 BYTES_MISSING
+AID-2026-047 BYTES_MISSING
+AID-2026-048 BYTES_MISSING
+AID-2026-064 UNDECLARED
+AID-2026-090 BYTES_MISSING
+AID-2026-091 BYTES_MISSING
+AID-2026-100 UNDECLARED
+AID-2026-103 BYTES_MISSING
+AID-2026-108 UNDECLARED
+AID-2026-109 UNDECLARED
+AID-2026-114 BYTES_MISSING
+AID-2026-170 UNDECLARED
+AID-2026-174 BYTES_MISSING
+AID-2026-188 UNDECLARED
+AID-2026-189 UNDECLARED
+AID-2026-190 UNDECLARED
+AID-2026-191 UNDECLARED
+AID-2026-193 UNDECLARED
+AID-2026-198 UNDECLARED
+AID-2026-199 UNDECLARED
+AID-2026-200 UNDECLARED
+AID-2026-204 UNDECLARED
+AID-2026-210 UNDECLARED
+AID-2026-240 UNDECLARED
+AID-2026-252 UNDECLARED
+AID-2026-256 UNDECLARED
+AID-2026-284 UNDECLARED
+AID-2026-285 UNDECLARED
+AID-2026-287 UNDECLARED
+AID-2026-290 UNDECLARED
+AID-2026-291 UNDECLARED
+AID-2026-295 UNDECLARED
+AID-2026-297 UNDECLARED
+AID-2026-311 UNDECLARED
+AID-2026-321 UNDECLARED
+AID-2026-324 UNDECLARED
+AID-2026-326 UNDECLARED
+AID-2026-330 UNDECLARED
+AID-2026-331 UNDECLARED
+AID-2026-340 UNDECLARED
+AID-2026-350 BYTES_MISSING
