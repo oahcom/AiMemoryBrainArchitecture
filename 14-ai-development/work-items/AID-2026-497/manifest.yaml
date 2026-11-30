@@ -64,6 +64,9 @@ document_metadata:
     provenance_status: NOT_VERIFIED
 
 prompt_file: "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
+prompt_sha256: "46a7937e48515103281da0fd779376202a8ed1db3f52778f6f04649317487c58"
+prompt_file_blob_sha: "c36866f4ce184d56cf095163905ce42fabd819ea"
+prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
