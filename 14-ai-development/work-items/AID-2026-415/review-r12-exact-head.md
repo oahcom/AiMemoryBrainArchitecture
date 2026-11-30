@@ -87,6 +87,54 @@ effective.
 
 # Original independent r12 review report
 
+# Independent Exact-Head Review r12 — AID-2026-415 / PR #1740
+
+<badge color="danger">BLOCKED — MERGE-ELIGIBILITY VIOLATION</badge>
+
+**Critical finding: PR #1740 is no longer OPEN.**
+
+The live GitHub retrieval returned the following:
+
+| Field | Independently observed |
+|---|---|
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| PR | #1740 |
+| Title | `fix(governance): archive r11 and record third external merge for AID-2026-415` |
+| State | `closed` |
+| Merged | `true` |
+| Draft | `false` |
+| Recorded base | `ef47699acf11782a677050aec3183234a44dc971` |
+| Current API base SHA | `ef47699acf11782a677050aec3183234a44dc971` |
+| Reviewed head | `ce73eba3737446ee55cff91afd9f2448ef20d9b7` |
+| Current API head SHA | `ce73eba3737446ee55cff91afd9f2448ef20d9b7` |
+| Merge commit | `733d7ab72518d62026a7f310b45260f23819a5ad` |
+
+Both review coordinates match exactly. However, the PR's live state violates the explicit instruction that PR #1740 must remain OPEN.
+
+The GitHub event history independently records a `merged` event attributed to `oahcom`, with the merge commit above. This is an observed repository event, not authorization supplied by this review.
+
+**Finding F-04 — BLOCKING:** PR #1740 was merged before this review could establish merge eligibility. This review cannot retroactively authorize or ratify that merge. No rollback, revert, or corrective merge is authorized here.
+
+Importantly, the exact-head review remains meaningful as an assessment of the designated commits, but it must not be represented as pre-merge approval.
+
+The review also establishes an important distinction about CI: the latest required-context results are green, but the raw GitHub check history contains an earlier failure on the very same reviewed SHA.
+
+- Raw check runs: 28.
+- Distinct expected contexts: 24.
+- Latest results across the 24 expected contexts: 24 successful.
+- Earlier `Session Evidence` result: failure at `2026-11-30T05:50:26Z`.
+- Successful rerun: `2026-11-30T05:54:48Z`.
+- Both results reference `ce73eba3737446ee55cff91afd9f2448ef20d9b7`.
+
+The r11 historical failure is independently corroborated too: on `d817bfd873de163b2ec933f0698d3787d3a0d620`, GitHub recorded `Work item ID claim` as failed and `Work-item claim uniqueness` as successful.
+
+There is also an unresolved historical-evidence limitation: the two specified claim commit objects are retrievable, but the current GitHub reference API does not return either `refs/heads/aid-claims/AID-2026-383` or `refs/heads/aid-claims/AID-2026-415`. This prevents certifying their current live ref bindings. It does not establish that PR #1740 changed or deleted those refs.
+
+## Complete archival report
+
+<text color="secondary" size="xs">Target: `14-ai-development/work-items/AID-2026-415/review-r12-exact-head.md`</text>
+
+---
 # Independent Exact-Head Review r12
 ## AID-2026-415 / PR #1740
 
