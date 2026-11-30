@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import io
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import check_required_context_execution as checker
 
@@ -401,6 +403,172 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(result["head_age_source"], "pull.updated_at")
         self.assertEqual(result["head_age_seconds"], 30)
         self.assertEqual(result["reason"], "not-yet-scheduled")
+
+
+    def test_skipped_conclusion_is_rejected_not_success(self):
+        # N3: a skipped job reports Success to branch protection, so the
+        # auditor must reject it explicitly rather than inherit that verdict.
+        self.runs[0] = make_run(CONTEXTS[0], conclusion="skipped")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "FAILED")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+        self.assertIn(CONTEXTS[0], result["failed"])
+
+    def test_neutral_conclusion_is_rejected_not_success(self):
+        self.runs[1] = make_run(CONTEXTS[1], conclusion="neutral")
+
+        result = self.evaluate()
+
+        self.assertEqual(result["verdict"], "FAILED")
+        self.assertIn(CONTEXTS[1], result["failed"])
+
+    def _merge_api(self, second_parent, ref_error=None):
+        """Wrap the default stub with refs/pull/N/merge resolution."""
+
+        def api_get(path, token):
+            self.calls.append(path)
+
+            if "/git/ref/pull/" in path:
+                if ref_error is not None:
+                    raise ref_error
+
+                return {"object": {"sha": "b" * 40}}
+
+            if path.endswith("/commits/" + "b" * 40):
+                parents = [{"sha": "c" * 40}]
+
+                if second_parent is not None:
+                    parents.append({"sha": second_parent})
+
+                return {"parents": parents}
+
+            return self.api_get(path, token)
+
+        return api_get
+
+    def evaluate_pr(self, **kwargs):
+        options = {
+            "pr": 1469,
+            "repo": "oahcom/AiMemoryBrainArchitecture",
+            "token": "test-token",
+            "root": self.root,
+            "api_get": self._merge_api(self.pr["head"]["sha"]),
+            "sleep": self.sleep,
+            "retries": 5,
+            "retry_delay": 0,
+            "min_age_seconds": 600,
+            "now": lambda: self.current_time,
+            "require_test_merge": True,
+        }
+        options.update(kwargs)
+        return checker.evaluate_pr(**options)
+
+    def test_fresh_merge_ref_keeps_executed(self):
+        # N7: every context executed and the merge ref witnesses the head.
+        result = self.evaluate_pr()
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(result["merge_ref_fresh"], True)
+        self.assertEqual(result["merge_sha"], "b" * 40)
+        self.assertEqual(
+            result["merge_ref_head_sha"], self.pr["head"]["sha"]
+        )
+
+    def test_stale_merge_ref_blocks_even_when_head_is_green(self):
+        # N8: 19 successes on the head are not evidence that the current merge
+        # result was tested; a merge ref pinned to an older head blocks.
+        result = self.evaluate_pr(
+            api_get=self._merge_api("d" * 40)
+        )
+
+        self.assertEqual(result["verdict"], "MERGE_REF_STALE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+        self.assertEqual(result["merge_ref_fresh"], False)
+        self.assertEqual(result["reason"], "merge-ref-unsynchronised")
+        self.assertEqual(result["stale"], CONTEXTS)
+
+    def test_stale_merge_ref_on_dirty_head_reports_conflict(self):
+        self.pr["mergeable_state"] = "dirty"
+
+        result = self.evaluate_pr(
+            api_get=self._merge_api("d" * 40)
+        )
+
+        # The dirty head is already STALE; the witness names the cause.
+        self.assertEqual(result["verdict"], "STALE")
+        self.assertEqual(result["merge_ref_fresh"], False)
+
+    def test_unavailable_merge_ref_blocks(self):
+        # N9: no refs/pull/N/merge at all.
+        result = self.evaluate_pr(
+            api_get=self._merge_api(None, ref_error=OSError("404"))
+        )
+
+        self.assertEqual(result["verdict"], "MERGE_REF_UNAVAILABLE")
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 1)
+        self.assertIsNone(result["merge_ref_fresh"])
+
+    def test_merge_commit_without_two_parents_is_stale(self):
+        result = self.evaluate_pr(api_get=self._merge_api(None))
+
+        self.assertEqual(result["verdict"], "MERGE_REF_STALE")
+        self.assertEqual(result["merge_ref_fresh"], False)
+
+    def test_all_open_lists_every_page(self):
+        pages = {
+            1: [{"number": 1}, {"number": 2}, {"number": "3"}, {"not_number": 4}],
+        }
+
+        def api_get(path, token):
+            page = int(path.rsplit("page=", 1)[1])
+            return pages.get(page, [])
+
+        numbers = checker.open_pull_requests(
+            repo="oahcom/AiMemoryBrainArchitecture",
+            token="test-token",
+            api_get=api_get,
+        )
+
+        self.assertEqual(numbers, [1, 2])
+
+    def test_api_get_list_accepts_json_array(self):
+        payload = [{"number": 1}, {"number": 2}]
+        response = io.BytesIO(json.dumps(payload).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            self.assertEqual(
+                checker._api_get_list("repos/x/y/pulls", "token"), payload
+            )
+
+    def test_api_get_list_rejects_json_object(self):
+        response = io.BytesIO(json.dumps({"number": 1}).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_list("repos/x/y/pulls", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-list payload", str(ctx.exception)
+        )
+
+    def test_api_get_object_rejects_json_array(self):
+        response = io.BytesIO(json.dumps([{"number": 1}]).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_object("repos/x/y", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-object payload", str(ctx.exception)
+        )
 
 
 if __name__ == "__main__":
