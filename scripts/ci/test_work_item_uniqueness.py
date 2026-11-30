@@ -297,21 +297,160 @@ class WorkItemUniquenessTests(unittest.TestCase):
             self.assertPass(result)
             self.assertIn("candidate_ids=1", result.stdout)
 
-    def test_legacy_nested_work_item_id_is_read(self):
+    def test_approved_nested_proposed_id_is_read(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, base = init_repo(Path(temp))
 
             head = commit_file(
                 repo,
                 RECORD,
-                "manifest_version: '1.0'\nwork_item:\n  proposed_id: AID-2026-279\n",
-                "legacy nested registration",
+                (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "work_item:\n"
+                    "  proposed_id: AID-2026-279\n"
+                    "  identifier_status: "
+                    "coordinator_verified_unique_see_identifier_evidence\n"
+                ),
+                "approved nested identity",
             )
 
             result = invoke(repo, base, head)
 
             self.assertPass(result)
             self.assertIn("candidate_ids=1", result.stdout)
+            self.assertIn("introduced=1", result.stdout)
+
+    def test_nested_proposed_id_without_identifier_status_is_violation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base = init_repo(Path(temp))
+
+            head = commit_file(
+                repo,
+                RECORD,
+                (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "work_item:\n"
+                    "  proposed_id: AID-2026-279\n"
+                ),
+                "nested identity without approval status",
+            )
+
+            result = invoke(repo, base, head)
+
+            self.assertViolation(result)
+            self.assertIn("WORK_ITEM_ID_MISSING", result.stdout)
+            self.assertIn("work_item.proposed_id", result.stdout)
+            self.assertIn("identifier_status is missing", result.stdout)
+            self.assertNotIn("candidate_ids=1", result.stdout)
+
+    def test_nested_proposed_id_with_wrong_identifier_status_is_violation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base = init_repo(Path(temp))
+
+            head = commit_file(
+                repo,
+                RECORD,
+                (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "work_item:\n"
+                    "  proposed_id: AID-2026-279\n"
+                    "  identifier_status: pending_review\n"
+                ),
+                "nested identity with unapproved status",
+            )
+
+            result = invoke(repo, base, head)
+
+            self.assertViolation(result)
+            self.assertIn("WORK_ITEM_ID_MISSING", result.stdout)
+            self.assertIn("work_item.proposed_id", result.stdout)
+            self.assertIn("identifier_status must equal", result.stdout)
+            self.assertNotIn("candidate_ids=1", result.stdout)
+
+    def test_top_level_identity_ignores_unapproved_nested_proposed_id(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base = init_repo(Path(temp))
+
+            head = commit_file(
+                repo,
+                RECORD,
+                (
+                    "work_item_id: AID-2026-279\n"
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "work_item:\n"
+                    "  proposed_id: AID-2026-280\n"
+                    "  identifier_status: pending_review\n"
+                ),
+                "top-level identity with unapproved nested candidate",
+            )
+
+            result = invoke(repo, base, head)
+
+            self.assertPass(result)
+            self.assertIn("candidate_ids=1", result.stdout)
+            self.assertIn("introduced=1", result.stdout)
+            self.assertNotIn("WORK_ITEM_ID_MISSING", result.stdout)
+            self.assertNotIn("WORK_ITEM_PATH_ID_MISMATCH", result.stdout)
+
+    def test_flat_work_item_id_and_aid_remain_supported(self):
+        cases = (
+            (
+                "work_item_id: AID-2026-279\n",
+                "flat work_item_id",
+            ),
+            (
+                "aid: AID-2026-279\n",
+                "flat aid",
+            ),
+            (
+                "work_item_id: AID-2026-279\n"
+                "aid: AID-2026-279\n",
+                "matching flat identity aliases",
+            ),
+        )
+
+        for manifest, message in cases:
+            with self.subTest(message=message):
+                with tempfile.TemporaryDirectory() as temp:
+                    repo, base = init_repo(Path(temp))
+
+                    head = commit_file(
+                        repo,
+                        RECORD,
+                        manifest,
+                        message,
+                    )
+
+                    result = invoke(repo, base, head)
+
+                    self.assertPass(result)
+                    self.assertIn("candidate_ids=1", result.stdout)
+
+    def test_duplicate_flat_identity_is_still_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base = init_repo(Path(temp))
+
+            head = commit_file(
+                repo,
+                RECORD,
+                "work_item_id: AID-2026-279\n",
+                "first declaration",
+            )
+
+            head = commit_file(
+                repo,
+                OTHER_RECORD,
+                "aid: AID-2026-279\n",
+                "second declaration",
+            )
+
+            result = invoke(repo, base, head)
+
+            self.assertViolation(result)
+            self.assertIn("DUPLICATE_WORK_ITEM_ID", result.stdout)
+            self.assertIn("duplicate_declarations=1", result.stdout)
+            self.assertIn(RECORD, result.stdout)
+            self.assertIn(OTHER_RECORD, result.stdout)
 
     def test_fix_identifier_is_accepted(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -582,6 +721,168 @@ class WorkItemUniquenessTests(unittest.TestCase):
             )
 
             self.assertViolation(result)
+
+    def test_post_merge_push_skips_ownership_but_keeps_authoritative_projection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo, base = init_repo(root)
+
+            work_item_id = "AID-2026-471"
+            pull_request = 42
+            prefix = "refs/heads/test-aid-claims/"
+
+            # The candidate introduces one new canonical record.
+            head = commit_file(
+                repo,
+                f"14-ai-development/work-items/{work_item_id}/manifest.yaml",
+                record(work_item_id),
+                "introduce candidate work item",
+            )
+
+            # Construct the actual bare remote consumed by the checker.
+            bare = root / "claims.git"
+            git(repo, "init", "--bare", str(bare))
+
+            # Build an A-claim commit on an independent repository.
+            a_repo = root / "a-claim"
+            a_repo.mkdir()
+            git(a_repo, "init", "-q")
+            git(a_repo, "config", "user.email", "gate-test@example.invalid")
+            git(a_repo, "config", "user.name", "Gate Test")
+
+            a_sha = commit_file(
+                a_repo,
+                f"scripts/ci/aid-claims/records/{work_item_id}.yaml",
+                (
+                    f"work_item_id: {work_item_id}\n"
+                    "status: CLAIMED\n"
+                    "claim:\n"
+                    f"  pull_request_number: {pull_request}\n"
+                ),
+                "create A allocation",
+            )
+
+            git(a_repo, "remote", "add", "origin", str(bare))
+            git(
+                a_repo,
+                "push",
+                "origin",
+                f"{a_sha}:{prefix}{work_item_id}",
+            )
+
+            # Build the B projection, pointing at the exact A commit.
+            ledger_repo = root / "ledger"
+            ledger_repo.mkdir()
+            git(ledger_repo, "init", "-q")
+            git(
+                ledger_repo,
+                "config",
+                "user.email",
+                "gate-test@example.invalid",
+            )
+            git(ledger_repo, "config", "user.name", "Gate Test")
+
+            ledger_content = (
+                "schema_version: 1\n"
+                "claims:\n"
+                f"  - work_item_id: {work_item_id}\n"
+                "    status: CLAIMED\n"
+                f"    pull_request: {pull_request}\n"
+                f"    repository: {REPOSITORY}\n"
+                "    reservation:\n"
+                f"      ref: {prefix}{work_item_id}\n"
+                f"      ref_commit_sha: {a_sha}\n"
+            )
+
+            ledger_sha = commit_file(
+                ledger_repo,
+                LEDGER,
+                ledger_content,
+                "create B projection",
+            )
+
+            git(ledger_repo, "remote", "add", "origin", str(bare))
+            git(
+                ledger_repo,
+                "push",
+                "origin",
+                f"{ledger_sha}:refs/heads/work-item-claims",
+            )
+
+            # Make the authoritative ledger available under the exact
+            # remote-tracking ref used by the production workflow.
+            git(repo, "remote", "add", "origin", str(bare))
+            git(
+                repo,
+                "fetch",
+                "origin",
+                "+refs/heads/work-item-claims:"
+                "refs/remotes/origin/work-item-claims",
+            )
+
+            authoritative_args = [
+                "--registry-ref",
+                "refs/remotes/origin/work-item-claims",
+                "--remote",
+                "origin",
+                "--aid-claims-prefix",
+                prefix,
+            ]
+
+            # PUSH: no PR identity, but both authoritative sources remain
+            # enabled. This is the invocation shape used after a merge.
+            push_result = invoke(
+                repo,
+                base,
+                head,
+                extra=authoritative_args,
+            )
+
+            self.assertPass(push_result)
+            self.assertIn("introduced=1", push_result.stdout)
+            self.assertIn("claim_refs=1", push_result.stdout)
+            self.assertIn(
+                "refs/remotes/origin/work-item-claims",
+                push_result.stdout,
+            )
+            self.assertNotIn(
+                "is already CLAIMED in the claim ledger",
+                push_result.stdout,
+            )
+
+            # Exact PR identity and repository: still authorised.
+            own_pr_result = invoke(
+                repo,
+                base,
+                head,
+                extra=authoritative_args + [
+                    "--pull-request",
+                    str(pull_request),
+                    "--repository",
+                    REPOSITORY,
+                ],
+            )
+
+            self.assertPass(own_pr_result)
+
+            # Same PR number, wrong repository: must remain rejected.
+            foreign_pr_result = invoke(
+                repo,
+                base,
+                head,
+                extra=authoritative_args + [
+                    "--pull-request",
+                    str(pull_request),
+                    "--repository",
+                    "other/repository",
+                ],
+            )
+
+            self.assertViolation(foreign_pr_result)
+            self.assertIn(
+                f"{work_item_id} is already CLAIMED in the claim ledger",
+                foreign_pr_result.stdout,
+            )
 
     def test_pull_request_without_repository_is_incomplete(self):
         with tempfile.TemporaryDirectory() as temp:

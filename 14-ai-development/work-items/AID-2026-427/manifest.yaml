@@ -52,11 +52,16 @@ evidence:
   - "All observations are operator-supplied from local runs of scripts/governance/session_evidence/validate.py; no independent reproduction is claimed."
 
 documentation:
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
     relationship: evidence
-
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    relationship: normative
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+    relationship: normative
 session_evidence:
   - role: authoring
     issue_refs:
