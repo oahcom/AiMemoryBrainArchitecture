@@ -2,6 +2,7 @@
 """Real temporary-Git-repository tests for check_manifest_base_pointers.py."""
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -611,6 +612,81 @@ nested:
             result.stdout,
         )
         self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+
+    def test_same_repository_identity_is_case_insensitive(self) -> None:
+        variants = [
+            "OAHCOM/AIMEMORYBRAINARCHITECTURE",
+            "Oahcom/Aimemorybrainarchitecture",
+            "https://github.com/OAHCOM/AIMEMORYBRAINARCHITECTURE",
+            "https://github.com/Oahcom/Aimemorybrainarchitecture.git/",
+            "git@github.com:OAHCOM/AIMEMORYBRAINARCHITECTURE.git",
+            "ssh://git@github.com/Oahcom/Aimemorybrainarchitecture.git/",
+        ]
+
+        for repository in variants:
+            with self.subTest(repository=repository):
+                target = self.commit_manifest(
+                    f"repository: {repository}\n"
+                    f"base_commit_sha: {self.root_commit}\n"
+                )
+
+                result = self.run_checker(target)
+
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
+                self.assertIn("valid=1", result.stdout)
+                self.assertIn("external=0", result.stdout)
+                self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+                self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_non_github_host_remains_fail_closed_as_self(self) -> None:
+        target = self.commit_manifest(
+            "repository: "
+            "https://gitlab.com/oahcom/AiMemoryBrainArchitecture.git\n"
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(
+            result.returncode, 0, result.stdout + result.stderr
+        )
+        self.assertIn("valid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_external_repository_case_variants_preserve_hard_fail(
+        self,
+    ) -> None:
+        variants = [
+            "OAHCOM/OTHER-REPO",
+            "Oahcom/Other-Repo",
+        ]
+
+        for repository in variants:
+            with self.subTest(repository=repository):
+                target = self.commit_manifest(
+                    f"repository: {repository}\n"
+                    f"base_commit_sha: {self.root_commit}\n"
+                )
+
+                result = self.run_checker(target)
+
+                self.assertEqual(
+                    result.returncode, 1, result.stdout + result.stderr
+                )
+                self.assertIn(
+                    "reason=external_repository_sha_is_local_ancestor",
+                    result.stdout,
+                )
+                self.assertIn(
+                    f"repository={json.dumps(repository)}",
+                    result.stdout,
+                )
+                self.assertIn("invalid=1", result.stdout)
+                self.assertIn("external=0", result.stdout)
 
 
 if __name__ == "__main__":
