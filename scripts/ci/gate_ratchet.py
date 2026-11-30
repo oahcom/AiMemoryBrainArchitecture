@@ -22,7 +22,6 @@ BASELINES = {
     "manifest-blob-pins-unresolved": (
         "scripts/ci/baselines/manifest-blob-pins-unresolved.txt"
     ),
-    "manifest-blob-pins-shape": "scripts/ci/baselines/manifest-blob-pins-shape.txt",
     "bilingual-docs": "scripts/ci/baselines/bilingual-docs.txt",
     "manifest-base-pointers": "scripts/ci/baselines/manifest-base-pointers.txt",
     "red-required-merges": "scripts/ci/baselines/red-required-merges.txt",

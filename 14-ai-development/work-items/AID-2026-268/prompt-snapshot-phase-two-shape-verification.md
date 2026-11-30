@@ -1,3 +1,49 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-268/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Byte-for-byte executed prompt snapshot (multiple delivery rounds concatenated in order); SHA-256 and byte count are recorded in the corresponding session evidence document."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Executed prompt snapshot for the phase-two shape verification slice"
+    canonical_scope_id: "ai-development/aid-2026-268-phase-two-shape-verification-prompt"
+    canonical_scope_keywords:
+      - "manifest"
+      - "blob-pin"
+      - "shape-verification"
+      - "occurrence-ledger"
+      - "phase-two"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 <!-- prompt: p2_slice3.md -->
 
 # 阶段二切片 3：验证形状发现的候选（只设计 + 代码，默认仍关闭）
