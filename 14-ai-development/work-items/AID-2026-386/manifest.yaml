@@ -76,20 +76,10 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Corrected the path-independent absent-prompt sentinel behavior by
-    restoring the exact AID-2026-261 manifest-path and prompt snapshot-path
-    constraints, together with the exact all-zero SHA-256 and integer-zero
-    byte-count checks. Both walk_declarations and extract_manifest_pins
-    receive the manifest path and use the same predicate. The cross-AID
-    sentinel regression now asserts PATH_MISSING, and a same-AID altered
-    snapshot-path regression also asserts PATH_MISSING. The existing exact
-    AID-2026-261 positive case and nonzero-digest negative case remain
-    covered. The corrective code and tests are locally committed as
-    07ca51b167198aefd0201b8ef04b5cfc1716c7ff on branch
-    fix/aid-2026-386-exact-absent-prompt-sentinel. The commit has not been
-    pushed or merged; independent review and final acceptance remain pending.
-    The AID-2026-261 retired declarations, prompt snapshot, ledger, and
-    baseline were not modified.
+    Applies a manifest-aware absent-prompt-snapshot predicate at both checker
+    call sites, walk_declarations and extract_manifest_pins, and updates the
+    corresponding test call site to pass manifest_path and the session item
+    according to the predicate's two-argument signature.
   files_changed:
     - scripts/ci/check_manifest_blob_pins.py
     - scripts/ci/test_check_manifest_blob_pins.py
