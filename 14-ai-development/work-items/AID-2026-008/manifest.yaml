@@ -1,4 +1,5 @@
 work_item_id: AID-2026-008
+repository: oahcom/AiMemoryBrainArchitecture
 title: REQ-02 Evidence-Based Technology Selection and Mature Solution Evaluation
 owner: Integration Owner
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -178,3 +179,15 @@ lifecycle:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-A/mature-project-research.md"
+    relationship: evidence
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

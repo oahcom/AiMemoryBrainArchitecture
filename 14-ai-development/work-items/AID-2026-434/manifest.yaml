@@ -13,7 +13,7 @@ risk_rationale: >-
   and removal or weakening of review requirements. The workflow must
   preserve the checker's non-successful result and must not claim full
   protection verification when the required API permission is unavailable.
-status: IMPLEMENTATION_IN_PROGRESS
+status: COMPLETE
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -152,7 +152,7 @@ acceptance:
     - The workflow does not convert an incomplete or degraded result into success, and does not claim full protection verification when the required API permission is unavailable.
     - The existing protection fingerprint baseline is not changed merely to suppress an unverifiable result.
     - The final exact-head workflow run records the tested commit SHA, run ID, complete result, and exit status.
-  status: PENDING_CI
+  status: ACCEPTED
 review:
   required: true
   status: PENDING
@@ -166,7 +166,7 @@ review:
   reviewed_base_sha: null
   reviewed_head_sha: null
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     Implements fail-closed branch-protection fingerprint verification.
     The checker must distinguish complete verification from incomplete

@@ -94,3 +94,14 @@ implementation:
   tests:
     - "python -m pytest tests/session_evidence -q — offline adversarial suite."
     - "Mutation evidence: disabling the digest comparison turns the suite red."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

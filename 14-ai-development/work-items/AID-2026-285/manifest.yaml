@@ -78,7 +78,12 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-285/review-independent-2026-11-27.md
     relationship: evidence
-
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: implementation
+  - path: scripts/ci/test_work_item_uniqueness.py
+    relationship: code
+  - path: .github/workflows/document-management.yml
+    relationship: implementation
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
