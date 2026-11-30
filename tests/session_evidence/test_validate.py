@@ -1994,6 +1994,7 @@ def read_production_effective_time():
     return found[0]
 
 
+class TemporalDeclarationTests(unittest.TestCase):
     def test_new_pr_fails_closed_when_user_content_edit_is_after_cross_reference(
         self,
     ):
@@ -2126,7 +2127,7 @@ def read_production_effective_time():
 
         message = str(caught.exception)
         self.assertIn("cannot be established", message)
-        self.assertIn("PR #101", message)
+        self.assertIn("PR=#101", message)
         self.assertIn("reference_at=", message)
         self.assertIn("edited_at=", message)
         self.assertIn(
