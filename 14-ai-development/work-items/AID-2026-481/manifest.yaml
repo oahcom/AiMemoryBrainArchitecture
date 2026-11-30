@@ -71,9 +71,7 @@ document_metadata:
 prompt_file: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
 prompt_sha256: "7f1503745d97cd1dee55616ed84ca63259f034a707524389cabc34610676a727"
 prompt_bytes: 9262
-executed_prompt_sha256: "7f1503745d97cd1dee55616ed84ca63259f034a707524389cabc34610676a727"
-executed_prompt_bytes: 9262
-prompt_file_blob_sha: null
+prompt_file_blob_sha: c1182ba279076096b826c36606544ce2eb2c9ad2
 prompt_commit_trace_initial_registration: true
 
 scope:
