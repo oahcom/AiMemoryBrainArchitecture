@@ -483,6 +483,104 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertIn("TIGHTENED", output.getvalue())
         self.assertIn("synchronize the fingerprint baseline", output.getvalue())
 
+    def _live_payload_with(self, mutate):
+        live = payload()
+        mutate(live["required_status_checks"])
+        live["required_status_checks"]["checks"] = [
+            {"context": name, "app_id": 15368}
+            for name in live["required_status_checks"]["contexts"]
+        ]
+        return live
+
+    def test_full_mode_fails_on_tightened(self):
+        live = self._live_payload_with(
+            lambda checks: checks["contexts"].append("New required check")
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("DIRECTION=TIGHTENED", out)
+        self.assertIn("RESULT: FAIL", out)
+
+    def test_full_mode_fails_on_loosened(self):
+        live = self._live_payload_with(lambda checks: checks["contexts"].pop())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("DIRECTION=LOOSENED", out)
+
+    def test_full_mode_fails_on_any_changed(self):
+        def mutate(checks):
+            checks["contexts"].append("New required check")
+
+        live = self._live_payload_with(mutate)
+        live["allow_force_pushes"]["enabled"] = True
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("2 field(s) changed", out)
+
+    def test_full_mode_passes_without_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(["--fingerprint", str(path)])
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("PROTECTION_CONTEXT_DRIFT", out)
+
+    def test_write_mode_preserves_existing_behavior(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            before = path.read_bytes()
+            args = [
+                "--write", "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+            code, _, _ = self.run_main(args)
+            after = path.read_bytes()
+            follow_up, out, err = self.run_main(["--fingerprint", str(path)])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(before), json.loads(after))
+        self.assertEqual(follow_up, 0, out + err)
+
+    def test_context_drift_reports_both_directions(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            checker.report_context_drift(["a", "b"], ["b", "c"])
+        text = output.getvalue()
+        self.assertIn("ONLY_BASE:\n  - a", text)
+        self.assertIn("ONLY_LIVE:\n  - c", text)
+        self.assertIn("BASE_COUNT: 2", text)
+        self.assertIn("LIVE_COUNT: 2", text)
+        self.assertIn("RESULT: FAIL", text)
+
+    def test_context_drift_marks_empty_side(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            checker.report_context_drift(["a"], ["a", "b"])
+        text = output.getvalue()
+        self.assertIn("ONLY_BASE:\n  - (none)", text)
+        self.assertIn("ONLY_LIVE:\n  - b", text)
+
     def test_http_403_is_incomplete_exit_two(self):
         def forbidden(repo, branch, token):
             raise checker.ApiError("GitHub protection API HTTP 403: Forbidden", 403)

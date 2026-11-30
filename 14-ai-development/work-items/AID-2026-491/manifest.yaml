@@ -1,0 +1,133 @@
+work_item_id: AID-2026-491
+prompt_sha256: "df99967cd569f78cbe80632500a1e2ff8b90f790b57285036ac5ec9bd400bb1f"
+prompt_file: "14-ai-development/work-items/AID-2026-491/prompt-v1.md"
+prompt_file_blob_sha: "d1c42528eedf057679e2b3f3126e1131a7641e67"
+prompt_commit_trace_initial_registration: true
+
+title: "Fail the protection fingerprint on any changed field and report the per-context drift diff"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work changes the exit semantics of the branch-protection fingerprint
+  checker. Previously a TIGHTENED field returned exit code 0, so a baseline
+  could lag the platform indefinitely while the checker stayed green. The
+  change makes any difference between the recorded baseline and the live
+  protection payload a failure, and adds a per-context diff so the drift is
+  diagnosable. An incorrect implementation could either hide real loosening
+  or turn ordinary baseline synchronization into a permanent red gate.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c3cc9751b"
+tracking_issue: "NONE"
+
+scope:
+  summary: >-
+    Make full-mode protection-fingerprint verification fail closed on any
+    changed field, keep the TIGHTENED/LOOSENED classification as diagnostics,
+    and print a sorted ONLY_BASE / ONLY_LIVE context diff with real set counts.
+    Baseline synchronization remains an independently reviewed governance
+    action, not something the checker performs or approves.
+  in_scope:
+    - "Change check_protection_fingerprint.py so full-mode comparison returns exit 1 for any changed field, not only for LOOSENED."
+    - "Keep classify_field / classify_contexts / classify_reviews unchanged; classification stays diagnostic."
+    - "Add report_context_drift printing ONLY_BASE, ONLY_LIVE, BASE_COUNT, LIVE_COUNT and RESULT: FAIL, sorted, with (none) for an empty side."
+    - "Preserve the summary/degraded exit-code 2 contract and the --write behaviour."
+    - "Add regression tests for tightened, loosened, mixed, unchanged, write-mode and drift-report behaviour."
+  files_out_of_scope:
+    - "Changing scripts/ci/baselines/protection-fingerprint.json or its schema (owned by #1795)."
+    - "Changing .github/workflows/protection-fingerprint.yml (owned by #1795)."
+    - "Changing GitHub branch protection or any required status context."
+    - "Changing credential handling or the summary fallback."
+    - "Adding a protection-change-records gate."
+    - "Expanding any ratchet baseline."
+  change_boundary: >-
+    Three files: the checker, its offline test suite, and the design document.
+    No baseline, workflow, credential, branch-protection or required-context
+    change is included. Because the baseline is still 16 contexts on main until
+    #1795 merges, this change depends on #1795 merging first.
+
+evidence:
+  - "Baseline on main (c3cc9751b): schema_version 4, 16 contexts, strict true."
+  - "Live GET /branches/main/protection: 19 contexts, three additions: Session identity preflight, Session identity ratchet, Work-item claim uniqueness."
+  - "Offline run of the unmodified checker against the real live payload: CHANGED 1 LOOSENED 0 TIGHTENED 1, exit 0 — the drift was invisible."
+  - "After the change, the same comparison returns exit 1 and prints ONLY_LIVE with the three contexts."
+  - "Negative fixture baseline=19 vs live=18 (one context removed) returns exit 1 with ONLY_BASE: Session identity ratchet."
+  - "Negative fixture baseline=19 vs live=20 (one context added) returns exit 1 with ONLY_LIVE: Injected extra context."
+  - "Fixture baseline=19 vs live=19 returns exit 0 and prints no drift block."
+  - "Local test run: python -m unittest -q test_check_protection_fingerprint -> Ran 73 tests; OK."
+  - "#1795 is the parallel PR that synchronizes the baseline to 19 contexts; this work does not duplicate it."
+  - "GitHub Actions CI has not been run; independent review and Owner acceptance have not been obtained."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-491/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-491/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-491/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-491/prompt-v1.md"
+    relationship: evidence
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Full-mode comparison now returns exit 1 whenever any fingerprint field
+    differs from the recorded baseline; TIGHTENED and LOOSENED remain
+    diagnostic labels. Context drift prints a sorted ONLY_BASE / ONLY_LIVE
+    block with real set counts. Summary and degraded paths keep exit code 2 and
+    --write keeps its existing behaviour.
+  pull_request: "#PR_PLACEHOLDER"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-491/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-491/evidence.md"
+    - "14-ai-development/work-items/AID-2026-491/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-491/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest -q test_check_protection_fingerprint -> Ran 73 tests; OK."
+    - "Real drift (baseline 16 vs live 19): exit 1; ONLY_LIVE lists the three added contexts."
+    - "Negative fixture baseline 19 vs live 18: exit 1; ONLY_BASE lists Session identity ratchet."
+    - "Negative fixture baseline 19 vs live 20: exit 1; ONLY_LIVE lists Injected extra context."
+    - "Unchanged baseline 19 vs live 19: exit 0; no drift block."
+    - "GitHub Actions CI: NOT RUN."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0d6bba-ae5c-83ec-8f72-5c2140ac9c4c"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-491/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-491/prompt-v1.md"
+    executed_prompt_sha256: "df99967cd569f78cbe80632500a1e2ff8b90f790b57285036ac5ec9bd400bb1f"
+    executed_prompt_bytes: 3296
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0d6bba-ae5c-83ec-8f72-5c2140ac9c4c"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
