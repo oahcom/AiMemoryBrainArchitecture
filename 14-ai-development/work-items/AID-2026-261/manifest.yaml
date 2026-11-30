@@ -87,3 +87,14 @@ acceptance:
 # verbatim at dispatch time. AID-2026-302 retired the all-zero digest/bytes sentinels
 # (FORMALLY_RETIRED): no snapshot path resolves, so no prompt hash or byte count is
 # claimed. NOT_VERIFIED / NOT_RECORDED are the operative evidence states.
+documentation:
+  - path: "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    relationship: normative
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: "scripts/check_owner_namespace_references.py"
+    relationship: implementation
+  - path: "tests/test_check_owner_namespace_references.py"
+    relationship: code
+  - path: "tests/test_check_governance_operation_traceability.py"
+    relationship: code

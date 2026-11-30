@@ -131,3 +131,6 @@ notes:
   - >-
     Two prior dispatches of this unit failed on an upstream 429. Their failure mode is
     unrelated to the premise error, but it is the reason a third attempt arrived at all.
+documentation:
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: normative
