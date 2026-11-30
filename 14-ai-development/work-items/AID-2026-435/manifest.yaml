@@ -38,16 +38,22 @@ evidence: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
 documentation:
   - path: "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     role: "English governance enforcement document; three measured-fact corrections."
+    relationship: normative
   - path: "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     role: "Chinese mirror; three semantically equivalent measured-fact corrections."
+    relationship: normative
   - path: "14-ai-development/work-items/INDEX.md"
     role: "Correct AID-2026-423 row and register AID-2026-435."
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
     role: "Executed prompt snapshot."
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
     role: "Implementing-session evidence."
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-435/manifest.yaml"
     role: "Work-item manifest."
+    relationship: reference
 
 session_evidence:
   - role: authoring

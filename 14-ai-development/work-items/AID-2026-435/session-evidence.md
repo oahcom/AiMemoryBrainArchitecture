@@ -62,6 +62,20 @@ implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
 | Implementing AI session | `6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7` |
 | Prompt snapshot | `14-ai-development/work-items/AID-2026-435/prompt-v1.md` |
 
+## Actual AI input
+
+The session received the six exact original source sentences from the English and Chinese governance documents.
+The supplied branch-protection read-back values were `strict: false`, 19 required contexts, and date 2026-11-30.
+The task required replacing only the measured facts in those sentences.
+It explicitly prohibited changing the underlying policy, conditional rule, workflow behavior, or branch-protection configuration.
+
+## AI-visible output
+
+The session returned OLD/NEW replacement blocks for the specified source lines in each document.
+The replacement text updated the required-context count, strict setting, and read-back date while preserving the remaining sentence text and conditional rule.
+The session also returned work-item documentation and evidence text reflecting the supplied facts.
+The operator was responsible for mechanically applying the returned replacements; this record does not assert independent verification of that application.
+
 ## Execution and evidence status
 
 - Prompt snapshot digest: `NOT_VERIFIED`
