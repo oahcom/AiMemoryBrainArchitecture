@@ -117,9 +117,9 @@ implementation:
     were added. YAML parsing and git diff --check passed, and the uniqueness
     test suite reports 30 tests OK. Exact-head CI, independent review, merge
     and Owner acceptance remain unrecorded.
-  pull_request: PENDING
+  pull_request: 1780
   merge_commit: ""
-  implementation_commit: ""
+  implementation_commit: "e42204ab32c6c60efaac52901884657fd6916177"
   ci_status: NOT_RUN
   files_changed:
     - ".github/workflows/document-management.yml"
