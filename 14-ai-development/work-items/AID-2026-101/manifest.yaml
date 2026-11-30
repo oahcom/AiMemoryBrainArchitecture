@@ -291,3 +291,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "00-governance/registry-migration/inventory.rules.md"
+    relationship: normative
+  - path: "00-governance/registry-migration/inventory.rules.zh-CN.md"
+    relationship: normative

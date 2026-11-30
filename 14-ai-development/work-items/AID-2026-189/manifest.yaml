@@ -142,3 +142,10 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    relationship: implementation
+  - path: ".github/workflows/publication-protocol-reference-model.yml"
+    relationship: implementation

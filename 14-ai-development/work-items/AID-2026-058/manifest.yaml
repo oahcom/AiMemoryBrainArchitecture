@@ -200,11 +200,13 @@ findings:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-058/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/GAP-25-DEGRADED-CHECK-LOOKS-LIKE-A-PASS.md"
-    relationship: reference
+  - path: "scripts/check_traceability.py"
+    relationship: implementation
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-058/REVIEW-05-INDEPENDENT.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-058/REVIEW-04-INDEPENDENT.md"
     relationship: reference
+  - path: "scripts/test_check_traceability.py"
+    relationship: code

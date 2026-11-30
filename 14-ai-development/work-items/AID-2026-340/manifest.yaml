@@ -73,7 +73,16 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-340/session-evidence.md"
     relationship: evidence
-
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+  - path: "09-security-governance/security-and-identity-overview.md"
+    relationship: normative
+  - path: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: evidence
+  - path: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: normative
 acceptance_criteria:
   - id: AC1
     description: >-

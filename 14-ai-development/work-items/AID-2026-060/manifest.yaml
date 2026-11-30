@@ -301,3 +301,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-060/REVIEW-01-INDEPENDENT.md"
     relationship: reference
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: implementation
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: code
