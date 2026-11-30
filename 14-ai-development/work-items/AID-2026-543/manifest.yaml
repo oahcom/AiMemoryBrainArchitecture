@@ -1,4 +1,4 @@
-work_item_id: AID-2026-522
+work_item_id: AID-2026-543
 title: "Add bounded retries and rate-limit classification for GitHub API reads"
 class: GATE/CI/TEST
 risk: R1
@@ -27,7 +27,7 @@ scope:
     - "scripts/ci/check_merge_group_coverage.py"
     - "scripts/ci/test_check_merge_group_coverage.py"
     - "tests/session_evidence/test_validate_api_retry.py"
-    - "14-ai-development/work-items/AID-2026-522/"
+    - "14-ai-development/work-items/AID-2026-543/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing Session Evidence validation rules or finding classifications"
@@ -49,12 +49,12 @@ scope:
     - "Merge-group HTTP 429 and 5xx responses retain bounded retries; other 4xx responses are not retried."
     - "No coverage判定条件, baseline, or workflow behavior is changed."
 
-evidence: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-543/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-543/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
     relationship: reference
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
@@ -69,14 +69,14 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
     executed_prompt_sha256: "bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc"
     executed_prompt_bytes: 56449
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-543/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
 prompt_sha256: "bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc"
 prompt_file_blob_sha: "0a3d3c0a1bf3e6610b0c03ace65e7977862bbbb2"
 prompt_commit_trace_initial_registration: true
@@ -105,9 +105,9 @@ implementation:
     - "scripts/ci/check_merge_group_coverage.py"
     - "scripts/ci/test_check_merge_group_coverage.py"
     - "tests/session_evidence/test_validate_api_retry.py"
-    - "14-ai-development/work-items/AID-2026-522/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-522/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-543/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-543/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python -m unittest tests.session_evidence.test_validate: Ran 158 tests in 0.261s | OK"

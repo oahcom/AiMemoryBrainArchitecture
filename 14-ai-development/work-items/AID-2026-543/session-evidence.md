@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-522 Session Evidence
+# AID-2026-543 Session Evidence
 
 ## Session role / use case
 
@@ -27,7 +27,7 @@ transient-error classification implementation on the current `main` baseline.
 Preserve fail-closed behavior, existing merge-group coverage判定条件,
 baselines and workflow behavior.
 
-The work is carried by PR for `oahcom/AiMemoryBrainArchitecture`,
+The work is carried by PR #1864 in `oahcom/AiMemoryBrainArchitecture`,
 branch `fix/api-read-resilience-v2`, targeting `main`. The recorded base
 commit is `6e82646728e5d2e65c4fa92666fc431954878b35`.
 
@@ -38,13 +38,21 @@ checker changes already made on `main`. The implementation was therefore
 rebuilt on the current baseline rather than proposing the old branch for
 direct merge.
 
+The PR work was initially registered under AID-2026-522. Its claim's
+create-only B ledger row was created before the PR existed, leaving
+`pull_request` as null and causing the work-item uniqueness gate to reject
+the claim because it did not identify the current PR. The work was therefore
+re-claimed under AID-2026-543 with PR #1864 supplied at claim creation.
+The old AID-2026-522 claim ref remains unchanged; it was not deleted or
+modified.
+
 ## Actual AI input
 
 The executed prompt snapshot is committed at
-`14-ai-development/work-items/AID-2026-522/prompt-v1.md`. Its recorded
+`14-ai-development/work-items/AID-2026-543/prompt-v1.md`. Its recorded
 identity is 56,449 bytes, SHA-256
 `bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc`,
-Git blob `0a3d3c0a1bf3e6610b3c0ace65e7977862bbbb2`. The prompt snapshot
+Git blob `0a3d3c0a1bf3e6610b3c03ace65e7977862bbbb2`. The prompt snapshot
 contains the task materials supplied for this implementation. Its
 platform-transmitted provenance is recorded as `NOT_VERIFIED`.
 
@@ -125,9 +133,9 @@ The implementation change set is limited to:
 
 The accompanying work-item records are:
 
-- `14-ai-development/work-items/AID-2026-522/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-522/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-522/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-543/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-543/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-543/prompt-v1.md`
 - `14-ai-development/work-items/INDEX.md`
 
 This work adds bounded retries and transient-error classification only.
