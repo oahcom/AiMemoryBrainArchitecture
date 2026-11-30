@@ -448,6 +448,84 @@ class PrecheckPRBodyTests(unittest.TestCase):
             preflight.errors,
         )
 
+    def test_none_with_empty_mapping_table_passes_body_checks(self) -> None:
+        body = VALID_BODY.replace(
+            "- #1128",
+            "NONE",
+        ).replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            "",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertFalse(
+            any(
+                "RELATED_ISSUES:" in error
+                or "ISSUE_MAPPING:" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_empty_related_issue_field_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_malformed_none_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "NONE, #1128")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_owning_issue_none_alias_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "## Related issue(s)\n\n- #1128",
+            "## Owning Issue\n\nNONE",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_none_with_mapping_row_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "NONE")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("ISSUE_MAPPING:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_none_without_mapping_table_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "- #1128",
+            "NONE",
+        ).replace(
+            (
+                "| Related Issue | Issue AI-assisted work | "
+                "Evidence refs for this Issue |\n"
+                "| --- | --- | --- |\n"
+                f"| #1128 | YES | {EVIDENCE_PATH} |\n"
+            ),
+            "",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("ISSUE_MAPPING:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
