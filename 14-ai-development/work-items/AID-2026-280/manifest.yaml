@@ -71,6 +71,13 @@ implementation:
     - "Source pins and body/comment text read via cache-busted GitHub API."
     - "No local test or shell command executed."
 
+documentation:
+  - path: "scripts/test_check_document_management.py"
+    relationship: code
+  - path: "01-system-architecture/ATTENTION-COST-001.en.md"
+    relationship: design
+  - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
+    relationship: design
 review:
   required: true
   status: PENDING

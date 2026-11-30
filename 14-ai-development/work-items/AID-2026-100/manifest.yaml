@@ -248,6 +248,45 @@ prohibitions:
 
 disposition: "EXCLUDED_FROM_PR_1220; the four 04-memory-compiler root documents (compiler-stage-contract.md, consolidation-and-conflict-resolution.md, event-ingestion-engine.md, evidence-and-provenance.md) and the three source-restore-matrix files are to be restored by the external restoration line under a new AID; other 04-memory-compiler, 05-memory-runtime, and 09-security-governance documents are supplied by already-merged external PRs and are not claimed or duplicated by this PR."
 
+documentation:
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: code
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: code
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/assert_manifest_blob_pin_negative.py"
+    relationship: code
+  - path: "scripts/ci/baselines/manifest-blob-pins.txt"
+    relationship: evidence
+  - path: "scripts/ci/test_assert_manifest_blob_pin_negative.py"
+    relationship: code
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: code
+  - path: "03-memory-brain/README.md"
+    relationship: implementation
+  - path: "docs/en/03-memory-brain/README.md"
+    relationship: implementation
+  - path: "docs/zh-CN/03-memory-brain/README.md"
+    relationship: implementation
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: normative
+  - path: "03-memory-brain/memory-brain-overview.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/memory-brain-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    relationship: design
+  - path: "03-memory-brain/memory-lifecycle-manager.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: design
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
 review:
   required: true
   status: PENDING

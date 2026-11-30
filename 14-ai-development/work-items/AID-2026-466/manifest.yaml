@@ -132,6 +132,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/reports/review-contract-migration-report.md"
     relationship: evidence
+  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
+    relationship: evidence
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: implementation
   - path: "scripts/ci/migrate_review_contract.py"

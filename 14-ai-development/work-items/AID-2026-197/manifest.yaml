@@ -131,6 +131,17 @@ session_evidence:
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-197/session-evidence.md"
 
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/check_source_revision_pointers.py"
+    relationship: code
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: code
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: code
+  - path: "scripts/test_check_source_revision_pointers.py"
+    relationship: code
 review:
   required: true
   status: PENDING

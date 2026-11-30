@@ -122,6 +122,19 @@ session_evidence:
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-192/session-evidence.md"
 
+documentation:
+  - path: "scripts/check_declared_check_contexts.py"
+    relationship: code
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+  - path: "scripts/ci/check_test_reachability.py"
+    relationship: code
+  - path: "scripts/ci/test_check_test_reachability.py"
+    relationship: code
+  - path: "scripts/test_check_declared_check_contexts.py"
+    relationship: code
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: code
 review:
   required: true
   status: PENDING

@@ -153,6 +153,9 @@ carrier:
     was rechecked, and no conflict remained.
   closeout_pull_request: PENDING
 
+documentation:
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
 review:
   required: true
   status: PENDING
