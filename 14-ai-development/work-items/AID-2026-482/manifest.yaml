@@ -24,7 +24,12 @@ base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
 tracking_issue: "#1499"
 
 prompt_status: NORMALIZED_DISPATCH_SNAPSHOT
+prompt_id: AID-2026-482-PROMPT
+prompt_version: v1
 prompt_file: "14-ai-development/work-items/AID-2026-482/prompt-v1.md"
+prompt_file_blob_sha: "7ab411bd56e99af40ac2f2857f3f94e127d7ae66"
+prompt_sha256: "24ac059125f93b661bf418d172608ee966dea24766adc06ac5cadad58093bb60"
+prompt_commit_trace_initial_registration: true
 prompt_provenance: NOT_VERIFIED
 
 scope:
@@ -74,8 +79,6 @@ evidence:
   - "No post-change checker execution, CI result, merge, independent review, or Owner acceptance is asserted."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-009/manifest.yaml"
-    relationship: implementation
   - path: "scripts/ci/baselines/manifest-base-pointers.txt"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-482/manifest.yaml"
@@ -94,8 +97,10 @@ session_evidence:
     implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
     session_evidence_ref: "14-ai-development/work-items/AID-2026-482/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-482/prompt-v1.md"
+    executed_prompt_sha256: "24ac059125f93b661bf418d172608ee966dea24766adc06ac5cadad58093bb60"
+    executed_prompt_bytes: 11010
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
 
 implementation:
   status: IN_PROGRESS
