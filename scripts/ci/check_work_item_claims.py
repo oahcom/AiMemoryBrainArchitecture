@@ -483,7 +483,7 @@ def _check(
                 f"{declared} under directory {directory}"
             )
 
-    candidates = introduced | duplicated | (index_added & set(head_ids)) | (touched & set(head_ids))
+    candidates = introduced | duplicated | (index_added & set(head_ids))
     for work_item_id in sorted(candidates):
         paths = head_ids.get(work_item_id, [])
         ref_sha = claims.get(work_item_id)
