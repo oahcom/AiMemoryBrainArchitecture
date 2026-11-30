@@ -185,6 +185,42 @@ The following remain pending:
 - Run all required CI contexts against the final exact PR head.
 - Obtain independent review and the applicable acceptance decision.
 
+### One-time repair of the AID-2026-465 PR-bound event ref
+
+A one-time repair was authorized for the existing event ref
+`refs/heads/aid-claim-events/AID-2026-465/20261130T160429Z-7a805ac27601`.
+
+The original event omitted `actor`, a field required by the event contract in
+`scripts/ci/aid-claims/schema.yaml`. The event ref had been created minutes
+earlier by the same operator, was not referenced by an accepted record, and
+predated the binding decision. Under that narrowly scoped pre-acceptance
+exception, the existing event ref was repaired in place rather than creating a
+second `PR_BOUND` event that could make the binding ambiguous.
+
+The repair preserved the event ID, ref name, work-item ID, pull request number,
+claim ref SHA, and `created_at`. The only event-record change was the addition
+of the authenticated actor field, `actor: oahcom`.
+
+The event ref's previous commit was
+`7a3b1283fc896bf5f9cca691ca49df3d329be712`. Its repaired commit is
+`0b36749911b14415bb56d5f715b74bc91e44b56a`.
+
+This is a specific, one-time exception for this pre-acceptance actor omission.
+It does not establish a general event-ref overwrite or repair facility.
+Ordinary event publication remains create-only: subsequent events must be
+published under new event IDs and refs, and existing event refs are not
+rewritten.
+
+The AID-2026-465 B-ledger projection was subsequently fast-forwarded a second
+time so its `pull_request` field names the owning pull request, `1844`, as
+required by the authoritative uniqueness check's own-claim exemption. The
+update changed only `pull_request: 1844` and `updated_at`; the claim status,
+reservation, evidence, and allocation identity were unchanged. The ledger
+update was published as commit
+`8b84a0e4b7175e399e5f0f9a03dbd0d623d780fb`, whose parent was
+`544be7b7a74e34662004ee8eebec807dda416e4e`. This was a projection update to
+identify the owning PR, not a new allocation or claim.
+
 ## Conclusion
 
 This record documents the authored correction and the operator-reported
