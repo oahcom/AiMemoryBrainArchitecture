@@ -13,10 +13,6 @@
 14-ai-development/work-items/AID-2026-001/manifest.yaml	REVIEW_FIELD_MISSING_REVIEWER_IDENTITY
 14-ai-development/work-items/AID-2026-001/manifest.yaml	REVIEW_FIELD_UNKNOWN
 14-ai-development/work-items/AID-2026-001/manifest.yaml	REVIEW_STATUS_INVALID
-14-ai-development/work-items/AID-2026-002/manifest.yaml	REVIEW_NODE_MISSING
-14-ai-development/work-items/AID-2026-003/manifest.yaml	REVIEW_NODE_MISSING
-14-ai-development/work-items/AID-2026-004/manifest.yaml	REVIEW_NODE_MISSING
-14-ai-development/work-items/AID-2026-005/manifest.yaml	REVIEW_NODE_MISSING
 14-ai-development/work-items/AID-2026-006/manifest.yaml	REVIEW_NODE_MISSING
 14-ai-development/work-items/AID-2026-007/manifest.yaml	REVIEW_NODE_MISSING
 14-ai-development/work-items/AID-2026-008/manifest.yaml	REVIEW_NODE_MISSING
@@ -79,7 +75,6 @@
 14-ai-development/work-items/AID-2026-030/manifest.yaml	REVIEW_FIELD_UNKNOWN
 14-ai-development/work-items/AID-2026-030/manifest.yaml	REVIEW_STATUS_INVALID
 14-ai-development/work-items/AID-2026-031/manifest.yaml	REVIEW_NODE_MISSING
-14-ai-development/work-items/AID-2026-033/manifest.yaml	REVIEW_NODE_NOT_MAPPING
 14-ai-development/work-items/AID-2026-040/manifest.yaml	REVIEW_FIELD_MISSING_BLOCKER_REASON
 14-ai-development/work-items/AID-2026-040/manifest.yaml	REVIEW_FIELD_MISSING_EVIDENCE_REFS
 14-ai-development/work-items/AID-2026-040/manifest.yaml	REVIEW_FIELD_MISSING_EXCEPTION_REF
@@ -517,8 +512,6 @@
 14-ai-development/work-items/AID-2026-089/manifest.yaml	REVIEW_FIELD_MISSING_REVIEWED_HEAD_SHA
 14-ai-development/work-items/AID-2026-089/manifest.yaml	REVIEW_FIELD_MISSING_REVIEWER_IDENTITY
 14-ai-development/work-items/AID-2026-089/manifest.yaml	REVIEW_FIELD_UNKNOWN
-14-ai-development/work-items/AID-2026-090/manifest.yaml	REVIEW_NODE_NOT_MAPPING
-14-ai-development/work-items/AID-2026-091/manifest.yaml	REVIEW_NODE_NOT_MAPPING
 14-ai-development/work-items/AID-2026-092/manifest.yaml	REVIEW_FIELD_MISSING_BLOCKER_REASON
 14-ai-development/work-items/AID-2026-092/manifest.yaml	REVIEW_FIELD_MISSING_EVIDENCE_REFS
 14-ai-development/work-items/AID-2026-092/manifest.yaml	REVIEW_FIELD_MISSING_EXCEPTION_REF
@@ -1136,8 +1129,5 @@
 14-ai-development/work-items/AID-2026-349/manifest.yaml	REVIEW_FIELD_UNKNOWN
 14-ai-development/work-items/AID-2026-349/manifest.yaml	REVIEW_STATUS_INVALID
 14-ai-development/work-items/AID-2026-349/manifest.yaml	REVIEW_STRUCTURE_INVALID
-14-ai-development/work-items/AID-2026-358/manifest.yaml	REVIEW_NODE_NOT_MAPPING
 14-ai-development/work-items/AID-2026-360/manifest.yaml	REVIEW_NODE_MISSING
 14-ai-development/work-items/AID-2026-380/manifest.yaml	REVIEW_NODE_MISSING
-14-ai-development/work-items/AID-2026-381/manifest.yaml	REVIEW_NODE_NOT_MAPPING
-14-ai-development/work-items/AID-2026-410/manifest.yaml	REVIEW_NODE_NOT_MAPPING
