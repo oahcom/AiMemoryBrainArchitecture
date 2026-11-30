@@ -21,18 +21,7 @@ prompt_commit_trace_initial_registration: true
 
 session_evidence:
   - role: implementation_authoring
-    issue_refs:
-      - "#1865"
-      - "#1866"
-      - "#1867"
-      - "#1868"
-      - "#1869"
-      - "#1870"
-      - "#1871"
-      - "#1872"
-      - "#1873"
-      - "#1874"
-      - "#1875"
+    issue_refs: []
     implementing_ai_session: "6b0dc668-79ac-83ec-a40a-7b1b73c6a7ad"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-545/prompt-v1.md"
     executed_prompt_sha256: "04d6af2409df12cad1e30726adc8b5c264b70b9c230b5f663d0be829a7c5d494"
