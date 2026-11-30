@@ -5,7 +5,7 @@ registry:
   canonical_path: 14-ai-development/work-items/registry/work-item-claims.yaml
   policy: atomic-single-owner
   created_at: '2026-11-28T04:53:18Z'
-  updated_at: '2026-11-30T08:34:43Z'
+  updated_at: '2026-11-30T08:47:03Z'
 claims:
 - work_item_id: AID-2026-001
   status: MERGED
@@ -4291,6 +4291,25 @@ claims:
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1766
     description: Authoritative claim request
   history: []
+- work_item_id: AID-2026-441
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 1776
+  owner_work_item: AID-2026-441
+  claimed_at: '2026-11-30T08:36:02Z'
+  updated_at: '2026-11-30T08:36:02Z'
+  expires_at: '2026-12-14T08:36:02Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: git-ref
+    ref: refs/heads/work-item-claims
+    ref_commit_sha: null
+  evidence:
+  - type: pull-request
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1776
+    description: Authoritative claim request
+  history: []
 - work_item_id: AID-2026-442
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
@@ -4329,6 +4348,25 @@ claims:
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1767
     description: Authoritative claim request
   history: []
+- work_item_id: AID-2026-444
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 1777
+  owner_work_item: AID-2026-444
+  claimed_at: '2026-11-30T08:36:02Z'
+  updated_at: '2026-11-30T08:36:02Z'
+  expires_at: '2026-12-14T08:36:02Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: git-ref
+    ref: refs/heads/work-item-claims
+    ref_commit_sha: null
+  evidence:
+  - type: pull-request
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1777
+    description: Authoritative claim request
+  history: []
 - work_item_id: AID-2026-445
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
@@ -4348,14 +4386,14 @@ claims:
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1774
     description: Authoritative claim request
   history: []
-- work_item_id: AID-2026-441
+- work_item_id: AID-2026-446
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: 1776
-  owner_work_item: AID-2026-441
-  claimed_at: '2026-11-30T08:36:02Z'
-  updated_at: '2026-11-30T08:36:02Z'
-  expires_at: '2026-12-14T08:36:02Z'
+  pull_request: 1743
+  owner_work_item: AID-2026-446
+  claimed_at: '2026-11-30T08:47:03Z'
+  updated_at: '2026-11-30T08:47:03Z'
+  expires_at: '2026-12-14T08:47:03Z'
   head_sha: null
   merge_commit_sha: null
   reservation:
@@ -4364,25 +4402,6 @@ claims:
     ref_commit_sha: null
   evidence:
   - type: pull-request
-    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1776
-    description: Authoritative claim request
-  history: []
-- work_item_id: AID-2026-444
-  status: CLAIMED
-  repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: 1777
-  owner_work_item: AID-2026-444
-  claimed_at: '2026-11-30T08:36:02Z'
-  updated_at: '2026-11-30T08:36:02Z'
-  expires_at: '2026-12-14T08:36:02Z'
-  head_sha: null
-  merge_commit_sha: null
-  reservation:
-    method: git-ref
-    ref: refs/heads/work-item-claims
-    ref_commit_sha: null
-  evidence:
-  - type: pull-request
-    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1777
+    reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1743
     description: Authoritative claim request
   history: []
