@@ -19,6 +19,7 @@ authorization:
   workflow_change: "NOT_GRANTED - gates.yml invokes this script. If the invariant cannot be implemented without editing the workflow, that is a finding to raise, not an authorised edit"
   root_membership_change: "NOT_APPLICABLE"
 
+date: "2026-11-24"
 scope:
   # files_to_create is empty at 767f2eaa. It named
   # scripts/ci/test_gate_ratchet.py until c6602739 (#1031) added that file with

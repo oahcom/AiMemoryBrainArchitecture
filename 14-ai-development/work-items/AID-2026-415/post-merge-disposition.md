@@ -1,0 +1,222 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Decision text is a proposal pending review and signature by an authorized decision-maker."
+    usage_status: Active
+    modification_status: Active-Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Proposed post-merge governance disposition for the externally performed PR #1617 merge."
+    canonical_scope_id: "ai-development/aid-2026-405-post-merge-disposition"
+    canonical_scope_keywords:
+      - "PR #1617"
+      - "post-merge disposition"
+      - "no retroactive ratification"
+      - "no rollback"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "Architecture Governance"
+---
+
+# Post-merge disposition proposal — PR #1617
+
+## 1. Decision status
+
+**PROPOSED — NOT SIGNED — NOT EFFECTIVE**
+
+This document records a proposed disposition for the observed external
+merge of PR #1617. It does not become an effective governance decision
+until an authorized decision-maker signs it and the signature authority
+is independently recorded or otherwise established under the applicable
+governance rule.
+
+## 2. Observed merge facts
+
+| Field | Observed value |
+|---|---|
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| Pull request | [#1617](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1617) |
+| State | `closed` |
+| Merged | `true` |
+| Merged at | `2026-11-29T08:06:22Z` |
+| Merge commit | `bb759e89869af8114c70322ea9dfdb021b1ead1c` |
+| Merge method | `SQUASH` |
+| Merge commit parent | `f858f825520bccab316d96dd04e7181fea76fe15` |
+| PR head at merge | `8c362c40016e81a9b5ead9189e32b70ac4d1372d` |
+| PR recorded base | `d34f06467f03eb17755b3ae31df9522f7a2ab309` |
+| Merge actor | `oahcom` |
+| PR reviews API | Empty list |
+
+These values record the repository event. They do not establish that the
+merge satisfied the PR's recorded pre-merge governance conditions.
+
+## 3. Governance state at merge
+
+At the time of merge:
+
+- The PR body recorded `Disposition: BLOCKED — NOT READY TO MERGE`.
+- The PR body recorded `Actual merge commit SHA: NOT_MERGED`.
+- AID-2026-383 recorded `review.status: PENDING`.
+- AID-2026-383 recorded `reviewer_identity: NOT_ASSIGNED`.
+- The GitHub PR reviews API returned an empty list.
+- The r9 independent exact-head review had not yet been delivered.
+
+The PR head's 24 successful GitHub Actions contexts establish CI results
+for that head. They do not constitute a human or independent governance
+review, and they do not retroactively satisfy a pre-merge review condition.
+
+## Second observed external merge: PR #1673
+
+### Verified merge facts
+
+- Pull request: #1673
+- Pull request state after the observed operation: `closed`
+- Pull request merged flag: `true`
+- Merge commit: `3c0626dc167fea1f836e59cd27b34b452a568b8a`
+- Head SHA recorded by the pull request at merge: `55ee3114d79930914923e3a409c72f51a07339b1`
+- Base SHA recorded by the pull request at merge: `620c6176a2b30a6931846dc069ef7c4b37086227`
+- API `updated_at`: `2026-11-30T03:32:44Z`
+- Merge commit subject: `GOVERNANCE: record PR #1617 post-merge disposition and correct review evidence (AID-2026-415) (#1673)`
+
+The merge state and commit identity were verified through the pull request API and Git history. The main-branch tree contains all nine AID-2026-415 work-item files from the PR #1673 merge head `55ee3114d79930914923e3a409c72f51a07339b1`, byte-for-byte. The manifest on main is the pre-N46 version. The N46 changes committed as `be0416add` were not included in PR #1673 and remain outside main.
+
+### Governance finding
+
+PR #1673 was externally merged while AID-2026-415 remained `BLOCKED`. The merge does not establish an accepted independent review, does not resolve the preserved Work item ID claim-gate failure, and does not make the proposed post-merge disposition effective.
+
+The N46 changes in commit `be0416add` were not merged by PR #1673. Their presence on the local work branch after the merge of `origin/main` is not evidence that they are present on main.
+
+### Owner disposition
+
+- Record this as a second observed external merge, separate from the external merge of PR #1617.
+- Do not retroactively ratify PR #1673 or its merge.
+- Do not authorize rollback or revert of PR #1673.
+- Keep AID-2026-415 `BLOCKED`.
+- Keep the proposed post-merge disposition `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+- Require any subsequent corrective change to receive its own exact-head review. No review result from an earlier head or frozen pull-request merge ref may be reused.
+
+## 4. Proposed disposition
+
+The proposed disposition is:
+
+1. Record the merge as an observed repository fact.
+2. Do not treat the merge as evidence of pre-merge authorization.
+3. Do not grant a retroactive exception or ratify the merge as compliant
+   with the pre-merge review conditions.
+4. Preserve the r8 and r9 review reports and their original conclusions.
+5. Keep AID-2026-383 top-level status `BLOCKED`, set
+   `implementation.status: IMPLEMENTED` to reflect that the merged
+   implementation is integrated, and set `review.status: BLOCKED` to
+   reflect the r9 conclusion.
+6. Correct the historical evidence and status summaries without rewriting
+   the original signed disposition for AID-2026-361.
+7. Do not roll back or revert PR #1617 solely because the governance
+   preconditions were not satisfied. Any rollback or remedial code change
+   requires a separate, explicit decision supported by its own technical
+   and governance rationale.
+8. Do not treat this post-merge disposition as Owner acceptance of
+   AID-2026-361 or AID-2026-383.
+9. Require an independent review of the post-merge correction PR. That
+   review must assess the corrected evidence and the limits of this
+   disposition; it must not be described as pre-merge approval of PR #1617.
+
+## 5. Explicit non-claims
+
+This proposal does not claim:
+
+- that PR #1617 was approved before merge;
+- that an independent GitHub review was submitted before merge;
+- that r9 was a pre-merge review;
+- that successful CI is equivalent to review approval;
+- that any retroactive exception was granted;
+- that Owner acceptance was recorded;
+- that the signer's authority has been established merely by naming a role;
+- that a rollback is required or authorized.
+
+## 6. Authority and signature
+
+The signer must be a person whose authority to make this disposition is
+established under the applicable governance policy. A role label alone
+does not prove a natural-person appointment or delegation.
+
+Decision status: `PROPOSED — NOT SIGNED`
+
+Decision ID: `OA-POSTMERGE-PR1617-2026-11-29`
+
+Signer name: `NOT_RECORDED`
+
+Signer role: `NOT_RECORDED`
+
+Authority source: `NOT_VERIFIED`
+
+Appointment/delegation evidence: `NOT_VERIFIED`
+
+Signed at: `NOT_RECORDED`
+
+Effective at: `NOT_EFFECTIVE`
+
+Signature: `NOT_SIGNED`
+
+## 7. Effectiveness rule
+
+This proposal becomes effective only after the authorized signer completes
+the fields in section 6 and the resulting signature and authority evidence
+are preserved. Until then, the repository must describe this document as
+a proposal, not as a signed disposition or effective decision.
+
+## Third observed external merge: PR #1722
+
+The repository records the following third observed external merge while the AID-2026-415 governance review state was BLOCKED.
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- Observed state after the event: `closed`
+- Pull request API `merged`: `true`
+- Merged at (UTC): `2026-11-30T05:20:09Z`
+- Closed at (UTC): `2026-11-30T05:20:09Z`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Observed merge event actor: `oahcom`
+- Event timestamp (UTC): `2026-11-30T05:20:09Z`
+
+At the time of this merge, the independent exact-head review r11 had returned `BLOCKED` for the exact base and head recorded above. Its required-check observation was 23 successful contexts and one failing context. The failing context was `Work item ID claim`, reporting `CLAIM_TREE_MISMATCH` for AID-2026-415.
+
+The r11 findings F-02 and F-03 had also not yet been corrected in the merged pull request content. The merge therefore occurred before those review findings were addressed and without a subsequent review authorizing the merged head.
+
+This entry records an observed external merge as a repository event only. It does not ratify, approve, authorize, or otherwise validate the merge. It does not change the historical r11 verdict, resolve the claim-tree mismatch, or make any proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this record. No rollback, revert, or retroactive ratification of PR #1722 is authorized by this entry.

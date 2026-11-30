@@ -53,3 +53,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-096/session-evidence.md"
     relationship: reference
+prompt_file: "14-ai-development/work-items/AID-2026-096/prompt-v1.md"
+prompt_sha256: "13b231991e54dce2b485a1709d4bce03b527e43f29b66a876c53235032e52771"
+prompt_file_blob_sha: "042f0f21e7d2410f01d5aeca4cbb2d4597422f11"
+prompt_file_commit_sha: "44b57170b86c7f3e56744da756ed24744b1c659c"
+implementation_commit_sha: "44b57170b86c7f3e56744da756ed24744b1c659c"
+merge_commit_sha: "44b57170b86c7f3e56744da756ed24744b1c659c"

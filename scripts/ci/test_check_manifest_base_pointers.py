@@ -2,6 +2,7 @@
 """Real temporary-Git-repository tests for check_manifest_base_pointers.py."""
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -478,6 +479,214 @@ nested:
         self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
         self.assertNotIn("BASELINE_NEW ", result.stdout)
         self.assertIn("external=1", result.stdout)
+
+    def test_external_repository_local_ancestor_is_hard_invalid(self) -> None:
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=external_repository_sha_is_local_ancestor",
+            result.stdout,
+        )
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+        self.assertEqual(len(self.finding_lines(result.stdout)), 1)
+
+        baseline = self.root / "baseline.txt"
+        finding = self.finding_lines(result.stdout)[0]
+        baseline.write_text(finding + "\n", encoding="utf-8")
+
+        baselined = self.run_checker(
+            target,
+            "--baseline",
+            "baseline.txt",
+        )
+
+        self.assertEqual(
+            baselined.returncode,
+            1,
+            baselined.stdout + baselined.stderr,
+        )
+        self.assertIn(
+            "reason=external_repository_sha_is_local_ancestor",
+            baselined.stdout,
+        )
+
+    def test_external_repository_missing_sha_remains_external(self) -> None:
+        missing = "d" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {missing}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn('repository="oahcom/other-repo"', result.stdout)
+        self.assertIn(f"sha={missing}", result.stdout)
+        self.assertIn("external=1", result.stdout)
+        self.assertIn("invalid=0", result.stdout)
+        self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_external_repository_local_non_ancestor_remains_external(self) -> None:
+        self.git("checkout", "-b", "external-fixture")
+        (self.root / "external-fixture.txt").write_text(
+            "side commit\n", encoding="utf-8"
+        )
+        self.git("add", "external-fixture.txt")
+        self.git("commit", "-m", "side commit")
+        side_commit = self.git_text("rev-parse", "HEAD")
+
+        self.git("checkout", "main")
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {side_commit}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn("external=1", result.stdout)
+        self.assertIn("invalid=0", result.stdout)
+        self.assertNotIn(
+            "reason=external_repository_sha_is_local_ancestor",
+            result.stdout,
+        )
+
+    def test_external_repository_tree_sha_is_invalid(self) -> None:
+        tree_sha = self.git_text(
+            "rev-parse", f"{self.root_commit}^{{tree}}"
+        )
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {tree_sha}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_is_not_commit object_type=tree",
+            result.stdout,
+        )
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+
+    def test_external_repository_missing_sha_in_shallow_clone_is_incomplete(
+        self,
+    ) -> None:
+        missing = "d" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/other-repo\n"
+            f"base_commit_sha: {missing}\n"
+        )
+
+        shallow_root = Path(self.temp.name) / "shallow-external"
+        clone = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth=1",
+                self.root.resolve().as_uri(),
+                str(shallow_root),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(clone.returncode, 0, clone.stderr)
+
+        result = self.run_checker(target, root=shallow_root)
+
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=external_repository_object_unavailable_in_incomplete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+
+    def test_same_repository_identity_is_case_insensitive(self) -> None:
+        variants = [
+            "OAHCOM/AIMEMORYBRAINARCHITECTURE",
+            "Oahcom/Aimemorybrainarchitecture",
+            "https://github.com/OAHCOM/AIMEMORYBRAINARCHITECTURE",
+            "https://github.com/Oahcom/Aimemorybrainarchitecture.git/",
+            "git@github.com:OAHCOM/AIMEMORYBRAINARCHITECTURE.git",
+            "ssh://git@github.com/Oahcom/Aimemorybrainarchitecture.git/",
+        ]
+
+        for repository in variants:
+            with self.subTest(repository=repository):
+                target = self.commit_manifest(
+                    f"repository: {repository}\n"
+                    f"base_commit_sha: {self.root_commit}\n"
+                )
+
+                result = self.run_checker(target)
+
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
+                self.assertIn("valid=1", result.stdout)
+                self.assertIn("external=0", result.stdout)
+                self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+                self.assertEqual(self.finding_lines(result.stdout), [])
+
+    def test_non_github_host_remains_fail_closed_as_self(self) -> None:
+        target = self.commit_manifest(
+            "repository: "
+            "https://gitlab.com/oahcom/AiMemoryBrainArchitecture.git\n"
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+
+        result = self.run_checker(target)
+
+        self.assertEqual(
+            result.returncode, 0, result.stdout + result.stderr
+        )
+        self.assertIn("valid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_external_repository_case_variants_preserve_hard_fail(
+        self,
+    ) -> None:
+        variants = [
+            "OAHCOM/OTHER-REPO",
+            "Oahcom/Other-Repo",
+        ]
+
+        for repository in variants:
+            with self.subTest(repository=repository):
+                target = self.commit_manifest(
+                    f"repository: {repository}\n"
+                    f"base_commit_sha: {self.root_commit}\n"
+                )
+
+                result = self.run_checker(target)
+
+                self.assertEqual(
+                    result.returncode, 1, result.stdout + result.stderr
+                )
+                self.assertIn(
+                    "reason=external_repository_sha_is_local_ancestor",
+                    result.stdout,
+                )
+                self.assertIn(
+                    f"repository={json.dumps(repository)}",
+                    result.stdout,
+                )
+                self.assertIn("invalid=1", result.stdout)
+                self.assertIn("external=0", result.stdout)
 
 
 if __name__ == "__main__":

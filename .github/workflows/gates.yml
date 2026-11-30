@@ -424,21 +424,69 @@ jobs:
           python-version: "3.13"
       - name: Install pinned YAML parser
         run: python -m pip install PyYAML==6.0.2
-      - name: Resolve comparison base (current main for PR; pre-push main for push)
+      - name: Resolve authoritative comparison base
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT_NAME" == "push" && "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
-            BASE_SHA="$EVENT_BEFORE"
-          else
-            git fetch --no-tags origin main
-            BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          fi
+
+          case "$EVENT_NAME" in
+            pull_request)
+              test -n "$PR_BASE_SHA" || {
+                echo "::error::INCOMPLETE: pull_request base SHA missing"
+                exit 2
+              }
+
+              git fetch --no-tags origin main
+
+              git cat-file -e "${PR_BASE_SHA}^{commit}" || {
+                echo "::error::INCOMPLETE: PR base commit unavailable"
+                exit 2
+              }
+
+              BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")"
+              ;;
+
+            push)
+              [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable"
+                exit 2
+              }
+              BASE_SHA="$EVENT_BEFORE"
+              ;;
+
+            merge_group)
+              test -n "$MERGE_GROUP_BASE_SHA" || {
+                echo "::error::INCOMPLETE: merge_group base SHA missing"
+                exit 2
+              }
+              BASE_SHA="$MERGE_GROUP_BASE_SHA"
+              ;;
+
+            workflow_dispatch)
+              git fetch --no-tags origin main
+              BASE_SHA="$(git merge-base "$HEAD_SHA" FETCH_HEAD)"
+              ;;
+
+            *)
+              echo "::error::unsupported event: $EVENT_NAME"
+              exit 2
+              ;;
+          esac
+
+          git cat-file -e "${BASE_SHA}^{commit}" || {
+            echo "::error::comparison base is unavailable"
+            exit 2
+          }
+
           echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
           echo "GITHUB_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+          echo "Resolved comparison base: $BASE_SHA"
       - name: Run prompt-to-commit trace regression tests
         run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
       - name: Generate auditable main and PR snapshots
@@ -487,7 +535,7 @@ jobs:
           import json, os, sys
 
           for label, path in (
-              ("Main baseline", sys.argv[1]),
+              ("Comparison base", sys.argv[1]),
               ("PR head", sys.argv[2]),
           ):
               data = json.load(open(path, encoding="utf-8"))
@@ -495,7 +543,7 @@ jobs:
               print(f"## {label}: prompt-to-commit trace")
               print(
                   f"Commit: "
-                  f"{os.environ['BASE_SHA'] if label == 'Main baseline' else os.environ['HEAD_SHA']}"
+                  f"{os.environ['BASE_SHA'] if label == 'Comparison base' else os.environ['HEAD_SHA']}"
               )
               print(f"Manifest count: {data['manifest_count']}")
 
@@ -544,7 +592,6 @@ jobs:
           REGRESSION_BASE=460f437e
           git cat-file -e "$REGRESSION_HEAD^{commit}"
           git cat-file -e "$REGRESSION_BASE^{commit}"
-          git show "$REGRESSION_BASE:14-ai-development/work-items/AID-2026-291/baseline.json" > "$RUNNER_TEMP/historical-committed-baseline.json"
           python scripts/ci/check_prompt_commit_trace.py \
             --commit "$REGRESSION_BASE" --base "$REGRESSION_BASE" \
             --emit-baseline "$RUNNER_TEMP/historical-base-snapshot.json" \
@@ -552,26 +599,32 @@ jobs:
           set +e
           python scripts/ci/check_prompt_commit_trace.py \
             --commit "$REGRESSION_HEAD" --base "$REGRESSION_BASE" \
-            --baseline "$RUNNER_TEMP/historical-committed-baseline.json" \
+            --baseline "$RUNNER_TEMP/historical-base-snapshot.json" \
             --base-snapshot "$RUNNER_TEMP/historical-base-snapshot.json" \
             > "$RUNNER_TEMP/historical-ratchet.stdout.txt" 2>&1
           rc=$?
           set -e
           cat "$RUNNER_TEMP/historical-ratchet.stdout.txt"
-          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-265" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+          if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-265:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
             echo "::error::AID-2026-265 was incorrectly classified as new"
             exit 1
           fi
-          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-291" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+          if grep -Fq "RATCHET NEW_FINDINGS:AID-2026-291:" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
             echo "::error::base-existing AID-2026-291 NO_TRACE was incorrectly classified as new"
+            exit 1
+          fi
+          if grep -Eq "RATCHET NEW_FINDINGS:AID-2026-10(1|2):" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+            echo "::error::AID-2026-101/102 base-existing findings were incorrectly classified as new"
             exit 1
           fi
           if [ "$rc" -ne 0 ]; then
             echo "::error::historical ratchet invocation exited $rc"
             exit "$rc"
           fi
-          echo "RATCHET ASSERT NEW_NON_TRACEABLE AID-2026-265=ABSENT"
-          echo "RATCHET ASSERT NEW_NON_TRACEABLE AID-2026-291=ABSENT (base-present NO_TRACE retained)"
+          echo "RATCHET ASSERT NEW_FINDINGS AID-2026-265=ABSENT"
+          echo "RATCHET ASSERT NEW_FINDINGS AID-2026-291=ABSENT (base-present NO_TRACE retained)"
+          echo "RATCHET ASSERT NEW_FINDINGS AID-2026-101=ABSENT (measured historical base)"
+          echo "RATCHET ASSERT NEW_FINDINGS AID-2026-102=ABSENT (measured historical base)"
           echo "HISTORICAL_RATCHET_REGRESSION: PASS"
       - name: Upload immutable snapshot artifacts
         uses: actions/upload-artifact@v4

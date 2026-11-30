@@ -25,6 +25,7 @@ baseline:
 deliverables:
   - 14-ai-development/AI-SESSION-MGMT-001.md (target, not yet created)
   - 14-ai-development/work-items/INDEX.md (registration)
+date: "2026-11-19"
 scope:
   - Register REQ-HIERARCHY as formal Work Item (PM-A-001 BLOCKER-01 resolution).
   - Baseline session management hierarchy (L0-L4) into 14-ai-development/.
