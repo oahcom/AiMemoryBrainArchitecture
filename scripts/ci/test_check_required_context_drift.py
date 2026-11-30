@@ -23,7 +23,8 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.snapshot_path = Path("snapshot.json")
         self.declaration_path = Path("governance.md")
 
-    def write_snapshot(self, contexts):
+    def write_snapshot(self, contexts, path=None):
+        path = path or self.snapshot_path
         payload = {
             "schema_version": "1",
             "inventories": [
@@ -34,20 +35,39 @@ class RequiredContextDriftTests(unittest.TestCase):
                 }
             ],
         }
-        (self.root / self.snapshot_path).write_text(
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
             json.dumps(payload),
             encoding="utf-8",
         )
 
-    def write_declaration(self, contexts):
-        body = (
+    def snapshot_text(self, contexts):
+        return json.dumps({
+            "schema_version": "1",
+            "inventories": [
+                {
+                    "effective_from": "2026-11-28T00:00:00Z",
+                    "effective_until": None,
+                    "contexts": contexts,
+                }
+            ],
+        })
+
+    def declaration_text(self, contexts):
+        return (
             "<!-- declared-check-contexts: test fixture -->\n"
             "```text\n"
             + "\n".join(contexts)
             + "\n```\n"
         )
-        (self.root / self.declaration_path).write_text(
-            body,
+
+    def write_declaration(self, contexts, path=None):
+        path = path or self.declaration_path
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            self.declaration_text(contexts),
             encoding="utf-8",
         )
 
@@ -80,13 +100,21 @@ class RequiredContextDriftTests(unittest.TestCase):
             },
         }
 
-    def run_evaluation(self, api_get=None, offline=False):
+    def run_evaluation(
+        self,
+        api_get=None,
+        offline=False,
+        diff_base=None,
+        read_ref_file=None,
+    ):
         result = evaluate(
             root=self.root,
             snapshot_path=self.snapshot_path,
             declaration_path=self.declaration_path,
             offline=offline,
             api_get=api_get,
+            diff_base=diff_base,
+            read_ref_file=read_ref_file,
         )
         output = io.StringIO()
         print_result(result, output)
@@ -97,7 +125,73 @@ class RequiredContextDriftTests(unittest.TestCase):
             "INCOMPLETE": 2,
         }[result["status"]]
 
-        return exit_code, output.getvalue()
+        return exit_code, output.getvalue(), result
+
+    def base_reader(self, snapshot, declaration):
+        files = {
+            "snapshot.json": self.snapshot_text(snapshot),
+            "governance.md": self.declaration_text(declaration),
+        }
+        calls = []
+
+        def read_ref_file(ref, path):
+            calls.append((ref, path))
+            if path not in files:
+                raise FileNotFoundError(path)
+            return files[path]
+
+        return read_ref_file, calls
+
+    def ratchet(
+        self,
+        base_snapshot,
+        base_declaration,
+        candidate_snapshot,
+        candidate_declaration,
+        required,
+        api_get=None,
+    ):
+        self.write_snapshot(candidate_snapshot)
+        self.write_declaration(candidate_declaration)
+        reader, read_calls = self.base_reader(
+            base_snapshot,
+            base_declaration,
+        )
+        api_calls = []
+
+        if api_get is None:
+            def api_get(path):
+                api_calls.append(path)
+                return self.protection_payload(required)
+        else:
+            original_api_get = api_get
+
+            def counted_api_get(path):
+                api_calls.append(path)
+                return original_api_get(path)
+
+            api_get = counted_api_get
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(
+            len(read_calls),
+            2,
+            "Both base files must be read exactly once",
+        )
+        self.assertEqual(
+            len(api_calls),
+            1,
+            "The platform protection observation must be fetched exactly once",
+        )
+
+        return code, output, result
+
+    # Original twelve regression cases.
 
     def test_three_sources_identical(self):
         contexts = ["Context A", "Context B"]
@@ -111,7 +205,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             )
             return self.protection_payload(contexts)
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 0)
         self.assertIn("source=protection", output)
@@ -129,7 +223,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             )
             return self.protection_payload(contexts)
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 0)
         self.assertIn("source=protection", output)
@@ -148,7 +242,7 @@ class RequiredContextDriftTests(unittest.TestCase):
                 }
             }
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 2)
         self.assertIn("required_status_checks is missing, null", output)
@@ -161,7 +255,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         def api_get(path):
             return self.protection_payload(["Context A", "Context B"])
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 1)
         self.assertIn("missing_from_snapshot: Context B", output)
@@ -178,7 +272,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         def api_get(path):
             return self.protection_payload(["Context A"])
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 0)
         self.assertIn("declared_only=Protection fingerprint", output)
@@ -191,7 +285,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         def api_get(path):
             return self.protection_payload(["Context A", "Context B"])
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 1)
         self.assertIn("missing_from_snapshot: Context B", output)
@@ -213,11 +307,14 @@ class RequiredContextDriftTests(unittest.TestCase):
         def api_get(path):
             raise ApiError("HTTP 401 Unauthorized", status=401)
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, result = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
         self.assertIn("branch-summary", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: PASS", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
 
     def test_http_403_rate_limit_returns_incomplete(self):
         self.write_snapshot(["Context A"])
@@ -229,11 +326,14 @@ class RequiredContextDriftTests(unittest.TestCase):
                 status=403,
             )
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, result = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 2)
-        self.assertIn("API rate limit exceeded", output)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn("branch-summary", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: PASS", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
 
     def test_invalid_json_response_returns_incomplete(self):
         self.write_snapshot(["Context A"])
@@ -246,7 +346,7 @@ class RequiredContextDriftTests(unittest.TestCase):
                 0,
             )
 
-        code, output = self.run_evaluation(api_get=api_get)
+        code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 2)
         self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
@@ -260,7 +360,7 @@ class RequiredContextDriftTests(unittest.TestCase):
                 "Offline evaluation must not call the GitHub API"
             )
 
-        code, output = self.run_evaluation(
+        code, output, _ = self.run_evaluation(
             api_get=forbidden_api_get,
             offline=True,
         )
@@ -269,6 +369,34 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertIn("source=offline", output)
         self.assertIn("missing_from_declaration: Context B", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+    def test_offline_subset_does_not_run_platform_drift_checks(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A", "Protection fingerprint"])
+
+        api_calls = []
+
+        def forbidden_api_get(path):
+            api_calls.append(path)
+            raise AssertionError(
+                "Offline evaluation must not call the GitHub API"
+            )
+
+        code, output, result = self.run_evaluation(
+            api_get=forbidden_api_get,
+            offline=True,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(api_calls, [])
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["violations"], [])
+        self.assertIn("mode=absolute", output)
+        self.assertIn("source=offline", output)
+        self.assertIn("declared_only=Protection fingerprint", output)
+        self.assertNotIn("missing_from_snapshot:", output)
+        self.assertNotIn("extra_in_snapshot:", output)
+        self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
 
     def test_snapshot_contexts_string_returns_incomplete(self):
         payload = {
@@ -287,7 +415,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         )
         self.write_declaration(["Context A"])
 
-        code, output = self.run_evaluation(offline=True)
+        code, output, _ = self.run_evaluation(offline=True)
 
         self.assertEqual(code, 2)
         self.assertIn(
@@ -300,11 +428,367 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_snapshot(["Context A"])
         self.write_missing_marker()
 
-        code, output = self.run_evaluation(offline=True)
+        code, output, _ = self.run_evaluation(offline=True)
 
         self.assertEqual(code, 2)
         self.assertIn("Declaration marker", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+
+    # Ratchet regression cases.
+
+    def test_same_violation_on_both_sides_passes(self):
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "BASELINE missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertNotIn("NEW ", output)
+        self.assertEqual(result["status"], "PASS")
+
+    def test_repaired_base_violation_passes(self):
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+            ["Context A", "Context B"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("mode=ratchet", output)
+        self.assertIn(
+            "BASELINE missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertNotIn("NEW ", output)
+        self.assertEqual(
+            result["baseline_violations"],
+            ["missing_from_snapshot: Context B"],
+        )
+        self.assertEqual(result["new_violations"], [])
+        self.assertEqual(result["status"], "PASS")
+        self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
+
+    def test_new_candidate_violation_produces_exactly_one_new_line(self):
+        code, output, result = self.ratchet(
+            ["Context A", "Context B"],
+            ["Context A", "Context B"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 1)
+        new_lines = [
+            line for line in output.splitlines()
+            if line.startswith("NEW ")
+        ]
+        self.assertEqual(
+            new_lines,
+            ["NEW missing_from_snapshot: Context B"],
+        )
+        self.assertIn(
+            "::error::NEW missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertEqual(
+            result["baseline_violations"],
+            [],
+        )
+        self.assertEqual(
+            result["new_violations"],
+            ["missing_from_snapshot: Context B"],
+        )
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+    def test_different_base_and_candidate_violations(self):
+        code, output, result = self.ratchet(
+            ["Context A", "Old"],
+            ["Context A", "Old"],
+            ["Context A", "New"],
+            ["Context A", "New"],
+            ["Context A"],
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn("BASELINE extra_in_snapshot: Old", output)
+        self.assertIn("NEW extra_in_snapshot: New", output)
+        self.assertNotIn("NEW extra_in_snapshot: Old", output)
+        self.assertNotIn("BASELINE extra_in_snapshot: New", output)
+        self.assertEqual(
+            result["new_violations"],
+            ["extra_in_snapshot: New"],
+        )
+
+    def test_unresolved_base_ref_returns_incomplete(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def missing_ref(ref, path):
+            raise FileNotFoundError(
+                f"unknown ref or path: {ref}:{path}"
+            )
+
+        api_calls = []
+
+        def api_get(path):
+            api_calls.append(path)
+            return self.protection_payload(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            diff_base="does-not-exist",
+            read_ref_file=missing_ref,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("Base snapshot is unavailable", output)
+        self.assertEqual(api_calls, [])
+        self.assertEqual(result["status"], "INCOMPLETE")
+
+    def test_missing_base_snapshot_returns_incomplete(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def reader(ref, path):
+            if path == "snapshot.json":
+                raise FileNotFoundError(path)
+            return self.declaration_text(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("Base snapshot is unavailable", output)
+        self.assertEqual(result["status"], "INCOMPLETE")
+
+    def test_missing_base_declaration_returns_incomplete(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def reader(ref, path):
+            if path == "governance.md":
+                raise FileNotFoundError(path)
+            return self.snapshot_text(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("Base declaration is unavailable", output)
+        self.assertEqual(result["status"], "INCOMPLETE")
+
+    def test_ratchet_http_401_returns_incomplete(self):
+        reader, _ = self.base_reader(
+            ["Context A"],
+            ["Context A"],
+        )
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def api_get(path):
+            if path.endswith("/protection"):
+                raise ApiError("HTTP 401 Unauthorized", status=401)
+            return {
+                "protection": {
+                    "required_status_checks": None,
+                }
+            }
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn(
+            "Branch-summary fallback required_status_checks "
+            "is missing, null, or not an object",
+            output,
+        )
+        self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: PASS", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+    def test_ratchet_http_403_returns_incomplete(self):
+        reader, _ = self.base_reader(
+            ["Context A"],
+            ["Context A"],
+        )
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def api_get(path):
+            if path.endswith("/protection"):
+                raise ApiError(
+                    "HTTP 403 API rate limit exceeded",
+                    status=403,
+                )
+            return {
+                "protection": {
+                    "required_status_checks": None,
+                }
+            }
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn(
+            "Branch-summary fallback required_status_checks "
+            "is missing, null, or not an object",
+            output,
+        )
+        self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: PASS", output)
+        self.assertNotIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+    def test_ratchet_non_json_response_returns_incomplete(self):
+        reader, _ = self.base_reader(
+            ["Context A"],
+            ["Context A"],
+        )
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        def api_get(path):
+            raise json.JSONDecodeError(
+                "Expecting value",
+                "not-json",
+                0,
+            )
+
+        code, output, _ = self.run_evaluation(
+            api_get=api_get,
+            diff_base="origin/main",
+            read_ref_file=reader,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("INCOMPLETE", output)
+
+    def test_absolute_mode_is_reported(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        code, output, _ = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("mode=absolute", output)
+        self.assertLess(
+            output.index("mode=absolute"),
+            output.index("source=protection"),
+        )
+
+    def test_ratchet_mode_is_reported(self):
+        code, output, _ = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("mode=ratchet", output)
+        self.assertLess(
+            output.index("mode=ratchet"),
+            output.index("source=protection"),
+        )
+
+    def test_ratchet_offline_combination_is_incomplete(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        api_calls = []
+
+        def api_get(path):
+            api_calls.append(path)
+            return self.protection_payload(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            offline=True,
+            diff_base="origin/main",
+            read_ref_file=lambda ref, path: "",
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("--diff-base cannot be combined with --offline", output)
+        self.assertEqual(api_calls, [])
+        self.assertEqual(result["mode"], "ratchet")
+
+    def test_candidate_duplicate_remains_violation_in_ratchet(self):
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context A"],
+            ["Context A"],
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "duplicate_in_declaration: Context A",
+            output,
+        )
+        self.assertNotIn(
+            "NEW duplicate_in_declaration: Context A",
+            output,
+        )
+        self.assertEqual(
+            result["new_violations"],
+            [],
+        )
+
+    def test_absolute_mode_duplicate_remains_violation(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A", "Context A"])
+
+        code, output, _ = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "duplicate_in_declaration: Context A",
+            output,
+        )
+
+    def test_ratchet_base_files_are_read_once_and_api_once(self):
+        code, output, _ = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
 
 
 if __name__ == "__main__":
