@@ -1,8 +1,10 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts. On pull_request
-# events, it audits only the PR that triggered the workflow. On push to main,
-# schedule, and workflow_dispatch, it audits every open pull request.
+# Read-only drift alarm for the 19 required contexts.
+# A pull_request audit runs only after the PR is closed and merged, so the
+# audited head's required-context results have completed before evaluation.
+# Unmerged closed PRs are skipped.
+# Push to main, schedule, and workflow_dispatch audit every open pull request.
 #
 # The audit checks the check runs that GitHub actually attached to each
 # audited PR's head SHA and, when `--require-test-merge` is set, also refuses
@@ -16,6 +18,8 @@ name: Required Context Audit
 
 on:
   pull_request:
+    types:
+      - closed
   push:
     branches:
       - main
@@ -32,6 +36,7 @@ permissions:
 jobs:
   required-context-audit:
     name: required-context-audit
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
