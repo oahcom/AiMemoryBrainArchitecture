@@ -1,86 +1,60 @@
-# INDEX Prompt cells that disagree with their manifest's top-level prompt
-# declaration.
+# T-09 INDEX/manifest prompt parity: unresolved historical findings.
+# Counts below are the exact status labels emitted by compare_index_prompt()
+# over the measured 223 manifests; the ledger records checker output verbatim:
+#   66 findings total
+#   34 UNDECLARED
+#   21 SHA_MISSING
+#    5 BYTES_MISSING
+#    5 SHA_MISMATCH
+#    1 CONFLICT
+# Status labels follow checker precedence: SHA_MISSING precedes BYTES_MISSING
+# when an INDEX cell carries a byte count but no digest; a multi-digest INDEX
+# cell is CONFLICT regardless of the manifest declaration.
 #
-# Original baseline:
-#   Measured when T-09 was introduced (main f1313bbe6, 201 work items,
-#   95 findings: 41 INCOMPLETE, 39 UNDECLARED, 15 BYTES_MISSING).
+# This ledger contains only unresolved historical findings. New findings are
+# errors, and entries that stop reproducing are stale-baseline errors.
+# Repairs therefore make the ledger shrink; it cannot grandfather new
+# findings or authorize new discrepancies.
 #
-# Revised T-09 comparison policy:
-#   T-09 compares INDEX Prompt claims only when the manifest declares
-#   both a valid prompt_sha256 and a valid prompt_bytes.
+# T-09 compares INDEX against the manifest's top-level prompt declaration. The
+# independent prompt/blob-pin checkers compare the manifest against committed
+# bytes on disk; neither layer substitutes for the other.
 #
-#   A manifest declaring only prompt_sha256 is NOT_COMPARABLE:
-#   SHA-only declarations are a supported work-item registration state.
-#   They are not evidence of an incomplete comparable pair.
+# Mandatory digest parity:
+#   - an INDEX digest without a manifest digest fails;
+#   - a manifest digest omitted from INDEX fails;
+#   - different INDEX and manifest digests fail.
 #
-#   A manifest declaring only prompt_bytes remains ERROR INCOMPLETE.
-#   A manifest declaring both fields remains subject to the full INDEX
-#   digest and byte-count comparison.
-#
-# Reclassification measured on 2026-11-30:
-#   Branch commit e14379ef0 combined with origin/main
-#   035881e7b.
-#   The combined tree contained 228 work items.
-#
-#   The original baseline contained 91 entries.
-#   After applying the revised comparison policy:
-#     - 41 SHA-only INCOMPLETE entries are removed;
-#     - 35 UNDECLARED findings are retained;
-#     - 15 original BYTES_MISSING findings are retained;
-#     - AID-2026-415 was previously registered as BYTES_MISSING,
-#       but has since been corrected: its INDEX Prompt cell now declares
-#       12917 bytes and SHA-256 659da6a0…, matching its manifest.
-#       Its BYTES_MISSING baseline entry has therefore been deleted.
-#
-#   The resulting baseline contains 50 entries:
-#     - 35 UNDECLARED;
-#     - 15 BYTES_MISSING;
-#     - 0 INCOMPLETE.
-#
-#   AID-2026-256 remains UNDECLARED because its INDEX Prompt cell
-#   asserts 3113 bytes and SHA-256
-#   e496b5a0ad2c920d387978b3d03c9f956915126ff29f8825b014b9df6d544ce4
-#   while its manifest declares no prompt.
-#
-#   SHA-only INCOMPLETE findings, including AID-2026-438/439/441,
-#   are NOT_COMPARABLE and are not baseline entries.
-#
-# T-09 compares INDEX against the manifest, which is a different question
-# from the prompt/blob-pin checkers comparing a manifest against the bytes
-# on disk. Neither layer can stand in for the other, and the field defects
-# fixed by this change (AID-2026-081/084/085/101/102/241) had no owner under
-# T-03/T-04, which only assert existence and membership.
-#
-# This is a ratchet, not an exemption:
-#   - a finding not named here fails the run;
-#   - a line here that stops reproducing also fails the run, so the ledger
-#     can only shrink. Fix a manifest or an INDEX cell and delete its line
-#     in the same change.
+# Optional byte parity:
+#   - a manifest prompt_bytes declaration requires one matching INDEX count;
+#   - an INDEX-only byte count does not fail when prompt_bytes is absent.
 #
 # Format: <work item id> <code>, one per line, sorted.
-# Format: <work item id> <code>, one per line, sorted.
+AID-2026-001 SHA_MISSING
 AID-2026-002 BYTES_MISSING
-AID-2026-003 BYTES_MISSING
-AID-2026-014 BYTES_MISSING
+AID-2026-003 SHA_MISSING
+AID-2026-007 SHA_MISSING
+AID-2026-014 SHA_MISSING
 AID-2026-024 UNDECLARED
 AID-2026-025 UNDECLARED
 AID-2026-029 UNDECLARED
-AID-2026-040 BYTES_MISSING
-AID-2026-041 BYTES_MISSING
+AID-2026-034 SHA_MISMATCH
+AID-2026-040 SHA_MISSING
+AID-2026-041 SHA_MISSING
 AID-2026-042 BYTES_MISSING
 AID-2026-043 BYTES_MISSING
 AID-2026-047 BYTES_MISSING
 AID-2026-048 BYTES_MISSING
 AID-2026-064 UNDECLARED
-AID-2026-090 BYTES_MISSING
-AID-2026-091 BYTES_MISSING
+AID-2026-090 SHA_MISSING
+AID-2026-091 SHA_MISSING
 AID-2026-100 UNDECLARED
-AID-2026-103 BYTES_MISSING
+AID-2026-103 SHA_MISSING
 AID-2026-108 UNDECLARED
 AID-2026-109 UNDECLARED
-AID-2026-114 BYTES_MISSING
+AID-2026-114 SHA_MISSING
 AID-2026-170 UNDECLARED
-AID-2026-174 BYTES_MISSING
+AID-2026-174 SHA_MISSING
 AID-2026-188 UNDECLARED
 AID-2026-189 UNDECLARED
 AID-2026-190 UNDECLARED
@@ -91,21 +65,34 @@ AID-2026-199 UNDECLARED
 AID-2026-200 UNDECLARED
 AID-2026-204 UNDECLARED
 AID-2026-210 UNDECLARED
+AID-2026-212 SHA_MISMATCH
 AID-2026-240 UNDECLARED
 AID-2026-252 UNDECLARED
+AID-2026-255 SHA_MISSING
 AID-2026-256 UNDECLARED
 AID-2026-284 UNDECLARED
-AID-2026-285 UNDECLARED
+AID-2026-285 CONFLICT
 AID-2026-287 UNDECLARED
 AID-2026-290 UNDECLARED
 AID-2026-291 UNDECLARED
 AID-2026-295 UNDECLARED
 AID-2026-297 UNDECLARED
+AID-2026-303 SHA_MISSING
 AID-2026-311 UNDECLARED
 AID-2026-321 UNDECLARED
 AID-2026-324 UNDECLARED
 AID-2026-326 UNDECLARED
+AID-2026-329 SHA_MISSING
 AID-2026-330 UNDECLARED
 AID-2026-331 UNDECLARED
+AID-2026-332 SHA_MISSING
 AID-2026-340 UNDECLARED
-AID-2026-350 BYTES_MISSING
+AID-2026-343 SHA_MISMATCH
+AID-2026-344 SHA_MISSING
+AID-2026-345 SHA_MISSING
+AID-2026-347 SHA_MISSING
+AID-2026-350 SHA_MISSING
+AID-2026-358 SHA_MISMATCH
+AID-2026-380 SHA_MISSING
+AID-2026-384 SHA_MISSING
+AID-2026-385 SHA_MISMATCH
