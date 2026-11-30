@@ -1,0 +1,98 @@
+work_item_id: AID-2026-432
+title: "Accept every legal issue_refs spelling and label presentation in the Session Evidence validator"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Changes only the Session Evidence validator's input parsing and its own tests. No rule, threshold, effective date, mapping-table structure or evidence-section requirement is relaxed."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 786e2af1d1c6e55f0250ccbf835e429aa578243f
+
+scope:
+  objective: >-
+    Stop the Session Evidence validator from rejecting legal input. A manifest
+    that declares `issue_refs: []` is valid YAML and must parse; a field label
+    wrapped in Markdown emphasis names the same field as the plain label; and
+    `Session evidence` is an exact alias of `Session evidence reference(s)`.
+  in_scope:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "14-ai-development/work-items/AID-2026-432/"
+  out_of_scope:
+    - "Changing AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC or the NOT_APPLICABLE policy"
+    - "Treating a pull-request number as an Issue number"
+    - "Downgrading MISSING to a warning"
+    - "Relaxing the three-column per-Issue mapping table structure"
+    - "Relaxing the exact evidence-section headings Actual AI input and AI-visible output"
+    - "Changing .github/workflows/session-evidence.yml"
+    - "Editing another pull request's branch or body"
+  contract:
+    - "`issue_refs: []` parses as an empty list."
+    - "`issue_refs:` followed by block items parses as that list."
+    - "Two issue_refs declarations in one entry remain an error."
+    - "An inline issue_refs value that is neither [] nor a block list is rejected with a specific message."
+    - "Markdown emphasis around a label is stripped; emphasis never reaches the value or the YES/NO enumeration check."
+    - "`Session evidence` resolves to the same field as `Session evidence reference(s)`, inline only; a `## Session Evidence` section heading is not the field."
+    - "Every value requirement is unchanged: YES needs a reference, NO needs N/A, every reference must resolve in the PR Head tree."
+    - "The per-Issue mapping table still requires its three exact column names."
+    - "Evidence documents still require the exact headings Session role, Actual AI input and AI-visible output."
+
+evidence: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#264"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    executed_prompt_sha256: "a1e69759767608b1abbeaad953eb269f4d167f71c7c98d52da628c305df7f1c1"
+    executed_prompt_bytes: 1866
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+prompt_sha256: "a1e69759767608b1abbeaad953eb269f4d167f71c7c98d52da628c305df7f1c1"
+prompt_file_blob_sha: "0263fced87e322c8bd52be692c67b68dcaf2249b"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Validator parsing fix and its regression tests are authored. Coordinator
+    application, CI execution, independent review and Owner acceptance are not
+    verified by this record.
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "14-ai-development/work-items/AID-2026-432/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+  tests:
+    - "PASS: python -m unittest discover -s tests/session_evidence -p test_*.py (182 tests)"
