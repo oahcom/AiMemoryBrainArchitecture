@@ -93,19 +93,19 @@ documentation:
   - path: "scripts/ci/test_check_red_required_merges.py"
     relationship: evidence
   - path: "scripts/ci/config/main-required-contexts.json"
-    relationship: configuration
+    relationship: reference
   - path: "scripts/ci/bind_gov_doc_001_input.py"
     relationship: implementation
   - path: "scripts/ci/test_bind_gov_doc_001_input.py"
     relationship: evidence
   - path: ".github/workflows/bilingual-docs.yml"
-    relationship: workflow
+    relationship: implementation
   - path: "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-442/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
-    relationship: registry
+    relationship: reference
 
 session_evidence:
   - role: authoring

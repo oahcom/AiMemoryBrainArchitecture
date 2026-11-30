@@ -318,7 +318,12 @@ class GitHubAPI:
         self.request(
             "PATCH",
             f"/repos/{self.repository}/check-runs/{check_run_id}",
-            {"output": {"summary": summary}},
+            {
+                "output": {
+                    "title": "GOV-DOC-001 input binding",
+                    "summary": summary,
+                }
+            },
         )
 
     def get_pull_body(self, pull_number: int) -> str:
