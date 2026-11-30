@@ -231,11 +231,8 @@ def initial_registration_eligible(
 
 
 def prompt_evidence_candidates(doc: dict) -> list[dict]:
-    """Collect every prompt digest the manifest declares.
-
-    The top-level declaration and each session execution record are separate
-    claims about separate bytes, so they are audited separately rather than
-    collapsed into one.
+    """Collect prompt digests, inheriting top-level pins only for an exact
+    path-and-digest match with a session execution record.
     """
     candidates = []
 
@@ -282,8 +279,38 @@ def prompt_evidence_candidates(doc: dict) -> list[dict]:
             "source": f"session_evidence[{index}]",
             "digest": digest,
             "path": path,
+            "blob_pin": item.get("prompt_file_blob_sha"),
+            "commit_pin": item.get("prompt_file_commit_sha"),
             "bytes": item.get("executed_prompt_bytes"),
         })
+
+    top_level = next(
+        (candidate for candidate in candidates
+         if candidate["source"] == "top_level"),
+        None,
+    )
+
+    if (
+        top_level is not None
+        and real(top_level.get("path"))
+        and real(top_level.get("digest"))
+    ):
+        for candidate in candidates:
+            if not candidate["source"].startswith("session_evidence["):
+                continue
+
+            # Inherit only when both identity dimensions match exactly.
+            if (
+                candidate.get("path") != top_level["path"]
+                or candidate.get("digest") != top_level["digest"]
+            ):
+                continue
+
+            if not real(candidate.get("blob_pin")):
+                candidate["blob_pin"] = top_level.get("blob_pin")
+
+            if not real(candidate.get("commit_pin")):
+                candidate["commit_pin"] = top_level.get("commit_pin")
 
     return candidates
 
@@ -373,39 +400,65 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
                 if not bytes_ok:
                     add_finding("digest_pinned_mismatch")
 
-            if source == "top_level":
-                if not (real(blob_pin) or real(prompt_commit_pin)):
-                    add_finding("digest_unpinned")
-                    continue
-                has_any_pin = True
-                pin_ok = True
-                if real(blob_pin):
-                    blob_bytes = read_git_blob(root, blob_pin)
-                    pin_ok = pin_ok and blob_bytes is not None and (
-                        hashlib.sha256(blob_bytes).hexdigest() == expected
-                    )
-                if real(prompt_commit_pin):
-                    pin_commit = resolve_commit(root, prompt_commit_pin)
-                    pinned_path_bytes = (
-                        read_path_at_commit(root, pin_commit, path)
-                        if pin_commit else None
-                    )
-                    pin_ok = pin_ok and pinned_path_bytes is not None and (
-                        hashlib.sha256(pinned_path_bytes).hexdigest() == expected
-                    )
-                    if real(blob_pin) and pin_commit and real(path):
-                        commit_blob = git(
-                            root, "rev-parse", "--verify",
-                            f"{pin_commit}:{path}", check=False,
-                        ).decode("ascii", "replace").strip().lower()
-                        if commit_blob != str(blob_pin).lower():
-                            pin_ok = False
-                pin_results.append(pin_ok)
-            else:
-                # An execution digest is pinned by the snapshot path it names,
-                # so it counts as a content pin once those bytes verify.
-                has_any_pin = True
-                pin_results.append(head_ok and bytes_ok)
+            candidate_blob_pin = candidate.get("blob_pin")
+            candidate_commit_pin = candidate.get("commit_pin")
+
+            if not (
+                real(candidate_blob_pin)
+                or real(candidate_commit_pin)
+            ):
+                add_finding("digest_unpinned")
+                continue
+
+            has_any_pin = True
+            pin_ok = True
+
+            if real(candidate_blob_pin):
+                candidate_blob_bytes = read_git_blob(
+                    root, candidate_blob_pin
+                )
+                pin_ok = pin_ok and (
+                    candidate_blob_bytes is not None
+                    and hashlib.sha256(
+                        candidate_blob_bytes
+                    ).hexdigest() == expected
+                )
+
+                if source == "top_level":
+                    blob_bytes = candidate_blob_bytes
+
+            if real(candidate_commit_pin):
+                pin_commit = resolve_commit(
+                    root, candidate_commit_pin
+                )
+                pinned_path_bytes = (
+                    read_path_at_commit(root, pin_commit, path)
+                    if pin_commit else None
+                )
+                pin_ok = pin_ok and (
+                    pinned_path_bytes is not None
+                    and hashlib.sha256(
+                        pinned_path_bytes
+                    ).hexdigest() == expected
+                )
+
+                if (
+                    real(candidate_blob_pin)
+                    and pin_commit
+                    and real(path)
+                ):
+                    commit_blob = git(
+                        root,
+                        "rev-parse",
+                        "--verify",
+                        f"{pin_commit}:{path}",
+                        check=False,
+                    ).decode("ascii", "replace").strip().lower()
+
+                    if commit_blob != str(candidate_blob_pin).lower():
+                        pin_ok = False
+
+            pin_results.append(pin_ok)
 
         pinned_ok = bool(has_any_pin and pin_results and all(pin_results))
         if has_any_pin and not pinned_ok:
@@ -468,6 +521,8 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
             prompt_dimension = "ABSENT"
         elif has_any_pin:
             prompt_dimension = "PINNED_OK" if pinned_ok else "UNPINNED_MISMATCH"
+        elif "digest_unpinned" in findings:
+            prompt_dimension = "UNPINNED_MISMATCH"
         else:
             prompt_dimension = (
                 "HEAD_MATCH" if all(head_matches) else "UNPINNED_MISMATCH"
@@ -512,9 +567,11 @@ def ratchet_violations(
 ) -> list[str]:
     old = baseline.get("manifests", {})
     violations = []
+
     for row in result["manifests"]:
         work_id = row["work_item_id"]
         previous = old.get(work_id)
+
         if work_id not in base_manifest_ids:
             if row["primary_status"] == "TRACEABLE":
                 continue
@@ -527,17 +584,42 @@ def ratchet_violations(
                 f"NEW_FINDINGS:{work_id}:{row['primary_status']}"
             )
             continue
+
         if previous is None:
             continue
+
         old_status = previous["primary_status"]
         new_status = row["primary_status"]
+
+        # Severity regressions are never suppressed by finding migrations.
         if SEVERITY[new_status] > SEVERITY[old_status]:
-            violations.append(f"REGRESSION:{work_id}:{old_status}->{new_status}")
-        added = sorted(
-            set(row["findings"]) - set(previous.get("findings", []))
+            violations.append(
+                f"REGRESSION:{work_id}:{old_status}->{new_status}"
+            )
+
+        old_findings = set(previous.get("findings", []))
+        new_findings = set(row["findings"])
+        added = new_findings - old_findings
+
+        # A more precise "unpinned" classification is a semantic migration
+        # only when the baseline already recorded missing/unverified digest
+        # evidence and did not record a prior pin failure.
+        may_reclassify_unpinned = (
+            "digest_pinned_mismatch" not in old_findings
+            and bool(
+                old_findings
+                & {"digest_absent", "digest_not_verified"}
+            )
         )
+
+        if may_reclassify_unpinned:
+            added.discard("digest_unpinned")
+
         if added:
-            violations.append(f"NEW_FINDINGS:{work_id}:{','.join(added)}")
+            violations.append(
+                f"NEW_FINDINGS:{work_id}:{','.join(sorted(added))}"
+            )
+
     return violations
 
 
