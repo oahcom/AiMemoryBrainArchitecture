@@ -60,12 +60,23 @@ EXTENSIONS = (
 ROOT_PATTERN = "|".join(re.escape(item) for item in TOP_LEVEL_TREES)
 EXT_PATTERN = "|".join(EXTENSIONS)
 
+# Repository path components use an explicit character allowlist.
+# This intentionally excludes Markdown/HTML separators such as backticks,
+# semicolons, commas, ideographic commas, and angle brackets.
+#
+# Preserve the existing supported filename characters:
+# letters, digits, -, _, ., ~, @, +, (, ), [, ], {, }.
+PATH_COMPONENT = r"[A-Za-z0-9._~@+(){}\[\]-]+"
+
 PATH_RE = re.compile(
     rf"(?<![A-Za-z0-9_./-])"
     rf"(?P<path>(?:{ROOT_PATTERN})/"
-    rf"[^\s/]+(?:/[^\s/]+)*\.(?:{EXT_PATTERN}))"
+    rf"{PATH_COMPONENT}(?:/{PATH_COMPONENT})*"
+    rf"\.(?:{EXT_PATTERN}))"
     rf"(?::(?P<line>[0-9]+)(?:-(?P<end>[0-9]+))?)?"
 )
+
+BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
 SECTION_RE = re.compile(
     r"§([A-Z]|[0-9]+(?:\.[0-9]+)*)(?![A-Za-z0-9_])"
@@ -173,29 +184,30 @@ def extract_claims(body: str) -> list[Claim]:
     """Extract bare paths, path:line, and path §section occurrences."""
     claims: list[Claim] = []
 
-    for text in strip_fenced_blocks(body):
-        for match in PATH_RE.finditer(text):
-            path = match.group("path")
-            line_text = match.group("line")
-            end_text = match.group("end")
+    for line in strip_fenced_blocks(body):
+        for text in BR_RE.split(line):
+            for match in PATH_RE.finditer(text):
+                path = match.group("path")
+                line_text = match.group("line")
+                end_text = match.group("end")
 
-            quote = None
-            section = None
+                quote = None
+                section = None
 
-            if line_text is not None:
-                quote = extract_immediate_quote(text, match.end())
-            else:
-                section = extract_section(text, match.end())
+                if line_text is not None:
+                    quote = extract_immediate_quote(text, match.end())
+                else:
+                    section = extract_section(text, match.end())
 
-            claims.append(
-                Claim(
-                    path=path,
-                    line=int(line_text) if line_text else None,
-                    range_end=int(end_text) if end_text else None,
-                    quote=quote,
-                    section=section,
+                claims.append(
+                    Claim(
+                        path=path,
+                        line=int(line_text) if line_text else None,
+                        range_end=int(end_text) if end_text else None,
+                        quote=quote,
+                        section=section,
+                    )
                 )
-            )
 
     return claims
 

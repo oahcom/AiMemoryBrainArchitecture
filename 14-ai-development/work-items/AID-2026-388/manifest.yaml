@@ -1,0 +1,115 @@
+work_item_id: AID-2026-388
+title: "Hide existence of scope-invisible memories in SQLite memory read paths"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  Changes the externally observable result of memory read APIs when a memory
+  exists but is outside the caller's supplied Scope set. The affected reads
+  now return the same absence result as an unknown or invisible memory rather
+  than exposing ScopeMismatch. Write and idempotency paths deliberately retain
+  ScopeMismatch. This is a read-path information-disclosure reduction, not an
+  implementation of Principal identity or I-issued authorization.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+scope:
+  objective: >-
+    Prevent the SQLite memory read paths from distinguishing an existing
+    memory that is invisible under the caller's supplied Scope set from a
+    memory that does not exist. Return Ok(None) for disjoint-scope existing
+    records from read_current, read_version, read_memory, and publication_state.
+    Make FakeStorage and dependent contract tests agree with the SQLite
+    adapter. Preserve empty-scope validation, fenced and forgotten behavior,
+    NotFoundOrNotVisible behavior, and all existing write and idempotency
+    ScopeMismatch behavior.
+  issue: "#1138"
+  decisions:
+    - "SQLite read_current returns Ok(None) when the existing memory's stored scopes do not intersect the caller's supplied scopes."
+    - "SQLite read_version_row, and therefore read_version, returns Ok(None) for a disjoint-scope existing memory."
+    - "SQLite read_memory returns Ok(None) for a disjoint-scope existing memory."
+    - "SQLite publication_state returns Ok(None) when the referenced existing memory is outside the caller's supplied scopes."
+    - "FakeStorage read_memory, read_current, read_version, and publication_state match the SQLite disjoint-scope read result."
+    - "FakeStorage read_version enforces the empty-scope InvalidSchema guard."
+    - "Existing empty-scope validation, fenced/forgotten behavior, and NotFoundOrNotVisible behavior remain unchanged."
+    - "create_memory, commit_version, prepare_version, publish_prepared, and resolve_idempotency retain their existing ScopeMismatch behavior."
+    - "Issue #1138 predates the AI-declaration policy and is mapped as LEGACY_UNDECLARED with N/A evidence reference."
+    - "This change does not add PrincipalRef, AuthorizationDecisionRef, PermissionEpoch, or I-issued authorization validation."
+evidence: 14-ai-development/work-items/AID-2026-388/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-388/prompt-v1.md
+prompt_sha256: "e3994e46873ea3087646446f77ad5022b698b8fa12f0b0efd50d7c83ca4c0cdb"
+prompt_file_blob_sha: "bb40fbe00a0187411c70b7b7fc497ff06a8db3ea"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: crates/memory-storage-sqlite/src/lib.rs
+    relationship: implementation
+  - path: crates/memory-storage/src/lib.rs
+    relationship: implementation
+  - path: crates/memory-store/src/lib.rs
+    relationship: implementation
+  - path: crates/memory-store/tests/cross_crate_contract.rs
+    relationship: code
+  - path: crates/memory-store/tests/sqlite_integration.rs
+    relationship: code
+  - path: crates/memory-context/tests/e2e_negative_paths.rs
+    relationship: code
+  - path: 14-ai-development/work-items/AID-2026-388/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-388/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-388/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1138"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-388/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-388/prompt-v1.md
+    executed_prompt_sha256: "e3994e46873ea3087646446f77ad5022b698b8fa12f0b0efd50d7c83ca4c0cdb"
+    executed_prompt_bytes: 9504
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Maps disjoint-scope existing memories to Ok(None) in the SQLite memory
+    read paths read_current, read_version_row/read_version, read_memory, and
+    publication_state. Aligns FakeStorage, trait and wrapper documentation,
+    and dependent tests with the corrected read contract. Preserves empty
+    scope validation, fenced/forgotten behavior, NotFoundOrNotVisible behavior,
+    and ScopeMismatch on write and idempotency paths.
+  files_changed:
+    - crates/memory-storage-sqlite/src/lib.rs
+    - crates/memory-storage/src/lib.rs
+    - crates/memory-store/src/lib.rs
+    - crates/memory-store/tests/cross_crate_contract.rs
+    - crates/memory-store/tests/sqlite_integration.rs
+    - crates/memory-context/tests/e2e_negative_paths.rs
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-388/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-388/evidence.md
+    - 14-ai-development/work-items/AID-2026-388/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-388/prompt-v1.md
+  tests:
+    - "cargo test -p memory-storage-sqlite"
+    - "cargo test -p memory-storage -p memory-store -p memory-context -p memory-compiler -p brain-cli -p memory-storage-sqlite"
+    - "cargo test --workspace"
+    - "cargo fmt --all -- --check"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review has been performed; implementation session identity is not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

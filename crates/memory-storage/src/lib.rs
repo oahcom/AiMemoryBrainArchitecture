@@ -86,19 +86,23 @@ pub struct ChangePage {
 
 pub trait MemoryStorage {
     fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError>;
+    /// Returns the current version when visible. An absent, forgotten, or non-intersecting
+    /// memory yields `Ok(None)`; non-visibility is indistinguishable from absence.
     fn read_current(
         &self,
         memory_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<MemoryVersion>, StorageError>;
     /// Returns the `Memory` aggregate (lifecycle, retention, sensitivity) rather than a
-    /// `MemoryVersion`. Visibility semantics are identical to `read_current`: absent or
-    /// forgotten yields `Ok(None)`, non-intersecting scope yields `ScopeMismatch`.
+    /// `MemoryVersion`. Visibility semantics are identical to `read_current`: absent,
+    /// forgotten, or non-intersecting scope yields `Ok(None)`.
     fn read_memory(
         &self,
         memory_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<Memory>, StorageError>;
+    /// Returns a version when visible. An absent, forgotten, or non-intersecting
+    /// memory or version yields `Ok(None)`; non-visibility is indistinguishable from absence.
     fn read_version(
         &self,
         memory_id: &OpaqueId,
@@ -127,9 +131,8 @@ pub trait MemoryStorage {
     ) -> Result<CommitReceipt, StorageError>;
     /// The persisted publication state of one version, as recorded by
     /// `prepare_version` / `publish_prepared`. Returns `None` when no preparation
-    /// row exists for that publication. Visibility semantics follow `read_current`:
-    /// absent or forgotten yields `Ok(None)`, non-intersecting scope yields
-    /// `ScopeMismatch`.
+    /// row exists for that publication or its target is absent, forgotten, or
+    /// non-intersecting with the caller's scope.
     fn publication_state(
         &self,
         publication_id: &str,

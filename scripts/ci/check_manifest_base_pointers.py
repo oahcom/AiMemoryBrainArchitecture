@@ -3,7 +3,8 @@
 
 Exit status:
   0: no findings, or --baseline exactly matches the current finding set;
-     EXTERNAL_REPOSITORY findings do not affect the exit status
+     EXTERNAL_REPOSITORY findings remain exit-neutral only when the
+     object is absent from a complete local object database
   1: INVALID/POLICY findings, or a --baseline set mismatch
   2: the scan cannot be completed reliably (including unbaselined INCOMPLETE)
 
@@ -11,6 +12,12 @@ This checker validates commit identity and ancestry only. It deliberately does
 not require the work-item directory or any other path to exist in the base
 commit tree: base_commit_sha identifies a PR base, not the work-item carrier
 tree. Blob/path binding is a separate contract.
+
+An external-repository commit that is an ancestor in this repository is
+INVALID and hard_fail (exit 1); a baseline cannot exempt it. An external
+object absent from a complete object database remains exit-neutral. An
+external object whose status cannot be established in an incomplete object
+database is INCOMPLETE (exit 2).
 """
 from __future__ import annotations
 
@@ -93,6 +100,7 @@ class Scan:
     incomplete: int = 0
     external: int = 0
     fatal: bool = False
+    hard_fail: bool = False
     findings: list[Finding] | None = None
     external_findings: list[str] | None = None
 
@@ -430,6 +438,70 @@ def inspect_pointer(
 
     sha = declared.lower()
 
+    if repository != SELF_REPOSITORY and field != BASE_TREE_FIELD:
+        object_type = git.object_type(sha)
+
+        if object_type is None:
+            if shallow_or_partial:
+                scan.add(
+                    "INCOMPLETE",
+                    manifest,
+                    pointer,
+                    "reason=external_repository_object_unavailable_in_incomplete_object_database "
+                    f"repository={json_quote(repository)} sha={sha}",
+                )
+            else:
+                scan.add_external(manifest, pointer, repository, sha)
+            return
+
+        if object_type != "commit":
+            scan.add(
+                "INVALID",
+                manifest,
+                pointer,
+                f"reason=object_is_not_commit object_type={object_type} "
+                f"sha={sha}",
+            )
+            return
+
+        try:
+            ancestor = git.is_ancestor(sha, target)
+        except GitFailure as exc:
+            scan.add(
+                "INCOMPLETE",
+                manifest,
+                pointer,
+                f"reason=external_repository_ancestry_check_failed "
+                f"detail={json_quote(str(exc))} sha={sha}",
+            )
+            return
+
+        if ancestor is True:
+            scan.add(
+                "INVALID",
+                manifest,
+                pointer,
+                f"reason=external_repository_sha_is_local_ancestor "
+                f"repository={json_quote(repository)} sha={sha} "
+                f"target={target}",
+            )
+            scan.hard_fail = True
+            return
+
+        if shallow_or_partial:
+            scan.add(
+                "INCOMPLETE",
+                manifest,
+                pointer,
+                f"reason=external_repository_local_commit_ancestry_unproven "
+                f"repository={json_quote(repository)} sha={sha} "
+                f"target={target}",
+            )
+            return
+
+        scan.add_external(manifest, pointer, repository, sha)
+        return
+
     if repository != SELF_REPOSITORY:
         scan.add_external(manifest, pointer, repository, sha)
         return
@@ -635,7 +707,8 @@ def main(argv: list[str] | None = None) -> int:
                 else root / args.baseline
             )
             expected = parse_baseline(baseline_path, root)
-            return 0 if compare_baseline(current, expected) else 1
+            matched = compare_baseline(current, expected)
+            return 1 if scan.hard_fail or not matched else 0
 
         if scan.incomplete:
             return 2

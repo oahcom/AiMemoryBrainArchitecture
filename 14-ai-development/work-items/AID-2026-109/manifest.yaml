@@ -11,6 +11,7 @@ status: IMPLEMENTED_ACCEPTANCE_PENDING
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: "Owner I for I policy; affected Owners for their own boundaries; no acceptance inferred"
+date: "2026-11-26"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: b5e1f2a3a54e16fd64fd0f6adb9ab3f3753bb40c

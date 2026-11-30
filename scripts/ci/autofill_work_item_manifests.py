@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import argparse
 import copy
+import datetime
 import difflib
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -221,6 +223,39 @@ def find_enum_value(document: dict, location: str) -> Any:
     return None
 
 
+def first_add_commit(root: Path, relative: str) -> tuple[str, str] | None:
+    """Return (sha, committer timestamp) of the commit that added `relative`."""
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "log",
+                "--diff-filter=A",
+                "--format=%H %cI",
+                "--",
+                relative,
+            ],
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None
+
+    if result.returncode != 0:
+        return None
+
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    if len(lines) != 1:
+        return None
+
+    sha, _, timestamp = lines[0].partition(" ")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not timestamp:
+        return None
+    return sha, timestamp
+
+
 def propose_one(
     finding: dict,
     document: dict,
@@ -357,10 +392,59 @@ def propose_one(
         return result
 
     if rule == "top_level.date.required":
-        result["reason"] = (
-            "A Git author date or file timestamp does not establish the "
-            "Work Item's normative date. An authoritative date record is required."
-        )
+        if pointer != "/date":
+            result["reason"] = f"Unsupported date pointer {pointer!r}."
+            return result
+
+        try:
+            relative = manifest.relative_to(root).as_posix()
+        except ValueError:
+            result["reason"] = "The manifest is outside the repository root."
+            return result
+
+        discovered = first_add_commit(root, relative)
+        if discovered is None:
+            result["reason"] = (
+                "The manifest does not have exactly one first-add commit in "
+                "the current history, so its registration date cannot be "
+                "derived."
+            )
+            return result
+
+        sha, timestamp = discovered
+        try:
+            utc_date = (
+                datetime.datetime.fromisoformat(timestamp)
+                .astimezone(datetime.timezone.utc)
+                .strftime("%Y-%m-%d")
+            )
+        except ValueError:
+            result["reason"] = (
+                f"The first-add commit's committer timestamp {timestamp!r} "
+                "is unparseable."
+            )
+            return result
+
+        result.update({
+            "status": "PROPOSED",
+            "proposed_value": utc_date,
+            "operation": {
+                "type": "insert_top_level_key",
+                "key": "date",
+                "value": utc_date,
+            },
+            "source": {
+                "type": "git_first_add_commit",
+                "path": relative,
+                "first_add_commit": sha,
+                "committer_timestamp": timestamp,
+                "utc_date": utc_date,
+            },
+            "reason": (
+                "Derived from the unique first-add commit's committer "
+                "timestamp, converted to UTC."
+            ),
+        })
         return result
 
     if rule == "top_level.base_commit_sha.required":
@@ -389,6 +473,12 @@ def propose_one(
 def apply_operation(document: dict, operation: dict) -> None:
     if operation["type"] == "replace_top_level_key":
         set_top_level(document, operation["key"], operation["value"])
+        return
+
+    if operation["type"] == "insert_top_level_key":
+        if operation.get("key") != "date":
+            raise ValueError("unsupported top-level insertion key")
+        document["date"] = copy.deepcopy(operation["value"])
         return
 
     if operation["type"] == "set_nested_key":

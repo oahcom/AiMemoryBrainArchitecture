@@ -459,12 +459,70 @@ def is_absent_prompt_snapshot_sentinel(container: Any) -> bool:
     )
 
 
+def validate_current_prompt_pair(
+    container: Any,
+    scope: str,
+    digest_key: str = "prompt_sha256",
+    bytes_key: str = "prompt_bytes",
+    allow_digest_only: bool = False,
+) -> None:
+    """Reject one-sided, mixed, or empty current prompt declarations.
+
+    A digest without a byte count is only legal where the historical
+    top-level shape allows it, and then it must be a verifiable digest: an
+    unverified digest-only declaration pins nothing and would silently pass.
+    """
+    if not isinstance(container, dict):
+        return
+
+    has_digest = digest_key in container
+    has_bytes = bytes_key in container
+    if not has_digest and not has_bytes:
+        return
+
+    def unverified(value: Any) -> bool:
+        return isinstance(value, str) and value.strip().upper() == "NOT_VERIFIED"
+
+    def empty(value: Any) -> bool:
+        return value is None or (isinstance(value, str) and not value.strip())
+
+    digest = container.get(digest_key)
+    if has_bytes and not has_digest:
+        raise Incomplete(f"{scope} declares {bytes_key} without {digest_key}")
+
+    if has_digest and not has_bytes:
+        if not allow_digest_only:
+            raise Incomplete(
+                f"{scope} declares {digest_key} without {bytes_key}"
+            )
+        if unverified(digest):
+            raise Incomplete(
+                f"{scope} declares an unverified digest-only {digest_key}: "
+                "a digest-only declaration must be a verifiable SHA-256"
+            )
+        if empty(digest):
+            raise Incomplete(f"{scope} declares an empty {digest_key}")
+        return
+
+    byte_count = container.get(bytes_key)
+    if empty(digest) or empty(byte_count):
+        raise Incomplete(
+            f"{scope} declares an empty prompt pair ({digest_key}/{bytes_key})"
+        )
+    if unverified(digest) != unverified(byte_count):
+        raise Incomplete(
+            f"{scope} has a mixed verified/NOT_VERIFIED prompt pair "
+            f"({digest_key}/{bytes_key})"
+        )
+
+
 def extract_manifest_pins(
     manifest_path: str,
     document: dict,
     default_commit: str,
     reference_mode_issues: list[ReferenceModeIssue] | None = None,
     allow_missing_reference_mode: bool = False,
+    allow_legacy_prompt_pairs: bool = False,
 ) -> list[Pin]:
     """Extract supported pins and apply the Owner Option C reference semantics."""
     pins: list[Pin] = []
@@ -726,6 +784,13 @@ def extract_manifest_pins(
             algorithm="prompt-history-bytes",
         )
 
+    if not allow_legacy_prompt_pairs:
+        validate_current_prompt_pair(
+            document,
+            f"{manifest_path}: top-level current prompt",
+            allow_digest_only=True,
+        )
+
     # Legacy top-level current prompt declaration. This is intentionally
     # distinct from the nested `prompt` mapping used by the ledger model.
     if "prompt_sha256" in document:
@@ -758,6 +823,12 @@ def extract_manifest_pins(
         )
 
     prompt = as_mapping(document.get("prompt"))
+    if not allow_legacy_prompt_pairs:
+        validate_current_prompt_pair(
+            prompt,
+            f"{manifest_path}: nested current prompt",
+            allow_digest_only=False,
+        )
     if "prompt_sha256" in prompt:
         add(
             "prompt.prompt_file",
@@ -795,6 +866,15 @@ def extract_manifest_pins(
         path_key = "executed_prompt_snapshot_file"
         if is_absent_prompt_snapshot_sentinel(item):
             continue
+        if not allow_legacy_prompt_pairs:
+            validate_current_prompt_pair(
+                item,
+                f"{manifest_path}: session_evidence[{index}] "
+                "executed_prompt_snapshot",
+                digest_key="executed_prompt_sha256",
+                bytes_key="executed_prompt_bytes",
+                allow_digest_only=False,
+            )
         if "executed_prompt_sha256" in item:
             add(
                 field, item.get(path_key), item.get("executed_prompt_sha256"),
@@ -814,6 +894,7 @@ def load_manifest_pins(
     manifest_path: str,
     reference_mode_issues: list[ReferenceModeIssue] | None = None,
     allow_missing_reference_mode: bool = False,
+    allow_legacy_prompt_pairs: bool = False,
 ) -> list[Pin]:
     resolved = git.resolve_commit(commit)
     raw = git.object_bytes(resolved, manifest_path)
@@ -833,6 +914,7 @@ def load_manifest_pins(
         resolved,
         reference_mode_issues=reference_mode_issues,
         allow_missing_reference_mode=allow_missing_reference_mode,
+        allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
     )
 
 
@@ -840,6 +922,7 @@ def read_all_pins(
     git: Git,
     commit: str,
     allow_missing_reference_mode: bool = False,
+    allow_legacy_prompt_pairs: bool = False,
 ) -> tuple[list[str], list[Pin], list[ReferenceModeIssue]]:
     resolved = git.resolve_commit(commit)
     manifests = discover_manifests(git, resolved)
@@ -855,6 +938,7 @@ def read_all_pins(
                 manifest_path,
                 reference_mode_issues=issues,
                 allow_missing_reference_mode=allow_missing_reference_mode,
+                allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
             )
         )
     return manifests, pins, issues
@@ -973,7 +1057,12 @@ def pin_map_for_manifest(
     commit: str,
     manifest_path: str,
 ) -> dict[tuple[str, str, str, str, str], Pin]:
-    pins = load_manifest_pins(git, commit, manifest_path)
+    # Only used to walk first-parent history: those commits predate the
+    # current prompt-pair rule and must stay extractable. The candidate's own
+    # declarations are validated strictly by read_all_pins().
+    pins = load_manifest_pins(
+        git, commit, manifest_path, allow_legacy_prompt_pairs=True
+    )
     result: dict[tuple[str, str, str, str, str], Pin] = {}
     for pin in pins:
         if pin.value_identity in result:
@@ -1154,7 +1243,13 @@ def pin_value_at(
     algorithm: str,
 ) -> str:
     manifest_path, field, path, reference_mode = identity
-    pins = load_manifest_pins(git, commit, manifest_path)
+    # Ledger transitions are historical measurements: a commit that predates
+    # the current prompt-pair rule must stay readable, or every later target
+    # would be unmeasurable. The candidate's own declarations are still
+    # validated strictly by read_all_pins().
+    pins = load_manifest_pins(
+        git, commit, manifest_path, allow_legacy_prompt_pairs=True
+    )
     matches = [
         pin for pin in pins
         if (
@@ -1512,6 +1607,7 @@ def verify(
     verbose: bool = True,
     allow_missing_ledger: bool = False,
     allow_missing_reference_mode: bool = False,
+    allow_legacy_prompt_pairs: bool = False,
     findings: list[Finding] | None = None,
 ) -> int:
     git = Git(root)
@@ -1521,6 +1617,7 @@ def verify(
         git,
         resolved,
         allow_missing_reference_mode=allow_missing_reference_mode,
+        allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
     )
 
     ok = mismatch = missing = incomplete = 0
@@ -1686,7 +1783,11 @@ def verify(
     return 0
 
 
-def scan_failure_set(root: Path, commit: str) -> list[Failure]:
+def scan_failure_set(
+    root: Path,
+    commit: str,
+    allow_legacy_prompt_pairs: bool = False,
+) -> list[Failure]:
     """Measure one commit and return structured, stable-key findings."""
     findings: list[Finding] = []
     status = verify(
@@ -1694,6 +1795,7 @@ def scan_failure_set(root: Path, commit: str) -> list[Failure]:
         commit,
         verbose=False,
         allow_missing_ledger=False,
+        allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
         findings=findings,
     )
     if status == 2:
@@ -1707,7 +1809,11 @@ def diff_failure_sets(root: Path, base_ref: str, candidate_ref: str) -> int:
         base = git.resolve_commit(base_ref, "diff base commit")
         candidate = git.resolve_commit(candidate_ref, "candidate commit")
 
-        base_failures = scan_failure_set(root, base)
+        # The base side of a differential scan is a base measurement: a
+        # pre-existing legacy prompt declaration there must not stop the scan.
+        base_failures = scan_failure_set(
+            root, base, allow_legacy_prompt_pairs=True
+        )
         candidate_failures = scan_failure_set(root, candidate)
 
         new_failures = compare_failure_sets(base_failures, candidate_failures)
@@ -1756,12 +1862,27 @@ def main(argv: list[str] | None = None) -> int:
         help="Treat an absent related_evidence.reference_mode as legacy "
              "current mode for base measurement only; invalid values still fail.",
     )
+    parser.add_argument(
+        "--allow-legacy-prompt-pairs",
+        action="store_true",
+        help="Allow historical prompt-pair inconsistencies when measuring a "
+             "base tree; never use for candidate verification. This option is "
+             "forbidden with --diff-base because a differential scan already "
+             "measures its base side in legacy mode and its candidate side "
+             "strictly.",
+    )
     args = parser.parse_args(argv)
 
     if args.diff_base and args.allow_missing_ledger:
         parser.error(
             "--diff-base cannot be combined with --allow-missing-ledger: "
             "both base and candidate scans must have complete ledger evidence"
+        )
+
+    if args.diff_base and args.allow_legacy_prompt_pairs:
+        parser.error(
+            "--diff-base cannot be combined with --allow-legacy-prompt-pairs: "
+            "the candidate side of a differential scan must stay strict"
         )
 
     try:
@@ -1774,6 +1895,7 @@ def main(argv: list[str] | None = None) -> int:
             commit,
             allow_missing_ledger=args.allow_missing_ledger,
             allow_missing_reference_mode=args.allow_missing_reference_mode,
+            allow_legacy_prompt_pairs=args.allow_legacy_prompt_pairs,
         )
     except (Incomplete, FailureSetError) as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
