@@ -24,6 +24,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,6 +61,29 @@ CHECK_RUNS_PAGE_LIMIT = 10
 
 class IncompleteError(Exception):
     """Required evidence could not be established."""
+
+
+class _ApiResponse:
+    """Decoded API payload with the HTTP evidence needed by validators."""
+
+    def __init__(self, payload: Any, status: int, excerpt: str):
+        self.payload = payload
+        self.status = status
+        self.excerpt = excerpt
+
+
+def _response_excerpt(value: Any) -> str:
+    """Return a whitespace-collapsed response excerpt of at most 203 chars."""
+    if isinstance(value, bytes):
+        text = value.decode("utf-8", errors="replace")
+    elif isinstance(value, str):
+        text = value
+    else:
+        text = json.dumps(value, ensure_ascii=False, default=str)
+    collapsed = " ".join(text.split())
+    if len(collapsed) > 200:
+        return collapsed[:200] + "..."
+    return collapsed
 
 
 def declared_contexts(doc_text: str) -> list[str]:
@@ -129,19 +153,50 @@ def _api_get(path: str, token: str) -> Any:
         },
     )
 
-    with urllib.request.urlopen(
-        request, timeout=TIMEOUT_SECONDS
-    ) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(
+            request, timeout=TIMEOUT_SECONDS
+        ) as response:
+            status = getattr(response, "status", 200)
+            body = response.read()
+    except urllib.error.HTTPError as exc:
+        excerpt = _response_excerpt(exc.read())
+        raise IncompleteError(
+            f"GitHub API request failed for {path}: "
+            f"HTTP {exc.code}: {exc.reason}; body={excerpt!r}"
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise IncompleteError(
+            f"GitHub API transport failed for {path}: {exc.reason}"
+        ) from exc
+
+    excerpt = _response_excerpt(body)
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise IncompleteError(
+            f"GitHub API returned invalid JSON for {path}: "
+            f"HTTP {status}; body={excerpt!r}"
+        ) from exc
+
+    return _ApiResponse(payload, status, excerpt)
 
 
 def _api_get_object(path: str, token: str) -> dict[str, Any]:
     """GET a GitHub REST endpoint that must return a JSON object."""
-    payload = _api_get(path, token)
+    response = _api_get(path, token)
+    payload = response.payload if isinstance(response, _ApiResponse) else response
 
     if not isinstance(payload, dict):
+        status = response.status if isinstance(response, _ApiResponse) else "unknown"
+        excerpt = (
+            response.excerpt
+            if isinstance(response, _ApiResponse)
+            else _response_excerpt(payload)
+        )
         raise IncompleteError(
-            "GitHub API returned a non-object payload"
+            f"GitHub API returned a non-object payload for {path}: "
+            f"HTTP {status}; body={excerpt!r}"
         )
 
     return payload
@@ -149,11 +204,19 @@ def _api_get_object(path: str, token: str) -> dict[str, Any]:
 
 def _api_get_list(path: str, token: str) -> list[Any]:
     """GET a GitHub REST endpoint that must return a JSON array."""
-    payload = _api_get(path, token)
+    response = _api_get(path, token)
+    payload = response.payload if isinstance(response, _ApiResponse) else response
 
     if not isinstance(payload, list):
+        status = response.status if isinstance(response, _ApiResponse) else "unknown"
+        excerpt = (
+            response.excerpt
+            if isinstance(response, _ApiResponse)
+            else _response_excerpt(payload)
+        )
         raise IncompleteError(
-            "GitHub API returned a non-list payload"
+            f"GitHub API returned a non-list payload for {path}: "
+            f"HTTP {status}; body={excerpt!r}"
         )
 
     return payload
