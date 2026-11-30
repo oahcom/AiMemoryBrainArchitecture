@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: review-report
-  steward: "AID-2026-327 delegated operator session"
+  steward: AI Development Governance Steward
   lifecycle:
     approval:
       decision_status: Draft
@@ -12,7 +12,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "This report records the delegated Owner disposition of Issue #265 AC6 as [x], qualified as "Operationally usable; universal coverage not established", together with the coordinator's original [ ] dissent and its subsequent withdrawal. The authorization source was the operator's instruction issued on 2026-11-29, not a natural-person signature."
+      last_verification_note: This report records the delegated Owner disposition of Issue #265 AC6 as [x], qualified as Operationally usable; universal coverage not established. The coordinator original [ ] dissent and its later withdrawal are both kept verbatim in section 8. The authorization source is the operator instruction issued on 2026-11-29, not a natural-person signature.
     usage_status: Active
     modification_status: Modified
   authority:
