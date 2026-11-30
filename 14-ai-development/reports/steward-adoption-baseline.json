@@ -1,6 +1,6 @@
 {
-  "classified": 963,
-  "governed": 1328,
+  "classified": 1114,
+  "governed": 1479,
   "missing": [
     "00-governance/architecture-invariants.md",
     "00-governance/design-principles.md",
@@ -524,6 +524,6 @@
     "docs/zh-CN/14-ai-development/work-items/AID-2026-210/evidence.md",
     "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
   ],
-  "pin": "e1f787d87154ebca5a115055698279bb37b12a5f",
-  "present": 440
+  "pin": "d6464df2e3e9651f9d55e88fda804c09b34be4a1",
+  "present": 593
 }
