@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: ai-development
-  role: work-item-evidence
+  role: work-record
   steward: R29 Authority Maintainer (delegated)
   lifecycle:
     approval:
