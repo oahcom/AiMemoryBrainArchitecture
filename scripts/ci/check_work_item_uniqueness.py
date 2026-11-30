@@ -796,7 +796,10 @@ def check(
                     violations.append(
                         f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
                         f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
-                        "only the claiming pull request may introduce the record"
+                        "only the claiming pull request may introduce the record. "
+                        "A claim with no pull-request binding cannot be repaired "
+                        "(claim refs are immutable); re-register the work under a "
+                        "new AID"
                     )
             else:
                 violations.append(
