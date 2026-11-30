@@ -1,0 +1,118 @@
+work_item_id: AID-2026-502
+title: "Move the required-context audit read path onto the GraphQL bucket"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "The change replaces the audit's read transport and its pagination, merge-ref and rate-limit handling. It does not alter EXIT_CODES, evaluate(), the verdict ordering or the audit's coverage, and it never converts an INCOMPLETE into a PASS. The residual risk is a transport-level regression that hides a failure; it is controlled by fail-closed INCOMPLETE semantics and 62 offline tests that cover the new transport, pagination and wait paths."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "99c035a0a402f97203f026d69489f53a7686a89c"
+tracking_issue: "#1847"
+prompt_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+prompt_sha256: "4dce075552adcc81b66a7f1312dd4c0bec202e2a82e4f905260b5f890a290290"
+prompt_file_blob_sha: "1422c543433f9fd3b044589d41622d8e920581f4"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "Move every read performed by scripts/ci/check_required_context_execution.py onto the GraphQL primary bucket."
+    - "Read the pull-request merge ref through object(expression:\"refs/pull/N/merge\") and witness it by comparing the second parent of parents(first:2) with the head, because PullRequest.mergeCommit is null for open pull requests."
+    - "Resolve the check-run application through checkSuite { app { databaseId } }, because CheckRun.app does not exist in the schema."
+    - "Validate pageInfo.hasNextPage/endCursor per page and treat hasNextPage=true without a cursor as INCOMPLETE."
+    - "Bound rate-limit waiting on Retry-After and x-ratelimit-reset and return INCOMPLETE once --max-retry-wait is exceeded."
+    - "Wire the same checker into .github/workflows/required-context-audit.yml without changing any other workflow."
+    - "Record the work item, its prompt snapshot, its session evidence and its INDEX registration."
+  out_of_scope:
+    - "Changing EXIT_CODES, evaluate(), the verdict ordering, or the set of pull requests the audit covers."
+    - "Converting any INCOMPLETE verdict into PASS, or narrowing the audit's coverage."
+    - "Touching red-required-merges files, other workflows, branch protection, baselines or any claim state."
+    - "Rewriting the implementation on the existing branch; only the rebase and the evidence/pull-request layer were performed."
+  constraints:
+    - "Fail closed: an unreadable page, an unverifiable merge ref or an exhausted wait budget is INCOMPLETE, never PASS."
+    - "The GraphQL bucket is the primary read path; the REST core bucket is not used for reads."
+    - "Prompt digest, byte count and blob pin are measured from the committed prompt file, never inferred."
+
+evidence:
+  repository_state:
+    measured_origin_main: "99c035a0a402f97203f026d69489f53a7686a89c"
+    measured_at: "2026-11-30"
+    concurrency_note: "origin/main advances frequently; the pull request base must be re-read immediately before merge."
+  rebase:
+    branch: "fix/required-context-audit-graphql-20261130"
+    pre_rebase_head: "3f912dba2f1f7970b7cedcb2598f2647a82403d4"
+    commits: 2
+    conflicts: 0
+    result: "Rebased onto the measured origin/main with no conflict; the two implementation commits were replayed unchanged."
+  offline_tests:
+    command: "python scripts/ci/test_check_required_context_execution.py"
+    measured_result: "Ran 62 tests in 0.225s; OK; exit code 0"
+  live_audit:
+    command: "python scripts/ci/check_required_context_execution.py --all-open --require-test-merge"
+    measured_result: "Audited 33 open pull request(s): 30 readiness failure(s), 3 incomplete; GraphQL requests=34"
+    http_403_count: 0
+    exit_code: 2
+    exit_note: "Exit 2 is the pre-existing fail-closed INCOMPLETE verdict; the incomplete entries are unrelated pull requests whose heads are too young to carry the audit's required evidence."
+    prior_measurement: "The same command measured 28 open pull requests, 29 GraphQL requests and zero 403 responses at the pre-rebase head 3f912dba2."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/check_required_context_execution.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_execution.py"
+    relationship: implementation
+  - path: ".github/workflows/required-context-audit.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1847"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    executed_prompt_sha256: "4dce075552adcc81b66a7f1312dd4c0bec202e2a82e4f905260b5f890a290290"
+    executed_prompt_bytes: 7606
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; no session identifier was exposed to the authoring session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: "The GraphQL read path is implemented on the branch and locally verified; the pull request is a draft and no CI result, independent review or merge is claimed."
+  files_changed:
+    - ".github/workflows/required-context-audit.yml"
+    - "scripts/ci/check_required_context_execution.py"
+    - "scripts/ci/test_check_required_context_execution.py"
+    - "14-ai-development/work-items/AID-2026-502/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - name: "test_check_required_context_execution.py"
+      status: PASS
+      result: "62 tests, OK, on the rebased head."
+    - name: "live GraphQL audit"
+      status: PASS
+      result: "33 open pull requests, 34 GraphQL requests, zero 403; the fail-closed INCOMPLETE verdicts are preserved."
+    - name: "GitHub Actions"
+      status: PENDING
+      result: "Not run at the pull-request head; the draft pull request carries no green required-context result."
