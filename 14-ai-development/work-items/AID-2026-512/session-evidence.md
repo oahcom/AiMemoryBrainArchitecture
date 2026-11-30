@@ -42,9 +42,15 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session Evidence — AID-2026-512
+# Session role / use case
 
-## Work identity
+Implementation authoring and verification session for AID-2026-512.
+
+The work synchronizes the Protection fingerprint baseline with the measured
+branch-protection state (12 normalized fields, 19 required status-check
+contexts, `strict: true`) and adds explicit diagnostics to the
+`Protection fingerprint` workflow so that a credential that cannot read the
+root protection endpoint fails loudly instead of degrading silently.
 
 - Work item: `AID-2026-512`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
@@ -56,36 +62,57 @@ document_metadata:
 - Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1795
 - Session date: `2026-11-30`
 
-## Session and prompt provenance
+# Actual AI input
 
-- Implementing AI session: `NOT_RECORDED`
-- Prompt provenance verification: `NOT_VERIFIED`
-- Prompt snapshot: `14-ai-development/work-items/AID-2026-512/prompt-v1.md`
+The task prompt is recorded in
+`14-ai-development/work-items/AID-2026-512/prompt-v1.md`.
+
 - Prompt snapshot blob SHA: `2bdad21e2c759230311ba58e0192184e2535f17d`
 - Prompt snapshot SHA-256: `ed26c2895c189555b4c0cc3252b8345363b30caef8a1215947e3573040890238`
 - Prompt snapshot bytes: `9157`
-- Prompt snapshot is recorded as a work-item artifact; these measurements do not assert that manifest pin placeholders have already been substituted.
 
-## Implementation state
+The requested outcome was to remove the `Protection fingerprint` failure on
+`main` without weakening the gate and without touching branch protection,
+rulesets or required check contexts. The measured facts supplied with the
+request were:
 
-- Status: `IN_PROGRESS`
-- Pull request state: created and pushed; merge not established.
-- Independent review: `PENDING`
-- Owner acceptance: `NOT_RECORDED`
+- `GET /repos/{repo}/branches/main/protection` returns 12 normalized fields
+  and 19 required status-check contexts with `strict: true` and
+  `enforce_admins: true`.
+- The committed baseline carried 16 contexts, so every full-mode
+  verification reported TIGHTENED.
+- Local full-mode execution of `scripts/ci/check_protection_fingerprint.py`
+  returned exit code 0.
+- The workflow credential could not read the root protection endpoint
+  (HTTP 403), which the checker reported as a summary-only degradation.
 
-## Files changed
+The prompt snapshot is recorded as a work-item artifact; these measurements
+do not assert that manifest pin placeholders have already been substituted.
 
-1. `.github/workflows/protection-fingerprint.yml`
-2. `scripts/ci/baselines/protection-fingerprint.json`
-3. `14-ai-development/work-items/INDEX.md`
-4. `14-ai-development/work-items/AID-2026-512/manifest.yaml`
-5. `14-ai-development/work-items/AID-2026-512/evidence.md`
-6. `14-ai-development/work-items/AID-2026-512/session-evidence.md`
-7. `14-ai-development/work-items/AID-2026-512/prompt-v1.md`
+# AI-visible output
 
-## Verification record
+The authored change consists of:
 
-All five local verification commands were run against `dc9e550c4e178b5677b62170e661be91d7c643ce`.
+1. `.github/workflows/protection-fingerprint.yml` — emits an explicit
+   `::error::` and summary block when the root endpoint returns 401, 403 or
+   404, and fails the job with the checker's own INCOMPLETE exit code.
+2. `scripts/ci/baselines/protection-fingerprint.json` — records the measured
+   19 required contexts and the normalized field order.
+3. `14-ai-development/work-items/INDEX.md` — registers the work item.
+4. `14-ai-development/work-items/AID-2026-512/manifest.yaml` — work-item
+   manifest for this change.
+5. `14-ai-development/work-items/AID-2026-512/evidence.md` — evidence record.
+6. `14-ai-development/work-items/AID-2026-512/session-evidence.md` — this
+   document.
+7. `14-ai-development/work-items/AID-2026-512/prompt-v1.md` — prompt snapshot.
+
+No checker, test, workflow trigger, branch-protection setting, ruleset or
+required-context list is modified by this change.
+
+# Verification record
+
+All five local verification commands were run against
+`dc9e550c4e178b5677b62170e661be91d7c643ce`.
 
 | Check | Exit code | Result |
 |---|---:|---|
@@ -107,20 +134,26 @@ integrity: silent=0 unclassified=0 duplicate_classifications=0 duplicate_occurre
 ledger_violations=0
 ```
 
-The traceability check emitted the following warning, while returning exit code 0:
+The traceability check emitted the following warning, while returning exit
+code 0:
 
 ```text
 WARN T-05 AID-2026-512 tracking_issue is descriptive/free text; no authoritative requirement mapping can be inferred
 ```
 
-## Protection endpoint and workflow evidence
+# Protection endpoint and workflow evidence
 
-- The measured root branch-protection endpoint returned HTTP 200 using an Administration-authorized credential.
-- The measured normalized schema-v4 state contains 12 fields and 19 required status-check contexts.
-- The root response omitted `required_pull_request_reviews`; its normalized root-field value is `null`. The separate review sub-endpoint returned `required_approving_review_count: 1`.
+- The measured root branch-protection endpoint returned HTTP 200 using an
+  Administration-authorized credential.
+- The measured normalized schema-v4 state contains 12 fields and 19 required
+  status-check contexts.
+- The root response omitted `required_pull_request_reviews`; its normalized
+  root-field value is `null`. The separate review sub-endpoint returned
+  `required_approving_review_count: 1`.
 - The rotated `PROTECTION_FINGERPRINT_TOKEN` secret update returned HTTP 204.
 - The rotated credential subsequently read the root endpoint with HTTP 200.
-- A local full-mode checker execution using that credential returned `rc=0` and reported zero changed, loosened, or tightened fields.
+- A local full-mode checker execution using that credential returned `rc=0`
+  and reported zero changed, loosened, or tightened fields.
 
 Workflow dispatches on PR head `dc9e550c4`:
 
@@ -129,10 +162,32 @@ Workflow dispatches on PR head `dc9e550c4`:
 | `46392033638` | FAILURE | Transient REST API quota exhaustion caused HTTP 403; summary-only verification was marked INCOMPLETE and failed as designed. The new diagnostic messages were emitted. |
 | `46393575909` | SUCCESS | Full-mode verification completed; checker reported 0 changed, 0 loosened, 0 tightened fields. |
 
-The first dispatch's HTTP 403 is attributed to contemporaneous API quota exhaustion from concurrent sessions, not to a demonstrated permission failure of the rotated credential. The subsequent successful full-mode dispatch and successful local full-mode check provide evidence that the credential could read the root endpoint.
+The first dispatch's HTTP 403 is attributed to contemporaneous API quota
+exhaustion from concurrent sessions, not to a demonstrated permission
+failure of the rotated credential. The subsequent successful full-mode
+dispatch and successful local full-mode check provide evidence that the
+credential could read the root endpoint.
 
-## Current disposition
+# Unavailable / not recorded
 
-The implementation commit is pushed and PR #1795 is open. The five local verification commands returned exit code 0, and the successful workflow dispatch completed full-mode fingerprint verification.
+NOT_RECORDED
 
-Other required PR checks, independent review, merge, and Owner acceptance are not recorded as complete. Work item status remains `IN_PROGRESS`.
+The following items could not be obtained for this record:
+
+- The implementing platform session identity: the operator did not capture
+  the agent session identifier, so only the work item and prompt identifiers
+  are recorded.
+- Independent review and Owner acceptance: neither has been performed, so no
+  reviewer login or acceptance evidence exists.
+- Original prompt transmission provenance: the prompt snapshot was
+  reconstructed from the operator's instruction, so its authenticity is not
+  cryptographically bound to the platform.
+
+# Current disposition
+
+The implementation commit is pushed and PR #1795 is open. The five local
+verification commands returned exit code 0, and the successful workflow
+dispatch completed full-mode fingerprint verification.
+
+Other required PR checks, independent review, merge, and Owner acceptance are
+not recorded as complete. Work item status remains `IN_PROGRESS`.
