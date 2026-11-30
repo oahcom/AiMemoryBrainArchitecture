@@ -17,7 +17,7 @@ document_metadata:
     canonical_conflict_status: None
   steward: "Architecture Governance"
 ---
-# AID-2026-481 — Prompt v1
+# AID-2026-500 — Prompt v1
 
 ## Reconstruction and provenance
 

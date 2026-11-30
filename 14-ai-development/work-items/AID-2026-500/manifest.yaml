@@ -1,4 +1,4 @@
-﻿work_item_id: AID-2026-481
+﻿work_item_id: AID-2026-500
 title: "Scope required-context audits by triggering event and preserve full-corpus auditing"
 class: GATE/CI/TEST
 risk: R1
@@ -24,7 +24,7 @@ scope:
   in_scope:
     - ".github/workflows/required-context-audit.yml"
     - "scripts/ci/test_check_required_context_execution.py"
-    - "14-ai-development/work-items/AID-2026-481/"
+    - "14-ai-development/work-items/AID-2026-500/"
   out_of_scope:
     - "Changing scripts/ci/check_required_context_execution.py unless implementation evidence establishes an actual defect in its existing CLI behavior."
     - "Changing the nineteen required-context declarations or their names."
@@ -50,12 +50,12 @@ scope:
     - "No network access is required by the new regression tests."
     - "Implementation, execution, independent review and Owner acceptance are recorded separately and are not inferred from authored output."
 
-evidence: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
     relationship: reference
   - path: ".github/workflows/required-context-audit.yml"
     relationship: implementation
@@ -66,16 +66,16 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
-    executed_prompt_sha256: "dd756ef682944289dfd6642da42193ab7796efff02e3bbbc2a4f2e35db57e057"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+    executed_prompt_sha256: "2cb79fd8682331e3bbae1f48ebf64750393ab573f3e3d93011577850d642080f"
     executed_prompt_bytes: 3010
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
-prompt_sha256: "dd756ef682944289dfd6642da42193ab7796efff02e3bbbc2a4f2e35db57e057"
-prompt_file_blob_sha: "255b2d113727b6d9130bdac2c0c315af692dd0bb"
+prompt_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+prompt_sha256: "2cb79fd8682331e3bbae1f48ebf64750393ab573f3e3d93011577850d642080f"
+prompt_file_blob_sha: "e975a4f5335e3fcd6598db02453be3b2b00714c6"
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -100,9 +100,9 @@ implementation:
   files_changed:
     - ".github/workflows/required-context-audit.yml"
     - "scripts/ci/test_check_required_context_execution.py"
-    - "14-ai-development/work-items/AID-2026-481/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-481/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-500/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Offline regression tests authored for single-PR scope isolation."
