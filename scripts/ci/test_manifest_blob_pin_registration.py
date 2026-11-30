@@ -188,7 +188,8 @@ class ValidateRegistrationsTests(unittest.TestCase):
             reasons(issues),
             ["REGISTRATION_TARGET_MISSING"],
         )
-        self.assertEqual(issues[0].field, "evidence.does_not_exist")
+        self.assertEqual(issues[0].field, "blob_pins[0]")
+
 
     def test_candidate_from_another_manifest_does_not_match(self) -> None:
         other_manifest_candidate = candidate(
@@ -212,7 +213,8 @@ class ValidateRegistrationsTests(unittest.TestCase):
             reasons(issues),
             ["REGISTRATION_TARGET_NOT_CANDIDATE"],
         )
-        self.assertEqual(issues[0].field, "evidence.ordinary_value")
+        self.assertEqual(issues[0].field, "blob_pins[0]")
+
 
     def test_sentinel_target_is_not_candidate(self) -> None:
         issues = self.validate([
@@ -236,7 +238,8 @@ class ValidateRegistrationsTests(unittest.TestCase):
             reasons(issues),
             ["AMBIGUOUS_REGISTRATION_BINDING"],
         )
-        self.assertEqual(issues[0].field, "evidence.blob")
+        self.assertEqual(issues[0].field, "blob_pins[0]")
+
 
     def test_duplicate_pin_id_reports_only_later_registration(self) -> None:
         issues = self.validate([
@@ -248,10 +251,8 @@ class ValidateRegistrationsTests(unittest.TestCase):
             ["DUPLICATE_REGISTRATION"],
         )
         self.assertEqual(len(issues), 1)
-        self.assertEqual(
-            issues[0].field,
-            "related_evidence[0].blob",
-        )
+        self.assertEqual(issues[0].field, "blob_pins[1]")
+
 
     def test_duplicate_field_path_reports_only_later_registration(self) -> None:
         issues = self.validate([
@@ -264,7 +265,8 @@ class ValidateRegistrationsTests(unittest.TestCase):
         )
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].pin_id, "pin-002")
-        self.assertEqual(issues[0].field, "evidence.blob")
+        self.assertEqual(issues[0].field, "blob_pins[1]")
+
 
     def test_duplicate_registration_reports_one_issue_per_conflicting_later_record(
         self,
@@ -326,12 +328,13 @@ class ValidateRegistrationsTests(unittest.TestCase):
         self.assertEqual(
             [issue.field for issue in issues],
             [
-                "evidence.does_not_exist",
+                "blob_pins[0]",
                 "blob_pins[1]",
-                "evidence.sentinel",
+                "blob_pins[2]",
                 "blob_pins[3]",
             ],
         )
+
 
     def test_each_malformed_registration_occurrence_has_one_issue(self) -> None:
         issues = self.validate([
@@ -351,9 +354,19 @@ class ValidateRegistrationsTests(unittest.TestCase):
         )
         self.assertEqual(len(issues), 4)
         self.assertEqual(
+            [issue.field for issue in issues],
+            [
+                "blob_pins[0]",
+                "blob_pins[1]",
+                "blob_pins[2]",
+                "blob_pins[3]",
+            ],
+        )
+        self.assertEqual(
             len({issue.field for issue in issues}),
             4,
         )
+
 
     def test_issue_contains_manifest_and_structural_field(self) -> None:
         issues = self.validate([
@@ -364,12 +377,13 @@ class ValidateRegistrationsTests(unittest.TestCase):
             [
                 RegistrationIssue(
                     manifest=MANIFEST,
-                    field="evidence.does_not_exist",
+                    field="blob_pins[0]",
                     pin_id="pin-001",
                     reason="REGISTRATION_TARGET_MISSING",
                 )
             ],
         )
+
 
     def test_all_seven_reason_codes_are_reachable_from_registration_inputs(
         self,

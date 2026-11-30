@@ -3343,3 +3343,260 @@ class ShapeDiscoveryTests(unittest.TestCase):
             )
         )
 
+
+    def test_git_object_type_distinguishes_clean_missing_from_corrupt_object(self):
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            missing_oid = "f" * 40
+            self.assertIsNone(git.object_type(missing_oid))
+
+            existing_oid = run_git("rev-parse", "HEAD:payload.bin")
+            object_path = (
+                root
+                / ".git"
+                / "objects"
+                / existing_oid[:2]
+                / existing_oid[2:]
+            )
+            self.assertTrue(
+                object_path.is_file(),
+                f"expected loose object at {object_path}",
+            )
+
+            object_path.chmod(0o644)
+            object_path.write_bytes(b"corrupt loose object contents")
+
+            with self.assertRaises(checker.Incomplete):
+                git.object_type(existing_oid)
+        finally:
+            temp_dir.cleanup()
+
+    def test_git_object_bytes_distinguishes_missing_path_from_corrupt_blob(self):
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            with self.assertRaises(checker.Violation):
+                git.object_bytes(commit, "absent-payload.bin")
+
+            existing_oid = run_git("rev-parse", "HEAD:payload.bin")
+            object_path = (
+                root
+                / ".git"
+                / "objects"
+                / existing_oid[:2]
+                / existing_oid[2:]
+            )
+            self.assertTrue(
+                object_path.is_file(),
+                f"expected loose object at {object_path}",
+            )
+
+            object_path.chmod(0o644)
+            object_path.write_bytes(b"corrupt loose object contents")
+
+            # The tree entry still exists, so this must not become PATH_MISSING.
+            with self.assertRaises(checker.Incomplete):
+                git.object_bytes(commit, "payload.bin")
+
+            # Direct OID reads must also fail closed.
+            with self.assertRaises(checker.Incomplete):
+                git.object_bytes_by_oid(existing_oid)
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sha256_locator_corrupt_blob_is_incomplete(self):
+        import hashlib
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import verify_shape_candidate
+
+        temp_dir, root, git, _initial_commit, run_git = self._make_shape_test_repo()
+        try:
+            payload = b"sha256-payload-that-will-be-corrupted"
+            payload_path = root / "sha256-payload.bin"
+            payload_path.write_bytes(payload)
+            run_git("add", "sha256-payload.bin")
+            run_git("commit", "-q", "-m", "add sha256 payload")
+            commit = run_git("rev-parse", "HEAD")
+
+            digest = hashlib.sha256(payload).hexdigest()
+            document = {
+                "model": {
+                    "sha256": digest,
+                    "path": "sha256-payload.bin",
+                }
+            }
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.sha256",
+                value=digest,
+            )
+
+            blob_oid = run_git("rev-parse", "HEAD:sha256-payload.bin")
+            object_path = (
+                root
+                / ".git"
+                / "objects"
+                / blob_oid[:2]
+                / blob_oid[2:]
+            )
+            self.assertTrue(
+                object_path.is_file(),
+                f"expected loose object at {object_path}",
+            )
+            object_path.chmod(0o644)
+            object_path.write_bytes(b"corrupt sha256 payload object")
+
+            with self.assertRaises(checker.Incomplete):
+                verify_shape_candidate(
+                    git,
+                    commit,
+                    document,
+                    candidate,
+                )
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_base_manifest_corrupt_blob_is_incomplete(self):
+        temp_dir, root, git, _initial_commit, run_git = self._make_shape_test_repo()
+        try:
+            manifest_path = "manifest.yaml"
+
+            base_commit = run_git("rev-parse", "HEAD")
+            (root / manifest_path).write_text(
+                "base_value: original\n",
+                encoding="utf-8",
+            )
+            run_git("add", manifest_path)
+            run_git("commit", "-q", "-m", "add base manifest")
+            base_commit = run_git("rev-parse", "HEAD")
+
+            (root / manifest_path).write_text(
+                "candidate_value: current\n",
+                encoding="utf-8",
+            )
+            run_git("add", manifest_path)
+            run_git("commit", "-q", "-m", "update candidate manifest")
+            candidate_commit = run_git("rev-parse", "HEAD")
+
+            base_oid = run_git(
+                "rev-parse",
+                f"{base_commit}:{manifest_path}",
+            )
+            object_path = (
+                root
+                / ".git"
+                / "objects"
+                / base_oid[:2]
+                / base_oid[2:]
+            )
+            self.assertTrue(
+                object_path.is_file(),
+                f"expected loose base manifest object at {object_path}",
+            )
+
+            # Keep the base tree entry intact but make its referenced blob unreadable.
+            object_path.chmod(0o644)
+            object_path.write_bytes(b"corrupt base manifest blob")
+
+            with self.assertRaises(checker.Incomplete):
+                checker.collect_shape_candidates(
+                    git,
+                    candidate_commit,
+                    base_commit,
+                    [manifest_path],
+                )
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_duplicate_registration_uses_registration_row_occurrence(self):
+        from types import SimpleNamespace
+
+        temp_dir, root, git, _initial_commit, run_git = self._make_shape_test_repo()
+        try:
+            manifest_path = "manifest.yaml"
+            digest = "a" * 64
+
+            manifest_text = (
+                "evidence:\n"
+                f"  blob: {digest}\n"
+                "blob_pins:\n"
+                "  - pin_id: pin-001\n"
+                "    field_path: evidence.blob\n"
+                "  - pin_id: pin-002\n"
+                "    field_path: evidence.blob\n"
+            )
+
+            (root / manifest_path).write_text(
+                manifest_text,
+                encoding="utf-8",
+            )
+            run_git("add", manifest_path)
+            run_git("commit", "-q", "-m", "add duplicate registration fixture")
+            commit = run_git("rev-parse", "HEAD")
+
+            discovery = checker.collect_shape_candidates(
+                git,
+                commit,
+                commit,
+                [manifest_path],
+            )
+
+            self.assertEqual(
+                discovery.counts["discovered_occurrences"],
+                1,
+            )
+            self.assertEqual(
+                discovery.counts["malformed_registration_instances"],
+                1,
+            )
+            self.assertEqual(
+                discovery.counts["candidate_instances"],
+                2,
+            )
+            self.assertEqual(len(discovery.registration_issues), 1)
+            self.assertEqual(
+                discovery.registration_issues[0].reason,
+                "DUPLICATE_REGISTRATION",
+            )
+            self.assertEqual(
+                discovery.registration_issues[0].field,
+                "blob_pins[1]",
+            )
+
+            result = checker.verify_shape_candidates(
+                git,
+                commit,
+                discovery,
+            )
+
+            registration_findings = [
+                finding
+                for finding in result.findings
+                if finding.classification == "UNCLASSIFIED"
+            ]
+            self.assertEqual(len(registration_findings), 1)
+            self.assertEqual(
+                registration_findings[0].field,
+                "blob_pins[1]",
+            )
+            self.assertEqual(
+                registration_findings[0].reason,
+                "DUPLICATE_REGISTRATION",
+            )
+
+            self.assertEqual(len(result.findings), 2)
+            self.assertEqual(
+                result.occurrence_ledger.duplicate_occurrence_ids,
+                0,
+            )
+            self.assertTrue(
+                any(
+                    'field=blob_pins[1]' in diagnostic
+                    and "DUPLICATE_REGISTRATION" in diagnostic
+                    for diagnostic in result.diagnostics
+                ),
+                result.diagnostics,
+            )
+        finally:
+            temp_dir.cleanup()

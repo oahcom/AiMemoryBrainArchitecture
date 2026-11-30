@@ -271,72 +271,279 @@ class Git:
         return resolved
 
     def object_type(self, sha: str) -> str | None:
-        """Return an existing Git object's type; absence is not an execution error."""
+        """Return an object's type, or None only for a clean batch 'missing' response."""
         if not isinstance(sha, str) or not HEX40.fullmatch(sha):
             raise Incomplete(f"invalid Git object SHA for type probe: {sha!r}")
+
         try:
             result = subprocess.run(
-                ["git", "cat-file", "-t", sha],
+                ["git", "cat-file", "--batch-check"],
                 cwd=self.root,
+                input=(sha + "\n").encode("ascii"),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=False,
             )
-        except OSError as exc:
-            raise Incomplete(f"cannot execute git cat-file: {exc}") from exc
-        if result.returncode:
-            # cat-file -t returns nonzero when the object is absent. Verify that
-            # Git itself remains usable so execution failures are not hidden.
-            self.run("rev-parse", "--git-dir")
-            return None
+        except (OSError, ValueError) as exc:
+            raise Incomplete(
+                f"cannot execute git cat-file --batch-check for {sha}: {exc}"
+            ) from exc
+
+        detail = result.stderr.decode("utf-8", "replace").strip()
+
+        if result.returncode != 0:
+            raise Incomplete(
+                detail
+                or f"git cat-file --batch-check failed for {sha} "
+                   f"({result.returncode})"
+            )
+
+        # Git can emit "<oid> missing" for a corrupt object while also writing
+        # unpack/inflate errors to stderr. Never interpret that as true absence.
+        if detail:
+            raise Incomplete(
+                f"git cat-file --batch-check could not inspect {sha}: {detail}"
+            )
+
+        output = result.stdout
+        if not output.endswith(b"\n") or output.count(b"\n") != 1:
+            raise Incomplete(
+                f"invalid git cat-file --batch-check response for {sha}"
+            )
+
         try:
-            object_type = result.stdout.decode("ascii", "strict").strip()
+            fields = output[:-1].decode("ascii", "strict").split()
         except UnicodeError as exc:
-            raise Incomplete(f"invalid object type response for {sha}") from exc
+            raise Incomplete(
+                f"non-ASCII git cat-file --batch-check response for {sha}"
+            ) from exc
+
+        if len(fields) == 2 and fields[0] == sha and fields[1] == "missing":
+            return None
+
+        if len(fields) != 3 or fields[0] != sha:
+            raise Incomplete(
+                f"unexpected git cat-file --batch-check response for {sha}: "
+                f"{output!r}"
+            )
+
+        object_type = fields[1]
         if object_type not in {"blob", "tree", "commit", "tag"}:
-            raise Incomplete(f"unexpected Git object type {object_type!r} for {sha}")
+            raise Incomplete(
+                f"unexpected Git object type {object_type!r} for {sha}"
+            )
+
+        if not fields[2].isdecimal():
+            raise Incomplete(
+                f"invalid Git object size in type response for {sha}: "
+                f"{fields[2]!r}"
+            )
+
         return object_type
 
     def object_bytes(self, commit: str, path: str) -> bytes:
-        """Read a blob from a commit tree, distinguishing absent paths from bad commits."""
+        """Read a tree path's blob, distinguishing absence from object read failure."""
         if not isinstance(path, str) or not path.strip():
             raise Violation("PATH_MISSING path=<not-declared>")
+
+        if "\0" in path:
+            raise Incomplete(f"invalid NUL byte in Git tree path: {path!r}")
+
+        try:
+            path_bytes = path.encode("utf-8", "strict")
+        except UnicodeError as exc:
+            raise Incomplete(
+                f"Git tree path is not valid UTF-8: {path!r}"
+            ) from exc
+
         resolved = self.resolve_commit(commit, f"source commit for {path}")
-        spec = f"{resolved}:{path}"
+
+        # Use a literal pathspec so glob characters, colons, and pathspec magic
+        # in a manifest locator cannot change the path being queried.
+        pathspec = f":(literal){path}"
+
         try:
             result = subprocess.run(
-                ["git", "cat-file", "blob", spec],
+                [
+                    "git",
+                    "ls-tree",
+                    "-r",
+                    "-z",
+                    "--full-tree",
+                    resolved,
+                    "--",
+                    pathspec,
+                ],
                 cwd=self.root,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=False,
             )
-        except OSError as exc:
-            raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
-        if result.returncode:
+        except (OSError, ValueError) as exc:
+            raise Incomplete(
+                f"cannot inspect Git tree path {path!r}: {exc}"
+            ) from exc
+
+        detail = result.stderr.decode("utf-8", "replace").strip()
+
+        if result.returncode != 0:
+            raise Incomplete(
+                detail
+                or f"git ls-tree failed for {resolved}:{path} "
+                   f"({result.returncode})"
+            )
+
+        if detail:
+            raise Incomplete(
+                f"git ls-tree could not inspect {resolved}:{path}: {detail}"
+            )
+
+        output = result.stdout
+
+        # A successful query with no records is the positive absence result.
+        if not output:
             raise Violation(f"PATH_MISSING path={path}")
-        return result.stdout
+
+        if not output.endswith(b"\0"):
+            raise Incomplete(
+                f"truncated git ls-tree response for {resolved}:{path}"
+            )
+
+        matching_entries: list[tuple[bytes, bytes, bytes]] = []
+
+        for record in output[:-1].split(b"\0"):
+            if not record:
+                raise Incomplete(
+                    f"empty record in git ls-tree response for {resolved}:{path}"
+                )
+
+            try:
+                metadata, entry_path = record.split(b"\t", 1)
+                mode, object_kind, object_oid = metadata.split(b" ", 2)
+            except ValueError as exc:
+                raise Incomplete(
+                    f"malformed git ls-tree record for {resolved}:{path}: "
+                    f"{record!r}"
+                ) from exc
+
+            if entry_path == path_bytes:
+                matching_entries.append((mode, object_kind, object_oid))
+
+        if not matching_entries:
+            raise Violation(f"PATH_MISSING path={path}")
+
+        if len(matching_entries) != 1:
+            raise Incomplete(
+                f"ambiguous duplicate tree entries for {resolved}:{path}"
+            )
+
+        _mode, object_kind, object_oid = matching_entries[0]
+
+        if object_kind != b"blob":
+            raise Incomplete(
+                f"Git tree path exists but is not a blob: "
+                f"{resolved}:{path} type={object_kind!r}"
+            )
+
+        try:
+            oid = object_oid.decode("ascii", "strict")
+        except UnicodeError as exc:
+            raise Incomplete(
+                f"invalid object ID in Git tree entry for {resolved}:{path}"
+            ) from exc
+
+        if not HEX40.fullmatch(oid):
+            raise Incomplete(
+                f"invalid object ID in Git tree entry for {resolved}:{path}: "
+                f"{oid!r}"
+            )
+
+        # Once ls-tree has established that the path exists, a missing or
+        # unreadable blob is an execution/integrity failure, not PATH_MISSING.
+        return self.object_bytes_by_oid(oid)
 
     def object_bytes_by_oid(self, sha: str) -> bytes:
-        """Read the bytes of an existing Git blob by its object ID."""
+        """Read an existing Git blob by OID; all absent/corrupt reads are incomplete."""
         if not isinstance(sha, str) or not HEX40.fullmatch(sha):
             raise Incomplete(f"invalid Git object SHA for blob read: {sha!r}")
+
         try:
             result = subprocess.run(
-                ["git", "cat-file", "blob", sha],
+                ["git", "cat-file", "--batch"],
                 cwd=self.root,
+                input=(sha + "\n").encode("ascii"),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=False,
             )
-        except OSError as exc:
-            raise Incomplete(f"cannot execute git cat-file for {sha}: {exc}") from exc
-        if result.returncode:
-            detail = result.stderr.decode("utf-8", "replace").strip()
+        except (OSError, ValueError) as exc:
             raise Incomplete(
-                detail or f"cannot read Git blob object {sha}"
+                f"cannot execute git cat-file --batch for {sha}: {exc}"
+            ) from exc
+
+        detail = result.stderr.decode("utf-8", "replace").strip()
+
+        if result.returncode != 0:
+            raise Incomplete(
+                detail
+                or f"git cat-file --batch failed for {sha} "
+                   f"({result.returncode})"
             )
-        return result.stdout
+
+        # A corrupt loose object can produce a "missing" batch header together
+        # with inflate/unpack errors. Any stderr means the lookup was not clean.
+        if detail:
+            raise Incomplete(
+                f"git cat-file could not read object {sha}: {detail}"
+            )
+
+        output = result.stdout
+        header_end = output.find(b"\n")
+        if header_end < 0:
+            raise Incomplete(
+                f"missing git cat-file batch header for object {sha}"
+            )
+
+        try:
+            fields = output[:header_end].decode("ascii", "strict").split()
+        except UnicodeError as exc:
+            raise Incomplete(
+                f"non-ASCII git cat-file batch header for object {sha}"
+            ) from exc
+
+        if len(fields) == 2 and fields[0] == sha and fields[1] == "missing":
+            raise Incomplete(
+                f"Git blob object is absent from the object database: {sha}"
+            )
+
+        if len(fields) != 3 or fields[0] != sha:
+            raise Incomplete(
+                f"unexpected git cat-file batch header for {sha}: "
+                f"{output[:header_end]!r}"
+            )
+
+        object_type = fields[1]
+        if object_type != "blob":
+            raise Incomplete(
+                f"Git object {sha} is not a blob: {object_type!r}"
+            )
+
+        if not fields[2].isdecimal():
+            raise Incomplete(
+                f"invalid Git blob size for {sha}: {fields[2]!r}"
+            )
+
+        size = int(fields[2])
+        body_start = header_end + 1
+        body_end = body_start + size
+
+        if len(output) != body_end + 1 or output[body_end:body_end + 1] != b"\n":
+            raise Incomplete(
+                f"truncated or malformed git cat-file batch body for {sha}: "
+                f"expected {size} bytes"
+            )
+
+        return output[body_start:body_end]
 
     def historical_blob_exists(
         self,
@@ -2401,8 +2608,10 @@ def collect_shape_candidates(
         try:
             base_bytes = git.object_bytes(base_commit, manifest_path)
         except Violation:
-            # A successful Git lookup reporting the manifest absent is the
-            # only condition treated as a genuinely absent historical file.
+            # object_bytes raises Violation only when ls-tree completed
+            # successfully and the exact path has no tree entry.
+            # Corrupt trees, missing/corrupt referenced blobs, and Git
+            # execution failures propagate as Incomplete.
             base_bytes = None
 
         if base_bytes is None:
@@ -2417,6 +2626,7 @@ def collect_shape_candidates(
                     f"cannot decode or parse trusted base manifest "
                     f"{manifest_path}: {exc}"
                 ) from exc
+
 
         base_documents[manifest_path] = base_document
 
@@ -2547,6 +2757,9 @@ def verify_shape_candidate(
         try:
             data = git.object_bytes(commit, locator)
         except Violation:
+            # object_bytes raises Violation only for a confirmed absent
+            # path in a successfully inspected commit tree.
+            # Any Git/tree/blob read failure propagates as Incomplete.
             return ClassifiedFinding(
                 manifest=candidate.manifest,
                 field=field,
@@ -2578,6 +2791,7 @@ def verify_shape_candidate(
             algorithm="sha256",
             object_type="not_queried",
         )
+
 
     raise Incomplete(
         f"discovered shape candidate has an unsupported digest: "

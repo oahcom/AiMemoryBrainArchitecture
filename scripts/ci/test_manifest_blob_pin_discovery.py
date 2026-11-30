@@ -37,11 +37,74 @@ class StructuralPathTests(unittest.TestCase):
             "a[0].b[1]",
         )
 
-    def test_special_key_characters_are_not_escaped(self):
+    def test_special_key_characters_are_escaped_and_round_trip(self):
         self.assertEqual(
-            structural_path(("a/b", "~x", "[key]", "]")),
-            "a/b.~x.[key].]",
+            structural_path(("a/b", "~x", "[key]", "]", "x.y", "x\\y")),
+            "a/b.~x.\\[key\\].\\].x\\.y.x\\\\y",
         )
+
+        raw_text = """
+    "a.b_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "a.b_path": "root.bin"
+
+    a:
+      b_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      b_path: "nested.bin"
+    """
+
+        document = yaml.safe_load(raw_text)
+        candidates = discover_candidates(
+            document,
+            "manifest.yaml",
+            raw_text=raw_text,
+        )
+
+        self.assertEqual(
+            [candidate.field for candidate in candidates],
+            [
+                "a\\.b_sha256",
+                "a.b_sha256",
+            ],
+        )
+
+        # The production checker walker must resolve both encoded paths to
+        # distinct source mapping entries.
+        from check_manifest_blob_pins import _shape_walk
+
+        walked = {
+            path: (container, key, value)
+            for path, container, key, value in _shape_walk(document)
+        }
+
+        top_level_field = candidates[0].field
+        nested_field = candidates[1].field
+
+        self.assertIn(top_level_field, walked)
+        self.assertIn(nested_field, walked)
+        self.assertNotEqual(top_level_field, nested_field)
+
+        top_container, top_key, top_value = walked[top_level_field]
+        nested_container, nested_key, nested_value = walked[nested_field]
+
+        self.assertIs(top_container, document)
+        self.assertEqual(top_key, "a.b_sha256")
+        self.assertEqual(
+            top_value,
+            "a" * 64,
+        )
+
+        self.assertIs(nested_container, document["a"])
+        self.assertEqual(nested_key, "b_sha256")
+        self.assertEqual(
+            nested_value,
+            "b" * 64,
+        )
+
+        self.assertEqual(len([
+            path for path in walked
+            if path in {top_level_field, nested_field}
+        ]), 2)
+
 
     def test_empty_path(self):
         self.assertEqual(structural_path(()), "")

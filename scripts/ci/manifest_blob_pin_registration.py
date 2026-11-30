@@ -49,7 +49,6 @@ def _registration_path_exists(document: object, path: str) -> bool:
 
     try:
         while index < length:
-            # Every path segment starts with a non-empty mapping key.
             key: list[str] = []
 
             while index < length:
@@ -77,7 +76,6 @@ def _registration_path_exists(document: object, path: str) -> bool:
 
             parts.append("".join(key))
 
-            # A key may be followed by zero or more list indices.
             while index < length and path[index] == "[":
                 close = path.find("]", index + 1)
                 if close < 0:
@@ -93,8 +91,6 @@ def _registration_path_exists(document: object, path: str) -> bool:
             if index == length:
                 break
 
-            # After a key and its optional indices, only a dot or end
-            # of path is valid. The next loop parses the following key.
             if path[index] != ".":
                 return False
 
@@ -151,23 +147,22 @@ def validate_registrations(
 
     def issue(
         index: int,
-        field: str,
         pin_id: str,
         reason: str,
     ) -> None:
+        # A registration finding identifies the malformed registration row,
+        # never the candidate target referenced by that row.
         issues_by_index[index] = RegistrationIssue(
             manifest=manifest_path,
-            field=field,
+            field=f"blob_pins[{index}]",
             pin_id=pin_id,
             reason=reason,
         )
 
     for index, record in enumerate(registrations):
-        default_field = f"blob_pins[{index}]"
         if not isinstance(record, Mapping):
             issue(
                 index,
-                default_field,
                 "",
                 "MALFORMED_REGISTRATION",
             )
@@ -179,7 +174,6 @@ def validate_registrations(
         except Exception:
             issue(
                 index,
-                default_field,
                 "",
                 "MALFORMED_REGISTRATION",
             )
@@ -201,7 +195,6 @@ def validate_registrations(
         if not pin_id:
             issue(
                 index,
-                default_field,
                 str(raw_pin_id) if raw_pin_id is not None else "",
                 "INVALID_PIN_ID",
             )
@@ -210,7 +203,6 @@ def validate_registrations(
         if not field_path or not field_path.strip():
             issue(
                 index,
-                default_field,
                 pin_id,
                 "MISSING_FIELD_PATH",
             )
@@ -220,7 +212,6 @@ def validate_registrations(
         if len(matches) > 1:
             issue(
                 index,
-                field_path,
                 pin_id,
                 "AMBIGUOUS_REGISTRATION_BINDING",
             )
@@ -230,14 +221,12 @@ def validate_registrations(
             if _registration_path_exists(document, field_path):
                 issue(
                     index,
-                    field_path,
                     pin_id,
                     "REGISTRATION_TARGET_NOT_CANDIDATE",
                 )
             else:
                 issue(
                     index,
-                    field_path,
                     pin_id,
                     "REGISTRATION_TARGET_MISSING",
                 )
@@ -246,7 +235,6 @@ def validate_registrations(
         if matches[0].category == "sentinel":
             issue(
                 index,
-                field_path,
                 pin_id,
                 "REGISTRATION_TARGET_NOT_CANDIDATE",
             )
@@ -270,7 +258,6 @@ def validate_registrations(
         if duplicate:
             issue(
                 index,
-                field_path,
                 pin_id,
                 "DUPLICATE_REGISTRATION",
             )

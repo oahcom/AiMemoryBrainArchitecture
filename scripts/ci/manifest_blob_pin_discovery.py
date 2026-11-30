@@ -23,6 +23,13 @@ CATEGORIES = (
     "sentinel",
 )
 
+_PATH_ESCAPES = {
+    "\\": "\\\\",
+    ".": "\\.",
+    "[": "\\[",
+    "]": "\\]",
+}
+
 
 @dataclass(frozen=True)
 class Candidate:
@@ -34,15 +41,31 @@ class Candidate:
 
 
 def structural_path(parts: tuple[str | int, ...]) -> str:
-    """Render structural occurrence identity as a readable stable path."""
+    """Encode mapping keys and list indexes without structural collisions."""
     result = ""
     for part in parts:
         if isinstance(part, int):
+            if part < 0:
+                raise ValueError(
+                    f"negative structural list index: {part}"
+                )
             result += f"[{part}]"
-        elif result:
-            result += f".{part}"
-        else:
-            result = part
+            continue
+
+        if not isinstance(part, str):
+            raise TypeError(
+                "unsupported structural mapping key type: "
+                f"{type(part).__name__}"
+            )
+
+        escaped = "".join(
+            _PATH_ESCAPES.get(char, char)
+            for char in part
+        )
+        if result:
+            result += "."
+        result += escaped
+
     return result
 
 
