@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "B — Domain Model Architect"
   domain: domain-model
   role: work-record
 

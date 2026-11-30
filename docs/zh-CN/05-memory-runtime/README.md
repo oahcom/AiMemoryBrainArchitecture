@@ -1,6 +1,7 @@
 ---
 # provenance: AUTHORED_INDEX
 document_metadata:
+  steward: "Owner F — Memory Runtime"
   domain: "memory-runtime"
   role: "guide"
   lifecycle:

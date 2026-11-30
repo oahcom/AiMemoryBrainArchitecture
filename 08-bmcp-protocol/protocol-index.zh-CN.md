@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Owner H — BMCP Protocol"
   domain: protocol
   role: index
   lifecycle:

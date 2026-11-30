@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Architecture Governance"
   domain: ai-development
   role: review-report
   lifecycle:

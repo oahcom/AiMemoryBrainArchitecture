@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
   domain: ai-development
   role: normative-standard
   lifecycle:

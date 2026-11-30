@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
   domain: architecture
   role: work-record
   lifecycle:

@@ -1,3 +1,50 @@
+---
+document_metadata:
+  steward: "I — Security & Governance Architect"
+  domain: security-governance
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "No approval record exists in this repository; recorded as NOT_RECORDED rather than inferred."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "14-ai-development/governance-register/GAP-EXEC-2026-11-22-AUTHORIZATION-GATE-CONTRADICTION-024.md"
+    source_absence_reason: null
+    en: "docs/en/14-ai-development/governance-register/GAP-EXEC-2026-11-22-AUTHORIZATION-GATE-CONTRADICTION-024.md"
+    zh-CN: null
+    mirrors: []
+---
 # 两次合并、同一个字段、相反的断言 —— 类型状态决定被应用了两次，且互不兼容
 
 **Status:** 已由 `OWNER-RULING-AUTHORIZATION-PRESENCE-GATE-025` 裁决 —— 两个 PR 均未合并关闭；它暴露的残留是 `GAP-18-AUTHORIZATION-VALIDATOR-REMAINDER` §3 Step 3

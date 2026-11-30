@@ -1,3 +1,50 @@
+---
+document_metadata:
+  steward: "I — Security & Governance Architect"
+  domain: security-governance
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "No approval record exists in this repository; recorded as NOT_RECORDED rather than inferred."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "14-ai-development/governance-register/GAP-EXEC-2026-11-22-AUTHORIZATION-GATE-CONTRADICTION-024.md"
+    source_absence_reason: null
+    en: null
+    zh-CN: "docs/zh-CN/14-ai-development/governance-register/GAP-EXEC-2026-11-22-AUTHORIZATION-GATE-CONTRADICTION-024.md"
+    mirrors: []
+---
 # Two merges, one field, opposite assertions — the type-state decision was applied twice, incompatibly
 
 **Status:** Resolved by `OWNER-RULING-AUTHORIZATION-PRESENCE-GATE-025` — the two PRs were closed unmerged; the residue it exposed is `GAP-18-AUTHORIZATION-VALIDATOR-REMAINDER` §3 Step 3

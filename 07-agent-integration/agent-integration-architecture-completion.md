@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "C — Agent Integration Architect"
   domain: agent-integration
   role: design-specification
   lifecycle:

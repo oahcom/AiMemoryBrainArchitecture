@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "D — Memory Brain Architect"
   domain: memory-brain
   role: design-specification
   lifecycle:

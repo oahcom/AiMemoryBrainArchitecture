@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Owner I — Security & Governance"
   domain: security-governance
   role: work-record
   lifecycle:

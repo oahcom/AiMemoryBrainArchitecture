@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "H — BMCP Protocol Architect"
   domain: protocol
   role: work-record
 

@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Owner D — Memory Brain"
   domain: memory-brain
   role: design-specification
   lifecycle:

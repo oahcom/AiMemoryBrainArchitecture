@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "G — Memory Context Architect"
   domain: memory-context
   role: design-specification
   lifecycle:

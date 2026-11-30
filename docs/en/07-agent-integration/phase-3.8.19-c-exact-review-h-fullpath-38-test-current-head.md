@@ -1,3 +1,50 @@
+---
+document_metadata:
+  steward: "C — Agent Integration Architect"
+  domain: agent-integration
+  role: review-report
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "No approval record exists in this repository; recorded as NOT_RECORDED rather than inferred."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No repository-level source exists; neither language mirror is independently designated authoritative."
+    en: null
+    zh-CN: "docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
+    mirrors: []
+---
 <!-- Source: session-c-agent-integration-2026-11-16 / 07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md / Blob 24337b79cfea6264a8a6f11fa414578fc559716c -->
 <!-- Chinese companion: ../../zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md -->
 

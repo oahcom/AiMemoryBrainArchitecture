@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Memory Domain Model (MB-01)"
   domain: domain-model
   role: design-specification
   lifecycle:

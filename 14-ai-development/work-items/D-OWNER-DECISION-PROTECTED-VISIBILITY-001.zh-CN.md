@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "D — Memory Brain Architect"
   domain: ai-development
   role: decision-record
   lifecycle:

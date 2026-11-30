@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "I — Security & Governance Architect"
   domain: security-governance
   role: review-report
 

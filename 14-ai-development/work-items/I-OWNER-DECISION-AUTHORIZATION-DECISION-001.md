@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "I — Security & Governance Architect"
   domain: domain-model
   role: decision-record
 

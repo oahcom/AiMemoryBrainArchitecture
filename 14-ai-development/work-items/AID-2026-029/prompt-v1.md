@@ -1,3 +1,44 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "No approval record exists in this repository; recorded as NOT_RECORDED rather than inferred."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+---
 【续接上下文】协调器已确认当前 GitHub 身份为 `WRITE-OK`（`permissions.push=true`、main `protected=false`、PR 策略 `all`）。你的任务是**真正干活**，不是写报告。
 
 【管理头】LOADED 声明照旧。open PR = 0，未触冻结线，可建 PR。**一个 Issue 最多一个 PR。**

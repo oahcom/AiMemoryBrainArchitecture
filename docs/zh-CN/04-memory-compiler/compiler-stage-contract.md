@@ -1,3 +1,50 @@
+---
+document_metadata:
+  steward: "E — Memory Compiler Architect"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "No approval record exists in this repository; recorded as NOT_RECORDED rather than inferred."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No repository-level source exists; neither language mirror is independently designated authoritative."
+    en: "docs/en/04-memory-compiler/compiler-stage-contract.md"
+    zh-CN: null
+    mirrors: []
+---
 <!-- 目标：docs/zh-CN/04-memory-compiler/compiler-stage-contract.md | 插入：新增独立 Compiler Stage 契约，不修改现有契约。 -->
 
 # Memory Compiler Stage 契约

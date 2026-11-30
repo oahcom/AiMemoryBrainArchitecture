@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Integration Owner"
   domain: ai-development
   role: guide
   lifecycle:

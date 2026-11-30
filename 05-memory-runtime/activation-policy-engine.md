@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "F — Memory Runtime Architect"
   domain: memory-runtime
   role: design-specification
   lifecycle:

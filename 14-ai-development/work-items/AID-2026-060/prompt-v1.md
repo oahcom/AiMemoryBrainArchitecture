@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration Architect"
   domain: ai-development
   role: work-record
   lifecycle:

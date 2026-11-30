@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "E — Memory Compiler Architect"
   domain: memory-compiler
   role: guide
   lifecycle:

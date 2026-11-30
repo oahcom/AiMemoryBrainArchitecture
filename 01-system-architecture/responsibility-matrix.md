@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "A — Principal Integration Architect / Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
