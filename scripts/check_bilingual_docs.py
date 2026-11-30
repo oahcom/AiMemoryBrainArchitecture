@@ -909,6 +909,58 @@ CATCH_UP_DECLARATION_RE = re.compile(
 )
 
 
+LINK_REPAIR_DECLARATION_RE = re.compile(
+    r"^BILINGUAL-LINK-REPAIR:\s+"
+    r"source=(\S+)\s+"
+    r"counterparts=(\S+)\s*$"
+)
+
+
+def parse_link_repair_declarations(
+    body: str,
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Parse explicit canonical-document link-only repair declarations."""
+    declarations: dict[str, list[str]] = {}
+    errors: list[str] = []
+
+    for line_number, line in enumerate(body.splitlines(), start=1):
+        if not line.startswith("BILINGUAL-LINK-REPAIR:"):
+            continue
+
+        match = LINK_REPAIR_DECLARATION_RE.fullmatch(line)
+        if match is None:
+            errors.append(
+                f"Malformed BILINGUAL-LINK-REPAIR declaration at PR-body "
+                f"line {line_number}"
+            )
+            continue
+
+        source, counterparts_field = match.groups()
+
+        if source in declarations:
+            errors.append(
+                f"Duplicate BILINGUAL-LINK-REPAIR declaration for {source}"
+            )
+            continue
+
+        counterparts = counterparts_field.split(",")
+
+        if (
+            not counterparts
+            or any(not path for path in counterparts)
+            or len(counterparts) != len(set(counterparts))
+        ):
+            errors.append(
+                f"Malformed BILINGUAL-LINK-REPAIR counterpart list for "
+                f"{source}"
+            )
+            continue
+
+        declarations[source] = counterparts
+
+    return declarations, errors
+
+
 def parse_catch_up_declarations(
     body: str,
 ) -> tuple[dict[str, str], list[str]]:
@@ -1009,6 +1061,150 @@ def valid_side_by_side_catch_up(
 ) -> bool:
     """Boolean view of check_side_by_side_catch_up for callers and tests."""
     return check_side_by_side_catch_up(source, counterpart, changed, statuses) is None
+
+
+MARKDOWN_LINK_TARGET_RE = re.compile(
+    r"(\]\()(<[^>\r\n]*>|[^\s)]+)"
+)
+
+
+def _text_at(revision: str, path: str) -> str | None:
+    """Return file contents from a Git revision, or None when absent."""
+    try:
+        return subprocess.check_output(
+            ["git", "show", f"{revision}:{path}"],
+            cwd=ROOT,
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError:
+        return None
+
+
+def _normalised_link_repair_lines(body: str) -> list[str]:
+    """Remove only inline Markdown link targets, preserving all other text."""
+    return [
+        MARKDOWN_LINK_TARGET_RE.sub(r"\1<LINK-TARGET>", line)
+        for line in body.splitlines()
+    ]
+
+
+def check_link_only_repair(
+    source: str,
+    counterparts: list[str],
+    changed: set[str],
+    statuses: dict[str, str],
+) -> str | None:
+    """Verify a canonical-document link-only repair using Git objects.
+
+    The declaration is untrusted. Both the source content and every
+    counterpart are independently verified against BASE_SHA and HEAD_SHA.
+    """
+    # This exception is exclusively for root canonical Markdown documents.
+    if (
+        source.startswith(("docs/", "14-ai-development/"))
+        or not source.endswith(".md")
+    ):
+        return "source is not a root canonical Markdown document"
+
+    if source not in changed:
+        return "source is not changed in this PR"
+
+    if statuses.get(source) == "D":
+        return "source is deleted in this PR"
+
+    expected = [
+        f"docs/en/{source}",
+        f"docs/zh-CN/{source}",
+    ]
+
+    if len(counterparts) != len(expected) or set(counterparts) != set(expected):
+        return (
+            "declared counterparts do not exactly match the required "
+            "English and Chinese mirrors"
+        )
+
+    if not expected:
+        return "source has no required bilingual counterparts"
+
+    for counterpart in expected:
+        if counterpart in changed:
+            return f"counterpart is changed in this PR: {counterpart}"
+
+        base_blob = _blob_at(
+            os.environ.get("BASE_SHA", ""),
+            counterpart,
+        )
+        head_blob = _blob_at(
+            os.environ.get("HEAD_SHA", ""),
+            counterpart,
+        )
+
+        if base_blob is None:
+            return f"counterpart does not exist at PR base: {counterpart}"
+
+        if head_blob is None:
+            return f"counterpart does not exist at PR HEAD: {counterpart}"
+
+        if base_blob != head_blob:
+            return (
+                f"counterpart blob changed between PR base and HEAD: "
+                f"{counterpart}"
+            )
+
+    base = os.environ.get("BASE_SHA", "")
+    head = os.environ.get("HEAD_SHA", "")
+
+    if not base or not head:
+        return "BASE_SHA and HEAD_SHA must both be set"
+
+    base_blob = _blob_at(base, source)
+    head_blob = _blob_at(head, source)
+
+    if base_blob is None:
+        return "source does not exist at PR base"
+
+    if head_blob is None:
+        return "source does not exist at PR HEAD"
+
+    base_text = _text_at(base, source)
+    head_text = _text_at(head, source)
+
+    if base_text is None or head_text is None:
+        return "source contents cannot be read from Git object database"
+
+    base_lines = _normalised_link_repair_lines(base_text)
+    head_lines = _normalised_link_repair_lines(head_text)
+
+    if len(base_lines) != len(head_lines):
+        return "source line count changed outside a link-only repair"
+
+    if base_lines != head_lines:
+        return (
+            "source contains changes outside Markdown link targets; "
+            "normalised line sequences differ"
+        )
+
+    return None
+
+
+def valid_link_only_repair(
+    source: str,
+    counterparts: list[str],
+    changed: set[str],
+    statuses: dict[str, str],
+) -> bool:
+    """Boolean view of check_link_only_repair for callers and tests."""
+    return (
+        check_link_only_repair(
+            source,
+            counterparts,
+            changed,
+            statuses,
+        )
+        is None
+    )
 
 
 def check_counterpart_requirement(
@@ -1419,18 +1615,50 @@ def check_mirror_pairing(changed, statuses, exception):
 
 
 def check_normative_pairing(
-    normative_changes, changed, statuses, complete, exception,
+    normative_changes,
+    changed,
+    statuses,
+    complete,
+    exception,
     catch_up_declarations=None,
+    link_repair_declarations=None,
 ):
     # type: (
     #     list[str], set[str], dict[str, str], bool, bool,
-    #     dict[str, str] | None
+    #     dict[str, str] | None, dict[str, list[str]] | None
     # ) -> list[str]
     """Normative changes need paired counterparts (or an explicit exemption)."""
     errors = []
+
+    link_repair_declarations = link_repair_declarations or {}
+
+    valid_link_repairs = set()
+
+    # Validate every declaration, including declarations for sources
+    # that are not normative changes in this PR.
+    for source, counterparts in link_repair_declarations.items():
+        reason = check_link_only_repair(
+            source,
+            counterparts,
+            changed,
+            statuses,
+        )
+
+        if reason is None:
+            valid_link_repairs.add(source)
+        else:
+            errors.append(
+                f"{source} has an invalid BILINGUAL-LINK-REPAIR "
+                f"declaration: {reason}"
+            )
+
     if not (normative_changes and complete):
         return errors
     for source in normative_changes:
+        # A verified link-only repair does not change bilingual content.
+        # It therefore needs no paired mirror edits.
+        if source in valid_link_repairs:
+            continue
         if source in EMBEDDED_BILINGUAL_SOURCES:
             continue
         if source.startswith(PAIR_EXEMPT_PREFIXES):
@@ -1555,6 +1783,10 @@ def main() -> int:
     errors.extend(history_errors)
     catch_up_declarations, catch_up_errors = parse_catch_up_declarations(body)
     errors.extend(catch_up_errors)
+    link_repair_declarations, link_repair_errors = (
+        parse_link_repair_declarations(body)
+    )
+    errors.extend(link_repair_errors)
     # ADVISORY ONLY: the inheritance requirement originates from the unadopted
     # GOV-DOC-001 v1.2 draft. Reporting it as a blocking error would impose an
     # unapproved normative obligation through tooling, so it is emitted as a
@@ -1607,6 +1839,7 @@ def main() -> int:
             complete,
             exception,
             catch_up_declarations,
+            link_repair_declarations,
         )
     )
     errors.extend(check_normative_root_departures(exception))
