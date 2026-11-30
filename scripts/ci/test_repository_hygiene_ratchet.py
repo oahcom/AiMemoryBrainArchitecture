@@ -93,12 +93,15 @@ class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
                 self.assertEqual(classify(line), "blob")
 
         for line in (
-            "INCOMPLETE ledger cannot be read",
             "NON_BLOB path=x",
             "PATH_MISSING path=<p>; declared=<s>",
         ):
             with self.subTest(line=line):
                 self.assertEqual(classify(line), "other")
+
+    def test_bare_incomplete_fails_closed(self):
+        """#1350: bare INCOMPLETE means an unfinished check, not ratchet debt."""
+        self.assertIsNone(classify("INCOMPLETE ledger cannot be read"))
 
     def test_checker_summary_is_not_a_failure_item(self):
         self.assertTrue(
