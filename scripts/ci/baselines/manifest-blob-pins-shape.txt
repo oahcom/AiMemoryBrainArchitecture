@@ -1,0 +1,3 @@
+# #1350 phase-two shape occurrence ledger baseline.
+# Initial state: 0 entries. Shape-discovered occurrences are tracked independently
+# from the phase-one manifest-blob-pins baseline.

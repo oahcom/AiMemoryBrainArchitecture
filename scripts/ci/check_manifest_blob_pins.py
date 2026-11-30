@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -38,6 +38,7 @@ from manifest_blob_pin_findings import (
 from manifest_blob_pin_discovery import (
     discover_candidates,
     iter_document_scalars,
+    structural_path,
 )
 from manifest_blob_pin_registration import validate_registrations
 
@@ -314,6 +315,27 @@ class Git:
             raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
         if result.returncode:
             raise Violation(f"PATH_MISSING path={path}")
+        return result.stdout
+
+    def object_bytes_by_oid(self, sha: str) -> bytes:
+        """Read the bytes of an existing Git blob by its object ID."""
+        if not isinstance(sha, str) or not HEX40.fullmatch(sha):
+            raise Incomplete(f"invalid Git object SHA for blob read: {sha!r}")
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "blob", sha],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file for {sha}: {exc}") from exc
+        if result.returncode:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise Incomplete(
+                detail or f"cannot read Git blob object {sha}"
+            )
         return result.stdout
 
     def historical_blob_exists(
@@ -2144,12 +2166,549 @@ def verify_reference_modes(
 
     return ok, mismatch, incomplete, problems
 
+@dataclass
+class ShapeOccurrenceLedger:
+    occurrence_ids: set[tuple[str, str]] = field(default_factory=set)
+    duplicate_occurrence_ids: int = 0
+
+    def add(self, manifest: str, structural_field_path: str) -> None:
+        identity = (manifest, structural_field_path)
+        if identity in self.occurrence_ids:
+            self.duplicate_occurrence_ids += 1
+        else:
+            self.occurrence_ids.add(identity)
+
+    def summary_fields(self) -> list[str]:
+        return [
+            f"occurrence_ids={len(self.occurrence_ids)}",
+            f"duplicate_occurrence_ids={self.duplicate_occurrence_ids}",
+        ]
+
+
+@dataclass
+class ShapeDiscoveryResult:
+    counts: dict[str, int]
+    documents: dict[str, Any]
+    base_documents: dict[str, Any]
+    candidates: list[Any]
+
+
+@dataclass
+class ShapeVerificationResult:
+    findings: list[ClassifiedFinding]
+    diagnostics: list[str]
+    occurrence_ledger: ShapeOccurrenceLedger
+    sentinel_instances: int
+    sentinel_suppressed_instances: int
+    incomplete: int
+    violations: int
+
+
+def _shape_candidate_container(
+    document: Any,
+    candidate: Any,
+) -> tuple[Any | None, str | int | None]:
+    target = candidate.field
+
+    def visit(
+        node: Any,
+        parts: tuple[str | int, ...],
+    ) -> tuple[Any | None, str | int | None] | None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child_parts = parts + (str(key),)
+                if structural_path(child_parts) == target:
+                    return node, key
+                found = visit(value, child_parts)
+                if found is not None:
+                    return found
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                child_parts = parts + (index,)
+                if structural_path(child_parts) == target:
+                    return node, index
+                found = visit(value, child_parts)
+                if found is not None:
+                    return found
+        return None
+
+    return visit(document, ()) or (None, None)
+
+
+def _shape_candidate_locator(
+    document: Any,
+    candidate: Any,
+) -> tuple[str | None, str | None]:
+    container, field_tail = _shape_candidate_container(
+        document,
+        candidate,
+    )
+    if not isinstance(container, dict) or field_tail is None:
+        return None, "LOCATOR_MISSING"
+
+    field_name = str(field_tail)
+    base = re.sub(
+        r"(?:_blob)?_sha256(?:_(?:lf|crlf))?$",
+        "",
+        field_name,
+    )
+
+    def valid_locator(value: Any) -> bool:
+        if not isinstance(value, str) or not value or not value.strip():
+            return False
+        if value.startswith("/") or "\\" in value:
+            return False
+        if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", value):
+            return False
+        if any(part == ".." for part in value.split("/")):
+            return False
+        return True
+
+    def candidates_for(keys: list[str]) -> list[str]:
+        return [
+            str(container[key])
+            for key in keys
+            if key in container and valid_locator(container[key])
+        ]
+
+    # Level 1: field-specific locator keys.
+    specific_keys = [f"{base}_path", f"{base}_file"]
+    specific = candidates_for(specific_keys)
+    if len(specific) > 1:
+        return None, "LOCATOR_UNRESOLVED"
+    if len(specific) == 1:
+        return specific[0], None
+
+    # Level 2: generic locator keys.
+    generic_keys = ["path", "file"]
+    generic = candidates_for(generic_keys)
+    if len(generic) > 1:
+        return None, "LOCATOR_UNRESOLVED"
+    if len(generic) == 1:
+        return generic[0], None
+
+    # Level 3: a unique remaining path/file sibling in this mapping.
+    checked_keys = set(specific_keys + generic_keys)
+    sibling_keys = [
+        str(key)
+        for key in container
+        if str(key) not in checked_keys
+        and (str(key).endswith("_path") or str(key).endswith("_file"))
+    ]
+    siblings = candidates_for(sibling_keys)
+    if len(siblings) > 1:
+        return None, "LOCATOR_UNRESOLVED"
+    if len(siblings) == 1:
+        return siblings[0], None
+
+    return None, "LOCATOR_MISSING"
+
+
+def _shape_value_at_path(document: Any, target: str) -> Any:
+    missing = object()
+
+    def visit(
+        node: Any,
+        parts: tuple[str | int, ...],
+    ) -> Any:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child_parts = parts + (str(key),)
+                if structural_path(child_parts) == target:
+                    return value
+                found = visit(value, child_parts)
+                if found is not missing:
+                    return found
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                child_parts = parts + (index,)
+                if structural_path(child_parts) == target:
+                    return value
+                found = visit(value, child_parts)
+                if found is not missing:
+                    return found
+        return missing
+
+    value = visit(document, ())
+    return None if value is missing else value
+
+
+def collect_shape_candidates(
+    git: Git,
+    commit: str,
+    base_commit: str,
+    manifests: list[str],
+) -> ShapeDiscoveryResult:
+    counts = {
+        "candidate_instances": 0,
+        "discovered_occurrences": 0,
+        "mapping_hex_instances": 0,
+        "list_scalar_hex_instances": 0,
+        "sentinel_instances": 0,
+        "malformed_registration_instances": 0,
+    }
+    documents: dict[str, Any] = {}
+    base_documents: dict[str, Any] = {}
+    all_candidates: list[Any] = []
+
+    for manifest_path in manifests:
+        try:
+            candidate_bytes = git.object_bytes(commit, manifest_path)
+        except (Violation, Incomplete):
+            raise
+
+        try:
+            text = candidate_bytes.decode("utf-8")
+            list(iter_document_scalars(text))
+            document = yaml.safe_load(text)
+        except (UnicodeDecodeError, yaml.YAMLError) as exc:
+            raise Incomplete(
+                f"cannot decode or parse candidate manifest "
+                f"{manifest_path}: {exc}"
+            ) from exc
+
+        documents[manifest_path] = document
+
+        base_document = None
+        try:
+            base_bytes = git.object_bytes(base_commit, manifest_path)
+        except (Violation, Incomplete):
+            base_bytes = None
+
+        if base_bytes is not None:
+            try:
+                base_text = base_bytes.decode("utf-8")
+                list(iter_document_scalars(base_text))
+                base_document = yaml.safe_load(base_text)
+            except (UnicodeDecodeError, yaml.YAMLError):
+                base_document = None
+        base_documents[manifest_path] = base_document
+
+        candidates = discover_candidates(
+            document,
+            manifest_path,
+            base_document=base_document,
+            raw_text=text,
+        )
+        all_candidates.extend(candidates)
+        counts["candidate_instances"] += len(candidates)
+
+        for candidate in candidates:
+            if candidate.category == "mapping_hex":
+                counts["mapping_hex_instances"] += 1
+            elif candidate.category == "list_scalar_hex":
+                counts["list_scalar_hex_instances"] += 1
+            elif candidate.category == "sentinel":
+                counts["sentinel_instances"] += 1
+
+        issues = validate_registrations(
+            document,
+            manifest_path,
+            candidates,
+        )
+        counts["malformed_registration_instances"] += len(issues)
+
+    counts["discovered_occurrences"] = (
+        counts["mapping_hex_instances"]
+        + counts["list_scalar_hex_instances"]
+        + counts["sentinel_instances"]
+    )
+
+    return ShapeDiscoveryResult(
+        counts=counts,
+        documents=documents,
+        base_documents=base_documents,
+        candidates=all_candidates,
+    )
+
+
+def verify_shape_candidate(
+    git: Git,
+    commit: str,
+    document: Any,
+    candidate: Any,
+) -> ClassifiedFinding | None:
+    declared = str(candidate.value)
+    field = candidate.field
+
+    if candidate.category == "sentinel":
+        return None
+
+    normalized_declared = declared.lower()
+
+    if HEX40.fullmatch(normalized_declared):
+        algorithm = "git"
+        try:
+            object_type = git.object_type(normalized_declared)
+        except (Incomplete, Violation):
+            object_type = None
+
+        if object_type is None:
+            return ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=field,
+                classification="UNRESOLVED",
+                reason="GIT_OBJECT_MISSING",
+                declared=declared,
+                actual="<not-queried>",
+                path="",
+                algorithm=algorithm,
+                object_type="not_queried",
+            )
+
+        if object_type != "blob":
+            return ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=field,
+                classification="NON_BLOB",
+                reason="NON_BLOB_OBJECT",
+                declared=declared,
+                actual="<not-applicable>",
+                path="",
+                algorithm=algorithm,
+                object_type=object_type,
+            )
+
+        try:
+            data = git.object_bytes_by_oid(normalized_declared)
+        except (Incomplete, Violation):
+            return ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=field,
+                classification="UNRESOLVED",
+                reason="GIT_OBJECT_MISSING",
+                declared=declared,
+                actual="<not-queried>",
+                path="",
+                algorithm=algorithm,
+                object_type="not_queried",
+            )
+
+        actual = git_blob_sha(data)
+        classification = (
+            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+        )
+        return ClassifiedFinding(
+            manifest=candidate.manifest,
+            field=field,
+            classification=classification,
+            reason=(
+                "DIGEST_MATCH"
+                if classification == "VERIFIED"
+                else "DIGEST_MISMATCH"
+            ),
+            declared=declared,
+            actual=actual,
+            path="",
+            algorithm=algorithm,
+            object_type=object_type,
+        )
+
+    if HEX64.fullmatch(normalized_declared):
+        algorithm = "sha256"
+        locator, locator_reason = _shape_candidate_locator(
+            document,
+            candidate,
+        )
+        if not locator:
+            return ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=field,
+                classification="UNRESOLVED",
+                reason=locator_reason or "LOCATOR_MISSING",
+                declared=declared,
+                actual="<not-queried>",
+                path="",
+                algorithm=algorithm,
+                object_type="not_queried",
+            )
+
+        try:
+            data = git.object_bytes(commit, locator)
+        except Violation:
+            return ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=field,
+                classification="PATH_MISSING",
+                reason="PATH_ABSENT",
+                declared=declared,
+                actual="<not-queried>",
+                path=locator,
+                algorithm=algorithm,
+                object_type="not_queried",
+            )
+
+        actual = hashlib.sha256(data).hexdigest()
+        classification = (
+            "VERIFIED" if actual == declared.lower() else "MISMATCH"
+        )
+        return ClassifiedFinding(
+            manifest=candidate.manifest,
+            field=field,
+            classification=classification,
+            reason=(
+                "DIGEST_MATCH"
+                if classification == "VERIFIED"
+                else "DIGEST_MISMATCH"
+            ),
+            declared=declared,
+            actual=actual,
+            path=locator,
+            algorithm=algorithm,
+            object_type="not_queried",
+        )
+
+    return ClassifiedFinding(
+        manifest=candidate.manifest,
+        field=field,
+        classification="UNCLASSIFIED",
+        reason="INVALID_DISCOVERED_CANDIDATE",
+        declared=declared,
+        actual="<not-queried>",
+        path="",
+    )
+
+
+def verify_shape_candidates(
+    git: Git,
+    commit: str,
+    discovery: ShapeDiscoveryResult,
+) -> ShapeVerificationResult:
+    findings: list[ClassifiedFinding] = []
+    diagnostics: list[str] = []
+    occurrence_ledger = ShapeOccurrenceLedger()
+    sentinel_instances = 0
+    sentinel_suppressed_instances = 0
+    incomplete = 0
+    violations = 0
+
+    for candidate in discovery.candidates:
+        if candidate.category == "sentinel":
+            sentinel_instances += 1
+            base_document = discovery.base_documents.get(candidate.manifest)
+            base_value = _shape_value_at_path(
+                base_document,
+                candidate.field,
+            ) if base_document is not None else None
+            base_declared = str(base_value) if base_value is not None else ""
+
+            if HEX40.fullmatch(base_declared):
+                algorithm = "git"
+            elif HEX64.fullmatch(base_declared):
+                algorithm = "sha256"
+            else:
+                sentinel_suppressed_instances += 1
+                continue
+
+            finding = ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=candidate.field,
+                classification="UNRESOLVED",
+                reason="DECLARED_NOT_VERIFIED",
+                declared=base_declared,
+                actual="<not-queried>",
+                path="",
+                algorithm=algorithm,
+                object_type="not_queried",
+            )
+            findings.append(finding)
+            occurrence_ledger.add(finding.manifest, finding.field)
+            diagnostics.append(finding.render_line())
+            violations += 1
+            continue
+
+        document = discovery.documents[candidate.manifest]
+        try:
+            finding = verify_shape_candidate(
+                git,
+                commit,
+                document,
+                candidate,
+            )
+        except Incomplete as exc:
+            incomplete += 1
+            finding = ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=candidate.field,
+                classification="UNCLASSIFIED",
+                reason="GIT_DATA_UNAVAILABLE",
+                declared=str(candidate.value),
+                actual="<not-queried>",
+                path="",
+            )
+            diagnostics.append(
+                f"INCOMPLETE {candidate.manifest} "
+                f"field={candidate.field}: {exc}"
+            )
+        except Violation as exc:
+            violations += 1
+            finding = ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=candidate.field,
+                classification="UNCLASSIFIED",
+                reason="SHAPE_VERIFICATION_VIOLATION",
+                declared=str(candidate.value),
+                actual="<not-queried>",
+                path="",
+            )
+            diagnostics.append(
+                f"VIOLATION {candidate.manifest} "
+                f"field={candidate.field}: {exc}"
+            )
+
+        if finding is None:
+            finding = ClassifiedFinding(
+                manifest=candidate.manifest,
+                field=candidate.field,
+                classification="UNCLASSIFIED",
+                reason="SHAPE_CANDIDATE_NOT_CLASSIFIED",
+                declared=str(candidate.value),
+                actual="<not-queried>",
+                path="",
+            )
+            diagnostics.append(finding.render_line())
+
+        findings.append(finding)
+        occurrence_ledger.add(
+            finding.manifest,
+            finding.field,
+        )
+
+        if finding.classification != "VERIFIED":
+            diagnostics.append(finding.render_line())
+
+        if finding.classification in {
+            "MISMATCH",
+            "PATH_MISSING",
+            "UNRESOLVED",
+            "NON_BLOB",
+            "UNCLASSIFIED",
+        }:
+            violations += 1
+
+    return ShapeVerificationResult(
+        findings=findings,
+        diagnostics=diagnostics,
+        occurrence_ledger=occurrence_ledger,
+        sentinel_instances=sentinel_instances,
+        sentinel_suppressed_instances=sentinel_suppressed_instances,
+        incomplete=incomplete,
+        violations=violations,
+    )
+
+
 def measure_shape_discovery(
     git: Git,
     commit: str,
     base_commit: str,
     manifests: list[str],
 ) -> dict[str, int]:
+    return collect_shape_candidates(
+        git,
+        commit,
+        base_commit,
+        manifests,
+    ).counts
     counts = {
         "candidate_instances": 0,
         "discovered_occurrences": 0,
@@ -2761,28 +3320,46 @@ def verify(
             f"pins={pins_total} excluded={excluded} invalid={invalid}"
         )
 
-    integrity.silent = pins_checked - len(classified)
-    if integrity.silent < 0:
-        raise Violation(
-            "classification accounting overflow: "
-            f"pins_checked={pins_checked} classified={len(classified)}"
-        )
-    integrity.unclassified = tally.unclassified
-
+    phase1_classified_count = len(classified)
     shape_counts = None
+    shape_result = None
+
     if discovery == "shape":
         if not shape_base:
             raise Incomplete(
                 "--discovery=shape requires a trusted --shape-base commit"
             )
-        shape_counts = measure_shape_discovery(
-            git, resolved, shape_base, manifests
+
+        shape_discovery = collect_shape_candidates(
+            git,
+            resolved,
+            shape_base,
+            manifests,
         )
+        shape_counts = shape_discovery.counts
         shape_counts["candidate_instances"] = (
             pins_checked + shape_counts["discovered_occurrences"]
         )
 
-    duplicate_messages = check_occurrence_identity(classified)
+        shape_result = verify_shape_candidates(
+            git,
+            resolved,
+            shape_discovery,
+        )
+        classified.extend(shape_result.findings)
+
+    integrity.silent = pins_checked - phase1_classified_count
+    if integrity.silent < 0:
+        raise Violation(
+            "classification accounting overflow: "
+            f"pins_checked={pins_checked} "
+            f"classified={phase1_classified_count}"
+        )
+    integrity.unclassified = tally.unclassified
+
+    duplicate_messages = check_occurrence_identity(
+        classified[:phase1_classified_count]
+    )
     integrity.duplicate_classifications = len(duplicate_messages)
 
     if verbose:
@@ -2806,15 +3383,91 @@ def verify(
             f"{tally.candidate_instances == pins_checked}"
         )
         if discovery == "shape":
+            shape_tally = Tally()
+            for finding in shape_result.findings:
+                shape_tally.add(finding)
+
+            classified_occurrences = (
+                shape_counts["discovered_occurrences"]
+                - shape_result.sentinel_suppressed_instances
+            )
+            classified_total = (
+                shape_tally.verified
+                + shape_tally.mismatch
+                + shape_tally.path_missing
+                + shape_tally.unresolved
+                + shape_tally.non_blob
+                + shape_tally.unclassified
+            )
+            unaccounted_occurrences = (
+                classified_occurrences - classified_total
+            )
+            shape_conservation_holds = (
+                unaccounted_occurrences == 0
+                and classified_total == classified_occurrences
+            )
+
             print(
                 "conservation_occurrences="
                 f"candidate_instances={shape_counts['candidate_instances']} "
                 f"discovered_occurrences={shape_counts['discovered_occurrences']} "
+                f"classified_occurrences={classified_occurrences} "
                 f"mapping_hex_instances={shape_counts['mapping_hex_instances']} "
                 f"list_scalar_hex_instances={shape_counts['list_scalar_hex_instances']} "
-                f"sentinel_instances={shape_counts['sentinel_instances']} "
-                f"malformed_registration_instances={shape_counts['malformed_registration_instances']}"
+                f"sentinel_instances={shape_result.sentinel_instances} "
+                f"sentinel_suppressed_instances={shape_result.sentinel_suppressed_instances} "
+                f"malformed_registration_instances={shape_counts['malformed_registration_instances']} "
+                "shape_classified="
+                f"verified={shape_tally.verified}+"
+                f"mismatch={shape_tally.mismatch}+"
+                f"path_missing={shape_tally.path_missing}+"
+                f"unresolved={shape_tally.unresolved}+"
+                f"non_blob={shape_tally.non_blob}+"
+                f"unclassified={shape_tally.unclassified} "
+                f"unaccounted_occurrences={unaccounted_occurrences} "
+                f"shape_conservation_holds={shape_conservation_holds}"
             )
+
+            if not shape_conservation_holds:
+                candidate_totals: dict[tuple[str, str, str, str], int] = {}
+                for candidate in discovery_result.candidates:
+                    key = (
+                        candidate.manifest,
+                        candidate.field,
+                        candidate.category,
+                        str(candidate.value),
+                    )
+                    candidate_totals[key] = candidate_totals.get(key, 0) + 1
+
+                finding_totals: dict[tuple[str, str, str], int] = {}
+                for finding in shape_result.findings:
+                    key = (
+                        finding.manifest,
+                        finding.field,
+                        str(finding.declared),
+                    )
+                    finding_totals[key] = finding_totals.get(key, 0) + 1
+
+                print("shape_unaccounted_candidates:")
+                for key, count in candidate_totals.items():
+                    manifest, field, category, declared = key
+                    matched = finding_totals.get(
+                        (manifest, field, declared),
+                        0,
+                    )
+                    missing = max(0, count - matched)
+                    for _ in range(missing):
+                        print(
+                            f"UNACCOUNTED manifest={manifest} "
+                            f"field={field} category={category} "
+                            f"declared={declared}"
+                        )
+            print(
+                "shape_occurrence_ledger: "
+                + " ".join(shape_result.occurrence_ledger.summary_fields())
+            )
+            for diagnostic in shape_result.diagnostics:
+                print(diagnostic)
         else:
             print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
         print("integrity: " + " ".join(integrity.summary_fields()))
@@ -2837,6 +3490,7 @@ def verify(
         or unbound > 0
         or tally.unresolved > 0
         or tally.unclassified > 0
+        or (shape_result is not None and shape_result.violations > 0)
         or ledger_violations_count > 0
         or any(
             problem.startswith("VIOLATION ")
@@ -2957,6 +3611,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.discovery == "off" and args.shape_base:
         parser.error("--shape-base requires --discovery=shape")
+
+    if args.diff_base and args.discovery == "shape":
+        parser.error(
+            "--diff-base cannot be combined with --discovery=shape"
+        )
 
     if args.diff_base and args.allow_missing_ledger:
         parser.error(

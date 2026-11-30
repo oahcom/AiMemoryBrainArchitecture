@@ -2668,46 +2668,678 @@ class ShapeDiscoveryTests(unittest.TestCase):
             f"--shape-base={base_commit}",
         )
 
-        self.assertEqual(code, 0, out + err)
+        self.assertEqual(code, 1, out + err)
 
         match = re.search(
             r"^conservation_occurrences="
             r"candidate_instances=(\d+) "
             r"discovered_occurrences=(\d+) "
+            r"classified_occurrences=(\d+) "
             r"mapping_hex_instances=(\d+) "
             r"list_scalar_hex_instances=(\d+) "
             r"sentinel_instances=(\d+) "
-            r"malformed_registration_instances=(\d+)$",
+            r"sentinel_suppressed_instances=(\d+) "
+            r"malformed_registration_instances=(\d+) "
+            r"shape_classified="
+            r"verified=(\d+)\+"
+            r"mismatch=(\d+)\+"
+            r"path_missing=(\d+)\+"
+            r"unresolved=(\d+)\+"
+            r"non_blob=(\d+)\+"
+            r"unclassified=(\d+) "
+            r"unaccounted_occurrences=(\d+) "
+            r"shape_conservation_holds=(True|False)$",
             out,
             re.MULTILINE,
         )
         self.assertIsNotNone(match, out)
 
-        (
-            candidate_instances,
-            discovered_occurrences,
-            mapping_hex_instances,
-            list_scalar_hex_instances,
-            sentinel_instances,
-            malformed_registration_instances,
-        ) = map(int, match.groups())
+        values = match.groups()
+        self.assertEqual(
+            tuple(map(int, values[:15])),
+            (
+                3,  # candidate_instances
+                3,  # discovered_occurrences
+                3,  # classified_occurrences
+                1,  # mapping_hex_instances
+                1,  # list_scalar_hex_instances
+                1,  # sentinel_instances
+                0,  # sentinel_suppressed_instances
+                0,  # malformed_registration_instances
+                0,  # verified
+                0,  # mismatch
+                0,  # path_missing
+                3,  # unresolved
+                0,  # non_blob
+                0,  # unclassified
+                0,  # unaccounted_occurrences
+            ),
+        )
+        self.assertEqual(values[15], "True")
+
+        ledger_match = re.search(
+            r"^shape_occurrence_ledger: "
+            r"occurrence_ids=(\d+) duplicate_occurrence_ids=(\d+)$",
+            out,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(ledger_match, out)
+        self.assertEqual(
+            tuple(map(int, ledger_match.groups())),
+            (3, 0),
+        )
+
+
+    def test_shape_discovery_uppercase_sha256_is_classified(self):
+        manifest = (
+            "14-ai-development/work-items/AID-2026-915/manifest.yaml"
+        )
+        blob_path = (
+            "14-ai-development/work-items/AID-2026-915/stdout.txt"
+        )
+        blob_data = b"shape discovery uppercase sha256 fixture\n"
+        uppercase_digest = hashlib.sha256(blob_data).hexdigest().upper()
+
+        commit_tree(
+            self.root,
+            {
+                manifest: (
+                    "work_item_id: AID-2026-915\n"
+                    "execution_evidence:\n"
+                    "  pure_rust:\n"
+                    f"    stdout_sha256_recorded: {uppercase_digest}\n"
+                    "    stdout_path: "
+                    "14-ai-development/work-items/AID-2026-915/stdout.txt\n"
+                ),
+                blob_path: blob_data,
+            },
+        )
+
+        code, out, err = self.run_gate(
+            "HEAD",
+            "--discovery=shape",
+            "--shape-base=HEAD",
+        )
+
+        self.assertEqual(code, 0, out + err)
+
+        match = re.search(
+            r"^conservation_occurrences=.*"
+            r"shape_classified="
+            r"verified=(\d+)\+"
+            r"mismatch=(\d+)\+"
+            r"path_missing=(\d+)\+"
+            r"unresolved=(\d+)\+"
+            r"non_blob=(\d+)\+"
+            r"unclassified=(\d+)\s+"
+            r"unaccounted_occurrences=(\d+)\s+"
+            r"shape_conservation_holds=(True|False)$",
+            out,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(match, out)
+        self.assertEqual(
+            tuple(map(int, match.groups()[:7])),
+            (1, 0, 0, 0, 0, 0, 0),
+        )
+        self.assertEqual(match.group(8), "True")
+        self.assertNotIn("INVALID_DISCOVERED_CANDIDATE", out)
+        self.assertNotIn("SHAPE_CANDIDATE_NOT_CLASSIFIED", out)
+
+    def test_diff_base_cannot_be_combined_with_shape_discovery(self):
+        manifest = (
+            "14-ai-development/work-items/AID-2026-916/manifest.yaml"
+        )
+        commit_tree(
+            self.root,
+            {
+                manifest: "work_item_id: AID-2026-916\n",
+            },
+        )
+
+        code, out, err = self.run_gate(
+            "HEAD",
+            "--diff-base=HEAD",
+            "--discovery=shape",
+            "--shape-base=HEAD",
+        )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "cannot be combined with --discovery=shape",
+            err,
+        )
+
+    def _make_shape_test_repo(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        from check_manifest_blob_pins import Git
+
+        temp_dir = tempfile.TemporaryDirectory()
+        root = Path(temp_dir.name)
+        subprocess.run(
+            ["git", "init", "-q"],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "config", "user.email", "shape-tests@example.invalid"],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "config", "user.name", "Shape Tests"],
+            cwd=root,
+            check=True,
+        )
+
+        def git(*args):
+            return subprocess.run(
+                ["git", *args],
+                cwd=root,
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            ).stdout.decode("ascii").strip()
+
+        def commit_file(path, data):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            git("add", path)
+            git("commit", "-q", "-m", f"add {path}")
+            return git("rev-parse", "HEAD")
+
+        commit = commit_file("payload.bin", b"shape-test-payload")
+        return temp_dir, root, Git(root), commit, git
+
+    def test_shape_git_blob_is_verified_without_locator(self):
+        import hashlib
+
+        from check_manifest_blob_pins import (
+            git_blob_sha,
+            verify_shape_candidate,
+        )
+        from types import SimpleNamespace
+
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            data = b"blob-object-without-a-locator"
+            oid = run_git(
+                "hash-object", "-w", "--stdin"
+            ) if False else None
+            import subprocess
+            oid = subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"],
+                cwd=root,
+                input=data,
+                check=True,
+                stdout=subprocess.PIPE,
+            ).stdout.decode("ascii").strip()
+
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.git_blob_sha",
+                value=oid,
+            )
+            finding = verify_shape_candidate(
+                git, commit, {"model": {"git_blob_sha": oid}}, candidate
+            )
+
+            self.assertEqual(finding.classification, "VERIFIED")
+            self.assertEqual(finding.algorithm, "git")
+            self.assertEqual(finding.actual, git_blob_sha(data))
+            self.assertEqual(finding.path, "")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_git_missing_object_is_unresolved(self):
+        from check_manifest_blob_pins import verify_shape_candidate
+        from types import SimpleNamespace
+
+        temp_dir, root, git, commit, _ = self._make_shape_test_repo()
+        try:
+            missing_oid = "f" * 40
+            self.assertIsNone(git.object_type(missing_oid))
+
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.git_blob_sha",
+                value=missing_oid,
+            )
+            finding = verify_shape_candidate(
+                git, commit, {"model": {"git_blob_sha": missing_oid}}, candidate
+            )
+
+            self.assertEqual(finding.classification, "UNRESOLVED")
+            self.assertEqual(finding.reason, "GIT_OBJECT_MISSING")
+            self.assertEqual(finding.algorithm, "git")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_git_commit_object_is_non_blob(self):
+        from check_manifest_blob_pins import verify_shape_candidate
+        from types import SimpleNamespace
+
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="base.sha",
+                value=commit,
+            )
+            finding = verify_shape_candidate(
+                git, commit, {"base": {"sha": commit}}, candidate
+            )
+
+            self.assertEqual(finding.classification, "NON_BLOB")
+            self.assertEqual(finding.reason, "NON_BLOB_OBJECT")
+            self.assertEqual(finding.object_type, "commit")
+            self.assertEqual(finding.algorithm, "git")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sha256_uses_its_own_locator(self):
+        import hashlib
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import verify_shape_candidate
+
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            payload = b"sha256-located-payload"
+            payload_path = root / "sha-payload.bin"
+            payload_path.write_bytes(payload)
+            run_git("add", "sha-payload.bin")
+            run_git("commit", "-q", "-m", "add sha payload")
+            commit = run_git("rev-parse", "HEAD")
+
+            digest = hashlib.sha256(payload).hexdigest()
+            document = {
+                "model": {
+                    "sha256": digest,
+                    "path": "sha-payload.bin",
+                }
+            }
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.sha256",
+                value=digest,
+            )
+            finding = verify_shape_candidate(
+                git, commit, document, candidate
+            )
+
+            self.assertEqual(finding.classification, "VERIFIED")
+            self.assertEqual(finding.algorithm, "sha256")
+            self.assertEqual(finding.actual, digest)
+            self.assertEqual(finding.path, "sha-payload.bin")
+            self.assertEqual(finding.object_type, "not_queried")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sha256_without_locator_is_unresolved(self):
+        import hashlib
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import verify_shape_candidate
+
+        temp_dir, root, git, commit, _ = self._make_shape_test_repo()
+        try:
+            digest = hashlib.sha256(b"no-locator").hexdigest()
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.sha256",
+                value=digest,
+            )
+            finding = verify_shape_candidate(
+                git,
+                commit,
+                {"model": {"sha256": digest}},
+                candidate,
+            )
+
+            self.assertEqual(finding.classification, "UNRESOLVED")
+            self.assertEqual(finding.reason, "LOCATOR_MISSING")
+            self.assertEqual(finding.algorithm, "sha256")
+            self.assertEqual(finding.object_type, "not_queried")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sha256_locator_path_absent_is_path_missing(self):
+        import hashlib
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import verify_shape_candidate
+
+        temp_dir, root, git, commit, _ = self._make_shape_test_repo()
+        try:
+            digest = hashlib.sha256(b"not-in-tree").hexdigest()
+            document = {
+                "model": {
+                    "sha256": digest,
+                    "path": "absent-payload.bin",
+                }
+            }
+            candidate = SimpleNamespace(
+                category="mapping_hex",
+                manifest="manifest.yaml",
+                field="model.sha256",
+                value=digest,
+            )
+            finding = verify_shape_candidate(
+                git, commit, document, candidate
+            )
+
+            self.assertEqual(finding.classification, "PATH_MISSING")
+            self.assertEqual(finding.reason, "PATH_ABSENT")
+            self.assertEqual(finding.path, "absent-payload.bin")
+            self.assertEqual(finding.object_type, "not_queried")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sentinel_replacing_base_hex_is_unresolved(self):
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import (
+            ShapeDiscoveryResult,
+            verify_shape_candidates,
+        )
+
+        temp_dir, root, git, commit, _ = self._make_shape_test_repo()
+        try:
+            candidate = SimpleNamespace(
+                category="sentinel",
+                manifest="manifest.yaml",
+                field="model.git_blob_sha",
+                value="<sentinel>",
+            )
+            discovery = ShapeDiscoveryResult(
+                counts={
+                    "candidate_instances": 1,
+                    "discovered_occurrences": 1,
+                    "mapping_hex_instances": 0,
+                    "list_scalar_hex_instances": 0,
+                    "sentinel_instances": 1,
+                    "malformed_registration_instances": 0,
+                },
+                documents={"manifest.yaml": {"model": {"git_blob_sha": "<sentinel>"}}},
+                base_documents={
+                    "manifest.yaml": {
+                        "model": {"git_blob_sha": "a" * 40}
+                    }
+                },
+                candidates=[candidate],
+            )
+
+            result = verify_shape_candidates(git, commit, discovery)
+
+            self.assertEqual(result.sentinel_instances, 1)
+            self.assertEqual(result.sentinel_suppressed_instances, 0)
+            self.assertEqual(len(result.findings), 1)
+            self.assertEqual(result.findings[0].classification, "UNRESOLVED")
+            self.assertEqual(
+                result.findings[0].reason,
+                "DECLARED_NOT_VERIFIED",
+            )
+            self.assertEqual(result.findings[0].algorithm, "git")
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_sentinel_over_base_sentinel_is_suppressed(self):
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import (
+            ShapeDiscoveryResult,
+            verify_shape_candidates,
+        )
+
+        temp_dir, root, git, commit, _ = self._make_shape_test_repo()
+        try:
+            candidate = SimpleNamespace(
+                category="sentinel",
+                manifest="manifest.yaml",
+                field="model.git_blob_sha",
+                value="<sentinel>",
+            )
+            discovery = ShapeDiscoveryResult(
+                counts={
+                    "candidate_instances": 1,
+                    "discovered_occurrences": 1,
+                    "mapping_hex_instances": 0,
+                    "list_scalar_hex_instances": 0,
+                    "sentinel_instances": 1,
+                    "malformed_registration_instances": 0,
+                },
+                documents={"manifest.yaml": {"model": {"git_blob_sha": "<sentinel>"}}},
+                base_documents={
+                    "manifest.yaml": {
+                        "model": {"git_blob_sha": "<sentinel>"}
+                    }
+                },
+                candidates=[candidate],
+            )
+
+            result = verify_shape_candidates(git, commit, discovery)
+
+            self.assertEqual(result.sentinel_instances, 1)
+            self.assertEqual(result.sentinel_suppressed_instances, 1)
+            self.assertEqual(result.findings, [])
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_occurrence_conservation_with_mixed_candidates(self):
+        import hashlib
+        from types import SimpleNamespace
+
+        from check_manifest_blob_pins import (
+            ShapeDiscoveryResult,
+            verify_shape_candidates,
+        )
+
+        temp_dir, root, git, commit, run_git = self._make_shape_test_repo()
+        try:
+            blob_data = b"mixed-conservation-blob"
+            import subprocess
+            blob_oid = subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"],
+                cwd=root,
+                input=blob_data,
+                check=True,
+                stdout=subprocess.PIPE,
+            ).stdout.decode("ascii").strip()
+
+            sha_data = b"mixed-sha256-payload"
+            (root / "mixed.bin").write_bytes(sha_data)
+            run_git("add", "mixed.bin")
+            run_git("commit", "-q", "-m", "add mixed payload")
+            commit = run_git("rev-parse", "HEAD")
+            digest = hashlib.sha256(sha_data).hexdigest()
+
+            candidates = [
+                SimpleNamespace(
+                    category="mapping_hex",
+                    manifest="manifest.yaml",
+                    field="model.git_blob_sha",
+                    value=blob_oid,
+                ),
+                SimpleNamespace(
+                    category="mapping_hex",
+                    manifest="manifest.yaml",
+                    field="model.sha256",
+                    value=digest,
+                ),
+                SimpleNamespace(
+                    category="sentinel",
+                    manifest="manifest.yaml",
+                    field="model.replaced_sha",
+                    value="<sentinel>",
+                ),
+                SimpleNamespace(
+                    category="sentinel",
+                    manifest="manifest.yaml",
+                    field="model.already_sentinel",
+                    value="<sentinel>",
+                ),
+            ]
+            discovery = ShapeDiscoveryResult(
+                counts={
+                    "candidate_instances": 4,
+                    "discovered_occurrences": 4,
+                    "mapping_hex_instances": 2,
+                    "list_scalar_hex_instances": 0,
+                    "sentinel_instances": 2,
+                    "malformed_registration_instances": 0,
+                },
+                documents={
+                    "manifest.yaml": {
+                        "model": {
+                            "git_blob_sha": blob_oid,
+                            "sha256": digest,
+                            "replaced_sha": "<sentinel>",
+                            "already_sentinel": "<sentinel>",
+                            "path": "mixed.bin",
+                        }
+                    }
+                },
+                base_documents={
+                    "manifest.yaml": {
+                        "model": {
+                            "replaced_sha": "b" * 40,
+                            "already_sentinel": "<sentinel>",
+                        }
+                    }
+                },
+                candidates=candidates,
+            )
+
+            result = verify_shape_candidates(git, commit, discovery)
+            classified_occurrences = (
+                discovery.counts["discovered_occurrences"]
+                - result.sentinel_suppressed_instances
+            )
+            classes = {
+                "VERIFIED",
+                "MISMATCH",
+                "PATH_MISSING",
+                "UNRESOLVED",
+                "NON_BLOB",
+                "UNCLASSIFIED",
+            }
+            classified_total = sum(
+                finding.classification in classes
+                for finding in result.findings
+            )
+
+            self.assertEqual(result.sentinel_instances, 2)
+            self.assertEqual(result.sentinel_suppressed_instances, 1)
+            self.assertEqual(classified_occurrences, 3)
+            self.assertEqual(classified_total, classified_occurrences)
+            self.assertEqual(
+                sum(
+                    finding.classification == "VERIFIED"
+                    for finding in result.findings
+                )
+                + sum(
+                    finding.classification == "MISMATCH"
+                    for finding in result.findings
+                )
+                + sum(
+                    finding.classification == "PATH_MISSING"
+                    for finding in result.findings
+                )
+                + sum(
+                    finding.classification == "UNRESOLVED"
+                    for finding in result.findings
+                )
+                + sum(
+                    finding.classification == "NON_BLOB"
+                    for finding in result.findings
+                )
+                + sum(
+                    finding.classification == "UNCLASSIFIED"
+                    for finding in result.findings
+                ),
+                classified_occurrences,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_shape_discovery_result_retains_base_document_per_manifest(self):
+        # Keep the base and candidate commits distinct so this verifies that
+        # discovery retains the corresponding base document for each manifest.
+        first_manifest = (
+            "14-ai-development/work-items/AID-2026-917/manifest.yaml"
+        )
+        second_manifest = (
+            "14-ai-development/work-items/AID-2026-918/manifest.yaml"
+        )
+
+        base_commit = commit_tree(
+            self.root,
+            {
+                first_manifest: (
+                    "work_item_id: AID-2026-917\n"
+                    "base_only: first\n"
+                ),
+                second_manifest: (
+                    "work_item_id: AID-2026-918\n"
+                    "base_only: second\n"
+                ),
+            },
+        )
+        commit_tree(
+            self.root,
+            {
+                first_manifest: (
+                    "work_item_id: AID-2026-917\n"
+                    "candidate_only: first\n"
+                ),
+                second_manifest: (
+                    "work_item_id: AID-2026-918\n"
+                    "candidate_only: second\n"
+                ),
+            },
+        )
+
+        discovery = checker.collect_shape_candidates(
+            checker.Git(self.root),
+            "HEAD",
+            base_commit,
+            [first_manifest, second_manifest],
+        )
 
         self.assertEqual(
-            discovered_occurrences,
-            mapping_hex_instances
-            + list_scalar_hex_instances
-            + sentinel_instances,
+            checker._shape_value_at_path(
+                discovery.base_documents[first_manifest],
+                "base_only",
+            ),
+            "first",
         )
-        self.assertGreaterEqual(sentinel_instances, 1)
-        self.assertEqual(malformed_registration_instances, 0)
-        self.assertGreaterEqual(
-            candidate_instances,
-            discovered_occurrences,
+        self.assertEqual(
+            checker._shape_value_at_path(
+                discovery.base_documents[second_manifest],
+                "base_only",
+            ),
+            "second",
         )
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
+        self.assertIsNone(
+            checker._shape_value_at_path(
+                discovery.documents[first_manifest],
+                "base_only",
+            )
+        )
+        self.assertIsNone(
+            checker._shape_value_at_path(
+                discovery.documents[second_manifest],
+                "base_only",
+            )
+        )
 
