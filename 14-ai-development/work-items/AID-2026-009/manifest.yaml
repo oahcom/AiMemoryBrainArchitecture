@@ -62,11 +62,13 @@ prompt:
 baseline:
   repository: oahcom/AiMemoryBrainArchitecture
   target_branch: main
-  base_sha: NOT_CAPTURED_IN_THIS_REGISTRATION_READ
+  base_sha: f16d04de67b8955b77e7f25d4685ef5e500a471d
   base_sha_note: >-
-    The registration package does not claim an exact main SHA from this
-    read. Capture the exact main HEAD when L0 performs remote registration
-    and record the actual source of that value.
+    Derived from the first-add commit for this manifest:
+    cbe682ca3f2d2ae2a5c7f2fa2fb3edcf7f9fe91d. That commit has exactly one
+    parent, f16d04de67b8955b77e7f25d4685ef5e500a471d, and is an ancestor of
+    the measured target main commit. The parent was main HEAD immediately
+    before the manifest was first added, so it is the registration baseline.
 
 dependencies:
   - item: PR #249

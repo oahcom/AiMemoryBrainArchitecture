@@ -2703,13 +2703,18 @@ def verify(
         for finding in classified:
             if finding.classification != "VERIFIED":
                 print(finding.render_line())
+
         for problem in problems:
             if problem.startswith(("MISMATCH ", "UNBOUND_BLOB_SHA256 ")):
                 continue
-            if problem.startswith("PATH_MISSING ") and not problem.startswith(
-                "PATH_MISSING prompt_snapshot "
-            ):
-                continue
+            if problem.startswith("PATH_MISSING "):
+                if not problem.startswith("PATH_MISSING prompt_snapshot "):
+                    continue
+
+            # Ordinary PATH_MISSING pin findings have already been
+            # rendered through `classified`. Unpinned prompt snapshot
+            # existence findings are independent of the pin ledger and
+            # must remain visible through this problems output path.
             print(problem)
 
     has_violation = (
