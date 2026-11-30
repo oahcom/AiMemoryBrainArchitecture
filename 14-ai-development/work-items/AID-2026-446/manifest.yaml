@@ -1,5 +1,5 @@
-work_item_id: AID-2026-432
-title: "Accept every legal issue_refs spelling and label presentation in the Session Evidence validator"
+work_item_id: AID-2026-446
+title: "Correct issue_refs parsing and field-label presentation in the Session Evidence validator"
 class: GATE/CI/TEST
 risk: R1
 risk_rationale: "Changes only the Session Evidence validator's input parsing and its own tests. No rule, threshold, effective date, mapping-table structure or evidence-section requirement is relaxed."
@@ -12,18 +12,18 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-30"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: 786e2af1d1c6e55f0250ccbf835e429aa578243f
+base_commit_sha: 0085ca713abccea73ca4088c1d8193548a9028f9
 
 scope:
   objective: >-
-    Stop the Session Evidence validator from rejecting legal input. A manifest
-    that declares `issue_refs: []` is valid YAML and must parse; a field label
-    wrapped in Markdown emphasis names the same field as the plain label; and
-    `Session evidence` is an exact alias of `Session evidence reference(s)`.
+    Correct the Session Evidence validator's parsing of empty inline issue_refs
+    lists and Markdown field-label presentation. Add the inline-only
+    `Session evidence` field alias and field-format guidance without expanding
+    the accepted non-empty inline issue_refs syntax or relaxing validation.
   in_scope:
     - "scripts/governance/session_evidence/validate.py"
     - "tests/session_evidence/test_validate.py"
-    - "14-ai-development/work-items/AID-2026-432/"
+    - "14-ai-development/work-items/AID-2026-446/"
   out_of_scope:
     - "Changing AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC or the NOT_APPLICABLE policy"
     - "Treating a pull-request number as an Issue number"
@@ -32,23 +32,31 @@ scope:
     - "Relaxing the exact evidence-section headings Actual AI input and AI-visible output"
     - "Changing .github/workflows/session-evidence.yml"
     - "Editing another pull request's branch or body"
+    - "Changing raw-string duplicate detection for #264 versus #0264"
+    - "Accepting unverified Issue references such as #999999"
+    - "Changing cross-repository shorthand handling such as other/repo#264"
+    - "Changing handling of unsupported issue_refs list indentation"
   contract:
+    - "The inline alias `session evidence` resolves to `session evidence reference(s)`."
+    - "The `session evidence` alias is accepted only in inline Label: value form."
+    - "An outer Markdown bold/emphasis pair around a field label is normalized as presentation."
     - "`issue_refs: []` parses as an empty list."
+    - "`issue_refs: [ ]` parses as an empty list."
     - "`issue_refs:` followed by block items parses as that list."
     - "Two issue_refs declarations in one entry remain an error."
     - "An inline issue_refs value that is neither [] nor a block list is rejected with a specific message."
     - "Markdown emphasis around a label is stripped; emphasis never reaches the value or the YES/NO enumeration check."
-    - "`Session evidence` resolves to the same field as `Session evidence reference(s)`, inline only; a `## Session Evidence` section heading is not the field."
     - "Every value requirement is unchanged: YES needs a reference, NO needs N/A, every reference must resolve in the PR Head tree."
     - "The per-Issue mapping table still requires its three exact column names."
     - "Evidence documents still require the exact headings Session role, Actual AI input and AI-visible output."
+    - "The four explicitly excluded parser weaknesses remain outside this work item's scope."
 
-evidence: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
     relationship: reference
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
@@ -60,14 +68,14 @@ session_evidence:
     issue_refs:
       - "#264"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
     executed_prompt_sha256: "85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4"
     executed_prompt_bytes: 2544
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
 prompt_sha256: "85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4"
 prompt_file_blob_sha: "2d08a07c015f0c9986de34f467d8ccbc7649cd10"
 prompt_commit_trace_initial_registration: true
@@ -86,13 +94,13 @@ review:
 implementation:
   status: NOT_STARTED
   summary: >-
-    Validator parsing fix and its regression tests are authored. Coordinator
-    application, CI execution, independent review and Owner acceptance are not
-    verified by this record.
+    Validator parsing fix and regression tests are authored. Coordinator
+    application, corrected-head CI execution, independent review and Owner
+    acceptance are not verified by this record.
   files_changed:
     - "scripts/governance/session_evidence/validate.py"
     - "tests/session_evidence/test_validate.py"
-    - "14-ai-development/work-items/AID-2026-432/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-446/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-446/session-evidence.md"
   tests:
-    - "PASS: python -m unittest discover -s tests/session_evidence -p test_*.py (182 tests)"
+    - "Previously reported: python -m unittest discover -s tests/session_evidence -p test_*.py (182 tests); corrected-head rerun pending"
