@@ -74,8 +74,6 @@ documentation:
     relationship: reference
   - path: ".github/workflows/protection-fingerprint.yml"
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-434/evidence.md
-    relationship: reference
   - path: 14-ai-development/work-items/AID-2026-454/manifest.yaml
     relationship: schema
   - path: 14-ai-development/work-items/AID-2026-454/evidence.md
