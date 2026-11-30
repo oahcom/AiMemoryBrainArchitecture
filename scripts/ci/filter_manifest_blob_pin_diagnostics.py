@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Select manifest blob-pin diagnostics without hiding checker failures.
 
-The checker has two valid failure classes (exit 1): blob-pin diagnostics
-and unresolved-ledger diagnostics. Each ratchet consumes only its own
-class. Exit 2, unexpected output, or an unclassified exit-1 result is
+The checker has two valid failure classes (exit 1):
+blob-pin diagnostics (including reference-policy diagnostics) and
+unresolved-ledger diagnostics. Each ratchet consumes only its own class.
+
+Exit 2, unexpected output, or an unclassified exit-1 result is
 INCOMPLETE and must not be interpreted as a clean failure set.
 """
 from __future__ import annotations
@@ -18,7 +20,8 @@ SUMMARY_RE = re.compile(
     r"^main=[0-9a-fA-F]{40,64}\s+"
     r"manifests=\d+\s+pins=\d+\s+ok=\d+\s+"
     r"mismatch=\d+\s+path_missing=\d+\s+"
-    r"incomplete=\d+\s+unbound=\d+$"
+    r"incomplete=\d+\s+unbound=\d+"
+    r"(?:\s+excluded=\d+\s+invalid=\d+\s+pins_checked=\d+)?$"
 )
 
 # The checker prints a second summary line when a ledger is present:
@@ -37,14 +40,25 @@ BLOB_MISSING_KINDS = frozenset(
     }
 )
 
+# Reference-policy diagnostics emitted by check_manifest_blob_pins.py.
+# These diagnostics belong to the blob scope.
+POLICY_PREFIXES = (
+    "HISTORICAL_REFERENCE_NOT_FOUND ",
+    "CURRENT_REFERENCE_MISMATCH ",
+    "REFERENCE_MODE_MISSING_OR_INVALID ",
+)
+
 
 def is_summary(line: str) -> bool:
     value = line.strip()
-    return bool(SUMMARY_RE.fullmatch(value) or LEDGER_SUMMARY_RE.fullmatch(value))
+    return bool(
+        SUMMARY_RE.fullmatch(value)
+        or LEDGER_SUMMARY_RE.fullmatch(value)
+    )
 
 
 def classify(line: str) -> str | None:
-    """Return 'blob', 'unresolved', 'other', or None for unknown output."""
+    """Return 'blob', 'unresolved', 'other', or None."""
     value = line.strip()
 
     if not value or is_summary(value):
@@ -77,6 +91,9 @@ def classify(line: str) -> str | None:
 
     if value.startswith("VIOLATION ledger"):
         return "unresolved"
+
+    if value.startswith(POLICY_PREFIXES):
+        return "blob"
 
     return None
 
@@ -174,8 +191,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    # Exit 1 is a valid completed scan. A diagnostic belonging to the
-    # other ratchet scope is intentionally not emitted into this scope.
+    # Exit 1 is a valid completed scan. Diagnostics belonging to the
+    # other ratchet scope are intentionally excluded from this scope.
     return 1 if selected else 0
 
 
