@@ -344,6 +344,12 @@ The repair was restored at implementation HEAD:
 
 `4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
 
+The branch subsequently received a documentation-only evidence update:
+
+`71f9832814c7fc70bf4ddcd5b065d75db4be46e2`
+
+No code changed in that subsequent commit.
+
 Command:
 
 ```powershell
@@ -416,9 +422,15 @@ Implementation branch:
 
 `fix/aid-2026-450-push-claim-ownership`
 
-Implementation HEAD:
+Implementation HEAD (current PR candidate):
+
+`71f9832814c7fc70bf4ddcd5b065d75db4be46e2`
+
+Code verification HEAD:
 
 `4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
+
+The only commit between the code verification HEAD and current PR candidate HEAD is a documentation-only update to `evidence.md`.
 
 PR:
 
@@ -441,7 +453,13 @@ Status: PENDING.
 
 Required reviewed HEAD:
 
+`71f9832814c7fc70bf4ddcd5b065d75db4be46e2`
+
+Code verification HEAD:
+
 `4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
+
+The review must cover the exact current PR HEAD, including the documentation-only evidence update.
 
 Owner acceptance:
 
@@ -496,9 +514,15 @@ PR base:
 
 `c3cc9751bbf3377cc84a2dce30e53a29603d25a7`
 
-Implementation HEAD:
+Implementation HEAD (current PR candidate):
+
+`71f9832814c7fc70bf4ddcd5b065d75db4be46e2`
+
+Code verification HEAD:
 
 `4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
+
+The only subsequent commit is a documentation-only update to `evidence.md`.
 
 Independent reviewer:
 
