@@ -8,7 +8,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "Session identity and original transcript are not recorded. Prompt provenance remains NOT_VERIFIED. Supplied test result is 78 passed and 1 failed."
+      last_verification_note: "Session identity and original transcript are not recorded. Prompt provenance remains NOT_VERIFIED. The corrected local regression suite passed all 79 tests, and the exact-commit checker passed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. CI, CodeQL, independent exact-Head review, merge, and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -36,7 +36,7 @@ It requires preservation of the exact existing absent-prompt sentinel, independe
 
 It also requires a correction to diagnostic rendering so that an independent `PATH_MISSING prompt_snapshot` problem is printed without duplicating ordinary classified pin diagnostics.
 
-The task input identifies Issue #1655 and supplies the current five-file working-tree change, its base commit, and the observed local test result of 78 passing tests and one failing test out of 79.
+The task input identifies Issue #1655 and supplies the current five-file working-tree change, its base commit, and the observed local test result of 79 passing tests and zero failing tests out of 79. The corrected regression suite and exact-commit checker subsequently passed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43.
 
 This section is a reconstructed description of the task input. It is not the original platform-transmitted prompt bytes, a raw conversation export, or an independently verified transcript.
 
@@ -87,23 +87,64 @@ The new Work Item record consists of:
 - `evidence.md`
 - `session-evidence.md`
 
-The supplied local test result is:
+The corrected local test result was observed on commit
+56bbdf7d27833f6efc1164dadece24eb290e0f43.
+
+Command:
 
 `python scripts/ci/test_check_manifest_blob_pins.py`
 
+Observed result:
+
 - 79 tests total.
-- 78 passed.
-- 1 failed.
+- 79 passed.
+- 0 failed.
+- Result: OK.
+- Exit code: 0.
 
-The failure is `test_unpinned_prompt_snapshot_path_missing_fails_closed`.
+The previously failing test
+`test_unpinned_prompt_snapshot_path_missing_fails_closed`
+now passes.
 
-The checker reports `path_missing=1` but the expected independent `PATH_MISSING prompt_snapshot` line is absent from stdout.
+The exact-commit checker also passed:
 
-The proposed correction changes only the diagnostic rendering boundary. It does not insert the unpinned finding into the classified six-class pin population.
+`python scripts/ci/check_manifest_blob_pins.py --commit 56bbdf7d2`
 
-The corrected test suite has not yet been reported.
+Observed:
 
-The exact-commit checker, diagnostic ratchet, GitHub CI, CodeQL, independent review, and Owner acceptance have not been established.
+manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+incomplete=0 unbound=0
+
+Conservation:
+
+candidate_instances=666
+pins_checked=666
+candidate_instances_equals_pins_checked=True
+
+Both commands exited successfully.
+
+The applied correction changes only the diagnostic rendering
+boundary. It does not insert the unpinned finding into the
+classified six-class pin population.
+
+The corrected regression suite and exact-commit checker have
+both passed.
+
+Additional observed results:
+
+- Work-item uniqueness: PASS, duplicate_declarations=0.
+- Repository hygiene: PASS, review_contract_new_findings=0,
+  four new paths admitted.
+- Prompt-to-commit trace: PASS, no ratchet violations in base,
+  head, or comparison.
+- Bilingual documentation: PASS, 10 changed paths inspected.
+
+Manifest schema validation returned exit code 1 due to the
+pre-existing base work item FIX-2026-P1-T1. AID-2026-453
+had zero reported schema findings.
+
+GitHub Actions CI, CodeQL, independent exact-Head review,
+merge, and Owner acceptance remain unverified.
 
 ## Scope boundary
 

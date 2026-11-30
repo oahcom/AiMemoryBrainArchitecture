@@ -24,7 +24,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-30"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: laneC-rebuild
+base_branch: main
 base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
 tracking_issue: "#1655"
 
@@ -143,21 +143,28 @@ documentation:
     relationship: evidence
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
-    The proposed implementation adds an independent existence-validation
-    pass for unpinned prompt snapshot paths, preserves the exact sentinel
-    exemption, adds a blob-scoped diagnostic kind, and adds regression
-    coverage. The current supplied local test result is 78 passing and
-    1 failing out of 79 tests. The failing test confirms that the missing
-    snapshot increments path_missing but its diagnostic is suppressed
-    by the existing renderer because the independent problem is not a
-    ClassifiedFinding. The prescribed renderer correction retains the
-    independent diagnostic without adding the finding to six-class pin
-    accounting. The correction has been authored but its execution and
-    resulting test output have not yet been reported. The exact-commit
-    checker result, CI, CodeQL, independent review, and Owner acceptance
-    remain unverified.
+    The implementation adds an independent existence-validation
+    pass for unpinned prompt snapshot paths, preserves the exact
+    sentinel exemption, adds a blob-scoped diagnostic kind, and
+    adds regression coverage. The renderer correction retains
+    independent PATH_MISSING prompt_snapshot diagnostics without
+    adding the finding to six-class pin accounting. The corrected
+    local regression suite passed all 79 tests with exit code 0
+    on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. The
+    exact-commit checker also passed on that commit:
+    manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+    incomplete=0 unbound=0. Conservation remained
+    666=666+0+0+0+0+0, with pins_checked=666 and
+    candidate_instances_equals_pins_checked=True. Work-item
+    uniqueness, repository hygiene, prompt-to-commit trace, and
+    bilingual documentation checks passed. Manifest schema
+    validation returned exit code 1 because of the pre-existing
+    base work item FIX-2026-P1-T1; AID-2026-453 had zero reported
+    schema findings. GitHub Actions CI, CodeQL, independent
+    exact-Head review, merge, and Owner acceptance remain
+    unverified.
   pull_request: null
   merge_commit: ""
   implementation_commit: ""
@@ -175,35 +182,52 @@ implementation:
     - "14-ai-development/work-items/AID-2026-453/session-evidence.md"
   tests:
     - >-
-      OBSERVED: python scripts/ci/test_check_manifest_blob_pins.py —
-      79 tests; 78 passed and 1 failed.
+      PASS: python scripts/ci/test_check_manifest_blob_pins.py
+      — 79 tests, OK, exit code 0.
+      Executed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43.
     - >-
-      FAIL: test_unpinned_prompt_snapshot_path_missing_fails_closed.
-      The checker increments path_missing=1 but the expected
-      PATH_MISSING prompt_snapshot diagnostic is absent from stdout.
-      The failure is attributable to the renderer suppressing the
-      independent problems entry on the assumption that it has already
-      been rendered through the classified pin findings.
+      PASS: python scripts/ci/check_manifest_blob_pins.py
+      --commit 56bbdf7d2
+      — manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+      incomplete=0 unbound=0, exit code 0.
+      Conservation:
+      candidate_instances=666 pins_checked=666
+      candidate_instances_equals_pins_checked=True.
     - >-
-      NOT_RUN: python scripts/ci/test_check_manifest_blob_pins.py
-      after the diagnostic renderer correction.
+      BLOCKED_BY_BASELINE: check_work_item_manifest_schema.py --root .
+      — exit code 1. AID-2026-453 has zero findings.
+      The reported failure concerns the pre-existing base work item
+      FIX-2026-P1-T1, which lacks required schema fields.
+      No AID-2026-453 schema violation was reported.
     - >-
-      NOT_RUN: python scripts/ci/check_manifest_blob_pins.py
-      --commit <exact tested commit>.
+      PASS: check_work_item_uniqueness.py
+      --base origin/main --head 56bbdf7d2 --pull-request 1699
+      — candidate_ids=226 target_ids=231 introduced=1 shared=225
+      duplicate_declarations=0, exit code 0.
     - >-
-      NOT_RUN: upstream manifest blob-pin diagnostic ratchet after
-      the diagnostic renderer correction.
+      PASS: check_repository_hygiene.py
+      --base origin/main --head 56bbdf7d2
+      — review_contract_new_findings=0;
+      Repository new-file admission passed: 4 new path(s) checked,
+      exit code 0.
     - >-
-      NOT_RUN: applicable manifest schema, documentation-link,
-      repository-hygiene, and line-ending checks on the final Head.
+      PASS: check_prompt_commit_trace.py
+      — base snapshot and head snapshot both have empty ratchet_violations;
+      comparison ratchet_violations=[], exit code 0.
     - >-
-      NOT_RUN: GitHub Actions CI on the final Head.
+      PASS: check_bilingual_docs.py
+      — BASE_SHA/HEAD_SHA supplied;
+      PASS (10 changed paths inspected), exit code 0.
     - >-
-      NOT_RUN: CodeQL on the final Head.
+      NOT_RUN: GitHub Actions CI on the submitted pull-request Head.
+    - >-
+      NOT_RUN: CodeQL on the submitted pull-request Head.
     - >-
       NOT_RECORDED: independent exact-Head review.
     - >-
       NOT_RECORDED: Owner acceptance.
+    - >-
+      NOT_RECORDED: merge status and merge commit.
 
 session_evidence:
   - role: IMPLEMENTER
@@ -243,10 +267,16 @@ evidence:
     byte pin candidate. The candidate_instances equals pins_checked
     conservation equation therefore remains scoped to pin candidates.
   - >-
-    The current supplied test observation is 79 total tests, 78 passing,
-    and one failure in
-    test_unpinned_prompt_snapshot_path_missing_fails_closed. The
-    failure is the missing stdout diagnostic despite path_missing=1.
+    The corrected local test observation on commit
+    56bbdf7d27833f6efc1164dadece24eb290e0f43 is 79 total tests,
+    79 passing, and zero failures; the command exited 0.
+    The previously failing test
+    test_unpinned_prompt_snapshot_path_missing_fails_closed
+    now passes. The exact-commit checker also exited 0:
+    manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+    incomplete=0 unbound=0. Conservation remained
+    666=666+0+0+0+0+0, with pins_checked=666 and
+    candidate_instances_equals_pins_checked=True.
   - >-
     The current working-tree change removes the dangling
     executed_prompt_snapshot_file field from

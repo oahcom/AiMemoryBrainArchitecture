@@ -8,7 +8,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "Records supplied working-tree changes and the observed 78/79 local test result. Final renderer correction and exact-commit verification are not yet confirmed."
+      last_verification_note: "Corrected regression suite passed all 79 tests and the exact-commit checker passed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. Additional local uniqueness, hygiene, prompt-trace, and bilingual documentation checks passed. Manifest schema validation remains blocked by the pre-existing base work item FIX-2026-P1-T1; AID-2026-453 had zero reported schema findings. CI, CodeQL, independent exact-Head review, merge, and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -139,54 +139,75 @@ Command:
 
 `python scripts/ci/test_check_manifest_blob_pins.py`
 
-Supplied observed result:
+The corrected local test result was observed on commit
+56bbdf7d27833f6efc1164dadece24eb290e0f43.
 
-- Total tests: 79
-- Passed: 78
-- Failed: 1
+Observed result:
 
-Failing test:
+- Total tests: 79.
+- Passed: 79.
+- Failed: 0.
+- Result: OK.
+- Exit code: 0.
+
+The previously failing test:
 
 `test_unpinned_prompt_snapshot_path_missing_fails_closed`
 
-Observed assertion failure:
+now passes.
 
-The expected line:
+The diagnostic renderer correction permits independent
+PATH_MISSING prompt_snapshot problems to be printed through
+the problems output path without inserting them into the
+six-class ClassifiedFinding population.
 
-`PATH_MISSING prompt_snapshot path=14-ai-development/work-items/AID-2026-900/prompt-v1.md field=session_evidence[0].executed_prompt_snapshot_file`
+The exact-commit checker was also executed:
 
-was absent from stdout.
+`python scripts/ci/check_manifest_blob_pins.py --commit 56bbdf7d2`
 
-The observed summary nevertheless included:
+Observed result:
 
-- `path_missing=1`
-- `pins=0`
-- `pins_checked=0`
+manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+incomplete=0 unbound=0
 
-The root cause is the renderer's assumption that every `PATH_MISSING` problem is already represented in the classified findings.
+Conservation:
 
-The independent unpinned existence finding is not a `ClassifiedFinding`, so that assumption is false for this new diagnostic.
+conservation_classifications=666=666+0+0+0+0+0
+pins_total=666 pins_checked=666
+candidate_instances_equals_pins_checked=True
 
-The narrow renderer correction has been authored. Its test result has not yet been supplied.
+Both commands exited successfully.
 
 ## 7. Verification not yet established
 
+The following verification results have been observed on commit
+56bbdf7d27833f6efc1164dadece24eb290e0f43:
+
+- PASS: 79 manifest blob-pin checker regression tests.
+- PASS: exact-commit manifest blob-pin verification,
+  226 manifests and 666 verified pins.
+- PASS: work-item uniqueness validation,
+  duplicate_declarations=0.
+- PASS: repository hygiene,
+  review_contract_new_findings=0 and four new paths admitted.
+- PASS: prompt-to-commit trace validation,
+  base and head ratchet_violations both empty.
+- PASS: bilingual documentation validation,
+  10 changed paths inspected.
+
+Manifest schema validation returned exit code 1 because of the
+pre-existing base work item FIX-2026-P1-T1. AID-2026-453
+had zero reported schema findings.
+
 The following remain unverified:
 
-- The corrected 79-test suite.
-- The exact-commit manifest blob-pin checker.
-- The upstream diagnostic ratchet.
-- Manifest schema validation on the final Head.
-- Documentation-link validation on the final Head.
-- Repository hygiene on the final Head.
-- Prompt-to-commit trace validation.
-- GitHub Actions CI.
-- CodeQL.
+- GitHub Actions CI on the submitted pull-request Head.
+- CodeQL on the submitted pull-request Head.
 - Independent exact-Head review.
-- Merge.
+- Merge and merge commit.
 - Owner acceptance.
 
-No success is asserted for these items.
+No success is asserted for these pending items.
 
 ## 8. Provenance and limitations
 
