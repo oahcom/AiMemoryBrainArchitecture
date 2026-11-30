@@ -22,7 +22,7 @@ attribution: >-
 date: "2026-11-29"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "f1313bbe6783535518889ee0aa77a9e130a287b1"
+base_commit_sha: "6edb5f942ce57e3284a0a1057a0e9dbe802eefb8"
 
 scope:
   summary: >-
@@ -59,12 +59,12 @@ evidence:
   - "Previous MIRROR_RULING: ACCEPTED for all four governance documents."
   - "A: 39034 bytes; SHA-256 3218B8169BC95CCEB3E29620E092E93D797A0EF77B0D83EE71D7042E32DA4889."
   - "B: 23246 bytes; SHA-256 E6943AD835E10321D6EAA1C901BE414BA69C370B05B4A7F93CEB1CE6A804A08E."
-  - "A-en: 51289 bytes; SHA-256 B9E261501B10D6F26E395FC7E8BE181EA835E4A5673A22D81C0D5EE0DA5F6AD6."
-  - "B-en: 31654 bytes; SHA-256 2411F4FD0BCEFD728D35D5B229C038014D9AB318BD0D6A75959A017AA77C4F26."
+  - "A-en: 51276 bytes; SHA-256 D456F6EC6BB0E65A600F7F7EFA36A21006DE63478100D4F5DC1AEAD159E16F4D."
+  - "B-en: 31641 bytes; SHA-256 EB6966313028168A231B0375535A89FA0A8843103CA92C4F93EC00AFB626DFE7."
   - "GOV-DOC-002 incremental PASS: 1028 classified / 365 unclassified."
   - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
   - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
-  - "Current main baseline observed as 675708b13076030c254d87d7bd0334aff68fde11."
+  - "Current main baseline observed as 6edb5f942ce57e3284a0a1057a0e9dbe802eefb8."
   - "PR #1661 remains Draft / UNRESOLVED and is historical context only."
 
 documentation:

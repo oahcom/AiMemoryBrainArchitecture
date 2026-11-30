@@ -43,7 +43,6 @@ document_metadata:
   bilingual_counterpart:
     source: null
     en: null
-    en: null
 ---
 
 # Work Item ID Dual-Claim System Ownership and Consistency Protocol v1

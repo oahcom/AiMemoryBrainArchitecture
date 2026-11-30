@@ -43,7 +43,6 @@ document_metadata:
   bilingual_counterpart:
     source: null
     en: null
-    en: null
 ---
 
 # F3 Specification: LEGACY_UNDECLARED Semantics for Historical Issues
