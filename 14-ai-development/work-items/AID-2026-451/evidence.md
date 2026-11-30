@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-449/evidence.md"
+        - "14-ai-development/work-items/AID-2026-451/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-449"
+      - "AID-2026-451"
       - "PR #1752"
       - "Session Evidence"
     canonical_conflict_status: None

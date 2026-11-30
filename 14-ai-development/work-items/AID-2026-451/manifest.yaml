@@ -1,4 +1,4 @@
-work_item_id: AID-2026-449
+work_item_id: AID-2026-451
 title: "Preserve durable AID occupancy after claim ref deletion"
 class: GATE/TEST
 risk: R1
@@ -19,9 +19,9 @@ base_branch: main
 base_commit_sha: "68ea15d87f83712bf723af41c6efff4aeb6b7d49"
 tracking_issue: "#1750"
 
-prompt_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-prompt_sha256: "6e3b07f7d2357c5537160bda4cd2bd3c69cf0a9af26e1d92f78d6c7d418b0166"
-prompt_file_blob_sha: "62e469fb212f9ea2f1492aebd88918aed1b819cc"
+prompt_file: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+prompt_sha256: "54dba1a9ae9feff11643dff62c09354d91d6008dba6f7fca13635671820f7c2f"
+prompt_file_blob_sha: "b1611a00e858477732e1a0d06bdccff355239972"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -38,10 +38,10 @@ scope:
     - "scripts/ci/test_check_aid_claim_integrity.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/check_work_item_uniqueness.py"
-    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-449/evidence.md"
-    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-451/evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Modifying the body of Issue #1750."
@@ -68,7 +68,7 @@ evidence:
   - "AUTHORITY.md has no code references and can be renamed without changing code behavior."
   - "Session Evidence rejected Related issue #1733 because it resolves to a pull request rather than an Issue."
   - "Issues #1750 and #1759 are eligible for LEGACY_UNDECLARED mapping based on their supplied creation dates and lack of AI declarations."
-  - "The selected Work Item ID is AID-2026-449, following the supplied remote claim-ref occupancy boundary."
+  - "The selected Work Item ID is AID-2026-451, following the supplied remote claim-ref occupancy boundary."
 
 documentation:
   - path: "scripts/ci/aid-claims/AUTHORITY.txt"
@@ -79,11 +79,11 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_check_aid_claim_integrity.py"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-449/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-451/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-451/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -92,12 +92,12 @@ session_evidence:
       - "#1750"
       - "#1759"
     implementing_ai_session: "NOT_RECORDED"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-    executed_prompt_sha256: "6e3b07f7d2357c5537160bda4cd2bd3c69cf0a9af26e1d92f78d6c7d418b0166"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    executed_prompt_sha256: "54dba1a9ae9feff11643dff62c09354d91d6008dba6f7fca13635671820f7c2f"
     executed_prompt_bytes: "3196"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-451/session-evidence.md"
 
 review:
   required: true
@@ -130,10 +130,10 @@ implementation:
     - "scripts/ci/test_check_aid_claim_integrity.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/check_work_item_uniqueness.py"
-    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-449/evidence.md"
-    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-451/evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "NOT_RUN: final exact-Head Session Evidence validator"

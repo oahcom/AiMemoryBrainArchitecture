@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-451/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-449"
+      - "AID-2026-451"
       - "PR #1752"
       - "durable AID claim occupancy"
     canonical_conflict_status: None
@@ -44,7 +44,7 @@ document_metadata:
 
 # Session role / use case
 
-This document records the AI-assisted authoring session for AID-2026-449, associated with PR #1752.
+This document records the AI-assisted authoring session for AID-2026-451, associated with PR #1752.
 
 The session addressed the governance convergence of two required checks: the outside-root Markdown rejection and the Session Evidence issue-reference validation failure.
 
@@ -69,7 +69,7 @@ The authoring task supplied:
 The authored deliverables are:
 
 - A governance ruling selecting the `.txt` rename for AUTHORITY.
-- A governance ruling selecting AI-assisted YES and AID-2026-449.
+- A governance ruling selecting AI-assisted YES and AID-2026-451.
 - A complete PR body with Work Item ID, AI declaration, evidence reference, related Issues, and the three-column Issue mapping table.
 - A complete manifest proposal.
 - A prompt snapshot.
@@ -92,8 +92,8 @@ The task required the authoring session to select a truthful AI-assisted declara
 The session selected:
 
 - `AI-assisted work: YES`
-- `Work Item ID: AID-2026-449`
-- `Session evidence reference(s): 14-ai-development/work-items/AID-2026-449/session-evidence.md`
+- `Work Item ID: AID-2026-451`
+- `Session evidence reference(s): 14-ai-development/work-items/AID-2026-451/session-evidence.md`
 - `Related issue(s): #1750, #1759`
 - Both Issue mapping rows as `LEGACY_UNDECLARED | N/A`.
 
