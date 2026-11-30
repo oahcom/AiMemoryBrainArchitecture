@@ -289,6 +289,15 @@ class Preflight:
         )
         for reason in verdict.reasons:
             self.errors.append(f"WORK_ITEM_ID_CLAIM_AUTHORITY: {reason}")
+        if (
+            ledger is not None
+            and ledger.get("status") in claim_authority.TOMBSTONE_STATUSES
+        ):
+            self.errors.append(
+                f"WORK_ITEM_ID_TOMBSTONED: {self.work_item} is "
+                f"{ledger.get('status')} and permanently retired; a pull request "
+                "must not declare it"
+            )
 
     def _validate_local_evidence_file(self, reference: str) -> None:
         """Validate a relative evidence path against the local worktree."""

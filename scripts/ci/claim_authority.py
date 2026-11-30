@@ -65,7 +65,12 @@ STATUS_COMPATIBLE = {
     "MERGED": {"CLAIMED", "MERGED"},
     "ABANDONED": {"ABANDONED", "EXPIRED"},
     "EXPIRED": {"EXPIRED", "ABANDONED"},
+    "WITHDRAWN_BEFORE_MERGE": {"CLAIMED", "MERGED"},
 }
+
+# Terminal correction (round-2 ruling Q1): the ledger entry leaves the active
+# claim set, but the id is never reissued and the original evidence is kept.
+TOMBSTONE_STATUSES = frozenset({"WITHDRAWN_BEFORE_MERGE"})
 
 
 @dataclass
@@ -73,9 +78,12 @@ class Verdict:
     code: int
     label: str
     reasons: list[str] = field(default_factory=list)
+    detail: dict = field(default_factory=dict)
 
     def as_dict(self) -> dict:
-        return {"verdict": self.label, "exit": self.code, "reasons": self.reasons}
+        payload = {"verdict": self.label, "exit": self.code, "reasons": self.reasons}
+        payload.update(self.detail)
+        return payload
 
 
 def _status_of(entry: dict) -> str | None:
@@ -164,8 +172,45 @@ def evaluate(
             % (claim_status, ledger_status)
         )
 
+    if ledger_status in TOMBSTONE_STATUSES:
+        # The correction must be an append-only, evidence-backed history event;
+        # a bare status edit is not a correction and must not read as VALID.
+        events = [
+            event
+            for event in (ledger.get("history") or [])
+            if isinstance(event, dict) and event.get("event") == ledger_status
+        ]
+        if not events:
+            reasons.append(
+                "TOMBSTONE_HISTORY_MISSING: %s is %s without a history event"
+                % (work_item_id, ledger_status)
+            )
+        else:
+            evidence = events[-1].get("evidence")
+            if not events[-1].get("reason_code") or not isinstance(evidence, dict):
+                reasons.append(
+                    "TOMBSTONE_EVIDENCE_INCOMPLETE: %s history event lacks "
+                    "reason_code or evidence" % work_item_id
+                )
+            elif evidence.get("main_contains_work_item") is not False:
+                reasons.append(
+                    "TOMBSTONE_MAIN_PRESENCE_UNPROVEN: %s withdrawal requires "
+                    "evidence.main_contains_work_item: false" % work_item_id
+                )
+
+    detail = {}
+    if ledger_status in TOMBSTONE_STATUSES:
+        detail = {
+            "historical_integrity": "VALID" if not reasons else "INCOMPLETE",
+            "current_status": ledger_status,
+            "reservation": "PERMANENTLY_RETIRED",
+            "new_registration_eligible": False,
+        }
+
     if reasons:
-        return Verdict(INCOMPLETE, "INCONSISTENT", reasons)
+        return Verdict(INCOMPLETE, "INCONSISTENT", reasons, detail)
+    if detail:
+        return Verdict(READY, "TOMBSTONED", [], detail)
     return Verdict(READY, "READY")
 
 
@@ -214,6 +259,271 @@ def read_ledger_entry(root: Path, work_item_id: str) -> dict | None:
         return None
     matching = [c for c in claims if isinstance(c, dict) and c.get("work_item_id") == work_item_id]
     return matching[0] if len(matching) == 1 else None
+
+
+def read_ledger_document(root: Path) -> tuple[dict | None, str | None]:
+    """Read the whole authoritative ledger document and its commit."""
+    commit = _git(root, "rev-parse", "--verify", "%s^{commit}" % LEDGER_REF)
+    if commit is None:
+        return None, None
+    document = _git(root, "show", "%s:%s" % (LEDGER_REF, LEDGER_PATH))
+    if document is None:
+        return None, commit.strip()
+    try:
+        loaded = yaml.safe_load(document)
+    except yaml.YAMLError:
+        return None, commit.strip()
+    return (loaded if isinstance(loaded, dict) else None), commit.strip()
+
+
+def cmd_correct(root: Path, args) -> int:
+    """Append a terminal correction; never deletes a ref, a row, or a history."""
+    if args.status not in TOMBSTONE_STATUSES:
+        return _emit(
+            Verdict(
+                CONFIGURATION,
+                "CONFIGURATION",
+                ["unsupported --status %r; allowed: %s"
+                 % (args.status, ", ".join(sorted(TOMBSTONE_STATUSES)))],
+            ),
+            args,
+        )
+    if not AID_RE.match(args.work_item_id):
+        return _emit(Verdict(CONFIGURATION, "CONFIGURATION", ["AID format"]), args)
+
+    claim = read_claim(root, args.work_item_id)
+    if claim is None:
+        return _emit(
+            Verdict(
+                INCOMPLETE,
+                "INCOMPLETE",
+                ["CLAIM_REF_MISSING: no refs/heads/aid-claims/%s"
+                 % args.work_item_id],
+            ),
+            args,
+        )
+    claim_commit = _git(root, "rev-parse", CLAIM_TRACKING_PREFIX + args.work_item_id)
+    claim_commit = claim_commit.strip() if claim_commit else None
+    if args.expected_claim_commit and claim_commit != args.expected_claim_commit:
+        return _emit(
+            Verdict(
+                REFUSED,
+                "REFUSED",
+                ["CLAIM_COMMIT_MISMATCH: expected %s, found %s"
+                 % (args.expected_claim_commit, claim_commit)],
+            ),
+            args,
+        )
+
+    ledger_doc, ledger_commit = read_ledger_document(root)
+    if ledger_doc is None or ledger_commit is None:
+        return _emit(
+            Verdict(
+                INCOMPLETE,
+                "INCOMPLETE",
+                ["LEDGER_UNREADABLE: cannot read %s at %s" % (LEDGER_PATH, LEDGER_REF)],
+            ),
+            args,
+        )
+    entries = [
+        entry
+        for entry in ledger_doc.get("claims") or []
+        if isinstance(entry, dict) and entry.get("work_item_id") == args.work_item_id
+    ]
+    if len(entries) != 1:
+        return _emit(
+            Verdict(
+                INCOMPLETE,
+                "INCOMPLETE",
+                ["LEDGER_ENTRY_COUNT: %d entries for %s"
+                 % (len(entries), args.work_item_id)],
+            ),
+            args,
+        )
+    entry = entries[0]
+    if args.expected_pull_request is not None and entry.get("pull_request") != args.expected_pull_request:
+        return _emit(
+            Verdict(
+                REFUSED,
+                "REFUSED",
+                ["LEDGER_PR_MISMATCH: expected %r, found %r"
+                 % (args.expected_pull_request, entry.get("pull_request"))],
+            ),
+            args,
+        )
+
+    existing_events = [
+        event
+        for event in (entry.get("history") or [])
+        if isinstance(event, dict) and event.get("event") == args.status
+    ]
+    if entry.get("status") in TOMBSTONE_STATUSES:
+        if existing_events and existing_events[-1].get("reason_code") == args.reason_code:
+            return _emit(_verdict(root, args), args)  # idempotent
+        return _emit(
+            Verdict(
+                REFUSED,
+                "REFUSED",
+                ["TERMINAL_EVENT_CONFLICT: %s already has a different terminal event"
+                 % args.work_item_id],
+            ),
+            args,
+        )
+    if entry.get("status") not in {"CLAIMED", "MERGED"}:
+        return _emit(
+            Verdict(
+                REFUSED,
+                "REFUSED",
+                ["CLAIM_NOT_ACTIVE: %s is %r" % (args.work_item_id, entry.get("status"))],
+            ),
+            args,
+        )
+
+    if not args.evidence_file:
+        return _emit(
+            Verdict(CONFIGURATION, "CONFIGURATION", ["--evidence-file is required"]),
+            args,
+        )
+    evidence_path = Path(args.evidence_file)
+    if not evidence_path.is_absolute():
+        evidence_path = root / evidence_path
+    try:
+        evidence = yaml.safe_load(evidence_path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return _emit(
+            Verdict(CONFIGURATION, "CONFIGURATION", ["evidence file unreadable: %s" % exc]),
+            args,
+        )
+    if not isinstance(evidence, dict):
+        return _emit(Verdict(CONFIGURATION, "CONFIGURATION", ["evidence is not a mapping"]), args)
+    problems = []
+    if evidence.get("work_item_id") != args.work_item_id:
+        problems.append("evidence work_item_id mismatch")
+    if evidence.get("reason_code") != args.reason_code:
+        problems.append("evidence reason_code mismatch")
+    if evidence.get("present_in_main") is not False:
+        problems.append("evidence present_in_main must be false")
+    if args.require_main_absence:
+        in_main = _git(
+            root,
+            "cat-file", "-e",
+            "origin/main:%s/%s/manifest.yaml" % (MANIFEST_ROOT, args.work_item_id),
+        )
+        if in_main is not None:
+            problems.append("ID_PRESENT_IN_MAIN: %s is already on origin/main" % args.work_item_id)
+    if problems:
+        return _emit(Verdict(REFUSED, "REFUSED", problems), args)
+
+    event = {
+        "event": args.status,
+        "previous_status": entry.get("status"),
+        "previous_pull_request": entry.get("pull_request"),
+        "previous_owner_work_item": entry.get("owner_work_item"),
+        "reason_code": args.reason_code,
+        "evidence": {
+            "claim_ref_commit": claim_commit,
+            "source_branch": (claim.get("claim") or {}).get("source_branch"),
+            "declared_pr_body_id": evidence.get("declared_pr_body_id"),
+            "candidate_manifest_path": evidence.get(
+                "candidate_manifest_path",
+                "%s/%s/manifest.yaml" % (MANIFEST_ROOT, args.work_item_id),
+            ),
+            "main_contains_work_item": False,
+        },
+        "recorded_at": args.recorded_at or _now_iso(),
+    }
+    entry["status"] = args.status
+    entry["updated_at"] = event["recorded_at"]
+    entry["history"] = list(entry.get("history") or []) + [event]
+    ledger_doc["registry"] = dict(ledger_doc.get("registry") or {})
+    ledger_doc["registry"]["updated_at"] = event["recorded_at"]
+    payload = yaml.safe_dump(
+        ledger_doc, sort_keys=False, allow_unicode=True, width=1000
+    ).encode("utf-8")
+
+    if args.dry_run:
+        sys.stdout.write(payload.decode("utf-8"))
+        return 0
+
+    commit = _commit_ledger(root, ledger_commit, payload,
+                            "governance: withdraw %s before merge" % args.work_item_id)
+    if commit is None:
+        return _emit(
+            Verdict(INCOMPLETE, "INCOMPLETE", ["LEDGER_COMMIT_FAILED"]), args
+        )
+    push = _git(root, "push", "--porcelain", "origin",
+                "%s:refs/heads/work-item-claims" % commit)
+    if push is None:
+        return _emit(
+            Verdict(INCOMPLETE, "INCOMPLETE", ["LEDGER_PUSH_FAILED: ref moved or push rejected"]),
+            args,
+        )
+    return _emit(
+        Verdict(
+            READY,
+            "TOMBSTONED",
+            [],
+            {"ledger_commit": commit, "current_status": args.status,
+             "reservation": "PERMANENTLY_RETIRED",
+             "new_registration_eligible": False},
+        ),
+        args,
+    )
+
+
+def _now_iso() -> str:
+    import datetime
+
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _commit_ledger(root: Path, base: str, payload: bytes, message: str) -> str | None:
+    """Write one ledger blob through a scratch index and commit on ``base``."""
+    import os
+    import tempfile
+
+    handle, scratch = tempfile.mkstemp(prefix="claim-authority-index-")
+    os.close(handle)
+    os.remove(scratch)
+    env = dict(os.environ, GIT_INDEX_FILE=scratch)
+    try:
+        for argv in (
+            ["read-tree", base],
+            ["hash-object", "-w", "--stdin"],
+        ):
+            result = subprocess.run(
+                ["git", "-C", str(root), *argv],
+                input=payload if argv[0] == "hash-object" else None,
+                capture_output=True,
+                env=env,
+            )
+            if result.returncode:
+                return None
+            if argv[0] == "hash-object":
+                blob = result.stdout.decode().strip()
+        result = subprocess.run(
+            ["git", "-C", str(root), "update-index", "--add", "--cacheinfo",
+             "100644,%s,%s" % (blob, LEDGER_PATH)],
+            capture_output=True, env=env,
+        )
+        if result.returncode:
+            return None
+        tree = subprocess.run(
+            ["git", "-C", str(root), "write-tree"], capture_output=True, env=env
+        )
+        if tree.returncode:
+            return None
+        commit = subprocess.run(
+            ["git", "-C", str(root), "commit-tree", tree.stdout.decode().strip(),
+             "-p", base, "-m", message],
+            capture_output=True,
+        )
+        if commit.returncode:
+            return None
+        return commit.stdout.decode().strip()
+    finally:
+        if os.path.exists(scratch):
+            os.remove(scratch)
 
 
 def _run(script: Path, argv: list[str]) -> int:
@@ -387,6 +697,8 @@ def _emit(verdict: Verdict, args) -> int:
         print("VERDICT %s exit=%d" % (verdict.label, verdict.code))
         for reason in verdict.reasons:
             print("  " + reason)
+        for key, value in verdict.detail.items():
+            print("%s: %s" % (key, str(value).lower() if isinstance(value, bool) else value))
     return verdict.code
 
 
@@ -415,9 +727,28 @@ def main(argv: list[str] | None = None) -> int:
     verify = sub.add_parser("verify", help="read both authorities and report agreement")
     shared(verify, writes=False)
 
+    correct = sub.add_parser(
+        "correct",
+        help="append an evidence-backed terminal correction (never releases the id)",
+    )
+    shared(correct, writes=False)
+    correct.add_argument("--status", required=True)
+    correct.add_argument("--reason-code", required=True)
+    correct.add_argument("--evidence-file", required=True)
+    correct.add_argument("--expected-claim-commit", default=None)
+    correct.add_argument("--expected-pull-request", type=int, default=None)
+    correct.add_argument("--require-main-absence", action="store_true")
+    correct.add_argument("--dry-run", action="store_true")
+    correct.add_argument("--recorded-at", default=None)
+
     args = parser.parse_args(argv)
     root = Path(args.repo_root).resolve()
-    handler = {"register": cmd_register, "resume": cmd_resume, "verify": cmd_verify}[args.command]
+    handler = {
+        "register": cmd_register,
+        "resume": cmd_resume,
+        "verify": cmd_verify,
+        "correct": cmd_correct,
+    }[args.command]
     return handler(root, args)
 
 

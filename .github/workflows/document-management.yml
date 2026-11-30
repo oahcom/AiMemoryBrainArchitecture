@@ -44,6 +44,9 @@ jobs:
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 
+      - name: Self-test the bootstrap integrity gate
+        run: python3 scripts/ci/test_work_item_bootstrap_integrity.py
+
       - name: Fetch the authoritative claim ledger
         run: |
           git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims" \
@@ -141,6 +144,65 @@ jobs:
 
           else
             echo "::error::unsupported event '$EVENT_NAME'; uniqueness verdict is INCOMPLETE"
+            exit 2
+          fi
+
+      - name: Enforce bootstrap integrity on newly introduced work items
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+          MG_HEAD: ${{ github.event.merge_group.head_sha }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ]; then
+              echo "::error::pull_request has no usable base ref or candidate SHA; bootstrap verdict is INCOMPLETE"
+              exit 2
+            fi
+            git fetch origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            python3 scripts/ci/check_work_item_bootstrap_integrity.py \
+              --base "refs/remotes/origin/$BASE_REF" \
+              --head "$CANDIDATE_SHA" \
+              --repository "$REPOSITORY" \
+              ${PR_NUMBER:+--pull-request "$PR_NUMBER"}
+
+          elif [ "$EVENT_NAME" = "merge_group" ]; then
+            if [ -z "$MG_HEAD_REF" ]; then
+              echo "::error::merge_group carries no head_ref; the claim owner cannot be resolved"
+              exit 2
+            fi
+            BRANCH="${MG_HEAD_REF#refs/heads/}"
+            OWNER="${REPOSITORY%%/*}"
+            RESOLVED="$(curl -sS -H "Authorization: Bearer $TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${REPOSITORY}/pulls?head=${OWNER}:${BRANCH}&state=open" \
+              | jq -r 'if length == 1 then .[0].number else empty end')"
+            if [ -z "$RESOLVED" ]; then
+              echo "::error::merge_group head_ref ${MG_HEAD_REF} does not resolve to exactly one open pull request; bootstrap verdict is INCOMPLETE"
+              exit 2
+            fi
+            python3 scripts/ci/check_work_item_bootstrap_integrity.py \
+              --base "$MG_BASE" \
+              --head "$MG_HEAD" \
+              --repository "$REPOSITORY" \
+              --pull-request "$RESOLVED"
+
+          elif [ "$EVENT_NAME" = "push" ]; then
+            python3 scripts/ci/check_work_item_bootstrap_integrity.py \
+              --base "$PUSH_BEFORE" \
+              --head "$CANDIDATE_SHA" \
+              --repository "$REPOSITORY"
+
+          else
+            echo "::error::unsupported event '$EVENT_NAME'; bootstrap verdict is INCOMPLETE"
             exit 2
           fi
 

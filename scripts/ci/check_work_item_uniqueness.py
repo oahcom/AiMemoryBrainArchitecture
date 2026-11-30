@@ -61,7 +61,10 @@ RECORD_RE = re.compile(
 )
 BLOCKING_STATUSES = frozenset({"CLAIMED", "MERGED"})
 RELEASED_STATUSES = frozenset({"ABANDONED", "EXPIRED"})
-KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
+TOMBSTONE_STATUSES = frozenset({"WITHDRAWN_BEFORE_MERGE"})
+KNOWN_STATUSES = frozenset(
+    {"CLAIMED", "MERGED", "ABANDONED", "EXPIRED", "WITHDRAWN_BEFORE_MERGE"}
+)
 TIMEOUT = 60
 
 
@@ -375,6 +378,17 @@ def load_authoritative_registry(
                     f"registry claim {work_item_id} on {ref} is missing "
                     f"{', '.join(sorted(set(missing)))}"
                 )
+        if status in TOMBSTONE_STATUSES:
+            events = [
+                event
+                for event in (claim.get("history") or [])
+                if isinstance(event, dict) and event.get("event") == status
+            ]
+            if not events or not events[-1].get("reason_code"):
+                raise Incomplete(
+                    f"registry claim {work_item_id} on {ref} is a tombstone "
+                    "without a reason_code history event"
+                )
         seen[work_item_id] = seen.get(work_item_id, 0) + 1
         parsed.append(claim)
     duplicates = sorted(key for key, count in seen.items() if count > 1)
@@ -495,7 +509,22 @@ def check(
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
+    tombstoned = {
+        claim["work_item_id"]: claim
+        for claim in claims
+        if claim["status"] in TOMBSTONE_STATUSES
+    }
+
     violations: list[str] = []
+    for work_item_id in sorted(introduced):
+        claim = tombstoned.get(work_item_id)
+        if claim is not None:
+            violations.append(
+                f"WORK_ITEM_ID_TOMBSTONED {work_item_id} was withdrawn before "
+                f"merge (pull request {claim.get('pull_request')}); the id is "
+                "permanently retired and must not be introduced"
+            )
+
     for work_item_id in sorted(introduced):
         claim = blocked.get(work_item_id)
         if claim is not None:

@@ -526,6 +526,29 @@ class WorkItemUniquenessTests(unittest.TestCase):
 
             self.assertPass(result)
 
+    def test_withdrawn_id_is_a_permanent_tombstone(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+
+            base = commit_file(
+                repo,
+                LEDGER,
+                ledger(("AID-2026-279", "WITHDRAWN_BEFORE_MERGE", 9999, REPOSITORY)),
+                "ledger",
+            )
+
+            head = commit_file(
+                repo,
+                RECORD,
+                record("AID-2026-279"),
+                "candidate reintroduces a retired id",
+            )
+
+            result = invoke(repo, base, head)
+
+            self.assertViolation(result)
+            self.assertIn("WORK_ITEM_ID_TOMBSTONED", result.stdout)
+
     def test_own_claim_is_not_a_conflict(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, _ = init_repo(Path(temp))

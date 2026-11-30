@@ -18,6 +18,53 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "ebcb823d2a41a0f28a6aa9f2b06596f47fd76571"
 
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: user-authorized operator (delegated by account owner)
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+      - AID-2026-436 prompt snapshot; RECORDED_NOT_FROZEN
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: Prompt snapshot of the task input; local test results are recorded in the manifest, independent review is not claimed.
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: AID-2026-436 prompt snapshot
+    canonical_scope_id: ai-development/aid-2026-436-prompt
+    canonical_scope_keywords:
+    - prompt
+    - work-item
+    - claim-authority
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+
+
 prompt_file: "14-ai-development/work-items/AID-2026-436/prompt-v1.md"
 prompt_sha256: "9596e761afab68384961a2c3f568f1160f309beb803229e5b3a3d4e4c3ee9b2a"
 prompt_file_blob_sha: "245f9848dd0a49abf92203270d0f0b3e4598e30d"

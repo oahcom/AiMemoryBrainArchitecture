@@ -118,6 +118,40 @@ class EvaluateTests(unittest.TestCase):
         )
         self.assertTrue(any("STATUS_INCOMPATIBLE" in r for r in verdict.reasons))
 
+    def test_withdrawal_is_a_valid_tombstone_when_evidence_is_complete(self):
+        ledger = ledger_entry(status="WITHDRAWN_BEFORE_MERGE")
+        ledger["history"] = [{
+            "event": "WITHDRAWN_BEFORE_MERGE",
+            "reason_code": "PR_DECLARATION_MISMATCH",
+            "evidence": {"main_contains_work_item": False},
+        }]
+        verdict = ca.evaluate(claim_record(), ledger, work_item_id=AID, repository=REPO)
+        self.assertEqual(verdict.code, ca.READY)
+        self.assertEqual(verdict.label, "TOMBSTONED")
+        self.assertFalse(verdict.detail["new_registration_eligible"])
+        self.assertEqual(verdict.detail["reservation"], "PERMANENTLY_RETIRED")
+
+    def test_withdrawal_without_history_is_incomplete(self):
+        verdict = ca.evaluate(
+            claim_record(),
+            ledger_entry(status="WITHDRAWN_BEFORE_MERGE"),
+            work_item_id=AID,
+            repository=REPO,
+        )
+        self.assertEqual(verdict.code, ca.INCOMPLETE)
+        self.assertTrue(any("TOMBSTONE_HISTORY_MISSING" in r for r in verdict.reasons))
+
+    def test_withdrawal_claimed_in_main_is_not_a_tombstone(self):
+        ledger = ledger_entry(status="WITHDRAWN_BEFORE_MERGE")
+        ledger["history"] = [{
+            "event": "WITHDRAWN_BEFORE_MERGE",
+            "reason_code": "PR_DECLARATION_MISMATCH",
+            "evidence": {"main_contains_work_item": True},
+        }]
+        verdict = ca.evaluate(claim_record(), ledger, work_item_id=AID, repository=REPO)
+        self.assertEqual(verdict.code, ca.INCOMPLETE)
+        self.assertTrue(any("TOMBSTONE_MAIN_PRESENCE_UNPROVEN" in r for r in verdict.reasons))
+
 
 class ExitMappingTests(unittest.TestCase):
     def test_claim_ref_exit_codes(self):
