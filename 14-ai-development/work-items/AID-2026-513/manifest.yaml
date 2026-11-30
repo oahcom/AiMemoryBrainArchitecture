@@ -1,4 +1,4 @@
-work_item_id: AID-2026-476
+work_item_id: AID-2026-513
 title: "Change Audit red required merges to report-only with a rolling 24-hour window"
 class: GATE/CI/TEST
 risk: R1
@@ -21,9 +21,9 @@ scope:
     24-hour window for the report.
   in_scope:
     - ".github/workflows/red-required-merges.yml"
-    - "14-ai-development/work-items/AID-2026-476/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-476/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-476/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-513/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-513/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-513/session-evidence.md"
   out_of_scope:
     - "Changing unrelated required checks or branch-protection settings"
     - "Changing the Session Evidence validator policy"
@@ -35,12 +35,12 @@ scope:
     - "Session evidence is recorded at session-evidence.md."
     - "Unverified ownership, review, and acceptance details are not asserted."
 
-evidence: "14-ai-development/work-items/AID-2026-476/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-513/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-476/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-513/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-476/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-513/prompt-v1.md"
     relationship: reference
   - path: ".github/workflows/red-required-merges.yml"
     relationship: implementation
@@ -49,14 +49,14 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-476/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-513/prompt-v1.md"
     executed_prompt_sha256: "5384d4b700a019d55f0a91cdcc25e3422dcb6a27b2762d71183cb6cce1cb6e24"
     executed_prompt_bytes: 54709
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-476/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-513/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-476/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-513/prompt-v1.md"
 prompt_sha256: "5384d4b700a019d55f0a91cdcc25e3422dcb6a27b2762d71183cb6cce1cb6e24"
 prompt_file_blob_sha: "cd6c55edb95bc1903d3f3efc6aecbf76fed3fe26"
 prompt_commit_trace_initial_registration: true
@@ -73,7 +73,7 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: NOT_VERIFIED
+  status: IN_PROGRESS
   summary: >-
     The report-only rolling-window workflow change and work-item evidence
     artifacts are recorded. The coordinator reported that the focused local
@@ -81,8 +81,8 @@ implementation:
     independent review and Owner acceptance are not asserted by this record.
   files_changed:
     - ".github/workflows/red-required-merges.yml"
-    - "14-ai-development/work-items/AID-2026-476/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-476/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-476/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-513/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-513/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-513/session-evidence.md"
   tests:
     - "Coordinator-reported local run: cd scripts/ci; python -m unittest test_check_red_required_merges.py test_failure_set_diff.py test_bind_gov_doc_001_input.py — 99 tests, OK"

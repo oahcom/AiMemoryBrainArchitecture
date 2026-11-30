@@ -18,12 +18,12 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-476 Session Evidence
+# AID-2026-513 Session Evidence
 
 ## Session role / use case
 
 - Role: IMPLEMENTER
-- Work item: AID-2026-476
+- Work item: AID-2026-513
 - Pull request: #1835
 - Branch: `fix/aid-2026-476-red-merges-report-only`
 - Use case: Change the Audit red required merges workflow to report-only and use a rolling 24-hour reporting window.
@@ -31,7 +31,7 @@ document_metadata:
 ## Actual AI input
 
 - ChatGPT conversation reference: `6b0d8e41-93e0-83ec-8f1f-c1a1c95ea209`
-- The executed prompt snapshot is committed as `14-ai-development/work-items/AID-2026-476/prompt-v1.md`.
+- The executed prompt snapshot is committed as `14-ai-development/work-items/AID-2026-513/prompt-v1.md`.
 - The committed prompt snapshot contains 54709 bytes and has SHA-256 `5384d4b700a019d55f0a91cdcc25e3422dcb6a27b2762d71183cb6cce1cb6e24`.
 - The prompt snapshot is the executed prompt artifact after normalization under the repository's `*.md text eol=lf` rule.
 - The prompt snapshot's repository blob identifier is `cd6c55edb95bc1903d3f3efc6aecbf76fed3fe26`.
