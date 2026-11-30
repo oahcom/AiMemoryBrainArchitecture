@@ -143,3 +143,15 @@ precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
 - `14-ai-development/work-items/AID-2026-466/prompt-v1.md`
 - `14-ai-development/work-items/AID-2026-466/session-evidence.md`
 - `14-ai-development/reports/review-contract-migration-report.md`
+
+## 9. Post-merge amendment (2026-12-01)
+
+The branch was merged with `origin/main` before landing, and the review contract was tightened in the same change. The measurements above were taken at the pre-merge head `747a2a587`; the landing tree retires the identity set of the then-current `main` instead (1,095 identities over 135 manifests), with the same outcome: `review_contract_head_findings=0`, `new_findings=0`, `baseline_growth=0`, `violation_count=0`.
+
+Three corrections were applied on top of the original migration:
+
+1. **One identity vocabulary.** `implementation_identity` records `NOT_AVAILABLE` and `reviewer_identity` records `NOT_ASSIGNED`; the retired literal `NOT_RECORDED` is no longer emitted anywhere in the tree. The earlier draft used `NOT_RECORDED` for both fields, which the gate could not distinguish from a real identity name.
+2. **The gate reads the field.** `check_repository_hygiene.py` now rejects the retired literal and the other field's sentinel in every status, and rejects `NOT_ASSIGNED`, `NOT_AVAILABLE`, `NOT_RECORDED` and the invalid marker as identities under `PASSED`.
+3. **Evidence and SHAs are resolved, not parsed.** `evidence_refs` entries must resolve to a blob in the reviewed tree, or to a `pull`/`issues`/`commit` URL under this repository; a review SHA must resolve to a real commit object. Text that merely looks like a reference is a violation.
+
+Consequence for the record: the claim in the earlier draft that the change carries "no checker change" no longer holds. The checker and its tests are part of this change, and they are what keeps the retired literal from returning.
