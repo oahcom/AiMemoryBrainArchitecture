@@ -41,7 +41,8 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
-    source: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    source: null
+    en: null
     en: null
 ---
 

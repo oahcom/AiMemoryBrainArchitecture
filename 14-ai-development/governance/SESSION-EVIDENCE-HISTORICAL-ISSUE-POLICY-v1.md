@@ -42,7 +42,7 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "docs/en/14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    en: null
 ---
 
 # F3 规范：历史 Issue 的 LEGACY_UNDECLARED 语义

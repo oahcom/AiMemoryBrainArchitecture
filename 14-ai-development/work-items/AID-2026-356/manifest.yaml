@@ -57,10 +57,10 @@ scope:
 evidence:
   - "Human project-owner authorization H1-H5 supplied on 2026-11-29."
   - "Previous MIRROR_RULING: ACCEPTED for all four governance documents."
-  - "A: 39114 bytes; SHA-256 A9947E79E984AB22522C345384C9DF43D8CC3793C0C4269A55219364295F343E."
-  - "B: 23327 bytes; SHA-256 7D946357CD13925E0E41308CAA07387FFE268A52FA6DC85E01AADE39AE6A5771."
-  - "A-en: 51348 bytes; SHA-256 9CD4051E1B503C52721E1DAE8CA8ABA6C95731EDA261873E1E0E6BCC960E1E6A."
-  - "B-en: 31714 bytes; SHA-256 254BCB895886EEFD76F08726472585D0407EFBC63A4C55E88DBAA5F2BDB528B0."
+  - "A: 39034 bytes; SHA-256 3218B8169BC95CCEB3E29620E092E93D797A0EF77B0D83EE71D7042E32DA4889."
+  - "B: 23246 bytes; SHA-256 E6943AD835E10321D6EAA1C901BE414BA69C370B05B4A7F93CEB1CE6A804A08E."
+  - "A-en: 51289 bytes; SHA-256 B9E261501B10D6F26E395FC7E8BE181EA835E4A5673A22D81C0D5EE0DA5F6AD6."
+  - "B-en: 31654 bytes; SHA-256 2411F4FD0BCEFD728D35D5B229C038014D9AB318BD0D6A75959A017AA77C4F26."
   - "GOV-DOC-002 incremental PASS: 1028 classified / 365 unclassified."
   - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
   - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
@@ -72,9 +72,9 @@ documentation:
     relationship: normative
   - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
     relationship: normative
-  - path: "docs/en/14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
     relationship: normative
-  - path: "docs/en/14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
     relationship: normative
   - path: "14-ai-development/work-items/AID-2026-356/session-evidence.md"
     relationship: evidence
@@ -84,6 +84,10 @@ integration_reviewer: NOT_ASSIGNED
 
 prompt_id: NOT_RECORDED
 prompt_version: NOT_RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
+prompt_sha256: "0dfb487c87f95a7e148836235f27d7aa4410526f5cb35afdaf57658965ec5934"
+prompt_file_blob_sha: "0ec67b8872c6e3154fea31023860c0a85a979b2a"
+prompt_commit_trace_initial_registration: true
 
 created_at: "2026-11-29"
 updated_at: "2026-11-29"
@@ -94,8 +98,8 @@ implementation_commits: []
 changed_paths:
   - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
   - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
-  - "docs/en/14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
-  - "docs/en/14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+  - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+  - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
   - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
   - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
 
@@ -109,9 +113,15 @@ verification:
   evidence_refs: []
 
 review:
-  status: NOT_STARTED
-  report_ref: ""
-  findings: []
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 acceptance:
   status: PENDING
@@ -136,8 +146,8 @@ implementation:
   files_changed:
     - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
-    - "docs/en/14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
-    - "docs/en/14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
     - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
   tests:
@@ -146,11 +156,12 @@ implementation:
 
 session_evidence:
   - role: DOCUMENTATION
-    issue_refs: []
+    issue_refs:
+      - "#264"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-356/prompt-v1-executed.md"
     executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
     executed_prompt_bytes: 0
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-356/session-evidence.md"

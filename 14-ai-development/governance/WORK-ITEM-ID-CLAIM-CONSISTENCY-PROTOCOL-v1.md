@@ -42,7 +42,7 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "docs/en/14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    en: null
 ---
 
 # Work Item ID 双 claim 系统所有权与一致性协议 v1
