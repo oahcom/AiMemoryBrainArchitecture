@@ -522,3 +522,80 @@ This record documents the observed gate result and the current
 Owner disposition. It does not waive the gate, authorize a merge,
 retroactively ratify PR #1617, or make the proposed post-merge
 disposition effective.
+
+## Recorded base versus pull-request target base
+
+The recorded `base_commit_sha` in the AID-2026-415 manifest
+and the GitHub pull request `base.sha` represent two different
+historical coordinates.
+
+The manifest value:
+
+`9ff0221f1efe1058898e8c37412b6156217d1048`
+
+records the main-branch baseline at work-item creation.
+
+The PR API value observed during independent r10 review:
+
+`928be58a74d059fdaab177d4c931bbe5339531d1`
+
+records the pull request's target-branch base at that review observation.
+
+These values have different meanings and are not required
+to be identical.
+
+The original manifest value is preserved as historical
+work-item creation evidence. It must not be overwritten
+merely because the main branch subsequently advanced.
+
+For exact-head pull-request review, the applicable diff base
+is the PR API `base.sha` observed for the exact review snapshot.
+That value must be recorded separately with its observation
+time and associated PR head SHA.
+
+The manifest creation baseline must not be substituted for
+the PR target base, and the PR target base must not be
+retroactively substituted for the manifest creation baseline.
+
+The r10 finding BLK-01 therefore identifies a review-coordinate
+semantics problem. It does not establish that the historical
+manifest creation baseline is false.
+
+The r10 review remains BLOCKED. This clarification does not
+retroactively change its verdict or resolve its other findings.
+
+## GitHub Actions zero-run observation
+
+The following commits were reported as having no associated
+GitHub Actions workflow runs:
+
+- `04bbb3cb`
+- `af92b757bbf46b92e44b6963d2b81b1d9c9732f9`
+
+The reported API observations were:
+
+- `/actions/runs?head_sha=...` returned `total_count=0`.
+- `/commits/{sha}/check-runs` returned `total_count=0`.
+
+These observations do not establish successful CI execution.
+
+They also do not establish that all required checks failed.
+
+The correct classification is:
+
+`NOT RUN / NO CHECK-RUN EVIDENCE`
+
+The previously observed 24-context result for
+`c6099c23bfdf77bc187e18ade3f919a4a2563943`
+belongs to that historical commit and must not be reused
+as verification evidence for either subsequent commit.
+
+The cause of the missing workflow runs remains under investigation.
+
+No claim is made that the required 24 contexts have passed
+on the current PR head.
+
+This limitation is independent of the unresolved
+AID-2026-383 CLAIM_TREE_MISMATCH.
+
+Both conditions remain outstanding.

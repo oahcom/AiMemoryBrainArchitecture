@@ -172,11 +172,12 @@ session_evidence:
 
 review:
   required: true
-  status: PENDING
+  status: BLOCKED
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-415/review-r10-exact-head.md"
   blocker_reason: "Independent exact-head review r10 has not yet been performed or recorded for PR #1673 at af92b757bbf46b92e44b6963d2b81b1d9c9732f9. Separately, the Work item ID claim gate continues to report CLAIM_TREE_MISMATCH for the preserved historical claim refs/heads/aid-claims/AID-2026-383 because AID-2026-383 is already present in the base tree. The historical claim must remain unchanged under the current Owner decision. A successful Session Evidence check does not resolve the claim-gate violation."
-  exception_ref: null
+  exception_ref: "14-ai-development/work-items/AID-2026-415/review-r10-exact-head.md"
   reviewed_base_sha: null
   reviewed_head_sha: null
