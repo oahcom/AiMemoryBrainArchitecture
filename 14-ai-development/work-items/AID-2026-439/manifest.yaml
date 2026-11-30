@@ -1,0 +1,137 @@
+work_item_id: AID-2026-439
+title: "Register the DUAL-AUTHORITY A-to-B projection work item for PR #1733"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  This work item exists so that PR #1733 can declare AI-assisted work with a
+  canonical Session Evidence entry instead of borrowing another work item's
+  evidence. It adds documentation only: no claim ref is reissued, no ledger row
+  is rewritten, no validator, workflow, branch protection or required context is
+  changed. The risk is limited to attribution: a wrong issue_refs or a fabricated
+  session record would misattribute evidence, so every field that could not be
+  verified is recorded as NOT_RECORDED rather than filled in.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "7a3d3ecff2203c07ed4a7b94ae826578696012eb"
+tracking_issue: "#1702"
+
+prompt_id: AID-2026-439-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
+prompt_file_blob_sha: "d1bde75d302ceed6faea771b7a8eac523526615d"
+prompt_sha256: "427724561009b7830bce8b3cc7bb7b802566635465d05f27c252316f4c814ab4"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Give PR #1733 (DUAL-AUTHORITY: link the A claim ref to the B ledger
+    projection) a dedicated work item and Session Evidence entry, so the
+    required Session Evidence context can be satisfied by a real, attributable
+    record instead of an unrelated work item or a false NO declaration.
+  issue: "#1702"
+  issue_refs:
+    - "#1702"
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-439/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-439/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-439/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any change to scripts/ci/claim_work_item.py, claim_work_item_id.py, check_work_item_uniqueness.py or check_work_item_claims.py."
+    - "Any change to scripts/governance/session_evidence/validate.py or its tests."
+    - "Any change to .github/workflows, branch protection, rulesets or required contexts."
+    - "Any reissue of AID-2026-428, which was refused because an A ref already held it."
+    - "Any rewrite of an existing claim ref, ledger row or historical SHA."
+    - "Any claim of CI pass, merge, independent review or Owner acceptance."
+  change_boundary: >-
+    Documentation-only registration on the PR #1733 branch. The only executable
+    artifact created is the claim ref produced by the controlled writer; nothing
+    under scripts/ or .github/ is modified by this work item.
+
+evidence:
+  - "PR #1733 head at registration: d88fd250ca41c41197d7a7713b00bfe74fa91780."
+  - "Required context Session Evidence failed on PR #1733 with: MISSING: Issue #1685: reference does not resolve to an Issue."
+  - "GET /repos/oahcom/AiMemoryBrainArchitecture/issues/1685 returns a pull_request object, so #1685 is a pull request, not an Issue."
+  - "With the reference corrected, the validator proceeds to: PR: missing AI-assisted work declaration, because AI-assisted work YES requires a Work Item ID and a manifest with a canonical session_evidence entry."
+  - "AID-2026-428 was requested first and refused: CLAIM REFUSED: AID-2026-428 is already held by A (A ref object cd56c1caf29f1e17dfa178cc67f0a787076de867, created 2026-11-30T03:37:10Z)."
+  - "AID-2026-439 was allocated by the controlled writer: CLAIMED AID-2026-439; A authority; B projection updated (exit 0); A ref refs/heads/aid-claims/AID-2026-439 = 5ae9671416ea4596c903b46ff8112208d15af75f."
+  - "No work item in 14-ai-development/work-items referenced PR #1733 or the DUAL-AUTHORITY change before this registration."
+  - "Reusing AID-2026-387 was rejected: its manifest entry #1 declares issue_refs Issue #1532, which this pull request does not link."
+  - "Local result: python scripts/ci/test_work_item_claims.py -> Ran 24 tests ... OK."
+  - "Local result: python scripts/ci/test_work_item_uniqueness.py -> OK."
+  - "Local result: python scripts/ci/test_claim_work_item_id.py -> exit 0 (VIOLATION lines are fixture expectations)."
+  - "The recorded test results are local measurements on the registered head, not a GitHub Actions result."
+  - "The original implementing prompt was not retrievable; prompt-v1.md is labelled RECONSTRUCTED SNAPSHOT with provenance NOT_VERIFIED."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-439/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-439/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-439/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/claim_work_item.py"
+    relationship: implementation
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_claims.py"
+    relationship: code
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: code
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1702"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-439/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
+    executed_prompt_sha256: "427724561009b7830bce8b3cc7bb7b802566635465d05f27c252316f4c814ab4"
+    executed_prompt_bytes: 3051
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Documentation-only registration that gives PR #1733 a dedicated work item,
+    a canonical session_evidence entry and a reconstructed prompt snapshot.
+    The DUAL-AUTHORITY implementation itself is delivered by PR #1733 and is
+    not re-implemented here.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-439/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-439/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-439/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_work_item_claims.py -> Ran 24 tests ... OK"
+    - "python scripts/ci/test_work_item_uniqueness.py -> OK"
+    - "python scripts/ci/test_claim_work_item_id.py -> exit 0"
+
+review:
+  status: NOT_ASSIGNED
+  note: "No independent exact-head review is recorded for this registration."
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance is asserted; Issue #1702 remains open."
