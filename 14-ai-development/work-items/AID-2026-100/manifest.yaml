@@ -247,3 +247,9 @@ prohibitions:
   - "DO_NOT_PROMOTE_RECONSTRUCTED_DOCUMENTS_TO_APPROVED_OR_NORMATIVE"
 
 disposition: "EXCLUDED_FROM_PR_1220; the four 04-memory-compiler root documents (compiler-stage-contract.md, consolidation-and-conflict-resolution.md, event-ingestion-engine.md, evidence-and-provenance.md) and the three source-restore-matrix files are to be restored by the external restoration line under a new AID; other 04-memory-compiler, 05-memory-runtime, and 09-security-governance documents are supplied by already-merged external PRs and are not claimed or duplicated by this PR."
+prompt_file: "14-ai-development/work-items/AID-2026-100/prompt-v1.md"
+prompt_sha256: 08e766246d62ea602a571059e5d5fa9a7c8f094a071fb98518d38de5965518e5
+prompt_file_blob_sha: 58eca746d812b342da8345dc27090bf7db3a17fc
+prompt_file_commit_sha: cae1b31e84c815595fdf11558400a97ca2bf4d5c
+implementation_commit_sha: cae1b31e84c815595fdf11558400a97ca2bf4d5c
+merge_commit_sha: cae1b31e84c815595fdf11558400a97ca2bf4d5c

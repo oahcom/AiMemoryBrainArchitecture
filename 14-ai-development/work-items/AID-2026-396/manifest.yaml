@@ -46,6 +46,9 @@ evidence: 14-ai-development/work-items/AID-2026-396/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-396/prompt-v1.md
 prompt_sha256: "51263b8dfff2aeb68d8b5c27dbc3b9cc4d1de5832a04d4eccb795e034297236a"
 prompt_file_blob_sha: "a35d80e376f9ecb497663d25b8a9b0b6ce02cf82"
+prompt_file_commit_sha: bf00a1e7de3e320095dca875c0e0420066155d9c
+implementation_commit_sha: bf00a1e7de3e320095dca875c0e0420066155d9c
+merge_commit_sha: bf00a1e7de3e320095dca875c0e0420066155d9c
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/ci/precheck_pr_body.py

@@ -47,6 +47,12 @@ scope:
     - "Runtime, validator, schema, test or workflow semantic changes"
     - "Changes to canonical Design Principles or Architecture Invariants"
     - "Issue #1189 closure"
+prompt_file: "14-ai-development/work-items/AID-2026-105/prompt-v1.md"
+prompt_sha256: 69f2e5c2fba34791aae302027379b8267e8e1f324805eb155e3101b05d548b03
+prompt_file_blob_sha: f56698f9e9e0f6828642ade3ea91ce0fef31e6c9
+prompt_file_commit_sha: ff73a0feefd3a9ee6c390ae2528fc232bce005d3
+implementation_commit_sha: ff73a0feefd3a9ee6c390ae2528fc232bce005d3
+merge_commit_sha: ff73a0feefd3a9ee6c390ae2528fc232bce005d3
 implementation:
   type: "DOCUMENTATION_ONLY"
   files:

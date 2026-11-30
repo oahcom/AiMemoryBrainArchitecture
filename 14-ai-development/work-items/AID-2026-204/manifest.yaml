@@ -97,3 +97,9 @@ post_merge_correction:
     - "status: DISPATCHED"
   corrected_values:
     - "PR #1354 merged; see implementation/carrier above"
+prompt_file: "14-ai-development/work-items/AID-2026-204/prompt-v1.md"
+prompt_sha256: ffe0ea46ce8d9dde130f5276e705b022c95e95c6681ed341f59b61f35946839a
+prompt_file_blob_sha: 3a8b3751ad1df9c9df7acf42e04314aa0d8dbdab
+prompt_file_commit_sha: 189ba0d53d524c8b1479ee4651fd0addabd0b5e9
+implementation_commit_sha: 189ba0d53d524c8b1479ee4651fd0addabd0b5e9
+merge_commit_sha: 189ba0d53d524c8b1479ee4651fd0addabd0b5e9

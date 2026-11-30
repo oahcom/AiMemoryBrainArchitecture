@@ -62,6 +62,12 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-252/prompt-v1.md"
     relationship: reference
+prompt_file: "14-ai-development/work-items/AID-2026-252/prompt-v1.md"
+prompt_sha256: 4edd5996ba26ed286be04aad2d2bf20a61489a15719b5e954891c53a77859ff2
+prompt_file_blob_sha: d52e25d24307bbfc637c539ba97758a4995fb43d
+prompt_file_commit_sha: f3e4a2eb884d28005850d154e0da2cd653386c31
+implementation_commit_sha: f3e4a2eb884d28005850d154e0da2cd653386c31
+merge_commit_sha: f3e4a2eb884d28005850d154e0da2cd653386c31
 implementation:
   status: IMPLEMENTED
   summary: "Adds optional steward metadata for legacy compatibility, incremental enforcement for newly added governed documents, a repository-wide missing-steward census, and regression tests."

@@ -26,6 +26,11 @@ identifier_allocation:
 prompt_id: AID-2026-170-PROMPT
 prompt_version: 1
 prompt_file: 14-ai-development/work-items/AID-2026-170/prompt-v1.md
+prompt_sha256: 62429f3e3aa1e3b159d1f2fe40fa7b10b094775b9891ed0e86aaa6fab0fd656a
+prompt_file_blob_sha: 39ac2885a2eb99277b838cc70ec792b785c43a70
+prompt_file_commit_sha: fdc36af7db20b00c2f15df9d9dd74dd999491531
+implementation_commit_sha: fdc36af7db20b00c2f15df9d9dd74dd999491531
+merge_commit_sha: fdc36af7db20b00c2f15df9d9dd74dd999491531
 prompt_status: RECORDED_NOT_FROZEN
 prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
 owner_ruling:

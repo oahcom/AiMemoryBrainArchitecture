@@ -63,6 +63,12 @@ review_state:
   gate_b: "NOT VERIFIED"
   owner_acceptance: "PENDING"
   normative_approval: "NOT_CLAIMED"
+prompt_file: "14-ai-development/work-items/AID-2026-098/prompt-v1.md"
+prompt_sha256: 6b6c7407e27773e4420cad0148c574735ead00f25ef7e36282a64613831a0b1c
+prompt_file_blob_sha: 563bbc25b7f502fef7ec147278608fd6ca193cef
+prompt_file_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
+implementation_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
+merge_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
 implementation:
   status: "DOCUMENTATION + GOVERNANCE SCOPE CONFIGURATION ONLY"
   runtime_changes: 0

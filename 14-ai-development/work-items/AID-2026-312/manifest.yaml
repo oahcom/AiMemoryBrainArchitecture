@@ -88,6 +88,9 @@ prompt_sha256: "02b93ffb13e7f8bcbdf0991781f879e6c4729b4c20e916617017da214e39e119
 # Git blob object ID of the exact same prompt-v1.md bytes.
 # This is a blob OID, not a commit SHA.
 prompt_file_blob_sha: "087d6dd1ece1a72ebea356d801db6868275ffcd1"
+prompt_file_commit_sha: 3da2e32cf0475a5d7645862a4a288988f69f09cc
+implementation_commit_sha: 3da2e32cf0475a5d7645862a4a288988f69f09cc
+merge_commit_sha: 3da2e32cf0475a5d7645862a4a288988f69f09cc
 
 # Explicitly declares this as the narrowly scoped first-registration state.
 prompt_commit_trace_initial_registration: true

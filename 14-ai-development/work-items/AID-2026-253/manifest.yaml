@@ -64,6 +64,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-253/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-253/prompt-v1.md"
+prompt_sha256: 3f0bf9304d5a7d2168f24b5fe5b6fcc227725b676e8cba776d5f777e70982b71
+prompt_file_blob_sha: 47e8ed71001d5bf7273d02d232142d9d11ddfe53
+prompt_file_commit_sha: 9869b41936feabf5348f6c5de7f361c043db0c72
+implementation_commit_sha: 9869b41936feabf5348f6c5de7f361c043db0c72
+merge_commit_sha: 9869b41936feabf5348f6c5de7f361c043db0c72
 implementation:
   status: IMPLEMENTED
   summary: "Recorded CF closure outcomes and four proxy mature-implementation dispositions; no production adoption or Owner authority transfer."

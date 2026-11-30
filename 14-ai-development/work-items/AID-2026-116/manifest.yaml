@@ -28,6 +28,10 @@ prompt_version: 1
 prompt_file: 14-ai-development/work-items/AID-2026-116/prompt-v1.md
 prompt_status: RECORDED_NOT_FROZEN
 prompt_sha256: 6fd626bfd4674e3e98f107baa93b4f2ef1061eac36c80c66a7778714ab5b725e
+prompt_file_blob_sha: c926c6ca9859f5c7fc8e548362af517f6cad2162
+prompt_file_commit_sha: 4284edae0c1924afadc762293ca6de186cb3550c
+implementation_commit_sha: 4284edae0c1924afadc762293ca6de186cb3550c
+merge_commit_sha: 4284edae0c1924afadc762293ca6de186cb3550c
 prompt_bytes: 8341
 
 # ---------------------------------------------------------------------------

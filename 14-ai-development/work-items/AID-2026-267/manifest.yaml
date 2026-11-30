@@ -81,6 +81,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-267/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-267/prompt-v1.md"
+prompt_sha256: 9d17287a92339566ffcbbf1f68da175e6cdffbe8d47f9451a450a0e2f79ceb88
+prompt_file_blob_sha: 30c37ba54a5dcba90c76991bb4af4df7187293d5
+prompt_file_commit_sha: 532a0b555310d232773e7269aad3c1b7158a1e4b
+implementation_commit_sha: 532a0b555310d232773e7269aad3c1b7158a1e4b
+merge_commit_sha: 532a0b555310d232773e7269aad3c1b7158a1e4b
 implementation:
   status: IN_PROGRESS
   summary: "Priority fixed and verified on exact head 75c9f61b325611d28be0d2c858336f8570b3f728: 19 tests, three raw probes, both mutations detected, live checker PASS and all 16 required contexts SUCCESS. Merge remains blocked because strict and enforce_admins cannot be read through the integration (HTTP 403)."

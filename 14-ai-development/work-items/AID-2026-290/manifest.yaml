@@ -19,6 +19,11 @@ base_commit_sha: "af2660d55a93278157fa6668aba338daf81e127c"
 pull_request: 1408
 pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1408
 merge_commit_sha: 7ecf2a8e7d1e40a13f6af6d4335a6766a222194f
+prompt_file: "14-ai-development/work-items/AID-2026-290/prompt-v1.md"
+prompt_sha256: f588b712f1133ec58f2ed949b226ae73e6bf0622841da8be3e7838249cc1b895
+prompt_file_blob_sha: d8d828a3246752999213d06c78274760a1aed919
+prompt_file_commit_sha: 7ecf2a8e7d1e40a13f6af6d4335a6766a222194f
+implementation_commit_sha: 7ecf2a8e7d1e40a13f6af6d4335a6766a222194f
 
 scope:
   objective: >-

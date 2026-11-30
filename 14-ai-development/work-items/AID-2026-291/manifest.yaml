@@ -54,6 +54,12 @@ session_evidence:
     executed_prompt_bytes: 3033
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-291/prompt-v1.md"
+prompt_sha256: b1ee78eda3a61dbbffdcdb200fb2825d93b2707de4ca03dad93db5bdcb26c011
+prompt_file_blob_sha: 1cba3071755b1e93a8b70bd4ef3efcf3eab94fed
+prompt_file_commit_sha: 76159df0381b1e5e6c23e516e125d7452bfb803a
+implementation_commit_sha: 76159df0381b1e5e6c23e516e125d7452bfb803a
+merge_commit_sha: 76159df0381b1e5e6c23e516e125d7452bfb803a
 implementation:
   status: IMPLEMENTED
   pull_request: 1427

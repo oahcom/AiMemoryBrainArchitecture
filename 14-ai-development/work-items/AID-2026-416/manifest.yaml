@@ -81,6 +81,9 @@ session_evidence:
 prompt_file: "14-ai-development/work-items/AID-2026-416/prompt-v1.md"
 prompt_sha256: "e27ea3bb6f0d2cce638778b19cabd92547e389eba472f4d6f9780addac2a0ba8"
 prompt_file_blob_sha: "11cabb4c45c55d97205331ec0299d33fa833a485"
+prompt_file_commit_sha: 28b44d121e60168b0e8bf0067a92ab266d369e1b
+implementation_commit_sha: 28b44d121e60168b0e8bf0067a92ab266d369e1b
+merge_commit_sha: 28b44d121e60168b0e8bf0067a92ab266d369e1b
 prompt_commit_trace_initial_registration: true
 
 review:

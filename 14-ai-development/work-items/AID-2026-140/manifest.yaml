@@ -108,3 +108,9 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-140/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-140/prompt-v1.md"
+prompt_sha256: 9dcbbe6a39c4a53b6dba7928dd6619e09ade2c4b5c668a4e32ad57467f007b2d
+prompt_file_blob_sha: 3e6adc0e76beab09737bf1c6206d1618bbdc3c95
+prompt_file_commit_sha: d0cc99ade17f4dbb3c5136dc972ff7a1955e9b71
+implementation_commit_sha: d0cc99ade17f4dbb3c5136dc972ff7a1955e9b71
+merge_commit_sha: d0cc99ade17f4dbb3c5136dc972ff7a1955e9b71

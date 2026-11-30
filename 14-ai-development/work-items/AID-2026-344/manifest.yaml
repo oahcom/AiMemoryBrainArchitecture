@@ -16,6 +16,9 @@ base_commit_sha: daa935f7a7ecc808f1775be8cf153cf715961b08
 prompt_file: "14-ai-development/work-items/AID-2026-344/prompt-v1.md"
 prompt_sha256: "30996c1bf0bb0cd7a572e8e2fa31fe98bb65bd91a4cb26730928cecb355015ff"
 prompt_file_blob_sha: "5ef5835179afff4291a7c73de78e4ef8f765b20d"
+prompt_file_commit_sha: e40268e1231920bb4520fda02134cb395a2c039a
+implementation_commit_sha: e40268e1231920bb4520fda02134cb395a2c039a
+merge_commit_sha: e40268e1231920bb4520fda02134cb395a2c039a
 prompt_commit_trace_initial_registration: true
 
 scope:

@@ -66,6 +66,12 @@ acceptance_criteria:
     criterion: "Manifest top-level status is set to MERGED only where the field already existed (13 of 19)."
   - id: AC5
     criterion: "check_document_management.py reports no new rule violations attributable to this change."
+prompt_file: "14-ai-development/work-items/AID-2026-256/prompt-v1.md"
+prompt_sha256: e496b5a0ad2c920d387978b3d03c9f956915126ff29f8825b014b9df6d544ce4
+prompt_file_blob_sha: 64ce8c89abe4711b6f64712b37d1a5d3b3f20f94
+prompt_file_commit_sha: c4495838cd0e036c3787eee6f4da45ea4f59a1b1
+implementation_commit_sha: c4495838cd0e036c3787eee6f4da45ea4f59a1b1
+merge_commit_sha: c4495838cd0e036c3787eee6f4da45ea4f59a1b1
 implementation:
   status: "MERGED"
   branch: "work-item/aid-2026-256-governance-registration-reconciliation"
