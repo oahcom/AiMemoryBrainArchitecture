@@ -1,8 +1,8 @@
-# Session Evidence — AID-2026-473
+# Session Evidence — AID-2026-481
 
 ## Work item
 
-- Work Item ID: `AID-2026-473`
+- Work Item ID: `AID-2026-481`
 - Related issue: [#1741](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1741)
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Session UUID: `NOT_AVAILABLE`
@@ -35,9 +35,9 @@ Implement and test dual-authority work-item claim binding:
 
 | Evidence | Path | Digest / result |
 |---|---|---|
-| Work-item manifest | `14-ai-development/work-items/AID-2026-473/manifest.yaml` | `NOT_VERIFIED` |
-| Prompt snapshot | `14-ai-development/work-items/AID-2026-473/prompt-v1.md` | `NOT_VERIFIED` |
-| Session evidence | `14-ai-development/work-items/AID-2026-473/session-evidence.md` | Current file |
+| Work-item manifest | `14-ai-development/work-items/AID-2026-481/manifest.yaml` | `NOT_VERIFIED` |
+| Prompt snapshot | `14-ai-development/work-items/AID-2026-481/prompt-v1.md` | `NOT_VERIFIED` |
+| Session evidence | `14-ai-development/work-items/AID-2026-481/session-evidence.md` | Current file |
 
 ## Verification
 
@@ -49,7 +49,7 @@ python3 scripts/ci/test_work_item_claims.py
 python3 scripts/ci/test_precheck_pr_body.py
 python3 scripts/ci/check_work_item_uniqueness.py --help
 python3 scripts/ci/claim_authority.py verify \
-  --work-item-id AID-2026-473 \
+  --work-item-id AID-2026-481 \
   --repository oahcom/AiMemoryBrainArchitecture \
   --pull-request <PR_NUMBER> \
   --json

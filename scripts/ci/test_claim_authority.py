@@ -11,7 +11,7 @@ from unittest import mock
 import claim_authority as authority
 
 
-AID = "AID-2026-473"
+AID = "AID-2026-481"
 REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
 
@@ -25,7 +25,7 @@ def make_claim(*, pr=1741, status="CLAIMED", principal="oahcom"):
             "actor": "test-actor",
             "issue_number": 1741,
             "pull_request_number": pr,
-            "source_branch": "test/aid-2026-473",
+            "source_branch": "test/aid-2026-481",
             "created_at": "2026-11-30T00:00:00Z",
             "expires_at": "2026-12-14T00:00:00Z",
             "nonce": "test-nonce",
@@ -174,7 +174,7 @@ class RegistrationTests(unittest.TestCase):
                 repository=REPOSITORY,
                 pull_request=1741,
                 no_write=False,
-                source_branch="test/aid-2026-473",
+                source_branch="test/aid-2026-481",
                 expires_days=14,
                 note=None,
                 json=False,

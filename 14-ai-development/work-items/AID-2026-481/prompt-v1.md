@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2026-473 prompt snapshot; RECORDED_NOT_FROZEN"
+        - "AID-2026-481 prompt snapshot; RECORDED_NOT_FROZEN"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-473 prompt snapshot"
-    canonical_scope_id: "ai-development/aid-2026-473-prompt"
+    canonical_scope: "AID-2026-481 prompt snapshot"
+    canonical_scope_id: "ai-development/aid-2026-481-prompt"
     canonical_scope_keywords:
       - prompt
       - work-item
@@ -47,17 +47,17 @@ document_metadata:
     zh-CN: null
 ---
 
-# Task input — AID-2026-473
+# Task input — AID-2026-481
 
 ## Repository and work-item context
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
-Work item: `AID-2026-473`
+Work item: `AID-2026-481`
 
 Tracking issue: `#1741`
 
-Successor branch: `aid/473-claim-authority-successor`
+Successor branch: `aid/481-claim-authority-successor`
 
 Class: `CI/GOVERNANCE`
 
@@ -77,10 +77,10 @@ The public registration operation is a single invocation:
 
 ```bash
 python scripts/ci/claim_work_item.py \
-  --id AID-2026-473 \
+  --id AID-2026-481 \
   --pull-request <N> \
   --repository oahcom/AiMemoryBrainArchitecture \
-  --source-branch aid/473-claim-authority-successor
+  --source-branch aid/481-claim-authority-successor
 ```
 
 That command is responsible for invoking the create-only A claim primitive
@@ -169,7 +169,7 @@ must not be copied without correction:
 
 ### 5. Manifest and prompt identity
 
-- Include `14-ai-development/work-items/AID-2026-473/prompt-v1.md` as the
+- Include `14-ai-development/work-items/AID-2026-481/prompt-v1.md` as the
   actual task snapshot.
 - Include top-level `prompt_sha256` and `prompt_bytes` in `manifest.yaml`.
 - Include `executed_prompt_sha256` and `executed_prompt_bytes` in the
@@ -184,10 +184,10 @@ must not be copied without correction:
 ### 6. Work-record and workflow requirements
 
 - Add `manifest.yaml`, `prompt-v1.md` and `session-evidence.md` under
-  `14-ai-development/work-items/AID-2026-473/`.
+  `14-ai-development/work-items/AID-2026-481/`.
 - New Markdown work-record files must include `document_metadata` front
   matter consistent with the supplied AID-2026-436 examples.
-- Update `14-ai-development/work-items/INDEX.md` with the new AID-2026-473
+- Update `14-ai-development/work-items/INDEX.md` with the new AID-2026-481
   entry; do not renumber or rewrite existing entries.
 - Add tests for the corrected registration binding and dual-authority
   preflight behavior.
@@ -209,7 +209,7 @@ python scripts/ci/check_test_reachability.py .
 python scripts/ci/check_session_identity.py --preflight --base-ref origin/main
 python scripts/ci/precheck_pr_body.py \
   --body <PR_BODY_FILE> \
-  --work-item AID-2026-473
+  --work-item AID-2026-481
 ```
 
 Do not record PASS until the command has actually completed successfully.
@@ -224,7 +224,7 @@ has actually happened.
 4. Verify that A and B both bind to `N`, the repository and the source branch.
 5. Run all required local verification commands.
 6. Record actual command output in the PR body and session evidence.
-7. Keep Issue #1741 as the tracking issue; identify AID-2026-473 as its
+7. Keep Issue #1741 as the tracking issue; identify AID-2026-481 as its
    successor implementation work item.
 
 ## Non-goals
