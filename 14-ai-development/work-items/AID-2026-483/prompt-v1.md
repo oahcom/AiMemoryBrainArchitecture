@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-453 — Fail-closed validation of unpinned prompt snapshot paths
+# AID-2026-483 — Fail-closed validation of unpinned prompt snapshot paths
 
 ## 1. Authority and execution model
 
@@ -38,7 +38,7 @@ This prompt is a reconstructed, publishable representation of the task. It is no
 - Base branch: `origin/main`
 - Exact base commit: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
 - Tracking Issue: #1655
-- Work Item ID: `AID-2026-453`
+- Work Item ID: `AID-2026-483`
 - Work Item ID claim: must be obtained through the authoritative claim process; this prompt does not itself authorize or establish a real ID.
 
 The abandoned PR #1699 must not be resurrected with its obsolete work-item history. Preserve only its valid code proposition and record the present change under this new work item.

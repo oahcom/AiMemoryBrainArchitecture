@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Session Evidence — AID-2026-453
+# Session Evidence — AID-2026-483
 
 ## Session role / use case
 
@@ -65,7 +65,7 @@ The output is an authored implementation and governance proposal. It is not proo
 - Implementing AI session identifier: NOT_RECORDED.
 - Original platform session transcript: NOT_AVAILABLE.
 - Prompt provenance: NOT_VERIFIED.
-- Prompt snapshot: `14-ai-development/work-items/AID-2026-453/prompt-v1.md`.
+- Prompt snapshot: `14-ai-development/work-items/AID-2026-483/prompt-v1.md`.
 - Session reference status: NOT_RECORDED.
 
 No UUID or session identity is inferred or fabricated.
@@ -140,7 +140,7 @@ Additional observed results:
 - Bilingual documentation: PASS, 10 changed paths inspected.
 
 Manifest schema validation returned exit code 1 due to the
-pre-existing base work item FIX-2026-P1-T1. AID-2026-453
+pre-existing base work item FIX-2026-P1-T1. AID-2026-483
 had zero reported schema findings.
 
 GitHub Actions CI, CodeQL, independent exact-Head review,

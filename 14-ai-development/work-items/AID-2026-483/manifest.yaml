@@ -1,4 +1,4 @@
-work_item_id: AID-2026-453
+work_item_id: AID-2026-483
 title: "Fail closed on unpinned executed-prompt snapshot path declarations"
 class: GATE/TEST
 risk: R2
@@ -12,9 +12,9 @@ risk_rationale: >-
   and conservation equation by keeping unpinned snapshot existence
   findings outside the classified pin candidate population. Diagnostic
   visibility must nevertheless be preserved so the upstream diagnostic
-  ratchet can classify the failure. The change also retires one dangling
-  historical snapshot declaration from AID-2026-261 without changing
-  its other evidence fields. No workflow, branch-protection, required
+  ratchet can classify the failure. Retires one dangling historical snapshot declaration from the prior
+  work-item manifest without weakening the current manifest blob-pin
+  validation requirements. No workflow, branch-protection, required
   context, or baseline pin-entry changes are in scope.
 status: DISPATCHED
 id_status: PROVISIONAL
@@ -28,12 +28,12 @@ base_branch: main
 base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
 tracking_issue: "#1655"
 
-prompt_id: AID-2026-453-PROMPT
+prompt_id: AID-2026-483-PROMPT
 prompt_version: v1
 prompt_status: RECORDED_NOT_FROZEN
-prompt_file: 14-ai-development/work-items/AID-2026-453/prompt-v1.md
-prompt_file_blob_sha: "7490d336bb5a6759ec1d4b05dad7b068201617f2"
-prompt_sha256: "9f716114e651d121349a8995ab509022d0b0f70fe1a67eac6e3f2d1a1fc145bf"
+prompt_file: 14-ai-development/work-items/AID-2026-483/prompt-v1.md
+prompt_file_blob_sha: "dda7e9257840e74209f1f26a2c366da911c19bb0"
+prompt_sha256: "1668e02c6946df9e89641538103586fde49fcbb0495415b1008b242313394172"
 prompt_bytes: 11501
 prompt_commit_trace_initial_registration: true
 
@@ -52,10 +52,10 @@ scope:
   issue_refs:
     - "#1655"
   files_to_create:
-    - "14-ai-development/work-items/AID-2026-453/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-453/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-453/evidence.md"
-    - "14-ai-development/work-items/AID-2026-453/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-483/evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/session-evidence.md"
   files_to_modify:
     - "14-ai-development/work-items/AID-2026-261/manifest.yaml"
     - "scripts/ci/baselines/manifest-blob-pins.txt"
@@ -121,13 +121,13 @@ scope:
     comment-only and changes no pin entry.
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-453/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-483/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-453/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-453/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-483/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-453/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-483/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -139,8 +139,6 @@ documentation:
     relationship: code
   - path: "scripts/ci/baselines/manifest-blob-pins.txt"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-261/manifest.yaml"
-    relationship: evidence
 
 implementation:
   status: IMPLEMENTED
@@ -161,7 +159,7 @@ implementation:
     uniqueness, repository hygiene, prompt-to-commit trace, and
     bilingual documentation checks passed. Manifest schema
     validation returned exit code 1 because of the pre-existing
-    base work item FIX-2026-P1-T1; AID-2026-453 had zero reported
+    base work item FIX-2026-P1-T1; AID-2026-483 had zero reported
     schema findings. GitHub Actions CI, CodeQL, independent
     exact-Head review, merge, and Owner acceptance remain
     unverified.
@@ -176,10 +174,10 @@ implementation:
     - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
     - "scripts/ci/test_check_manifest_blob_pins.py"
     - "14-ai-development/work-items/INDEX.md"
-    - "14-ai-development/work-items/AID-2026-453/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-453/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-453/evidence.md"
-    - "14-ai-development/work-items/AID-2026-453/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-483/evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/session-evidence.md"
   tests:
     - >-
       PASS: python scripts/ci/test_check_manifest_blob_pins.py
@@ -195,10 +193,10 @@ implementation:
       candidate_instances_equals_pins_checked=True.
     - >-
       BLOCKED_BY_BASELINE: check_work_item_manifest_schema.py --root .
-      — exit code 1. AID-2026-453 has zero findings.
+      — exit code 1. AID-2026-483 has zero findings.
       The reported failure concerns the pre-existing base work item
       FIX-2026-P1-T1, which lacks required schema fields.
-      No AID-2026-453 schema violation was reported.
+      No AID-2026-483 schema violation was reported.
     - >-
       PASS: check_work_item_uniqueness.py
       --base origin/main --head 56bbdf7d2 --pull-request 1699
@@ -234,12 +232,12 @@ session_evidence:
     issue_refs:
       - "#1655"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-453/prompt-v1.md"
-    executed_prompt_sha256: "9f716114e651d121349a8995ab509022d0b0f70fe1a67eac6e3f2d1a1fc145bf"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    executed_prompt_sha256: "1668e02c6946df9e89641538103586fde49fcbb0495415b1008b242313394172"
     executed_prompt_bytes: 11501
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-453/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-483/session-evidence.md"
 
 evidence:
   - >-

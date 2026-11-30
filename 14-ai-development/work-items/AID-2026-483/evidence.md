@@ -8,7 +8,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "Corrected regression suite passed all 79 tests and the exact-commit checker passed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. Additional local uniqueness, hygiene, prompt-trace, and bilingual documentation checks passed. Manifest schema validation remains blocked by the pre-existing base work item FIX-2026-P1-T1; AID-2026-453 had zero reported schema findings. CI, CodeQL, independent exact-Head review, merge, and Owner acceptance remain unverified."
+      last_verification_note: "Corrected regression suite passed all 79 tests and the exact-commit checker passed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. Additional local uniqueness, hygiene, prompt-trace, and bilingual documentation checks passed. Manifest schema validation remains blocked by the pre-existing base work item FIX-2026-P1-T1; AID-2026-483 had zero reported schema findings. CI, CodeQL, independent exact-Head review, merge, and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Evidence — AID-2026-453
+# Evidence — AID-2026-483
 
 ## 1. Tracking Issue
 
@@ -196,7 +196,7 @@ The following verification results have been observed on commit
   10 changed paths inspected.
 
 Manifest schema validation returned exit code 1 because of the
-pre-existing base work item FIX-2026-P1-T1. AID-2026-453
+pre-existing base work item FIX-2026-P1-T1. AID-2026-483
 had zero reported schema findings.
 
 The following remain unverified:
