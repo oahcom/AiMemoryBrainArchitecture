@@ -1,0 +1,78 @@
+name: Red required merges audit
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: red-required-merges-main
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit red required merges
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Self-test detector
+        run: |
+          set -euo pipefail
+          cd scripts/ci
+          python3 -m unittest -v test_check_red_required_merges.py
+          python3 -m unittest -v test_failure_set_diff.py
+          python3 -m unittest -v test_bind_gov_doc_001_input.py
+
+      - name: Audit required-check state at merge time
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +e
+          python3 scripts/ci/check_red_required_merges.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --since "2026-11-28T00:00:00Z" \
+            --limit 200 \
+            --baseline scripts/ci/baselines/red-required-merges.txt \
+            --format text > red-required-merges.txt
+          audit_status=$?
+          set -e
+
+          cat red-required-merges.txt
+
+          {
+            echo "## Red required merges audit"
+            echo
+            echo 'Check-run lookup anchor: `pull_request.head.sha`.'
+            echo
+            echo 'Finding record key: `pull_request.merge_commit_sha`.'
+            echo
+            if grep -q '^RED_REQUIRED_MERGE ' red-required-merges.txt; then
+              echo '### Findings'
+              echo
+              echo '```text'
+              cat red-required-merges.txt
+              echo '```'
+            elif [ "$audit_status" -eq 2 ]; then
+              echo '### Audit incomplete'
+              echo
+              echo 'The checker could not establish a complete verdict.'
+            else
+              echo 'No new red-required-merge findings.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$audit_status"

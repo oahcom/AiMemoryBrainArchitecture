@@ -1,0 +1,210 @@
+work_item_id: AID-2026-058
+title: Commit the traceability checker's two input files, and stop it printing a verdict over inputs it never read
+
+class: GATE/CODE/TEST
+risk: R1
+risk_rationale: "One script's failure path plus two data files it already reads. No Rust, no transport, no authorization, no storage. The risk is not damage but silence: the current failure path keeps printing a verdict-shaped summary over inputs it never read (measured at 767f2eaa: 'FAIL TRACEABILITY: 0 requirements / 0 work items / 1 errors / 0 warnings' followed by 'ERROR required registry unavailable'), so a wrong implementation looks identical to a correct one on the line a reader greps for, and the counts that stay at zero were never measured. AC2 asserts the absence of a verdict-shaped line rather than the presence of an error, because the presence of an error is already true today; the check is whether the counts stop being printed over inputs that were never read."
+
+security_scope: "None. A JSON registry index, a four-line path baseline, and the branch in check_traceability.py that decides what to print when REGISTRY_PATH cannot be read."
+
+status: DISPATCHED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+implementing_ai_session: NOT_ASSIGNED
+
+date: "2026-11-24"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: b3a65e54b0b0380430cc4cf8b187d3e0c9edb7a3
+tracking_issue: "Issue #266 - REQ-05 documentation governance. Raised as OD-23 after #899 was merged as a23e6cc0 with scripts/check_traceability.py but without 00-governance/requirements-registry.yaml or scripts/ci/baselines/traceability.txt. Owner ruling OD-23 selected (c) both changes, with the boundary that they must be carried by a registered work item rather than applied from the ruling itself. #926 (1259f1af) has since implemented part of (B): a missing registry is now an error-classified indeterminate rather than a silent zero. The verdict-shaped summary line remains."
+
+created_at: 2026-11-24
+updated_at: 2026-11-24
+
+prompt_id: AID-2026-058-PROMPT
+prompt_version: v1
+prompt_file: 14-ai-development/work-items/AID-2026-058/prompt-v1.md
+prompt_status: FROZEN
+prompt_sha256: 62fb366b8733daecab0dac662e6736b722a53e3b85df7d3c20a164dcd2a68d9b
+prompt_bytes: 8328
+
+prompt_provenance_tier: T1
+prompt_provenance_note: "Frozen from the REQ-05 session that measured both missing paths with git cat-file -e origin/main, produced the degraded output by running the merged script in a directory with no registry, and read the #926 diff from git diff 882ed439..2914c32f. The four-error result was measured on a clean tree at the same commit. The session that wrote this prompt is not an independent reviewer of it."
+
+# prompt-v1.md is FROZEN and cannot be edited without breaking prompt_sha256.
+# Its acceptance criteria and its authorisation section are therefore superseded
+# here rather than rewritten there. Same correction as AID-2026-056, applied here
+# because a reader who opens the prompt is reading the instruction set, and a
+# manifest that contradicts it silently is not a correction.
+
+prompt_supersession:
+  governing_block: "acceptance_criteria and authorization in this file"
+  reason: "prompt_status is FROZEN; editing the prompt would invalidate prompt_sha256 and the provenance note recording what was measured when it was written. The prompt was written at b3a65e54, and 35f2b078 — branched from the same parent, merged later — added the four INDEX rows its AC1 required to be missing, so AC1 now orders the opposite of what the repository contains. A prompt in that state cannot govern. Corrected at REVIEW-03: this sentence also cited f640ba50 as a later commit; it is an ancestor of the base and is not a reason to override anything."
+  superseded:
+    - prompt_item: "prompt-v1.md AC1 (exits 1 with 4 errors; the four paths are missing from INDEX.md)"
+      replaced_by: "AC1 (exits 0 with 0 errors; the four rows exist and stay)"
+      why: "35f2b078 fixed the four rows after the prompt was written. Obeying AC1 literally means un-fixing them, which is the damage REVIEW-01 finding B1 was about."
+    - prompt_item: "prompt-v1.md AC2 (grep the output for the literal list PASS / FAIL / INCOMPLETE / 0 requirements / 0 work items / 0 errors)"
+      replaced_by: "AC2 (no occurrence of the token TRACEABILITY: anywhere in the line)"
+      why: "The literal list matches legitimate diagnostic text such as 'FAILED TO READ', and it misses 'TRACEABILITY: cannot read registry'. An anchored (PASS|FAIL|INCOMPLETE) form misses that string and misses leading whitespace; forbidding the token covers both."
+    - prompt_item: "prompt-v1.md AC3 (exits 0 with regressions=0 fixed=0)"
+      replaced_by: "AC3 (regressions=0 plus a required injected-failure check)"
+      why: "fixed=0 was unsatisfiable together with AC4 as originally written, and after AC4 empties the baseline a regressions=0 that is never exercised is true for a checker that does nothing."
+    - prompt_item: "prompt-v1.md AC4 (the four baseline entries are the four AC1 paths, byte-identical)"
+      replaced_by: "AC4 (the baseline is brought to 0 entries, removal-only, in the same commit that lands the two inputs)"
+      why: "The four entries stopped failing at 35f2b078. A shrink-only ratchet fails a stale baseline by design, and AC3's original fixed=0 then made both states fail."
+    - prompt_item: "prompt-v1.md AC5 (the existing suite in scripts/test_check_traceability.py passes unmodified, except where AC2 requires a new case)"
+      replaced_by: "AC5 (one named assertion in test_missing_registry_is_fail_not_zero_error_incomplete is updated, not deleted)"
+      why: "The prompt's exception covers adding a case AC2 requires. It does not cover rewriting the assertion already inside test_missing_registry_is_fail_not_zero_error_incomplete at line 513, which requires the output to contain 'FAIL TRACEABILITY: ...' and which AC2 forbids. That assertion has to change rather than be supplemented, so the criterion narrows from 'unmodified except a new case' to 'one named assertion updated, not deleted'. Naming the test keeps the error-versus-indeterminate split #926 introduced covered. Corrected at REVIEW-03: this entry previously quoted AC5 without its exception clause and therefore overstated what the prompt forbade."
+    - prompt_item: "prompt-v1.md section 6 (baseline_content_change: NOT_GRANTED, because AC4 asserts the baseline is unchanged)"
+      replaced_by: "authorization.baseline_content_change in this file (GRANTED-FOR-SHRINK-ONLY)"
+      why: "The prompt's authorisation was derived from its AC4. With AC4 now requiring the baseline to be emptied, the authorisation it implied forbids the criterion it accompanies. Additions remain NOT_GRANTED."
+  not_superseded: "AC6 (exit code in {1, 2}, not 0), section 5's four prohibitions, the OD-23 boundary quoted in section 7, findings F1 and F4, and the dependency on scripts/check_traceability.py stand as written in the prompt."
+
+
+dependency_refs:
+  - scripts/check_traceability.py
+  - scripts/test_check_traceability.py
+  - 00-governance/requirements-registry.yaml
+  - scripts/ci/baselines/traceability.txt
+  - 14-ai-development/work-items/GAP-25-DEGRADED-CHECK-LOOKS-LIKE-A-PASS.md
+
+# ---------------------------------------------------------------------------
+# Owner rulings this work item implements. These are decisions, not options
+# for the implementer to re-litigate. Each is restated with its constraint.
+# ---------------------------------------------------------------------------
+
+owner_decisions:
+
+  - id: OD-23
+    question: "#899 merged the traceability checker but not the two files it reads. Commit them, make the failure path refuse to print a verdict, or both?"
+    ruling: "(c) Both. Neither substitutes for the other."
+    constraints:
+      - "Committing the inputs fixes a normal repository run; refusing to print a verdict fixes the next time an input goes missing, or a path is wrong, or the environment is incomplete."
+      - "A degraded run may say why it could not check. It may not say what it checked. 'INCOMPLETE TRACEABILITY: 0 requirements / 0 work items / 0 errors' is a verdict over unread inputs and must not be printed. (That string is OD-23's own wording and is quoted, not prescribed: the shape OD-23 ruled against is the verdict prefix, not this exact sentence. Measured at 767f2eaa the missing-registry path prints 'FAIL TRACEABILITY: 0 requirements / 0 work items / 1 errors / 0 warnings', so an implementation that greps for the quoted '0 errors' text would not match the real output. AC2 is the binding form: no line containing the token TRACEABILITY: at all.)"
+      - "The change must be carried by a registered work item. OD-23 authorises the decision, not the commit: '不能仅凭本轮裁定直接修改仓库'."
+      - "Do not refresh the baseline to make the four errors disappear. They are the check working."
+
+authorization:
+  implementation_write: "NOT_GRANTED - this manifest registers the work; no file has been committed by the registering session"
+  gate_behaviour_change: "DECIDED by OD-23, PARTIALLY IMPLEMENTED by #926 - change (B) removes the remaining verdict line"
+  baseline_content_change: "GRANTED-FOR-SHRINK-ONLY - the four entries the baseline currently holds stopped failing (measured: baseline=4 current=0 fixed=4), and a stale baseline fails gate_ratchet by design. AC4 therefore authorises emptying it, removal-only, in the same commit that lands the two inputs. Additions remain NOT_GRANTED: a refreshed baseline that matches a changed result would hide exactly what this checker exists to report. Was NOT_GRANTED while AC4 still asserted the baseline stayed byte-identical; that version of AC4 could not coexist with AC3."
+  allowlist_change: "NOT_APPLICABLE"
+  root_membership_change: "NOT_APPLICABLE"
+
+scope:
+  files_to_create:
+    - 00-governance/requirements-registry.yaml
+    - scripts/ci/baselines/traceability.txt
+  files_to_modify:
+    - scripts/check_traceability.py
+    - scripts/test_check_traceability.py
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: "USER-PRINCIPAL-DELEGATED (no acceptance decision is asserted by this manifest)"
+
+# This block did not exist in the first version: the criteria lived only in
+# prompt-v1.md, which is FROZEN and cannot be edited without breaking its hash.
+# Independent review (REVIEW-01) found AC1 and AC3 unsatisfiable, so the
+# superseding text is recorded here and the prompt is left as the historical
+# statement. Where they differ, this block governs.
+
+acceptance_criteria:
+  - id: AC1
+    text: "On a clean checkout of the merged result, `python scripts/check_traceability.py` exits 0 with 0 errors, and `grep -cE '^\\| \\[AID-2026-02[3456]\\]' 14-ai-development/work-items/INDEX.md` returns 1 for each of the four. The anchor is required: an unanchored `grep -c 'AID-2026-023'` returns 2, because AID-2026-026's title cites AID-2026-023, and satisfying that count would mean deleting a cross-reference from another work item's title — the same damage B1 was about, one level down. The criterion is the involution of the original: the four paths were fixed after this work item was written, so asserting that they still fail would require un-fixing them. What is asserted instead is that the fix stays fixed and the checker does not regress to reporting them. (Original text, superseded: 'exits 1 with 4 errors and the four errors are exactly AID-2026-023/024/025/026 not appearing in INDEX.md'. Review REVIEW-01 finding B1.)"
+  - id: AC2
+    text: "With REGISTRY_PATH temporarily renamed, the process exits non-zero and its combined stdout+stderr contains no line matching `TRACEABILITY:` at all, anywhere in the line, case-sensitive. The token is the verdict-shaped prefix; forbidding it outright covers the three word forms and any fourth one added later, and is stricter than enumerating PASS/FAIL/INCOMPLETE. Measured against the first review's counterexample: the earlier anchored form `^(PASS|FAIL|INCOMPLETE) TRACEABILITY:` did not match `TRACEABILITY: cannot read registry` and did not match a line with leading whitespace, so a verdict-shaped summary could still be printed in those two shapes. The literal list 'PASS / FAIL / INCOMPLETE / 0 requirements / 0 work items / 0 errors' from the original is not used: as substrings they match legitimate diagnostic text such as 'FAILED TO READ', and they do not cover a line of the form 'TRACEABILITY: cannot read registry'. (Review REVIEW-01 finding M1.)"
+  - id: AC3
+    text: "`gate_ratchet.py --baseline scripts/ci/baselines/traceability.txt --format paths --command 'python scripts/check_traceability.py'` exits 0 with regressions=0, **and** a deliberately injected failure is caught: with one path temporarily removed from INDEX.md, the same command must exit non-zero with regressions=1, and the path restored afterwards. fixed=0 is NOT required. The injection is required because AC4 empties the baseline, and an empty baseline makes `regressions=0` true for a correct checker, a broken checker and a checker that was never built — measured: empty baseline plus a command exiting 9 gives regressions=0 fixed=0 PASS. Without the injection AC3 would pass on a checker that does nothing, which is the defect 056's AC7 documents one level up. (Original required fixed=0. Measured at 8e489ec1: baseline=4 current=0 regressions=0 fixed=4, exit 1, 'FAIL - lower the baseline by 4 fixed item(s)'. The four baseline entries stopped failing, and a shrink-only ratchet reports that as stale by design. Requiring fixed=0 together with AC4's byte-unchanged baseline made the criterion unsatisfiable: at the time this criterion was written the only ways to reach fixed=0 were to empty the baseline, which baseline_content_change then forbade, or to make the four paths fail again, which AC1 forbids. baseline_content_change has since been narrowed to GRANTED-FOR-SHRINK-ONLY so that emptying a stale baseline is authorised, and fixed=0 stopped being required. Review REVIEW-01 finding B2.)"
+  - id: AC4
+    text: "The baseline is brought to 0 entries, as a removal-only edit, in the same commit that lands the two inputs. This is authorised here and by nothing else: `baseline_content_change` moves from NOT_GRANTED to GRANTED-FOR-SHRINK-ONLY for this criterion, because the four entries it currently holds are no longer failing and a stale baseline fails the ratchet. The original text asserted the baseline stayed byte-identical, which contradicted AC3. (Review REVIEW-01 finding B2.)"
+  - id: AC5
+    text: "The existing suite in scripts/test_check_traceability.py passes, EXCEPT test_missing_registry_is_fail_not_zero_error_incomplete (definition at line 499, assertion at 513), whose assertion AC2 necessarily changes: it currently requires the output to contain 'FAIL TRACEABILITY: 0 requirements / 0 work items / 1 errors', which AC2 forbids. That one assertion is updated, not deleted, so the error-vs-indeterminate split #926 introduced stays covered. (Original said 'unmodified'; review REVIEW-01 finding B4.)"
+  - id: AC6
+    text: "The exit code is in {1, 2}, not 0, in the AC2 condition. Either is acceptable; the choice must be stated in the PR body rather than left to be inferred. Measured at 8e489ec1: exit 1. Unchanged."
+  - id: AC7
+    text: "Both baseline and registry are tracked by git after the change: `git ls-files` returns both paths. This is the work item's actual reason to exist and is not covered by any criterion above. Measured at 8e489ec1: both are untracked (`git cat-file -e origin/main:<path>` returns 128)."
+
+independent_reviewer: REQ-05-INDEPENDENT-REVIEW-SESSION-01
+integration_reviewer: NOT_ASSIGNED
+
+review:
+  status: APPROVED
+  prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
+  # Latest round first. report_ref is the report a reader should open; the
+  # first round is kept because the status above is only meaningful against it.
+  report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-05-INDEPENDENT.md"
+  prior_report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-04-INDEPENDENT.md"
+  rounds_completed: 5
+  # Round 3 re-measured every round-2 correction against the tree and found them
+  # closed: the AC5 line numbers (499 / 513), the `grep -c` = 2 versus anchored
+  # = 4 distinction, zero history hits for both input files, and the reproduced
+  # empty-baseline defect. It also found finding F5's causal claim wrong —
+  # f640ba50 is an ancestor of the base, so it cannot have falsified anything —
+  # and the AC5 supersession entry truncating the prompt's exception clause.
+  # Both are applied in this revision.
+  # OD-26 directed that this work item stay DISPATCHED and this status stay
+  # CHANGES_APPLIED_AWAITING_RE_REVIEW until an independent reviewer confirms
+  # every blocking finding closed. OD-26 itself is not in this file's
+  # owner_decisions, which carry OD-23; the ruling is recorded in
+  # AID-2026-060's manifest, where it is the reason that work item exists.
+  # Round 4 returned APPROVE with no blocking item; its three notes were applied
+  # afterwards, so round 5 read those three edits specifically and returned
+  # APPROVE again. That APPROVE is of this file's content, not of the work it
+  # describes: implementation.status is still NOT_STARTED. The only bytes changed
+  # after round 5's verdict are this block's two status fields and the report
+  # pointers, which the verdict does not depend on.
+  approval_source: "REVIEW-05 returned APPROVE, no blocking item, reviewing the increment applied after round 4. After it, this commit also rewrote `risk_rationale` to quote the failure output as measured (`1 errors`, not `0 errors`) and marked the OD-23 quotation as quoted rather than prescribed; no acceptance criterion, finding or owner decision changed."
+
+implementation:
+  status: NOT_STARTED
+  branch: PENDING
+  pull_request: PENDING
+  pull_request_url: PENDING
+  implementation_commit_sha: PENDING
+  files_changed:
+    - 00-governance/requirements-registry.yaml
+    - scripts/ci/baselines/traceability.txt
+    - scripts/check_traceability.py
+    - scripts/test_check_traceability.py
+
+errata: []
+findings:
+  - id: F5
+    severity: material
+    raised_by: independent re-review (second pass, OD-26)
+    measured_at: "2fc4a2ff"
+    statement: "base_commit_sha is b3a65e54, whose parent is 1259f1af (#926). It is 125 commits behind 2fc4a2ff, the commit this finding is measured at — 40 by first-parent count, which is what a reviewer measuring a linear history sees; both figures were re-derived at REVIEW-04 rather than inherited. The distance grows with every merge and is not restated here. The commit that falsifies AC1 is 35f2b078, which branched from the same parent and was merged to main afterwards: measured, the four INDEX rows AC1 required to be missing do not exist at b3a65e54 (git grep anchored on the table's first column returns 0) and are introduced by 35f2b078. So AC1 was true when written and false by the time the work item was reviewed. Corrected at REVIEW-03: this finding previously read '70 commits behind' and also blamed f640ba50, which is an ancestor of the base rather than a later commit, and therefore cannot have falsified anything the prompt was written against. 35f2b078 is the only falsifier, and it is sufficient."
+    resolution: "Not re-anchored. Re-anchoring would invalidate the frozen prompt's provenance note, and the criteria now state the commit each measurement belongs to, which is what an implementer acts on. Recorded because 056 had an equivalent finding (AID-2026-056's F7) and 058 had none, so a reader could conclude 058's base was current."
+
+  - id: F1
+    statement: "00-governance/requirements-registry.yaml has a .yaml extension but JSON content, and scripts/check_traceability.py parses it with json.loads. The mismatch is pre-existing and harmless while both sides agree. Recorded so that an implementer does not 'fix' the extension or rewrite the file as YAML, either of which would break the parser."
+    measured_at: "1259f1af"
+    severity: informational
+  - id: F2
+    statement: "RETRACTED at 8e489ec1, kept as record. At b3a65e54 the checker reported AID-2026-023/024/025/026 as not in INDEX.md. All four were subsequently added to INDEX.md (lines 82-85) and the checker now reports 0 errors, exit 0. The original statement continued: 'This is the check working, not a defect in it. AC1 asserts these four by path, and section 5 forbids refreshing the baseline to hide them.' That reasoning made AC1 depend on four defects remaining unfixed, so that fixing them turns the acceptance criterion into a failure. AC1 has been restated (see acceptance criteria) to assert the involution instead: the checker must reach 0 errors and must not regress to reporting them."
+    measured_at: "b3a65e54, re-measured 8e489ec1"
+    severity: material
+  - id: F3
+    statement: "RETRACTED at 8e489ec1 — this finding was wrong. It claimed #926's commit message described intent rather than behaviour, citing 'INCOMPLETE TRACEABILITY: 0 requirements / 0 work items / 0 errors / 1 warnings' with exit 2. Independent review (REVIEW-01 finding B3) could not reproduce it and neither could I. Running the script blob at 1259f1af in a directory with no registry prints 'ERROR required registry unavailable: ...' and 'FAIL TRACEABILITY: 0 requirements / 0 work items / 1 errors / 0 warnings', exit 1 — which is what #926's message says. The INCOMPLETE/0-errors/exit-2 output belongs to a23e6cc0 (#899), the parent commit. The measurement was taken on the wrong revision and the conclusion drawn from it does not hold. The work item's premise survives independently: the verdict-shaped line '0 requirements / 0 work items' is still printed over inputs that were never read, and that is what change (B) removes."
+    measured_at: "1259f1af, re-measured 8e489ec1"
+    severity: material
+  - id: F4
+    statement: "This work item was first written as AID-2026-057 and renumbered after a concurrent session claimed that ID for an unrelated work item. The number was taken within minutes of this session choosing it. Two manifests under one ID is the hazard; renumbering is the fix."
+    measured_at: "b3a65e54"
+    severity: informational
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-058/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/GAP-25-DEGRADED-CHECK-LOOKS-LIKE-A-PASS.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-058/REVIEW-05-INDEPENDENT.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-058/REVIEW-04-INDEPENDENT.md"
+    relationship: reference

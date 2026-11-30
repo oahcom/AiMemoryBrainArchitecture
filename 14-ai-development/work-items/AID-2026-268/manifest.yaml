@@ -1,0 +1,226 @@
+work_item_id: AID-2026-268
+title: Verify manifest blob pins against committed Git object bytes
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  Adds a standard-library Git-object verifier and isolated unit tests, then
+  invokes them inside the existing required Repository hygiene job. It does
+  not alter branch protection, create a workflow/job, or change unrelated
+  manifests. The checker fails closed when a declared source commit cannot
+  be read and verifies Git blob IDs, prompt SHA-256 values, and prompt byte
+  counts against committed bytes.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-27
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 6f597e2dd8b6e879bf7539aa16b88a39504d9c49
+approval_scope:
+  type: Full-document
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-268/evidence.md
+  session: 14-ai-development/work-items/AID-2026-268/session-evidence.md
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - manifest
+  - blob pin
+  - committed bytes
+  - integrity
+scope:
+  files_to_create:
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/baselines/manifest-blob-pins.txt
+    - 14-ai-development/work-items/AID-2026-268/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-268/evidence.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence-ledger-hotfix.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-ledger-hotfix.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-pr1570.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence-six-class-render.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-six-class-render.md
+  files_to_modify:
+    - .github/workflows/repository-hygiene.yml
+    - scripts/ci/manifest-pin-ledger.md
+    - 14-ai-development/work-items/INDEX.md
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/test_repository_hygiene_ratchet.py
+    - scripts/ci/assert_manifest_blob_pin_negative.py
+    - 14-ai-development/work-items/AID-2026-268/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-268/evidence.md
+  files_out_of_scope:
+    - scripts/ci/check_work_item_uniqueness.py
+    - .github/workflows/document-management.yml
+    - branch protection
+session_evidence:
+  - role: implementation
+    issue_refs:
+    implementing_ai_session: S6-B
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot.md
+    executed_prompt_sha256: 3f2b5476fecd1b05a09917b24eea527949716d797e2dd5ffa3f0dffdc3e5c077
+    executed_prompt_bytes: 3165
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence.md
+  - role: ledger-hotfix
+    issue_refs:
+      - "#1349"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-ledger-hotfix.md
+    executed_prompt_sha256: 214369f43643a3028344f352fb6abff720d6f80e645a61711eaa2ce4bba5b5cd
+    executed_prompt_bytes: 3437
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-ledger-hotfix.md
+  - role: pr1570-blob-pin-repair
+    issue_refs:
+      - "#1350"
+    # Original recorded value: ChatGPT-6b0a1fba-10a4-83ec-af85-8b199b214178-acct3
+    implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-pr1570.md
+    executed_prompt_sha256: "0e7e9573fa224fc4140468916de563acb36be4958b45eaec85d3785c03d5c636"
+    executed_prompt_bytes: 4510
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
+  - role: implementation
+    issue_refs:
+      - "#1349"
+      - "#1350"
+    implementing_ai_session: 6b0bfbeb-dab4-83ec-a72f-b6b7413e9ba7
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-six-class-render.md
+    executed_prompt_sha256: a87bde0a0badae52a7f6c6194e575152b99c28c804d544d9a8b2f4c43bde9e1b
+    executed_prompt_bytes: 94449
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-six-class-render.md
+acceptance:
+  required:
+    - >-
+      All ledger-governed manifest pin identity transitions must be
+      represented in the canonical append-only manifest pin ledger at
+      scripts/ci/manifest-pin-ledger.md. Each record must identify its
+      manifest, field, path, previous pin, new pin, and full repin commit SHA.
+    - >-
+      The checker must detect historical pin identity transitions that
+      are not represented by the canonical ledger. Ledger records must
+      be validated against the applicable historical manifest states,
+      and repin commits must be valid ancestors of the target commit.
+    - >-
+      Every in-scope blob_sha256 declaration, including qualified
+      *_blob_sha256 declarations recognized by the checker, must be
+      independently validated against the committed bytes at its own
+      bound path. Unbound declarations, missing paths, and mismatches
+      must fail closed.
+    - >-
+      The manifest-blob-pins ratchet must remain monotonic and reject
+      newly introduced violations. A baseline must not convert a
+      checker violation or incomplete verification into PASS.
+    - >-
+      INCOMPLETE must remain distinct from PASS. Missing historical
+      Git evidence, invalid ancestry, unreadable ledger evidence, or
+      internal verification failures must not be accepted as verified
+      pin transitions.
+    - >-
+      Exit status 0 means all required verification completed without
+      violations. Exit status 1 means a pin or ledger violation was
+      found. Exit status 2 means verification was incomplete.
+    - >-
+      The exact PR candidate must be evaluated using the canonical
+      checker and the registered manifest-blob-pins ratchet against
+      the authoritative PR base and candidate commits. Local test
+      results alone do not constitute acceptance.
+    - >-
+      Final stage-one acceptance requires complete PASS evidence for
+      the checker, ledger verification, baseline ratchet, applicable
+      repository gates, and independent exact-Head review, with all
+      evidence bound to the same accepted main revision.
+
+  historical_required:
+    - >-
+      Every enumerated Git blob pin is recomputed from committed bytes.
+    - >-
+      Missing paths and mismatched digests fail with declared and actual values where available.
+    - >-
+      Explicit cross-commit pins resolve only at their declared source commit; unavailable commits exit 2.
+    - >-
+      Prompt SHA-256 and byte-count pins are both verified.
+    - >-
+      The existing Repository hygiene required context remains the carrier.
+    - >-
+      Positive, mismatch, missing-path, cross-commit and prompt tests pass.
+
+  historical_required_status: RETAINED_FOR_TRACEABILITY_NOT_CURRENT_ACCEPTANCE_BASIS
+
+  amendment:
+    amendment_type: governance_model_supersession
+    effective_basis:
+      implementation_commits:
+        - "#1490"
+        - "#1512"
+      adjudication_issue: "#1350"
+      adjudication_status: CLOSED
+      current_model:
+        ledger: scripts/ci/manifest-pin-ledger.md
+        checker: scripts/ci/check_manifest_blob_pins.py
+        ratchet: manifest-blob-pins
+
+    supersedes:
+      - fixed A-F pin field classification
+      - five-category pin classification requirement
+      - UNRESOLVED and NON_BLOB classification requirements
+      - separate unresolved pin ledger
+      - independent unresolved and resolved pin ratchets
+      - acceptance criteria requiring two independent debt counters
+
+    retired_acceptance:
+      - independent_unresolved_ledger
+      - independent_unresolved_ratchet
+      - independent_debt_classification_counters
+      - INCOMPLETE UNRESOLVED(...) as a required checker output
+      - independent baseline updates for ordinary and unresolved findings
+
+    non_goals:
+      - introducing reference_mode into Pin identity
+      - changing the ledger identity schema for Option C
+      - restoring the superseded two-ledger architecture
+      - claiming Option C historical reference semantics are implemented
+      - treating INCOMPLETE as PASS
+
+    closure_condition: >-
+      Stage one may be considered for closure only when the canonical
+      pin ledger is complete, historical ledger-governed transitions
+      are verified, no unledgered transitions exist, candidate blob
+      declarations pass committed-byte verification, no MISMATCH,
+      PATH_MISSING, UNBOUND_BLOB_SHA256, or INCOMPLETE findings remain,
+      the manifest-blob-pins ratchet passes, and all acceptance
+      evidence corresponds to the same actual main revision.
+
+    adjudication_record: >-
+      The closure decision on issue #1350 dated 2026-11-28T04:57:25Z
+      formally superseded the original two-ledger acceptance model.
+      This amendment records that decision in the AID-2026-268
+      manifest without reopening or modifying the closed issue.
+      This amendment is a governance-model update and does not
+      constitute stage-one closure approval.
+
+  status: PENDING_CI
+review:
+  independent_reviewer: NOT_ASSIGNED
+  status: NOT_RECORDED
+carrier:
+  branch: fix/aid-268-manifest-blob-pins
+  pull_request: PENDING
+  merge_method: merge
+  merge_sha: PENDING

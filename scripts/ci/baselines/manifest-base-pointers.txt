@@ -1,0 +1,7 @@
+# Issue #1499: initial exact finding set for manifest base commit pointers.
+# Entries are known defects, not accepted or valid base pointers.
+# New findings fail; stale entries fail and must be retired.
+# Do not add entries to this file to make a failing candidate green.
+# Initial registration measured at main e1385cc93bc8d8fd5674ed89f37f57fa6e65b8b2.
+
+INCOMPLETE 14-ai-development/work-items/AID-2026-009/manifest.yaml :: /baseline/base_sha reason=unverified_pointer_value value="NOT_CAPTURED_IN_THIS_REGISTRATION_READ"

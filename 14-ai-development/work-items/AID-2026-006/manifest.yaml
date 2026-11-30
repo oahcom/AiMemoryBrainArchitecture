@@ -1,0 +1,73 @@
+work_item_id: AID-2026-006
+title: Session management hierarchy baseline (AI-SESSION-MGMT-001)
+owner: Integration Owner
+accountable_owner: Project Owner (adoption authority)
+issue: 130
+related_issues: [130, 262, 263, 264, 265, 266]
+related_prs: []
+task_class: DOC
+risk: R1
+status: PROPOSED
+prompt:
+  id: AID-2026-006-PROMPT
+  version: v1
+  provenance: PM-A-001 session (6afd9e34) + coordinator dispatch + user forced directives (23:18 / 23:36-23:40)
+  source: PM-A-001 second-wave integration ruling (22-supplement + 25-mandate); user instructions in WorkBuddy conversation
+  prompt_filename: prompts/18-pm-hierarchy-intake.md (hierarchy intake); prompts/25-mandate-baseline.md (baseline mandate)
+  repository_prompt_file: null
+  sha256: NOT_VERIFIED
+  note: Prompt provenance is coordinator-dispatched session instructions; immutable raw bytes not captured at dispatch time.
+baseline:
+  repository: oahcom/AiMemoryBrainArchitecture
+  target_branch: main
+  base_sha: 5ab18f57f3505cc26f1df457033fd9a5b8cf4aaa
+  base_sha_source: parent of registration commit c33a1bcd36f767c96f641d2a154f34d102ce2645
+deliverables:
+  - 14-ai-development/AI-SESSION-MGMT-001.md (target, not yet created)
+  - 14-ai-development/work-items/INDEX.md (registration)
+date: "2026-11-19"
+scope:
+  - Register REQ-HIERARCHY as formal Work Item (PM-A-001 BLOCKER-01 resolution).
+  - Baseline session management hierarchy (L0-L4) into 14-ai-development/.
+  - Consolidate user forced directives: L0 non-stop convergence, requirement-manager co-activation, L1 carrier convergence duty.
+constraints:
+  - SESSION-HIERARCHY v1.2 local document is the operational copy; final home is 14-ai-development/ via PR.
+  - PM-A-001 (6afd9e34) produced the integration ruling; baseline text must be PM-A-001 authored (L0 does not ghostwrite).
+  - Registration here does NOT constitute Owner adoption of the hierarchy specification.
+acceptance:
+  - Work Item registered in INDEX: this commit.
+  - AI-SESSION-MGMT-001 baseline PR: NOT YET (separate C-2-adjacent dispatch or PM-A-001 continuation).
+  - Owner adoption: PENDING.
+
+lifecycle:
+  phase: INTAKE
+  source_status: PROPOSED
+  gates:
+    verified:
+      status: NOT_RECORDED
+    independent_review:
+      status: NOT_RECORDED
+    integration:
+      status: NOT_RECORDED
+    owner_acceptance:
+      status: NOT_RECORDED
+    merge:
+      status: NOT_RECORDED
+    closeout:
+      status: NOT_RECORDED
+  markers: {}
+
+documentation:
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

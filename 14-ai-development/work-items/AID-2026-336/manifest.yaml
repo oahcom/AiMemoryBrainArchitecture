@@ -1,0 +1,437 @@
+work_item_id: AID-2026-336
+title: "Implement Historical Reference Semantics in the Manifest Blob-Pin Checker"
+class: CODE/CI
+risk: R2
+risk_rationale: >-
+  This work item changes executable CI gate behavior in the manifest
+  blob-pin checker, its tests, negative assertion helper, and
+  repository-hygiene workflow. Incorrect historical/current reference
+  resolution, exclusion accounting, or diagnostic classification could
+  cause false acceptance or rejection of repository manifests.
+  Verification includes unit tests, immutable negative-sample verification,
+  ledger regression tests, failure-set regression tests, and downstream
+  gate verification. The final candidate measurement and all supplied
+  targeted gates pass. This implementation does not imply independent
+  review, acceptance, or merge.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted implementation prepared under the supplied Owner rulings and verified repository evidence"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
+tracking_issue: "#1350"
+
+scope:
+  summary: >-
+    Extend the manifest blob-pin checker with the incremental Option C
+    exclusion and invalid-pin semantics on top of ledger V2 reference-mode
+    identity and compatibility behavior merged through #1568, the
+    AID-2026-261 absent-prompt sentinel recognition merged through #1570,
+    and the failure-set mechanism introduced through #1616 (AID-2026-033).
+    Preserve Pin.reference_mode identity, allow_missing_reference_mode,
+    verify_reference_modes, Finding, add_finding, scan_failure_set,
+    diff_failure_sets, and the optional findings parameter of verify().
+    Add Pin.excluded, entry-level policy findings, the three distinct
+    Option C diagnostic names, and pins/excluded/invalid/pins_checked
+    accounting.
+
+    The snapshot-family exclusion semantics have been narrowed:
+    only missing snapshot entries recognized by
+    is_absent_prompt_snapshot_sentinel() are excluded and produce no pin.
+    All other prompt digest and byte-count declarations, including
+    sha256, bytes, prompt-history-sha256, and prompt-history-bytes,
+    undergo normal verification. The excluded count is retained and is
+    zero in the measured candidate.
+
+    Preserve the failure-set and Option C accounting behavior together
+    in verify(). Preserve Session Evidence check 11 as the authoritative
+    enforcement point for prompt snapshot digest and byte-count
+    declarations. Preserve the BLOB-PIN-LANE-COLLISION-002 ruling and
+    all unaffected ledger and reference semantics. Do not modify the
+    main baseline.
+
+  in_scope:
+    - "Preserve Pin.reference_mode identity semantics introduced by #1568."
+    - "Preserve allow_missing_reference_mode compatibility behavior introduced by #1568."
+    - "Preserve the verify_reference_modes framework introduced by #1568."
+    - "Preserve AID-2026-261 absent-prompt sentinel recognition introduced by #1570."
+    - "Preserve the failure-set mechanism introduced by #1616 (AID-2026-033)."
+    - "Preserve Finding and add_finding."
+    - "Preserve scan_failure_set and diff_failure_sets."
+    - "Preserve verify(..., findings=None) and its failure-set integration."
+    - "Combine failure-set recording and Option C population accounting in verify()."
+    - "Implement Pin.excluded in scripts/ci/check_manifest_blob_pins.py."
+    - "Implement entry-level PolicyFinding records for invalid related-evidence reference modes."
+    - "Implement Git.historical_blobs() using git log --full-history --raw --no-renames."
+    - "Cache historical blob observations by (commit, path)."
+    - "Resolve authored_indexes[] uniformly as historical references."
+    - "Require an explicit reference_mode on every related_evidence[] entry."
+    - "Accept only historical and current as related-evidence reference modes."
+    - "Emit one entry-level REFERENCE_MODE_MISSING_OR_INVALID policy finding for each related-evidence entry with a missing or invalid reference_mode."
+    - "Mark pins belonging to invalid related-evidence entries as invalid without duplicating policy findings per pin."
+    - "Implement mode-specific historical and candidate-current blob resolution."
+    - "Preserve HISTORICAL_REFERENCE_NOT_FOUND, REFERENCE_MODE_MISSING_OR_INVALID, and CURRENT_REFERENCE_MISMATCH as distinct diagnostic names."
+    - "Preserve existing MISMATCH and PATH_MISSING diagnostic behavior for other declaration families."
+    - "Use CURRENT_REFERENCE_MISMATCH for failed current-mode related-evidence verification."
+    - "Recognize missing prompt snapshot sentinels through is_absent_prompt_snapshot_sentinel()."
+    - "Exclude only prompt snapshot entries recognized by is_absent_prompt_snapshot_sentinel()."
+    - "Ensure excluded missing snapshot entries produce no pin."
+    - "Verify all other prompt digest and byte-count declarations normally."
+    - "Verify sha256 prompt declarations normally unless they match the absent-prompt sentinel."
+    - "Verify bytes prompt declarations normally unless they match the absent-prompt sentinel."
+    - "Verify prompt-history-sha256 declarations normally unless they match the absent-prompt sentinel."
+    - "Verify prompt-history-bytes declarations normally unless they match the absent-prompt sentinel."
+    - "Preserve Session Evidence check 11 as the authoritative PR-head-tree digest and byte-count enforcement point."
+    - "Retain excluded accounting even when no declarations are excluded."
+    - "Report pins as the total declared pin count, including excluded declarations."
+    - "Report excluded, invalid, and pins_checked separately."
+    - "Enforce pins == pins_checked + excluded + invalid."
+    - "Preserve ok, mismatch, path_missing, incomplete, and unbound result accounting."
+    - "Ensure each invalid related-evidence entry contributes one policy finding rather than one finding per pin."
+    - "Update the checker summary to include pins, excluded, invalid, pins_checked, ok, mismatch, path_missing, incomplete, and unbound."
+    - "Record checker failures through the #1616 failure-set mechanism."
+    - "Keep failure-set recording and Option C counting integrated in verify()."
+    - "Add and update tests for historical references, current references, invalid modes, exclusions, diagnostic separation, and failure-set behavior."
+    - "Maintain 60 unit tests in scripts/ci/test_check_manifest_blob_pins.py."
+    - "Preserve the 10 manifest pin ledger regression tests."
+    - "Preserve the 15 resolver and negative-assertion regression tests."
+    - "Update scripts/ci/assert_manifest_blob_pin_negative.py to assert the new summary and diagnostic accounting without --allow-missing-reference-mode."
+    - "Preserve the immutable negative sample 9a2063ae1fa5d905b3817cd4eddba065a06daa73 and its expected failure characteristics."
+    - "Assert 145 ordinary MISMATCH diagnostic rows independently of the summary mismatch counter."
+    - "Assert one REFERENCE_MODE_MISSING_OR_INVALID policy finding."
+    - "Assert four UNBOUND_BLOB_SHA256 findings."
+    - "Assert excluded=0 and invalid=3 for the immutable negative sample."
+    - "Preserve the already-empty main baseline; do not delete or rewrite baseline entries in this incremental work item."
+    - "Preserve the #1570 baseline sentinel-removal result and its explanatory comment."
+    - "Preserve the BLOB-PIN-LANE-COLLISION-002 authorization boundary and do not reconstruct or broadly reduce the baseline."
+    - "Preserve BLOB-PIN-LANE-COLLISION-002 supersession of BLOB-PIN-LANE-COLLISION-001 items 1 and 3 only within its explicitly authorized scope."
+    - "Preserve PROMPT-SNAPSHOT-REFERENCE-SEMANTICS-001, Option C, and Session Evidence check 11."
+    - "Extend repository-hygiene ratchet filtering for HISTORICAL_REFERENCE_NOT_FOUND, CURRENT_REFERENCE_MISMATCH, and REFERENCE_MODE_MISSING_OR_INVALID."
+    - "Record the accepted 4470-to-4412 main-ledger transition anchored by repin_commit 2ab66153d without rollback, compensation row, or revocation record."
+    - "Record implementation and test evidence separately from unmeasured or failed repository-wide verification gates."
+    - "Preserve the distinction between implementation, review, acceptance, and merge."
+
+  files_out_of_scope:
+    - "14-ai-development/work-items/AID-2026-331/reference-semantics.md"
+    - "14-ai-development/work-items/AID-2026-101/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-102/manifest.yaml"
+    - "scripts/governance/session_evidence/validate.py"
+    - ".github/workflows/session-evidence.yml"
+    - "14-ai-development/prompt-and-evidence-template.md"
+    - "scripts/ci/baselines/manifest-blob-pins.txt: the main baseline is not modified by this incremental work item."
+    - "The two AID-2026-261/prompt-v1.md PATH_MISSING sentinel removals: completed upstream by #1570, not repeated or attributed to this increment."
+    - "All unrelated manifest blob declarations and their declared digests or byte counts."
+
+  change_boundary: >-
+    Implementation is limited to the blob-pin checker, its dedicated tests,
+    its negative assertion helper, the repository-hygiene diagnostic
+    filter, and the AID-2026-336 work-item evidence and registration files.
+    No main baseline modification is included. The #1570 absent-prompt
+    sentinel recognition remains intact, and its already-completed removal
+    of the two AID-2026-261 PATH_MISSING baseline sentinels is not repeated.
+
+    Snapshot-family exclusion is limited to missing snapshot entries
+    recognized by is_absent_prompt_snapshot_sentinel(). Such entries are
+    skipped without producing pins. All other prompt digest and byte-count
+    declarations are verified normally, including sha256, bytes,
+    prompt-history-sha256, and prompt-history-bytes. The excluded counter
+    remains part of the accounting model and is zero in the candidate
+    measurement.
+
+    The #1568 ledger V2 reference-mode identity and compatibility mechanisms
+    remain intact. The #1616 failure-set mechanism remains intact and is
+    integrated with Option C accounting in verify(). No unrelated digest
+    or byte-count declaration is rewritten. The accepted main-ledger
+    4470-to-4412 conversion remains unchanged and is neither rolled back
+    nor supplemented with a compensation or revocation record. Session
+    Evidence check 11 remains authoritative for prompt snapshot digest
+    and byte-count enforcement. This implementation does not itself
+    constitute Owner acceptance, independent review, merge, closure of
+    #1350, or completion of unmeasured repository-wide verification.
+
+evidence:
+  - "AID-2026-331/reference-semantics.md defines the normative historical/current reference contract and the three distinct Option C diagnostic outcomes."
+  - "BLOB-PIN-LANE-COLLISION-002 dated 2026-11-28 supersedes BLOB-PIN-LANE-COLLISION-001 items 1 and 3 only within its explicitly authorized scope."
+  - "BLOB-PIN-LANE-COLLISION-002 expressly preserves PROMPT-SNAPSHOT-REFERENCE-SEMANTICS-001, Option C, and Session Evidence check 11."
+  - "The measured base commit is d34f06467f03eb17755b3ae31df9522f7a2ab309."
+  - "PR #1568 supplies ledger V2 Option C: reference_mode participates in Pin identity, allow_missing_reference_mode tolerates missing modes, and verify_reference_modes provides the reference-mode verification framework."
+  - "PR #1570 supplies is_absent_prompt_snapshot_sentinel() and removes the two AID-2026-261 PATH_MISSING baseline sentinels; the baseline remains unchanged in this increment."
+  - "PR #1616 (AID-2026-033) supplies the failure-set mechanism: Finding, add_finding, scan_failure_set, diff_failure_sets, and verify(..., findings=None)."
+  - "The current implementation combines failure-set recording and Option C counting in verify()."
+  - "The incremental Option C implementation adds Pin.excluded, entry-level policy findings, three distinct diagnostic names, and pins/excluded/invalid/pins_checked accounting."
+  - "Git.historical_blobs() uses git log --full-history --raw --no-renames and caches observations by (commit, path)."
+  - "authored_indexes[] entries are classified as historical references."
+  - "related_evidence[] entries require an explicit historical or current reference_mode."
+  - "Missing or invalid related-evidence reference_mode produces one entry-level policy finding and marks associated pins invalid."
+  - "Only missing prompt snapshot entries recognized by is_absent_prompt_snapshot_sentinel() are excluded and produce no pin."
+  - "All other prompt digest and byte-count declarations undergo normal verification, including sha256, bytes, prompt-history-sha256, and prompt-history-bytes."
+  - "The excluded counter is retained and is zero in the candidate measurement."
+  - "The three Option C diagnostic names are HISTORICAL_REFERENCE_NOT_FOUND, REFERENCE_MODE_MISSING_OR_INVALID, and CURRENT_REFERENCE_MISMATCH."
+  - "The checker summary reports pins, excluded, invalid, pins_checked, ok, mismatch, path_missing, incomplete, and unbound."
+  - "The accounting invariant is pins == pins_checked + excluded + invalid."
+  - "Candidate commit 52ba0286e4bd36807399192101449c33c809b578 reports manifests=223, pins=656, ok=656, mismatch=0, path_missing=0, incomplete=0, unbound=0, excluded=0, invalid=0, and pins_checked=656."
+  - "The candidate commit reports ledger_records=2."
+  - "The candidate checker exits with code 0."
+  - "The immutable negative sample is 9a2063ae1fa5d905b3817cd4eddba065a06daa73."
+  - "The immutable negative sample reports manifests=108, pins=305, ok=153, mismatch=146, path_missing=0, incomplete=0, unbound=4, excluded=0, invalid=3, and pins_checked=302."
+  - "The negative sample produces 145 MISMATCH diagnostic rows, one REFERENCE_MODE_MISSING_OR_INVALID entry-level policy finding, and four UNBOUND_BLOB_SHA256 findings."
+  - "The negative sample checker exits with code 1."
+  - "The negative sample accounting satisfies 305 == 302 + 0 + 3."
+  - "The summary mismatch counter of 146 includes the one entry-level policy finding; the ordinary MISMATCH diagnostic row count is 145."
+  - "The negative assertion helper counts lines beginning with MISMATCH independently of the summary mismatch counter."
+  - "The negative assertion helper expects four unbound blob_sha256 declarations."
+  - "The main baseline remains unchanged in this increment; no baseline sentinel deletion is attributed to AID-2026-336."
+  - "The repository-hygiene workflow ratchet filter includes HISTORICAL_REFERENCE_NOT_FOUND, CURRENT_REFERENCE_MISMATCH, and REFERENCE_MODE_MISSING_OR_INVALID."
+  - "scripts/ci/test_check_manifest_blob_pins.py reports Ran 60 tests, OK."
+  - "tests/test_manifest_pin_ledger.py reports Ran 10 tests, OK."
+  - "python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative reports Ran 15 tests, OK."
+  - "python scripts/ci/check_manifest_blob_pins.py --commit 52ba0286e4bd36807399192101449c33c809b578 reports rc=0."
+  - "gate_ratchet.py reports PASS."
+  - "check_traceability.py --index-only reports PASS with 0 errors."
+  - "check_document_management.py --require-changed origin/main reports PASS."
+  - "check_manifest_parse.py reports 0 failed manifests."
+  - "check_line_endings.py reports 0 violations."
+  - "check_work_item_manifest_schema.py exits with code 0."
+  - "check_repository_hygiene.py exits with code 0."
+  - "The supplied targeted gate results do not establish full repository CI success."
+  - "The accepted main-ledger 4470-to-4412 transition is anchored by repin_commit 2ab66153d."
+  - "The accepted 4470-to-4412 transition is not rolled back and receives neither a compensation row nor a revocation record."
+  - "The work item's own executed prompt snapshot SHA-256 is a8ab8e80fe15cf2cbbc7e3c94ac11cccd7791bc01096333b062873e4d5c5242c."
+  - "The work item's own executed prompt snapshot byte count is 20112."
+  - "The executed prompt snapshot path is 14-ai-development/work-items/AID-2026-336/prompt-v1.md."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-336/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-336/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-336/pincount.md"
+    relationship: evidence
+  - path: "14-ai-development/ci-gates-and-ratchets.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/ci-gates-and-ratchets.en.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+dependency_refs:
+  - "#1350"
+  - "#1568"
+  - "#1570"
+  - "#1616"
+  - "AID-2026-033"
+  - "AID-2026-331"
+  - "BLOB-PIN-LANE-COLLISION-002"
+  - "PROMPT-SNAPSHOT-REFERENCE-SEMANTICS-001"
+  - "Option C"
+
+independent_reviewer: NOT_ASSIGNED
+integration_reviewer: NOT_ASSIGNED
+
+prompt_id: AID-2026-336-PROMPT
+prompt_version: "v1"
+prompt_sha256: "a8ab8e80fe15cf2cbbc7e3c94ac11cccd7791bc01096333b062873e4d5c5242c"
+prompt_file: "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
+prompt_file_blob_sha: "f9658972802c705e35013c31afdbb89f974439d8"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+
+created_at: "2026-11-28"
+updated_at: "2026-11-29"
+implementation_branch: ""
+implementation_commits: []
+changed_paths:
+  - "scripts/ci/check_manifest_blob_pins.py"
+  - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+  - "scripts/ci/test_check_manifest_blob_pins.py"
+  - "scripts/ci/test_filter_manifest_blob_pin_diagnostics.py"
+  - "scripts/ci/assert_manifest_blob_pin_negative.py"
+  - ".github/workflows/repository-hygiene.yml"
+  - "14-ai-development/work-items/AID-2026-336/manifest.yaml"
+  - "14-ai-development/work-items/AID-2026-336/evidence.md"
+  - "14-ai-development/work-items/AID-2026-336/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
+  - "14-ai-development/work-items/AID-2026-336/pincount.md"
+  - "14-ai-development/work-items/INDEX.md"
+
+verification:
+  status: PASS
+  commit_sha: "52ba0286e4bd36807399192101449c33c809b578"
+  commands:
+    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit 52ba0286e4bd36807399192101449c33c809b578; manifests=223 pins=656 ok=656 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=656; ledger_records=2; rc=0."
+    - "PASS: python scripts/ci/test_check_manifest_blob_pins.py; Ran 60 tests, OK."
+    - "PASS: python scripts/ci/test_filter_manifest_blob_pin_diagnostics.py; Ran 18 tests, OK."
+    - "PASS: python -m unittest tests.test_manifest_pin_ledger; Ran 10 tests, OK."
+    - "PASS: python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative; Ran 15 tests, OK."
+    - "PASS: immutable negative sample 9a2063ae1fa5d905b3817cd4eddba065a06daa73 without --allow-missing-reference-mode; manifests=108 pins=305 ok=153 mismatch=146 path_missing=0 incomplete=0 unbound=4 excluded=0 invalid=3 pins_checked=302; 145 MISMATCH diagnostic rows, one REFERENCE_MODE_MISSING_OR_INVALID finding, four UNBOUND_BLOB_SHA256 findings; checker rc=1 as expected."
+    - "PASS: immutable negative-sample accounting; 305 == 302 + 0 + 3."
+    - "PASS: check_prompt_commit_trace.py baseline snapshot at the PR base; rc=0."
+    - "PASS: check_prompt_commit_trace.py candidate snapshot against that baseline; AID-2026-336 primary_status=NO_TRACE with initial_registration_eligible=true and findings=[commit_absent]; no NEW_FINDINGS; rc=0."
+    - "PASS: filter_manifest_blob_pin_diagnostics.py --scope blob; rc=0."
+    - "PASS: filter_manifest_blob_pin_diagnostics.py --scope unresolved; rc=0."
+    - "PASS: gate_ratchet.py --baseline-id manifest-blob-pins; current=0 regressions=0 remaining_fixed=0; PASS."
+    - "PASS: gate_ratchet.py --baseline-id manifest-blob-pins-unresolved; current=0 regressions=0 remaining_fixed=0; PASS."
+    - "PASS: check_traceability.py --index-only; 0 errors."
+    - "PASS: check_document_management.py --require-changed origin/main."
+    - "PASS: check_manifest_parse.py; 0 failed."
+    - "PASS: check_line_endings.py; 0 violations."
+    - "PASS: check_work_item_manifest_schema.py; rc=0."
+    - "PASS: check_repository_hygiene.py; rc=0."
+
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-336/evidence.md"
+    - "14-ai-development/work-items/AID-2026-336/pincount.md"
+
+evidence_tiering:
+  repository: "oahcom/AiMemoryBrainArchitecture"
+  change_class: CODE_CI
+  review_level: R2
+  evidence_level: "2"
+  assessed_by: NOT_ASSIGNED
+  assessed_at: ""
+  rationale: >-
+    Executable CI implementation with measured candidate-tree checker
+    results, 60 checker unit tests, 18 diagnostic-filter tests, 10
+    manifest-pin ledger tests, and 15 resolver and negative-assertion
+    regression tests. The candidate checker reports 223 manifests and
+    656 pins, with zero excluded declarations, zero invalid pins, and
+    656 checked pins. All 656 checks pass without mismatches or
+    missing-path findings.
+
+    The diagnostic filter assigns the three reference-policy
+    diagnostics to blob scope, retains unresolved scope, and supports
+    both old and new summary formats. Both diagnostic-filter scopes
+    and their corresponding manifest-pin ratchets pass with zero
+    current findings, regressions, and remaining fixed findings.
+
+    The immutable negative sample confirms fail-closed behavior with
+    305 pins, 302 checked pins, zero exclusions, three invalid pins,
+    153 successful checks, 146 summary mismatches, and four unbound
+    declarations. Its diagnostic output contains 145 ordinary MISMATCH
+    rows, one entry-level REFERENCE_MODE_MISSING_OR_INVALID finding,
+    and four UNBOUND_BLOB_SHA256 findings.
+
+    The manifest-pin ratchets, traceability, document-management,
+    manifest-parse, line-ending, work-item manifest-schema, and
+    repository-hygiene checks passed. The #1616 failure-set mechanism
+    and Option C accounting are integrated in verify(). These
+    measurements do not establish independent review, Owner acceptance,
+    merge, or full repository CI success.
+  base_head: "928be58a74d059fdaab177d4c931bbe5339531d"
+  classification_basis: "Executable CI checker, diagnostic filtering, regression tests, failure-set integration, and workflow changes"
+  classification_confirmed_by: NOT_ASSIGNED
+  classification_record: ""
+  downgrade_justification: ""
+  downgrade_confirmed_by: ""
+  downgrade_confirmation_record: ""
+  escalation_target: ""
+  checker_result: PASS
+  declaration_path: "evidence-declaration.yaml"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0c094f-4a6c-83ec-aa67-ca0000d2ec7e"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not been performed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented manifest blob-pin verification, negative assertions, diagnostic
+    filtering, and CI self-check integration. The implementation adds blob-pin
+    verification and negative-test coverage, updates the AID-2026-336 evidence,
+    manifest, prompt, session evidence, and pin-count records, and updates the
+    work-item index. The diagnostic filter, originally introduced on main in
+    PR #1634, was extended so classify() assigns the three reference-policy
+    diagnostics HISTORICAL_REFERENCE_NOT_FOUND, CURRENT_REFERENCE_MISMATCH,
+    and REFERENCE_MODE_MISSING_OR_INVALID to blob scope. The --scope choices
+    were narrowed from blob, unresolved, and policy to blob and unresolved.
+    SUMMARY_RE was extended to accept both legacy summaries and summaries
+    with optional excluded, invalid, and pins_checked trailing fields.
+    An independent policy scope, its manifest-blob-pins-policy.txt baseline,
+    ratchet step, and gate_ratchet.py registration were attempted but
+    withdrawn after verification established that gate_ratchet.py reads
+    baselines from the base commit; a baseline absent from that commit causes
+    INCOMPLETE (rc=2). Consequently, gate_ratchet.py remains unchanged from
+    main and no additional workflow ratchet step was retained. The existing
+    workflow self-check was extended to run the diagnostic-filter test suite.
+    Verification against candidate parent commit
+    52ba0286e4bd36807399192101449c33c809b578 completed with 223 manifests,
+    656 pins, 656 successful pins, zero mismatches, zero missing paths,
+    zero incomplete results, zero unbound pins, zero excluded pins, and
+    zero invalid pins.
+  implementation_commit_sha: null
+  merge_commit_sha: null
+  files_changed:
+    - .github/workflows/repository-hygiene.yml
+    - 14-ai-development/work-items/AID-2026-336/evidence.md
+    - 14-ai-development/work-items/AID-2026-336/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-336/pincount.md
+    - 14-ai-development/work-items/AID-2026-336/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-336/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+    - scripts/ci/assert_manifest_blob_pin_negative.py
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    - scripts/ci/test_assert_manifest_blob_pin_negative.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
+  tests:
+    - name: Manifest blob-pin verification on candidate parent commit
+      command: >-
+        python3 scripts/ci/check_manifest_blob_pins.py
+        --commit 52ba0286e4bd36807399192101449c33c809b578
+      result: >-
+        PASS; manifests=223 pins=656 ok=656 mismatch=0 path_missing=0
+        incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=656;
+        ledger_records=2; rc=0
+    - name: Diagnostic filter blob scope
+      command: >-
+        python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py
+        --scope blob -- ...
+      result: PASS; rc=0
+    - name: Diagnostic filter unresolved scope
+      command: >-
+        python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py
+        --scope unresolved -- ...
+      result: PASS; rc=0
+    - name: Manifest blob-pins ratchet
+      command: >-
+        python3 scripts/ci/gate_ratchet.py
+        --baseline-id manifest-blob-pins
+      result: PASS; current=0 regressions=0 remaining_fixed=0
+    - name: Manifest blob-pins unresolved ratchet
+      command: >-
+        python3 scripts/ci/gate_ratchet.py
+        --baseline-id manifest-blob-pins-unresolved
+      result: PASS; current=0 regressions=0 remaining_fixed=0
+    - name: Diagnostic filter unit tests
+      command: >-
+        python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
+      result: PASS; Ran 18 tests, OK
+    - name: Repository hygiene ratchet unit tests
+      command: >-
+        python3 scripts/ci/test_repository_hygiene_ratchet.py
+      result: PASS; Ran 13 tests, OK
+
+session_evidence:
+  - role: IMPLEMENTATION
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: "6b0c094f-4a6c-83ec-aa67-ca0000d2ec7e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-336/prompt-v1.md"
+    executed_prompt_sha256: "a8ab8e80fe15cf2cbbc7e3c94ac11cccd7791bc01096333b062873e4d5c5242c"
+    executed_prompt_bytes: 20112
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-336/session-evidence.md"

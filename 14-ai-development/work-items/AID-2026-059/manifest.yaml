@@ -1,0 +1,248 @@
+work_item_id: AID-2026-059
+title: Implement the AI session evidence gate specified by Issue #799, without adding it to required contexts
+
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "One workflow file, one standard-library Python validator, and its unittest suite. No Rust, no transport, no storage, no credentials beyond the read-only GITHUB_TOKEN the runner already carries. The risk is not damage but false confidence: a gate that reports PRESENT over evidence it never actually read is indistinguishable from a gate that works, which is why the acceptance criteria are stated as mutation results rather than test counts."
+
+security_scope: "None beyond a read-only repository token. The workflow declares contents/pull-requests/issues read, runs no untrusted PR code (it checks out the base revision), and reads the policy effective time from one workflow-file constant rather than from any file a reviewed PR can modify."
+
+status: DISPATCHED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+
+date: "2026-11-24"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 176244a6fefc84b64e99a39f7f223ba9a64de139
+tracking_issue: "Issue #799 - Require AI session evidence in Issues and PRs, with CI existence checks. This work item implements deliverable A only. Deliverable B, the independent trusted verifier on pull_request_target with an out-of-repository policy, remains tracked by #859 and is not started here."
+
+created_at: 2026-11-24
+updated_at: 2026-11-25
+
+# The prompt snapshot is now committed. It is the consolidated instruction set
+# for the delivered code, assembled after the session from five source prompt
+# files that are recorded by size but not committed (each embeds a whole-tree
+# snapshot). Committing it upgrades the record from a claim to a file the gate
+# can hash; it does not upgrade the provenance, which is why the entry below
+# still says NOT_VERIFIED.
+prompt_id: AID-2026-059-PROMPT
+prompt_version: v1
+prompt_file: 14-ai-development/work-items/AID-2026-059/prompt-v1.md
+prompt_status: RECORDED_NOT_FROZEN
+prompt_sha256: 4881d6292e96154d5f7364816ae3e9977365e09b88e8475f4dd9d655e3e34a8c
+prompt_bytes: 3808
+prompt_file_blob_sha: 6e920610fe570e8a00bc30fe57aa649a4388edaf
+prompt_file_commit_sha: 44b57170b86c7f3e56744da756ed24744b1c659c
+
+dependency_refs:
+  - .github/workflows/session-evidence.yml
+  - scripts/governance/session_evidence/validate.py
+  - tests/session_evidence/support.py
+  - tests/session_evidence/test_validate.py
+  - scripts/ci/check_test_reachability.py
+  - scripts/ci/check_repository_hygiene.py
+
+# ---------------------------------------------------------------------------
+# What this work item is allowed to change. Stated because the workflow it adds
+# is itself a governance surface: an implementer who "improves" the policy by
+# widening it past Issue #799 is changing the policy, not implementing it.
+# ---------------------------------------------------------------------------
+
+authorization:
+  implementation_write: "GRANTED - Owner delegated merge authority for this PR; the four files are written by this branch"
+  gate_behaviour_change: "BOUNDED by Issue #799 - the eleven checks are implemented as written; no additional mandatory condition was invented"
+  required_context_change: "GRANTED - by the Owner-proxy ratification in Issue #1029 (comment 7153866597, 2026-11-25T05:32Z) from the enforcement window identified there, for the three session-evidence contexts and for no others; this work item still did not change branch protection, and the grant authorises the state, not an act. Superseded value, kept as the record it was: \"NOT_GRANTED - Issue #799 withholds required-context status until the check has run on real pull requests and an Owner approves separately; this work item does not touch branch protection\""
+  policy_effective_time_change: "NOT_GRANTED - 2026-12-01T00:00:00Z is recorded by the ruling in Issue #799 and is not re-chosen here"
+  allowlist_change: "NOT_APPLICABLE"
+  root_membership_change: "NOT_APPLICABLE"
+
+scope:
+  files_to_create:
+    - .github/workflows/session-evidence.yml
+    - scripts/governance/session_evidence/validate.py
+    - tests/session_evidence/support.py
+    - tests/session_evidence/test_validate.py
+    - 14-ai-development/work-items/AID-2026-059/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-059/session-evidence-799.md
+  files_to_modify:
+    - scripts/governance/session_evidence/validate.py
+    - tests/session_evidence/test_validate.py
+    - 14-ai-development/work-items/INDEX.md
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: "USER-PRINCIPAL-DELEGATED (no acceptance decision is asserted by this manifest)"
+
+independent_reviewer: NOT_ASSIGNED
+integration_reviewer: NOT_ASSIGNED
+
+review:
+  status: NOT_ASSIGNED
+  report_ref: ""
+
+implementation:
+  status: IMPLEMENTED
+  branch: feat/799-session-evidence-gate
+  pull_request: 965
+  pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/965
+  implementation_commit_sha: ebadbe843eb69e0e3e2db84b4956d9e8e635e5a8
+  files_changed:
+    - .github/workflows/session-evidence.yml
+    - scripts/governance/session_evidence/validate.py
+    - tests/session_evidence/support.py
+    - tests/session_evidence/test_validate.py
+    - 14-ai-development/work-items/AID-2026-059/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-059/session-evidence-799.md
+    - 14-ai-development/work-items/INDEX.md
+
+errata: []
+
+findings:
+  - id: F1
+    statement: "An earlier revision of this delivery was written against pytest and reported 74 passed. It could not land: the repository has no pytest (55 of 58 test files use unittest, none import pytest, and no pyproject.toml/pytest.ini/setup.cfg/tox.ini exists), and scripts/ci/check_test_reachability.py fails a test_*.py that no workflow executes. The suite was migrated to unittest and the workflow gained a self-test step. The 74-vs-57 difference is parametrize expansion, not lost tests: an AST comparison confirmed the 52 function names and their order are identical."
+    measured_at: "176244a6"
+    severity: informational
+  - id: F2
+    statement: "The pytest revision passed all 74 tests while two of them never executed the branch they named. test_prompt_sha256_mismatch_fails and test_prompt_byte_count_mismatch_fails set world['blob_text'] to a lambda returning the manifest for every path, so the validator failed at the evidence-section check before reaching check_11. Both asserted only 'exit != 0', so any failure counted. Disabling the SHA-256 comparison with 'if False:' left the suite green. This was not introduced by the unittest migration; the pytest revision survives the same mutation."
+    measured_at: "176244a6"
+    severity: material
+  - id: F3
+    statement: "Combination mutation exposed three pieces of dead code that single-function mutation does not find. check_04 and check_05 had identical bodies differing only in a location string and were called consecutively over the same path list, so the second could never fire. check_08's mode guard was unreachable because _validate_regular_file raises first. _validate_reference_scopes carried a 'canonical not in ctx.tree_by_path' guard already covered by the checks that run before it. All three were deleted and the suite stayed green."
+    measured_at: "176244a6"
+    severity: informational
+  - id: F4
+    statement: "Mutation sweep, re-measured rather than carried forward: 16 of 16 mutants killed, no survivor (compare truncation, 300-file limit, git-tree truncation, provenance enum, path-not-in-tree, absolute path, SHA-256 comparison, byte count, blob type, git mode, empty size, backslash, percent encoding, URL scheme, absent AI-assisted work value, non-YES/NO AI-assisted work value). The last two were previously unrecorded and are now covered: the absent-field mutant is killed by test_missing_pr_declaration_is_reported and the enum mutant by test_invalid_pr_declaration_value_is_reported. The earlier '14 of 14' figure was not reproducible as written."
+    measured_at: "4d6a8255"
+    severity: informational
+  - id: F5
+    statement: "The previously reported surviving mutant, the second PR-level 'YES requires evidence references' clause in check_02_pr_declaration_and_references, was not a test gap but unreachable code. check_01_pr_fields_and_issue_references raises the same condition first and, in this revision, the two copies carried different messages ('PR: YES requires evidence references' versus 'PR: YES requires at least one evidence path'). Because check_01 always raised first, deleting check_02's copy left the suite green and no test could have distinguished the two. The duplicate was deleted so the PR-level policy has one owner; a mutant at that location no longer exists to survive. test_yes_requires_refs was rewritten to a world whose only defect is the missing PR evidence — with check_01's guard removed the validator reports PRESENT — and it asserts the exact message rather than a nonzero exit."
+    measured_at: "4d6a8255"
+    severity: informational
+  - id: F6
+    statement: "The frozen contract requires every session_evidence entry to carry non-empty issue_refs, and check_09 requires every Issue named in issue_refs to map to a PR row whose status is YES. An Issue created before the policy effective time cannot map to YES: check_03 forces LEGACY_UNDECLARED with N/A. Together those two rules make a canonical entry impossible for any work item whose tracking Issue predates 2026-12-01T00:00:00Z, which is every work item that exists today. The validator already permits the resolution -- OD-A3 keeps PR-level evidence in its own scope and allows issue_refs to be empty -- and this manifest uses it: the entry below attributes its evidence at PR scope, and the Issue row stays LEGACY_UNDECLARED. Recorded rather than silently resolved because it is a gap between the frozen contract and the shipped validator, not a choice this work item is authorised to make."
+    measured_at: "ebadbe84"
+    severity: material
+  - id: F7
+    statement: "The first real pull request run returned 'MISSING: Cannot decode blob bytes: 14-ai-development/work-items/AID-2026-059/manifest.yaml'. gh_blob_bytes passed the API payload straight to base64.b64decode(..., validate=True), but the REST API wraps its base64 at 60 characters, so the content arrives containing newlines and validate=True rejects them. Consequence: every file larger than one line failed to decode, so the gate could never report PRESENT on any real pull request. The 59-test suite could not see it because support.make_blob encodes short fixtures with no wrapping -- the fixture never had the payload shape the API sends. Fixed by stripping whitespace before decoding, plus one test that wraps the payload at 60 characters, taken from the API response observed in the failing run. Reverting the fix fails that test and leaves the other 59 green, so the behaviour is pinned rather than incidentally covered. Found by the first real run, not by review: this is the calibration Issue #799 requires before required-context status is even proposed."
+    measured_at: a5482776
+    severity: material
+
+  - id: F8
+    statement: "The decode fix in F7 only takes effect from the base revision, because the workflow runs the validator it checks out from base, not the one in the pull request. #1001 carried the fix and still failed Session Evidence: its run at 00:37:53Z checked out the base revision e26262fb, which predates the fix, and produced the same 'Cannot decode blob bytes'. Merging #1001 as 0d0a2dd6 is what put the fix on main. That ordering is not a defect in the gate -- reading base is the security property -- but it means a validator fix can never certify the pull request that carries it, and the calibration evidence Issue #799 asks for has to come from a later pull request. Recorded here so the sequence is legible: first real run MISSING (base without the fix), merge, then the next run reads the fixed validator."
+    measured_at: "0d0a2dd6"
+    severity: informational
+
+# Canonical multi-session container (#775 seven fields, repeated). One entry,
+# one session. issue_refs is empty by design -- see F6: the tracking Issue
+# predates the policy and cannot be mapped to YES, and OD-A3 lets an entry
+# attribute its evidence at PR scope instead.
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+    implementing_ai_session: session-799-orchestrator
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-v1.md
+    executed_prompt_sha256: 4881d6292e96154d5f7364816ae3e9977365e09b88e8475f4dd9d655e3e34a8c
+    executed_prompt_bytes: 3808
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-799.md
+  - role: IMPLEMENTER
+    issue_refs:
+    implementing_ai_session: session-1015-workflow-shape-guard
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-1015.md
+    executed_prompt_sha256: 6de7f0b9cd974fa37ef6b1b9fb4da4fb23383aac000df545c30ac164816eafed
+    executed_prompt_bytes: 7965
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-1015.md
+
+  # Issue #1026: the historical exemption was unreachable behind check_01's
+  # declaration enforcement. The linked Issue predates the policy and maps to
+  # LEGACY_UNDECLARED; attribution to such a row is permitted (the declaration
+  # and the attribution are separate facts), so this entry names it.
+  - role: IMPLEMENTER
+    issue_refs:
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1026"
+    implementing_ai_session: session-1026-validate-ordering
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-1026-v1.md
+    executed_prompt_sha256: 2607dbae0bcef867c915d436077d0df9f2e850d4d7047366073ed3754827ade2
+    executed_prompt_bytes: 4790
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-1026.md
+
+  # Issues #1042 #1045 #1047 #1048: four residuals left open after #799's gate
+  # landed, repaired in one branch. Each Issue predates the 2026-12-01 policy
+  # effective time and declares nothing, so each maps to LEGACY_UNDECLARED and
+  # attribution to it is permitted (see the #1026 entry above).
+  - role: IMPLEMENTER
+    issue_refs:
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1042"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1045"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1047"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1048"
+    implementing_ai_session: session-1042-1048-residuals
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-1042-1048-v1.md
+    executed_prompt_sha256: ee2e8b7baf8947c415e87fbe6e0a34737a53a6d604dc88f54fb61deb9ee87c85
+    executed_prompt_bytes: 6486
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-1042-1048.md
+
+  # Issues #1058 #1061 #1063 #1074 #1076: five residuals left open
+  # after the round above. Each is a check that reported success over a fact it
+  # never read. All seven predate the 2026-12-01 policy effective time and carry
+  # no declaration of their own, so each maps to LEGACY_UNDECLARED and
+  # attribution to it is permitted.
+  - role: IMPLEMENTER
+    # #1029 and #1071 were part of this session's analysis but landed
+    # independently (20adc016/#1088 and 8f694edf/#1090) before this branch was
+    # rebased, so they are not attributed to this entry: attribution belongs to
+    # the PRs that actually delivered them. Their measurements are retained in
+    # session-evidence-1029-1076.md as history, and that document says so.
+    issue_refs:
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1058"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1061"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1063"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1074"
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1076"
+    implementing_ai_session: session-1029-1076-residuals
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-1029-1076-v1.md
+    executed_prompt_sha256: 527f1f182f6611d9114ebb68d15d03dc4b1d37d5238f54f2bf8efd921859da40
+    executed_prompt_bytes: 9145
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-1029-1076.md
+
+  # Issue #1223: the declared-context comparison collapsed both sides to set(),
+  # so a line listed twice was invisible -- seventeen declared lines reported
+  # PASS against a sixteen-element protected set. Same shape as the entry above
+  # (a check reporting success over a fact it never read), different unread
+  # fact: multiplicity. #1223 was opened 2026-11-26, before the 2026-12-01
+  # policy effective time, and carries no AI-assisted declaration of its own, so
+  # it maps to LEGACY_UNDECLARED and attribution to it is permitted.
+  - role: IMPLEMENTER
+    issue_refs:
+      - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1223"
+    implementing_ai_session: session-1223-duplicate-blindness
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-059/prompt-1223-v1.md
+    executed_prompt_sha256: 6be9c53be02225cdaa6a672f1523f73090e973be2f37f230099beb564f9ea1c3
+    executed_prompt_bytes: 3940
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-059/session-evidence-1223.md
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-059/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-059/session-evidence-799.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-059/prompt-1015.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-059/session-evidence-1015.md"
+    relationship: reference

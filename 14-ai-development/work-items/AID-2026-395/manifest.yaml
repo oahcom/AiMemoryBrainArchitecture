@@ -1,0 +1,234 @@
+work_item_id: AID-2026-395
+title: "Correct the 15 Markdown references that resolve to paths which do not exist"
+class: DOCS
+risk: R2
+risk_rationale: >-
+  The initial phase repaired ten wrong-root references together with their
+  affected mirrors. This follow-up repairs the five remaining references in
+  three canonical documents whose existing English and Chinese mirrors are
+  already correct. The follow-up changes only Markdown link targets in the
+  canonical documents; it does not modify mirror prose or invent mirror edits.
+  The BILINGUAL-LINK-REPAIR gate independently verifies normalized source-line
+  identity and unchanged counterpart blobs at BASE and HEAD. No file is created.
+  The link-integrity ratchet checks the replacement destinations mechanically.
+  The baseline shrinks from eight entries to the three verbatim prompt-snapshot
+  records.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "260a5549b99d3462e3071126e6ca15d33c4420a6"
+tracking_issue: "#1600"
+
+scope:
+  summary: >-
+    18 Markdown references originally resolved to paths that did not exist.
+    The initial implementation repaired ten wrong-root references together
+    with their affected mirrors. This follow-up repairs four additional
+    wrong-root references in two canonical documents whose English and Chinese
+    mirrors already contain correct links. The BILINGUAL-LINK-REPAIR gate
+    verifies normalized source-line identity and unchanged counterpart blobs
+    at BASE and HEAD. One remaining wrong-root reference in
+    03-memory-brain/memory-lifecycle-manager.md is deliberately deferred because
+    the governed canonical document lacks its required DM-15 steward declaration.
+    The three prompt-snapshot references remain verbatim. The ratchet baseline
+    therefore shrinks from eight entries to four.
+  in_scope:
+    - "The 10 initial wrong-root links whose canonical documents and both mirrors needed the same repair."
+    - "Four remaining wrong-root links in the system architecture specification and memory brain guide."
+    - "Two BILINGUAL-LINK-REPAIR declarations and their mechanically verified normalized-line and counterpart-blob requirements."
+    - "The English and Chinese mirrors of the two additionally repaired canonical documents, verified unchanged."
+    - "The DM-15 steward declaration on the seven governed files touched by the initial implementation."
+    - "scripts/ci/baselines/dangling-markdown-refs.txt: eight entries shrink to four."
+    - "Record the four additional link repairs and their acceptance evidence in this work item."
+  files_out_of_scope:
+    - "The remaining wrong-root link in 03-memory-brain/memory-lifecycle-manager.md, deferred because its governed canonical document lacks a DM-15 steward declaration."
+    - "The three prompt-snapshot references, which remain verbatim."
+    - "The lifecycle-manager English and Chinese mirrors, which are not modified."
+    - "Any additional gate script, workflow or allowlist change beyond the separately implemented BILINGUAL-LINK-REPAIR capability."
+    - "Runtime code, wire schemas and product behaviour."
+  change_boundary: >-
+    The initial implementation files and steward declarations, two additional
+    canonical Markdown documents with four link-target-only repairs, one
+    ratchet baseline file, and associated work-item evidence and manifest
+    updates. No mirror file is modified by this follow-up.
+
+evidence:
+  - "Issue #1600: 15 Markdown references resolve to paths that do not exist."
+  - "Issue #1613: the mirror-pairing gate's treatment of canonical link-only repairs."
+  - "Initial measurement on origin/main b4aebbd9b: 1549 Markdown files, 792 path-shaped references, 18 dangling."
+  - "The initial implementation repaired 10 of the 15 wrong-root references."
+  - "This follow-up repairs four additional wrong-root references in two canonical documents."
+  - "One wrong-root reference in the governed memory-lifecycle-manager.md remains deferred because DM-15 requires a steward declaration."
+  - "The three prompt-snapshot references remain verbatim."
+  - "The ratchet baseline contains exactly four entries after this follow-up."
+  - "BILINGUAL-LINK-REPAIR implementation: 68 normative-root tests, 27 bilingual-document tests and 7 outside-root tests passed."
+  - "The actual repair commit passed the markdown link-integrity check with three pre-existing prompt-snapshot references before the lifecycle-manager residual was restored."
+  - "The actual repair PR must pass the link-integrity check with four remaining references."
+  - "No CI pass, independent review verdict or Owner acceptance is claimed."
+
+documentation:
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "03-memory-brain/memory-brain-overview.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/memory-brain-overview.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-395/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-395/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-395/session-evidence.md"
+    relationship: evidence
+  - path: "01-system-architecture/system-architecture-specification.md"
+    relationship: normative
+  - path: "docs/en/01-system-architecture/system-architecture-specification.md"
+    relationship: normative
+  - path: "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    relationship: normative
+  - path: "03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+  - path: "docs/en/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      Every repaired link resolves to a path that exists in the tree.
+    measurement: >-
+      python scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    expected_result: "PASS, with exactly 4 remaining dangling references."
+
+  - id: AC2
+    description: >-
+      No new dangling reference is introduced anywhere.
+    measurement: >-
+      The same command; the baseline was regenerated by shrinking only.
+    expected_result: "No 'new dangling Markdown reference' line."
+
+  - id: AC3
+    description: >-
+      The initial bilingual mirror pairs remain valid, and both additional
+      canonical documents pass the verified link-only repair exception
+      without changing either language mirror.
+    measurement: >-
+      BASE_SHA=<base> HEAD_SHA=<head> python scripts/check_bilingual_docs.py
+      with BILINGUAL-MANIFEST: COMPLETE and exactly two valid
+      BILINGUAL-LINK-REPAIR declarations.
+    expected_result: >-
+      The complete manifest is accepted, both link-only declarations pass,
+      and no mirror-pairing or root-departure rule is bypassed.
+
+  - id: AC4
+    description: >-
+      No sentence, heading, ordering, front matter or metadata changes as a
+      consequence of the four additional repairs.
+    measurement: >-
+      Compare BASE and HEAD for the two canonical documents after normalizing
+      only Markdown link targets; require equal line counts and identical
+      normalized ordered line sequences.
+    expected_result: >-
+      Only the four Markdown link targets differ. No other source text changes.
+
+  - id: AC5
+    description: >-
+      The governed files this change touches declare a steward.
+    measurement: >-
+      python scripts/check_document_management.py --require-changed origin/main
+    expected_result: "PASS (incremental), no DM-15 finding."
+
+  - id: AC6
+    description: >-
+      The English and Chinese mirrors of each additionally repaired canonical
+      document remain byte-identical between BASE and HEAD.
+    measurement: >-
+      BILINGUAL-LINK-REPAIR verification reads each counterpart blob from the
+      Git object database at BASE_SHA and HEAD_SHA.
+    expected_result: >-
+      All four counterpart blob IDs are identical between BASE and HEAD.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The initial implementation repaired ten wrong-root references, updated
+    the affected mirrors and reduced the ratchet baseline from 18 to eight.
+    This follow-up repairs four additional references in two canonical
+    documents whose mirrors already contain correct links. Both sources use
+    mechanically verified BILINGUAL-LINK-REPAIR declarations. The governed
+    memory-lifecycle-manager.md reference remains deferred because the
+    canonical document lacks a DM-15 steward declaration and cannot receive
+    a steward-only change under the link-only exception. The three
+    prompt-snapshot references remain untouched. The baseline therefore
+    contains four remaining references. The original implementation commit
+    remains 7e9e9fe65592d9ea2e8132a6a5dc05f9c466f3aa; the follow-up
+    implementation commit and PR are pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: "7e9e9fe65592d9ea2e8132a6a5dc05f9c466f3aa"
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "01-system-architecture/forget-fence-and-completion-contract.md"
+    - "03-memory-brain/memory-brain-overview.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/03-memory-brain/README.md"
+    - "docs/en/03-memory-brain/memory-brain-overview.md"
+    - "docs/en/09-security-governance/security-and-identity-overview.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/03-memory-brain/README.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    - "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
+    - "scripts/ci/baselines/dangling-markdown-refs.txt"
+    - "01-system-architecture/system-architecture-specification.md"
+    - "03-memory-brain/memory-brain-guide.md"
+  tests:
+    - "check_markdown_link_integrity.py --tree HEAD: PASS (8 pre-existing)."
+    - "check_bilingual_docs.py: 0 new gaps."
+    - "check_document_management.py --require-changed origin/main: PASS (incremental)."
+    - "python -X utf8 -m unittest scripts.governance.evidence.test_gate_normative_roots: PASS (68 tests)."
+    - "python -X utf8 -m unittest scripts/test_check_bilingual_docs.py: PASS (27 tests)."
+    - "test_check_bilingual_docs_outside_root: PASS (7 tests)."
+    - "scripts/ci/check_markdown_link_integrity.py --tree HEAD: PASS (3 dangling references before lifecycle-manager residual restoration)."
+    - "Repair PR link-integrity check: pending, expected four remaining dangling references."
+    - "Repair PR bilingual gate: pending, requires two BILINGUAL-LINK-REPAIR declarations."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1600"
+      - "#1613"
+    implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-395/prompt-v1.md
+    executed_prompt_sha256: 923ece495cefab528417becf67b16f333445b6bde8b0be405e33ae643cf8105f
+    executed_prompt_bytes: 22746
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: "RECORDED"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-395/session-evidence.md

@@ -1,0 +1,177 @@
+work_item_id: AID-2026-410
+title: "Record Owner dispositions for #1350 acceptance conditions 4.5 and 4.4"
+class: DOC/GOV/TEST
+risk: R2
+risk_rationale: >-
+  Records historical Owner dispositions and introduces independent
+  classification ledgers with text-contract tests. Does not authorize
+  general exemptions, change checker classification semantics, or
+  modify existing ratchet behavior.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-28"
+
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "695040001604bc7555a4cb763b1fe370b021b740"
+prompt_commit_trace_initial_registration: true
+prompt_sha256: "3f391cfa9d29703ebbb0fb9bed5bc2f37b80a1a398b09c171d3ec71a6783c573"
+prompt_file: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+prompt_file_blob_sha: "959a5d22da77983a65aa44c048c5b896c8897983"
+
+prompt_status: RECONSTRUCTED
+prompt_provenance: RECONSTRUCTED_SESSION_DESCRIPTION
+
+approval_scope:
+  type: Full-document
+
+evidence_reference:
+  - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+
+supersession:
+  supersedes: []
+  supersession_reason: null
+  effective_date: null
+
+archival:
+  archived_date: null
+  archival_reason: null
+  archival_reference: null
+
+canonical_scope_keywords:
+  - issue-1350
+  - owner-disposition
+  - absent-prompt-sentinel
+  - no-scope
+  - unverifiable
+  - independent-ledgers
+
+scope:
+  objective: >-
+    Satisfy the documentary and test-artifact requirements of Issue
+    #1350 acceptance conditions 4.5 and 4.4 by separately recording
+    both AID-2026-261 sentinel dispositions, preserving their
+    non-resolution status, and creating independent NO_SCOPE and
+    UNVERIFIABLE ledgers with executable text-contract tests.
+
+  files_changed:
+    - "scripts/ci/manifest-pin-ledger.md"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "scripts/ci/ledgers/no-scope.txt"
+    - "scripts/ci/ledgers/unverifiable.txt"
+    - "scripts/ci/test_scope_classification_ledgers.py"
+    - "14-ai-development/work-items/AID-2026-410/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+
+  files_out_of_scope:
+    - "scripts/ci/gate_ratchet.py"
+    - "scripts/ci/baselines/"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "branch protection"
+    - "Issue #1350 closure state"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-410/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/ledgers/no-scope.txt"
+    relationship: implementation
+evidence:
+  record: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+  session: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+session_evidence:
+  - role: "governance-disposition-and-ledger-design"
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: "6b0bc3ec-af8c-83ec-a83b-4df0568e17a7"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    executed_prompt_sha256: "3f391cfa9d29703ebbb0fb9bed5bc2f37b80a1a398b09c171d3ec71a6783c573"
+    executed_prompt_bytes: 4432
+    executed_prompt_provenance: "NOT_VERIFIED"
+    session_reference_status: "RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+
+acceptance:
+  required:
+    - >-
+      Both AID-2026-261 sentinel declarations must have separate,
+      traceable disposition records identifying their exact manifest
+      field, evidence provenance, accountable authority, and future
+      review conditions.
+    - >-
+      The records must explicitly state that PR #1570 checker
+      recognition does not establish restoration, verification,
+      deletion, or resolution of either sentinel.
+    - >-
+      The manifest blob pin baseline must not acquire new entries
+      merely to represent either historical sentinel.
+    - >-
+      NO_SCOPE and UNVERIFIABLE must have separate repository
+      ledgers with independently defined object identity, classification
+      basis or verification reason, evidence provenance, disposition
+      status, and future review conditions.
+    - >-
+      NO_SCOPE entries must never be counted as VERIFIED.
+    - >-
+      The standard-library unittest suite must verify ledger existence,
+      required fields, classification separation, and the NO_SCOPE
+      non-VERIFIED contract.
+    - >-
+      The implementation must not introduce general-purpose
+      exemptions or merge the two classifications into one state.
+    - >-
+      Existing gate_ratchet.py and BASELINES behavior must remain
+      unchanged by this work item.
+    - >-
+      Final acceptance requires actual operator execution, successful
+      applicable repository checks, and separate Owner acceptance.
+  status: PENDING_CI
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+carrier:
+  branch: PENDING
+  pull_request: PENDING
+  merge_method: PENDING
+  merge_sha: PENDING
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Records both AID-2026-261 absent-prompt sentinel declarations as separate,
+    individually traceable Owner dispositions in the canonical pin ledger,
+    restates the empty blob-pin baseline without adding any entry, and adds
+    independent NO_SCOPE and UNVERIFIABLE ledgers with a standard-library
+    text-contract unittest. No checker, ratchet, or baseline semantics change.
+  files_changed:
+    - "scripts/ci/manifest-pin-ledger.md"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "scripts/ci/ledgers/no-scope.txt"
+    - "scripts/ci/ledgers/unverifiable.txt"
+    - "scripts/ci/test_scope_classification_ledgers.py"
+    - "14-ai-development/work-items/AID-2026-410/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-410/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-410/session-evidence.md"
+  tests:
+    - "python -m unittest scripts.ci.test_scope_classification_ledgers -v"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"

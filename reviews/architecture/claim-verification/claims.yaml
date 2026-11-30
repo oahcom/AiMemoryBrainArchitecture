@@ -1,0 +1,294 @@
+# Machine-checkable carrier for the #262 AC6 claim review (issue comment 7153382475).
+# Generated from the comment text and the tree at the commit recorded in `source.read_at_commit`.
+# `assertion` is a verbatim fragment of the comment; `quote` is the whole line at `path_line`.
+# Validate with: python scripts/ci/verify_claim_carrier.py --root .
+#
+# The per-anchor write-up and the prompt->commit measurement live in
+# 14-ai-development/work-items/AID-2026-345/claim-carrier.en.md and .zh-CN.md.
+# They are not next to this file because check_bilingual_docs.py refuses a new
+# Markdown file under reviews/ (#1544); this YAML is admitted by exact path.
+version: 1
+source:
+  issue: 262
+  comment_id: 7153382475
+  url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/262#issuecomment-7153382475"
+  ref_read: a1533c67
+  read_at_commit: "f732d3a4cc91a2c9a1e24c5b104dc34768899af8"
+comment_declaration:
+  total: 22
+  verified: 18
+  mismatch: 1
+  partial: 1
+  not_reproducible: 2
+  note: "评论正文的 22 条是 A 组 11 + B 组 11 的合计，正文只逐条展开了 §二 的 7 组与 §三 的 C3/C4/C5，C11 仅出现在分布表；本文件按锚点逐行展开，故 anchor_rows 与 22 不等，两者都不改。数量核对见 C7_COMMENT_DECLARATION。"
+anchor_rows: 26
+unresolvable_anchor:
+  comment_ref: "Issue #262 comment 7153382475"
+  declared_in: "评论分布表中的 B 组 C11（NOT_REPRODUCIBLE 计数行）"
+  missing: >-
+    B 组 C11 对应的断言正文在该评论中不存在。评论正文仅逐条展开
+    §二的 7 组以及 §三的 C3、C4、C5，没有给出 B 组 C11 的断言内容。
+    载体现有 C-01 至 C-28 行中也没有能够对应评论编号 B 组 C11 的独立正文。
+    载体中的 C-11 是 §二.4 的第二个锚点，与评论分布表中的 B 组 C11
+    不是同一编号对象。
+  in_tree_search: >-
+    现有评论正文不在仓库树内；git grep -l "_live_7149369280"
+    命中 3 个文件、共 6 处，全部是 AID-2026-066、AID-2026-067、
+    AID-2026-068 的 session-evidence-r44.md 对该评论的引用，
+    未找到评论正文副本。
+  what_would_make_it_checkable: >-
+    需要提供 B 组 C11 对应的原始断言正文或可验证的原始评论记录，
+    明确其断言内容、所指对象及预期验证条件；随后才能建立独立锚点，
+    并依据原文确定可复现性及 verdict。
+  not_fabricated: >-
+    本载体不推测、不补写、不改写 B 组 C11 的断言内容；
+    在获得原始断言正文之前，该项保持结构性不可复现。
+excluded_from_claim_denominator:
+  rationale: >-
+    Records without an attributable, independently inspectable original
+    assertion are not evidence and must not be counted in the
+    reproducible claim denominator. Exclusion does not imply that
+    the corresponding source-comment bookkeeping issue has been resolved
+    or that AC6 is satisfied.
+  records:
+    - id: C-26
+      previous_verdict: NOT_REPRODUCIBLE
+      disposition: EXCLUDED_FROM_CLAIM_DENOMINATOR
+      reason: >-
+        R29 contains no state-machine quantity assertion corresponding
+        to this record. There is no attributable original assertion
+        or repository anchor to verify. The carrier must not invent
+        an assertion or manufacture a path_line.
+      evidence_scope: >-
+        Excluded from claims and anchor_rows. Retained here as an
+        audit record of the original non-reproducible entry.
+    - id: C-28
+      previous_verdict: NOT_REPRODUCIBLE
+      disposition: EXCLUDED_FROM_CLAIM_DENOMINATOR
+      reason: >-
+        The original comment's distribution table declares B-group C11,
+        but the corresponding assertion body is absent. Existing C-11
+        in the carrier refers to a different numbering object.
+        No assertion may be inferred from the distribution count.
+      evidence_scope: >-
+        Excluded from claims and anchor_rows. The original
+        unresolvable_anchor record is retained as the audit trail.
+  accounting:
+    previous_anchor_rows: 28
+    current_anchor_rows: 26
+    excluded_records: 2
+    verified: 24
+    mismatch: 1
+    partial: 1
+    not_reproducible: 0
+  ac6_status: NOT_SATISFIED_BY_EXCLUSION
+counts:
+  verified: 24
+  mismatch: 1
+  partial: 1
+  not_reproducible: 0
+claims:
+  - id: C-01
+    assertion: |
+      **lifecycle 在结构层无处承载**：`ContextEntry`（`memory-context/src/lib.rs:119-132`）与 `ContextEntryVersion`（`:1789-1806`）**两者都没有** lifecycle 字段，而 `build_context`（`:1570-1583`）从其候选里把 `memory_lifecycle` 丢弃。
+    path_line: "crates/memory-context/src/lib.rs:119"
+    quote: "pub struct ContextEntry {"
+    verdict: VERIFIED
+    note: |
+      §二.1 的第一个锚点。当前 main 该行为 ContextEntry 声明；119-132 字段集中无 lifecycle 字段。a1533c67 上同一行为同一内容。
+  - id: C-02
+    assertion: |
+      **lifecycle 在结构层无处承载**：`ContextEntry`（`memory-context/src/lib.rs:119-132`）与 `ContextEntryVersion`（`:1789-1806`）**两者都没有** lifecycle 字段，而 `build_context`（`:1570-1583`）从其候选里把 `memory_lifecycle` 丢弃。
+    path_line: "crates/memory-context/src/lib.rs:1808"
+    quote: |-
+      pub struct ContextEntryVersion {
+    verdict: VERIFIED
+    note: "原锚点 ref_read a1533c67:1789 的整行原文为 `pub struct ContextEntryVersion {`；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `crates/memory-context/src/lib.rs:1808`（命中数 1）。语义仍成立：1808 行起为 `ContextEntryVersion`，字段位于 1809–1824，字段范围内 `lifecycle` 命中 0 次。漂移由 #1443（257736c0f）对该文件的 +36/−7 改动造成。"
+  - id: C-03
+    assertion: |
+      **lifecycle 在结构层无处承载**：`ContextEntry`（`memory-context/src/lib.rs:119-132`）与 `ContextEntryVersion`（`:1789-1806`）**两者都没有** lifecycle 字段，而 `build_context`（`:1570-1583`）从其候选里把 `memory_lifecycle` 丢弃。
+    path_line: "crates/memory-context/src/lib.rs:1584"
+    quote: "        entries.push(ContextEntry {"
+    verdict: VERIFIED
+    note: "原锚点 ref_read a1533c67:1570 的整行原文为 `        entries.push(ContextEntry {`；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `crates/memory-context/src/lib.rs:1584`（命中数 1）。语义仍成立：1584 行为 `entries.push(ContextEntry {` 字面量，1584–1597 范围内 `memory_lifecycle` 命中 0 次，所属 `build_context` 定义于 1524 行。漂移由 #1443（257736c0f）对该文件的 +36/−7 改动造成。"
+  - id: C-04
+    assertion: |
+      **墓碑表达力存在但从不使用**：`TombstoneKind`（`Removed`/`Replaced`/`Expired`，`:134-149`）齐备；`ContextSnapshot` 的唯一非测试构造点 `:1594-1601` 里 `tombstones` 与 `operation_records` 均为 `Vec::new()` 硬编码。全仓其他构造点都在 `#[cfg(test)]`。
+    path_line: "crates/memory-context/src/lib.rs:134"
+    quote: "#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]"
+    verdict: VERIFIED
+    note: |
+      §二.2 锚点。134 为 derive 属性行，135-139 为 TombstoneKind 三变体（Removed/Replaced/Expired），134-149 区间命中。
+  - id: C-05
+    assertion: |
+      **墓碑表达力存在但从不使用**：`TombstoneKind`（`Removed`/`Replaced`/`Expired`，`:134-149`）齐备；`ContextSnapshot` 的唯一非测试构造点 `:1594-1601` 里 `tombstones` 与 `operation_records` 均为 `Vec::new()` 硬编码。全仓其他构造点都在 `#[cfg(test)]`。
+    path_line: "crates/memory-context/src/lib.rs:1608"
+    quote: "    Ok(ContextSnapshot {"
+    verdict: VERIFIED
+    note: "原锚点 ref_read a1533c67:1594 的整行原文为 `    Ok(ContextSnapshot {`；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `crates/memory-context/src/lib.rs:1608`（命中数 1）。语义仍成立：1608–1615 为该 `ContextSnapshot` 构造，1612 行包含 `tombstones: Vec::new(),`，1613 行包含 `operation_records: Vec::new(),`；该 `Ok(ContextSnapshot {` 整行全文件唯一。漂移由 #1443（257736c0f）对该文件的 +36/−7 改动造成。"
+  - id: C-06
+    assertion: |
+      **`context_version` 恒为 1**：生产路径只有 `brain-cli/src/main.rs:747-755` 一处调用，第二实参是字面量 `1`（`:749`）。投递侧 `agent-integration/src/lib.rs:429` 直接透传，`deliver_snapshot`（`main.rs:387-416`）只比对适配器版本，不递增。
+    path_line: "crates/brain-cli/src/main.rs:747"
+    quote: "        build_context("
+    verdict: VERIFIED
+    note: |
+      §二.3 调用点：`build_context(` 位于 747，实参块 747-755。
+  - id: C-07
+    assertion: |
+      **`context_version` 恒为 1**：生产路径只有 `brain-cli/src/main.rs:747-755` 一处调用，第二实参是字面量 `1`（`:749`）。投递侧 `agent-integration/src/lib.rs:429` 直接透传，`deliver_snapshot`（`main.rs:387-416`）只比对适配器版本，不递增。
+    path_line: "crates/brain-cli/src/main.rs:749"
+    quote: "            1,"
+    verdict: VERIFIED
+    note: |
+      第二实参为字面量 `1`，与「context_version 恒为 1」一致。
+  - id: C-08
+    assertion: |
+      **`context_version` 恒为 1**：生产路径只有 `brain-cli/src/main.rs:747-755` 一处调用，第二实参是字面量 `1`（`:749`）。投递侧 `agent-integration/src/lib.rs:429` 直接透传，`deliver_snapshot`（`main.rs:387-416`）只比对适配器版本，不递增。
+    path_line: "crates/agent-integration/src/lib.rs:429"
+    quote: "            version: snapshot.context_version,"
+    verdict: VERIFIED
+    note: |
+      投递侧直接透传 `snapshot.context_version`，不递增。
+  - id: C-09
+    assertion: |
+      **`context_version` 恒为 1**：生产路径只有 `brain-cli/src/main.rs:747-755` 一处调用，第二实参是字面量 `1`（`:749`）。投递侧 `agent-integration/src/lib.rs:429` 直接透传，`deliver_snapshot`（`main.rs:387-416`）只比对适配器版本，不递增。
+    path_line: "crates/brain-cli/src/main.rs:387"
+    quote: "fn deliver_snapshot("
+    verdict: VERIFIED
+    note: |
+      deliver_snapshot 定义起点；408-413 只比对 `applied.version()` 与 `expected_version`。
+  - id: C-10
+    assertion: |
+      **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
+    path_line: "crates/memory-context/src/lib.rs:2301"
+    quote: |-
+      pub fn snapshot_hash(entries: &[ContextEntryVersion]) -> Result<String, ContextError> {
+    verdict: VERIFIED
+    note: "原锚点 ref_read a1533c67:2262 的整行原文为 `pub fn snapshot_hash(entries: &[ContextEntryVersion]) -> Result<String, ContextError> {`；合并树中该签名整行位于 `crates/memory-context/src/lib.rs:2301`，且唯一命中。语义仍成立：签名只接收 `&[ContextEntryVersion]`，其字段集不含 lifecycle，函数体仅序列化 `entries.to_vec()`。origin/main 曾将该锚点因 #1443（257736c0f）的 +36/−7 改动迁至 2291；本 PR 在该位置之前又增加 10 行（`commit_change_set` 的 5 行重复成员检查及 `apply_operations` 的 5 行 immutable-binding 检查），因此合并树中的实际签名行号为 2301。"
+  - id: C-11
+    assertion: |
+      **指纹投影不可能因 lifecycle 变化而变**：`snapshot_hash`（`:2262-2268`）只摘要 `ContextEntryVersion`，其字段集（`:1789-1806`）不含 lifecycle；`ContextSnapshot`（`:169-177`）无 `authoritative_state_fingerprint` 字段。
+    path_line: "crates/memory-context/src/lib.rs:169"
+    quote: "pub struct ContextSnapshot {"
+    verdict: VERIFIED
+    note: |
+      ContextSnapshot 字段集 169-177 无 authoritative_state_fingerprint；`git grep -n authoritative_state_fingerprint -- crates/` 0 命中。
+  - id: C-12
+    assertion: |
+      **forget 与投递完全不连通**：存储侧 `memory-storage-sqlite/src/lib.rs:249-253` 的 `NOT EXISTS` fence 使 `read_current` 返回 `None`，`brain-cli/src/main.rs:713` 随即以字符串错误硬失败；`run_forget`（`main.rs:846-918`）全程无 publication 阶段、不产出 Snapshot。
+    path_line: "crates/memory-storage-sqlite/src/lib.rs:249"
+    quote: "                   AND NOT EXISTS ("
+    verdict: VERIFIED
+    note: |
+      read_current 的 NOT EXISTS 忘除围栏，249-253。
+  - id: C-13
+    assertion: |
+      **forget 与投递完全不连通**：存储侧 `memory-storage-sqlite/src/lib.rs:249-253` 的 `NOT EXISTS` fence 使 `read_current` 返回 `None`，`brain-cli/src/main.rs:713` 随即以字符串错误硬失败；`run_forget`（`main.rs:846-918`）全程无 publication 阶段、不产出 Snapshot。
+    path_line: "crates/brain-cli/src/main.rs:713"
+    quote: "            .ok_or_else(|| \"read_current returned no revision\".to_owned())?;"
+    verdict: VERIFIED
+    note: |
+      `read_current returned no revision` 字符串错误，硬失败。
+  - id: C-14
+    assertion: |
+      **forget 与投递完全不连通**：存储侧 `memory-storage-sqlite/src/lib.rs:249-253` 的 `NOT EXISTS` fence 使 `read_current` 返回 `None`，`brain-cli/src/main.rs:713` 随即以字符串错误硬失败；`run_forget`（`main.rs:846-918`）全程无 publication 阶段、不产出 Snapshot。
+    path_line: "crates/brain-cli/src/main.rs:846"
+    quote: "fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {"
+    verdict: VERIFIED
+    note: |
+      run_forget 定义起点；函数体内无 publication 阶段调用、无 ContextSnapshot 构造。
+  - id: C-15
+    assertion: |
+      实测是——`Blocked` 时 `main.rs:778-804` **没有任何 disposition 分支**，`fs::write(&output_path, …)` 与 `deliver_snapshot(…)` 照常执行；且 `Blocked` 是 `main.rs:217` 注释里明确的**常态结果**，不是异常。
+    path_line: "crates/brain-cli/src/main.rs:778"
+    quote: "    let notice = stage.notice();"
+    verdict: VERIFIED
+    note: |
+      notice 之后直到 803 无 disposition 分支：788 无条件 `fs::write`，794-803 无条件投递。
+  - id: C-16
+    assertion: |
+      实测是——`Blocked` 时 `main.rs:778-804` **没有任何 disposition 分支**，`fs::write(&output_path, …)` 与 `deliver_snapshot(…)` 照常执行；且 `Blocked` 是 `main.rs:217` 注释里明确的**常态结果**，不是异常。
+    path_line: "crates/brain-cli/src/main.rs:217"
+    quote: "/// `Blocked` is therefore the normal outcome, not an unfinished hook."
+    verdict: VERIFIED
+    note: |
+      注释原文即「`Blocked` is therefore the normal outcome, not an unfinished hook.」，与「常态结果」一致。
+  - id: C-17
+    assertion: |
+      `list_changes` 生产调用者确为 0（14 处全在 `#[cfg(test)]` 之后）；`AlreadyExists` 变体全仓 0 命中，`StorageError`（`memory-storage/src/lib.rs:7-21`）13 个变体中无它——F8 确未落地。
+    path_line: NO_PATH
+    quote: ""
+    verdict: VERIFIED
+    note: "定义位置已按当前 HEAD 重新核实：`git grep -n list_changes -- crates/` 共 30 处命中、涉及 4 个文件；trait 定义位于 `crates/memory-storage/src/lib.rs:156`，测试替身定义位于 `crates/memory-store/src/lib.rs:746`（该测试模块始于 220 行），真实 SQLite 实现位于 `crates/memory-storage-sqlite/src/lib.rs:1196`。SQLite 文件的 `#[cfg(test)]` 模块始于 1323 行，因此 1196 行属于非测试代码；另有 `crates/memory-store/tests/cross_crate_contract.rs:251` 测试命中。生产调用点 0，原判定 VERIFIED 不变。"
+  - id: C-18
+    assertion: |
+      `list_changes` 生产调用者确为 0（14 处全在 `#[cfg(test)]` 之后）；`AlreadyExists` 变体全仓 0 命中，`StorageError`（`memory-storage/src/lib.rs:7-21`）13 个变体中无它——F8 确未落地。
+    path_line: NO_PATH
+    quote: ""
+    verdict: VERIFIED
+    note: "变体不存在的判定仍成立。`git grep -c AlreadyExists -- crates/` 返回 rc=1、无输出，即 `crates/` 内 0 命中；全仓 `git grep -l AlreadyExists -- .` 命中 7 个文件，全部为散文材料，包括 AID-2026-069 的 manifest.yaml、prompt-v1.md、session-evidence-r45.md、`work-items/INDEX.md`，以及本载体的两份说明文档与 claims.yaml。未发现生产代码中的该变体，原判定 VERIFIED 不变。"
+  - id: C-19
+    assertion: |
+      `list_changes` 生产调用者确为 0（14 处全在 `#[cfg(test)]` 之后）；`AlreadyExists` 变体全仓 0 命中，`StorageError`（`memory-storage/src/lib.rs:7-21`）13 个变体中无它——F8 确未落地。
+    path_line: "crates/memory-storage/src/lib.rs:7"
+    quote: "pub enum StorageError {"
+    verdict: VERIFIED
+    note: |
+      StorageError 变体位于 8-20，共 13 个，无 AlreadyExists。
+  - id: C-20
+    assertion: |
+      实测：`InvalidReference`（`memory-storage/src/lib.rs:11`）与 `IdempotencyConflict`（`:10`）**都存在**，`AlreadyExists` 全仓不存在。
+    path_line: "crates/memory-storage/src/lib.rs:11"
+    quote: "    InvalidReference,"
+    verdict: MISMATCH
+    note: |
+      判定针对 R29 的 C3 归因：`InvalidReference`（11）与 `IdempotencyConflict`（10）都存在，`AlreadyExists` 在 crates/ 内 0 命中。方向对、主体错，与复核一致。
+  - id: C-21
+    assertion: |
+      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:302`）与"INSERT 撞主键"（`:321`）。
+    path_line: "crates/memory-storage-sqlite/src/lib.rs:302"
+    quote: "            return Err(StorageError::InvalidReference);"
+    verdict: VERIFIED
+    note: |
+      create 的 `current_version_id` 非空即返回 InvalidReference。
+  - id: C-22
+    assertion: |
+      真正的塌缩是 `InvalidReference` 同时承担两种不相干条件——"create 的 `current_version_id` 必须为 None"（`memory-storage-sqlite/src/lib.rs:302`）与"INSERT 撞主键"（`:321`）。
+    path_line: "crates/memory-storage-sqlite/src/lib.rs:321"
+    quote: "            .map_err(|_| StorageError::InvalidReference)?;"
+    verdict: VERIFIED
+    note: |
+      INSERT 失败被 map 成同一个 InvalidReference——真正的塌缩点。
+  - id: C-23
+    assertion: |
+      **C4 的后果子断言错**。主断言成立（`publication_authority.rs:133-140` 两个 `false` 硬编码），但 R29 称其返回 `Blocked`；实测 `memory-compiler/src/lib.rs:653-658` 返回的是 `Suppressed`。
+    path_line: "crates/memory-compiler/src/lib.rs:653"
+    quote: "        if !proof.publication_participant_admitted || !proof.protected_visibility_authorized {"
+    verdict: PARTIAL
+    note: |
+      主断言成立（C-24 的 133-140 两个 false 硬编码），后果子断言错：653-658 返回 `Suppressed` 而非 `Blocked`。
+  - id: C-24
+    assertion: |
+      **C4 的后果子断言错**。主断言成立（`publication_authority.rs:133-140` 两个 `false` 硬编码），但 R29 称其返回 `Blocked`；实测 `memory-compiler/src/lib.rs:653-658` 返回的是 `Suppressed`。
+    path_line: "crates/memory-compiler/src/publication_authority.rs:133"
+    quote: "            // OWNER-DECISION-PUBLICATION-RECORD-001 D3: no authoritative issuer"
+    verdict: VERIFIED
+    note: |
+      133-140 区间内 138、139 两个 `false` 硬编码。
+  - id: C-25
+    assertion: |
+      且该文件头称"8 个字段中 3 个无签发者"，代码只硬编码 2 个。
+    path_line: "crates/memory-compiler/src/publication_authority.rs:10"
+    quote: "//! It never computes, infers, defaults or substitutes a flag. Three of the eight"
+    verdict: VERIFIED
+    note: |
+      文件头 10-11 行称 `Three of the eight proof fields have no authoritative issuer yet`；代码只硬编码 2 个 false（138、139），canonical_commit_confirmed 走 56-73 的解析路径。
+  - id: C-27
+    assertion: |
+      > Independence is a property of the reviewing session, not of the GitHub account that carries it. … Separate sessions may share one GitHub identity; the identity is the carrier, and independence is decided by whether the context is shared, not by whether the account differs.
+    path_line: "14-ai-development/PR-GOVERNANCE-001.md:139"
+    quote: |-
+      A COMMENT review is technical commentary, not an APPROVE review. **Independence is a property of the reviewing session, not of the GitHub account that carries it.** A review is independent when it is performed by a session that did not author the change and did not implement it, and that reaches its conclusion from the artifacts rather than from the author's account of them. Separate sessions may share one GitHub identity; the identity is the carrier, and independence is decided by whether the context is shared, not by whether the account differs. Where the platform enforces required approvals, GitHub additionally forbids approving one's own pull request; that is a platform constraint on the carrier and does not raise the independence bar above the session level. **AI role simulation inside the authoring session is not independent review**, because the reviewer and the author share one context and one incentive; a separate session that does not share that context is. Record exceptions explicitly; do not silently waive the requirement.
+    verdict: VERIFIED
+    note: "原锚点 ref_read a1533c67:140 的整行原文为以 `A COMMENT review is technical commentary` 开头的英文段；在 HEAD 的同名文件中按整行等价检索，唯一命中于 `14-ai-development/PR-GOVERNANCE-001.md:139`（命中数 1）。语义仍成立：139 行为该英文段，141 行为对应中文段。漂移由 `PR-GOVERNANCE-001.md` 自身的 +15/−6 改动造成，原第 140 行变为空行。"

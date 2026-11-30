@@ -1,0 +1,196 @@
+work_item_id: AID-2026-414
+title: "Require the Work-item claim uniqueness context"
+class: GOVERNANCE/DOCUMENTATION
+risk: R1
+risk_rationale: >-
+  This work updates the required-check declaration and records the narrowly
+  scoped grant for adding one already-produced context to branch protection.
+  It does not alter workflows, job names, check logic, or any other required
+  context. The principal risk is an inaccurate declaration or an unintended
+  expansion of the protection change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
+tracking_issue: "NOT_ASSIGNED"
+
+prompt_id: AID-2026-414-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-414/prompt-v1.md
+prompt_file_blob_sha: "8c88db1faf316fd18ac9d5e2e285b5f7e4f48ed3"
+prompt_sha256: "18f8a7a906f0788471816996d00f0be08fa4f47f4dfb57cf392acee60a345420"
+prompt_commit_trace_initial_registration: true
+
+required_context_change: >-
+  GRANTED for adding only `Work-item claim uniqueness` to
+  required_status_checks.contexts after the repository declaration is updated.
+  Removal or weakening of any existing required context is not granted.
+  The grant does not itself assert that the protection write has occurred.
+
+scope:
+  summary: >-
+    Add the already-produced Work-item claim uniqueness context to the §7
+    declaration in PR-GOVERNANCE-001.md, preserve Protection fingerprint as
+    declared but not platform-required, and record the narrowly scoped
+    required-context grant and before/target counts.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-414/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-414/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-414/prompt-v1.md"
+  files_to_modify:
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Declare `Work-item claim uniqueness` and the already-required `Session identity ratchet` in the section 7 declaration."
+    - "Write the `merge_group` subscription of the session-identity workflow in the inline `types: [checks_requested]` form the wiring gate parses."
+    - "Declare Work-item claim uniqueness in PR-GOVERNANCE-001.md §7."
+    - "Preserve Protection fingerprint as an extra declared context."
+    - "Update the English and Chinese status-check bullets to report 17 required contexts and strict: false."
+    - "Append dated 2026-11-29 evidence to the existing English and Chinese count-history paragraphs without rewriting their historical account."
+    - "Record the supplied workflow-run evidence and the measured pre-write protection payload count."
+    - "Record the grant to add only Work-item claim uniqueness to required_status_checks.contexts."
+  files_out_of_scope:
+    - ".github/workflows/document-management.yml"
+    - "All workflow files and job display names."
+    - "scripts/check_declared_check_contexts.py"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - "All check logic and test logic."
+    - "Every existing required context."
+    - "Branch-protection settings other than the separately granted addition of Work-item claim uniqueness."
+  change_boundary: >-
+    This work item changes one governance declaration and records one
+    required-context grant. It does not change workflows, job names, check
+    logic, or any other required context. The declaration must be updated
+    before the protection payload is written. The protection write is not
+    represented as completed by this manifest.
+
+evidence:
+  - "Operator-reported main commit: d34f06467f03eb17755b3ae31df9522f7a2ab309."
+  - "Workflow run 46239639963 in document-management.yml on main at d34f06467 produced the exact job display name Work-item claim uniqueness with conclusion completed/success."
+  - "The same workflow run reported GOV-DOC-002 metadata checks as completed/success."
+  - "The protection payload read immediately before the proposed protection change listed exactly 16 required contexts."
+  - "The same measured protection state reported strict: false, enforce_admins: true, and no required_pull_request_reviews key."
+  - "The intended post-write required-context count is 17: the measured 16 plus Work-item claim uniqueness. The post-write payload has not yet been measured."
+  - "Protection fingerprint remains declared in §7 but is not platform-required."
+  - "The declaration contract is required ⊆ declared ⊆ produced; additional declared contexts are permitted."
+  - "No CI result for the proposed PR, merge, independent review, or Owner acceptance is asserted."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-414/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-414/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-414/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+  - path: "scripts/check_declared_check_contexts.py"
+    relationship: code
+  - path: ".github/workflows/session-identity-ratchet.yml"
+    relationship: code
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      The §7 declaration includes Work-item claim uniqueness and preserves
+      Protection fingerprint as a declared extra context.
+    measurement: >-
+      Run scripts/check_declared_check_contexts.py against the updated tree
+      with the live protection context list.
+    expected_result: >-
+      The declaration contains 18 unique contexts; every required context is
+      declared and every declared context is produced by a workflow.
+  - id: AC2
+    description: >-
+      The English and Chinese status-check bullets accurately report the
+      measured protection state and distinguish required from extra declared
+      contexts.
+    measurement: >-
+      Inspect both language sections and the dated 2026-11-29 count-history
+      additions.
+    expected_result: >-
+      Both language versions report 17 required contexts, strict: false,
+      Protection fingerprint as declared but not required, and the correct
+      18-declared / 17-required distinction.
+  - id: AC3
+    description: >-
+      The work item records the exact production evidence and does not
+      misrepresent the post-write state.
+    measurement: >-
+      Verify workflow run 46239639963 and read the branch-protection payload
+      before and after the separately authorized write.
+    expected_result: >-
+      The pre-write payload is recorded as 16 required contexts; the
+      post-write payload is independently read and recorded as 17. No
+      post-write result is claimed before that read occurs.
+  - id: AC4
+    description: >-
+      The protection grant is limited to adding Work-item claim uniqueness.
+    measurement: >-
+      Compare the raw before/after required_status_checks.contexts arrays.
+    expected_result: >-
+      The only set addition is Work-item claim uniqueness; no existing
+      required context is removed or weakened.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The implementation is planned but the PR has not yet been opened. The
+    declaration, bilingual status bullets, dated history additions, and
+    work-item registration remain to be committed and measured.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-414/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-414/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-414/prompt-v1.md"
+  tests:
+    - "python scripts/check_declared_check_contexts.py"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1341"
+    implementing_ai_session: 6b0bcafb-ac98-83ea-a272-826140268a91
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-414/prompt-v1.md
+    executed_prompt_sha256: "18f8a7a906f0788471816996d00f0be08fa4f47f4dfb57cf392acee60a345420"
+    executed_prompt_bytes: 3129
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-414/session-evidence.md
+
+findings:
+  - commit_absent

@@ -1,0 +1,429 @@
+manifest_version: "1.0"
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+registration_status: "PENDING_FORMAL_REGISTRATION"
+work_item_id: "AID-2026-024"
+identifier_status: "coordinator_verified_unique_see_identifier_evidence"
+
+title: "Minimal Executable Three-Arm Memory Evaluation Architecture"
+
+date: "2026-11-20"
+
+requirements:
+  primary:
+    id: "REQ-06"
+    issue: 346
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/346"
+    responsibility: "Product value and memory effectiveness validation"
+
+  joint:
+    id: "REQ-10"
+    issue: 350
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/350"
+    responsibility: "Performance, cost and resource efficiency"
+
+  coordination:
+    issue: 345
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/345"
+
+repository:
+  name: "oahcom/AiMemoryBrainArchitecture"
+  url: "https://github.com/oahcom/AiMemoryBrainArchitecture"
+  baseline_branch: "main"
+  baseline_commit: "c970c4a61b623c1f127624f60666b0a27e7e0594"
+  baseline_status: "USER_SUPPLIED_BASELINE"
+  baseline_independently_reverified: false
+
+prompt:
+  prompt_file: "14-ai-development/work-items/AID-2026-024/prompt-v2.md"
+  prompt_version: "v2"
+  prompt_status: "FROZEN"
+  prompt_sha256: "c74c47465285ff7ba07b89e750c3b0c64e48d0b84c31240468795a856cf7a7a0"
+  prompt_bytes: 11481
+  prompt_sha256_v1: "2cd4fed82ebdf801298670f1453c7becf51c0d8d6855c593fac5396d3d6ca09c"
+  prompt_bytes_v1: 6856
+  prompt_lifecycle:
+    current_version: "v2"
+    note: >-
+      v2 was frozen and hash-verified on 2026-11-20. v1 remains preserved as
+      history. Freezing v2 does not authorise R2 and does not fill any ownership
+      field.
+    historical_versions:
+      - version: "v1"
+        status: "FROZEN"
+        superseded_by: "scope_revision_v2"
+        superseded_reason: >-
+          v1 scopes a from-zero three-arm architecture; the REQ-06 pilot already
+          exists in main under reviews/req06-evaluation-pilot/
+        delivery_integrity: "NOT_VERIFIED"
+        evidence: "prompt_sha256_v1 and prompt_bytes_v1 above are unchanged from registration"
+    current:
+      version: "v2"
+      status: "FROZEN"
+      supersedes: "v1"
+      file: "14-ai-development/work-items/AID-2026-024/prompt-v2.md"
+      sha256: "c74c47465285ff7ba07b89e750c3b0c64e48d0b84c31240468795a856cf7a7a0"
+      bytes: 11481
+      frozen_at: "2026-11-20"
+      verification: >-
+        Recomputed sha256 over the exact file bytes equals the value above;
+        asserted by reqs/_freeze_v2.py, exit 0. v1 sha256 and byte count
+        re-verified as unchanged in the same run.
+      covered_by_scope_revision: "v2"
+      covers:
+        - "Review of the existing REQ-06 pilot"
+        - "Statistical validity with arithmetic"
+        - "Three-arm comparability, ARM_C as policy proxy"
+        - "Sample and control gap inventory with blocked claims"
+        - "Harmful-activation risk with interval bounds"
+        - "Scale-up plan with derived sample size"
+        - "Reproducibility and traceability requirements"
+        - "Acceptance boundary against Issue #374"
+      delivery_integrity: "NOT_VERIFIED"
+    next_version: null
+    constraint: >-
+      v1 must not be rewritten in place. v2 must not repackage the original
+      three-arm architecture design task. R2 remains NOT_STARTED and is not
+      implied by v2 existing.
+  prompt_provenance_tier: "T1"
+  prompt_provenance_note: >-
+    v1 was mechanically copied byte-for-byte by the coordination layer from the
+    dispatch source file; that note is retained as v1 history. v2 was authored
+    directly for the revised scope and has no separate dispatch source artifact;
+    its identity is the file bytes pinned by prompt_sha256 above. In both cases,
+    equality between the repository artifact and the content rendered to and
+    received by a session is NOT_VERIFIED.
+  prompt_delivery_integrity: "NOT_VERIFIED"
+
+governance:
+  sponsor: "NOT_ASSIGNED"
+  accountable_owner: "NOT_ASSIGNED"
+  acceptance_authority: "NOT_ASSIGNED"
+  architecture_authority: "NOT_ASSIGNED"
+  implementation_authority: "NOT_GRANTED"
+  independent_reviewer: "NOT_APPOINTED"
+  security_reviewer: "NOT_APPOINTED"
+  performance_reviewer: "NOT_APPOINTED"
+
+  self_appointment_prohibited: true
+  role_assignment_by_session: false
+  authority_inferred_from_issue_creation: false
+
+  formal_registration:
+    status: "PENDING_FORMAL_REGISTRATION"
+    index_entry_verified: false
+  identifier_evidence:
+    scan_timestamp: "2026-11-20T12:10Z"
+    scan_performed_by: "coordination layer (not an independent session)"
+    main_work_item_tree: "SCANNED"
+    active_branches: "325 branches, paginated 100 per page, full enumeration"
+    method: >-
+      For every branch, GET /repos/.../git/trees/{branch_head_sha}?recursive=1
+      and regex-match AID-2026-([0-9]{2}) against every blob path.
+    result_max_allocated: "AID-2026-026"
+    result_for_this_id: >-
+      TAKEN only by branch work-item/stage0-registration-023-026-024-025
+      (this registration branch). No occurrence on main.
+  identifier_globally_unique: "VERIFIED_UNIQUE_325_BRANCH_DUAL_DOMAIN_SCAN"
+  identifier_uniqueness_limitation: >-
+    Point-in-time scan of main plus the 325 branches observable at scan time.
+    Does not cover deleted branches, tags, forks, or future allocations. This is
+    an allocation scan, not a permanent reservation.
+  registration_state: >-
+    Registration PR #354 is MERGED; merge commit
+    8215ec57260b5841df1b9f9aad5a7f26d3073bac, merged at 2026-11-20T12:51:10Z.
+    Branch-side readback completed byte-for-byte; main-side readback is NOT_PERFORMED and must not be claimed.
+  coordinator_confirmation_required: true
+
+  lifecycle:
+    current_stage: "STAGE_0"
+    stage_0: "REGISTRATION_PENDING"
+    r0: "NOT_CLAIMED"
+    r1: "EVIDENCE_AVAILABLE_FROM_EXISTING_RECORDS"
+    r2: "NOT_STARTED"
+    r3: "NOT_STARTED"
+    r4: "NOT_STARTED"
+    r5: "NOT_AUTHORIZED"
+    implementation: "NOT_AUTHORIZED"
+    independent_acceptance: "NOT_STARTED"
+
+scope:
+  scope_revision:
+    version: "v2"
+    status: "PROPOSED_NOT_COMMITTED"
+    authority: "coordinating ruling P4/P3, 2026-11-20 (scope/ownership decoupled; sponsor unchanged)"
+    prior_objective: >-
+      Design the smallest executable integration path capable of reproducibly
+      comparing no-memory, simple-retrieval-memory and complete AI Memory Brain
+      execution, while supporting end-to-end performance, resource and cost
+      measurements.
+    prior_objective_status: "SUPERSEDED_IN_PART"
+    reason: >-
+      The from-scratch three-arm design premise no longer holds. A REQ-06 pilot
+      already exists in main under reviews/req06-evaluation-pilot/ (PR #360,
+      merge 0a3e05dc1022f753d0dd6b9eb5ff1470e8dbb730). Designing a second
+      three-arm architecture from zero would duplicate an existing artifact and
+      would not answer the question that is actually open: whether the pilot's
+      three arms are comparable and whether its results support any claim.
+    superseded_arms:
+      note: >-
+        ARM_A / ARM_B / ARM_C remain valid as an evaluation concept. What is
+        superseded is treating their design as this Work Item's deliverable.
+        ARM_C as delivered is a policy proxy
+        (brain_policy_reference_proxy_NOT_INTEGRATED), not the integrated Brain
+        path; that gap belongs to Issue #374, not to this Work Item.
+
+    in_scope:
+      - Review the existing REQ-06 pilot in reviews/req06-evaluation-pilot/ against its own stated claims, including corpus, evaluator, arms and threshold decision.
+      - Statistical validity analysis of the pilot's reported figures: Wilson interval width, effective sample size (7 hand-authored tasks), and what the reported precision/recall can and cannot support.
+      - Identify sample and control design gaps that prevent a product-improvement claim, including absence of preference-retention, multi-session handoff, real-user traces and independent relevance labels.
+      - Quantify harmful-activation risk in the pilot as delivered, and state what evidence would be needed to bound it.
+      - Produce a scale-up evaluation plan: corpus growth, arm integration path, and the minimum sample size implied by the chosen confidence level.
+      - Reproducibility and result traceability requirements for any scale-up run, including pinned corpus hashes, source blob pins and experiment identifiers.
+      - Delimit this Work Item's boundary against REQ-06 acceptance as tracked in Issue #374, so that neither claims the other's scope.
+
+    out_of_scope:
+      - Designing a three-arm evaluation architecture from zero.
+      - Building or specifying the integrated Brain execution path — owned by Issue #374.
+      - Re-running the pilot or producing new benchmark numbers.
+      - Claiming any product improvement, including for the policy proxy arm.
+      - Everything already listed in the top-level non_goals below.
+
+    ownership_unchanged:
+      sponsor: "NOT_ASSIGNED"
+      accountable_owner: "NOT_ASSIGNED"
+      note: >-
+        Coordinating ruling P4 decouples scope revision from ownership. Revising
+        scope does not fill, imply, or pre-empt the Sponsor / accountable_owner
+        appointment.
+
+    gates_unchanged:
+      r2: "NOT_STARTED"
+      note: >-
+        This is a scope revision proposal. It does not open R2, does not
+        authorize repository write, and does not authorize a PR. Submission
+        requires the normal PR-GOVERNANCE-001 §3 path plus applicable review and
+        exact-Head gates.
+
+  objective: >-
+    Determine whether the existing REQ-06 evaluation pilot supports any
+    product-value claim, quantify what it cannot support, and specify the
+    evidence a scale-up would require. No new evaluation architecture is
+    designed here.
+
+  evaluation_arms:
+    status: "REFERENCE_ONLY_NOT_A_DELIVERABLE"
+    note: >-
+      Retained for review context. The pilot's actual third arm is
+      brain_policy_reference_proxy_NOT_INTEGRATED, not the integrated Brain.
+    arms:
+      - id: "ARM_A"
+        name: "No memory"
+        description: "Agent execution without persistent or retrieved memory."
+
+      - id: "ARM_B"
+        name: "Simple retrieval memory"
+        description: "Agent execution using a bounded, independently defined retrieval-memory baseline."
+
+      - id: "ARM_C"
+        name: "Complete AI Memory Brain"
+        description: "Agent execution through the complete integrated Brain memory and context-delivery chain."
+        delivered_substitute: "brain_policy_reference_proxy_NOT_INTEGRATED"
+
+  deliverables:
+    - "Review of the existing pilot: corpus, evaluator, arms, threshold decision"
+    - "Statistical validity analysis of the pilot's reported figures"
+    - "Sample and control design gap inventory with the claim each gap blocks"
+    - "Harmful-activation risk assessment as delivered, and bounding evidence required"
+    - "Scale-up evaluation plan with implied minimum sample size"
+    - "Reproducibility and traceability requirements for any scale-up run"
+    - "Boundary statement against Issue #374 (integrated Brain path)"
+
+baseline_evidence:
+  req_06:
+    source_issue: 346
+    source_comment: 7036613128
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/346#issuecomment-7036613128"
+    findings:
+      executable_domain_storage_tests: "PRESENT"
+      historical_reference_model_evaluation: "PRESENT"
+      integrated_brain_benchmark: "NOT_ESTABLISHED"
+      representative_corpus: "NOT_ESTABLISHED"
+      product_improvement: "NOT_DEMONSTRATED"
+      three_arm_feasibility: "PARTIAL"
+      implementation_authorization: "NOT_GRANTED"
+
+  req_10:
+    source_issue: 350
+    source_comment: 7037161287
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/350#issuecomment-7037161287"
+    findings:
+      integrated_runtime_performance: "NOT_ESTABLISHED"
+      representative_workload_benchmark: "NOT_ESTABLISHED"
+      p50: "NOT_MEASURED"
+      p95: "NOT_MEASURED"
+      p99: "NOT_MEASURED"
+      throughput: "NOT_MEASURED"
+      concurrency: "NOT_MEASURED"
+      cpu_attribution: "NOT_MEASURED"
+      memory_attribution: "NOT_MEASURED"
+      storage_growth: "NOT_MEASURED"
+      model_cost_attribution: "NOT_MEASURED"
+
+  shared_findings:
+    missing_integrated_runtime: true
+    shared_instrumentation_opportunity: true
+    acceptance_tracks_remain_separate: true
+
+  evidence_limitations:
+    - "Existing findings are inherited baseline evidence, not fresh source-code verification."
+    - "The supplied main commit is the proposed design baseline."
+    - "No new benchmark execution is claimed."
+    - "No CI execution or PASS result is claimed."
+    - "Independent reviewer identity remains subject to governance verification."
+
+non_goals:
+  - "Designing a three-arm evaluation architecture from zero"
+  - "Specifying or building the integrated Brain execution path"
+  - "Implementing the proposed architecture"
+  - "Writing to main or modifying production code"
+  - "Production deployment or infrastructure expansion"
+  - "Merging branches or pull requests"
+  - "Claiming REQ-06 or REQ-10 implementation or acceptance"
+  - "Claiming product improvement without experimental evidence"
+  - "Inventing benchmark results, model prices or performance targets"
+  - "Treating reference-model execution as integrated Brain execution"
+  - "Treating the policy proxy arm as the integrated Brain path"
+  - "Treating retrieved context as proof of Applied Context"
+  - "Combining REQ-06 and REQ-10 acceptance criteria"
+  - "Selecting infrastructure before measuring actual bottlenecks"
+
+
+dependencies:
+  governance:
+    - issue: 345
+      requirement: "Valid Work Item allocation and registration"
+    - "Coordinator verification of globally unique identifier"
+    - "Formal establishment of accountable ownership and acceptance authority"
+
+  technical:
+    - issue: 346
+      requirement: "Three-arm product evaluation requirements"
+    - issue: 350
+      requirement: "Performance and cost measurement requirements"
+    - issue: 254
+      requirement: "Inspect and reconcile existing evaluation proposals before designing duplicate mechanisms"
+    - "Identify the actual executable Brain integration boundary"
+    - "Identify the model invocation and agent adapter boundaries"
+    - "Establish reproducible workload and dataset provenance"
+
+  ordering_constraints:
+    - "Stage 0 registration must precede substantive R2 execution."
+    - "Existing evaluation proposals must be reconciled before proposing replacements."
+    - "Brain-arm execution feasibility must be established before claiming end-to-end benchmark capability."
+    - "REQ-06 and REQ-10 retain separate acceptance decisions."
+
+acceptance_criteria:
+  stage_0:
+    - "Work Item identifier formally verified as globally unique."
+    - "Coordinator completes formal registration."
+    - "Prompt snapshot copied by the coordination layer."
+    - "Prompt hash and byte count measured by the coordination layer."
+    - "Prompt provenance and delivery-integrity limitations preserved."
+    - "Sponsor, accountable owner and acceptance authority remain unassigned unless formally established."
+    - "No implementation authorization inferred."
+
+  stage_0_exit_status: "PENDING"
+
+risk_register:
+  - id: "RISK-01"
+    description: "Work Item identifier collision or conflicting allocation."
+    severity: "HIGH"
+    mitigation: "Coordinator verifies identifier uniqueness before assignment."
+
+  - id: "RISK-02"
+    description: "Prompt snapshot differs from dispatched source."
+    severity: "HIGH"
+    mitigation: "Coordinator performs mechanical byte-preserving copy and independent measurement."
+
+  - id: "RISK-03"
+    description: "Complete Brain execution path is unavailable."
+    severity: "HIGH"
+    mitigation: "Establish actual integration dependencies before implementation planning."
+
+  - id: "RISK-04"
+    description: "Reference-model evidence is mistaken for product-level evidence."
+    severity: "HIGH"
+    mitigation: "Maintain explicit evidence tiers and separate execution-arm definitions."
+
+  - id: "RISK-05"
+    description: "Memory initialization or model configuration introduces comparison bias."
+    severity: "HIGH"
+    mitigation: "Define controlled initialization, identical task inputs and confounder controls."
+
+  - id: "RISK-06"
+    description: "Instrumentation materially changes measured runtime behavior."
+    severity: "MEDIUM"
+    mitigation: "Define measurement overhead experiments and independent instrumentation checks."
+
+  - id: "RISK-07"
+    description: "Performance metrics are published without reproducible workload context."
+    severity: "HIGH"
+    mitigation: "Require workload, hardware, software, dataset and model provenance."
+
+  - id: "RISK-08"
+    description: "Evaluation and performance criteria become improperly conflated."
+    severity: "HIGH"
+    mitigation: "Maintain separate REQ-06 and REQ-10 acceptance contracts."
+
+  - id: "RISK-09"
+    description: "Premature infrastructure expansion increases complexity."
+    severity: "MEDIUM"
+    mitigation: "Prefer existing tools and minimum-change architecture."
+
+constraints:
+  - "Architecture design only."
+  - "Read-only repository investigation."
+  - "No main writes."
+  - "No production deployment."
+  - "No infrastructure expansion."
+  - "No merges."
+  - "No implementation authorization."
+  - "No unsupported performance claims."
+  - "No unsupported cost claims."
+  - "No inferred governance appointments."
+
+next_task:
+  name: "Independent review of benchmark architecture and measurement validity"
+  status: "NOT_STARTED"
+  prerequisites:
+    - "Formal Stage 0 registration"
+    - "Identifier uniqueness confirmation"
+    - "Prompt snapshot coordinator verification"
+    - "Substantive R2 architecture design completion"
+  reviewer: "NOT_APPOINTED"
+
+final_registration_disposition:
+  status: "PENDING_FORMAL_REGISTRATION"
+  substantive_r2_execution: "NOT_STARTED"
+  implementation: "NOT_AUTHORIZED"
+  req_06_acceptance: "NOT_EVALUATED"
+  req_10_acceptance: "NOT_EVALUATED"
+  ci_status: "NOT_RUN"
+  product_value: "NOT_DEMONSTRATED"
+  performance_readiness: "NOT_MEASURED"
+  coordinator_action_required: true
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-024/prompt-v2.md"
+    relationship: reference
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,119 @@
+work_item_id: AID-2026-071
+title: Require a REQ-level risk assessment to be signed by a session independent of what it assesses
+class: GATE/POLICY
+risk: R2
+status: MERGED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+
+prompt_id: AID-2026-071-PROMPT
+prompt_version: 1
+prompt_file: 14-ai-development/work-items/AID-2026-071/prompt-v1.md
+prompt_status: RECORDED_NOT_FROZEN
+prompt_sha256: 8080149aa3a0a9ec3f68071b25e62d856f4f55d9e36acfab245d0903ff631af5
+prompt_bytes: 4245
+
+# ---------------------------------------------------------------------------
+# WO-AC2, registered against Issue #262 AC2.
+#
+# AC2 was PARTIAL for two reasons: the assessment had no responsible session
+# named, and no text in the standard said an assessment must be signed at all.
+# The second is fixed here; the first by the record that cites this change.
+#
+# The clause is derived from the five requirements gaps Owner accepted in
+# Issue #262 comment 7153428650; that comment specified the missing requirements,
+# not the wording of the clause itself. The four-part clause recorded here was
+# subsequently drafted to express those accepted requirements and the boundary
+# decision concerning the exception instrument. It is derived from the accepted
+# requirements, not reproduced verbatim.
+#
+# Known deviation, stated rather than repaired: this manifest does not satisfy
+# the top-level field requirement the corrected clause adds. `sponsor` and
+# `accountable_owner` are top-level; `implementing_ai_session` exists only at
+# session_evidence[0].implementing_ai_session, below. Adding a top-level copy
+# would establish a string, and the clause states that a textual difference does
+# not establish that accountable_owner and implementing_ai_session are different
+# principals. The deviation is disclosed in the pull request and is not claimed
+# as compliance.
+# ---------------------------------------------------------------------------
+# Superseded 2026-11-25 by AID-2026-080 / Issue #1201. The paragraph above is
+# kept because it records what was believed when it was written; the belief was
+# wrong in a way worth keeping visible. There was no top-level field requirement
+# to fail: section 5 item (2) required `implementing_ai_session` at top level
+# while the Session Evidence gate rejects every top-level `MANIFEST_FIELDS` key
+# when a `session_evidence` block exists, so 0 of 54 manifests could satisfy
+# both. The clause now requires each of the three names in exactly one place.
+# This manifest satisfies it: `sponsor` and `accountable_owner` are top level,
+# `implementing_ai_session` is inside `session_evidence[0]`, and no name appears
+# twice. Read `review.status` below as unchanged by this annotation.
+# ---------------------------------------------------------------------------
+
+authorization:
+  implementation_write: "GRANTED for this document - PR-GOVERNANCE-001.md section 5 only. No file under crates/ is touched."
+  gate_behaviour_change: "NOT_GRANTED - no validator, workflow or required context changes; the clause states an obligation, it does not add a check"
+  schema_change: "NOT_GRANTED - no serialized type, no database column, no manifest field is introduced"
+  platform_state_change: "NOT_GRANTED - no required context, workflow or protection payload is modified"
+  architecture_spec_change: "GRANTED for section 5 of PR-GOVERNANCE-001.md only - no ADR, no BMCP specification and no other canonical document is modified"
+
+date: "2026-11-25"
+scope:
+  files_to_create:
+    - 14-ai-development/work-items/AID-2026-071/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-071/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-071/session-evidence-r45.md
+  files_to_modify:
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - 14-ai-development/work-items/INDEX.md
+  files_out_of_scope: "Every other path. In particular docs/en and docs/zh-CN PR-GOVERNANCE-001-ENFORCEMENT.md, which summarise section 5 at their line 85 and are a different document; the approval block of PR-GOVERNANCE-001.md, whose decision_status and approved_version are not refreshed by the session that writes the change; and the other four deferred boundary questions."
+
+acceptance:
+  C1: "Section 5 states all four items in English and in Chinese with semantic parity. Settled by reading the two paragraphs side by side, with the negative constraints checked one by one: 'neither wrote nor implemented', 'is not an independent assessment', 'is not rewritten'. A translation that softens any of the three fails this criterion."
+  C2: "The non-exemption sentence appears in both languages and names this paragraph as the unit an exception record must name. Settled by the sentence being present and by it being narrower than 'section 5', which is what makes the boundary answer enforceable."
+  C3: "No existing sentence in section 5 is deleted, reordered or reworded. Settled by `git diff -U0` showing an addition with no removal inside the section's existing paragraphs."
+  C4: "The approval metadata is not silently refreshed. Settled by `decision_status: Approved` and its `approved_version` value being byte-identical before and after, and by `modification_status` still reading `Pending-Reapproval`."
+  C5: "The enforcement addendum is not claimed to be in parity beyond what it already is. Settled by neither `docs/en` nor `docs/zh-CN` PR-GOVERNANCE-001-ENFORCEMENT.md being modified by this change, and by the pull request saying so."
+  C6: "Any review recorded for this change is stated at the session level. Settled by the review naming the reviewing session and not asserting an account-level approval; `EX-20261123-01` records that zero APPROVED reviews exist in this repository."
+
+implementation:
+  status: IMPLEMENTED
+  pull_request: 1073
+  merge_commit_sha: edbc36329fbae924a7e91e46bb196efdc92e59a0
+  note: "Merged via PR #1073 (head 77d29627) at 2026-11-25T07:20:12Z. This records integration only; merge status does not establish acceptance. Issue #262 AC2 remains PARTIAL because the named assessment-signature enforcement attachment point is not yet implemented."
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-071/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-071/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-071/session-evidence-r45.md
+    - 14-ai-development/PR-GOVERNANCE-001.md
+    - 14-ai-development/work-items/INDEX.md
+
+review:
+  status: NOT_ASSIGNED
+  note: "Independent review has not been recorded. Section 9 of the standard requires an exact-Head governance review for changes to it; that review is the next action and is not claimed here."
+
+# ---------------------------------------------------------------------------
+# AC2 of Issue #262 requires the risk assessment itself to be answerable. This
+# entry names the Issue; it does not claim the Issue's declaration state.
+# ---------------------------------------------------------------------------
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#262"
+    implementing_ai_session: session-r45-coordinator
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-071/prompt-v1.md
+    executed_prompt_sha256: 8080149aa3a0a9ec3f68071b25e62d856f4f55d9e36acfab245d0903ff631af5
+    executed_prompt_bytes: 4245
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-071/session-evidence-r45.md
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-071/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-071/session-evidence-r45.md"
+    relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference

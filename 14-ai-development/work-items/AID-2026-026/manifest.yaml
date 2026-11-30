@@ -1,0 +1,337 @@
+aid: AID-2026-026
+title: Inference and Hypothesis Semantic Boundary — Forget Interaction and AID-2026-023 Interface
+status_revision_note: >-
+  Title narrowed under coordinating ruling P4 (2026-11-20). Prior title was
+  "Fact and Claim Semantic Architecture Decision"; that surface is owned by
+  AID-2026-014. See scope_revision below.
+
+class: ARCH/R2
+risk: R2
+risk_rationale: >-
+  Domain-semantic decision concerning Fact/Claim identity and boundaries, with
+  downstream implications for provenance, contradiction handling, temporal
+  validity, persistence, retrieval, compatibility, and Forget dependencies.
+  This Work Item is design-only; it does not authorize implementation or
+  production changes.
+
+security_scope: NOT_ASSIGNED
+
+status: PROPOSED
+
+sponsor: NOT_ASSIGNED
+accountable_owner: NOT_ASSIGNED
+implementing_ai_session: NOT_RECORDED
+
+date: "2026-11-20"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+
+tracking_issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/347
+related_tracking_issues:
+  - https://github.com/oahcom/AiMemoryBrainArchitecture/issues/346
+coordination_hub_issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/345
+related_work_items:
+  - AID-2026-023 (Forget boundary; exact manifest/relationship read-back NOT_VERIFIED)
+  - AID-2026-014 (Fact/Claim semantics owner; this Work Item cites it and does not re-adjudicate)
+
+created_at: NOT_RECORDED
+updated_at: NOT_RECORDED
+
+number_allocation:
+  requested: AID-2026-026
+  assigned: NOT_VERIFIED
+  evidence:
+    - kind: main_INDEX_read
+      path: 14-ai-development/work-items/INDEX.md
+      blob_sha: 41bf93f3e0b223f646e9286e3312425437345323
+      observation: AID-2026-026 was not present in the inspected main INDEX content.
+    - kind: main_work_items_directory_read
+      path: 14-ai-development/work-items/
+      observation: AID-2026-026 directory was not present in the inspected main directory listing.
+    - kind: prior_path_lookup
+      path: 14-ai-development/work-items/AID-2026-026/manifest.yaml
+      observation: Returned NOT_FOUND on the inspected default branch.
+  scan_scope:
+    main_work_item_tree: SCANNED
+    main_index: 14-ai-development/work-items/INDEX.md
+    main_index_note: >-
+      Unpinned on purpose. A pinned revision is stale the moment any work item is registered,
+      and the previous pin (blob 96619d9c, 71122 bytes) contained no AID-2026-02x rows at all.
+    active_branches: 325 branches, paginated 100 per page, full enumeration
+    method: >-
+      For every branch, GET /repos/.../git/trees/{branch_head_sha}?recursive=1
+      and regex-match AID-2026-([0-9]{2}) against every blob path.
+    scan_timestamp: 2026-11-20T12:10Z
+    scan_performed_by: coordination layer (not an independent session)
+    result_max_allocated: AID-2026-026
+    result_table: >-
+      AID-2026-016..022 = FREE (no match in main or any of 325 branches);
+      AID-2026-023..026 = TAKEN only by branch
+      work-item/stage0-registration-023-026-024-025 (this registration branch).
+  uniqueness_status: VERIFIED_UNIQUE_325_BRANCH_DUAL_DOMAIN_SCAN
+  uniqueness_limitation: >-
+    This result covers main plus the 325 branches observable at scan time. It
+    does not cover deleted branches, tags, forks, or future allocations. It is
+    a point-in-time allocation scan, not a permanent reservation.
+  registration_state: >-
+    Registration PR #354 is MERGED; merge commit
+    8215ec57260b5841df1b9f9aad5a7f26d3073bac, merged at
+    2026-11-20T12:51:10Z. Branch-side readback of all eight files was
+    completed byte-for-byte; main-side readback is NOT_PERFORMED and must
+    not be claimed.
+  allocation_conclusion: VERIFIED_UNIQUE_325_BRANCH_DUAL_DOMAIN_SCAN
+prompt_id: AID-2026-026-PROMPT
+prompt_version: v2
+prompt_lifecycle:
+  current_version: v2
+  note: >-
+    v2 was frozen and hash-verified on 2026-11-20. v1 remains preserved as
+    history. Freezing v2 does not authorise R2 and does not fill any ownership
+    field.
+  historical_versions:
+    - version: v1
+      status: FROZEN
+      superseded_by: scope_revision_v2
+      superseded_reason: v1 scopes Fact/Claim semantic adjudication, which is owned by AID-2026-014
+      delivery_integrity: NOT_VERIFIED
+      evidence: prompt_sha256_v1 and prompt_bytes_v1 below are unchanged from registration
+  current:
+    version: v2
+    status: FROZEN
+    supersedes: v1
+    file: 14-ai-development/work-items/AID-2026-026/prompt-v2.md
+    sha256: f8758829215fcc6cdb5be19030a532949dba131939d519a487867069a29fbf6f
+    bytes: 9279
+    frozen_at: 2026-11-20
+    verification: >-
+      Recomputed sha256 over the exact file bytes equals the value above;
+      asserted by reqs/_freeze_v2.py, exit 0. v1 sha256 and byte count
+      re-verified as unchanged in the same run.
+    covered_by_scope_revision: v2
+    covers:
+      - Inference/Hypothesis semantic boundary and identity rule
+      - Forget interaction for Inference/Hypothesis, including partial-support loss
+      - AID-2026-023 interface contract
+      - AID-2026-014 citation discipline (cite, do not re-adjudicate)
+    delivery_integrity: NOT_VERIFIED
+  next_version: null
+  constraint: >-
+    v1 must not be rewritten in place. R2 remains NOT_AUTHORISED and is not
+    implied by v2 existing.
+prompt_file: 14-ai-development/work-items/AID-2026-026/prompt-v2.md
+prompt_sha256: f8758829215fcc6cdb5be19030a532949dba131939d519a487867069a29fbf6f
+prompt_bytes: 9279
+prompt_sha256_v1: 4d52da1e3a3fa5334f51bf75201cd3b3d51f95ca170353873a754393c201150c
+prompt_bytes_v1: 4267
+prompt_status: FROZEN
+prompt_provenance_tier: T1
+prompt_provenance_note: >-
+  The v1 snapshot was mechanically copied byte-for-byte by the coordination
+  layer from the dispatch source file
+  prompts/326-aid-2026-026-fact-claim-adr.md; that provenance note is retained
+  as v1 history. v2 was authored directly for the revised scope and has no
+  separate dispatch source artifact; its identity is the file bytes pinned by
+  prompt_sha256 above. In both cases, equality between the repository artifact
+  and the content ultimately rendered to and received by a session is
+  NOT_VERIFIED, because the message channel was observed to strip or alter
+  Markdown structural markers. These provenance claims establish artifact
+  identity, not byte-equivalence of any rendered delivery.
+prompt_delivery_integrity: NOT_VERIFIED
+prompt_original_payload_file: 14-ai-development/work-items/AID-2026-026/prompt-v1.md
+prompt_original_payload_sha256: 4d52da1e3a3fa5334f51bf75201cd3b3d51f95ca170353873a754393c201150c
+prompt_original_payload_bytes: 4267
+
+scope_revision:
+  version: v2
+  status: PROPOSED_NOT_COMMITTED
+  authority: coordinating ruling P4, 2026-11-20 (scope/ownership decoupled; sponsor unchanged)
+  basis:
+    - AID-2026-014 already owns Fact/Claim semantic adjudication and Claim identity/revision.
+      Re-running that decision here would be a duplicate ADR.
+    - The remaining undecided surface is the Inference/Hypothesis boundary, its Forget
+      interaction, and the interface contract with AID-2026-023.
+  changed_fields: [title, scope, out_of_scope, related_work_items, forget_boundary]
+
+  superseded_by_other_work_item:
+    work_item: AID-2026-014
+    title: REQ-04 G03 — B/D ADR Independent R3 Review and Conformance Tests
+    covers:
+      - Claim identity Option A and Claim revision semantics
+      - Fact Attestation authorization
+      - Evidence binding and historical immutability
+      - Storage atomicity for Claim/Fact revision
+    manifest: 14-ai-development/work-items/AID-2026-014/manifest.yaml
+    effect: >-
+      AID-2026-026 must reference AID-2026-014 for these matters and must not
+      restate, re-adjudicate, or contradict them. No new ADR is created for
+      anything AID-2026-014 already decided.
+
+  scope_v2:
+    in_scope:
+      - Inference and Hypothesis semantic boundary, including their distinction from each other, from Claim, and from unidentified assertion.
+      - Whether Inference/Hypothesis are first-class persisted types or derived annotations on Claim; identity rule only, no Fact/Claim restatement.
+      - Forget interaction specific to Inference/Hypothesis: what must be invalidated when their supporting Claim or Evidence is forgotten, and what may survive.
+      - Interface contract with AID-2026-023 Forget boundary: identifiers, invalidation signals, and completion acknowledgement this Work Item must consume.
+      - Executable domain-test specifications for the above, expressed against the normative model.
+      - Contradiction and supersession behaviour that applies to Inference/Hypothesis only, where AID-2026-014 has not already ruled.
+    out_of_scope:
+      - Fact/Claim basic semantics — owned by AID-2026-014.
+      - Whether Fact is an independently persistent entity — owned by AID-2026-014.
+      - Claim Identity, Claim Revision, Evidence binding, historical immutability — owned by AID-2026-014.
+      - Fact Attestation authorization and Storage atomicity for Claim/Fact — owned by AID-2026-014.
+      - Redefining, duplicating, or weakening AID-2026-023's canonical Forget authorization, propagation, denial, retention, or completion rules.
+      - Everything already listed in the top-level out_of_scope below.
+    cross_reference_rule: >-
+      Where this Work Item's text would otherwise restate a Fact/Claim rule, it
+      must cite AID-2026-014's ADR by identifier instead of re-deriving it. A
+      citation is not an adjudication.
+
+  ownership_unchanged:
+    sponsor: NOT_ASSIGNED
+    accountable_owner: NOT_ASSIGNED
+    note: >-
+      Coordinating ruling P4 decouples scope revision from ownership. Revising
+      scope does not fill, imply, or pre-empt the Sponsor / accountable_owner
+      appointment. Both fields remain NOT_ASSIGNED after this revision.
+
+  gates_unchanged:
+    r2_readiness: BLOCKED_PENDING_MERGED_REGISTRATION_READBACK
+    r2_authorized: false
+    note: >-
+      This is a scope revision proposal. It does not open R2, does not authorize
+      repository write, and does not authorize a PR. Submission requires the
+      normal PR-GOVERNANCE-001 §3 path plus applicable review and exact-Head gates.
+
+scope:
+  - Map the existing normative domain model and inspected Rust domain types before proposing changes.
+  - Resolve the Inference/Hypothesis semantic boundary and its identity rule, without restating Fact/Claim semantics owned by AID-2026-014.
+  - Specify what must be invalidated in Inference/Hypothesis when supporting Claim or Evidence is forgotten, and what may survive.
+  - Define the interface contract this Work Item consumes from AID-2026-023 Forget boundary (identifiers, invalidation signals, completion acknowledgement).
+  - Define contradiction and supersession behaviour for Inference/Hypothesis only, where AID-2026-014 has not ruled.
+  - Cite AID-2026-014 by ADR identifier for every Fact/Claim rule that this Work Item depends on; do not re-derive it.
+  - Produce executable domain-test specifications for the above, and identify decisions requiring accountable domain/Owner governance.
+
+out_of_scope:
+  - Fact/Claim basic semantics, Claim Identity, Claim Revision, Evidence binding, historical immutability, Fact Attestation authorization, Storage atomicity — all owned by AID-2026-014.
+  - Determining whether Fact is an independently persistent entity — owned by AID-2026-014.
+  - Creating a duplicate or superseding ADR for any matter AID-2026-014 has already decided.
+  - Production schema, DDL, database, or persistent-storage changes.
+  - Production API or runtime implementation changes.
+  - Repository writes, branch creation, commits, pull requests, merges, or INDEX maintenance by this session.
+  - CI execution or claims of test execution/pass.
+  - Appointment of Sponsor, accountable Owner, Acceptance Authority, security authority, or other governance role.
+  - Adoption of the proposed ADR as a standard or closure of MQ-01 by design completion.
+  - Re-design of the entire knowledge architecture or duplication of AID-2026-023 Forget design.
+  - Treating documentation or Rust type declarations as proof of production/runtime enforcement.
+
+prerequisites:
+  - Formal AID-2026-026 allocation and Work Item directory/manifest registration evidence.
+  - Sponsor and accountable Owner explicitly recorded by an authorized governance actor; otherwise remain NOT_ASSIGNED and governance gate remains open.
+  - Coordination read-back of the merged registration PR URL, exact merge SHA, and Blob SHAs for manifest.yaml and prompt-v1.md before substantive R2 ADR execution.
+  - Reconfirm exact repository baseline and read-back evidence at the registered merge commit before R2 continuation.
+  - AID-2026-023 Forget boundary reference/read-back sufficient to define the interface without duplicating its design.
+  - Independent review status remains INDEPENDENCE_UNVERIFIABLE unless qualifying independence evidence is supplied.
+  - CI availability remains constrained by the #352 quota condition; no CI or test pass may be claimed without actual execution evidence.
+
+gates:
+  stage_0_registration:
+    status: PENDING
+    requirements:
+      - AID and manifest exist in the registered Work Item directory.
+      - Formal number allocation evidence is recorded.
+      - Sponsor and accountable Owner are recorded or explicitly NOT_ASSIGNED with governance escalation.
+  prompt_freeze:
+    status: PROPOSED
+    requirements:
+      - Exact prompt bytes, SHA-256, and byte count are independently verified at repository read-back.
+  r2_readiness:
+    status: BLOCKED_PENDING_REGISTRATION_READBACK
+    requirements:
+      - Merged registration PR URL.
+      - Exact merge commit SHA.
+      - Read-back Blob SHA for manifest.yaml.
+      - Read-back Blob SHA for prompt-v1.md.
+      - Baseline and dependency evidence refreshed at that merge SHA.
+  domain_decision:
+    status: NOT_STARTED
+    acceptance_authority: NOT_APPOINTED
+  independent_review:
+    status: NOT_STARTED
+    independence_status: INDEPENDENCE_UNVERIFIABLE
+  implementation:
+    status: NOT_AUTHORIZED
+  production_acceptance:
+    status: NOT_AUTHORIZED
+
+authorization:
+  work_item_registration: NOT_GRANTED_TO_THIS_SESSION
+  substantive_r2_design: BLOCKED_PENDING_MERGED_REGISTRATION_READBACK
+  repository_write: NOT_AUTHORIZED
+  branch_or_pr_creation: NOT_AUTHORIZED
+  production_schema_or_api_change: NOT_AUTHORIZED
+  implementation: NOT_AUTHORIZED
+  ci_or_test_execution: NOT_AUTHORIZED
+  merge: NOT_AUTHORIZED
+  acceptance: NOT_AUTHORIZED
+
+owner_acceptance:
+  status: NOT_APPLICABLE_PENDING_DESIGN
+  acceptance_authority: NOT_APPOINTED
+  note: >-
+    Registration records the work item only. It does not accept the proposed
+    ADR, appoint an Owner or Acceptance Authority, authorize implementation,
+    authorize production changes, or close REQ-07/MQ-01.
+
+forget_boundary:
+  related_work_item: AID-2026-023
+  relationship: DEPENDENCY_INTERFACE_ONLY
+  status: NOT_VERIFIED
+  in_scope_interaction:
+    - What Inference/Hypothesis state must be invalidated when a supporting Claim or Evidence is forgotten.
+    - What Inference/Hypothesis state may survive a Forget operation, and on what basis.
+    - The identifiers, invalidation signals, and completion acknowledgement this Work Item consumes from AID-2026-023.
+  constraint: >-
+    This Work Item must identify Inference/Hypothesis dependency behavior needed
+    by Forget, but must not redefine, duplicate, or weaken the canonical Forget
+    authorization, propagation, denial, retention, or completion rules owned by
+    AID-2026-023 and its accountable governance authorities.
+
+fact_claim_boundary:
+  related_work_item: AID-2026-014
+  relationship: DEPENDENCY_CITATION_ONLY
+  status: NOT_VERIFIED
+  constraint: >-
+    Fact and Claim basic semantics, Claim identity and revision, Evidence
+    binding, historical immutability, Fact Attestation authorization, and
+    Storage atomicity are owned by AID-2026-014. This Work Item cites that ADR
+    by identifier and must not restate, re-adjudicate, supersede, or contradict
+    it. A citation is not an adjudication.
+
+execution_constraints:
+  repository_baseline_reported: c970c4a61b623c1f127624f60666b0a27e7e0594
+  baseline_readback_at_registration_merge: REQUIRED
+  ci_status: UNAVAILABLE_UNDER_ISSUE_352_QUOTA_CONDITION
+  tests_status: NOT_RUN
+  independence_status: INDEPENDENCE_UNVERIFIABLE
+  stop_condition: >-
+    After delivering the proposed manifest and exact prompt snapshot, stop.
+    Do not begin substantive R2 design until coordination supplies the merged
+    registration PR URL, exact merge SHA, and read-back Blob SHAs for both
+    files. Continue this same session only after those artifacts are verified.
+
+documentation:
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-026/prompt-v2.md"
+    relationship: reference
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
