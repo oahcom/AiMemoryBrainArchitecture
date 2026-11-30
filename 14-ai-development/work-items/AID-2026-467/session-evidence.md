@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-467/manifest.yaml"
         - "#1826"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件记录 AID-2026-452 的实施会话身份、四轮 AI 输入与输出边界、执行者责任和验证摘要。"
+    canonical_scope: "本文件记录 AID-2026-467 的实施会话身份、四轮 AI 输入与输出边界、执行者责任和验证摘要。"
     canonical_scope_id: "ai-development/aid-2026-452-implementation-session-trace"
     canonical_scope_keywords:
-      - "AID-2026-452"
+      - "AID-2026-467"
       - "session"
       - "AI-input"
       - "AI-output"
@@ -50,7 +50,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Session Evidence — AID-2026-452
+# Session Evidence — AID-2026-467
 
 ## Session identity
 
@@ -59,7 +59,7 @@ implementing_ai_session: 6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4
 - `conv_id`: `6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4`
 - Account: `acct2`
 - `session_reference_status`: `RECORDED`
-- Work item: `AID-2026-452`
+- Work item: `AID-2026-467`
 - Tracking Issue: [#1826](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1826)
 - Role: `IMPLEMENTER`
 - Session provenance: `NOT_VERIFIED`
@@ -68,7 +68,7 @@ The session identifier and account are recorded as supplied for this work item. 
 
 ## Session role and four-round sequence
 
-This session was used for AI-assisted implementation and governance-record preparation for AID-2026-452.
+This session was used for AI-assisted implementation and governance-record preparation for AID-2026-467.
 
 The work proceeded in four rounds:
 
@@ -88,10 +88,10 @@ The work item records the following changed paths:
 - `scripts/ci/test_check_required_context_drift.py`
 - `scripts/ci/config/main-required-contexts.json`
 - `14-ai-development/PR-GOVERNANCE-001.md`
-- `14-ai-development/work-items/AID-2026-452/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-452/evidence.md`
-- `14-ai-development/work-items/AID-2026-452/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-452/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-467/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-467/evidence.md`
+- `14-ai-development/work-items/AID-2026-467/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-467/prompt-v1.md`
 - `14-ai-development/work-items/INDEX.md`
 
 The code behavior produced across the first three rounds includes:
@@ -127,10 +127,10 @@ The session record does not claim that the AI itself executed GitHub operations,
 
 The prompt archive is maintained separately:
 
-- Archive path: `14-ai-development/work-items/AID-2026-452/prompt-v1.md`
-- Prompt archive SHA-256: `1ba4c87cfac7d3c67afe08363e46a40b30d6455a3c06ff1bad79659bf1ee2db3` (pending mechanical calculation)
+- Archive path: `14-ai-development/work-items/AID-2026-467/prompt-v1.md`
+- Prompt archive SHA-256: `3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e` (pending mechanical calculation)
 - Prompt archive size: `137432` bytes (pending mechanical calculation)
-- Prompt archive Git blob SHA: `dbdfa5d5be1106caf891427aca433a26767336ad` (pending calculation after the archive is committed)
+- Prompt archive Git blob SHA: `7a29ab22e71e160360b0b4e206d5d04ddf183157` (pending calculation after the archive is committed)
 - Provenance: `NOT_VERIFIED`
 
 The archive contains three prompt-body placeholders corresponding to rounds 1–3. The executor is responsible for appending the exact executed prompts verbatim at those locations and calculating the final archive metadata. The round-4 instruction supplies the governance-record task and is not represented by an additional prompt-body placeholder.
@@ -168,3 +168,9 @@ GitHub Actions CI, independent review, and Owner acceptance have not been obtain
 - Merge and post-merge status: not yet known.
 
 This session record is informative evidence of the reported implementation session and its work sequence. It is not an independent authentication of provenance, a review record, an acceptance record, or a merge record.
+
+## Identifier renumbering
+
+The implementing session produced this work item under the identifier `AID-2026-467`. The original identifier, `AID-2026-452`, was unavailable because its create-only claim ref already existed from a different session; the claim record identifies Issue #1750, no pull request, source branch `fix/aid-claim-ref-durability`, and expiry `2026-12-14T09:54:37Z`. The ref points to `fbe30383985ad322a999c1ec92e0943ab566beff` and was written at `2026-11-30T09:54:37Z`. The two specified fallback identifiers, `AID-2026-453` and `AID-2026-454`, were also held by ledger entries for pull requests #1699 and #1743. `AID-2026-467` was free in both claim refs and the ledger.
+
+The work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row were mechanically rewritten to `AID-2026-467`. The archived prompt bodies for Rounds 1–3 remain verbatim historical text and retain `AID-2026-452`. This renumbering does not alter the defect, implementation, or verification results. Prompt archive digest, byte count, and Git blob SHA remain pending recomputation after insertion of these passages.

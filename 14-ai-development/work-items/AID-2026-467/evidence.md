@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-467/manifest.yaml"
         - "#1826"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件记录 AID-2026-452 的 required-context 修复死锁、NEW 差分判据、实现边界、执行验证和待完成的治理状态。"
+    canonical_scope: "本文件记录 AID-2026-467 的 required-context 修复死锁、NEW 差分判据、实现边界、执行验证和待完成的治理状态。"
     canonical_scope_id: "ai-development/aid-2026-452-required-context-ratchet-evidence"
     canonical_scope_keywords:
-      - "AID-2026-452"
+      - "AID-2026-467"
       - "required-context"
       - "ratchet"
       - "NEW"
@@ -51,7 +51,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Evidence — AID-2026-452
+# Evidence — AID-2026-467
 
 ## 1. Problem statement and repair deadlock
 
@@ -117,10 +117,10 @@ The change is limited to these paths:
 - `scripts/ci/test_check_required_context_drift.py`
 - `scripts/ci/config/main-required-contexts.json`
 - `14-ai-development/PR-GOVERNANCE-001.md`
-- `14-ai-development/work-items/AID-2026-452/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-452/evidence.md`
-- `14-ai-development/work-items/AID-2026-452/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-452/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-467/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-467/evidence.md`
+- `14-ai-development/work-items/AID-2026-467/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-467/prompt-v1.md`
 - `14-ai-development/work-items/INDEX.md`
 
 The governance declaration change is limited to adding one line to the fenced `declared-check-contexts` block.
@@ -287,3 +287,10 @@ The local 29-test result and the supplied command outputs establish only the exe
 
 The work item remains `DRAFT`, its ID status remains `PROVISIONAL`, implementation CI status is `NOT_CLAIMED`, and review status is `PENDING`.
 
+## 8. Identifier renumbering
+
+`AID-2026-452` could not be claimed because the create-only claim ref `refs/heads/aid-claims/AID-2026-452` already existed at `fbe30383985ad322a999c1ec92e0943ab566beff`. Its claim record was written at `2026-11-30T09:54:37Z` by a different session and names Issue #1750, no pull request, source branch `fix/aid-claim-ref-durability`, and expiry `2026-12-14T09:54:37Z`. Issue #1750 is closed and pull request 1750 does not exist; the leftover ref nevertheless holds the identifier and cannot be taken over by the create-only tool. The two fallback identifiers, `AID-2026-453` and `AID-2026-454`, were also held in the claim ledger by pull requests #1699 and #1743 respectively. `AID-2026-467` was free in both claim refs and the ledger and is the identifier now used by this work item.
+
+Renumbering was mechanical: the work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row were rewritten to `AID-2026-467`. The archived prompt bodies under `## Round 1` through `## Round 3` in `prompt-v1.md` remain verbatim historical prompt text and therefore retain their original `AID-2026-452` references.
+
+The identifier change does not change the defect, implementation, or verification results recorded for this work item. The manifest prompt digest, byte count, and Git blob SHA have not yet been recomputed; the executor will recompute them after these passages are inserted.

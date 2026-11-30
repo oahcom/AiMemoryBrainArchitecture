@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-467/manifest.yaml"
         - "#1826"
       revocation: null
     evidence_verification:
@@ -31,10 +31,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件归档 AID-2026-452 前三轮实施提示词的原始正文输入。"
+    canonical_scope: "本文件归档 AID-2026-467 前三轮实施提示词的原始正文输入。"
     canonical_scope_id: "ai-development/aid-2026-452-implementation-prompt-archive"
     canonical_scope_keywords:
-      - "AID-2026-452"
+      - "AID-2026-467"
       - "prompt"
       - "round-1"
       - "round-2"
@@ -50,9 +50,9 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Prompt Archive — AID-2026-452
+# Prompt Archive — AID-2026-467
 
-This archive is the three-round prompt-body container for the implementation work in AID-2026-452. The executing operator is responsible for appending the three executed prompt bodies verbatim at the placeholders below and mechanically calculating the final file byte count, SHA-256 digest, and Git blob SHA.
+This archive is the three-round prompt-body container for the implementation work in AID-2026-467. The executing operator is responsible for appending the three executed prompt bodies verbatim at the placeholders below and mechanically calculating the final file byte count, SHA-256 digest, and Git blob SHA.
 
 The implementing session reference is recorded as `6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4` on account `acct2`. Session provenance remains `NOT_VERIFIED`. No prompt hash or prompt provenance is asserted as verified by this archive.
 

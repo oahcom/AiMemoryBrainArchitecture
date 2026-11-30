@@ -1,7 +1,7 @@
-work_item_id: AID-2026-452
-prompt_sha256: "1ba4c87cfac7d3c67afe08363e46a40b30d6455a3c06ff1bad79659bf1ee2db3"
-prompt_file: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
-prompt_file_blob_sha: "dbdfa5d5be1106caf891427aca433a26767336ad"
+work_item_id: AID-2026-467
+prompt_sha256: "3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e"
+prompt_file: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+prompt_file_blob_sha: "7a29ab22e71e160360b0b4e206d5d04ddf183157"
 prompt_commit_trace_initial_registration: true
 
 title: "Break required-context repair deadlock with the --diff-base NEW = V(candidate) - V(base) ratchet"
@@ -19,7 +19,7 @@ risk_rationale: >-
   handling could conceal new violations or produce false failures. The
   implementation is constrained to the detector, its regression tests,
   the dedicated workflow invocation, the observational context inventory,
-  and the AID-2026-452 governance records. It does not modify branch
+  and the AID-2026-467 governance records. It does not modify branch
   protection or the existing declared-context checker.
 status: DRAFT
 id_status: PROVISIONAL
@@ -58,7 +58,7 @@ scope:
     - "Update the dedicated required-context workflow to use fetch-depth: 0 and invoke the checker with --diff-base origin/main."
     - "Add regression tests for ratchet baseline handling, newly introduced violations, fallback failures, and diagnostic behavior."
     - "Preserve the exit-code contract: 0 PASS, 1 VIOLATION, and 2 INCOMPLETE."
-    - "Record the implementation, executed verification, session identity, and prompt archive for AID-2026-452."
+    - "Record the implementation, executed verification, session identity, and prompt archive for AID-2026-467."
   files_out_of_scope:
     - "Changing any workflow other than .github/workflows/required-context-drift.yml."
     - "Changing GitHub branch protection or repository rulesets from inside the code or workflow."
@@ -73,7 +73,7 @@ scope:
   change_boundary: >-
     The implementation changes only the dedicated required-context drift
     workflow, its checker and tests, the required-context inventory, the
-    declared-check-context fenced block, and the AID-2026-452 work-item
+    declared-check-context fenced block, and the AID-2026-467 work-item
     records and index. The ratchet compares the base and candidate repository
     records against one live platform observation. It does not change
     platform protection settings, modify the existing declared-context
@@ -104,15 +104,18 @@ evidence:
   - "GitHub Actions CI has not been obtained at the time these records are written."
   - "Independent review has not been obtained at the time these records are written."
   - "Owner acceptance has not been obtained at the time these records are written."
+  - "Identifier history: AID-2026-452 was unavailable because refs/heads/aid-claims/AID-2026-452 already existed at fbe30383985ad322a999c1ec92e0943ab566beff, written by a different session at 2026-11-30T09:54:37Z; its claim record names Issue #1750, no pull request, source branch fix/aid-claim-ref-durability, and expiry 2026-12-14T09:54:37Z. Issue #1750 is closed and pull request 1750 does not exist, but the create-only claim ref still holds the identifier."
+  - "Fallback identifiers AID-2026-453 and AID-2026-454 were also held in the claim ledger by pull requests #1699 and #1743 respectively. AID-2026-467 was free in both claim refs and the ledger and is the identifier used by this work item."
+  - "Renumbering mechanically rewrote the work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row. The archived Round 1–3 prompt bodies remain verbatim historical text and retain AID-2026-452. The identifier change does not alter the defect, implementation, or verification; prompt digest, byte count, and Git blob SHA await recomputation after passage insertion."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-467/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-452/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-467/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-452/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-467/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
     relationship: evidence
   - path: "scripts/ci/check_required_context_drift.py"
     relationship: implementation
@@ -142,7 +145,7 @@ implementation:
     The live pre-update red is expected until the Owner appends the context
     to platform protection. GitHub Actions CI, independent review, and Owner
     acceptance are not claimed.
-  pull_request: "#PENDING_PR"
+  pull_request: "#1838"
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_CLAIMED
@@ -152,10 +155,10 @@ implementation:
     - "scripts/ci/test_check_required_context_drift.py"
     - "scripts/ci/config/main-required-contexts.json"
     - "14-ai-development/PR-GOVERNANCE-001.md"
-    - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-452/evidence.md"
-    - "14-ai-development/work-items/AID-2026-452/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-467/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-467/evidence.md"
+    - "14-ai-development/work-items/AID-2026-467/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python scripts/ci/test_check_required_context_drift.py — Ran 29 tests in 0.068s; OK."
@@ -174,9 +177,9 @@ session_evidence:
     issue_refs:
       - "#1826"
     implementing_ai_session: "6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-452/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
-    executed_prompt_sha256: "1ba4c87cfac7d3c67afe08363e46a40b30d6455a3c06ff1bad79659bf1ee2db3"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-467/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+    executed_prompt_sha256: "3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e"
     executed_prompt_bytes: "137432"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
