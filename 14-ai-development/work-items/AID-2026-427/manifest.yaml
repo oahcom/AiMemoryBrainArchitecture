@@ -56,7 +56,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
     relationship: evidence
-
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    relationship: normative
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+    relationship: normative
 session_evidence:
   - role: authoring
     issue_refs:
