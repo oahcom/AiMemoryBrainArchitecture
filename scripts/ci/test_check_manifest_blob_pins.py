@@ -183,6 +183,75 @@ class BlobPinsTest(unittest.TestCase):
         self.assertNotIn("PATH_MISSING", out)
         self.assertNotIn("prompt-v1.md", out)
 
+    def test_unpinned_prompt_snapshot_path_missing_fails_closed(self):
+        path = (
+            "14-ai-development/work-items/AID-2026-900/"
+            "prompt-v1.md"
+        )
+        field = (
+            "session_evidence[0]."
+            "executed_prompt_snapshot_file"
+        )
+        diagnostic = (
+            f"PATH_MISSING prompt_snapshot path={path} "
+            f"field={field}"
+        )
+
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml": (
+                "work_item_id: AID-2026-900\n"
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                f"{path}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn(diagnostic, out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn("pins=0", out)
+
+    def test_unpinned_prompt_snapshot_path_existing_passes(self):
+        path = (
+            "14-ai-development/work-items/AID-2026-900/"
+            "prompt-v1.md"
+        )
+        diagnostic = (
+            f"PATH_MISSING prompt_snapshot path={path} "
+            "field=session_evidence[0]."
+            "executed_prompt_snapshot_file"
+        )
+
+        commit_tree(self.root, {
+            path: b"fixture prompt snapshot\n",
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml": (
+                "work_item_id: AID-2026-900\n"
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                f"{path}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn(diagnostic, out)
+        self.assertNotIn("PATH_MISSING", out)
+        self.assertIn("pins=0", out)
+
+    def test_prompt_snapshot_missing_diagnostic_is_blob_scope(self):
+        from filter_manifest_blob_pin_diagnostics import classify
+
+        line = (
+            "PATH_MISSING prompt_snapshot "
+            "path=missing-prompt.md "
+            "field=session_evidence[0].executed_prompt_snapshot_file"
+        )
+
+        self.assertEqual(classify(line), "blob")
+
     def test_absent_prompt_sentinel_requires_integer_zero_and_missing_path(self):
         manifest_path = (
             "14-ai-development/work-items/AID-2026-261/manifest.yaml"
