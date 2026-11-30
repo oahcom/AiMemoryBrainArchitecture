@@ -152,8 +152,6 @@ documentation:
     relationship: code
   - path: "scripts/ci/test_check_protection_fingerprint.py"
     relationship: code
-  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
-    relationship: schema
   - path: ".github/PULL_REQUEST_TEMPLATE.md"
     relationship: reference
 
