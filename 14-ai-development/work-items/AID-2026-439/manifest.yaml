@@ -129,8 +129,15 @@ implementation:
     - "python scripts/ci/test_claim_work_item_id.py -> exit 0"
 
 review:
-  status: NOT_ASSIGNED
-  note: "No independent exact-head review is recorded for this registration."
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 acceptance:
   status: NOT_ASSIGNED
