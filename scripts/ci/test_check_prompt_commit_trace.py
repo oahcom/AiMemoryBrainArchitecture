@@ -53,7 +53,12 @@ class RatchetTests(unittest.TestCase):
             "primary_status": "TRACEABLE", "findings": [],
         }}}
         self.assertEqual(
-            ratchet_violations(result, baseline, {"AID-2026-999"}),
+            ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-999"},
+            {},
+        ),
             ["REGRESSION:AID-2026-999:TRACEABLE->DIGEST_MISMATCH",
              "NEW_FINDINGS:AID-2026-999:digest_pinned_mismatch"],
         )
@@ -65,7 +70,7 @@ class RatchetTests(unittest.TestCase):
             "findings": ["digest_absent"],
         }]}
         self.assertEqual(
-            ratchet_violations(result, {"manifests": {}}, set()),
+            ratchet_violations(result, {"manifests": {}}, set(), {}),
             ["NEW_FINDINGS:AID-2026-999:NO_TRACE"],
         )
 
@@ -79,7 +84,12 @@ class RatchetTests(unittest.TestCase):
             "primary_status": "TRACEABLE", "findings": [],
         }}}
         self.assertEqual(
-            ratchet_violations(result, baseline, {"AID-2026-999"}),
+            ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-999"},
+            {},
+        ),
             ["NEW_FINDINGS:AID-2026-999:commit_unreachable"],
         )
 
@@ -90,7 +100,12 @@ class RatchetTests(unittest.TestCase):
             "findings": ["digest_absent"],
         }]}
         self.assertEqual(
-            ratchet_violations(result, {"manifests": {}}, {"AID-2026-265"}),
+            ratchet_violations(
+                result,
+                {"manifests": {}},
+                {"AID-2026-265"},
+                {},
+            ),
             [],
         )
 
@@ -99,7 +114,7 @@ class RatchetTests(unittest.TestCase):
             "primary_status": "NO_TRACE", "findings": ["digest_absent"],
         }}}
         self.assertEqual(
-            ratchet_violations({"manifests": []}, baseline, set()), []
+            ratchet_violations({"manifests": []}, baseline, set(), {}), []
         )
 
     def test_new_work_item_with_pinned_initial_registration_passes(self):
@@ -115,6 +130,7 @@ class RatchetTests(unittest.TestCase):
                 {"manifests": [row]},
                 {"manifests": {}},
                 set(),
+                {},
             ),
             [],
         )
@@ -132,6 +148,7 @@ class RatchetTests(unittest.TestCase):
                 {"manifests": [row]},
                 {"manifests": {}},
                 set(),
+                {},
             ),
             [
                 "NEW_FINDINGS:AID-2026-999:NO_TRACE"
@@ -249,7 +266,12 @@ class RatchetTests(unittest.TestCase):
         }}}
 
         self.assertEqual(
-            ratchet_violations(result, baseline, {"AID-2026-999"}),
+            ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-999"},
+            {},
+        ),
             [],
         )
 
@@ -265,7 +287,12 @@ class RatchetTests(unittest.TestCase):
         }}}
 
         self.assertEqual(
-            ratchet_violations(result, baseline, {"AID-2026-999"}),
+            ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-999"},
+            {},
+        ),
             ["NEW_FINDINGS:AID-2026-999:commit_unreachable"],
         )
 
@@ -281,7 +308,12 @@ class RatchetTests(unittest.TestCase):
             "primary_status": old_status,
             "findings": old_findings,
         }}}
-        return ratchet_violations(result, baseline, {"AID-2026-064"})
+        return ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-064"},
+            {},
+        )
 
     def test_not_verified_to_unpinned_is_semantic_migration(self):
         violations = self._run_migration(
@@ -916,10 +948,27 @@ class ComparisonBaseTests(unittest.TestCase):
 
             self.assertIn(
                 "NEW_FINDINGS:AID-2026-999:digest_absent",
-                ratchet_violations(rows, live_snapshot, live_ids),
+                ratchet_violations(
+                    rows,
+                    live_snapshot,
+                    live_ids,
+                    {
+                        row["work_item_id"]: row["findings"]
+                        for row in live["manifests"]
+                    },
+                ),
             )
             self.assertEqual(
-                ratchet_violations(rows, base_snapshot, base_ids), []
+                ratchet_violations(
+                    rows,
+                    base_snapshot,
+                    base_ids,
+                    {
+                        row["work_item_id"]: row["findings"]
+                        for row in merge_base["manifests"]
+                    },
+                ),
+                [],
             )
 
     def test_historical_base_snapshot_prevents_stale_baseline_false_findings(self):
@@ -968,19 +1017,19 @@ class ComparisonBaseTests(unittest.TestCase):
 
         base_manifest_ids = set(work_ids)
 
-        # Demonstrate the exact false-positive source.
+        # The measured base snapshot carries the same findings, so neither
+        # manifest is a new finding.
         self.assertEqual(
             ratchet_violations(
                 historical_head_result,
                 stale_committed_baseline,
                 base_manifest_ids,
+                {
+                    work_id: measured_findings
+                    for work_id in work_ids
+                },
             ),
-            [
-                "NEW_FINDINGS:AID-2026-101:"
-                "digest_head_mismatch,digest_pinned_mismatch",
-                "NEW_FINDINGS:AID-2026-102:"
-                "digest_head_mismatch,digest_pinned_mismatch",
-            ],
+            [],
         )
 
         # The historical regression must compare against the current
@@ -990,6 +1039,10 @@ class ComparisonBaseTests(unittest.TestCase):
                 historical_head_result,
                 measured_historical_base,
                 base_manifest_ids,
+                {
+                    work_id: measured_findings
+                    for work_id in work_ids
+                },
             ),
             [],
         )
@@ -1028,3 +1081,123 @@ class HistoricalWorkflowContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RatchetBaseSnapshotTests(unittest.TestCase):
+    def _run(
+        self,
+        *,
+        old_findings,
+        base_findings,
+        head_findings,
+        old_status="NO_TRACE",
+        head_status="NO_TRACE",
+    ):
+        work_id = "AID-2026-064"
+        result = {"manifests": [{
+            "work_item_id": work_id,
+            "primary_status": head_status,
+            "findings": head_findings,
+        }]}
+        baseline = {"manifests": {work_id: {
+            "primary_status": old_status,
+            "findings": old_findings,
+        }}}
+        return ratchet_violations(
+            result,
+            baseline,
+            {work_id},
+            {work_id: base_findings},
+        )
+
+    def test_finding_already_present_on_base_is_not_new(self):
+        violations = self._run(
+            old_findings=["digest_unpinned", "commit_absent"],
+            base_findings=[
+                "digest_unpinned",
+                "digest_head_mismatch",
+                "digest_pinned_mismatch",
+                "commit_absent",
+            ],
+            head_findings=[
+                "digest_unpinned",
+                "digest_head_mismatch",
+                "digest_pinned_mismatch",
+                "commit_absent",
+            ],
+        )
+        self.assertEqual(violations, [])
+
+    def test_finding_absent_from_base_remains_new(self):
+        violations = self._run(
+            old_findings=["digest_unpinned", "commit_absent"],
+            base_findings=["digest_unpinned", "commit_absent"],
+            head_findings=[
+                "digest_unpinned",
+                "commit_absent",
+                "commit_unresolvable",
+            ],
+        )
+        self.assertEqual(
+            violations,
+            ["NEW_FINDINGS:AID-2026-064:commit_unresolvable"],
+        )
+
+    def test_severity_regression_remains_red(self):
+        violations = self._run(
+            old_findings=["digest_not_verified"],
+            base_findings=["digest_not_verified"],
+            head_findings=["digest_not_verified"],
+            old_status="TRACEABLE",
+            head_status="DIGEST_UNPINNED",
+        )
+        self.assertEqual(
+            violations,
+            ["REGRESSION:AID-2026-064:TRACEABLE->DIGEST_UNPINNED"],
+        )
+
+    def test_unpinned_migration_still_suppressed_when_absent_from_base(self):
+        violations = self._run(
+            old_findings=["digest_not_verified"],
+            base_findings=["digest_not_verified"],
+            head_findings=["digest_not_verified", "digest_unpinned"],
+        )
+        self.assertEqual(violations, [])
+
+    def test_unpinned_migration_does_not_hide_other_new_findings(self):
+        violations = self._run(
+            old_findings=["digest_not_verified"],
+            base_findings=["digest_not_verified"],
+            head_findings=[
+                "digest_not_verified",
+                "digest_unpinned",
+                "commit_unresolvable",
+            ],
+        )
+        self.assertEqual(
+            violations,
+            ["NEW_FINDINGS:AID-2026-064:commit_unresolvable"],
+        )
+
+    def test_unpinned_is_not_migration_after_prior_pin_failure(self):
+        violations = self._run(
+            old_findings=[
+                "digest_not_verified",
+                "digest_pinned_mismatch",
+            ],
+            base_findings=[
+                "digest_not_verified",
+                "digest_pinned_mismatch",
+            ],
+            head_findings=[
+                "digest_not_verified",
+                "digest_pinned_mismatch",
+                "digest_unpinned",
+            ],
+        )
+        self.assertEqual(
+            violations,
+            ["NEW_FINDINGS:AID-2026-064:digest_unpinned"],
+        )
+
+
