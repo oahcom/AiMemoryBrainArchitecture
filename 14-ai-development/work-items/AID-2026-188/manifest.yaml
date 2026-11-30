@@ -114,9 +114,20 @@ carrier:
     Only after all 16 required contexts succeed on the exact final PR head, branch
     freshness is rechecked, and any conflicts are resolved.
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  natural_person_owner_acceptance: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   gate: PENDING_CI
 notes:

@@ -126,10 +126,21 @@ implementation:
       added, with no other test cases or unrelated runner changes.
 
 review:
-  status: NOT_RECORDED
-  reviewer: NOT_RECORDED
-  result: NOT_RECORDED
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_RECORDED
+  #   reviewer: NOT_RECORDED
+  #   result: NOT_RECORDED
+  # 
 acceptance:
   status: NOT_RECORDED
   authority: "Owner acceptance not recorded"

@@ -80,7 +80,18 @@ implementation:
   merged_head_sha: "eaf381a9af28ebf86e7ee094f60adaaacc0d97ca"
   merge_method: "merge"
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "CI optimization evidence only; no Owner acceptance or production conformance asserted."

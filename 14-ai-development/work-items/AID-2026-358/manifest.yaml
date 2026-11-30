@@ -15,7 +15,18 @@ id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
-review: PENDING
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review: PENDING
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-27"
 repository:

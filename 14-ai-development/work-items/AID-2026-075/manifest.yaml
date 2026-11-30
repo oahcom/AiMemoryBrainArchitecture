@@ -118,16 +118,27 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. Section 9 of the standard requires an exact-Head governance review for changes to it; this change does not modify the standard, so that requirement is not what is owed here. What is owed is a review of the checker's behaviour once it exists, and none is claimed."
-
-# ---------------------------------------------------------------------------
-# AC2 of Issue #262 is the only acceptance criterion still open on that Issue.
-# This entry names the Issue; it does not claim that AC2 is met, and the fact
-# that the other four requirements are merged is recorded elsewhere, in
-# AID-2026-071, not asserted here.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. Section 9 of the standard requires an exact-Head governance review for changes to it; this change does not modify the standard, so that requirement is not what is owed here. What is owed is a review of the checker's behaviour once it exists, and none is claimed."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # AC2 of Issue #262 is the only acceptance criterion still open on that Issue.
+  # # This entry names the Issue; it does not claim that AC2 is met, and the fact
+  # # that the other four requirements are merged is recorded elsewhere, in
+  # # AID-2026-071, not asserted here.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

@@ -199,7 +199,18 @@ carrier:
   required_contexts: "NOT_RECORDED; no required-context claim is made"
 
 review:
-  status: NOT_ASSIGNED
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  # 
 acceptance:
   gate: PENDING

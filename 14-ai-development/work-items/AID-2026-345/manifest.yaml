@@ -379,11 +379,22 @@ implementation:
     - name: "Owner acceptance"
       result: PENDING
 review:
-  status: PENDING_INDEPENDENT_REVIEW
-  reviewer: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
-  review_result: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
-  reviewed_blob_sha: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: PENDING_INDEPENDENT_REVIEW
+  #   reviewer: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
+  #   review_result: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
+  #   reviewed_blob_sha: TO_BE_FILLED_BY_INDEPENDENT_REVIEWER
+  # 
 acceptance:
   gate: PENDING
   acceptance_authority: NOT_ASSIGNED

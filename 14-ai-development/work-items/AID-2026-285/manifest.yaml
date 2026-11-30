@@ -117,3 +117,14 @@ implementation:
     - "python -X utf8 scripts/ci/check_work_item_uniqueness.py --base 6306a858 --head 7ecf2a8e — executor-executed real repository history check; PASS, introduced=1 occupied=0."
     - "python -X utf8 scripts/ci/check_work_item_uniqueness.py --base 7ecf2a8e --head ece472aa — executor-executed real repository history check; PASS, introduced=0 occupied=0."
     - "GitHub Actions workflow execution — NOT RUN."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

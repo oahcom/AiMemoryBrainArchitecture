@@ -118,11 +118,22 @@ acceptance_criteria:
       and each requires its own carrier.
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent reviewer has been assigned to this documentation record.
-    The decision-author session does not review or approve its own work.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent reviewer has been assigned to this documentation record.
+  #     The decision-author session does not review or approve its own work.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

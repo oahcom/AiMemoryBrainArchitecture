@@ -185,54 +185,65 @@ independent_reviewer: REQ-05-INDEPENDENT-REVIEW-SESSION-01
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: APPROVED
-  prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
-  # Latest round first. report_ref is the report a reader should open; the
-  # first round is kept because the status above is only meaningful against it.
-  report_ref: "14-ai-development/work-items/AID-2026-056/REVIEW-05-INDEPENDENT.md"
-  prior_report_ref: "14-ai-development/work-items/AID-2026-056/REVIEW-04-INDEPENDENT.md"
-  rounds_completed: 5
-  # Round 3 re-measured all eight findings: F1-F4 closed, F5-F8 still open
-  # (F5 floor AC7 records but does not cover; F6 unresolved; F7 stale base,
-  # GAP-29; F8 deviation, not repaired), and returned REQUEST-CHANGES on
-  # three defects of one class: prose in `deliverables` and in AC1 still
-  # described the state the criteria had replaced. Those three (D1, D2, D3)
-  # and the erratum's "byte-identical" claim (D4) are applied in this revision.
-  # Round 3 also raised NEW-D5, whose in-scope/exempt counters (659/208)
-  # did not reproduce; NEW-D5 is neither reproduced nor handled here, and
-  # is not resolved by the four items above.
-  # OD-26 directed that this work item stay DISPATCHED and this status stay
-  # CHANGES_APPLIED_AWAITING_RE_REVIEW until an independent reviewer confirms
-  # every blocking finding closed. The author's own conformance checks, a green
-  # PR, and the correction log below are not that confirmation and are not
-  # recorded as if they were. APPROVED is reachable only by that reviewer.
-  # Round 4 did return APPROVE, with no blocking item, but the two non-blocking
-  # items it raised (F6's enumeration omitting OD-26, and AC1 not saying it binds
-  # the landing commit) were applied *after* that verdict, so the APPROVE
-  # described bytes that no longer exist. A verdict belongs to the artifact it
-  # read, which is why round 5 exists.
-  # Round 5 read those two edits specifically and returned APPROVE with no
-  # blocking item. That APPROVE is of this file's content, not of the work it
-  # describes: implementation.status is still NOT_STARTED and nothing here may
-  # be cited as evidence that the bilingual scan was fixed. The only bytes
-  # changed after round 5's verdict are this block's two status fields and the
-  # report pointers, which the verdict does not depend on.
-  approval_source: "REVIEW-05 returned APPROVE, no blocking item, reviewing the increment applied after round 4. After it, this commit also added the third `session_evidence` entry and its evidence document, and rewrote the comments above this field; the criteria, findings and deliverables were not touched."
-  # -------------------------------------------------------------------------
-  # The APPROVE above is not revoked here, and this note says why rather than
-  # leaving it to be inferred. REVIEW-05 reviewed the two edits round 4 raised
-  # and returned APPROVE. After it, F6 was rewritten because its statement was
-  # factually wrong: it said none of the four rulings it enumerates has an
-  # original in the repository, and three of them do, one of them 190 lines
-  # above where the finding now begins. That is a correction of a measured
-  # fact, not a change to any acceptance criterion, deliverable or scope
-  # decision.
-  # What it does undercut is REVIEW-05's basis: REVIEW-05 reproduced the false
-  # claim and relied on it. So this block records the correction and leaves the
-  # status alone, and the next review round reads F6 rather than this note.
-  # -------------------------------------------------------------------------
-  correction_note: "F6 rewritten on 2026-11-26: three of its four enumerated rulings resolve in-tree (OD-18 same file :108, OD-23 AID-2026-058:79, OD-26 AID-2026-060:99); only OD-22(a) has no original. REVIEW-04 and REVIEW-05 both asserted no id: OD-26 exists anywhere, which is false. The APPROVED status is unchanged and rests on REVIEW-05, whose basis is thereby partly wrong; that is recorded, not hidden."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: APPROVED
+  #   prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
+  #   # Latest round first. report_ref is the report a reader should open; the
+  #   # first round is kept because the status above is only meaningful against it.
+  #   report_ref: "14-ai-development/work-items/AID-2026-056/REVIEW-05-INDEPENDENT.md"
+  #   prior_report_ref: "14-ai-development/work-items/AID-2026-056/REVIEW-04-INDEPENDENT.md"
+  #   rounds_completed: 5
+  #   # Round 3 re-measured all eight findings: F1-F4 closed, F5-F8 still open
+  #   # (F5 floor AC7 records but does not cover; F6 unresolved; F7 stale base,
+  #   # GAP-29; F8 deviation, not repaired), and returned REQUEST-CHANGES on
+  #   # three defects of one class: prose in `deliverables` and in AC1 still
+  #   # described the state the criteria had replaced. Those three (D1, D2, D3)
+  #   # and the erratum's "byte-identical" claim (D4) are applied in this revision.
+  #   # Round 3 also raised NEW-D5, whose in-scope/exempt counters (659/208)
+  #   # did not reproduce; NEW-D5 is neither reproduced nor handled here, and
+  #   # is not resolved by the four items above.
+  #   # OD-26 directed that this work item stay DISPATCHED and this status stay
+  #   # CHANGES_APPLIED_AWAITING_RE_REVIEW until an independent reviewer confirms
+  #   # every blocking finding closed. The author's own conformance checks, a green
+  #   # PR, and the correction log below are not that confirmation and are not
+  #   # recorded as if they were. APPROVED is reachable only by that reviewer.
+  #   # Round 4 did return APPROVE, with no blocking item, but the two non-blocking
+  #   # items it raised (F6's enumeration omitting OD-26, and AC1 not saying it binds
+  #   # the landing commit) were applied *after* that verdict, so the APPROVE
+  #   # described bytes that no longer exist. A verdict belongs to the artifact it
+  #   # read, which is why round 5 exists.
+  #   # Round 5 read those two edits specifically and returned APPROVE with no
+  #   # blocking item. That APPROVE is of this file's content, not of the work it
+  #   # describes: implementation.status is still NOT_STARTED and nothing here may
+  #   # be cited as evidence that the bilingual scan was fixed. The only bytes
+  #   # changed after round 5's verdict are this block's two status fields and the
+  #   # report pointers, which the verdict does not depend on.
+  #   approval_source: "REVIEW-05 returned APPROVE, no blocking item, reviewing the increment applied after round 4. After it, this commit also added the third `session_evidence` entry and its evidence document, and rewrote the comments above this field; the criteria, findings and deliverables were not touched."
+  #   # -------------------------------------------------------------------------
+  #   # The APPROVE above is not revoked here, and this note says why rather than
+  #   # leaving it to be inferred. REVIEW-05 reviewed the two edits round 4 raised
+  #   # and returned APPROVE. After it, F6 was rewritten because its statement was
+  #   # factually wrong: it said none of the four rulings it enumerates has an
+  #   # original in the repository, and three of them do, one of them 190 lines
+  #   # above where the finding now begins. That is a correction of a measured
+  #   # fact, not a change to any acceptance criterion, deliverable or scope
+  #   # decision.
+  #   # What it does undercut is REVIEW-05's basis: REVIEW-05 reproduced the false
+  #   # claim and relied on it. So this block records the correction and leaves the
+  #   # status alone, and the next review round reads F6 rather than this note.
+  #   # -------------------------------------------------------------------------
+  #   correction_note: "F6 rewritten on 2026-11-26: three of its four enumerated rulings resolve in-tree (OD-18 same file :108, OD-23 AID-2026-058:79, OD-26 AID-2026-060:99); only OD-22(a) has no original. REVIEW-04 and REVIEW-05 both asserted no id: OD-26 exists anywhere, which is false. The APPROVED status is unchanged and rests on REVIEW-05, whose basis is thereby partly wrong; that is recorded, not hidden."
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

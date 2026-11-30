@@ -186,10 +186,21 @@ acceptance_criteria:
     verification: Check session-evidence and manifest verification fields.
 
 review:
-  status: NOT_ASSIGNED
-  independent_review: NOT_RECORDED
-  notes: No independent review is claimed by this work-item submission.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_review: NOT_RECORDED
+  #   notes: No independent review is claimed by this work-item submission.
+  # 
 acceptance:
   status: PENDING
   owner_acceptance: NOT_RECORDED

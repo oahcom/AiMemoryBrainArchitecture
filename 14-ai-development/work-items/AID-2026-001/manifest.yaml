@@ -214,12 +214,23 @@ self_review:
   reviewed_head_before_self_review: 5a3536aa1bfa2cdf375c470cf8c8e2b219de7e3b
   findings: [SR-001, SR-002, SR-003, SR-004, SR-005]
 review:
-  status: COMPLETED_FAIL
-  report_ref: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42#pullrequestreview-5937629228
-  reviewed_head_sha: 1d6ab39375136d8649235feebeb6232609001222
-  findings: [IR-004, IR-005, IR-006, IR-007, IR-008]
-  next_review_status: PENDING_AFTER_REMEDIATION
-  next_review_target: exact PR Head after remediation commits and manifest self-update
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: COMPLETED_FAIL
+  #   report_ref: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42#pullrequestreview-5937629228
+  #   reviewed_head_sha: 1d6ab39375136d8649235feebeb6232609001222
+  #   findings: [IR-004, IR-005, IR-006, IR-007, IR-008]
+  #   next_review_status: PENDING_AFTER_REMEDIATION
+  #   next_review_target: exact PR Head after remediation commits and manifest self-update
 acceptance:
   status: PENDING
   record_ref: ""

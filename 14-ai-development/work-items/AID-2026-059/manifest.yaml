@@ -80,9 +80,20 @@ independent_reviewer: NOT_ASSIGNED
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: NOT_ASSIGNED
-  report_ref: ""
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   report_ref: ""
+  # 
 implementation:
   status: IMPLEMENTED
   branch: feat/799-session-evidence-gate

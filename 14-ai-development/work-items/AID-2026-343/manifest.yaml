@@ -95,3 +95,14 @@ prompt_file: "14-ai-development/work-items/AID-2026-343/prompt-v1.md"
 prompt_sha256: "71becd14f1f57de01c3bfddc0ecaa74610cb72137e95a28a65af600f739130ed"
 prompt_file_blob_sha: "217b5b359576be5ef3f08647f0c67988cecdfc0a"
 prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

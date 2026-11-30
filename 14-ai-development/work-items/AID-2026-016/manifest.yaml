@@ -195,12 +195,23 @@ carrier:
   merge_authorization: "No merge authorization is granted by this manifest. Merge remains subject to the required independent review, acceptance authority, and repository gates."
 
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  independent_review: FAIL_THEN_FIXED
-  natural_person_owner_acceptance: NOT_RECORDED
-  review_notes: "Independent mutation review identified two zero-red gaps before correction. Both were repaired; the four specified mutation cases were subsequently re-run and all four produced red tests."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   independent_review: FAIL_THEN_FIXED
+  #   natural_person_owner_acceptance: NOT_RECORDED
+  #   review_notes: "Independent mutation review identified two zero-red gaps before correction. Both were repaired; the four specified mutation cases were subsequently re-run and all four produced red tests."
+  # 
 acceptance:
   gate: PENDING_CI
   issue_reference: "#1145"

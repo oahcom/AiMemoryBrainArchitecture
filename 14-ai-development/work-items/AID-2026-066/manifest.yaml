@@ -83,14 +83,25 @@ implementation:
     - crates/memory-context/tests/e2e_store_to_context.rs
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. A session that registers a work item cannot supply the independence its acceptance will need; that is a separate appointment."
-
-# ---------------------------------------------------------------------------
-# AC7 of Issue #262 requires every remediation to be an accountable work item.
-# This entry names the Issue; it does not claim the Issue's declaration state.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. A session that registers a work item cannot supply the independence its acceptance will need; that is a separate appointment."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # AC7 of Issue #262 requires every remediation to be an accountable work item.
+  # # This entry names the Issue; it does not claim the Issue's declaration state.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

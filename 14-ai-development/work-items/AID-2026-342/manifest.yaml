@@ -125,3 +125,14 @@ implementation:
 
 pull_request: 1518
 pull_request_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1518"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

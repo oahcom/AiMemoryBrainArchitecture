@@ -138,11 +138,22 @@ implementation:
     Three documents and one index row. No executable path changes, and no gate result changes.
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent review is recorded. The same session wrote the record and this manifest, so an
-    APPROVE from it would be self-review and is not claimed.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent review is recorded. The same session wrote the record and this manifest, so an
+  #     APPROVE from it would be self-review and is not claimed.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

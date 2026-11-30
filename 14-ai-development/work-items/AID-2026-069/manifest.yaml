@@ -70,14 +70,25 @@ implementation:
     - crates/memory-store/tests/cross_crate_contract.rs
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. Same-session review of a self-authored fix cannot supply independence, so none is claimed."
-
-# ---------------------------------------------------------------------------
-# AC7 of Issue #262 requires every remediation to be an accountable work item.
-# This entry names the Issue; it does not claim the Issue's declaration state.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. Same-session review of a self-authored fix cannot supply independence, so none is claimed."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # AC7 of Issue #262 requires every remediation to be an accountable work item.
+  # # This entry names the Issue; it does not claim the Issue's declaration state.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

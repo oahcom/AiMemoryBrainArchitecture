@@ -79,17 +79,28 @@ implementation:
     - crates/memory-event-store-sqlite/tests/forget_fence.rs
     - 14-ai-development/work-items/INDEX.md
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. The change was produced in one session with the GitHub identity that opened the pull request."
-
-# ---------------------------------------------------------------------------
-# issue_refs is empty by design. #903 was opened 2026-11-24, before the
-# 2026-12-01 policy effective time in .github/workflows/session-evidence.yml,
-# and carries no AI-assisted work declaration of its own, so it cannot map to
-# YES. OD-A3 permits a PR-scope entry with empty issue_refs for exactly this
-# case.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. The change was produced in one session with the GitHub identity that opened the pull request."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # issue_refs is empty by design. #903 was opened 2026-11-24, before the
+  # # 2026-12-01 policy effective time in .github/workflows/session-evidence.yml,
+  # # and carries no AI-assisted work declaration of its own, so it cannot map to
+  # # YES. OD-A3 permits a PR-scope entry with empty issue_refs for exactly this
+  # # case.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

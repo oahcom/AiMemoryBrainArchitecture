@@ -95,10 +95,21 @@ carrier:
   merge_authorization: only after all 16 required contexts succeed on exact final Head
 
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  natural_person_owner_acceptance: NOT_RECORDED
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   natural_person_owner_acceptance: NOT_RECORDED
+  # 
 impl2_scope_adjudication:
   main_baseline: a7e7c64bfd6c6d709a0a7b55358f94b8535815c1
   source_branches:

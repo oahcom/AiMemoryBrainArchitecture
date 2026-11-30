@@ -304,9 +304,20 @@ implementation:
   merged_at: "2026-11-27T05:13:19Z"
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review is not recorded. The correction is verifiable by two API reads and one grep, and both are quoted above so a reader can repeat them without trusting this file."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review is not recorded. The correction is verifiable by two API reads and one grep, and both are quoted above so a reader can repeat them without trusting this file."
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

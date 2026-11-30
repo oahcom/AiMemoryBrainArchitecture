@@ -143,64 +143,75 @@ independent_reviewer: REQ-05-INDEPENDENT-REVIEW-SESSION-01
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: APPROVED
-  prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
-  report_ref: "14-ai-development/work-items/AID-2026-060/REVIEW-05-INDEPENDENT.md"
-  prior_report_ref: "14-ai-development/work-items/AID-2026-060/REVIEW-04-INDEPENDENT.md"
-  rounds_completed: 5
-  # Round 1 returned REQUEST-CHANGES with four blocking findings; round 2
-  # returned APPROVE with none, after reproducing the defect and confirming the
-  # 058 conflict is real rather than manufactured. Two non-blocking items (N1
-  # the F7 resolution citing AC5 for a status-9 case AC5 does not assert, N2
-  # the residual indistinguishability AC4 accepts) were applied after that
-  # verdict, so it does not cover the current bytes.
-  # Round 3 then returned REQUEST-CHANGES on one blocking item that outranks
-  # everything above it: c6602739 (#1031) had already landed two of the three
-  # guards this work item was written to add, and the manifest still asserted
-  # the premise in the present tense. That finding is applied in this revision:
-  # AC1-AC3 name the commit each is measured at, F1 and deliverables 1-2 are
-  # split into the state at b80e5a40 and the state at 767f2eaa, and the scope
-  # is restated as one guard (AC3) plus the comment. The corrections are the
-  # author's, which is not a confirmation.
-  # Four further corrections were applied after REVIEW-03 was written, and none
-  # of them has been read by any reviewer:
-  #   AC2 quoted a message that only the status-1 path emits while giving a
-  #   status-9 input (measured: status 9 is caught at :117, never reaching
-  #   :122); AC6 now records which test each deleted guard fails, measured by
-  #   mutation in this session; AC7 records that the module docstring at
-  #   767f2eaa still omits the status-outside-{0,1} condition, so that
-  #   deliverable is open rather than done; implementation.remaining_scope
-  #   states that AC3 is the whole of the remaining work.
-  # The lifecycle field below is therefore deliberately unchanged: the work is
-  # not started, four of five criteria already hold because of #1031, and one
-  # does not.
-  # Round 4 returned REQUEST-CHANGES on two present-tense falsehoods, both
-  # reproduced here before repair. (B1) AC1 claimed "tested with both an empty
-  # and a non-empty baseline"; the suite's only status-outside-{0,1} case uses
-  # the non-empty baseline 'a.md', and the two empty-baseline tests use exit 1
-  # and exit 0. The sentence is replaced by the measured coverage caveat rather
-  # than by adding a test, which would be implementation. (B2) risk_rationale
-  # said the ratchet "keeps ~20 shrink-only baselines honest"; measured, one
-  # baseline exists (bilingual-docs.txt) and two have ever existed
-  # (document-management.txt was retired), and gates.yml:41-42 says so. That
-  # figure was off by a factor of twenty and it is the sentence R2 rests on.
-  # Round 4's N1 is also applied: F5 cited gates.yml:165-168 while measured at
-  # ba293506, where the step is at 161-164, so the two live citations now name
-  # the step instead of a line range that moves. Round 5's new N1 sharpened that
-  # further: 161-164 and 165-168 bound the invocation body, not the step, whose
-  # `- name:` line is 157 and 161 respectively, so the ranges now include it.
-  # Round 4's N4 asked that the bytes be frozen before the next round. They were
-  # not: the file changed three times during that review (30796 -> 31596 ->
-  # 32278 bytes). This revision is committed before any further review, so a
-  # round 5 would read one state rather than three.
-  # Round 5 read the bytes that landed at ce6b65b7 and returned APPROVE with no
-  # blocking item: both round-4 blocking items (B1's coverage claim, B2's "~20
-  # baselines") are closed with measurements that reproduce, and the N1 citation
-  # now resolves at both commits it is attached to. APPROVED therefore describes
-  # bytes a reviewer has read, which is the first time that has been true for this
-  # work item since round 2.
-  approval_source: "REVIEW-02 returned APPROVE; REVIEW-03 and REVIEW-04 returned REQUEST-CHANGES and were applied; REVIEW-05 returned APPROVE on those applied bytes. APPROVED describes the state at ce6b65b7, not any implementation: implementation.status stays NOT_STARTED and AC3 remains unimplemented."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: APPROVED
+  #   prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
+  #   report_ref: "14-ai-development/work-items/AID-2026-060/REVIEW-05-INDEPENDENT.md"
+  #   prior_report_ref: "14-ai-development/work-items/AID-2026-060/REVIEW-04-INDEPENDENT.md"
+  #   rounds_completed: 5
+  #   # Round 1 returned REQUEST-CHANGES with four blocking findings; round 2
+  #   # returned APPROVE with none, after reproducing the defect and confirming the
+  #   # 058 conflict is real rather than manufactured. Two non-blocking items (N1
+  #   # the F7 resolution citing AC5 for a status-9 case AC5 does not assert, N2
+  #   # the residual indistinguishability AC4 accepts) were applied after that
+  #   # verdict, so it does not cover the current bytes.
+  #   # Round 3 then returned REQUEST-CHANGES on one blocking item that outranks
+  #   # everything above it: c6602739 (#1031) had already landed two of the three
+  #   # guards this work item was written to add, and the manifest still asserted
+  #   # the premise in the present tense. That finding is applied in this revision:
+  #   # AC1-AC3 name the commit each is measured at, F1 and deliverables 1-2 are
+  #   # split into the state at b80e5a40 and the state at 767f2eaa, and the scope
+  #   # is restated as one guard (AC3) plus the comment. The corrections are the
+  #   # author's, which is not a confirmation.
+  #   # Four further corrections were applied after REVIEW-03 was written, and none
+  #   # of them has been read by any reviewer:
+  #   #   AC2 quoted a message that only the status-1 path emits while giving a
+  #   #   status-9 input (measured: status 9 is caught at :117, never reaching
+  #   #   :122); AC6 now records which test each deleted guard fails, measured by
+  #   #   mutation in this session; AC7 records that the module docstring at
+  #   #   767f2eaa still omits the status-outside-{0,1} condition, so that
+  #   #   deliverable is open rather than done; implementation.remaining_scope
+  #   #   states that AC3 is the whole of the remaining work.
+  #   # The lifecycle field below is therefore deliberately unchanged: the work is
+  #   # not started, four of five criteria already hold because of #1031, and one
+  #   # does not.
+  #   # Round 4 returned REQUEST-CHANGES on two present-tense falsehoods, both
+  #   # reproduced here before repair. (B1) AC1 claimed "tested with both an empty
+  #   # and a non-empty baseline"; the suite's only status-outside-{0,1} case uses
+  #   # the non-empty baseline 'a.md', and the two empty-baseline tests use exit 1
+  #   # and exit 0. The sentence is replaced by the measured coverage caveat rather
+  #   # than by adding a test, which would be implementation. (B2) risk_rationale
+  #   # said the ratchet "keeps ~20 shrink-only baselines honest"; measured, one
+  #   # baseline exists (bilingual-docs.txt) and two have ever existed
+  #   # (document-management.txt was retired), and gates.yml:41-42 says so. That
+  #   # figure was off by a factor of twenty and it is the sentence R2 rests on.
+  #   # Round 4's N1 is also applied: F5 cited gates.yml:165-168 while measured at
+  #   # ba293506, where the step is at 161-164, so the two live citations now name
+  #   # the step instead of a line range that moves. Round 5's new N1 sharpened that
+  #   # further: 161-164 and 165-168 bound the invocation body, not the step, whose
+  #   # `- name:` line is 157 and 161 respectively, so the ranges now include it.
+  #   # Round 4's N4 asked that the bytes be frozen before the next round. They were
+  #   # not: the file changed three times during that review (30796 -> 31596 ->
+  #   # 32278 bytes). This revision is committed before any further review, so a
+  #   # round 5 would read one state rather than three.
+  #   # Round 5 read the bytes that landed at ce6b65b7 and returned APPROVE with no
+  #   # blocking item: both round-4 blocking items (B1's coverage claim, B2's "~20
+  #   # baselines") are closed with measurements that reproduce, and the N1 citation
+  #   # now resolves at both commits it is attached to. APPROVED therefore describes
+  #   # bytes a reviewer has read, which is the first time that has been true for this
+  #   # work item since round 2.
+  #   approval_source: "REVIEW-02 returned APPROVE; REVIEW-03 and REVIEW-04 returned REQUEST-CHANGES and were applied; REVIEW-05 returned APPROVE on those applied bytes. APPROVED describes the state at ce6b65b7, not any implementation: implementation.status stays NOT_STARTED and AC3 remains unimplemented."
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

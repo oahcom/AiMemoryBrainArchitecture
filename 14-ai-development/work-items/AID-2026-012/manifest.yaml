@@ -79,3 +79,14 @@ implementation:
       result: "60 tests passed; dispatch-provided result, not independently rerun for this registration package"
     - command: "Local checker run without a token"
       result: "DEGRADED MODE — 3 field(s) verifiable, 11 unverifiable; exit code 0; dispatch-provided result, not independently rerun for this registration package"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

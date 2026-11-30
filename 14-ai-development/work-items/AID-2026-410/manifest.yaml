@@ -138,8 +138,19 @@ acceptance:
       applicable repository checks, and separate Owner acceptance.
   status: PENDING_CI
 
-review: PENDING
-
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review: PENDING
+  # 
 carrier:
   branch: PENDING
   pull_request: PENDING

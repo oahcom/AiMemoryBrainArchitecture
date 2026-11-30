@@ -89,7 +89,18 @@ scope:
     - "Do not modify validator logic, schemas, tests, workflows, deployment or production; the only checker change is adding 03-memory-brain to the existing NORMATIVE_ROOTS scope list."
     - "Do not close or reopen Issue #1212."
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "Canonical path restoration only; decision_status remains Draft and normative_status remains Informative."

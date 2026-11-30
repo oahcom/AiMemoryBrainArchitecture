@@ -115,11 +115,22 @@ implementation:
     - "Session Evidence validator"
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent review is recorded. This authoring session is not an independent
-    reviewer of its own proposed documentation.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent review is recorded. This authoring session is not an independent
+  #     reviewer of its own proposed documentation.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

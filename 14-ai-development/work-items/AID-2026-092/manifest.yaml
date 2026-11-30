@@ -144,9 +144,20 @@ implementation:
     - 14-ai-development/work-items/AID-2026-092/ISSUE-1037-validator-and-metadata-verification.md
     - 14-ai-development/work-items/INDEX.md
 review:
-  status: NOT_ASSIGNED
-  note: No independent review or natural-person Owner review is claimed.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: No independent review or natural-person Owner review is claimed.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

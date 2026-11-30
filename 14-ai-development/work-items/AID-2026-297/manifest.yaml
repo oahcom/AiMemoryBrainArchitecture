@@ -130,11 +130,22 @@ acceptance_criteria:
       reference, and every documentation path resolves in that tree.
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent review has not been performed or recorded. The
-    implementing session does not review or approve its own output.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     Independent review has not been performed or recorded. The
+  #     implementing session does not review or approve its own output.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

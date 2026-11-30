@@ -151,3 +151,14 @@ implementation:
     - "Ledger: --pull-request without --repository must be INCOMPLETE."
     - "Shared id: same-path modification and deletion must PASS."
     - "Regression: the pinned eight-commit window must keep the two measured old-rule rejections and pass all eight under the new rule."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

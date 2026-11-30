@@ -190,13 +190,24 @@ implementation:
     artifact rather than into the snapshot.
 
 review:
-  status: NOT_ASSIGNED
-  record_ref: ""
-  note: >-
-    Section 9 requires an exact-Head governance review for changes to this standard, and this
-    work item changes an executable that decides a governance gate. No review has been performed
-    at this Head and none is asserted here.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   record_ref: ""
+  #   note: >-
+  #     Section 9 requires an exact-Head governance review for changes to this standard, and this
+  #     work item changes an executable that decides a governance gate. No review has been performed
+  #     at this Head and none is asserted here.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

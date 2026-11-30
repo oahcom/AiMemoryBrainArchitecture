@@ -154,9 +154,20 @@ carrier:
   merge_commit_sha: "e47dd6f03ddd143be42645beba43c54b46921962"
   merge_authorization: "merged after the exact-head review gate; integration fact only, no Owner acceptance or production conformance"
 review:
-  status: "NOT_ASSIGNED"
-  independent_reviewer: "NOT_ASSIGNED"
-  natural_person_owner_acceptance: "NOT_RECORDED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
+  #   independent_reviewer: "NOT_ASSIGNED"
+  #   natural_person_owner_acceptance: "NOT_RECORDED"
 constraints:
   runtime_changes: "NONE"
   validator_semantic_changes: "NONE"

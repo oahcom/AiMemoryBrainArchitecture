@@ -85,15 +85,26 @@ implementation:
     - scripts/test_check_session_evidence_workflow_shape.py
     - 14-ai-development/work-items/INDEX.md
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. A same-session review of a self-authored guard and its tests cannot supply independence, so none is claimed. The three reverts are the evidence that the tests bind the behaviour, and they are reproducible from the record."
-
-# ---------------------------------------------------------------------------
-# #1074 stays open. Only the trigger half of its closing condition is met here;
-# the body digest is the other half and is not done. This entry does not claim
-# #1074's acceptance is met.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. A same-session review of a self-authored guard and its tests cannot supply independence, so none is claimed. The three reverts are the evidence that the tests bind the behaviour, and they are reproducible from the record."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # #1074 stays open. Only the trigger half of its closing condition is met here;
+  # # the body digest is the other half and is not done. This entry does not claim
+  # # #1074's acceptance is met.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

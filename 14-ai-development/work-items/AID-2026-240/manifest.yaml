@@ -129,9 +129,20 @@ carrier:
   merge_method: merge
   required_contexts: "PENDING"
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  natural_person_owner_acceptance: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   gate: PENDING_CI
 notes:

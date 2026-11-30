@@ -114,3 +114,14 @@ implementation:
     - "Duplicate claims: two candidate-only commits creating the same ID must VIOLATION."
     - "Determinism: repeated runs on the same base and candidate emit identical output."
     - "Missing base must return INCOMPLETE."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -70,20 +70,31 @@ implementation:
     - crates/memory-storage-sqlite/src/lib.rs
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. A trust-boundary claim evaluated by the session that writes it is not independent, and this manifest does not claim it is."
-
-# ---------------------------------------------------------------------------
-# AC7 of Issue #262 requires every remediation to be an accountable work item.
-# This entry names the Issue; it does not claim the Issue's declaration state.
-#
-# Recorded limit: reaching Published in production does not by itself show the
-# publication was authorised. `signature` is still inserted as '' at
-# admission.rs:1139-1140 and the issuer constant is still shared between issuer
-# and validator. C4 states the definition work; it does not discharge the
-# trust-boundary question.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. A trust-boundary claim evaluated by the session that writes it is not independent, and this manifest does not claim it is."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # AC7 of Issue #262 requires every remediation to be an accountable work item.
+  # # This entry names the Issue; it does not claim the Issue's declaration state.
+  # #
+  # # Recorded limit: reaching Published in production does not by itself show the
+  # # publication was authorised. `signature` is still inserted as '' at
+  # # admission.rs:1139-1140 and the issuer constant is still shared between issuer
+  # # and validator. C4 states the definition work; it does not discharge the
+  # # trust-boundary question.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

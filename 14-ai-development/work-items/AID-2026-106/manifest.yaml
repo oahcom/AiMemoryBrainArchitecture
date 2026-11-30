@@ -89,7 +89,18 @@ implementation:
     - docs/zh-CN/14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md
     - 14-ai-development/work-items/INDEX.md
 review:
-  status: NOT_ASSIGNED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
 acceptance:
   status: DELEGATED_PROXY_APPROVAL_OF_AUDIT_REPORT_ONLY
   record_ref: AID-2026-106/ISSUE-1197-phase-freeze-audit.md
