@@ -42,6 +42,7 @@ evidence: 14-ai-development/work-items/AID-2026-385/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-385/prompt-v1.md
 prompt_sha256: "c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d"
 prompt_file_blob_sha: "58de051dbe647259a55099a5d4e6fed01b093f0f"
+prompt_bytes: 5525
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: crates/memory-event-store-sqlite/src/lib.rs

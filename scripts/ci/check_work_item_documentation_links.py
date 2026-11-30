@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -68,6 +69,7 @@ RULE_ORDER = {
     "C2_RELATIONSHIP_ENUM": 2,
     "C3_DOC_EXTERNAL_TO_WORK_ITEMS": 3,
     "C4_BILINGUAL_PAIR_DECLARED": 4,
+    "C5_INDEX_PROMPT_PLACEHOLDERS": 5,
 }
 
 
@@ -396,6 +398,57 @@ def validate_manifest(
     return findings
 
 
+def validate_index_prompt_placeholders(
+    root: Path,
+    candidate_tree: str,
+    candidate_paths: set[str],
+) -> list[dict[str, Any]]:
+    """Reject unresolved prompt placeholders anywhere in the candidate INDEX.
+
+    This is a tree-wide invariant, not a manifest ratchet rule.
+    The candidate INDEX is always inspected when present, regardless
+    of whether it changed relative to the baseline or whether its
+    owning manifests are grandfathered.
+
+    A candidate tree without INDEX.md is treated as an incomplete
+    test fixture or partial repository tree, not as a C5 violation.
+    Real repository candidate trees are expected to contain INDEX.md.
+    Returning no findings in this case preserves the behavior of
+    existing isolated manifest fixtures.
+
+    All content is read from the candidate Git tree. The working tree
+    and baseline INDEX are never consulted.
+    """
+    if WORK_ITEMS_INDEX not in candidate_paths:
+        return []
+
+    content = git_show(root, candidate_tree, WORK_ITEMS_INDEX)
+    placeholder_re = re.compile(r"__PROMPT_[A-Za-z0-9_]+__")
+    aid_re = re.compile(r"\bAID-[0-9]{4}-[0-9]{3,}\b")
+
+    findings: list[dict[str, Any]] = []
+
+    for line_number, line in enumerate(content.splitlines(), start=1):
+        placeholders = list(placeholder_re.finditer(line))
+
+        if not placeholders:
+            continue
+
+        aid_match = aid_re.search(line)
+        aid = aid_match.group(0) if aid_match else "UNKNOWN-AID"
+
+        for match in placeholders:
+            findings.append(finding(
+                WORK_ITEMS_INDEX,
+                -1,
+                "C5_INDEX_PROMPT_PLACEHOLDERS",
+                f"/line/{line_number}",
+                f"{aid}: unresolved prompt placeholder "
+                f"{match.group(0)!r}",
+            ))
+
+    return findings
+
 def sort_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         findings,
@@ -438,6 +491,14 @@ def evaluate(
     evaluated_paths = candidate_manifests if diagnostic_all else enforced
 
     all_findings: list[dict[str, Any]] = []
+
+    # C5 is a candidate-tree-wide invariant. It is deliberately independent
+    # of the manifest documentation ratchet and cannot be grandfathered.
+    all_findings.extend(
+        validate_index_prompt_placeholders(
+            root, candidate_tree, candidate_paths,
+        )
+    )
 
     for path in evaluated_paths:
         data = parse_manifest(git_show(root, candidate_tree, path), path)

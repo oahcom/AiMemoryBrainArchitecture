@@ -46,6 +46,7 @@ evidence: 14-ai-development/work-items/AID-2026-388/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-388/prompt-v1.md
 prompt_sha256: "e3994e46873ea3087646446f77ad5022b698b8fa12f0b0efd50d7c83ca4c0cdb"
 prompt_file_blob_sha: "bb40fbe00a0187411c70b7b7fc497ff06a8db3ea"
+prompt_bytes: 9504
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: crates/memory-storage-sqlite/src/lib.rs

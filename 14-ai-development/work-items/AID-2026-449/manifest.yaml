@@ -1,0 +1,116 @@
+work_item_id: AID-2026-449
+title: "Reject unresolved prompt metadata placeholders in the Work Item index"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Adds a candidate-tree-wide validation rule that rejects unresolved prompt
+  metadata placeholders in the Work Item index. The rule is independent of
+  the manifest documentation ratchet so that baseline placeholders cannot
+  be grandfathered. The implementation reads the candidate Git tree and
+  preserves existing isolated manifest fixtures when INDEX.md is absent.
+  The change does not modify unrelated prompt pins, policy, workflows,
+  branch protection, required contexts, or runtime authorization.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "267733e311cff37c1c852d49343bdabfa1c1b0b0"
+scope:
+  objective: >-
+    Correct the unresolved prompt metadata placeholders in the Work Item
+    index rows for AID-2026-385 and AID-2026-388, add the corresponding
+    top-level prompt_bytes values to those two manifests, and add the
+    candidate-tree-wide C5_INDEX_PROMPT_PLACEHOLDERS rule to
+    scripts/ci/check_work_item_documentation_links.py. The C5 rule scans
+    the candidate Git tree's Work Item INDEX for unresolved
+    __PROMPT_[A-Za-z0-9_]+__ placeholders, reports the associated AID and
+    line, and is independent of the manifest documentation ratchet.
+    Existing placeholders in an unchanged baseline INDEX must still be
+    reported. If a candidate tree does not contain INDEX.md, the C5
+    function returns no findings to preserve isolated manifest fixtures.
+  issue: "#1804"
+  decisions:
+    - "Correct the AID-2026-385 INDEX prompt SHA-256 and byte count using the operator-supplied measurements."
+    - "Correct the AID-2026-388 INDEX prompt SHA-256 and byte count using the operator-supplied measurements."
+    - "Add prompt_bytes as a top-level key to the AID-2026-385 and AID-2026-388 manifests."
+    - "Add C5_INDEX_PROMPT_PLACEHOLDERS as a candidate-tree-wide checker invariant."
+    - "Detect placeholders matching __PROMPT_[A-Za-z0-9_]+__ in the candidate INDEX."
+    - "Do not grandfather C5 findings when the unresolved placeholder is already present in the baseline."
+    - "Read INDEX content from the candidate Git tree, not the working tree or baseline."
+    - "When INDEX.md is absent from the candidate tree, return no C5 findings so existing isolated manifest fixtures retain their behavior."
+    - "Add regression coverage for unresolved placeholders, resolved values, and unchanged baseline placeholders."
+    - "Do not modify any prompt pin outside AID-2026-385 and AID-2026-388."
+    - "Do not modify unrelated policy, ledger, workflow, branch-protection, required-context, or runtime-authorization behavior."
+evidence: 14-ai-development/work-items/AID-2026-449/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+prompt_sha256: "fa570d078fbd5cc8ebf1d3cbcae0461f0cc9ccc457a90437f3195258a7615264"
+prompt_file_blob_sha: "e1fb03bbdd74f858ea48f13b7207addb4aeddc12"
+prompt_bytes: 5435
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/check_work_item_documentation_links.py
+    relationship: implementation
+  - path: scripts/test_check_work_item_documentation_links.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-449/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1804"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    executed_prompt_sha256: "fa570d078fbd5cc8ebf1d3cbcae0461f0cc9ccc457a90437f3195258a7615264"
+    executed_prompt_bytes: 5435
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Corrects the two affected INDEX prompt metadata rows and adds the
+    corresponding manifest byte-count values. Adds
+    C5_INDEX_PROMPT_PLACEHOLDERS to the documentation-link checker so
+    unresolved prompt placeholders in the candidate INDEX are rejected
+    independently of the manifest documentation ratchet. Adds three
+    regression tests, including a test proving that an unchanged baseline
+    placeholder is not grandfathered. The operator reports 25 tests
+    passing and a historical-tree negative control reporting three C5
+    violations. No prompt pin outside AID-2026-385 and AID-2026-388 is
+    modified.
+  files_changed:
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-385/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-388/manifest.yaml
+    - scripts/ci/check_work_item_documentation_links.py
+    - scripts/test_check_work_item_documentation_links.py
+    - 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-449/evidence.md
+    - 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-449/manifest.yaml
+  tests:
+    - "python -X utf8 scripts/test_check_work_item_documentation_links.py"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2026-449/evidence.md
+    - 14-ai-development/work-items/AID-2026-449/session-evidence.md
+  blocker_reason: "No independent review has been performed; implementing AI session identity and executed-prompt provenance are not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

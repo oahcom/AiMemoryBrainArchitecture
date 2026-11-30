@@ -545,5 +545,78 @@ documentation:
         self.assertIn("C1_DOC_PATH_EXISTS", result.stdout)
 
 
+    # -- C5: INDEX prompt placeholders -------------------------------
+
+    def test_c5_unresolved_prompt_bytes_placeholder_exits_one(self) -> None:
+        baseline = self.add_valid_baseline()
+
+        index_path = f"{WORK_ITEMS}/INDEX.md"
+        self.repo.write(
+            index_path,
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) "
+            "| prompt-v1.md — SHA-256 `c93589fe`, "
+            "`__PROMPT_BYTES__` bytes |\n",
+        )
+        self.repo.commit("add unresolved INDEX prompt placeholder")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDERS", result.stdout)
+        self.assertIn(index_path, result.stdout)
+        self.assertIn("line/1", result.stdout)
+        self.assertIn("AID-2026-385", result.stdout)
+        self.assertIn("__PROMPT_BYTES__", result.stdout)
+
+    def test_c5_replaced_prompt_values_exit_zero(self) -> None:
+        baseline = self.add_valid_baseline()
+
+        index_path = f"{WORK_ITEMS}/INDEX.md"
+        self.repo.write(
+            index_path,
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) "
+            "| prompt-v1.md — SHA-256 "
+            "`c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d`, "
+            "5525 bytes |\n",
+        )
+        self.repo.commit("add resolved INDEX prompt values")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 0)
+        self.assertNotIn("C5_INDEX_PROMPT_PLACEHOLDERS", result.stdout)
+        self.assertIn("violations=0", result.stdout)
+
+    def test_c5_baseline_placeholder_is_not_grandfathered(self) -> None:
+        index_path = f"{WORK_ITEMS}/INDEX.md"
+
+        self.repo.write(MANIFEST, BASE_MANIFEST)
+        self.repo.write(VALID_DOCUMENT, "# Test design\n")
+        self.repo.write(
+            index_path,
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) "
+            "| prompt-v1.md — SHA-256 `c93589fe`, "
+            "`__PROMPT_BYTES__` bytes |\n",
+        )
+
+        baseline = self.repo.commit("baseline already contains INDEX placeholder")
+
+        # Leave INDEX unchanged. Only an unrelated file changes.
+        # The candidate still contains the baseline placeholder.
+        self.repo.write("unrelated.txt", "Unrelated candidate change\n")
+        self.repo.commit("unrelated change preserves INDEX placeholder")
+
+        result = self.repo.invoke(baseline)
+
+        self.assert_exit(result, 1)
+        self.assertIn("C5_INDEX_PROMPT_PLACEHOLDERS", result.stdout)
+        self.assertIn(index_path, result.stdout)
+        self.assertIn("line/1", result.stdout)
+        self.assertIn("AID-2026-385", result.stdout)
+        self.assertIn("__PROMPT_BYTES__", result.stdout)
+        self.assertIn("grandfathered=1", result.stdout)
+        self.assertIn("enforced=0", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
