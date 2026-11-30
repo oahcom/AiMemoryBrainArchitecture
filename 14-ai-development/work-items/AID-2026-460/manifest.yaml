@@ -86,14 +86,15 @@ implementation:
     - "python -m unittest -v tests/session_evidence/test_check_owner_governance_traceability.py -> local result recorded after the fix"
     - "python scripts/ci/check_owner_governance_traceability.py --baseline scripts/ci/baselines/owner-governance-traceability.txt -> local result recorded after the fix"
 
-prompt:
-  prompt_id: AID-2026-460-PROMPT
-  prompt_version: v1
-  prompt_status: RECORDED
-  prompt_file: 14-ai-development/work-items/AID-2026-460/prompt-v1.md
-  prompt_sha256: b845a344c6a8d8737078bae457ea9054ecf961155e103e31c0d357944cff199e
-  prompt_bytes: 3649
-  prompt_provenance: NOT_VERIFIED
+prompt_id: AID-2026-460-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: 14-ai-development/work-items/AID-2026-460/prompt-v1.md
+prompt_sha256: b845a344c6a8d8737078bae457ea9054ecf961155e103e31c0d357944cff199e
+prompt_bytes: 3649
+prompt_file_blob_sha: 6a47a229a75ce57b2e92a26d3124762368436007
+prompt_commit_trace_initial_registration: true
+prompt_provenance: NOT_VERIFIED
 
 review:
   required: true
