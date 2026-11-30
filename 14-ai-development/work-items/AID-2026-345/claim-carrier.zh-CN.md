@@ -135,8 +135,8 @@ C-26 与 C-28 保留为审计排除记录，不再作为当前 claim 行。排�
 | C-18 | §二.7 | `NO_PATH`（`git grep` 判定） | VERIFIED |
 | C-19 | §二.7 | `memory-storage/src/lib.rs:7` | VERIFIED |
 | C-20 | §三.1 | `memory-storage/src/lib.rs:11` | MISMATCH |
-| C-21 | §三.1 | `memory-storage-sqlite/src/lib.rs:298` | VERIFIED |
-| C-22 | §三.1 | `memory-storage-sqlite/src/lib.rs:317` | VERIFIED |
+| C-21 | §三.1 | `memory-storage-sqlite/src/lib.rs:302` | VERIFIED |
+| C-22 | §三.1 | `memory-storage-sqlite/src/lib.rs:321` | VERIFIED |
 | C-23 | §三.2 | `memory-compiler/src/lib.rs:653` | PARTIAL |
 | C-24 | §三.2 | `memory-compiler/src/publication_authority.rs:133` | VERIFIED |
 | C-25 | §三.2 | `memory-compiler/src/publication_authority.rs:10` | VERIFIED |
