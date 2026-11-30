@@ -1,20 +1,21 @@
 ---
-domain: ai-development
-role: work-record
-lifecycle:
-  approval: Draft
-  evidence_verification: Unverified
-  last_verified_date: "2026-11-30"
-  note: "Coordinator-reported execution facts; independent verification and approval are not asserted."
-usage:
-  status: Active
-modification:
-  status: Modified
-authority:
-  canonical: Non-Canonical
-  normative: Informative
-  canonical_conflict: None
-steward: "Architecture Governance"
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Coordinator-reported execution facts; the prompt snapshot is committed in the work-item directory with the recorded LF-normalized measurements. Independent verification and approval are not asserted."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
 ---
 
 # AID-2026-476 Session Evidence
