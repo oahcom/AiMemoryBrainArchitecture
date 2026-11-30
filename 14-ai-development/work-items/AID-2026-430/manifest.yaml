@@ -126,20 +126,9 @@ documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: registry
 
-session_evidence:
-  - role: authoring
-    issue_refs:
-      - "#1540"
-    implementing_ai_session: "6b0cf54b-8138-83ec-955b-9e467416d8a8"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
-    executed_prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
-    executed_prompt_bytes: 0
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-430/session-evidence.md"
-
 prompt_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
 prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+prompt_bytes: 12069
 prompt_file_blob_sha: "204d6b8ca947fc026ef29de540073b9c0ed75498"
 prompt_commit_trace_initial_registration: true
 
@@ -199,3 +188,15 @@ findings:
     status: PENDING
     description: "A merged PR or passing CI does not by itself establish independent exact-Head review or Owner acceptance."
     disposition: "Record each only when its separate authority and evidence exist."
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1540"
+    implementing_ai_session: "6b0cf54b-8138-83ec-955b-9e467416d8a8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+    executed_prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+    executed_prompt_bytes: 12069
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-430/session-evidence.md"
