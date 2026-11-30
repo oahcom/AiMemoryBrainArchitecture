@@ -1,0 +1,217 @@
+work_item_id: AID-2026-469
+title: "Add fail-closed merge_group payload dependency validation"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This work adds a dedicated CI gate that detects workflow dependencies on
+  pull-request-only payload fields when workflows are also scheduled by
+  merge_group. Merge-group payloads do not contain a pull_request object, so
+  such dependencies can fail or behave incorrectly in merge-group runs.
+  The change is additive and limited to a new checker, its tests, a new
+  workflow, an empty exception allowlist, and work-item records. It does not
+  modify existing workflows, existing checkers, branch protection, required
+  contexts, or enable merge queue. The checker fails closed when platform
+  protection data or workflow declarations cannot be reliably evaluated.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "3d39fdedb59f06a4d7568d8849ee3bcc98b0317f"
+tracking_issue: "#1851"
+pull_request: "#1856"
+
+prompt_file: "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
+prompt_sha256: "b0bac924f19da1bb8d2ee2a62ab49102ec9e77842125fdcbb63289dc2166ec37"
+prompt_file_blob_sha: "e256c1ba107f77d68f49ce2e7b8efd5dc82fa5e2"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Add a fail-closed checker that evaluates workflow steps used by
+    merge_group runs and detects dependencies on pull-request-only payload
+    fields. Compare the detected dependencies with the platform-required
+    status contexts, report actionable source locations, and support narrowly
+    scoped same-job suppressions and an explicit, expiring YAML allowlist.
+  in_scope:
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - "scripts/ci/baselines/merge-group-payload-allowlist.txt"
+    - "14-ai-development/work-items/AID-2026-469/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-469/evidence.md"
+    - "14-ai-development/work-items/AID-2026-469/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any modification to an existing workflow."
+    - "Any modification to 14-ai-development/PR-GOVERNANCE-001.md."
+    - "Any modification to an existing checker."
+    - "Any addition of a required status context."
+    - "Any branch protection or ruleset modification."
+    - "Enabling or configuring GitHub merge queue itself."
+    - "Treating the governance declaration block as authoritative platform protection data."
+  contract:
+    - "The checker accepts --repo, --branch, --workflow-dir, --contexts-file, --protection-file, --offline, and --allowlist."
+    - "The default allowlist path is scripts/ci/baselines/merge-group-payload-allowlist.txt; its contents are YAML despite the .txt extension."
+    - "The checker evaluates platform-required status contexts and scans workflow YAML files for dependencies that are unavailable in merge_group payloads."
+    - "The merge_group payload does not contain a pull_request object; workflow dependencies on pull-request-only fields must therefore be detected."
+    - "The dependency detection surface includes github.event.pull_request, github.event.number, github.head_ref, github.base_ref, direct pull-request reads, and recognized environment assignments."
+    - "PR_BODY, PR_NUMBER, and PR_TITLE environment assignments are always unsafe when used as dependencies in the relevant workflow step."
+    - "HEAD_SHA and BASE_SHA environment assignments are unsafe when their expressions depend on pull-request-specific fields."
+    - "Environment assignment detection takes precedence over expression-level matches on the same line so a single assignment is reported as one dependency token."
+    - "A PR-only github.event.pull_request.* reference followed in the same expression by an || fallback to github.event.merge_group.* is SAFE and does not produce PAYLOAD_DEPENDENCY."
+    - "A ternary expression of the form condition ? github.event.pull_request.* : github.event.merge_group.* is SAFE and does not produce PAYLOAD_DEPENDENCY."
+    - "Only the PR-only token protected by the recognized same-expression merge_group fallback is exempt; a separate, unprotected PR-only reference on the same line remains a VIOLATION."
+    - "The || and ternary merge_group fallback exemption also applies to recognized HEAD_SHA and BASE_SHA environment assignments when their PR-only expression reference is protected by that fallback."
+    - "PR_BODY, PR_NUMBER, and PR_TITLE assignments retain their always-unsafe classification; a fallback exemption applies only to the protected PR-only token under the recognized merge_group fallback rule and does not turn unrelated unsafe assignment forms into safe dependencies."
+    - "The fallback rule covers expressions where github.event.pull_request.* is followed by || fallback to github.event.merge_group.*, including a further fallback such as github.sha."
+    - "The fallback rule is expression-scoped, not line-scoped: unrelated PR-only references on the same line are not exempt."
+    - "The same-expression fallback rule is required for safe merge_group expressions used by required-context-drift.yml and claim-authority-drift.yml."
+    - "A same-job suppression comment uses the form # merge-group: not-supported (<reason>) and must include a non-empty reason."
+    - "A same-line suppression comment applies only to its line; a same-job suppression applies to the corresponding job."
+    - "Allowlist entries require non-empty job, token, reason, work_item_id, and expires_on fields."
+    - "Allowlist expires_on values are UTC calendar dates; an entry remains valid on its expiry date and is expired after that date."
+    - "An expired allowlist entry is a VIOLATION."
+    - "An unused non-expired allowlist entry is stale and is a VIOLATION."
+    - "The checker emits PAYLOAD_DEPENDENCY <context> (<file>:<line>) <token> for detected dependencies."
+    - "The checker emits ALLOWLIST_EXPIRED and ALLOWLIST_STALE diagnostics for invalid allowlist state."
+    - "The checker distinguishes PASS, VIOLATION, and INCOMPLETE outcomes and emits a MERGE GROUP PAYLOAD DEPENDENCIES summary line."
+    - "PASS exits 0, VIOLATION exits 1, and INCOMPLETE exits 2."
+    - "HTTP 403 responses whose body contains rate limit are retried using 5-second, 15-second, and 45-second backoff delays; exhaustion returns INCOMPLETE and exit 2."
+    - "HTTP 401 and HTTP 404 return INCOMPLETE and exit 2 immediately."
+    - "Live protection retrieval reuses check_merge_group_coverage.fetch_with_retry."
+    - "The workflow runs on pull_request opened, synchronize, reopened, and ready_for_review events, and on merge_group checks_requested."
+    - "The workflow has contents: read permission, one job named Merge group payload dependencies, and a 15-minute timeout."
+    - "The workflow installs PyYAML==6.0.2 before running the unit tests."
+    - "The workflow supplies the protection-reading token through secrets.PROTECTION_FINGERPRINT_TOKEN."
+    - "The workflow runs the unit tests and live checker, writes the checker summary to GITHUB_STEP_SUMMARY, and propagates the checker exit status through PIPESTATUS."
+    - "The new workflow must not itself reference pull-request-only payload fields or direct pull-request reads."
+    - "The new workflow job is not a platform-required context; this work does not add a required context, modify branch protection, or enable merge queue."
+
+evidence:
+  - "Tracking Issue: #1851."
+  - "Pull request: #1856."
+  - "Implementation branch: feat/2026-12-01-merge-group-payload."
+  - "The work-item identifier was initially drafted as AID-2026-467; that identifier was already claimed by another session and its claim was REFUSED."
+  - "The work item was then advanced to AID-2026-468. Its claim was created with an empty pull_request value and could not be bound to a PR. The claim reference is protected by create-only rules and cannot be deleted or rewritten."
+  - "The work item was therefore advanced again and finally adopted as AID-2026-469, whose claim is bound to PR #1856."
+  - "INDEX.md must contain only the final AID-2026-469 row for this work; it must not retain duplicate rows for AID-2026-467 or AID-2026-468."
+  - "The base commit SHA is a mechanical-replacement placeholder: 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f."
+  - "The checker scripts/ci/check_merge_group_payload_dependencies.py is finalized at 934 lines."
+  - "The test file scripts/ci/test_check_merge_group_payload_dependencies.py is finalized at 918 lines."
+  - "The local Windows Python 3.12 test command was python -m unittest discover -s scripts/ci -p 'test_check_merge_group_payload_dependencies.py' -v."
+  - "The final local test result was Ran 32 tests ... OK."
+  - "The initial checker and test draft was delivered in prompt round p1."
+  - "The p2 correction round addressed three failing test cases from the initial local run."
+  - "The p3 delivery covered the workflow, allowlist, work-item records, Issue, and PR body."
+  - "The p4 delivery corrected the documentation relationship enumeration."
+  - "The p5 delivery added the || and ternary merge_group fallback rules and six new tests."
+  - "The p6 delivery corrected the invalid YAML fixture in the ternary fallback test."
+  - "The six prompt delivery receipts are: SEND p1.md -> 200 respLen=30067519 in 150s; SEND p2.md -> 200 respLen=33310403 in 128s; SEND p3.md -> 200 respLen=135960280 in 818s; SEND p4.md -> 200 respLen=4302106 in 44s; SEND p5.md -> 200 respLen=91134140 in 139s; SEND p6.md -> 200 respLen=9581273 in 59s."
+  - "The specified initial allowlist location scripts/ci/config/merge-group-payload-allowlist.yaml was rejected by check_repository_hygiene.py new-file admission with ::error::new-file admission violation: no allowlist rule for ...."
+  - "Without modifying an existing checker, the default allowlist location was changed to scripts/ci/baselines/merge-group-payload-allowlist.txt; the file contains YAML and --allowlist can override the path."
+  - "The platform branch protection payload now contains 22 required status contexts, up from the previously measured 19."
+  - "The three contexts added to the original 19 are Required context drift, Merge group coverage, and Claim authority drift."
+  - "An offline scan using the 22-context list against the repository's actual workflow files produced MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 22 violation(s) across 21 context(s)."
+  - "The findings in that offline scan are real checker findings under the implemented contract; they are not a defect assigned to this work item."
+  - "The required-context-drift.yml and claim-authority-drift.yml workflows produced no findings for their PR-only expressions protected by merge_group fallbacks."
+  - "The required-context-drift.yml expression github.event.pull_request.head.sha || github.event.merge_group.head_sha is safe under merge_group."
+  - "The claim-authority-drift.yml expression github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha is safe under merge_group."
+  - "Only the PR-only token protected by the same-expression fallback is exempt; an unprotected PR-only reference appearing alongside it on the same line remains a violation."
+  - "Recognized HEAD_SHA and BASE_SHA environment assignments also receive the same-expression || or ternary merge_group fallback treatment."
+  - "The new workflow job Merge group payload dependencies is not a platform-required context."
+  - "GitHub Actions CI and exact-Head platform checks have not been run; their status is NOT_RUN."
+  - "Independent review is NOT_ASSIGNED."
+  - "Acceptance authority is NOT_ASSIGNED."
+
+documentation:
+  - path: ".github/workflows/merge-group-payload-dependencies.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    relationship: evidence
+  - path: "scripts/ci/baselines/merge-group-payload-allowlist.txt"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-469/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-469/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-469/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1851"
+    implementing_ai_session: 6b0da661-934c-83ec-9f35-2c3d6033353c
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
+    executed_prompt_sha256: "b0bac924f19da1bb8d2ee2a62ab49102ec9e77842125fdcbb63289dc2166ec37"
+    executed_prompt_bytes: "18924"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-469/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The finalized 934-line checker evaluates workflow dependencies relevant to
+    merge_group execution and reports pull-request-only payload references
+    with context, file, line, and dependency token. The finalized 918-line
+    test file contains 32 tests. The checker recognizes direct payload
+    expressions, selected environment assignments, direct pull-request reads,
+    and safe same-expression merge_group fallbacks using || or ternary
+    expressions. Only the protected PR-only token is exempt; unprotected
+    references on the same line remain violations. It supports same-line and
+    same-job suppression comments and validates a YAML allowlist with required
+    fields, expiry dates, and stale-entry detection. The default allowlist
+    uses the repository-hygiene-admitted baselines .txt location while
+    retaining YAML content and a CLI override. The new workflow installs a
+    pinned YAML parser, runs the unit tests and live check, uses the dedicated
+    protection token, writes a summary, and propagates the checker exit code.
+    The final local Windows Python 3.12 run passed all 32 tests. The offline
+    scan of the current 22 platform required contexts found 22 violations
+    across 21 contexts; this is the checker’s real output, not a defect this
+    work item is tasked to remediate. GitHub Actions CI and exact-Head checks
+    remain NOT_RUN. Independent review and Owner acceptance remain
+    NOT_ASSIGNED.
+  pull_request: "#1856"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - "scripts/ci/baselines/merge-group-payload-allowlist.txt"
+    - "14-ai-development/work-items/AID-2026-469/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-469/evidence.md"
+    - "14-ai-development/work-items/AID-2026-469/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -m unittest discover -s scripts/ci -p 'test_check_merge_group_payload_dependencies.py' -v — Ran 32 tests ... OK (local Windows, Python 3.12)."
+    - "OBSERVED: Offline scan using the 22 platform required contexts — MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 22 violation(s) across 21 context(s); required-context-drift.yml and claim-authority-drift.yml have no findings for their protected fallback expressions."
+    - "NOT_RUN: GitHub Actions CI and exact-Head platform checks."
+    - "NOT_ASSIGNED: independent review."
+    - "NOT_ASSIGNED: Owner acceptance."

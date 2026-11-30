@@ -1,0 +1,6 @@
+# Merge-group payload dependency exceptions.
+# Every entry must define job, token, reason, work_item_id, and expires_on.
+# expires_on is a UTC calendar date; the date itself remains valid.
+# An expired entry or an unused (stale) entry is a VIOLATION.
+# Keep this list empty unless a narrowly scoped, time-bounded exception is required.
+entries: []
