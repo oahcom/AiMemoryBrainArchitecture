@@ -1,0 +1,48 @@
+# Ratchet baseline for historical drift predating the #1733 DUAL-AUTHORITY
+# projection. It records legacy active B-only migration reservations and the
+# status disagreement for AID-2026-406.
+#
+# New drift of these kinds always exits 1 unless explicitly added through a
+# separately reviewed baseline change. Remove an entry when its disagreement
+# is repaired. A stale entry is informational and does not fail the gate.
+
+B_ONLY_ACTIVE AID-2026-034
+B_ONLY_ACTIVE AID-2026-262
+B_ONLY_ACTIVE AID-2026-263
+B_ONLY_ACTIVE AID-2026-313
+B_ONLY_ACTIVE AID-2026-336
+B_ONLY_ACTIVE AID-2026-350
+B_ONLY_ACTIVE AID-2026-356
+B_ONLY_ACTIVE AID-2026-357
+B_ONLY_ACTIVE AID-2026-383
+B_ONLY_ACTIVE AID-2026-384
+B_ONLY_ACTIVE AID-2026-385
+B_ONLY_ACTIVE AID-2026-386
+B_ONLY_ACTIVE AID-2026-387
+B_ONLY_ACTIVE AID-2026-388
+B_ONLY_ACTIVE AID-2026-396
+B_ONLY_ACTIVE AID-2026-402
+B_ONLY_ACTIVE AID-2026-404
+B_ONLY_ACTIVE AID-2026-408
+B_ONLY_ACTIVE AID-2026-410
+B_ONLY_ACTIVE AID-2026-411
+B_ONLY_ACTIVE AID-2026-413
+B_ONLY_ACTIVE AID-2026-414
+B_ONLY_ACTIVE AID-2026-415
+B_ONLY_ACTIVE AID-2026-416
+B_ONLY_ACTIVE AID-2026-417
+B_ONLY_ACTIVE AID-2026-418
+B_ONLY_ACTIVE AID-2026-419
+B_ONLY_ACTIVE AID-2026-420
+B_ONLY_ACTIVE AID-2026-421
+B_ONLY_ACTIVE AID-2026-422
+B_ONLY_ACTIVE AID-2026-423
+B_ONLY_ACTIVE AID-2026-426
+
+STATUS_MISMATCH AID-2026-406
+
+# These two A claims never received their B projection within the grace
+# period. They are permanent-loss cases from the #1733 saga; remove each
+# entry once the corresponding claim/projection disagreement is repaired.
+A_ONLY AID-2026-425
+A_ONLY AID-2026-428

@@ -1,0 +1,160 @@
+work_item_id: AID-2026-449
+prompt_sha256: "2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0"
+prompt_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+prompt_file_blob_sha: "be061eac9f1618d85ab69f2370dabc095d4a9cde"
+prompt_commit_trace_initial_registration: true
+
+title: "Add a required gate to detect divergence between A-side claims and the B-side work-item ledger"
+class: CI/QUALITY
+risk: R2
+risk_rationale: >-
+  This work adds a read-only gate that compares two existing authorities for
+  the same work-item conclusion: the A-side claim record and the B-side
+  work-item ledger. The principal risks are false positives, where an
+  in-flight projection is classified as drift and blocks all pull requests;
+  false negatives, where an excessively long grace period permits a genuinely
+  lost projection; and baseline misuse, where new drift could be absorbed
+  instead of repaired. The implementation therefore uses a bounded grace
+  period, a ratchet baseline, and fail-closed handling of incomplete evidence.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "927de900ba22f596a15e46ae31d5e3991f3dab30"
+tracking_issue: "#1789"
+
+scope:
+  summary: >-
+    Add a read-only drift checker that compares the A-side claim record on
+    refs/heads/aid-claims/<AID> with the B-side work-item claim ledger on
+    refs/heads/work-item-claims. Detect permanent divergence between the two
+    authorities, distinguish in-flight projections through a bounded grace
+    period, and enforce a ratchet baseline for known historical drift.
+  in_scope:
+    - "Add scripts/ci/check_claim_authority_drift.py to compare A-side claim records with the B-side work-item claim ledger for the same work-item ID."
+    - "Read A-side records from refs/heads/aid-claims/<AID> at scripts/ci/aid-claims/records/<AID>.yaml."
+    - "Read the B-side ledger from refs/heads/work-item-claims at 14-ai-development/work-items/registry/work-item-claims.yaml."
+    - "Detect A-only claims beyond the grace period, active B-only claims, status mismatches, and PR or work-item path binding mismatches."
+    - "Use a bounded grace period to avoid classifying an in-flight A-to-B projection as permanent drift."
+    - "Use scripts/ci/baselines/claim-authority-drift.txt as a ratchet baseline for known historical drift; new drift fails, repaired entries are removed, and stale entries do not fail."
+    - "Fail closed with exit code 2 and an INCOMPLETE result when a required ref cannot be read, YAML cannot be parsed, or required fields are missing."
+    - "Preserve exit codes 0 for PASS, 1 for unbaselined drift, and 2 for incomplete evidence."
+    - "Support --offline using local records and the local ledger."
+    - "Add .github/workflows/claim-authority-drift.yml for pull_request and merge_group events, with the job display name Claim authority drift."
+    - "Add 16 self-tests using temporary Git repositories without network access."
+  files_out_of_scope:
+    - "Changing scripts/ci/check_work_item_claims.py."
+    - "Changing scripts/ci/check_work_item_uniqueness.py."
+    - "Changing scripts/ci/claim_work_item.py."
+    - "Changing scripts/ci/claim_work_item_id.py."
+    - "Changing .github/workflows/document-management.yml."
+    - "Changing 14-ai-development/PR-GOVERNANCE-001.md."
+    - "Changing the existing claim authority write or projection behavior."
+    - "Changing branch protection or asserting that the new context is already enforced by branch protection."
+    - "Claiming GitHub Actions CI success, independent review, or Owner acceptance."
+  change_boundary: >-
+    The implementation adds a read-only consistency checker, its tests,
+    historical-drift baseline, workflow, and work-item evidence records. It
+    does not modify the existing claim tools, projection implementation,
+    document-management workflow, or PR governance policy. The workflow
+    declares pull_request and merge_group triggers; branch-protection
+    enforcement is not claimed.
+
+evidence:
+  - "Issue #1789: Add a required gate to detect divergence between A-side claims and the B-side work-item ledger."
+  - "Implementation branch: feat/2026-11-30-claim-authority-drift."
+  - "Base branch: main."
+  - "Recorded base commit SHA: 927de900ba22f596a15e46ae31d5e3991f3dab30; the implementation branch is to be rebased onto the latest main before push, and the executor will record any resulting base change."
+  - "Implementation session: 6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2 (ChatGPT, acct3); five prompt deliveries returned HTTP 200."
+  - "Prompt archive: 14-ai-development/work-items/AID-2026-449/prompt-v1.md. The executor will mechanically fill 2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0, 122942, and be061eac9f1618d85ab69f2370dabc095d4a9cde after the prompt archive has been written."
+  - "Prompt provenance: NOT_VERIFIED."
+  - "Local unittest result: python -m unittest discover -s scripts/ci -p 'test_check_claim_authority_drift.py' — 16 tests, OK (0 failures, 0 errors)."
+  - "Real-ref checker result: python scripts/ci/check_claim_authority_drift.py — exit 0; A=31 B=229 in_flight=4 baselined=34; final line CLAIM-AUTHORITY-DRIFT: PASS."
+  - "The local test fixture defect involving a duplicated refs/heads prefix in git branch creation was corrected."
+  - "The local test fixture defect involving a null claims: ledger was corrected."
+  - "The local test fixture defect involving git commit failure when content was unchanged was corrected."
+  - "The local test fixture schema assertion was corrected because baseline_stale is a list."
+  - "The 34 baseline entries represent known historical drift; the baseline is a ratchet and does not authorize new drift."
+  - "GitHub Actions CI has not run; independent review and Owner acceptance are NOT_ASSIGNED."
+  - "The three prompt archive placeholders 2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0, 122942, and be061eac9f1618d85ab69f2370dabc095d4a9cde are to be mechanically backfilled by the executor after the prompt archive is persisted; no prompt digest, byte count, or blob identity is asserted before that operation."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-449/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_claim_authority_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_claim_authority_drift.py"
+    relationship: code
+  - path: "scripts/ci/baselines/claim-authority-drift.txt"
+    relationship: evidence
+  - path: ".github/workflows/claim-authority-drift.yml"
+    relationship: implementation
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the read-only A-side/B-side claim-authority drift checker,
+    16-test local suite, historical-drift ratchet baseline, workflow, and
+    work-item evidence records. The local unit suite passes and the checker
+    passes against the real local refs. GitHub Actions CI, independent review,
+    and Owner acceptance remain uncompleted or unassigned.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/check_claim_authority_drift.py"
+    - "scripts/ci/test_check_claim_authority_drift.py"
+    - "scripts/ci/baselines/claim-authority-drift.txt"
+    - ".github/workflows/claim-authority-drift.yml"
+    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-449/evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest discover -s scripts/ci -p 'test_check_claim_authority_drift.py' — 16 tests, OK; 0 failures and 0 errors."
+    - "python scripts/ci/check_claim_authority_drift.py — exit 0 against real local refs; A=31 B=229 in_flight=4 baselined=34; final line CLAIM-AUTHORITY-DRIFT: PASS."
+    - "Fixture repair — removed the duplicated refs/heads prefix caused by passing a fully qualified ref to git branch; the A-side fixture set is no longer empty."
+    - "Fixture repair — handled an empty ledger represented by claims: with a null YAML value."
+    - "Fixture repair — avoided attempting a Git commit when fixture content was unchanged."
+    - "Fixture repair — corrected the schema assertion to treat baseline_stale as a list."
+    - "GitHub Actions CI — NOT_RUN; the workflow has not yet run on a pushed pull request."
+    - "Independent review — NOT_ASSIGNED."
+    - "Owner acceptance — NOT_ASSIGNED."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1789"
+    implementing_ai_session: "6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    executed_prompt_sha256: "2f1c0cfd18c57056546473376e93df84d52b1212433a5d28de0f2297ecac2ba0"
+    executed_prompt_bytes: "122942"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0d3678-ea64-83ec-b7b4-0e1dc5b746f2"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
