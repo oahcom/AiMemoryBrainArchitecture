@@ -342,6 +342,123 @@ class ClaimToolTests(unittest.TestCase):
         self.assertEqual(api.create_calls, [])
 
 
+    def test_tree_preflight_recognizes_approved_stage0_nested_proposed_id(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status=(
+                        "coordinator_verified_unique_see_identifier_evidence"
+                    ),
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.IdAlreadyPresentInTree) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn(work_item_id, str(raised.exception))
+        self.assertIn("AID-2026-900/manifest.yaml", str(raised.exception))
+
+
+    def test_tree_preflight_rejects_matching_stage0_nested_id_without_identifier_status(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status=None,
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.ApiError) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn("unverified STAGE_0 work_item.proposed_id", str(raised.exception))
+        self.assertIn("identifier_status", str(raised.exception))
+        self.assertNotIn(
+            "ID_ALREADY_PRESENT_IN_BASE_TREE",
+            str(raised.exception),
+        )
+        self.assertEqual(api.create_calls, [])
+
+
+    def test_tree_preflight_rejects_matching_stage0_nested_id_with_wrong_identifier_status(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status="unverified",
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.ApiError) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn("unverified STAGE_0 work_item.proposed_id", str(raised.exception))
+        self.assertIn("identifier_status", str(raised.exception))
+        self.assertNotIn(
+            "ID_ALREADY_PRESENT_IN_BASE_TREE",
+            str(raised.exception),
+        )
+        self.assertEqual(api.create_calls, [])
+
+
+    def test_tree_preflight_preserves_flat_manifest_work_item_id_and_aid_behavior(self):
+        work_item_id = "AID-2026-381"
+
+        flat_manifests = (
+            (
+                "14-ai-development/work-items/"
+                "AID-2026-900/manifest.yaml",
+                f"work_item_id: {work_item_id}\ntitle: flat work_item_id\n",
+            ),
+            (
+                "14-ai-development/work-items/"
+                "AID-2026-901/manifest.yaml",
+                f"aid: {work_item_id}\ntitle: flat aid\n",
+            ),
+        )
+
+        for path, content in flat_manifests:
+            with self.subTest(path=path):
+                api = FakeApi(tree={path: content})
+
+                with self.assertRaises(claim_tool.IdAlreadyPresentInTree) as raised:
+                    claim_tool.check_id_absent_from_tree(
+                        api,
+                        base_sha="base",
+                        work_item_id=work_item_id,
+                    )
+
+                self.assertIn(work_item_id, str(raised.exception))
+                self.assertIn(path, str(raised.exception))
+
 class CheckerTests(unittest.TestCase):
     def setUp(self):
         self.fixture = GitFixture()

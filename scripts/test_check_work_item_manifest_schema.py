@@ -128,6 +128,158 @@ def run_checker(root: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 
 
 class LegacyCompatibilityTests(unittest.TestCase):
+    def _stage0_manifest(
+        self,
+        *,
+        proposed_id="AID-2026-424",
+        identifier_status="coordinator_verified_unique_see_identifier_evidence",
+        include_identifier_status=True,
+        top_level_id=None,
+        record_type="STAGE_0_WORK_ITEM_REGISTRATION",
+    ):
+        content = f'record_type: "{record_type}"\n'
+
+        if top_level_id is not None:
+            content += f'work_item_id: "{top_level_id}"\n'
+
+        content += "work_item:\n"
+
+        if proposed_id is not None:
+            content += f'  proposed_id: "{proposed_id}"\n'
+
+        if include_identifier_status:
+            content += f'  identifier_status: "{identifier_status}"\n'
+
+        content += REQUIRED.replace("work_item_id: AID-TEST\n", "")
+        return content
+
+    def test_stage0_approved_nested_identity_does_not_require_top_level_id(self):
+        content = self._stage0_manifest()
+
+        errors = validate_text(
+            content,
+            "stage0-approved-nested.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertNotIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+        self.assertEqual(errors, [])
+
+    def test_stage0_nested_identity_without_identifier_status_is_rejected(self):
+        content = self._stage0_manifest(
+            include_identifier_status=False,
+        )
+
+        errors = validate_text(
+            content,
+            "stage0-missing-identifier-status.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertTrue(
+            any(
+                "work_item.identifier_status must equal" in error
+                for error in errors
+            ),
+            errors,
+        )
+        self.assertIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+
+    def test_stage0_nested_identity_with_wrong_identifier_status_is_rejected(self):
+        content = self._stage0_manifest(
+            identifier_status="coordinator_pending",
+        )
+
+        errors = validate_text(
+            content,
+            "stage0-wrong-identifier-status.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertTrue(
+            any(
+                "work_item.identifier_status must equal" in error
+                for error in errors
+            ),
+            errors,
+        )
+        self.assertIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+
+    def test_stage0_top_level_and_matching_approved_nested_identity_pass(self):
+        content = self._stage0_manifest(
+            top_level_id="AID-2026-424",
+        )
+
+        errors = validate_text(
+            content,
+            "stage0-matching-top-level-and-nested.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertNotIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+        self.assertEqual(errors, [])
+
+    def test_stage0_conflicting_top_level_and_approved_nested_identity_is_rejected(self):
+        content = self._stage0_manifest(
+            top_level_id="AID-2026-425",
+        )
+
+        errors = validate_text(
+            content,
+            "stage0-conflicting-top-level-and-nested.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertTrue(
+            any(
+                "STAGE_0 manifest identity declarations conflict" in error
+                for error in errors
+            ),
+            errors,
+        )
+
+    def test_flat_manifest_still_requires_top_level_work_item_id(self):
+        content = REQUIRED.replace("work_item_id: AID-TEST\n", "")
+
+        errors = validate_text(
+            content,
+            "flat-missing-work-item-id.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+
+    def test_non_stage0_nested_proposed_id_does_not_satisfy_top_level_requirement(self):
+        content = self._stage0_manifest(
+            record_type="ORDINARY_WORK_ITEM",
+        )
+
+        errors = validate_text(
+            content,
+            "non-stage0-nested-proposed-id.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+
+        self.assertIn(
+            "missing required top-level key: work_item_id",
+            errors,
+        )
+
     def test_empty_documentation_legacy_fixture(self):
         errors = validate_text(
             REQUIRED.replace(
