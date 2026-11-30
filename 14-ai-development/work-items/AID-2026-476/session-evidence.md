@@ -32,9 +32,9 @@ document_metadata:
 
 - ChatGPT conversation reference: `6b0d8e41-93e0-83ec-8f1f-c1a1c95ea209`
 - The executed prompt snapshot is committed as `14-ai-development/work-items/AID-2026-476/prompt-v1.md`.
-- The committed prompt snapshot contains 54718 bytes and has SHA-256 `1bcff975d2e43ed7dfe8c30a399bc0b8084a7811ac406e330a66a833aa782c22`.
+- The committed prompt snapshot contains 54709 bytes and has SHA-256 `5384d4b700a019d55f0a91cdcc25e3422dcb6a27b2762d71183cb6cce1cb6e24`.
 - The prompt snapshot is the executed prompt artifact after normalization under the repository's `*.md text eol=lf` rule.
-- The prompt snapshot's repository blob identifier is `4a6ecd5f1e90f36582a7d0da12c577d1ffed1335`.
+- The prompt snapshot's repository blob identifier is `cd6c55edb95bc1903d3f3efc6aecbf76fed3fe26`.
 
 ## AI-visible output
 
