@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-462
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1812
+  source_branch: fix/session-evidence-parser-residual
+  created_at: "2026-11-30T13:38:46Z"
+  expires_at: "2026-12-14T13:38:46Z"
+  nonce: "95818eb2a3b32c481fe959889b4705a9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-462/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-462
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
