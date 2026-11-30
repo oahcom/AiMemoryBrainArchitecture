@@ -229,6 +229,16 @@ jobs:
         run: |
           python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
 
+      # The review contract is now a base-tree inventory intersected with the
+      # base tree's findings, not "whatever the base tree happened to contain".
+      # A ratchet that is only exercised through the gate is a ratchet nobody
+      # has shown to reject anything, so the A-T cases run as their own step.
+      - name: Self-check the review contract baseline
+        run: |
+          python3 -m unittest discover \
+            -s scripts/ci/tests \
+            -p "test_review_contract_baseline.py"
+
       - name: Self-check manifest blob-pin base resolution and negative assertion
         run: |
           set -euo pipefail
