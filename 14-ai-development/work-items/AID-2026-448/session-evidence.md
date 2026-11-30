@@ -44,152 +44,95 @@ document_metadata:
 
 # Session Evidence — AID-2026-448
 
-## Session role
+## Work identity
 
-Implementation-authoring session for AID-2026-448.
+- Work item: `AID-2026-448`
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Base branch: `main`
+- Base commit: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
+- Implementation branch: `fix/2026-11-30-protection-fingerprint-baseline-sync`
+- Implementation commit: `dc9e550c4e178b5677b62170e661be91d7c643ce`
+- Pull request: #1795
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1795
+- Session date: `2026-11-30`
 
-- Work item: AID-2026-448
-- Repository: oahcom/AiMemoryBrainArchitecture
-- Target branch: main
-- Base SHA: f21a82040d7162fa4acf20d4343ce0565a41c7cd
-- Work branch: fix/2026-11-30-protection-fingerprint-baseline-sync
-- Tracking Issue: NOT_ASSIGNED
-- Role: author the baseline synchronization, workflow diagnostic, work-item records, and PR description from the operator-supplied measurements.
+## Session and prompt provenance
 
-## Actual AI input and attribution
+- Implementing AI session: `NOT_RECORDED`
+- Prompt provenance verification: `NOT_VERIFIED`
+- Prompt snapshot: `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
+- Prompt snapshot blob SHA: `2bdad21e2c759230311ba58e0192184e2535f17d`
+- Prompt snapshot SHA-256: `ed26c2895c189555b4c0cc3252b8345363b30caef8a1215947e3573040890238`
+- Prompt snapshot bytes: `9157`
+- Prompt snapshot is recorded as a work-item artifact; these measurements do not assert that manifest pin placeholders have already been substituted.
 
-The task specification for AID-2026-448 was supplied directly in the
-ChatGPT conversation.
+## Implementation state
 
-ChatGPT authored:
+- Status: `IN_PROGRESS`
+- Pull request state: created and pushed; merge not established.
+- Independent review: `PENDING`
+- Owner acceptance: `NOT_RECORDED`
 
-- the implementation decisions;
-- the work-item manifest;
-- the evidence record;
-- this session-evidence record;
-- the prompt snapshot;
-- the baseline JSON;
-- the workflow YAML;
-- the INDEX registration row;
-- the proposed PR body.
+## Files changed
 
-The execution agent is the human-authorized operator. The operator
-performs mechanical file creation, prompt pin measurement, local
-validation, branch operations, PR creation, and workflow dispatch.
+1. `.github/workflows/protection-fingerprint.yml`
+2. `scripts/ci/baselines/protection-fingerprint.json`
+3. `14-ai-development/work-items/INDEX.md`
+4. `14-ai-development/work-items/AID-2026-448/manifest.yaml`
+5. `14-ai-development/work-items/AID-2026-448/evidence.md`
+6. `14-ai-development/work-items/AID-2026-448/session-evidence.md`
+7. `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
 
-The original platform session UUID is:
+## Verification record
 
-`NOT_RECORDED`
+All five local verification commands were run against `dc9e550c4e178b5677b62170e661be91d7c643ce`.
 
-The session identity provenance is:
+| Check | Exit code | Result |
+|---|---:|---|
+| `python scripts/ci/test_check_protection_fingerprint.py` | 0 | PASS |
+| `python scripts/check_document_management.py --require-changed origin/main` | 0 | PASS; no GOV-DOC-002 violations |
+| `python scripts/check_traceability.py --index-only` | 0 | PASS with 160 warnings; 0 errors |
+| `python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"` | 0 | PASS; 0 new regressions |
+| `python scripts/ci/check_manifest_blob_pins.py --commit HEAD` | 0 | PASS; 671 pins checked, 671 ok, 0 mismatches |
 
-`NOT_VERIFIED`
+The manifest blob-pin check reported:
 
-The exact prompt transmission identifier and original transmission
-timestamps are:
+```text
+main=dc9e550c4e178b5677b62170e661be91d7c643ce manifests=228 pins=671 ok=671 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=671
+ledger_records=2
+sixclass: candidate_instances=671 verified=671 mismatch=0 path_missing=0 unresolved=0 non_blob=0 unclassified=0
+conservation_classifications=671=671+0+0+0+0+0 pins_total=671 pins_checked=671 candidate_instances_equals_pins_checked=True
+conservation_occurrences=NOT_APPLICABLE_PHASE_ONE
+integrity: silent=0 unclassified=0 duplicate_classifications=0 duplicate_occurrence_ids=0
+ledger_violations=0
+```
 
-`NOT_RECORDED`
+The traceability check emitted the following warning, while returning exit code 0:
 
-No session identifier or provenance claim is invented.
+```text
+WARN T-05 AID-2026-448 tracking_issue is descriptive/free text; no authoritative requirement mapping can be inferred
+```
 
-## Prompt snapshot
+## Protection endpoint and workflow evidence
 
-The task specification is preserved in:
+- The measured root branch-protection endpoint returned HTTP 200 using an Administration-authorized credential.
+- The measured normalized schema-v4 state contains 12 fields and 19 required status-check contexts.
+- The root response omitted `required_pull_request_reviews`; its normalized root-field value is `null`. The separate review sub-endpoint returned `required_approving_review_count: 1`.
+- The rotated `PROTECTION_FINGERPRINT_TOKEN` secret update returned HTTP 204.
+- The rotated credential subsequently read the root endpoint with HTTP 200.
+- A local full-mode checker execution using that credential returned `rc=0` and reported zero changed, loosened, or tightened fields.
 
-`14-ai-development/work-items/AID-2026-448/prompt-v1.md`
+Workflow dispatches on PR head `dc9e550c4`:
 
-The snapshot is an authored reconstruction of the task specification
-for repository evidence purposes. It is not represented as an
-independently authenticated copy of a platform transmission.
+| Run | Result | Evidence |
+|---|---|---|
+| `46392033638` | FAILURE | Transient REST API quota exhaustion caused HTTP 403; summary-only verification was marked INCOMPLETE and failed as designed. The new diagnostic messages were emitted. |
+| `46393575909` | SUCCESS | Full-mode verification completed; checker reported 0 changed, 0 loosened, 0 tightened fields. |
 
-Prompt SHA-256:
+The first dispatch's HTTP 403 is attributed to contemporaneous API quota exhaustion from concurrent sessions, not to a demonstrated permission failure of the rotated credential. The subsequent successful full-mode dispatch and successful local full-mode check provide evidence that the credential could read the root endpoint.
 
-`__PROMPT_SHA256__`
+## Current disposition
 
-Prompt bytes:
+The implementation commit is pushed and PR #1795 is open. The five local verification commands returned exit code 0, and the successful workflow dispatch completed full-mode fingerprint verification.
 
-`__PROMPT_BYTES__`
-
-Git blob SHA:
-
-`__PROMPT_BLOB_SHA__`
-
-Prompt provenance:
-
-`NOT_VERIFIED`
-
-The operator is responsible for mechanically measuring and inserting
-the actual byte count, SHA-256 and Git blob SHA before committing.
-
-## Evidence supplied to the authoring session
-
-The operator supplied:
-
-- the exact origin/main commit;
-- the successful Administration-authorized root protection response;
-- the normalized twelve-field fingerprint;
-- the branch summary endpoint response;
-- all three relevant sub-endpoint results;
-- the root/sub-endpoint reviews discrepancy;
-- the empty branch-ruleset response;
-- the complete failure diagnosis for workflow run 46373306503;
-- the local full-mode checker output;
-- the declared-context checker output;
-- the current baseline JSON;
-- the current workflow YAML;
-- the checker semantics and existing test coverage;
-- the work-item allocation receipt.
-
-These are supplied measurements. This record does not claim that
-the authoring session independently authenticated the API requests
-or executed the operator's commands.
-
-## AI-visible output
-
-The authored deliverables are:
-
-1. `14-ai-development/work-items/AID-2026-448/manifest.yaml`
-2. `14-ai-development/work-items/AID-2026-448/evidence.md`
-3. `14-ai-development/work-items/AID-2026-448/session-evidence.md`
-4. `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
-5. `14-ai-development/work-items/INDEX.md` — one appended registration row
-6. `scripts/ci/baselines/protection-fingerprint.json`
-7. `.github/workflows/protection-fingerprint.yml`
-8. Pull request description
-
-## Execution-agent responsibilities
-
-The operator is responsible for:
-
-- mechanically creating the authored files;
-- filling the three prompt pin placeholders from the committed prompt;
-- running the specified repository checks;
-- recording actual outputs without rewriting them as stronger claims;
-- rotating `PROTECTION_FINGERPRINT_TOKEN` to a credential verified to read the root protection endpoint;
-- creating the pull request;
-- inserting the actual Head SHA in the PR body;
-- dispatching the workflow when appropriate;
-- recording the actual dispatch run identifier;
-- obtaining independent review and required acceptance.
-
-No operator action is represented as complete until its actual result
-is returned and recorded.
-
-## Verification limits
-
-The local full-mode checker result on origin/main is a supplied
-pre-change measurement. It is not a new-Head test.
-
-The historical failed workflow run is evidence of the defect, not
-evidence that the proposed correction works.
-
-At the time this record is authored:
-
-- new PR Head CI: NOT_RUN;
-- repository validation on the new Head: NOT_RECORDED;
-- secret rotation: NOT_VERIFIED;
-- independent review: NOT_ASSIGNED;
-- Owner acceptance: NOT_ASSIGNED;
-- merge: NOT_OCCURRED.
-
-No CI pass, independent review, merge, or Owner acceptance is asserted.
+Other required PR checks, independent review, merge, and Owner acceptance are not recorded as complete. Work item status remains `IN_PROGRESS`.
