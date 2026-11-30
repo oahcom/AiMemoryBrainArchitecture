@@ -46,8 +46,12 @@ jobs:
 
       - name: Fetch the authoritative claim ledger
         run: |
-          git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims" \
-            || echo "::warning::the authoritative claim ledger ref is absent; the pull-request and merge-group checks will report INCOMPLETE"
+          if ! git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
+            echo "::error::the authoritative claim ledger ref is unreadable; the verdict is INCOMPLETE"
+            exit 3
+          fi
+          git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null \
+            || { echo "::error::the claim ledger does not resolve to a commit"; exit 3; }
 
       # A PR's event base SHA can be stale by the time this job executes.
       # Fetch the target branch itself and evaluate the exact generated merge
@@ -86,6 +90,7 @@ jobs:
               --base "refs/remotes/origin/$BASE_REF" \
               --head "$CANDIDATE_SHA" \
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
               --repository "$REPOSITORY"
 
@@ -122,6 +127,7 @@ jobs:
               --base "$MG_BASE" \
               --head "$MG_HEAD" \
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin} \
               --pull-request "$RESOLVED" \
               --repository "$REPOSITORY"
 
@@ -137,7 +143,9 @@ jobs:
             # the event does not carry.
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$PUSH_BEFORE" \
-              --head "$CANDIDATE_SHA"
+              --head "$CANDIDATE_SHA" \
+              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
+              ${LEDGER_REF:+--remote origin}
 
           else
             echo "::error::unsupported event '$EVENT_NAME'; uniqueness verdict is INCOMPLETE"
@@ -242,8 +250,22 @@ jobs:
             local head="$2"
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$base" \
-              --head "$head"
+              --head "$head" \
+              --registry-ref refs/remotes/origin/work-item-claims \
+              --remote origin
           }
+
+          if ! git fetch origin \
+            "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
+            echo "::error::unable to fetch refs/heads/work-item-claims; the ledger is unreadable and uniqueness cannot be evaluated"
+            exit 3
+          fi
+
+          if ! git rev-parse --verify -q \
+            "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
+            echo "::error::the fetched claim ledger does not resolve to a commit"
+            exit 3
+          fi
 
           case "$EVENT_NAME" in
             pull_request)

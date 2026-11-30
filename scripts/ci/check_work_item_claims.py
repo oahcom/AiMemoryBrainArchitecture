@@ -10,6 +10,9 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
 
   CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
   UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
+                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
+                              it never authorises a new use
   CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
   CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
                               is already on the base tree, the candidate carries
@@ -169,10 +172,6 @@ def validate_record(
     status = record.get("status")
     if status not in KNOWN_STATUSES:
         problems.append(f"status {status!r} is not one of {sorted(KNOWN_STATUSES)}")
-    elif status in TERMINAL_STATUSES:
-        problems.append(
-            f"status {status} is a permanent tombstone; the id is never reissued"
-        )
 
     claim = record.get("claim")
     if not isinstance(claim, dict):
@@ -463,6 +462,16 @@ def _check(
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
                 f"commit={ref_sha}: {'; '.join(problems)}"
+            )
+            continue
+        # A terminal record is structurally valid but never authorises a new
+        # use: the id is a permanent tombstone (DUAL-AUTHORITY Q1/Q5/Q6).
+        if record.get("status") != "CLAIMED":
+            violations.append(
+                f"AID_ALREADY_CLAIMED {work_item_id} "
+                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: "
+                f"permanent tombstone status={record.get('status')}; the id is "
+                "never reissued"
             )
             continue
         checked += 1
