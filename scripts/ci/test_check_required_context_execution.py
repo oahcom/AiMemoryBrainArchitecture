@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import io
+import http.client
 import json
 import os
 import tempfile
@@ -779,6 +780,88 @@ class RequiredContextExecutionTests(unittest.TestCase):
             checker.main(["--pr", "1469", "--all-open"])
 
         self.assertEqual(ctx.exception.code, 2)
+
+
+class ApiTransportRetryTests(unittest.TestCase):
+    """A truncated body is a transport fault, not a verdict."""
+
+    def test_truncated_body_is_retried_before_it_is_incomplete(self):
+        payload = [{"number": 1766}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request,
+            "urlopen",
+            side_effect=[
+                http.client.IncompleteRead(b"partial"),
+                response,
+            ],
+        ), patch.object(checker.time, "sleep") as sleep:
+            result = checker._api_get_list("repos/x/y/pulls", "token")
+
+        self.assertEqual(result, payload)
+        self.assertEqual(sleep.call_count, 1)
+
+    def test_exhausted_truncated_bodies_are_incomplete(self):
+        error = http.client.IncompleteRead(b"partial")
+
+        with patch.object(
+            checker.urllib.request, "urlopen", side_effect=error
+        ), patch.object(checker.time, "sleep"):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_list("repos/x/y/pulls", "token")
+
+        message = str(ctx.exception)
+        self.assertIn("transport truncated", message)
+        self.assertIn(
+            f"attempts={checker.API_TRANSPORT_ATTEMPTS}", message
+        )
+
+
+class AllOpenAggregationTests(unittest.TestCase):
+    """`--all-open` is a repository-level evidence audit, not a PR health gate.
+
+    A single pull request may be ABSENT, STALE, FAILED or INCOMPLETE for reasons
+    the repository cannot fix from here (a conflicting head, a queued run, a
+    draft). Those verdicts are reported and never fail the audit; only
+    unavailable global evidence -- the open-pull-request list itself -- exits 2.
+    """
+
+    def test_per_pull_request_verdicts_are_reported_not_fatal(self):
+        verdicts = [
+            {
+                "verdict": "FAILED",
+                "head_sha": "a" * 40,
+                "mergeable_state": "dirty",
+            },
+            {
+                "verdict": "ABSENT",
+                "head_sha": "b" * 40,
+                "mergeable_state": "clean",
+            },
+        ]
+
+        with patch.object(
+            checker, "open_pull_requests", return_value=[11, 12]
+        ), patch.object(
+            checker, "evaluate_pr", side_effect=verdicts
+        ), patch.dict(
+            "os.environ", {"GITHUB_TOKEN": "test-token"}
+        ):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 0)
+
+    def test_unlistable_open_pull_requests_is_incomplete(self):
+        with patch.object(
+            checker,
+            "open_pull_requests",
+            side_effect=RuntimeError("pagination failed"),
+        ), patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 2)
 
 
 if __name__ == "__main__":
