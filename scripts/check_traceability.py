@@ -891,9 +891,13 @@ def compare_index_prompt(
     cell: str,
     declaration: dict,
 ) -> Tuple[str, str]:
-    """Return (status, detail) for one INDEX row against one manifest.
+    """Return (status, detail) for two-sided INDEX/manifest prompt parity.
 
-    Status is `PASS`, `NOT_COMPARABLE` or `ERROR <code>`.
+    SHA-256 is mandatory whenever either side asserts a digest. Byte counts
+    are compared only when the manifest declares prompt_bytes; that field is
+    optional, so an INDEX-only byte count is informational.
+
+    Status is PASS, NOT_COMPARABLE or ERROR <code>.
     """
     if declaration["invalid"]:
         return "ERROR INVALID", "; ".join(declaration["invalid"])
@@ -902,75 +906,90 @@ def compare_index_prompt(
     declared_bytes = declaration["bytes"]
     digests, sizes = index_prompt_claims(cell)
 
-    if (declared_sha is None) != (declared_bytes is None):
-        return (
-            "ERROR INCOMPLETE",
-            "manifest declares only {}".format(
-                "prompt_sha256" if declared_sha is not None else "prompt_bytes"
-            ),
-        )
-
-    if declared_sha is None:
-        if digests or sizes:
-            return (
-                "ERROR UNDECLARED",
-                "INDEX asserts {} but the manifest declares no prompt".format(
-                    ", ".join(
-                        sorted(
-                            ["{} bytes".format(size) for size in sizes]
-                            + sorted(digests)
-                        )
-                    )
-                ),
-            )
-
-        return "NOT_COMPARABLE", "neither side declares a prompt"
-
+    # A digest is an identity assertion. Multiple distinct identities in one
+    # INDEX cell are contradictory regardless of the manifest declaration.
     if len(digests) > 1:
         return (
             "ERROR CONFLICT",
             "INDEX Prompt cell holds {} distinct digests".format(len(digests)),
         )
 
-    if len(sizes) > 1:
-        return (
-            "ERROR CONFLICT",
-            "INDEX Prompt cell holds {} distinct byte counts".format(len(sizes)),
-        )
+    # A digest asserted by INDEX must have a manifest counterpart. A byte
+    # count alone is also undeclared when neither manifest field exists.
+    if declared_sha is None:
+        if digests or (declared_bytes is None and sizes):
+            claims = (
+                ["{} bytes".format(size) for size in sizes]
+                + sorted(digests)
+            )
+            return (
+                "ERROR UNDECLARED",
+                "INDEX asserts {} but the manifest declares no "
+                "corresponding prompt evidence".format(
+                    ", ".join(sorted(claims))
+                ),
+            )
 
-    if not sizes:
-        return "ERROR BYTES_MISSING", "INDEX Prompt cell has no byte count"
+    # Digest parity is mandatory. Neither side may silently omit or replace
+    # a digest declared by the other side.
+    if declared_sha is not None:
+        if not digests:
+            return (
+                "ERROR SHA_MISSING",
+                "INDEX Prompt cell has no SHA-256",
+            )
 
-    if not digests:
-        return "ERROR SHA_MISSING", "INDEX Prompt cell has no SHA-256"
+        actual_digest = next(iter(digests))
+        if actual_digest != declared_sha:
+            return (
+                "ERROR SHA_MISMATCH",
+                "INDEX digest differs from the manifest's prompt_sha256",
+            )
 
-    actual_bytes = next(iter(sizes))
-    actual_digest = next(iter(digests))
+    # prompt_bytes is optional in the manifest schema. INDEX-only byte
+    # counts therefore do not fail when the manifest does not declare them.
+    # Once the manifest declares bytes, however, INDEX must supply exactly
+    # one matching count.
+    if declared_bytes is not None:
+        if len(sizes) > 1:
+            return (
+                "ERROR CONFLICT",
+                "INDEX Prompt cell holds {} distinct byte counts".format(
+                    len(sizes)
+                ),
+            )
 
-    if actual_bytes != declared_bytes:
-        return (
-            "ERROR BYTES_MISMATCH",
-            "INDEX says {} bytes, manifest says {}".format(
-                actual_bytes, declared_bytes
-            ),
-        )
+        if not sizes:
+            return (
+                "ERROR BYTES_MISSING",
+                "INDEX Prompt cell has no byte count",
+            )
 
-    if actual_digest != declared_sha:
-        return (
-            "ERROR SHA_MISMATCH",
-            "INDEX digest differs from the manifest's prompt_sha256",
-        )
+        actual_bytes = next(iter(sizes))
+        if actual_bytes != declared_bytes:
+            return (
+                "ERROR BYTES_MISMATCH",
+                "INDEX says {} bytes, manifest says {}".format(
+                    actual_bytes, declared_bytes
+                ),
+            )
+
+    # A byte-only manifest declaration is comparable even without a digest.
+    # A completely undeclared pair with no concrete INDEX assertion is not.
+    if declared_sha is None and declared_bytes is None:
+        return "NOT_COMPARABLE", "neither side declares a prompt"
 
     return "PASS", ""
 
 
 def load_t09_baseline(root: Path) -> set:
-    """Read the existing-findings ledger for T-09.
+    """Read the unresolved historical T-09 findings ledger.
 
-    A new check that fails on a hundred pre-existing rows cannot be switched on
-    in the same commit that introduces it. The ledger names each finding that
-    predates the check; anything not named fails, and a name that stops
-    reproducing fails too, so the ledger can only shrink.
+    The ledger contains only findings that predate the current two-sided
+    parity rule. New findings are always errors. A recorded finding that
+    stops reproducing is also an error, requiring its entry to be removed.
+    Repairs therefore make the ledger shrink; it cannot grandfather new
+    findings or authorize new discrepancies.
     """
     path = root / T09_BASELINE_PATH
 
@@ -996,7 +1015,12 @@ def validate_index_prompt_parity(
     index_prompt_rows: Dict[str, List[str]],
     reporter: Reporter,
 ) -> None:
-    """T-09: every INDEX Prompt cell must match its manifest declaration."""
+    """T-09: enforce two-sided INDEX/manifest prompt evidence parity.
+
+    SHA-256 declarations must agree whenever asserted. Byte counts are
+    compared when the manifest declares prompt_bytes; INDEX-only byte
+    counts are informational because prompt_bytes is optional.
+    """
     baseline = load_t09_baseline(root)
     produced = set()
     baselined = 0
