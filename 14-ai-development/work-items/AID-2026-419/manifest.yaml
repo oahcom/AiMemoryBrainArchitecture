@@ -23,7 +23,7 @@ prompt_id: AID-2026-419-PROMPT
 prompt_version: v1
 prompt_status: RECORDED_NOT_FROZEN
 prompt_file: 14-ai-development/work-items/AID-2026-419/prompt-v1.md
-prompt_file_blob_sha: "ef11335d3b4ea00ad733f132c40475355218df08"
+prompt_file_blob_sha: "c9daf9b7089960cf2f4588616012b057ce9f8b43"
 prompt_sha256: "d3667fac173d45923132d381a6961bca955350867f57effc2865083194cf3b38"
 prompt_commit_trace_initial_registration: true
 
