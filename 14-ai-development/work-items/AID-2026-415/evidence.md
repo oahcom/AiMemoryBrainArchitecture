@@ -617,6 +617,8 @@ Both conditions remain outstanding.
 - Effective status: AID-2026-415 remains `BLOCKED`; `post-merge-disposition.md` remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
 
 
+## N49 — PR #1722 exact-head CI results (24 contexts)
+
 PR #1722 was created under the N48 Option A ruling, continuing to use AID-2026-415. No new work item was created, and no claim command was executed.
 
 Exact PR coordinates reported at creation:
@@ -721,3 +723,4 @@ The 21 successful contexts do not cancel or waive the three failed contexts. Con
 
 This CI record does not authorize merging PR #1722, changing historical claims, retroactively ratifying either external merge, or rolling back either merge.
 
+The AID-2026-415 work-item and review status remain `BLOCKED` pending the applicable independent review and authorized governance disposition.
