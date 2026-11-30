@@ -8,6 +8,7 @@ status: MERGED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Owner G
 acceptance_authority: "Owner G with dependent Owners B, D, I and Storage/Consistency; Owner A governance review"
+date: "2026-11-26"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: d914e8a1f8a1ba24c21c41a9249489d544388185

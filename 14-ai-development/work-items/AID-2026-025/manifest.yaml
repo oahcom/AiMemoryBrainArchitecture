@@ -19,6 +19,7 @@ work_item:
   risk_level: "R3_SECURITY_AND_PROTOCOL"
   priority: "PENDING_AUTHORITY_DECISION"
 
+date: "2026-11-20"
 repository:
   name: "oahcom/AiMemoryBrainArchitecture"
   url: "https://github.com/oahcom/AiMemoryBrainArchitecture"
