@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Implementation behavior and local test measurements are recorded from the executed task. The prompt snapshot is reconstructed; original platform-transmitted bytes and provenance are not independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # AID-2026-432 Session Evidence
 
 ## Session role / use case
@@ -8,9 +28,9 @@ not rejected, without relaxing any rule the gate enforces.
 ## Actual AI input
 
 The executed prompt is committed verbatim at
-`14-ai-development/work-items/AID-2026-432/prompt-v1.md` (1866 bytes,
-SHA-256 `a1e69759767608b1abbeaad953eb269f4d167f71c7c98d52da628c305df7f1c1`,
-Git blob `0263fced87e322c8bd52be692c67b68dcaf2249b`).
+`14-ai-development/work-items/AID-2026-432/prompt-v1.md` (2544 bytes,
+SHA-256 `85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4`,
+Git blob `2d08a07c015f0c9986de34f467d8ccbc7649cd10`).
 
 In summary the prompt assigned this session to: fetch the raw `MISSING:` lines
 from seven failing `Session Evidence` jobs, classify each failure, obtain a
