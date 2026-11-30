@@ -25,7 +25,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-446 — Session Evidence
+# AID-2026-457 — Session Evidence
 
 ## 1. Session identity and authorization
 
@@ -44,10 +44,10 @@ document_metadata:
 4. `14-ai-development/reports/262-ac6-b-group-c11-disposition.zh-CN.md`
 5. `14-ai-development/reports/262-ac6-priority-and-exhaustiveness-status.en.md`
 6. `14-ai-development/reports/262-ac6-priority-and-exhaustiveness-status.zh-CN.md`
-7. `14-ai-development/work-items/AID-2026-446/manifest.yaml`
-8. `14-ai-development/work-items/AID-2026-446/prompt-v1.md`
-9. `14-ai-development/work-items/AID-2026-446/evidence.md`
-10. `14-ai-development/work-items/AID-2026-446/session-evidence.md`
+7. `14-ai-development/work-items/AID-2026-457/manifest.yaml`
+8. `14-ai-development/work-items/AID-2026-457/prompt-v1.md`
+9. `14-ai-development/work-items/AID-2026-457/evidence.md`
+10. `14-ai-development/work-items/AID-2026-457/session-evidence.md`
 11. `14-ai-development/work-items/INDEX.md` — INDEX row proposed separately; insertion not claimed here.
 
 ## 3. Work performed in this session
