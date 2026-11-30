@@ -30,13 +30,14 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation session."
-    canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
+    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation and subsequent exact-scope corrective work."
+    canonical_scope_id: "ai-development/aid-2026-386-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-386"
       - "implementation session"
       - "session input and output"
-      - "prompt sentinel"
+      - "exact-scope sentinel correction"
+      - "four-argument predicate"
       - "execution evidence boundary"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
@@ -135,3 +136,126 @@ the original platform input, or executed-prompt provenance.
 
 This document does not claim independent reproduction, independent
 review, Owner acceptance, or authenticated model-session provenance.
+
+## Subsequent corrective session — exact sentinel scope
+
+### Session role
+
+Subsequent corrective work for AID-2026-386: restore the exact
+AID-2026-261 manifest-path and prompt-snapshot-path boundary of the
+absent-prompt sentinel exception after the path-independent generalization
+introduced by PR #1645.
+
+This section records a later corrective task and its reported implementation
+and verification. It does not replace or rewrite the original implementation
+session record above.
+
+### Corrective task input
+
+The corrective task supplied the following decision:
+
+- The path-independent sentinel rule is broader than the exact historical
+  exception established by PR #1570.
+- The exception must require the exact AID-2026-261 manifest path.
+- The exception must require the exact AID-2026-261 `prompt-v1.md` snapshot
+  path.
+- The SHA-256 value must be exactly 64 zeroes.
+- The byte count must be integer `0`; boolean `false` is not accepted.
+- Both checker call sites must use the same predicate and supply the
+  manifest path.
+- An equivalent all-zero/zero-byte declaration in another work item must
+  remain a `PATH_MISSING` failure when its referenced file is absent.
+- An altered snapshot path under the AID-2026-261 manifest must also remain
+  a `PATH_MISSING` failure when absent.
+- The AID-2026-261 retired digest/byte-count declarations, prompt snapshot,
+  ledger, and baseline must not be modified merely to implement this
+  correction.
+
+The corrective task did not request a new prompt snapshot or a new
+session-evidence manifest entry.
+
+### Corrective output described
+
+The operator reports that the corrective implementation:
+
+- Restores the exact manifest-path and snapshot-path conditions in
+  `is_absent_prompt_snapshot_sentinel`.
+- Retains the exact all-zero SHA-256 and integer-zero byte-count checks.
+- Passes `manifest_path` through `walk_declarations`.
+- Supplies `manifest_path` at the `walk_declarations` sentinel call.
+- Supplies `manifest_path` at the `extract_manifest_pins` sentinel call.
+- Changes the cross-AID regression to require `PATH_MISSING`.
+- Adds a same-AID altered-snapshot-path regression requiring
+  `PATH_MISSING`.
+- Leaves the original `prompt-v1.md` snapshot and its existing blob pin
+  unchanged.
+- Does not add a new `session_evidence` entry or a new prompt snapshot.
+- Does not modify the AID-2026-261 manifest, ledger, or baseline.
+
+### Corrective commit and reported execution
+
+The operator reports the corrective local commit and branch as:
+
+```text
+branch=fix/aid-2026-386-exact-absent-prompt-sentinel
+base=9ff0221f1efe1058898e8c37412b6156217d1048
+commit=07ca51b167198aefd0201b8ef04b5cfc1716c7ff
+push_status=NOT_PUSHED
+merge_status=NOT_MERGED
+```
+
+The operator reports the following checker test result:
+
+```text
+python scripts/ci/test_check_manifest_blob_pins.py
+Ran 61 tests
+OK
+```
+
+The operator reports the following whole-tree checker result:
+
+```text
+python scripts/ci/check_manifest_blob_pins.py --commit 07ca51b16
+manifests=195 pins=552 ok=552 mismatch=0 path_missing=0 incomplete=0 unbound=0
+ledger_records=2
+rc=0
+```
+
+The operator additionally reports a workflow-equivalent ratchet PASS
+with `base=0 candidate=0 added=0 removed=0`, and successful parse,
+schema, registry, traceability, repository-hygiene, documentation-
+management, and Markdown-link gates. The schema result reportedly has
+zero new regressions; traceability reports zero errors; repository
+hygiene reports zero violations.
+
+These measurements are operator-reported and have not been independently
+reproduced by the author of this record.
+
+### Identity and provenance boundary
+
+This section is a subsequent corrective-session record, not an
+authenticated platform-session export.
+
+No new implementing AI session identifier is asserted here.
+The original manifest fields remain unchanged:
+
+- `implementing_ai_session: NOT_RECORDED`
+- `executed_prompt_provenance: NOT_VERIFIED`
+- `session_reference_status: NOT_RECORDED`
+
+The original `prompt-v1.md` remains the snapshot associated with the
+original implementation session. It is not represented as the prompt
+for this subsequent corrective session.
+
+### Review and acceptance boundary
+
+The corrective implementation has not been independently reviewed in
+this record. The local commit is not represented as a merged revision.
+No Owner acceptance is claimed.
+
+The historical independent review that returned `FAIL` on
+`bb759e89869af8114c70322ea9dfdb021b1ead1c` remains bound to that exact
+review SHA. A new independent review must inspect the exact integrated
+acceptance revision.
+
+This record does not close AID-2026-386 or Issue #1350.

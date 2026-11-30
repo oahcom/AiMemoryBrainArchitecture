@@ -54,6 +54,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-279/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-279/prompt-v1.md"
+prompt_sha256: "704fc6c949dba4510309a7287b85da0ecc330ca42d0c7f9ef9148caad1c44c43"
+prompt_file_blob_sha: "ba9fdf8df00141f0e5376483219fe99c86a1ccbe"
+prompt_file_commit_sha: "9f9b472dc2508f455cb80c4208deffbe9a21969b"
+implementation_commit_sha: "9f9b472dc2508f455cb80c4208deffbe9a21969b"
+merge_commit_sha: "9f9b472dc2508f455cb80c4208deffbe9a21969b"
 implementation:
   status: IMPLEMENTED
   summary: "Checker compares candidate-side directory introduction since merge-base with occupancy on the supplied latest target base. Deterministic tests cover pass, violation, additive content, incomplete input, and concurrent-claim replay."
