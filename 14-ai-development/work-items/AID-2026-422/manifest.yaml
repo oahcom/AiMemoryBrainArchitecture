@@ -87,6 +87,8 @@ documentation:
     relationship: evidence
   - path: "00-governance/registry-migration/policy.md"
     relationship: reference
+  - path: "00-governance/registry-migration/policy.zh-CN.md"
+    relationship: reference
   - path: "scripts/ci/check_work_item_registry.py"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
