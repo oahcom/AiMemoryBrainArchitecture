@@ -1,0 +1,195 @@
+work_item_id: AID-2026-496
+title: "Record Issue #266 AC2/AC3 document classification and steward assignment execution"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work item records and registers the execution of previously adjudicated
+  document classification and steward assignment rulings. It changes governance
+  metadata and documentation only. It does not invent authority for unresolved
+  documents, assign stewards without authorization, or claim that Issue #266
+  AC2 or AC3 is closed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution:
+  type: AI_ASSISTED
+  implementing_ai_session: "6b0dc2db-965c-83ec-90d3-aa0e6249e6d0"
+  authorization_source: "User-authorized delegated execution of previously adjudicated AC2/AC3 rulings"
+  signature_status: "delegated authorization, not a natural-person signature"
+date: "2026-11-30"
+prompt_file: "14-ai-development/work-items/AID-2026-496/prompt-v1.md"
+prompt_sha256: "8e498e2721bc99e98de2ac0e8c7ca32f6ce7a12bb97988b141b23da5b1b0809b"
+prompt_file_blob_sha: "9d912f1d950e0c3d8dfc0471db7cd8288203fef2"
+prompt_commit_trace_initial_registration: true
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0dc2db-965c-83ec-90d3-aa0e6249e6d0"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "0de6293178e7aae5587bfe1e2773e25f898a8fe6"
+
+scope:
+  issue_refs:
+    - "#266"
+  in_scope:
+    - Apply the previously adjudicated AC2 REQUIRED classification rulings to 349 governed documents.
+    - Apply the previously adjudicated AC3 steward assignment rulings to 518 documents.
+    - Refresh the steward census affected by the assignments.
+    - Add the mirror declarations required by DM-12 to eight source documents.
+    - Record the 16 remaining unclassified documents as NEEDS_AUTHORITY, including their six dependent language mirrors.
+    - Preserve the three remaining steward-less storage physical consistency contract documents because DM-15 prohibits inventing a steward.
+    - Record the measured document management gate results and the remaining AC2/AC3 backlog.
+  out_of_scope:
+    - Invent or infer normative authority for documents adjudicated NEEDS_AUTHORITY.
+    - Classify language mirrors whose source documents remain unclassified in violation of DM-12.
+    - Assign an unverified or invented steward to the three storage physical consistency contract documents.
+    - Claim that AC2 is closed.
+    - Claim that AC3 is closed.
+    - Claim that the whole-tree document management gate is complete.
+    - Modify implementation code or application behavior.
+
+evidence:
+  baseline:
+    commit: "8794548180adb393fe9aca78cb13863415740b37"
+    branch: main
+    governed: 1546
+    classified: 1181
+    unclassified: 365
+    steward_missing: 521
+  result:
+    commit: "{{HEAD_SHA}}"
+    branch: docs/266-ac2-ac3-classification
+    governed: 1546
+    classified: 1530
+    unclassified: 16
+    steward_missing: 3
+    dm_violations: 0
+    whole_tree_gate_exit_code: 2
+    whole_tree_gate_status: INCOMPLETE_BACKLOG_ONLY
+    require_changed_command: "python scripts/check_document_management.py --require-changed origin/main"
+    require_changed_status: PASS
+    require_changed_exit_code: 0
+  change_summary:
+    paths_touched: 868
+    newly_classified_documents: 349
+    steward_assignments: 518
+    refreshed_steward_census: 1
+    source_documents_with_required_mirror_lists: 8
+    ac2_residual_unclassified: 16
+    ac3_residual_steward_missing: 3
+  self_tests:
+    - "scripts/test_check_document_management.py: PASS"
+    - "scripts/ci/test_work_item_claims.py: PASS"
+    - "scripts/test_supersession_index.py: PASS"
+    - "scripts/supersession_index.py --check: PASS"
+  ac2_residual:
+    disposition: NEEDS_AUTHORITY
+    source_documents:
+      - "14-ai-development/governance-register/GAP-EXEC-2026-11-21-012.md"
+      - "14-ai-development/governance-register/GAP-EXEC-2026-11-21-018.md"
+      - "14-ai-development/governance-register/GAP-EXEC-2026-11-22-MEASUREMENT-REPRODUCIBILITY-023.md"
+      - "14-ai-development/governance-register/TEST-DRAFT-2026-11-21-PR425-M3.md"
+      - "14-ai-development/work-items/AID-2026-009/test-design/NESTED-CLAIM-MULTI-SCOPE-DISCLOSURE.md"
+      - "14-ai-development/work-items/AID-2026-009/test-design/NESTED-CLAIM-MULTI-SCOPE-WRITE.md"
+      - "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-03-STORAGE-SEARCH.md"
+    dependent_mirrors:
+      - "docs/en/14-ai-development/governance-register/GAP-EXEC-2026-11-21-012.md"
+      - "docs/zh-CN/14-ai-development/governance-register/GAP-EXEC-2026-11-21-012.md"
+      - "docs/en/14-ai-development/governance-register/GAP-EXEC-2026-11-21-018.md"
+      - "docs/zh-CN/14-ai-development/governance-register/GAP-EXEC-2026-11-21-018.md"
+      - "docs/en/14-ai-development/governance-register/GAP-EXEC-2026-11-22-MEASUREMENT-REPRODUCIBILITY-023.md"
+      - "docs/zh-CN/14-ai-development/governance-register/GAP-EXEC-2026-11-22-MEASUREMENT-REPRODUCIBILITY-023.md"
+      - "docs/en/14-ai-development/governance-register/TEST-DRAFT-2026-11-21-PR425-M3.md"
+      - "docs/zh-CN/14-ai-development/governance-register/TEST-DRAFT-2026-11-21-PR425-M3.md"
+    reason: >-
+      Ten source documents were adjudicated NEEDS_AUTHORITY. Six language mirrors
+      of four of those sources remain unclassified because DM-12 prohibits
+      classifying a mirror whose source remains unclassified.
+  ac3_residual:
+    disposition: STEWARD_NOT_ASSIGNED
+    documents:
+      - "10-storage-consistency/storage-physical-consistency-contract.md"
+      - "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+      - "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
+    reason: >-
+      No authorized steward assignment is available. DM-15 prohibits inventing
+      a steward. The three documents remain classified but steward-less.
+
+adjudication:
+  ac2_conversations: "ac2-01 through ac2-17, plus one correction"
+  ac3_conversations: "ac3-01 through ac3-14"
+  steward_gap_conversations: "ac3b-01 through ac3b-05, plus two corrections"
+  reconciliation_conversations: 2
+  final_adjudication_session: "6b0daa32-9b50-83ec-81cd-af93f38d596a"
+  final_adjudication: "All 13 residual source documents adjudicated NEEDS_AUTHORITY"
+
+session_evidence:
+  - role: implementing_ai_session
+    issue_refs:
+      - "#266"
+    implementing_ai_session: "6b0dc2db-965c-83ec-90d3-aa0e6249e6d0"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-496/prompt-v1.md"
+    executed_prompt_sha256: "8e498e2721bc99e98de2ac0e8c7ca32f6ce7a12bb97988b141b23da5b1b0809b"
+    executed_prompt_provenance: NOT_VERIFIED
+    prompt_file_blob_sha: "9d912f1d950e0c3d8dfc0471db7cd8288203fef2"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-496/session-evidence.md"
+  - role: final_adjudication
+    implementing_ai_session: "6b0daa32-9b50-83ec-81cd-af93f38d596a"
+    issue_refs:
+      - "#266"
+    session_reference_status: RECORDED
+    scope: "Final adjudication of all 13 residual source documents as NEEDS_AUTHORITY"
+
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-496/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-496/manifest.yaml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-496/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    This work item records the executed AC2/AC3 governance metadata change.
+    The change touches 868 paths: 349 newly classified governed documents,
+    518 steward assignments, one refreshed steward census, and eight source
+    documents updated with DM-12-required mirror lists. The changed-path gate
+    passes with zero DM violations. The whole-tree gate remains INCOMPLETE
+    because 16 documents remain unclassified and three classified documents
+    remain without stewards. AC2 and AC3 are NOT closed by this work item.
+  files_changed:
+    - "Governed document classification metadata: 349 documents"
+    - "Steward assignment metadata: 518 documents"
+    - "Steward census: 1 refreshed document"
+    - "DM-12 source mirror declarations: 8 documents"
+    - "14-ai-development/work-items/AID-2026-496/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-496/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/check_document_management.py --root .: exit 2, INCOMPLETE backlog only, zero DM violations"
+    - "python scripts/check_document_management.py --require-changed origin/main: PASS, exit 0"
+    - "scripts/test_check_document_management.py: PASS"
+    - "scripts/ci/test_work_item_claims.py: PASS"
+    - "scripts/test_supersession_index.py: PASS"
+    - "scripts/supersession_index.py --check: PASS"
+  closure_status:
+    ac2: NOT_CLOSED
+    ac3: NOT_CLOSED
+    whole_tree_document_management_gate: INCOMPLETE
+    changed_path_gate: PASS
