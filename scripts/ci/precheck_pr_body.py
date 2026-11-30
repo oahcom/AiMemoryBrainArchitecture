@@ -31,6 +31,11 @@ CLAIM_REF = "refs/remotes/origin/work-item-claims"
 CLAIM_LEDGER = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
+DEFAULT_AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC = "2026-12-01T00:00:00Z"
+AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV = (
+    "AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC"
+)
+
 WORK_ITEM_RE = re.compile(r"^AID-\d{4}-\d{3,}$")
 CLAIM_ENTRY_RE = re.compile(r"^- work_item_id: (.+?)\s*$")
 EXPIRED_STATUSES = {"EXPIRED", "EXPIRED_CLAIM", "CLAIM_EXPIRED"}
@@ -74,13 +79,10 @@ def _claim_entries(document: str) -> list[dict[str, str | None]]:
             continue
 
         if not in_claims:
-            # The list may be empty; stop when another top-level key begins.
             if not line.startswith(" "):
                 break
             continue
 
-        # Direct scalar fields of an entry have exactly two leading spaces.
-        # Nested reservation/evidence/history fields have deeper indentation.
         field_match = re.match(
             r"^  (status|expires_at|pull_request|repository):(?:[ \t]*(.*))?$",
             line,
@@ -102,6 +104,21 @@ def _parse_expiry(value: str | None) -> datetime | None:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError(f"invalid expires_at timestamp {value!r}") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _parse_effective_at(value: str) -> datetime:
+    """Parse the gate's effective instant, interpreting naive timestamps as UTC."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(
+            f"invalid {AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV} timestamp "
+            f"{value!r}"
+        ) from exc
+
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
@@ -135,7 +152,6 @@ def _repository_slug_from_remote(remote: str) -> str | None:
     if not remote:
         return None
 
-    # Accept both https://github.com/owner/repo.git and git@github.com:owner/repo.git.
     if remote.startswith("git@github.com:"):
         path = remote.split(":", 1)[1]
     else:
@@ -151,6 +167,17 @@ def _repository_slug_from_remote(remote: str) -> str | None:
     return f"{parts[0]}/{parts[1]}"
 
 
+def _historical_evidence_is_na(references: list[str]) -> bool:
+    """Return whether a parsed mapping evidence cell represents only N/A."""
+    if not references:
+        return True
+
+    return (
+        len(references) == 1
+        and references[0].strip().upper() == "N/A"
+    )
+
+
 class Preflight:
     def __init__(
         self,
@@ -158,11 +185,13 @@ class Preflight:
         work_item: str,
         repo_root: Path,
         pull_request: int | None = None,
+        clock: Any = None,
     ) -> None:
         self.body = body
         self.work_item = work_item
         self.repo_root = repo_root.resolve()
         self.pull_request = pull_request
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.errors: list[str] = []
         self.warnings: list[str] = []
 
@@ -327,6 +356,56 @@ class Preflight:
         if info.st_size <= 0:
             raise ValidationError(f"{location}: file is empty: {reference}")
 
+    def _check_historical_issue_mappings(
+        self,
+        mapping: dict[int, tuple[str, list[str]]],
+    ) -> None:
+        # This deliberately uses only the effective instant, not guessed Issue
+        # creation dates. Before that instant, every Issue is necessarily
+        # historical, so the historical mapping rule can be enforced offline.
+        # At or after the instant, Issue creation dates are needed to distinguish
+        # historical from current Issues. Since this preflight has no network
+        # access, it fails explicitly rather than guessing or accepting either
+        # status. This avoids duplicating an unknowable GitHub fact locally.
+        effective_text = os.environ.get(
+            AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV,
+            DEFAULT_AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC,
+        )
+        try:
+            effective_at = _parse_effective_at(effective_text)
+        except ValueError as exc:
+            self.errors.append(f"ISSUE_MAPPING_EFFECTIVE_AT: {exc}")
+            return
+
+        now = self.clock()
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        now = now.astimezone(timezone.utc)
+
+        if effective_at <= now:
+            for issue_number in sorted(mapping):
+                self.errors.append(
+                    "ISSUE_MAPPING_CREATION_DATE_REQUIRED: "
+                    f"Issue #{issue_number} creation date is unavailable "
+                    "offline; cannot determine whether the historical "
+                    "Issue mapping rule applies"
+                )
+            return
+
+        for issue_number, row in sorted(mapping.items()):
+            status, evidence_references = row
+            if (
+                status.strip().upper() != "LEGACY_UNDECLARED"
+                or not _historical_evidence_is_na(evidence_references)
+            ):
+                self.errors.append(
+                    "ISSUE_MAPPING_HISTORICAL_RULE: "
+                    f"Issue #{issue_number} is historical before "
+                    f"{AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV} "
+                    f"({effective_at.isoformat()}); mapping must use "
+                    "LEGACY_UNDECLARED and N/A"
+                )
+
     def check_body(self) -> None:
         if not WORK_ITEM_RE.fullmatch(self.work_item):
             self.errors.append(
@@ -380,6 +459,9 @@ class Preflight:
                     "listed under Related Issues: "
                     + ", ".join(str(number) for number in extra)
                 )
+
+        if mapping:
+            self._check_historical_issue_mappings(mapping)
 
         if ai_status == "YES" and not evidence_refs:
             self.errors.append(
