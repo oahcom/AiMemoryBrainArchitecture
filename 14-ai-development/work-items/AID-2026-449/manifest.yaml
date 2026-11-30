@@ -1,0 +1,143 @@
+work_item_id: AID-2026-449
+title: "Preserve durable AID occupancy after claim ref deletion"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  A narrowly scoped governance integrity change that preserves historical
+  Work Item ID occupancy after deletion of a claim ref. The change does not
+  authorize reuse of previously occupied identifiers or alter existing
+  work-item records.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "68ea15d87f83712bf723af41c6efff4aeb6b7d49"
+tracking_issue: "#1750"
+
+prompt_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+prompt_sha256: "6e3b07f7d2357c5537160bda4cd2bd3c69cf0a9af26e1d92f78d6c7d418b0166"
+prompt_file_blob_sha: "62e469fb212f9ea2f1492aebd88918aed1b819cc"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Record the AI-assisted authoring work for PR #1752 as an independent
+    Work Item and preserve the distinction between the pull request's
+    implementation and its session evidence. The associated governance
+    record documents durable AID occupancy after deletion of a claim ref.
+  in_scope:
+    - ".github/workflows/aid-claim-integrity.yml"
+    - "scripts/ci/aid-claims/AUTHORITY.txt"
+    - "scripts/ci/aid-claims/ever-seen.json"
+    - "scripts/ci/check_aid_claim_integrity.py"
+    - "scripts/ci/test_check_aid_claim_integrity.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-449/evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying the body of Issue #1750."
+    - "Modifying the body of Issue #1759."
+    - "Modifying PR #1733."
+    - "Changing existing Work Item manifests or claim refs."
+    - "Changing branch protection or required-context configuration."
+    - "Claiming CI success, independent review, or Owner acceptance without evidence."
+  contract:
+    - "A deleted claim ref must not make a previously occupied AID reusable."
+    - "Historical occupancy must remain independently checkable."
+    - "Existing Work Item records must not be silently rewritten."
+    - "The authority record must remain plain text rather than a newly added Markdown document outside NORMATIVE_ROOTS."
+    - "The Work Item session evidence must be independently addressable from the PR implementation files."
+    - "Prompt digest and byte count must be calculated from the committed prompt snapshot."
+    - "No completion, review, or acceptance state may be asserted without corresponding evidence."
+
+evidence:
+  - "PR #1752 head supplied as be89a16f1f4efe00d182cbf499e3b1bada0048cb."
+  - "PR #1752 base supplied as 68ea15d87f83712bf723af41c6efff4aeb6b7d49."
+  - "The repository hygiene hard gate passed local verification at the supplied head."
+  - "GOV-DOC-001 rejected the new AUTHORITY.md because it was outside NORMATIVE_ROOTS."
+  - "The bilingual documentation checker has no registration mechanism for exempting this new outside-root Markdown file."
+  - "AUTHORITY.md has no code references and can be renamed without changing code behavior."
+  - "Session Evidence rejected Related issue #1733 because it resolves to a pull request rather than an Issue."
+  - "Issues #1750 and #1759 are eligible for LEGACY_UNDECLARED mapping based on their supplied creation dates and lack of AI declarations."
+  - "The selected Work Item ID is AID-2026-449, following the supplied remote claim-ref occupancy boundary."
+
+documentation:
+  - path: "scripts/ci/aid-claims/AUTHORITY.txt"
+    relationship: reference
+  - path: "scripts/ci/aid-claims/ever-seen.json"
+    relationship: implementation
+  - path: "scripts/ci/check_aid_claim_integrity.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_aid_claim_integrity.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-449/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1750"
+      - "#1759"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    executed_prompt_sha256: "6e3b07f7d2357c5537160bda4cd2bd3c69cf0a9af26e1d92f78d6c7d418b0166"
+    executed_prompt_bytes: "3196"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    PR #1752 supplies the durable claim occupancy implementation, historical
+    occupancy data, integrity checker, regression tests, workflow, and
+    associated repository hygiene and uniqueness integration. This record
+    tracks the authoring session and does not independently certify the
+    correctness of the implementation.
+  pull_request: "#1752"
+  merge_commit: ""
+  implementation_commit: "543529d01"
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/aid-claim-integrity.yml"
+    - "scripts/ci/aid-claims/AUTHORITY.txt"
+    - "scripts/ci/aid-claims/ever-seen.json"
+    - "scripts/ci/check_aid_claim_integrity.py"
+    - "scripts/ci/test_check_aid_claim_integrity.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-449/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-449/evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: final exact-Head Session Evidence validator"
+    - "NOT_RUN: final exact-Head repository hygiene verification"
+    - "NOT_RUN: final exact-Head work-item manifest schema verification"
+    - "NOT_RUN: final exact-Head claim integrity regression tests"
+    - "NOT_ASSIGNED: independent review"
