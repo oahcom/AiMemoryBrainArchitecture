@@ -1,0 +1,170 @@
+work_item_id: AID-2026-463
+title: "Add fail-closed merge_group coverage validation for required status contexts"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This work adds a dedicated CI gate that compares platform-required status
+  contexts with workflow job providers and verifies merge_group event coverage.
+  The change is additive and limited to a new checker, its tests, a new
+  workflow, and work-item records. It does not modify existing workflows,
+  branch protection, required contexts, or enable merge queue. The checker
+  fails closed when platform protection data or workflow declarations cannot
+  be reliably evaluated.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+tracking_issue: "#1786"
+
+prompt_file: "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+prompt_sha256: "aea1099696e9d7389f3b8e3918bdf6401ad9e7c520a0da004bf04a6cccaac130"
+prompt_file_blob_sha: "d1d8e17d67cff7ae2a5bc981554ecb619f2e66b7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Add a fail-closed CI checker that verifies every platform-required status
+    context has at least one workflow provider eligible for pull_request or
+    pull_request_target scheduling that also declares merge_group, so merge
+    queue runs do not wait for required checks that cannot be produced.
+  in_scope:
+    - ".github/workflows/merge-group-coverage.yml"
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "14-ai-development/work-items/AID-2026-463/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-463/evidence.md"
+    - "14-ai-development/work-items/AID-2026-463/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any modification to an existing workflow."
+    - "Any modification to 14-ai-development/PR-GOVERNANCE-001.md."
+    - "Any modification to an existing checker."
+    - "Any addition of a required status context."
+    - "Any branch protection or ruleset modification."
+    - "Enabling or configuring GitHub merge queue itself."
+    - "Treating the governance declaration block as authoritative platform protection data."
+  contract:
+    - "The checker evaluates the required_status_checks.contexts returned by the repository branch protection endpoint."
+    - "The checker scans workflow YAML files with .yml and .yaml extensions under the configured workflow directory."
+    - "Workflow event parsing supports the single-event shorthand, event lists, and event mappings."
+    - "YAML parsing preserves the workflow key on as a string key."
+    - "Each job provider is identified by its visible job name, falling back to the job ID when no name is declared."
+    - "Only workflows declaring pull_request or pull_request_target are eligible queue providers."
+    - "A required context is covered when at least one eligible queue provider for that context also declares merge_group."
+    - "A dispatch-only, push-only, or otherwise non-queue provider sharing a context with an eligible provider must not cause a false violation."
+    - "A required context with no provider is a violation."
+    - "A required context with providers but no eligible queue provider declaring merge_group is a violation."
+    - "HTTP 401, HTTP 403, network/request failure, unparseable response, and contexts that are not a list of strings produce INCOMPLETE and exit 2."
+    - "HTTP 403 with a response body containing rate limit is retried three times with 5-second, 15-second, and 45-second backoff delays."
+    - "HTTP 401 and HTTP 404 fail immediately with INCOMPLETE and exit 2."
+    - "The --offline mode uses only --contexts-file or the declared-check-contexts block in PR-GOVERNANCE-001.md and does not call the GitHub protection API."
+    - "The governance declaration block is a local preflight copy, not an authoritative source for current platform-required contexts."
+    - "The --protection-file option permits local evaluation using a supplied platform protection payload."
+    - "The checker distinguishes PASS, VIOLATION, and INCOMPLETE outcomes and emits a MERGE GROUP COVERAGE summary line."
+    - "The workflow installs PyYAML==6.0.2 before unit tests."
+    - "The workflow supplies the protection-reading token through secrets.PROTECTION_FINGERPRINT_TOKEN."
+    - "The workflow uses a mktemp log with trap cleanup, writes the checker summary to GITHUB_STEP_SUMMARY, and propagates the checker exit status through PIPESTATUS."
+
+evidence:
+  - "Tracking Issue #1786 records the merge_group required-context coverage work."
+  - "Implementation branch: feat/2026-11-30-aid-2026-463-merge-group-coverage."
+  - "Base branch is main at commit 58668e08f967b5a3190786e3840f5c9d3c1c5159."
+  - "The platform branch protection payload was measured to contain 19 required status contexts."
+  - "The PR-GOVERNANCE-001.md declared-check-contexts block contains 20 contexts; the difference from platform protection is exactly Protection fingerprint."
+  - "The audit context has runner-admission-policy.yml as a merge_group provider and required-context-execution.yml as a workflow_dispatch-only provider."
+  - "Protection fingerprint appears in the governance declaration block, is not a platform required context, and its workflow runs only on push/schedule."
+  - "python -m unittest test_check_merge_group_coverage completed with Ran 20 tests in 0.086s / OK."
+  - "Offline evaluation with the 20-context declaration file exited 1 with the sole violation MISSING_MERGE_GROUP Protection fingerprint (protection-fingerprint.yml)."
+  - "Offline evaluation parsing the real PR-GOVERNANCE-001.md declaration block exited 1 with the same sole Protection fingerprint violation."
+  - "The --protection-file evaluation using the platform payload containing 19 required contexts exited 0 and reported MERGE GROUP COVERAGE: PASS 19 context(s)."
+  - "D1: read_declared_contexts initially recognized only the bare marker and failed INCOMPLETE on the repository's real marker with a descriptive suffix."
+  - "D2: a word-boundary marker check also matched declared-check-contexts-v2 because hyphen is a non-word character; the boundary was corrected with the (?![-\\w]) negative lookahead."
+  - "D3: the workflow initially omitted the PyYAML installation and used secrets.GITHUB_TOKEN for the protection endpoint; it was corrected to install PyYAML==6.0.2, use secrets.PROTECTION_FINGERPRINT_TOKEN, and manage the log with mktemp and trap."
+  - "GitHub Actions CI has not been run."
+  - "Independent review is NOT_ASSIGNED."
+  - "Acceptance authority is NOT_ASSIGNED."
+
+documentation:
+  - path: ".github/workflows/merge-group-coverage.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_merge_group_coverage.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_coverage.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-463/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-463/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-463/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1786"
+    implementing_ai_session: 6b0d36b1-8410-83ec-82bb-21042df60e9e
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+    executed_prompt_sha256: "aea1099696e9d7389f3b8e3918bdf6401ad9e7c520a0da004bf04a6cccaac130"
+    executed_prompt_bytes: 7703
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-463/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The new checker compares platform-required status contexts with workflow
+    providers and requires at least one pull_request or pull_request_target
+    provider for each context to declare merge_group. Provider aggregation
+    avoids false violations from dispatch-only or push-only duplicate
+    providers. The checker includes fail-closed protection API handling,
+    bounded rate-limit retries, offline declaration preflight, and a local
+    protection-payload input. The new workflow installs a pinned YAML parser,
+    runs unit tests and the live check, uses the dedicated protection token,
+    writes a summary, and propagates the checker exit code. Local tests and
+    both offline/live-input evaluations produced the results recorded in
+    evidence.md. GitHub Actions CI, independent review, and Owner acceptance
+    remain outstanding.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/merge-group-coverage.yml"
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "14-ai-development/work-items/AID-2026-463/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-463/evidence.md"
+    - "14-ai-development/work-items/AID-2026-463/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -m unittest test_check_merge_group_coverage — Ran 20 tests in 0.086s / OK."
+    - "OBSERVED: --offline --contexts-file with the 20-context declaration copy — exit 1; sole violation Protection fingerprint."
+    - "OBSERVED: --offline parsing the real PR-GOVERNANCE-001.md declaration block — exit 1; sole violation Protection fingerprint."
+    - "PASS: --protection-file with the platform protection payload containing 19 required contexts — exit 0; MERGE GROUP COVERAGE: PASS 19 context(s)."
+    - "NOT_RUN: GitHub Actions CI."
+    - "NOT_ASSIGNED: independent review."
+    - "NOT_ASSIGNED: Owner acceptance."

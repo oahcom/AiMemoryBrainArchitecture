@@ -196,7 +196,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "scripts/test_check_document_management.py"
+    relationship: code
 post_merge_correction:
   date: "2026-11-27"
   basis: "GitHub API GET /pulls/1078 returned merged=true; the merge commit is reachable from origin/main. This block records the correction so the original value stays auditable."

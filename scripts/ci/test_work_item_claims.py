@@ -5,6 +5,9 @@ Run: python scripts/ci/test_work_item_claims.py
 """
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -12,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -25,6 +29,16 @@ REF = "work-item-claims"
 AID = "AID-2026-500"
 
 MANIFEST = "work_item_id: {id}\ntitle: t\n"
+
+
+def load_checker():
+    spec = importlib.util.spec_from_file_location("check_work_item_uniqueness", CHECKER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CHECKER_MODULE = load_checker()
 
 
 def run(cwd, *args, env=None):
@@ -99,6 +113,20 @@ def projection(work_item_id: str, a_sha: str, status: str = "CLAIMED", pr=42) ->
             "method": "migration",
             "ref": f"refs/heads/aid-claims/{work_item_id}",
             "ref_commit_sha": a_sha,
+        },
+    )
+
+
+def historical(work_item_id: str, pr) -> dict:
+    """A pre-migration B row: a permanent reservation, not an A projection."""
+    return claim(
+        work_item_id,
+        "CLAIMED",
+        pr,
+        reservation={
+            "method": "git-ref",
+            "ref": "refs/heads/work-item-claims",
+            "ref_commit_sha": None,
         },
     )
 
@@ -316,6 +344,64 @@ class AuthoritativeLedgerTests(unittest.TestCase):
         result = self.authoritative(repo, "--pull-request", "42", "--repository", REPOSITORY)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(f"AID_ALREADY_CLAIMED {AID}", result.stdout)
+
+    # Regression: a push event has pull_request=None, so is_own_claim() cannot
+    # exempt a historical B row. In authoritative mode the A/B/D verdict is the
+    # only decider; the legacy blocking loop must not run a second time.
+    def test_authoritative_mode_does_not_double_block_historical_ledger_row(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 41)], rows=[historical(AID, 41)])
+        result = self.authoritative(repo)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"HISTORICAL_RESERVED {AID}", result.stdout)
+        self.assertNotIn("already CLAIMED in the claim ledger", result.stdout)
+        self.assertIn("WORK-ITEM UNIQUENESS: PASS", result.stdout)
+
+    # Same data without --registry-ref: the base-tree ledger is the only claim
+    # source, so the original blocking behavior is unchanged.
+    def test_legacy_mode_still_blocks_historical_ledger_row(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        repo = init_repo(Path(temp.name))
+        base = commit_file(
+            repo, REGISTRY, ledger([historical(AID, 41)], schema_version=1), "ledger"
+        )
+        head = commit_file(
+            repo, f"{ROOT}/{AID}/manifest.yaml", MANIFEST.format(id=AID), "item"
+        )
+        result = invoke(repo, base, head)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("already CLAIMED in the claim ledger", result.stdout)
+        self.assertIn("WORK-ITEM UNIQUENESS: VIOLATION", result.stdout)
+
+    def test_authoritative_mode_still_rejects_historical_claim_owned_by_other_pr(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 41)], rows=[historical(AID, 41)])
+        result = self.authoritative(repo, "--pull-request", "42", "--repository", REPOSITORY)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"AID_ALREADY_CLAIMED {AID}", result.stdout)
+
+    def test_authoritative_mode_still_rejects_a_b_projection_mismatch(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 42)])
+        publish_ledger(repo, ledger([projection(AID, "0" * 40)]))
+        result = self.authoritative(repo, "--pull-request", "42", "--repository", REPOSITORY)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("A_B_PROJECTION_MISMATCH", result.stdout)
+
+    def test_authoritative_mode_fails_closed_when_claim_ref_enumeration_fails(self):
+        repo = self.build()
+        output = io.StringIO()
+        with contextlib.chdir(repo), mock.patch.object(
+            CHECKER_MODULE,
+            "list_aid_claim_refs",
+            side_effect=CHECKER_MODULE.SourceUnavailable(
+                "A_REF_ENUMERATION_FAILED: mocked git ls-remote failure"
+            ),
+        ), contextlib.redirect_stdout(output):
+            rc = CHECKER_MODULE.check(
+                self.base, self.head, registry_ref=REF, remote="."
+            )
+        self.assertEqual(rc, 3, output.getvalue())
+        self.assertIn("INCOMPLETE", output.getvalue())
+        self.assertNotIn("WORK-ITEM UNIQUENESS: PASS", output.getvalue())
 
     def test_unreachable_remote_is_exit_3(self):
         repo = self.build()

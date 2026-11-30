@@ -99,7 +99,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-007/prompt-v1.md"
     relationship: reference
-
+  - path: "14-ai-development/design/session-identity-ratchet.en.md"
+    relationship: design
+  - path: "14-ai-development/design/session-identity-ratchet.zh-CN.md"
+    relationship: design
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""
@@ -186,3 +189,13 @@ session_evidence:
     executed_prompt_bytes: 12396
     executed_prompt_provenance: NOT_VERIFIED
 
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
