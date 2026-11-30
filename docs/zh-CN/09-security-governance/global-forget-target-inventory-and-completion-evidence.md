@@ -334,3 +334,38 @@ The detailed I-owned identity and two-layer producer inventory mapping is histor
 7. Any relevant inventory epoch change, late derivative/recipient/backup route, restore resurrection or expired exception invalidates the prior completion evaluation and requires Reopened/resealed evidence.
 
 No new implementation or runtime test result is asserted by this addendum.
+
+## 全局遗忘完成与证据补充条款 — 候选契约（2026-11-30）
+
+**状态：候选补充条款 — 待跨 Owner 验收（I + D/E/F/G/H/Storage）。**
+
+本补充条款仅补充现有架构契约，不覆盖或修改原有 `Draft/Unverified` frontmatter 状态；规范性条文不构成执行证据、实施完成证明或合规验证结论。
+
+1. **全局遗忘范围：** 每项 Forget 请求 MUST 明确目标主体、作用范围、适用的保留边界，以及所有参与模块和存储层的传播义务。
+
+2. **完成语义：** 仅当所有必需模块均已确认执行，且所有必需的删除、失效和传播操作达到契约规定的终态时，Forget 才 MUST 被报告为全局完成。
+
+3. **证据关联：** 每项 Forget 操作 MUST 使用稳定的关联标识符，将原始请求、模块确认、存储操作、重试及最终完成判定关联起来。
+
+4. **失败与部分完成：** 缺失确认、超时、未解决的重试或操作失败 MUST 导致明确的未完成或失败状态；MUST NOT 将部分执行报告为全局成功完成。
+
+5. **幂等与重试：** 参与模块 MUST 实现幂等 Forget 处理，并保留足够的操作标识，防止重试静默重复执行或绕过必要操作。
+
+6. **规范存储：** Storage MUST 为规范记录、派生索引、副本、缓存及其他受治理的持久化对象定义可验证的删除语义，并明确记录所有例外。
+
+7. **派生数据与访问：** Context、Adapters 及下游消费者 MUST 防止已遗忘信息通过过期快照、缓存结果、重建上下文或后续同步重新引入。
+
+8. **审计与证据：** 完成状态 MUST 由可归属、带时间戳且关联标识一致的执行证据支持，同时不得超出授权策略边界继续保留已遗忘内容。
+
+9. **验收边界：** 只有所有跨模块 Owner 接受各自的接口义务，并独立审查所需执行证据后，才能认定全局 Forget 合规；此前状态均为未验证。
+
+### 跨模块接口映射与签署矩阵
+
+| 模块 | 与 I 的接口契约 | 签署责任 | 可验证执行证据制品 | 验收 | 执行证明 |
+|---|---|---|---|---|---|
+| D | Forget 请求标识、范围及传播确认 | D Owner | 请求/确认追踪记录及失败测试 | PENDING | REQUIRED |
+| E | Forget 状态转换及生命周期完成报告 | E Owner | 状态转换追踪记录及生命周期测试 | PENDING | REQUIRED |
+| F | Forget 向 Context 和派生表示的传播 | F Owner | Context 失效追踪记录及回归测试 | PENDING | REQUIRED |
+| G | Forget 在治理和策略边界上的强制执行 | G Owner | 策略决策记录及执行测试 | PENDING | REQUIRED |
+| H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
+| Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
