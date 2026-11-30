@@ -292,6 +292,77 @@ def project_a_claim(args, report: dict) -> None:
     )
 
 
+def load_existing_a_claim(args) -> dict:
+    """Read an existing A claim for projection repair; never allocate A.
+
+    The A ref is the authority. Its actual ref object SHA, not a caller-
+    supplied SHA or a B ledger value, is used for the projection.
+    """
+    claim_ref = f"refs/heads/aid-claims/{args.id}"
+    local_ref = f"refs/aid-claims-repair/{args.id}"
+    record_path = f"scripts/ci/aid-claims/records/{args.id}.yaml"
+
+    must(
+        "fetch",
+        "--no-tags",
+        "origin",
+        f"+{claim_ref}:{local_ref}",
+    )
+    claim_commit = must(
+        "rev-parse", "--verify", f"{local_ref}^{{commit}}"
+    ).decode("utf-8", "strict").strip()
+
+    raw = must("show", f"{claim_commit}:{record_path}")
+    try:
+        record = yaml.safe_load(raw.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - no projection without valid A
+        raise Incomplete(
+            f"A claim {claim_ref} is not valid YAML: {exc}"
+        ) from exc
+
+    if not isinstance(record, dict):
+        raise Incomplete(f"A claim {claim_ref} is not a mapping")
+    if record.get("schema_version") != 1:
+        raise Incomplete(
+            f"A claim {claim_ref} has unsupported schema_version "
+            f"{record.get('schema_version')!r}"
+        )
+    if record.get("work_item_id") != args.id:
+        raise Incomplete(
+            f"A claim {claim_ref} declares "
+            f"{record.get('work_item_id')!r}, expected {args.id}"
+        )
+    if record.get("status") != "CLAIMED":
+        raise Incomplete(
+            f"A claim {claim_ref} has status "
+            f"{record.get('status')!r}; only CLAIMED can be projected"
+        )
+
+    claim = record.get("claim")
+    if not isinstance(claim, dict):
+        raise Incomplete(f"A claim {claim_ref} has no claim mapping")
+
+    recorded_pr = claim.get("pull_request_number")
+    if recorded_pr is not None and (
+        not isinstance(recorded_pr, int) or recorded_pr <= 0
+    ):
+        raise Incomplete(
+            f"A claim {claim_ref} has invalid pull_request_number "
+            f"{recorded_pr!r}"
+        )
+
+    if args.pull_request is not None and args.pull_request != recorded_pr:
+        raise Incomplete(
+            f"A claim {claim_ref} belongs to pull request "
+            f"{recorded_pr!r}, not requested pull request "
+            f"{args.pull_request}"
+        )
+
+    # Preserve the original A ownership binding in the B projection.
+    args.pull_request = recorded_pr
+    return {"claim_commit": claim_commit}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True)
@@ -302,6 +373,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expires-days", type=int, default=14)
     parser.add_argument("--source-branch", default="")
     parser.add_argument("--note", default=None)
+    parser.add_argument(
+        "--repair-projection",
+        action="store_true",
+        help=(
+            "project an already-existing live A claim into B without "
+            "attempting to allocate or modify A"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if not ID_RE.match(args.id):
@@ -324,6 +403,26 @@ def main(argv: list[str] | None = None) -> int:
         args.source_branch = os.environ.get("GITHUB_HEAD_REF") or os.environ.get(
             "GIT_BRANCH"
         ) or "manual"
+
+    if args.repair_projection:
+        try:
+            report = load_existing_a_claim(args)
+        except Incomplete as exc:
+            print(f"CLAIM INCOMPLETE: existing A claim could not be verified: {exc}")
+            return 2
+
+        try:
+            project_a_claim(args, report)
+        except Incomplete as exc:
+            print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
+            print("ERROR: B_PROJECTION_PENDING")
+            return 2
+
+        print(
+            f"CLAIMED {args.id}; existing A authority; "
+            "B projection updated"
+        )
+        return 0
 
     try:
         code, report = run_a_claim(args)
