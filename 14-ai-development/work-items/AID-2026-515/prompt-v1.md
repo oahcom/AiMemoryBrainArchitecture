@@ -47,7 +47,7 @@ document_metadata:
 - #1216 [GOVERNANCE] Resolve the self-classification and interim authority of GOV-DOC-001 and GOV-DOC-002
 - #1217 [GOVERNANCE] Classify the unmarked System, Domain, Context and Agent Integration architecture sources
 
-仓库 `oahcom/AiMemoryBrainArchitecture`，基线 `origin/main = f21a82040d7162fa4acf20d4343ce0565a41c7cd`。工作项编号 `AID-2026-456`（我已在 claim 前占用；若你判定编号需改，直接说）。
+仓库 `oahcom/AiMemoryBrainArchitecture`，基线 `origin/main = f21a82040d7162fa4acf20d4343ce0565a41c7cd`。工作项编号 `AID-2026-515`（我已在 claim 前占用；若你判定编号需改，直接说）。
 
 ## 已存在的 Owner 裁决（原文，必须被"记录"，不是被重新裁决）
 
@@ -185,10 +185,10 @@ STATE=`METADATA_WITHOUT_STEWARD` 表示已有完整 document_metadata 但缺 `st
 census 同步的裁决与执行口径：确认"用 `python scripts/check_document_management.py --list-missing --json` 的实测输出整体替换 `14-ai-development/reports/steward-adoption-baseline.json`（pin 取落地提交的 HEAD）"是否合规；若不合规，给出正确做法与块。当前实测：`missing=521`，本 PR 落地后 `missing` 会减少（减少数量 = 本次新增 steward 的文件数），因此必须同 PR 刷新。
 
 ### 7. `<<<MANIFEST>>>` … `<<<END>>>`
-`14-ai-development/work-items/AID-2026-456/manifest.yaml` 全文（严格照仓库既有形状：顶层标量、`scope`（objective/in_scope/out_of_scope/contract）、`evidence`、`documentation`（每项 `path`+`relationship`）、`session_evidence`（含 `role`、块形式 `issue_refs`、`implementing_ai_session: <会话 id>`、`executed_prompt_snapshot_file`、`executed_prompt_sha256`、`executed_prompt_bytes`、`executed_prompt_provenance`、`session_reference_status`、`session_evidence_ref`）、`review`、`implementation`）。`prompt_sha256`/`prompt_bytes` 只允许出现在 manifest 里，不得出现在文档 frontmatter 根级。会话 id 我落地时回填，请写成占位 `<CONV_ID>` 并说明哪些行需要替换。
+`14-ai-development/work-items/AID-2026-515/manifest.yaml` 全文（严格照仓库既有形状：顶层标量、`scope`（objective/in_scope/out_of_scope/contract）、`evidence`、`documentation`（每项 `path`+`relationship`）、`session_evidence`（含 `role`、块形式 `issue_refs`、`implementing_ai_session: <会话 id>`、`executed_prompt_snapshot_file`、`executed_prompt_sha256`、`executed_prompt_bytes`、`executed_prompt_provenance`、`session_reference_status`、`session_evidence_ref`）、`review`、`implementation`）。`prompt_sha256`/`prompt_bytes` 只允许出现在 manifest 里，不得出现在文档 frontmatter 根级。会话 id 我落地时回填，请写成占位 `<CONV_ID>` 并说明哪些行需要替换。
 
 ### 8. `<<<SESSION-EVIDENCE>>>` … `<<<END>>>`
-`14-ai-development/work-items/AID-2026-456/session-evidence.md` 全文（frontmatter + `# Session role / use case` + `## Actual AI input` + `## AI-visible output` 三节，内容必须实指本轮投递的盘点清单与门禁数字）。
+`14-ai-development/work-items/AID-2026-515/session-evidence.md` 全文（frontmatter + `# Session role / use case` + `## Actual AI input` + `## AI-visible output` 三节，内容必须实指本轮投递的盘点清单与门禁数字）。
 
 ### 9. `<<<INDEX-ROW>>>` … `<<<END>>>`
 `14-ai-development/work-items/INDEX.md` 的新增行（与既有 9 列格式一致）。

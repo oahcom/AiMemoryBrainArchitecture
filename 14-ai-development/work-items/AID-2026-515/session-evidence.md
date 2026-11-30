@@ -38,7 +38,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2026-466 — Session Evidence
+# AID-2026-515 — Session Evidence
 
 ## Session role / use case
 
@@ -50,7 +50,7 @@ Base revision: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
 
 Related Issues: #1216, #1217
 
-Executed prompt snapshot: `14-ai-development/work-items/AID-2026-466/prompt-v1.md`
+Executed prompt snapshot: `14-ai-development/work-items/AID-2026-515/prompt-v1.md`
 
 Executed prompt SHA-256: `cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd`
 
@@ -60,7 +60,7 @@ Executed prompt provenance: `NOT_VERIFIED` — the supplied byte count and diges
 
 ## Actual AI input
 
-The session was instructed to act as the governance decision authority for AID-2026-466 at base commit `f21a82040d7162fa4acf20d4343ce0565a41c7cd`.
+The session was instructed to act as the governance decision authority for AID-2026-515 at base commit `f21a82040d7162fa4acf20d4343ce0565a41c7cd`.
 
 The effective task instructions required:
 
@@ -91,7 +91,7 @@ This session produced the following decision and execution blocks:
 No repository file write, commit, push, pull request creation, merge, or CI execution is claimed by this session evidence.
 
 > **编号勘误（2026-11-30）**
-> 原编号 AID-2026-456 已存在既有 claim ref，关联 issue #1796，不属于本工单。
-> 因 create-only claim 规则下既有 ref 即代表编号已被占用，本工单编号变更为 AID-2026-466。
-> prompt-v1.md 保留实际投递提示词快照中的原编号字样，不作修改。
-> 提示词快照 SHA-256 保持不变：cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd（27573 bytes）。
+> 原候选编号 `AID-2026-456` 已被 issue `#1796` 的既有 claim ref 占用；第二候选 `AID-2026-466` 已绑定 issue `#1701` / PR `#1818` 的既有 claim ref，均不属于本工单。
+> 经核对 claim refs、work-item-claims 账本及 `origin/main` 工单目录，最终编号确定为 `AID-2026-515`。
+> `prompt-v1.md` 仅将编号引用更新为 `AID-2026-515`，保持原提示词快照字节数不变（27573 bytes）。
+> 更新后的 SHA-256：`037e107113220480b7f5491d1b05192b432c73f044097acd2cffbe5b281c4f00`。

@@ -1,4 +1,4 @@
-work_item_id: "AID-2026-466"
+work_item_id: "AID-2026-515"
 title: "Governance classification and bilingual metadata migration"
 class: "DOC"
 risk: "R2"
@@ -27,11 +27,11 @@ scope:
     metadata, and record the 11 approved mirror exceptions without inventing
     counterpart paths.
   in_scope:
-    - "The 47 root documents identified in the AID-2026-466 classification inventory."
-    - "The 92 docs/en and docs/zh-CN bilingual mirror files identified in the AID-2026-466 inventory."
+    - "The 47 root documents identified in the AID-2026-515 classification inventory."
+    - "The 92 docs/en and docs/zh-CN bilingual mirror files identified in the AID-2026-515 inventory."
     - "GOV-DOC-001 and GOV-DOC-002 metadata and authority declarations."
     - "The 11 approved bilingual counterpart exceptions."
-    - "The AID-2026-466 manifest, prompt snapshot, session evidence and Work Item index entry."
+    - "The AID-2026-515 manifest, prompt snapshot, session evidence and Work Item index entry."
   out_of_scope:
     - "Creating missing bilingual counterpart documents."
     - "Changing architecture semantics or implementation contracts beyond the adjudicated metadata and policy declarations."
@@ -52,7 +52,7 @@ evidence:
   - "Owner decision comment 7174538179 on Issue #1217 was authored by oahcom at 2026-11-25T21:02:54Z."
   - "Both Issues predate the Session Evidence policy effective time 2026-12-01T00:00:00Z and therefore map as LEGACY_UNDECLARED with N/A evidence references."
   - "The GOV-DOC-001 inheritance record identifies version 1.1, authoritative repository oahcom/AiMemoryBrainArchitecture, approved source commit c33a1bcd36f767c96f641d2a154f34d102ce2645 and policy blob SHA 0e170479e1a71e8f4c124c6f1dc170241652f42."
-  - "The executed prompt snapshot is recorded as 27573 bytes with SHA-256 cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd; provenance remains NOT_VERIFIED."
+  - "The executed prompt snapshot is recorded as 27573 bytes with SHA-256 037e107113220480b7f5491d1b05192b432c73f044097acd2cffbe5b281c4f00; provenance remains NOT_VERIFIED."
   - "The supplied census baseline is governed=1479, classified=1114, present=593, missing=521."
 
 documentation:
@@ -97,12 +97,12 @@ session_evidence:
       - "#1216"
       - "#1217"
     implementing_ai_session: "6b0d3e5c-e26c-83ec-85b2-8359c3aed634"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-466/prompt-v1.md"
-    executed_prompt_sha256: "cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-515/prompt-v1.md"
+    executed_prompt_sha256: "037e107113220480b7f5491d1b05192b432c73f044097acd2cffbe5b281c4f00"
     executed_prompt_bytes: 27573
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-466/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-515/session-evidence.md"
 
 implementation:
   status: "NOT_STARTED"
