@@ -161,4 +161,13 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
 
-review: PENDING
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0a8957-c720-83ec-8fe7-d8ec3acf3572"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
