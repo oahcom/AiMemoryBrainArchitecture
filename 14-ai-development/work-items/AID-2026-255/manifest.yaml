@@ -32,14 +32,16 @@ canonical_scope_keywords:
   - sibling key
   - mutation test
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-255/evidence.md
+  - path: "14-ai-development/work-items/AID-2026-255/evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-255/prompt-v1.md
+  - path: "14-ai-development/work-items/AID-2026-255/prompt-v1.md"
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-255/session-evidence.md
+  - path: "14-ai-development/work-items/AID-2026-255/session-evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-255/ratchet-negative.md
+  - path: "14-ai-development/work-items/AID-2026-255/ratchet-negative.md"
     relationship: evidence
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: code
 evidence: 14-ai-development/work-items/AID-2026-255/evidence.md
 scope:
   files_to_create:

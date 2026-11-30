@@ -355,7 +355,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "08-bmcp-protocol/schema-nonempty-audit.md"
+    relationship: evidence
+  - path: "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
+    relationship: evidence
 review:
   required: true
   status: PENDING

@@ -128,15 +128,17 @@ def main() -> int:
 
     if not guarded:
         print(
-            f"::warning::{behind} commit(s) behind (merge_base {merge_base[:9]}) but no "
-            "guarded path is touched; rebase when convenient"
+            f"::warning::branch is {behind} commit(s) behind {base[:9]}; merge the latest "
+            "base branch into this branch to synchronize it "
+            f"(merge_base {merge_base[:9]})"
         )
         return 0
 
     print(
         f"::error::branch is {behind} commit(s) behind {base[:9]} and touches "
-        f"{len(guarded)} guarded path(s); rebase before review so the diff equals "
-        f"the increment (merge_base {merge_base[:9]})"
+        f"{len(guarded)} guarded path(s); merge the latest base branch into this "
+        "branch before review so the diff equals the increment "
+        f"(merge_base {merge_base[:9]})"
     )
     for path in guarded[:20]:
         print(f"  guarded: {path}")
