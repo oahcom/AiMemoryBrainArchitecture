@@ -83,7 +83,7 @@ session_evidence:
   - role: authoring
     issue_refs:
       - '#1828'
-    implementing_ai_session: "ChatGPT session 6b0a1fba-10a4-83ec-af85-8b199b214178"
+    implementing_ai_session: "6b0a1fba-10a4-83ec-af85-8b199b214178"
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-484/prompt-v1.md
     executed_prompt_sha256: 084fff62d1c87ce08214d7162d33ee4a52cda26ceec8030a420e5306e6327c28
     executed_prompt_bytes: 5654

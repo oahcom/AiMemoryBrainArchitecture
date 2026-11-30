@@ -48,7 +48,12 @@ document_metadata:
 
 - Work item: `AID-2026-484`
 - Role: `IMPLEMENTER`
-- Implementing AI session: `ChatGPT session 6b0a1fba-10a4-83ec-af85-8b199b214178`
+- Implementing AI session: `6b0a1fba-10a4-83ec-af85-8b199b214178` (ChatGPT session)
+- Identity declaration, verbatim:
+
+```yaml
+implementing_ai_session: 6b0a1fba-10a4-83ec-af85-8b199b214178
+```
 - Session reference status: `RECORDED`
 - Session provenance: `NOT_VERIFIED`
 
