@@ -509,11 +509,20 @@ def read_aid_claim_records(
     return records, problems
 
 
-def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
-    """Only a live CLAIMED record bound to this exact pull request authorises.
+def a_claim_authorises(
+    record: dict,
+    pull_request: int | None,
+    pull_request_head_ref: str | None = None,
+) -> bool:
+    """Authorise an exact PR binding or a legacy claim's exact source branch.
 
-    A record without a pull request binding never defaults to the current pull
-    request; terminal tombstones never authorise anything.
+    A non-null PR-number binding is authoritative and must match exactly.
+    Only an unbound CLAIMED record may use source_branch as a fallback, and
+    only when it exactly matches the candidate PR head ref. Missing, empty,
+    manual, and mismatched branch identities fail closed.
+
+    A push has no PR identity: preserve the existing post-merge behaviour.
+    Terminal tombstones never authorise anything.
     """
     if record.get("status") != "CLAIMED":
         return False
@@ -521,22 +530,83 @@ def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
         # A push event is post-merge: ownership was decided before the merge.
         return True
     claim = record.get("claim")
-    return isinstance(claim, dict) and claim.get("pull_request_number") == pull_request
+    if not isinstance(claim, dict):
+        return False
 
+    bound_pull_request = claim.get("pull_request_number")
+    if bound_pull_request is not None:
+        return bound_pull_request == pull_request
 
-def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
-    """Only a CLAIMED record owned by this exact pull request is exempt.
-
-    ``MERGED`` is permanent ownership and is never exempted; a released claim
-    cannot be revived by the identity that released it; and a missing identity
-    never defaults to ownership.
-    """
+    source_branch = claim.get("source_branch")
     return (
-        claim.get("status") == "CLAIMED"
-        and pull_request is not None
-        and repository is not None
-        and claim.get("pull_request") == pull_request
-        and claim.get("repository") == repository
+        isinstance(source_branch, str)
+        and bool(source_branch)
+        and source_branch != "manual"
+        and isinstance(pull_request_head_ref, str)
+        and bool(pull_request_head_ref)
+        and source_branch == pull_request_head_ref
+    )
+
+
+def is_own_claim(
+    claim: dict,
+    pull_request: int | None,
+    repository: str | None,
+    a_record: dict | None = None,
+    pull_request_head_ref: str | None = None,
+    aid_claims_prefix: str = CLAIM_REF_PREFIX,
+) -> bool:
+    """Exempt only an exact PR owner or a verified legacy A/B projection.
+
+    A non-null B pull_request binding is authoritative and must match exactly;
+    it never falls back to a branch match. A null-bound B row can be exempted
+    only when it is the projection of this id's A claim and that A record is
+    CLAIMED, has no conflicting PR binding, and carries the exact non-manual
+    source branch of the current PR. Missing or malformed evidence fails
+    closed.
+    """
+    if (
+        claim.get("status") != "CLAIMED"
+        or pull_request is None
+        or repository is None
+        or claim.get("repository") != repository
+    ):
+        return False
+
+    owner = claim.get("pull_request")
+    if owner is not None:
+        return owner == pull_request
+
+    reservation = claim.get("reservation")
+    if not isinstance(reservation, dict):
+        return False
+    work_item_id = claim.get("work_item_id")
+    if (
+        not isinstance(work_item_id, str)
+        or reservation.get("ref")
+        != f"{aid_claims_prefix}{work_item_id}"
+    ):
+        return False
+
+    if not isinstance(a_record, dict) or a_record.get("status") != "CLAIMED":
+        return False
+
+    a_claim = a_record.get("claim")
+    if not isinstance(a_claim, dict):
+        return False
+
+    a_pull_request = a_claim.get("pull_request_number")
+    if a_pull_request is not None and a_pull_request != pull_request:
+        return False
+
+    source_branch = a_claim.get("source_branch")
+    return (
+        isinstance(source_branch, str)
+        and bool(source_branch)
+        and source_branch != "manual"
+        and isinstance(pull_request_head_ref, str)
+        and bool(pull_request_head_ref)
+        and source_branch == pull_request_head_ref
     )
 
 
@@ -549,6 +619,7 @@ def check(
     registry_ref: str | None = None,
     remote: str | None = None,
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
+    pull_request_head_ref: str | None = None,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -656,7 +727,19 @@ def check(
             # post-merge and is unchanged: an unidentified candidate can
             # never prove it owns a base-tree row.
             continue
-        if is_own_claim(claim, pull_request, repository):
+        a_record = (
+            a_records.get(claim["work_item_id"])
+            if registry_ref
+            else None
+        )
+        if is_own_claim(
+            claim,
+            pull_request,
+            repository,
+            a_record,
+            pull_request_head_ref,
+            aid_claims_prefix,
+        ):
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
@@ -735,7 +818,9 @@ def check(
                         f"match A (status={record.get('status')!r} "
                         f"sha={a_claims[work_item_id]})"
                     )
-                elif not a_claim_authorises(record, pull_request):
+                elif not a_claim_authorises(
+                    record, pull_request, pull_request_head_ref
+                ):
                     owner = (record.get("claim") or {}).get("pull_request_number")
                     violations.append(
                         f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
@@ -808,6 +893,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="owner/name; only used with --pull-request",
     )
+    parser.add_argument(
+        "--pull-request-head-ref",
+        default=None,
+        help=(
+            "pull request head branch name (github.event.pull_request.head.ref); "
+            "used only when an A claim has no pull_request_number binding"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if not args.base or not args.head:
@@ -834,6 +927,7 @@ def main(argv: list[str] | None = None) -> int:
         args.registry_ref,
         args.remote,
         args.aid_claims_prefix,
+        args.pull_request_head_ref,
     )
 
 
