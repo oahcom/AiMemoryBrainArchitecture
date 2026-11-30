@@ -29,8 +29,8 @@ evidence_reference:
   record: 14-ai-development/work-items/AID-2026-465/evidence.md
   session: 14-ai-development/work-items/AID-2026-465/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-465/prompt-v1.md
-prompt_sha256: "21ca938ae1a957f17cea97d03e2c7d3ce14d26d700a36c1d3ea6d143475572b9"
-prompt_file_blob_sha: "39d3c0588616ae229bc853d2c1a3b1164dac4d95"
+prompt_sha256: "209d642f523270c42b8b6b7ca80d198648228c33b65aec6bae23ed518a94abfa"
+prompt_file_blob_sha: "efc54bee83576c0d154e2a1cd2c361d859840eba"
 prompt_commit_trace_initial_registration: true
 supersession:
   status: NONE
@@ -124,8 +124,6 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/INDEX.md
     relationship: reference
-  - path: 14-ai-development/work-items/registry/work-item-claims.yaml
-    relationship: reference
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
@@ -133,8 +131,8 @@ session_evidence:
     implementing_ai_session: "6b0d3b1f-8248-83ec-9946-02b1435f9842"
     session_evidence_ref: 14-ai-development/work-items/AID-2026-465/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-465/prompt-v1.md
-    executed_prompt_sha256: "21ca938ae1a957f17cea97d03e2c7d3ce14d26d700a36c1d3ea6d143475572b9"
-    executed_prompt_bytes: 4380
+    executed_prompt_sha256: "209d642f523270c42b8b6b7ca80d198648228c33b65aec6bae23ed518a94abfa"
+    executed_prompt_bytes: 5855
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
 acceptance:
