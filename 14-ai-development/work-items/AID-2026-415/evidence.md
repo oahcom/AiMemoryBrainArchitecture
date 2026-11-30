@@ -858,9 +858,8 @@ The existing disposition remains:
 `PROPOSED — NOT SIGNED — NOT EFFECTIVE`
 
 No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this evidence entry. No attempt to reconstruct or restore an unavailable historical claim ref is authorized. No rollback or revert is authorized.
-```
 
-## N55 鈥?Historical claim-ref availability observations
+## N55 — Historical claim-ref availability observations
 
 This section records observations that the two historical claim refs were not available from the remote repository at the time of the checks described below.
 
@@ -930,4 +929,3 @@ The historical claim records and their previously recorded commit identities rem
 No attempt to recreate or restore either ref is authorized by this observation.
 
 This section does not resolve the historical AID-2026-383 or AID-2026-415 claim-governance issues and does not change AID-2026-415 from `BLOCKED`.
-```
