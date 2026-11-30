@@ -1,0 +1,204 @@
+work_item_id: AID-2026-429
+title: Fail closed on declared prompt snapshot paths without digest metadata
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  Closes a fail-open validation gap in which a declared
+  session_evidence.executed_prompt_snapshot_file was not checked when
+  executed_prompt_sha256 and executed_prompt_bytes were both absent.
+  Adds independent committed-blob existence validation, routes its
+  diagnostic through the existing blob ratchet scope, and adds isolated
+  temporary-repository regression fixtures. Preserves the exact
+  absent-prompt sentinel contract, existing digest and byte pin semantics,
+  ledger transition rules, exit-code contract, and workflow topology.
+  Removes the dangling snapshot path declaration from AID-2026-261
+  without claiming that the original prompt was recovered. No baseline
+  entries are added, no workflow is modified, and no historical ledger
+  transition is rewritten.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-29
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-429/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-429/evidence.md
+  session: 14-ai-development/work-items/AID-2026-429/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-429/prompt-v1.md
+prompt_sha256: "c01fc73be2dfe379b625e4657e95ef0bdc77e0b2b7bc828c1bf12d74e2d5de07"
+prompt_file_blob_sha: "a648513e21d102448fecb8face0706c4094ad2fa"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - manifest
+  - blob pin
+  - prompt snapshot
+  - fail closed
+  - path existence
+scope:
+  objective: >-
+    Ensure that every non-empty executed_prompt_snapshot_file declaration
+    in session_evidence resolves to a committed Git blob at the audited
+    commit, independently of optional digest and byte-count metadata.
+    Preserve the exact absent-prompt sentinel exemption and route missing
+    path findings through the existing blob diagnostic ratchet.
+    Remove the obsolete dangling path declaration from AID-2026-261,
+    update the historical baseline explanation, and add isolated
+    temporary-Git-repository regression tests.
+  issue: "#1655"
+  files_to_change:
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/baselines/manifest-blob-pins.txt
+    - 14-ai-development/work-items/AID-2026-261/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-429/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-429/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-429/evidence.md
+    - 14-ai-development/work-items/AID-2026-429/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Treat a non-empty executed_prompt_snapshot_file as an independent
+      committed-blob existence claim, even when both digest and byte-count
+      metadata are absent.
+    - >-
+      Count a missing path-only snapshot declaration in the existing
+      path_missing counter and return exit code 1.
+    - >-
+      Use the diagnostic kind prompt_snapshot so the existing blob
+      diagnostic filter classifies the finding into blob scope.
+    - >-
+      Do not add a synthetic Pin or inflate the pins and ok counters for
+      a path-only existence check.
+    - >-
+      Preserve the exact absent-prompt sentinel shape: non-empty snapshot
+      path, all-zero 64-character SHA-256, and an integer zero byte count.
+    - >-
+      Do not recognize a record with absent digest and byte fields as
+      an alternative sentinel or exemption.
+    - >-
+      Remove the dangling executed_prompt_snapshot_file declaration
+      from AID-2026-261 while retaining NOT_VERIFIED and NOT_RECORDED.
+    - >-
+      Correct the baseline's historical sentinel explanation without
+      adding a baseline entry or changing its measurement anchor.
+    - >-
+      Preserve existing pin extraction, digest checking, ledger
+      transition validation, and the three exit-code meanings.
+    - >-
+      Do not change repository-hygiene workflows, branch protection,
+      required contexts, or the unresolved-ledger scope.
+    - >-
+      Test the behavior exclusively with temporary Git repositories;
+      do not assert against a concurrent full-repository scan.
+documentation:
+  - path: scripts/ci/check_manifest_blob_pins.py
+    relationship: implementation
+  - path: scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    relationship: implementation
+  - path: scripts/ci/test_check_manifest_blob_pins.py
+    relationship: implementation
+  - path: scripts/ci/baselines/manifest-blob-pins.txt
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-429/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-429/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-429/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-429/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1655"
+    implementing_ai_session: "6b0bfb3b-94f4-83ea-b05d-a2e590996880"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-429/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-429/prompt-v1.md
+    executed_prompt_sha256: "c01fc73be2dfe379b625e4657e95ef0bdc77e0b2b7bc828c1bf12d74e2d5de07"
+    executed_prompt_bytes: 5784
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - A non-empty executed_prompt_snapshot_file is checked independently of optional digest and byte-count metadata.
+    - A missing path-only prompt snapshot produces PATH_MISSING prompt_snapshot and increments path_missing.
+    - A missing path-only prompt snapshot returns exit code 1.
+    - An existing path-only prompt snapshot passes without generating a false diagnostic.
+    - Path-only existence checks do not increase the digest/byte pin count.
+    - Path-only existence checks do not increase the successful digest/byte pin count.
+    - The exact all-zero SHA-256 plus integer-zero-byte absent-prompt sentinel remains exempt.
+    - A missing path with a non-sentinel digest declaration continues to fail.
+    - The new prompt_snapshot diagnostic is classified as blob scope.
+    - The unresolved scope does not consume prompt_snapshot diagnostics.
+    - The AID-2026-261 dangling snapshot path declaration is removed.
+    - AID-2026-261 retains NOT_VERIFIED and NOT_RECORDED.
+    - The historical baseline explanation no longer describes retired sentinel fields as active manifest declarations.
+    - No baseline entry is added.
+    - No workflow or branch-protection change is introduced.
+    - Regression tests use temporary Git repositories and do not depend on the full repository scan.
+    - The manifest blob-pin regression suite passes.
+    - The checker returns exit code 0 for the corrected candidate tree.
+    - Repository hygiene and manifest schema validation pass on the candidate.
+    - Bilingual document validation passes.
+    - PR body path-claim validation reports zero violations.
+    - Exact-Head independent review and natural-person Owner acceptance remain unclaimed until separately recorded.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT GPT-6 session 6b0bfb3b-94f4-83ea-b05d-a2e590996880; coordinator performed file application"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-429/evidence.md"
+    - "14-ai-development/work-items/AID-2026-429/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds an independent committed-blob existence check for session-evidence
+    prompt snapshot declarations without usable digest or byte-count pins.
+    Uses the existing path_missing counter and a prompt_snapshot diagnostic
+    classified into the blob ratchet scope. Preserves exact sentinel
+    recognition and ordinary pin/ledger behavior. Removes the obsolete
+    AID-2026-261 path declaration and corrects historical baseline comments.
+  files_changed:
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/baselines/manifest-blob-pins.txt
+    - 14-ai-development/work-items/AID-2026-261/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-429/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-429/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-429/evidence.md
+    - 14-ai-development/work-items/AID-2026-429/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/test_check_manifest_blob_pins.py"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python scripts/ci/check_work_item_manifest_schema.py --root ."
+    - "python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+    - "python scripts/ci/check_bilingual_docs.py"
+    - "python scripts/ci/check_pr_body_path_claims.py --head HEAD --body-file <body>"
+carrier:
+  branch: ci/laneC-manifest-blob-pin-fail-closed
+  pull_request: 1699
+  merge_method: squash
+  merge_sha: PENDING
