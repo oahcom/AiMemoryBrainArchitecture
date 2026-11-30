@@ -1,3 +1,30 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: R29 Authority Maintainer (delegated)
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      evidence_reference: []
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Local checks and CI findings were used to correct the work-item manifest and session evidence. Independent verification of the final merged head is not recorded here."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Session Evidence — AID-2026-481
 
 ## Work item
@@ -11,6 +38,10 @@
 - CI status: `NOT_RUN`
 - Independent review: `NOT_RECORDED`
 - Owner acceptance: `NOT_RECORDED`
+
+## Session role / use case
+
+This session records AI-assisted implementation and governance maintenance for AID-2026-481. The AI acted as an implementation and review assistant, helping produce the claim-authority implementation, its offline tests, PR-body precheck integration, and the associated work-item manifest and INDEX updates. The human operator retained responsibility for repository operations, validation, commits, and pull-request submission.
 
 ## Scope
 
@@ -60,3 +91,20 @@ Actual command output: `NOT_RUN`.
 ## Limitations
 
 This record does not claim that files were written to a working tree, tests were executed, a branch was pushed, a pull request was opened, or CI passed. Replace `NOT_RECORDED`, `NOT_VERIFIED`, and `<PR_NUMBER>` only with directly observed evidence. Do not infer session identity, prompt provenance, review, or acceptance.
+
+## Actual AI input
+
+The AI received the complete implementation task and acceptance constraints recorded in `14-ai-development/work-items/AID-2026-481/prompt-v1.md`. The prompt defined the claim-authority behavior, A-side claim and B-ledger consistency requirements, PR-body precheck integration, expected regression coverage, and work-item documentation requirements.
+
+## AI-visible output
+
+The AI produced implementation and test changes for:
+- `scripts/ci/claim_authority.py`
+- `scripts/ci/test_claim_authority.py`
+- `scripts/ci/precheck_pr_body.py`
+
+The AI also produced work-item documentation updates in:
+- `14-ai-development/work-items/AID-2026-481/manifest.yaml`
+- `14-ai-development/work-items/INDEX.md`
+
+These outputs describe the claim-authority implementation, its regression tests, PR-body precheck integration, and the corresponding work-item registration and evidence references. Repository execution, final commit state, and CI acceptance remain subject to the recorded local and CI results; this section does not assert independent verification beyond those results.
