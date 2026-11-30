@@ -1,0 +1,117 @@
+work_item_id: "AID-2026-456"
+title: "Governance classification and bilingual metadata migration"
+class: "DOC"
+risk: "R2"
+risk_rationale: >-
+  Repository-wide governance metadata and bilingual documentation
+  classification migration. The work changes document classification and
+  governance records but does not itself implement runtime behavior. The
+  migration requires paired-language consistency and explicit handling of
+  approved mirror exceptions.
+status: "DISPATCHED"
+id_status: "PROVISIONAL"
+sponsor: "USER-PRINCIPAL-DELEGATED"
+accountable_owner: "USER-PRINCIPAL-DELEGATED"
+acceptance_authority: "oahcom"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: "oahcom/AiMemoryBrainArchitecture"
+base_branch: "main"
+base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+
+scope:
+  objective: >-
+    Apply the adjudicated GOV-DOC-001 and GOV-DOC-002 classifications to
+    the 47 root documents and 92 bilingual mirror documents, preserve
+    evidence-backed normative classifications, add required stewardship
+    metadata, and record the 11 approved mirror exceptions without inventing
+    counterpart paths.
+  in_scope:
+    - "The 47 root documents identified in the AID-2026-456 classification inventory."
+    - "The 92 docs/en and docs/zh-CN bilingual mirror files identified in the AID-2026-456 inventory."
+    - "GOV-DOC-001 and GOV-DOC-002 metadata and authority declarations."
+    - "The 11 approved bilingual counterpart exceptions."
+    - "The AID-2026-456 manifest, prompt snapshot, session evidence and Work Item index entry."
+  out_of_scope:
+    - "Creating missing bilingual counterpart documents."
+    - "Changing architecture semantics or implementation contracts beyond the adjudicated metadata and policy declarations."
+    - "Claiming gate, CI, independent review, acceptance or merge completion before those activities occur."
+  contract:
+    - "All 139 inventoried files receive a non-empty steward only when one is not already present."
+    - "The 36 paired root groups and their 92 mirror files remain bilingual pairs and are updated consistently in the same PR."
+    - "The 11 approved mirror exceptions are recorded using the complete BILINGUAL-EXCEPTION declaration."
+    - "GOV-DOC-001 retains its historical owner approval evidence while the modified current body is marked Pending-Reapproval and Not-Applicable-To-Current-Version."
+    - "GOV-DOC-002 is Candidate and Informative and cannot override GOV-DOC-001."
+    - "Normative status is retained only where the individual document has affirmative decision or approval evidence; unsupported normative claims are downgraded."
+    - "No superseded_by field is hand-authored."
+
+evidence:
+  - "Issue #1216 was created by oahcom at 2026-11-25T19:23:26Z."
+  - "Issue #1217 was created by oahcom at 2026-11-25T19:24:06Z."
+  - "Owner decision comment 7174537237 on Issue #1216 was authored by oahcom at 2026-11-25T21:02:51Z."
+  - "Owner decision comment 7174538179 on Issue #1217 was authored by oahcom at 2026-11-25T21:02:54Z."
+  - "Both Issues predate the Session Evidence policy effective time 2026-12-01T00:00:00Z and therefore map as LEGACY_UNDECLARED with N/A evidence references."
+  - "The GOV-DOC-001 inheritance record identifies version 1.1, authoritative repository oahcom/AiMemoryBrainArchitecture, approved source commit c33a1bcd36f767c96f641d2a154f34d102ce2645 and policy blob SHA 0e170479e1a71e8f4c124c6f1dc170241652f42."
+  - "The executed prompt snapshot is recorded as 27573 bytes with SHA-256 cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd; provenance remains NOT_VERIFIED."
+  - "The supplied census baseline is governed=1479, classified=1114, present=593, missing=521."
+
+documentation:
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: reference
+  - path: "00-governance/architecture-document-metadata.schema.yaml"
+    relationship: schema
+  - path: "00-governance/templates/document-metadata-template.md"
+    relationship: reference
+  - path: "02-domain-model/phase-2-domain-extension.md"
+    relationship: design
+  - path: "06-memory-context/context-architecture.md"
+    relationship: design
+  - path: "06-memory-context/context-budget-and-sufficiency.md"
+    relationship: design
+  - path: "06-memory-context/context-edit-operations.md"
+    relationship: design
+  - path: "06-memory-context/context-manager.md"
+    relationship: design
+  - path: "06-memory-context/context-reconciliation.md"
+    relationship: design
+  - path: "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
+    relationship: design
+  - path: "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
+    relationship: evidence
+  - path: "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
+    relationship: evidence
+  - path: "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-437/manifest.yaml"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+
+session_evidence:
+  - role: "authoring"
+    issue_refs:
+      - "#1216"
+      - "#1217"
+    implementing_ai_session: "6b0d3e5c-e26c-83ec-85b2-8359c3aed634"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-456/prompt-v1.md"
+    executed_prompt_sha256: "cd5b4c0cb65b9c46ae328f484a3b2dcc7888de6f64305e2f35cc79b706d8cfdd"
+    executed_prompt_bytes: 27573
+    executed_prompt_provenance: "NOT_VERIFIED"
+    session_reference_status: "RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-456/session-evidence.md"
+
+implementation:
+  status: "NOT_STARTED"
+  summary: >-
+    The adjudicated metadata, bilingual exception declarations, prompt
+    snapshot, session evidence and index registration have been specified.
+    Repository application, schema validation, bilingual gate execution,
+    independent review and acceptance have not yet been performed.
+  files_changed: []
+  tests:
+    - "NOT_RUN: check_work_item_manifest_schema.py"
+    - "NOT_RUN: check_bilingual_docs.py"
+    - "NOT_RUN: document metadata schema and governance checks"
+    - "NOT_RUN: bilingual parity validation"
