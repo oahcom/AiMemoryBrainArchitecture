@@ -1017,19 +1017,19 @@ class ComparisonBaseTests(unittest.TestCase):
 
         base_manifest_ids = set(work_ids)
 
-        # Demonstrate the exact false-positive source.
+        # The measured base snapshot carries the same findings, so neither
+        # manifest is a new finding.
         self.assertEqual(
             ratchet_violations(
                 historical_head_result,
                 stale_committed_baseline,
                 base_manifest_ids,
+                {
+                    work_id: measured_findings
+                    for work_id in work_ids
+                },
             ),
-            [
-                "NEW_FINDINGS:AID-2026-101:"
-                "digest_head_mismatch,digest_pinned_mismatch",
-                "NEW_FINDINGS:AID-2026-102:"
-                "digest_head_mismatch,digest_pinned_mismatch",
-            ],
+            [],
         )
 
         # The historical regression must compare against the current
@@ -1039,6 +1039,10 @@ class ComparisonBaseTests(unittest.TestCase):
                 historical_head_result,
                 measured_historical_base,
                 base_manifest_ids,
+                {
+                    work_id: measured_findings
+                    for work_id in work_ids
+                },
             ),
             [],
         )
