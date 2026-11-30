@@ -304,105 +304,152 @@ on push.
 
 The authoritative-ledger regression uses a real bare Git remote.
 
-It creates:
+It constructs:
 
-- A candidate introducing one work-item ID;
-- an A claim ref and corresponding A record;
-- a B ledger row projecting that exact A commit;
-- a push-shaped checker invocation without PR identity;
-- a positive control using the exact PR and repository;
-- a negative control using the same PR number in another repository.
+- A candidate introducing one new work-item ID;
+- an A-claim ref and corresponding A record;
+- a B-ledger row projecting the exact A commit;
+- the production-shaped remote-tracking registry ref;
+- an identity-free post-merge push invocation;
+- an exact owning PR and repository positive control;
+- a foreign-repository negative control.
 
 ### 8.1 Pre-patch red
 
-Status: PENDING OPERATOR EXECUTION.
+Status: EXECUTED — FAIL AS EXPECTED.
 
-Expected result:
-
-```text
-FAIL: test_post_merge_push_skips_ownership_but_keeps_authoritative_projection
-```
-
-Expected first execution:
-
-```text
-VIOLATION: AID-2026-450 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
-WORK-ITEM UNIQUENESS: VIOLATION (... introduced=1 ... claim_refs=1 ...)
-```
-
-Actual red run ID:
-
-`<RED_TEST_RUN_ID>`
-
-Actual captured output:
-
-`<OPERATOR_TO_INSERT_VERBATIM>`
-
-### 8.2 Post-patch green
-
-Status: PENDING OPERATOR EXECUTION.
-
-Expected result:
-
-```text
-test_post_merge_push_skips_ownership_but_keeps_authoritative_projection ... ok
-
-Ran 1 test
-
-OK
-```
-
-The push execution must PASS.
-
-The exact PR execution must PASS.
-
-The foreign-repository execution must VIOLATE.
-
-Actual green run ID:
-
-`<GREEN_TEST_RUN_ID>`
-
-Actual captured output:
-
-`<OPERATOR_TO_INSERT_VERBATIM>`
-
-### 8.3 Full test suite
+The checker was reverted to the pre-repair implementation at `17c23f562`.
 
 Command:
 
 ```powershell
-python -X utf8 scripts\ci\test_work_item_uniqueness.py
+python -m unittest scripts.ci.test_work_item_uniqueness -k post_merge
 ```
 
-Status: PENDING.
+Observed:
 
-Result:
+```text
+AssertionError: 1 != 0 : VIOLATION: AID-2026-450 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
 
-`<OPERATOR_TO_INSERT_VERBATIM>`
+FAILED (failures=1)
+```
 
-### 8.4 Full CI
+The regression therefore reproduces the original false ownership conflict without the repair.
 
-Implementation PR:
+### 8.2 Post-patch green
 
-`NOT_YET_OPENED`
+Status: EXECUTED — PASS.
 
-Head:
+The repair was restored at implementation HEAD:
 
-`NOT_YET_RECORDED`
+`4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
 
-Workflow run:
+Command:
 
-`<FULL_CI_RUN_ID>`
+```powershell
+python -m unittest scripts.ci.test_work_item_uniqueness
+```
 
-Required contexts:
+Observed:
+
+```text
+Ran 29 tests ... OK
+```
+
+The bare-remote regression exercises all three required cases:
+
+1. Identity-free post-merge push: PASS.
+2. Exact owning PR number and repository: PASS.
+3. Same PR number with a different repository: VIOLATION.
+
+The third case is an expected negative control, not a test failure.
+
+### 8.3 Full local test suites
+
+Status: EXECUTED — PASS.
+
+Uniqueness suite:
+
+```text
+python -m unittest scripts.ci.test_work_item_uniqueness
+Ran 29 tests ... OK
+```
+
+Claim suite:
+
+```text
+python -m unittest scripts.ci.test_work_item_claims
+Ran 24 tests ... OK
+```
+
+Checker argument interface:
+
+```text
+python scripts/ci/check_work_item_uniqueness.py --help
+exit=0
+```
+
+Document-management test suite:
+
+```text
+python scripts/test_check_document_management.py
+391/391; 1 skipped
+```
+
+Incremental document-management validation:
+
+```text
+python scripts/check_document_management.py --require-changed 4e6e90c8fb028c8669f1f425d442bf65b96a4f10
+PASS (incremental): no GOV-DOC-002 violations; 1134 classified, 365 unclassified
+```
+
+Supersession index:
+
+```text
+python scripts/supersession_index.py --check
+PASS: .governance/supersession-index.json matches ... (2 links)
+```
+
+### 8.4 Implementation PR CI
+
+Implementation branch:
+
+`fix/aid-2026-450-push-claim-ownership`
+
+Implementation HEAD:
+
+`4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
+
+PR:
+
+`PR_NUMBER`
+
+The following GitHub checks must be verified against this exact HEAD:
 
 - `GOV-DOC-002 metadata checks`
 - `Work-item claim uniqueness`
 
-Expected result: both PASS.
+Local validation is not substituted for GitHub CI evidence.
 
-No CI success, independent review, merge, or Owner acceptance is asserted
-until the corresponding evidence is supplied.
+Status: PENDING IMPLEMENTATION PR CI READBACK.
+
+### 8.5 Independent review and Owner acceptance
+
+Independent exact-HEAD review:
+
+Status: PENDING.
+
+Required reviewed HEAD:
+
+`4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
+
+Owner acceptance:
+
+Status: PENDING.
+
+Implementation, independent review and Owner acceptance are separate governance events. None is inferred from another.
+
+No merge or acceptance is asserted before its corresponding evidence is recorded.
 
 ## 9. Competing PR #1780
 
@@ -439,24 +486,41 @@ Tracking issue:
 
 Implementation PR:
 
-`NOT_YET_OPENED`
+`PR_NUMBER`
 
-Base:
+Implementation branch:
 
-`267733e311cff37c1c852d49343bdabfa1c1b0b0`
+`fix/aid-2026-450-push-claim-ownership`
 
-Head:
+PR base:
 
-`NOT_YET_RECORDED`
+`c3cc9751bbf3377cc84a2dce30e53a29603d25a7`
+
+Implementation HEAD:
+
+`4bfed625de9c7ff9dcb3dbb7127535c37aa53c04`
 
 Independent reviewer:
 
 `NOT_ASSIGNED`
 
+Exact-HEAD review:
+
+`PENDING`
+
 Owner acceptance:
 
 `NOT_RECORDED`
 
-Final verification:
+Required GitHub CI:
 
-`<VERIFICATION_TIMESTAMP_UTC>`
+- `GOV-DOC-002 metadata checks`
+- `Work-item claim uniqueness`
+
+CI result:
+
+`PENDING EXACT-HEAD READBACK`
+
+Final disposition:
+
+Pending implementation PR CI, independent review and separate Owner acceptance.
