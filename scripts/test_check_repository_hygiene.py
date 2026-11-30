@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Tests for the repository hygiene and new-file admission gates."""
 
 import os
@@ -19,6 +19,15 @@ CHECKER = (
     Path(__file__).resolve().parent
     / "ci"
     / "check_repository_hygiene.py"
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+
+import check_repository_hygiene  # noqa: E402
+
+
+EMPTY_REVIEW_BASELINE = check_repository_hygiene._serialize_review_baseline(
+    frozenset()
 )
 
 
@@ -60,7 +69,14 @@ class RepositoryHygieneTests(unittest.TestCase):
     def tearDown(self):
         self.tempdir.cleanup()
 
-    def commit(self, files, *, with_registry=True, with_index=True):
+    def commit(
+        self,
+        files,
+        *,
+        with_registry=True,
+        with_index=True,
+        with_baseline=True,
+    ):
         files = dict(files)
         # The schema registry is a policy input the checker requires, so every
         # fixture tree carries one unless a test is specifically about its
@@ -104,6 +120,14 @@ class RepositoryHygieneTests(unittest.TestCase):
                     f"| [{name}]({name}/manifest.yaml) |\n"
                     for name in sorted(work_item_names(files))
                 ),
+            )
+        # The review contract needs a recorded baseline, and "the baseline is
+        # absent" is a case of its own. Every other fixture gets the empty
+        # inventory, which is the post-remediation state.
+        if with_baseline:
+            files.setdefault(
+                check_repository_hygiene.REVIEW_BASELINE_PATH,
+                EMPTY_REVIEW_BASELINE,
             )
         for name, content in files.items():
             path = self.repo / name
@@ -280,6 +304,11 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  reviewed_head_sha: null\n"
         )
 
+    def review_baseline(self, entries):
+        return check_repository_hygiene._serialize_review_baseline(
+            frozenset(entries)
+        )
+
     def test_review_contract_invalid_node_is_rejected(self):
         base = self.seed_base()
         head = self.commit({
@@ -305,13 +334,12 @@ class RepositoryHygieneTests(unittest.TestCase):
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
         self.assertIn(
-            "review contract violation: "
+            "review contract regression: "
             "'14-ai-development/work-items/AID-2099-999/manifest.yaml': "
-            "REVIEW_CONTRACT_INVALID",
+            "REVIEW_STATUS_INVALID",
             result.stderr,
         )
         self.assertIn("review_contract_violation_count=1", result.stdout)
-        self.assertIn("baseline_source=base", result.stdout)
 
     def test_new_review_violation_is_counted_against_base(self):
         base = self.seed_base()
@@ -327,11 +355,8 @@ class RepositoryHygieneTests(unittest.TestCase):
             1,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn(
-            "review_contract_violation_count=1",
-            result.stdout,
-        )
-        self.assertIn("baseline_source=base", result.stdout)
+        self.assertIn("review_contract_new_findings=1", result.stdout)
+        self.assertIn("review_contract_effective_baseline_entries=0", result.stdout)
 
     def test_restored_review_contract_passes_base_ratchet(self):
         base = self.seed_base()
@@ -347,34 +372,29 @@ class RepositoryHygieneTests(unittest.TestCase):
             0,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn(
-            "review_contract_violation_count=0",
-            result.stdout,
-        )
-        self.assertIn("baseline_source=base", result.stdout)
+        self.assertIn("review_contract_violation_count=0", result.stdout)
+        self.assertIn("review_contract_scan_complete=true", result.stdout)
 
-    def test_present_review_baseline_report_with_invalid_tree_sha_is_incomplete(self):
-        base = self.seed_base()
-        head = self.commit({
-            "14-ai-development/reports/work-item-manifest-ac4-baseline.json": (
-                '{"baseline_tree":'
-                '"000000000000000000000000000000000000000",'
-                '"cohort_tree":"e47dd6f0"}\n'
-            ),
-        })
+    # A missing baseline is an unreadable condition, not an empty inventory.
+    def test_absent_review_baseline_is_incomplete(self):
+        base = self.commit(
+            {"README.md": "Base repository content\n"},
+            with_baseline=False,
+        )
+        head = self.commit(
+            {"scripts/new_gate.py": "print('hello')\n"},
+            with_baseline=False,
+        )
 
         result = self.run_checker(base, head)
-        self.assertEqual(
-            result.returncode,
-            2,
-            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
-        )
+        self.assertEqual(result.returncode, 2, msg=result.stdout + result.stderr)
         self.assertIn(
-            "baseline_tree must be a full 40-character lowercase "
-            "hexadecimal SHA",
+            "is absent from both the base tree and the head tree",
             result.stderr,
         )
 
+    # The recorded debt is what exempts an unchanged manifest, and nothing
+    # else is.
     def test_existing_review_contract_finding_is_grandfathered_from_base(self):
         manifest_path = (
             "14-ai-development/work-items/AID-2099-999/manifest.yaml"
@@ -395,6 +415,9 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         base = self.commit({
             manifest_path: invalid_manifest,
+            check_repository_hygiene.REVIEW_BASELINE_PATH: self.review_baseline(
+                [(manifest_path, "REVIEW_STATUS_INVALID")]
+            ),
         })
 
         head = self.commit({
@@ -411,22 +434,67 @@ class RepositoryHygieneTests(unittest.TestCase):
             0,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn("review_contract_violation_count=0", result.stdout)
-        self.assertIn("baseline_source=base", result.stdout)
+        self.assertIn("review_contract_effective_baseline_entries=1", result.stdout)
+        self.assertIn("review_contract_new_findings=0", result.stdout)
 
-    def test_absent_review_baseline_report_uses_base_authority(self):
-        base = self.seed_base()
+    # The defect the design exists for: one violation shape replaced by
+    # another is a regression, not "the same debt".
+    def test_existing_review_violation_cannot_change_shape(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml"
+        )
+        base = self.commit({
+            manifest_path: "work_item_id: AID-2099-999\n",
+            check_repository_hygiene.REVIEW_BASELINE_PATH: self.review_baseline(
+                [(manifest_path, "REVIEW_NODE_MISSING")]
+            ),
+        })
         head = self.commit({
-            "scripts/new_gate.py": "print('hello')\n",
+            manifest_path: (
+                "work_item_id: AID-2099-999\n"
+                "review:\n"
+                "  status: PENDING\n"
+            ),
         })
 
         result = self.run_checker(base, head)
-        self.assertEqual(
-            result.returncode,
-            0,
-            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn(
+            "review contract regression: "
+            f"'{manifest_path}': REVIEW_FIELD_MISSING_REQUIRED",
+            result.stderr,
         )
-        self.assertIn("baseline_source=base", result.stdout)
+
+    def test_review_baseline_growth_is_rejected(self):
+        base = self.seed_base()
+        head = self.commit({
+            check_repository_hygiene.REVIEW_BASELINE_PATH: self.review_baseline(
+                [
+                    (
+                        "14-ai-development/work-items/AID-2099-999/manifest.yaml",
+                        "REVIEW_NODE_MISSING",
+                    )
+                ]
+            ),
+        })
+
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("review baseline growth: ", result.stderr)
+        self.assertIn("review_contract_baseline_growth=1", result.stdout)
+
+    def test_deleted_review_baseline_is_incomplete(self):
+        base = self.seed_base()
+        self.commit({"README.md": "Head repository content\n"})
+        (self.repo / check_repository_hygiene.REVIEW_BASELINE_PATH).unlink()
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "delete baseline")
+        head = git(self.repo, "rev-parse", "HEAD")
+
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 2, msg=result.stdout + result.stderr)
+        self.assertIn("must never be removed", result.stderr)
+
     def test_review_parser_rejects_zero_space_top_level_separator(self):
         base = self.seed_base()
         head = self.commit({
@@ -442,6 +510,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             1,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
+        self.assertIn("REVIEW_NODE_NOT_MAPPING", result.stderr)
         self.assertIn("review_contract_violation_count=1", result.stdout)
 
     def test_review_parser_rejects_zero_space_field_separator(self):
@@ -461,7 +530,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             1,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn("review_contract_violation_count=1", result.stdout)
+        self.assertIn("REVIEW_STRUCTURE_INVALID", result.stderr)
 
     def test_review_parser_rejects_three_space_field_indentation(self):
         base = self.seed_base()
@@ -480,7 +549,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             1,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn("review_contract_violation_count=1", result.stdout)
+        self.assertIn("REVIEW_STRUCTURE_INVALID", result.stderr)
 
     def test_review_parser_accepts_hash_inside_quoted_scalar(self):
         base = self.seed_base()
@@ -534,12 +603,11 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker(base, head)
         self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
         self.assertIn(
-            "review contract violation: "
+            "review contract regression: "
             "'14-ai-development/work-items/AID-2099-999/manifest.yaml': "
-            "REVIEW_CONTRACT_INVALID",
+            "REVIEW_EVIDENCE_REFS_INVALID",
             result.stderr,
         )
-        self.assertIn("review_contract_violation_count=1", result.stdout)
 
     def test_review_quoted_pending_scalar_is_rejected(self):
         base = self.seed_base()
@@ -553,12 +621,24 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker(base, head)
         self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
         self.assertIn(
-            "review contract violation: "
+            "review contract regression: "
             "'14-ai-development/work-items/AID-2099-999/manifest.yaml': "
-            "REVIEW_CONTRACT_INVALID",
+            "REVIEW_NODE_NOT_MAPPING",
             result.stderr,
         )
-        self.assertIn("review_contract_violation_count=1", result.stdout)
+
+    def test_review_bare_pending_scalar_is_no_longer_compliant(self):
+        base = self.seed_base()
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": (
+                "work_item_id: AID-2099-999\n"
+                "review: PENDING\n"
+            ),
+        })
+
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("REVIEW_NODE_NOT_MAPPING", result.stderr)
 
     def test_review_evidence_refs_comment_without_items_is_rejected(self):
         base = self.seed_base()
@@ -573,13 +653,7 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         result = self.run_checker(base, head)
         self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
-        self.assertIn(
-            "review contract violation: "
-            "'14-ai-development/work-items/AID-2099-999/manifest.yaml': "
-            "REVIEW_CONTRACT_INVALID",
-            result.stderr,
-        )
-        self.assertIn("review_contract_violation_count=1", result.stdout)
+        self.assertIn("REVIEW_EVIDENCE_REFS_INVALID", result.stderr)
 
     def test_review_evidence_refs_comment_with_item_is_accepted(self):
         base = self.seed_base()
@@ -596,11 +670,6 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker(base, head)
         self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
         self.assertIn("review_contract_violation_count=0", result.stdout)
-        self.assertNotIn(
-            "14-ai-development/work-items/AID-2099-999/manifest.yaml': "
-            "REVIEW_CONTRACT_INVALID",
-            result.stderr,
-        )
 
     def test_review_parser_accepts_utf8_bom_before_valid_node(self):
         base = self.seed_base()
@@ -626,6 +695,9 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_passes(base, head)
 
+    # The AC4 report is retained: it is the legacy grandfather baseline for
+    # check_work_item_manifest_schema.py, an independent gate. Sharing the word
+    # "baseline" does not make it a review-contract baseline.
     def test_work_item_manifest_ac4_baseline_report_is_admitted(self):
         base = self.seed_base()
         head = self.commit({
@@ -1915,7 +1987,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.3 "
+            "Work-item manifest consistency version=2026-11-29.4 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -1960,7 +2032,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.3 "
+            "Work-item manifest consistency version=2026-11-29.4 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2009,7 +2081,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.3 "
+            "Work-item manifest consistency version=2026-11-29.4 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
