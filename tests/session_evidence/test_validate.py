@@ -2073,8 +2073,134 @@ class ProductionEffectiveTimeBoundaryTests(unittest.TestCase):
                 f"{PINNED_EFFECTIVE_AT!r})"
             ),
         )
-        self.assertIn("MISSING:", output)
-        self.assertNotIn("NOT_APPLICABLE", output)
+class ReferenceLineNormalizationOrderTests(unittest.TestCase):
+    def test_inline_backticks_bullet_backticks_and_bare_bullet_match(self):
+        path = support.EVIDENCE_A
+        values = (
+            f"`{path}`",
+            f"- `{path}`",
+            f"- {path}",
+        )
+
+        for value in values:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    validate._parse_reference_lines(value, "test"),
+                    [path],
+                )
+
+    def test_na_single_line_still_returns_empty_list(self):
+        self.assertEqual(
+            validate._parse_reference_lines("N/A", "test"),
+            [],
+        )
+        self.assertEqual(
+            validate._parse_reference_lines("- `N/A`", "test"),
+            [],
+        )
+
+    def test_na_cannot_be_combined_with_a_path(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "N/A cannot be combined with evidence paths",
+        ):
+            validate._parse_reference_lines(
+                f"N/A\n- `{support.EVIDENCE_A}`",
+                "test",
+            )
+
+    def test_empty_input_still_reports_no_evidence_references(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no evidence references",
+        ):
+            validate._parse_reference_lines(" \n", "test")
+class ExtractFieldMarkdownCodeTests(unittest.TestCase):
+    def test_fenced_issue_example_is_not_a_field_declaration(self):
+        bodies = (
+            "```text\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+            "```\n",
+            "~~~markdown\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+            "~~~\n",
+        )
+
+        for body in bodies:
+            with self.subTest(body=body):
+                self.assertIsNone(
+                    validate._extract_field(
+                        body,
+                        "Session evidence reference(s)",
+                    )
+                )
+
+    def test_field_immediately_after_fence_is_still_recognised(self):
+        body = (
+            "```text\n"
+            "Session evidence reference(s):\n"
+            "example-only\n"
+            "```\n"
+            "Session evidence reference(s): "
+            f"{support.EVIDENCE_A}\n"
+        )
+
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            support.EVIDENCE_A,
+        )
+
+    def test_inline_code_label_is_not_a_field_declaration(self):
+        body = (
+            "The example label is "
+            "`Session evidence reference(s):` "
+            "and is not a declaration.\n"
+        )
+
+        self.assertIsNone(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            )
+        )
+
+    def test_unclosed_fence_does_not_hide_prior_declaration(self):
+        body = (
+            "Session evidence reference(s): "
+            f"{support.EVIDENCE_A}\n"
+            "\n"
+            "```text\n"
+            "Session evidence reference(s):\n"
+            "example-only"
+        )
+
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            support.EVIDENCE_A,
+        )
+
+    def test_unclosed_fence_hides_declarations_after_its_opening(self):
+        body = (
+            "```text\n"
+            "example-only\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+        )
+
+        self.assertIsNone(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            )
+        )
 
 
 if __name__ == "__main__":

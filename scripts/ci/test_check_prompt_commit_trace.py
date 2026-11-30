@@ -11,8 +11,10 @@ from unittest.mock import patch
 import yaml
 
 from scripts.ci.check_prompt_commit_trace import (
+    audit,
     classify_primary,
     initial_registration_eligible,
+    prompt_evidence_candidates,
     ratchet_violations,
     summarize,
 )
@@ -309,6 +311,270 @@ class InlineManifestFixtureTests(unittest.TestCase):
                 "14-ai-development/work-items/AID-2026-999/prompt-v1.md",
             )
             self.assertTrue(prompt.is_file())
+
+
+class NestedPromptEvidenceTests(unittest.TestCase):
+    """The audit must read execution prompt evidence, not just the top level."""
+
+    PROMPT = b"nested execution prompt\n"
+    OTHER = b"second execution prompt\n"
+
+    def _repo(self, tmp, manifest):
+        import subprocess
+
+        root = Path(tmp)
+        manifest_path = (
+            root / "14-ai-development/work-items/AID-2026-999/manifest.yaml"
+        )
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(
+            yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+        )
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(
+            ["git", "-c", "user.email=test@example.invalid",
+             "-c", "user.name=test", "commit", "-qm", "fixture"],
+            cwd=root, check=True,
+        )
+        return root
+
+    def _manifest(self, evidence):
+        return {
+            "work_item_id": "AID-2026-999",
+            "session_evidence": evidence,
+            "implementation": {"status": "DISPATCHED"},
+        }
+
+    def _audit(self, tmp, manifest):
+        import subprocess
+
+        root = self._repo(tmp, manifest)
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root,
+            stdout=subprocess.PIPE, check=True,
+        ).stdout.decode().strip()
+        return audit(root, head, head)[0]
+
+    def test_nested_execution_prompt_is_audited(self):
+        digest = hashlib.sha256(self.PROMPT).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(self.PROMPT)
+            row = self._audit(tmp, self._manifest([{
+                "executed_prompt_snapshot_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "executed_prompt_sha256": digest,
+                "executed_prompt_bytes": len(self.PROMPT),
+                "executed_prompt_provenance": "NOT_VERIFIED",
+            }]))
+        self.assertNotIn("digest_absent", row["findings"])
+        self.assertNotIn("digest_head_mismatch", row["findings"])
+        self.assertNotIn("digest_not_verified", row["findings"])
+        self.assertEqual(row["prompt_dimension"], "PINNED_OK")
+
+    def test_nested_digest_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(self.PROMPT)
+            row = self._audit(tmp, self._manifest([{
+                "executed_prompt_snapshot_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "executed_prompt_sha256": hashlib.sha256(self.OTHER).hexdigest(),
+                "executed_prompt_bytes": len(self.PROMPT),
+            }]))
+        self.assertIn("digest_head_mismatch", row["findings"])
+        self.assertIn("digest_pinned_mismatch", row["findings"])
+        self.assertEqual(row["prompt_dimension"], "UNPINNED_MISMATCH")
+
+    def test_every_session_evidence_is_verified(self):
+        good = hashlib.sha256(self.PROMPT).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "14-ai-development/work-items/AID-2026-999"
+            base.mkdir(parents=True)
+            (base / "prompt-v1.md").write_bytes(self.PROMPT)
+            (base / "prompt-v2.md").write_bytes(self.OTHER)
+            row = self._audit(tmp, self._manifest([
+                {
+                    "executed_prompt_snapshot_file": (
+                        "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                    ),
+                    "executed_prompt_sha256": good,
+                },
+                {
+                    "executed_prompt_snapshot_file": (
+                        "14-ai-development/work-items/AID-2026-999/prompt-v2.md"
+                    ),
+                    # The second record declares the first file's digest.
+                    "executed_prompt_sha256": good,
+                },
+            ]))
+        # One verified candidate must not mask the other one.
+        self.assertIn("digest_head_mismatch", row["findings"])
+        self.assertNotEqual(row["prompt_dimension"], "PINNED_OK")
+
+    def test_missing_snapshot_path_is_reported(self):
+        digest = hashlib.sha256(self.PROMPT).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            row = self._audit(tmp, self._manifest([{
+                "executed_prompt_snapshot_file": (
+                    "14-ai-development/work-items/AID-2026-999/DOES-NOT-EXIST.md"
+                ),
+                "executed_prompt_sha256": digest,
+            }]))
+        self.assertIn("digest_head_mismatch", row["findings"])
+
+    def test_malformed_nested_digest_is_not_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "14-ai-development/work-items/AID-2026-999"
+            base.mkdir(parents=True)
+            (base / "prompt-v1.md").write_bytes(self.PROMPT)
+            row = self._audit(tmp, self._manifest([{
+                "executed_prompt_snapshot_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "executed_prompt_sha256": "not-a-sha256",
+            }]))
+        self.assertIn("digest_not_verified", row["findings"])
+        self.assertEqual(row["prompt_dimension"], "ABSENT")
+
+    def test_nested_byte_count_mismatch_fails(self):
+        digest = hashlib.sha256(self.PROMPT).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "14-ai-development/work-items/AID-2026-999"
+            base.mkdir(parents=True)
+            (base / "prompt-v1.md").write_bytes(self.PROMPT)
+            row = self._audit(tmp, self._manifest([{
+                "executed_prompt_snapshot_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "executed_prompt_sha256": digest,
+                "executed_prompt_bytes": len(self.PROMPT) + 1,
+            }]))
+        self.assertIn("digest_pinned_mismatch", row["findings"])
+
+    def test_absent_prompt_sentinel_is_not_a_digest(self):
+        candidates = prompt_evidence_candidates({
+            "session_evidence": [{
+                "executed_prompt_snapshot_file": "some/absent.md",
+                "executed_prompt_sha256": "0" * 64,
+                "executed_prompt_bytes": 0,
+            }],
+        })
+        self.assertEqual(candidates, [])
+
+    def test_top_level_and_nested_are_both_verified(self):
+        digest = hashlib.sha256(self.PROMPT).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "14-ai-development/work-items/AID-2026-999"
+            base.mkdir(parents=True)
+            (base / "prompt-v1.md").write_bytes(self.PROMPT)
+            manifest = {
+                "work_item_id": "AID-2026-999",
+                "prompt_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "prompt_sha256": digest,
+                "prompt_file_blob_sha": "0" * 40,
+                "session_evidence": [{
+                    "executed_prompt_snapshot_file": (
+                        "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                    ),
+                    "executed_prompt_sha256": hashlib.sha256(self.OTHER).hexdigest(),
+                }],
+                "implementation": {"status": "DISPATCHED"},
+            }
+            row = self._audit(tmp, manifest)
+        # The broken nested candidate must fail even though the top level passes.
+        self.assertIn("digest_head_mismatch", row["findings"])
+        self.assertNotEqual(row["prompt_dimension"], "PINNED_OK")
+
+
+class ComparisonBaseTests(unittest.TestCase):
+    """A stale branch must not be blamed for fixes main landed after it forked."""
+
+    def _git(self, root, *args):
+        import subprocess
+
+        return subprocess.run(
+            ["git", "-c", "user.email=test@example.invalid",
+             "-c", "user.name=test", *args],
+            cwd=root, check=True, stdout=subprocess.PIPE,
+        ).stdout.decode().strip()
+
+    def test_live_main_base_misattributes_later_fixes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "14-ai-development/work-items/AID-2026-999"
+            work.mkdir(parents=True)
+            (work / "prompt-v1.md").write_bytes(b"prompt\n")
+            (work / "manifest.yaml").write_text(
+                yaml.safe_dump({
+                    "work_item_id": "AID-2026-999",
+                    "implementation": {"status": "DISPATCHED"},
+                }, sort_keys=False),
+                encoding="utf-8",
+            )
+            (root / "README.md").write_text("base\n", encoding="utf-8")
+            self._git(root, "init", "-q", "-b", "main")
+            self._git(root, "add", "-A")
+            self._git(root, "commit", "-qm", "B0")
+            base = self._git(root, "rev-parse", "HEAD")
+
+            (work / "manifest.yaml").write_text(
+                yaml.safe_dump({
+                    "work_item_id": "AID-2026-999",
+                    "prompt_file": (
+                        "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                    ),
+                    "prompt_sha256": hashlib.sha256(b"prompt\n").hexdigest(),
+                    "implementation": {"status": "DISPATCHED"},
+                }, sort_keys=False),
+                encoding="utf-8",
+            )
+            self._git(root, "add", "-A")
+            self._git(root, "commit", "-qm", "M2 fixes the digest")
+            main_tip = self._git(root, "rev-parse", "HEAD")
+
+            self._git(root, "checkout", "-q", "-b", "pr", base)
+            (root / "README.md").write_text("base\npr\n", encoding="utf-8")
+            self._git(root, "add", "-A")
+            self._git(root, "commit", "-qm", "P2 unrelated edit")
+            head = self._git(root, "rev-parse", "HEAD")
+
+            rows = summarize(audit(root, head, base))
+            live = summarize(audit(root, main_tip, main_tip))
+            merge_base = summarize(audit(root, base, base))
+
+            # rebuild the snapshot shape ratchet_violations expects
+            live_snapshot = {"manifests": {
+                row["work_item_id"]: {
+                    "primary_status": row["primary_status"],
+                    "findings": row["findings"],
+                }
+                for row in live["manifests"]
+            }}
+            base_snapshot = {"manifests": {
+                row["work_item_id"]: {
+                    "primary_status": row["primary_status"],
+                    "findings": row["findings"],
+                }
+                for row in merge_base["manifests"]
+            }}
+            live_ids = {row["work_item_id"] for row in live["manifests"]}
+            base_ids = {row["work_item_id"] for row in merge_base["manifests"]}
+
+            self.assertIn(
+                "NEW_FINDINGS:AID-2026-999:digest_absent",
+                ratchet_violations(rows, live_snapshot, live_ids),
+            )
+            self.assertEqual(
+                ratchet_violations(rows, base_snapshot, base_ids), []
+            )
 
 
 if __name__ == "__main__":
