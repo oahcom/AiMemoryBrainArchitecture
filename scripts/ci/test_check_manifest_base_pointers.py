@@ -185,12 +185,24 @@ class ManifestBasePointerTests(unittest.TestCase):
 
     def test_abbreviated_sha_is_invalid(self) -> None:
         target = self.commit_manifest(
-            f"base_commit_sha: {self.root_commit[:8]}\n"
+            f'base_commit_sha: "{self.root_commit[:8]}"\n'
         )
         result = self.run_checker(target)
 
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("reason=sha_must_be_40_hex", result.stdout)
+
+    def test_all_numeric_abbreviated_sha_is_string_and_reaches_sha_validation(
+        self,
+    ) -> None:
+        target = self.commit_manifest('base_commit_sha: "95382938"\n')
+        result = self.run_checker(target)
+
+        output = result.stdout + result.stderr
+
+        self.assertEqual(result.returncode, 1, output)
+        self.assertIn("reason=sha_must_be_40_hex", output)
+        self.assertNotIn("invalid_value_type", output)
 
     def test_prose_value_is_invalid(self) -> None:
         target = self.commit_manifest(
@@ -305,7 +317,7 @@ nested:
 
     def test_baseline_exact_match_passes_without_erasing_findings(self) -> None:
         target = self.commit_manifest(
-            f"base_commit_sha: {self.root_commit[:8]}\n"
+            f'base_commit_sha: "{self.root_commit[:8]}"\n'
         )
         first = self.run_checker(target)
         lines = self.finding_lines(first.stdout)
@@ -343,7 +355,7 @@ nested:
 
     def test_baseline_new_entry_fails(self) -> None:
         target = self.commit_manifest(
-            f"base_commit_sha: {self.root_commit[:8]}\n"
+            f'base_commit_sha: "{self.root_commit[:8]}"\n'
         )
         baseline = self.root / "baseline.txt"
         baseline.write_text("# deliberately empty\n", encoding="utf-8")

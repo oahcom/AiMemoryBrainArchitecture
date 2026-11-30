@@ -1,0 +1,96 @@
+work_item_id: AID-2026-449
+title: "Quote SHA fixture values to prevent YAML numeric coercion"
+class: CI/TEST
+risk: R1
+risk_rationale: >-
+  The work corrects nondeterministic test fixture construction in an
+  existing CI test module. It does not modify the production checker,
+  validation rules, baseline, or required workflow configuration.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+prompt_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+prompt_sha256: "b4b5d1523d7703221943b9540fbb3b8f4414cf1aa4b78ffa9bf621e509ba7c48"
+prompt_file_blob_sha: "d2e917dbd66ba2c25785c24fd30d3d2721531156"
+prompt_commit_trace_initial_registration: true
+scope:
+  summary: >-
+    Correct the three unquoted abbreviated SHA fixture interpolations
+    in scripts/ci/test_check_manifest_base_pointers.py. Add a deterministic
+    regression test using the literal all-numeric scalar 95382938.
+    Ensure the checker reports sha_must_be_40_hex and does not report
+    invalid_value_type. Preserve existing baseline test semantics,
+    alphabetic-prefix behavior, and production checker behavior.
+  in_scope:
+    - "scripts/ci/test_check_manifest_base_pointers.py:test_abbreviated_sha_is_invalid"
+    - "scripts/ci/test_check_manifest_base_pointers.py:test_baseline_exact_match_passes_without_erasing_findings"
+    - "scripts/ci/test_check_manifest_base_pointers.py:test_baseline_new_entry_fails"
+    - "scripts/ci/test_check_manifest_base_pointers.py: deterministic all-numeric SHA regression."
+    - "Work Item registration and Issue #1747 traceability."
+  files_out_of_scope:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "Existing base-pointer baselines."
+    - "Production SHA validation and classification semantics."
+    - "Required CI workflows and branch protection."
+    - "Unrelated tests and work-item records."
+  change_boundary: >-
+    Modify only the four specified test-method bodies in
+    scripts/ci/test_check_manifest_base_pointers.py. Quote the three
+    interpolated abbreviated SHA values. Add one deterministic regression
+    test. Do not modify production checker behavior.
+evidence:
+  record: "Issue #1747 reproduction and measured test-fixture locations supplied by the operator."
+  prompt: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+  implementation: "Branch fix/1747-quote-sha-fixtures; PR pending."
+  tests: "Coercion reproduced: PyYAML parses `base_commit_sha: 95382938` as int, `\"95382938\"` as str. Local module run pending on the final head; exact-Head CI pending."
+documentation:
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: code
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: SPECIFICATION_SESSION
+    issue_refs:
+      - "#1747"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+    executed_prompt_sha256: "b4b5d1523d7703221943b9540fbb3b8f4414cf1aa4b78ffa9bf621e509ba7c48"
+    executed_prompt_bytes: 5508
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The three abbreviated-SHA fixture interpolations are quoted and one
+    deterministic all-numeric regression test is added. The complete test
+    module passes locally on the implementation branch. CI, independent
+    review, and merge remain pending.
+  files_changed:
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+  tests:
+    - "PASS: python -m unittest test_check_manifest_base_pointers - Ran 33 tests ... OK (146.107s)"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent review"
