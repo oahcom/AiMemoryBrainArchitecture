@@ -298,6 +298,15 @@ def normalize_repository(value: Any) -> str:
     return SELF_REPOSITORY
 
 
+def is_self_repository(repository: str) -> bool:
+    """Compare GitHub repository identities case-insensitively.
+
+    Keep the original normalized spelling in `repository` for diagnostics.
+    GitHub owner and repository names are case-insensitive identifiers.
+    """
+    return repository.casefold() == SELF_REPOSITORY.casefold()
+
+
 def pointer_token(value: Any) -> str:
     return str(value).replace("~", "~0").replace("/", "~1")
 
@@ -438,7 +447,7 @@ def inspect_pointer(
 
     sha = declared.lower()
 
-    if repository != SELF_REPOSITORY and field != BASE_TREE_FIELD:
+    if not is_self_repository(repository) and field != BASE_TREE_FIELD:
         object_type = git.object_type(sha)
 
         if object_type is None:
@@ -502,7 +511,7 @@ def inspect_pointer(
         scan.add_external(manifest, pointer, repository, sha)
         return
 
-    if repository != SELF_REPOSITORY:
+    if not is_self_repository(repository):
         scan.add_external(manifest, pointer, repository, sha)
         return
 

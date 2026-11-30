@@ -599,3 +599,214 @@ This limitation is independent of the unresolved
 AID-2026-383 CLAIM_TREE_MISMATCH.
 
 Both conditions remain outstanding.
+
+## N47 — Second observed external merge: PR #1673
+
+- Observation: PR #1673 is closed with `merged=true`.
+- Merge commit: `3c0626dc167fea1f836e59cd27b34b452a568b8a`.
+- PR head at merge: `55ee3114d79930914923e3a409c72f51a07339b1`.
+- PR base at merge: `620c6176a2b30a6931846dc069ef7c4b37086227`.
+- API `updated_at`: `2026-11-30T03:32:44Z`.
+- Verification: pull request API metadata and Git history.
+- Merge commit subject: `GOVERNANCE: record PR #1617 post-merge disposition and correct review evidence (AID-2026-415) (#1673)`.
+- Tree verification: main contains all nine AID-2026-415 files from `55ee3114d79930914923e3a409c72f51a07339b1` byte-for-byte; main's manifest is the pre-N46 version.
+- N46 exclusion: commit `be0416add`, including the N46 `review.blocker_reason` and `review.reviewer_identity` changes, was not included in PR #1673 and is not present on main by virtue of that merge.
+- Current branch integration: merge commit `6625c4a5f` integrated the then-observed `origin/main@614956d7b`; this does not establish synchronization with the subsequently advanced main tip `ebcb823d`.
+- CI limitation: `refs/pull/1673/merge` remained frozen at `0e11fa75`; subsequent PR heads did not receive regenerated test merge refs because the PR was not mergeable against main (`mergeable=false`). The 24 contexts on `c6099c23` are historical evidence for that earlier head only and must not be represented as checks for later heads.
+- Governance classification: observed external merge while AID-2026-415 was `BLOCKED`; not ratified; no rollback authorized.
+- Effective status: AID-2026-415 remains `BLOCKED`; `post-merge-disposition.md` remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+
+
+## N49 — PR #1722 exact-head CI results (24 contexts)
+
+PR #1722 was created under the N48 Option A ruling, continuing to use AID-2026-415. No new work item was created, and no claim command was executed.
+
+Exact PR coordinates reported at creation:
+
+- PR: #1722
+- Recorded PR API base SHA: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- PR API head SHA: `8c85583170de8637cc9e2a23c3c6193ce7f06e3c`
+
+The reported CI result comprises 24 contexts: 21 successful and 3 failed.
+
+### Successful contexts (21)
+
+The following contexts were reported successful:
+
+1. audit
+2. Bilingual docs coverage
+3. BMCP conformance suite
+4. BMCP protocol index
+5. Branch freshness vs base
+6. GOV-DOC-001
+7. GOV-DOC-002
+8. Markdown link integrity
+9. Rust clippy
+10. Rust doctests
+11. Rust format
+12. rust-workspace-test
+13. Schema non-empty audit
+14. Session Evidence
+15. Session Evidence self-test (base/head)
+16. Session identity preflight
+17. Session identity ratchet
+18. Work Item manifest schema
+19. Work Item registry validator
+20. Work-item claim uniqueness
+
+The Session Evidence context became successful after the PR body's per-issue mapping row was corrected to:
+
+`| #1021 | LEGACY_UNDECLARED | N/A |`
+
+The PR-level `Session evidence reference(s):` field continues to reference:
+
+`14-ai-development/work-items/AID-2026-415/session-evidence.md`
+
+The implementing session identifier reported in that file is:
+
+`6b093317-85b8-83ec-9aa9-91b47ca5f770`
+
+### Failed context A — Work item ID claim
+
+Reported failure:
+
+```text
+VIOLATION: CLAIM_TREE_MISMATCH AID-2026-415 ref=refs/heads/aid-claims/AID-2026-415
+commit=f78b6d9cb90ae9535f881d0d93d302fcb31ef3e4: the id is already present in the base tree at
+['14-ai-development/work-items/AID-2026-415/manifest.yaml']; a claim cannot authorise an id the tree already owns
+```
+
+The reported cause is the historical external merge of PR #1673, which placed AID-2026-415 in the main tree while the AID-2026-415 claim remained `CLAIMED` and bound to PR #1673. The claim therefore cannot authorize an ID already present in the base tree.
+
+This is structurally analogous to the preserved AID-2026-383 `CLAIM_TREE_MISMATCH`.
+
+The ownership conflict for AID-2026-415 predates PR #1722: the ID was already present in the base tree following the external merge of PR #1673, while the preserved AID-2026-415 claim remained bound to PR #1673. PR #1722 touches the existing AID-2026-415 manifest. Under the claim validator's rules, that touch causes the existing ID to be included in the current claim check and exposes the pre-existing claim-tree mismatch. The failure is therefore an inherited structural condition triggered by this PR's touch of the existing manifest. It must not be described either as an ownership conflict newly created by PR #1722 or as a failure having no causal relationship to the PR #1722 diff.
+
+This condition is distinct from the historical AID-2026-383 `CLAIM_TREE_MISMATCH`, which remains a separate unresolved claim issue. The successful `Work-item claim uniqueness` context is also a separate result and does not resolve either claim-tree mismatch.
+
+The historical AID-2026-415 and AID-2026-383 claims are not deleted, rewritten, expired, rebound, replaced, or hidden. This evidence entry authorizes none of those actions. Neither the external merge of PR #1617 nor the external merge of PR #1673 is retroactively ratified, and no rollback or revert is authorized.
+
+### Failed context B — Repository hygiene
+
+Reported failure:
+
+```text
+FAIL: test_abbreviated_sha_is_invalid (__main__.ManifestBasePointerTests)
+AssertionError: 'reason=sha_must_be_40_hex' not found in '... reason=invalid_value_type value=95382938'
+VIOLATION: base-pointer negative-case tests failed
+```
+
+The reported assessment is that this is a main-side negative-case test regression unrelated to the PR #1722 diff.
+
+The local `check_repository_hygiene.py` check reportedly exited successfully at `8c8558317`. That local result does not establish that the separate CI invocation of `test_check_manifest_base_pointers.py` passed. The CI failure remains recorded as a failed context and must not be described as green.
+
+### Failed context C — Prompt-to-commit trace ratchet
+
+Reported failure:
+
+```text
+RATCHET NEW_FINDINGS:AID-2026-101:digest_head_mismatch,digest_pinned_mismatch
+RATCHET NEW_FINDINGS:AID-2026-102:digest_head_mismatch,digest_pinned_mismatch
+```
+
+The reported findings concern AID-2026-101 and AID-2026-102, not AID-2026-415. They are recorded as ratchet findings requiring separate attribution and disposition. No change to either work item is authorized by this evidence entry.
+
+### CI interpretation and review boundary
+
+The 21 successful contexts, including Session Evidence, are recorded as successful results for the reported PR #1722 check run.
+
+The three failed contexts remain failed. Their reported causes differ:
+
+- AID-2026-415 claim-tree mismatch: structural blocker associated with the previously merged work-item tree and preserved claim binding;
+- repository hygiene negative-case test: reported main-side regression unrelated to this PR diff;
+- prompt-to-commit trace ratchet: reported new findings for AID-2026-101 and AID-2026-102.
+
+These classifications are reported causal assessments and remain subject to independent exact-head verification in r11.
+
+The 21 successful contexts do not cancel or waive the three failed contexts. Conversely, the existence of these failures does not, without causal evidence, establish that the PR #1722 diff introduced them.
+
+This CI record does not authorize merging PR #1722, changing historical claims, retroactively ratifying either external merge, or rolling back either merge.
+
+The AID-2026-415 work-item and review status remain `BLOCKED` pending the applicable independent review and authorized governance disposition.
+
+## N52 — Post-r11 live PR coordinate observation
+
+This is a post-review observation recorded after the completion of independent exact-head review r11. It supplements the historical review evidence and does not retroactively change what r11 independently observed.
+
+PR: #1722  
+PR URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+
+Live PR API observation:
+
+- Observation timestamp (UTC): `2026-11-30T05:32:58Z`
+- PR state: `closed`
+- API `base.sha`: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- API `head.sha`: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+
+The expected r11 coordinates were:
+
+- Base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+
+Comparison:
+
+- Base coordinate matches the expected r11 base: `YES`
+- Head coordinate matches the expected r11 reviewed head: `YES`
+
+This observation records the live PR API response at the stated time only. It does not establish that the PR remained unchanged before or after that observation, does not replace the archived r11 exact-head report, and does not authorize merging PR #1722.
+
+## N53 — Third observed external merge: PR #1722
+
+This section records the third observed external merge affecting AID-2026-415. It is a post-event evidence entry and does not retroactively alter the independent exact-head review r11.
+
+### PR API observation
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- API state: `closed`
+- API `merged`: `true`
+- `merged_at`: `2026-11-30T05:20:09Z`
+- `closed_at`: `2026-11-30T05:20:09Z`
+- `merge_commit_sha`: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Merge event observation
+
+The pull request events contain the following sequence:
+
+- `2026-11-30T05:20:09Z` — `closed`
+- `2026-11-30T05:20:09Z` — `merged`, actor `oahcom`, commit `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Git observation
+
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- The merge commit is an ancestor of the observed `main` tip `6edb5f942` (`git merge-base --is-ancestor` exited 0).
+
+### Governance state at the merged head
+
+The merged head is exactly the head reviewed by independent exact-head review r11:
+
+- Review: r11
+- Reviewed base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Reviewed head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Review verdict: `BLOCKED`
+- Required contexts at that head: 23 success, 1 failure
+- Failing context: `Work item ID claim`
+- Failure: `CLAIM_TREE_MISMATCH` for AID-2026-415
+
+The merged content did not include the subsequent F-02 PR-body clarification or F-03 evidence clarification. The r11 review archive files were also not part of the merged PR #1722 content.
+
+### Classification and boundary
+
+PR #1722 was merged externally while its exact-head governance review was BLOCKED. This entry records that event; it does not convert the event into an authorized or compliant merge.
+
+The merge does not retroactively change the r11 verdict, does not resolve the AID-2026-415 claim-tree mismatch, and does not resolve the separate historical AID-2026-383 claim issue.
+
+The successful `Work-item claim uniqueness` context remains distinct from the failing `Work item ID claim` context. It does not cancel or resolve the claim-tree mismatch.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden. Neither PR #1617, PR #1673, nor PR #1722 is retroactively ratified by this evidence entry. No rollback or revert is authorized.

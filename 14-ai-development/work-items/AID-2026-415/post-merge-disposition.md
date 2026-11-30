@@ -94,6 +94,36 @@ The PR head's 24 successful GitHub Actions contexts establish CI results
 for that head. They do not constitute a human or independent governance
 review, and they do not retroactively satisfy a pre-merge review condition.
 
+## Second observed external merge: PR #1673
+
+### Verified merge facts
+
+- Pull request: #1673
+- Pull request state after the observed operation: `closed`
+- Pull request merged flag: `true`
+- Merge commit: `3c0626dc167fea1f836e59cd27b34b452a568b8a`
+- Head SHA recorded by the pull request at merge: `55ee3114d79930914923e3a409c72f51a07339b1`
+- Base SHA recorded by the pull request at merge: `620c6176a2b30a6931846dc069ef7c4b37086227`
+- API `updated_at`: `2026-11-30T03:32:44Z`
+- Merge commit subject: `GOVERNANCE: record PR #1617 post-merge disposition and correct review evidence (AID-2026-415) (#1673)`
+
+The merge state and commit identity were verified through the pull request API and Git history. The main-branch tree contains all nine AID-2026-415 work-item files from the PR #1673 merge head `55ee3114d79930914923e3a409c72f51a07339b1`, byte-for-byte. The manifest on main is the pre-N46 version. The N46 changes committed as `be0416add` were not included in PR #1673 and remain outside main.
+
+### Governance finding
+
+PR #1673 was externally merged while AID-2026-415 remained `BLOCKED`. The merge does not establish an accepted independent review, does not resolve the preserved Work item ID claim-gate failure, and does not make the proposed post-merge disposition effective.
+
+The N46 changes in commit `be0416add` were not merged by PR #1673. Their presence on the local work branch after the merge of `origin/main` is not evidence that they are present on main.
+
+### Owner disposition
+
+- Record this as a second observed external merge, separate from the external merge of PR #1617.
+- Do not retroactively ratify PR #1673 or its merge.
+- Do not authorize rollback or revert of PR #1673.
+- Keep AID-2026-415 `BLOCKED`.
+- Keep the proposed post-merge disposition `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+- Require any subsequent corrective change to receive its own exact-head review. No review result from an earlier head or frozen pull-request merge ref may be reused.
+
 ## 4. Proposed disposition
 
 The proposed disposition is:
@@ -162,3 +192,31 @@ This proposal becomes effective only after the authorized signer completes
 the fields in section 6 and the resulting signature and authority evidence
 are preserved. Until then, the repository must describe this document as
 a proposal, not as a signed disposition or effective decision.
+
+## Third observed external merge: PR #1722
+
+The repository records the following third observed external merge while the AID-2026-415 governance review state was BLOCKED.
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- Observed state after the event: `closed`
+- Pull request API `merged`: `true`
+- Merged at (UTC): `2026-11-30T05:20:09Z`
+- Closed at (UTC): `2026-11-30T05:20:09Z`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Observed merge event actor: `oahcom`
+- Event timestamp (UTC): `2026-11-30T05:20:09Z`
+
+At the time of this merge, the independent exact-head review r11 had returned `BLOCKED` for the exact base and head recorded above. Its required-check observation was 23 successful contexts and one failing context. The failing context was `Work item ID claim`, reporting `CLAIM_TREE_MISMATCH` for AID-2026-415.
+
+The r11 findings F-02 and F-03 had also not yet been corrected in the merged pull request content. The merge therefore occurred before those review findings were addressed and without a subsequent review authorizing the merged head.
+
+This entry records an observed external merge as a repository event only. It does not ratify, approve, authorize, or otherwise validate the merge. It does not change the historical r11 verdict, resolve the claim-tree mismatch, or make any proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this record. No rollback, revert, or retroactive ratification of PR #1722 is authorized by this entry.
