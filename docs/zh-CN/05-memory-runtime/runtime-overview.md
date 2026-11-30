@@ -191,3 +191,105 @@ ActivationRecommendation 仅供建议。只有 G 能决定 Context Mutation 和 
 - F ActivationRecommendation 不可变且仅供建议。G 独自校验并修改 Context/ContextVersion；H/C 拥有 Adapter/Final-request Evidence。F 永不声称 Applied。
 
 Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14408ba62447c11172d65b93a279fef96d175；I 5591ad3620ec3f5d74194bd79556dcf3e25bea07；G 3d2c065be863bc1d349faaeece6f6eaa0047abae；H 1ee65928f123d92a4758b0de09bc8d6df1e46253；C 35de58ddc93c5f1e554596cdfc430cd6c392d355；B 66adf6bdcf5ec69a146fe75afe20ce3b85af8448。
+
+## Phase 3 合同冻结补充条款——候选跨 Owner 合同（2026-11-30）
+
+**状态：CANDIDATE — 等待跨 Owner 验收。** 本补充条款是用于 Phase 3 合同收敛的提案。不得将其表述为已经由 Owner D/E/G/H/I 决定、冻结或接受。本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本补充条款不得覆盖或提升上述元数据状态。
+
+### Runtime 合同与所有权
+
+Owner F 负责 Runtime 编排、检索、激活、调度、Working Set 管理，以及 `RuntimeContextProposal` 的构建。
+
+Owner G 负责 Memory Context 验证、变更、`ContextVersion` 创建与持久化，以及 `DeliveryLedger` 管理。
+
+Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor` 和 `ForgetFenceGeneration`。
+
+Owner E 负责编译、派生索引投影、索引发布，以及 `IndexWatermark` 的生成与推进。
+
+Owner F 负责检索阶段对 `IndexWatermark` 的消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
+
+Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 策略。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
+
+Owner H 负责协议级消息与传输合同定义及其相关协议权威边界。协议采纳必须经过 H Owner 和 Architecture Owner 的明确批准。
+
+Runtime 组件 MUST 保持 Canonical Memory、Memory Context 和 Applied Context 之间的分离。Runtime 处理 MUST NOT 修改 Canonical Memory，也不得直接提交 Memory Context。
+
+### Strong Types 与 Cursor 语义
+
+以下类型是相互独立的强类型：`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`IndexWatermark`、`ContextVersion`、`PermissionEpoch` 和 `ForgetFenceGeneration`。
+
+这些类型之间 MUST NOT 允许隐式转换、整数强制转换、相等性比较、排序比较或相互替代。
+
+`CanonicalCommitCursor` 标识规范提交顺序；`AggregateRevision` 标识聚合状态；`LifecycleEventCursor` 标识生命周期事件进度。
+
+`IndexWatermark` 标识投影进度，MUST 保留其投影身份、代次以及已应用的 canonical/lifecycle 位置。
+
+`ContextVersion` 标识不可变 Memory Context 快照；`PermissionEpoch` 标识授权状态；`ForgetFenceGeneration` 标识权威 Forget 抑制代次。
+
+### Retrieval/Activation/Consistency 不变量
+
+每个检索候选项 MUST 绑定精确的 `MemoryVersionId`、`AggregateRevision`、`CanonicalCommitCursor`、`LifecycleEventCursor` 和 Provenance；仅有索引命中 MUST NOT 建立规范权威性。
+
+Activation MUST 在相关性、优先级或预算评估之前执行 Forget、权限、生命周期和版本有效性约束。Activation 仅产生建议，MUST NOT 修改 Memory Context。
+
+当 `IndexWatermark` 尚未覆盖请求的 `CanonicalCommitCursor` 时，STRICT 一致性 MUST 等待足够的覆盖范围，或者在截止时间到达时失败/拒绝。
+
+当覆盖不足且策略允许降级时，Non-STRICT 一致性 MAY 仅返回明确标记为 `PARTIAL` 的结果；MUST NOT 报告 `COMPLETE`，也 MUST NOT 绕过权限或 Forget 验证。
+
+Owner E 负责生成并发布投影 Watermark。Owner F 负责消费和评估这些 Watermark。Owner I 仍然是权限和全局 Forget 策略的权威负责人；Owner D 仍然是规范提交与 Forget Fence 状态的权威负责人。
+
+### Forget Fence 与 Commit 边界
+
+F MUST 向 G 发送 `RuntimeContextProposal`，其中包含 tenant/context scope、proposal 和幂等标识符、精确候选版本、激活建议、源 Cursor、`IndexWatermark`、`PermissionEpoch`、`ForgetFenceGeneration`、预算估算、充分性评估、完整性、策略版本和截止时间。
+
+F MUST NOT 创建、修改或持久化 `ContextVersion` 或 `DeliveryLedger` 记录。G 独占负责验证并提交 `ContextEntry`/`ChangeSet` 变更、创建并持久化不可变 `ContextVersion` 快照，以及管理 `DeliveryLedger` 投递记录。
+
+G MUST 在提交边界重新验证候选版本、`PermissionEpoch`、`ForgetFenceGeneration`、预算、充分性和当前 `ContextVersion`。过期或无法验证的权威状态 MUST 导致拒绝或 Fail-Closed 行为。
+
+`ContextVersion` 提交成功 MUST NOT 被解释为投递成功；投递结果 MUST 由 `DeliveryLedger` 独立表示。
+
+每次检索、激活、缓存填充/命中、Working Set 复用、预取、排队任务和重试 MUST 执行当前 `ForgetFenceGeneration` 检查。迟到或重放事件 MUST NOT 使已抑制记忆复活。
+
+D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布和投影进度。F 消费这些表示，并执行 Runtime 检索新鲜度与抑制。I 提供权威权限决策、PermissionEpoch、撤销和全局 Forget 策略。G 执行最终 Context 提交边界。
+
+### Forget 并发测试矩阵（强制）
+
+- F-TC-01：Forget Fence 在检索之前推进；被抑制的记忆 MUST NOT 进入候选集合。
+- F-TC-02：Forget Fence 在检索期间推进；过期结果 MUST 在返回前被过滤或拒绝。
+- F-TC-03：Forget Fence 在激活期间推进；过期候选项 MUST NOT 继续具备提案资格。
+- F-TC-04：Forget Fence 在激活之后、F 移交之前推进；F MUST 使提案失效，且 MUST NOT 将过期候选项发送给 G。
+- F-TC-05：Forget Fence 在移交之后、G 提交之前推进；G MUST 在提交边界重新验证并拒绝过期提案。
+- F-TC-06：Forget 之后到达缓存填充或 Working Set 写入；其 MUST NOT 覆盖更新状态或变得可复用。
+- F-TC-07：Forget 之后到达迟到、乱序或重放的索引投影事件；其 MUST NOT 移除抑制状态或使已忘记记忆复活。
+- F-TC-08：旧预取、排队任务或重试在 Forget 之后恢复执行；其 MUST 重新验证当前 Fence，并在过期时取消或拒绝。
+- F-TC-09：Forget 推进与 G 提交发生竞争，或 Fence 权威状态不可用；提交 MUST 遵守权威线性化，并且在无法确立当前 Fence 状态时 MUST Fail-Closed。
+
+### 跨 Owner 验收与签署登记表
+
+以下验收登记表属于本候选补充条款的一部分。不得因作者身份、审查、实现、历史讨论或相关工件存在而推定已经验收。
+
+| 合同项目 | 所需跨 Owner 验收 | 当前状态 |
+|---|---|---|
+| F-TC-01 | D / E / F / I | PENDING |
+| F-TC-02 | D / E / F / I | PENDING |
+| F-TC-03 | D / E / F / I | PENDING |
+| F-TC-04 | D / E / F / G / I | PENDING |
+| F-TC-05 | D / F / G / I | PENDING |
+| F-TC-06 | D / E / F / I | PENDING |
+| F-TC-07 | D / E / F / I | PENDING |
+| F-TC-08 | D / E / F / I | PENDING |
+| F-TC-09 | D / E / F / G / I | PENDING |
+
+**跨 Owner 汇总签署状态：**
+
+| Owner | 必须确认的范围 | 签署状态 |
+|---|---|---|
+| D | CanonicalCommitCursor、ForgetFenceGeneration、规范提交和 Fence 权威性 | PENDING |
+| E | 编译、派生索引投影、发布、IndexWatermark 和重放语义 | PENDING |
+| F | 检索、激活、Watermark 消费、新鲜度和 Runtime 执行 | PENDING |
+| G | RuntimeContextProposal 接收、Context 提交边界和 DeliveryLedger 分离 | PENDING |
+| I | PermissionEpoch、授权、撤销和全局 Forget 策略 | PENDING |
+
+每个 Owner MUST 明确记录接受或修改要求、精确审查版本以及可验证的验收证据。凡涉及协议 Schema 或跨文档架构决策，还 MUST 单独记录 H 与 Architecture Owner 的协议级批准。
+
+在所需批准和证据全部登记之前，所有跨 Owner 接口均保持 CANDIDATE 和 PENDING。本补充条款 MUST NOT 单独授权关于跨 Owner 合同已经冻结、生产符合性已经成立或 Forget 保证已经完成的声明。
