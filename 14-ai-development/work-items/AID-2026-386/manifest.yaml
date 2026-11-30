@@ -89,7 +89,7 @@ implementation:
     - 14-ai-development/work-items/AID-2026-386/session-evidence.md
   tests:
     - "python scripts/ci/test_check_manifest_blob_pins.py"
-    - "python scripts/ci/check_manifest_blob_pins.py --commit 07ca51b167198aefd0201b8ef04b5cfc1716c7ff"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
     - "Workflow-equivalent manifest-blob-pins ratchet command with the workflow-defined Git sed operation"
     - "Manifest parse, schema, registry, traceability, repository hygiene, documentation management, and Markdown-link gates"
 review:
