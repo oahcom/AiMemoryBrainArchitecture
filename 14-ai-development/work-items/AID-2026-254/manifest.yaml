@@ -44,6 +44,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-254/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-254/prompt-v1.md"
+prompt_sha256: "7ecdfb66f6a6b4639054f0928ec0ea292a46f0083a05469df2d1f8318e812a34"
+prompt_file_blob_sha: "f060e972b752ba45e037a0e64159a372a01f6bfb"
+prompt_file_commit_sha: "0de273ae01f9b5cf1fbdfafed8f9103ac7bd7b75"
+implementation_commit_sha: "0de273ae01f9b5cf1fbdfafed8f9103ac7bd7b75"
+merge_commit_sha: "0de273ae01f9b5cf1fbdfafed8f9103ac7bd7b75"
 implementation:
   status: IMPLEMENTED
   summary: "Read-only standard-library script, exact-base cohort measurement, evidence record, and INDEX registration are authored; no repository policy or Issue body is changed."
