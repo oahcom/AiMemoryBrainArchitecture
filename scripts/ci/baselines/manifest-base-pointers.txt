@@ -5,6 +5,3 @@
 # Initial registration measured at main e1385cc93bc8d8fd5674ed89f37f57fa6e65b8b2.
 
 INCOMPLETE 14-ai-development/work-items/AID-2026-009/manifest.yaml :: /baseline/base_sha reason=unverified_pointer_value value="NOT_CAPTURED_IN_THIS_REGISTRATION_READ"
-INVALID 14-ai-development/work-items/AID-2026-006/manifest.yaml :: /baseline/base_sha reason=object_missing_in_complete_object_database sha=5ab18f57f3f7e44e848c204c1386578fb6c12d18
-INVALID 14-ai-development/work-items/AID-2026-051/manifest.yaml :: /base_commit_sha reason=object_missing_in_complete_object_database sha=063113f0291d7ba26ff8b7fb6c6c9b0dd1a8cf16
-INVALID 14-ai-development/work-items/AID-2026-253/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="branch created from current main; exact base recorded on PR"
