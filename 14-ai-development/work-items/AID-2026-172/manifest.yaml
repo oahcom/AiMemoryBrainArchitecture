@@ -79,3 +79,8 @@ prompt_file_blob_sha: "671d7d43d93c02990345fb260c4c81ae95ec565f"
 prompt_file_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
 implementation_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
 merge_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
+documentation:
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
+  - path: "00-governance/bilingual-governance-migration-register.md"
+    relationship: evidence

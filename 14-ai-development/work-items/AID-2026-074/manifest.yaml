@@ -105,7 +105,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/PR-GOVERNANCE-001.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-061/session-evidence-wo01.md"
-    relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/check_declared_check_contexts.py"
+    relationship: implementation
+  - path: "scripts/test_check_declared_check_contexts.py"
+    relationship: code
