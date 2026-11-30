@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-501 — GraphQL fallback for protection fingerprint reads
+# AID-2026-503 — GraphQL fallback for protection fingerprint reads
 
 ## Assignment
 

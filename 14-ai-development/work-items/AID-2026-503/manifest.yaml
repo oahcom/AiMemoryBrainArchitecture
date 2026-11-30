@@ -1,4 +1,4 @@
-work_item_id: AID-2026-501
+work_item_id: AID-2026-503
 title: "Add GraphQL fallback for incomplete REST branch-protection reads"
 class: GATE/CI/TEST
 risk: R2
@@ -60,12 +60,12 @@ scope:
     - "--write never writes a GraphQL-derived partial fingerprint."
     - "All new tests are offline and inject fetchers."
 
-evidence: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-503/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-503/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-503/prompt-v1.md"
     relationship: reference
   - path: "scripts/ci/check_protection_fingerprint.py"
     relationship: implementation
@@ -77,16 +77,16 @@ session_evidence:
     issue_refs:
       - "#1845"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
-    executed_prompt_sha256: 0c5e09cfb3edab14f9d6439308d6c526acdc0dd561e5e05646f923ee255881fb
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-503/prompt-v1.md"
+    executed_prompt_sha256: 57898b9ea04760fb5e6fb48ad5c23aed19b43d49a8e6a81def0d7fbea139f893
     executed_prompt_bytes: 4857
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-503/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
-prompt_sha256: 0c5e09cfb3edab14f9d6439308d6c526acdc0dd561e5e05646f923ee255881fb
-prompt_file_blob_sha: 223fa5540c4a35d3a09a304187e93b97470fe8bc
+prompt_file: "14-ai-development/work-items/AID-2026-503/prompt-v1.md"
+prompt_sha256: 57898b9ea04760fb5e6fb48ad5c23aed19b43d49a8e6a81def0d7fbea139f893
+prompt_file_blob_sha: 8bfc446a60cfcf2cf1b25060e0d536c81b23c1d4
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -109,9 +109,9 @@ implementation:
   files_changed:
     - "scripts/ci/check_protection_fingerprint.py"
     - "tests/session_evidence/test_protection_graphql_fallback.py"
-    - "14-ai-development/work-items/AID-2026-501/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-503/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-503/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-503/session-evidence.md"
   tests:
     - "Offline REST 403 plus successful GraphQL fallback."
     - "GraphQL strict=true to strict=false LOOSENED verdict."
