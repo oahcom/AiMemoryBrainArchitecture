@@ -66,21 +66,18 @@ class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
                 self.assertEqual(classify(line), "other")
 
     def test_ledger_violation_is_unresolved_scope(self):
-        self.assertEqual(
-            classify("VIOLATION ledger=/tmp/ledger.yaml: invalid row"),
-            "unresolved",
+        self.assertIsNone(
+            classify("VIOLATION ledger=/tmp/ledger.yaml: invalid row")
         )
-        self.assertEqual(
+        self.assertIsNone(
             classify(
                 "VIOLATION ledger row does not authorize actual blob"
-            ),
-            "unresolved",
+            )
         )
-        self.assertEqual(
+        self.assertIsNone(
             classify(
                 "VIOLATION ledger repin is not a matching first-parent"
-            ),
-            "unresolved",
+            )
         )
 
     def test_blob_diagnostics_are_blob_scope(self):

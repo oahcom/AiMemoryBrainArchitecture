@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-268/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Prompt snapshot supplied for traceability; content is the prompt text sent to the implementing session."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Executed prompt snapshot for AID-2026-268 six-class rendering stage one"
+    canonical_scope_id: "ai-development/aid-2026-268-six-class-render-prompt"
+    canonical_scope_keywords:
+      - "manifest"
+      - "blob-pin"
+      - "six-class"
+      - "prompt"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # 任务：在 main 当前实现上增量落实 #1350 阶段一契约（唯一代码作者 = 你）
 
 你是本任务的唯一代码作者。协调方只做：应用 EDIT、实跑测试、回报结果。协调方不写代码、不改写你的产出。

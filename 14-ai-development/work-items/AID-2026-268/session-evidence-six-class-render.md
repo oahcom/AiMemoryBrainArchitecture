@@ -51,6 +51,8 @@ document_metadata:
 
 ## 1. Executing AI session
 
+implementing_ai_session: 6b0bfbeb-dab4-83ec-a72f-b6b7413e9ba7
+
 - Platform: ChatGPT
 - Account: `acct3`
 - Session: `6b0bfbeb-dab4-83ec-a72f-b6b7413e9ba7`
