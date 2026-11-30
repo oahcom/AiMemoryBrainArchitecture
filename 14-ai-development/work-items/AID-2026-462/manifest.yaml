@@ -1,0 +1,141 @@
+work_item_id: AID-2026-462
+title: "Fix Session Evidence reference parsing and historical issue mapping for PR #1812"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  This work item records changes to the Session Evidence validator and its
+  tests. The changes affect how pull request declarations and evidence
+  references are parsed, including historical Issue mapping. An incorrect
+  parser result could cause valid evidence to be rejected or invalid evidence
+  to be accepted. The scope is limited to the validator and its tests; no
+  workflow, branch protection, required context, claim authority or historical
+  record is changed. Session identity and original prompt provenance are
+  recorded as NOT_RECORDED and NOT_VERIFIED rather than inferred.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9546e86ae8fc5b6f85c57b3dda90ffcd0c6527d1"
+tracking_issue: "#1350"
+
+prompt_id: AID-2026-462-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-462/prompt-v1.md"
+prompt_file_blob_sha: "ebc1a56b39e5278f2902cd5920ad6acf0ee67dbd"
+prompt_sha256: "c29ff45cf54ae6425ecb5542163edc618a539c30f90969b7a6578fff5ca6f63a"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct Session Evidence reference parsing and historical Issue mapping
+    validation for PR #1812. Support indented fenced blocks and inline-code
+    masking when parsing evidence reference lines, distinguish canonical
+    Related issue(s) declarations from aliases, and validate
+    LEGACY_UNDECLARED mapping rows as requiring N/A before parsing evidence
+    paths. Preserve duplicate evidence reference detection and add regression
+    coverage for the corrected behavior.
+  issue: "#1350"
+  issue_refs:
+    - "#1350"
+  in_scope:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "14-ai-development/work-items/AID-2026-462/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-462/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-462/prompt-v1.md"
+  out_of_scope:
+    - "Any change to GitHub Actions workflows, branch protection, rulesets or required contexts."
+    - "Any change to work-item claim authority, claim refs or the work-item claims registry."
+    - "Any rewrite of historical Issue #1350 or its historical status."
+    - "Any assertion that Issue #1350 is subject to the Session Evidence effective-time requirements."
+    - "Any claim of CI pass, merge, independent review or Owner acceptance."
+    - "Any claim that the original implementing session identifier or original prompt transmission was verified."
+  change_boundary: >-
+    The implementation change is limited to
+    scripts/governance/session_evidence/validate.py and
+    tests/session_evidence/test_validate.py. This work-item registration records
+    the implementation and its measured local verification without changing
+    workflow configuration, required contexts, claim authority or historical
+    Issue records.
+
+evidence:
+  - "PR #1812 is the pull request associated with this work item."
+  - "The PR changes scripts/governance/session_evidence/validate.py (+501/-104) and tests/session_evidence/test_validate.py (+212)."
+  - "The Session Evidence required context initially failed because the PR did not contain the work-item manifest at 14-ai-development/work-items/AID-2026-462/manifest.yaml."
+  - "Issue #1350 predates AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC (2026-12-01T00:00:00Z) and is a historical Issue for the Session Evidence mapping rule."
+  - "The historical Issue mapping was locally tested with the row | #1350 | LEGACY_UNDECLARED | N/A |; this removed the ISSUE_MAPPING_HISTORICAL_RULE failure."
+  - "The PR implementation adds support for indented fenced blocks and inline-code masking when parsing evidence reference lines."
+  - "The PR implementation separates canonical Related issue(s) declarations from aliases so that Owning Issue is not counted as a canonical declaration."
+  - "The PR implementation validates that LEGACY_UNDECLARED mapping rows require N/A before parsing evidence paths."
+  - "The PR implementation preserves duplicate evidence reference detection."
+  - "Local result: tests.session_evidence.test_validate -> 134 tests OK."
+  - "Local result: scripts.ci.test_precheck_pr_body -> 25 tests OK."
+  - "Local result: manifest_blob_pin_tool audit -> manifests=225 pins=394 mismatches=0 errors=0."
+  - "The recorded test and audit results are local measurements; they are not asserted to be GitHub Actions results."
+  - "The original implementing session identifier was not recorded; implementing_ai_session is NOT_RECORDED."
+  - "The original session reference was not recorded; session_reference_status is NOT_RECORDED."
+  - "The original prompt transmission could not be verified; executed_prompt_provenance is NOT_VERIFIED."
+  - "prompt-v1.md is a reconstructed implementation prompt snapshot, not a verified copy of the original prompt."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-462/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-462/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-462/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-462/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-462/prompt-v1.md"
+    executed_prompt_sha256: "c29ff45cf54ae6425ecb5542163edc618a539c30f90969b7a6578fff5ca6f63a"
+    executed_prompt_bytes: 5799
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    PR #1812 updates the Session Evidence validator and its regression tests.
+    Evidence reference parsing now supports indented fenced blocks and masks
+    inline code. Canonical Related issue(s) declarations are counted
+    separately from aliases, so Owning Issue is not treated as a canonical
+    declaration. LEGACY_UNDECLARED mapping rows are checked for the required
+    N/A value before evidence paths are parsed. Duplicate evidence reference
+    detection is preserved.
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+  tests:
+    - "python -m unittest tests.session_evidence.test_validate -> 134 tests OK"
+    - "python -m unittest scripts.ci.test_precheck_pr_body -> 25 tests OK"
+    - "manifest_blob_pin_tool audit -> manifests=225 pins=394 mismatches=0 errors=0"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance is asserted; Issue #1350 is historical and predates the Session Evidence effective timestamp."
