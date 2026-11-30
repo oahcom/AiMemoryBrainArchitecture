@@ -10,7 +10,7 @@ risk_rationale: >-
   Owner's signed post-merge disposition, and corrects AID-2026-361 and the
   work-item index. It does not change checker semantics, tests, CI workflows,
   required contexts, branch protection, or the nine-key review contract.
-status: IN_PROGRESS
+status: BLOCKED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -29,7 +29,17 @@ scope:
     approval.
   issue: "#1021"
   decisions:
-    - "PR #1500 was merged by external automation as a squash commit while its PR body still recorded Disposition: BLOCKED and Review state: NOT_REVIEWED; the merge is an observed repository fact, not evidence of pre-merge authorization."
+    - >-
+      PR #1500 was merged by external automation as a squash commit. No
+      independently verified merge-time PR-body snapshot is available. The
+      archived seventh-round post-merge review artifact quotes the values
+      "Disposition: BLOCKED", "Review state: NOT_REVIEWED", and
+      "Actual merge commit SHA: NOT MERGED". These are attributed quotations
+      from that r7 artifact, not independently verified merge-time PR-body
+      contents. The r7 reviewer identity is NOT_RECORDED and its timestamp
+      is NOT_VERIFIED. The independently verified merge metadata is recorded
+      separately in this work item. The merge is an observed repository fact,
+      not evidence of pre-merge authorization.
     - "No retroactive exception is granted. The Integration Owner's post-merge disposition is recorded and effective from its signature timestamp."
     - "AID-2026-361 keeps top-level status BLOCKED and review.status BLOCKED; implementation.status records IMPLEMENTED because the implementation is integrated and the exact-head CI evidence was green."
     - "Owner acceptance of AID-2026-361 remains NOT_RECORDED; signing the post-merge disposition is not acceptance."
@@ -67,16 +77,24 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   pull_request: 1617
+  merge_commit_sha: "bb759e89869af8114c70322ea9dfdb021b1ead1c"
+  merged_at: "2026-11-29T08:06:22Z"
+  merge_method: SQUASH
+  merge_actor: "oahcom"
+  pull_request_head_sha_at_merge: "8c362c40016e81a9b5ead9189e32b70ac4d1372d"
   summary: >-
-    Adds the AID-2026-383 governance-correction records, preserves the
-    seventh-round post-merge review verbatim, records the Integration Owner's
-    signed post-merge disposition, rewrites the AID-2026-361 manifest so that
-    its top-level status and nine-key review status remain BLOCKED while its
-    implementation block records the integrated squash commit, and refreshes the
-    AID-2026-361 row in the work-item index. No checker, test, workflow,
-    required-context or branch-protection change is made.
+    PR #1617 was merged by external automation as squash commit
+    bb759e89869af8114c70322ea9dfdb021b1ead1c at 2026-11-29T08:06:22Z.
+    The merged implementation is integrated in main. This records the
+    observed merge only; it does not assert that the merge was authorized
+    under the PR's recorded pre-merge review conditions, does not grant
+    a retroactive exception, and does not convert the r9 BLOCKED review
+    into approval. The r9 review identified unresolved evidence and
+    governance record defects. Post-merge corrections and disposition
+    are tracked separately under AID-2026-415. No rollback is authorized
+    or performed solely by this record.
   files_changed:
     - 14-ai-development/work-items/AID-2026-383/manifest.yaml
     - 14-ai-development/work-items/AID-2026-383/evidence.md
@@ -93,13 +111,18 @@ implementation:
     - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
     - "python scripts/check_traceability.py --index-only"
     - "python scripts/ci/check_line_endings.py"
+
 review:
   required: true
-  status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: "Independent review of this correction has not been performed."
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  status: BLOCKED
+  implementation_identity: "6b093317-85b8-83ec-9aa9-91b47ca5f770"
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-415/review-contract-reference.md"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1617"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/bb759e89869af8114c70322ea9dfdb021b1ead1c"
+  blocker_reason: "The r9 independent exact-head review concluded BLOCKED. PR #1617 was merged while its recorded disposition remained NOT READY TO MERGE; the merge does not constitute review approval, and no retroactive approval or merge exception is granted. The review-contract reference is a locator only, not an exception or authorization."
+  exception_ref: "14-ai-development/work-items/AID-2026-415/review-contract-reference.md#not-an-exception"
+  reviewed_base_sha: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
+  reviewed_head_sha: "8c362c40016e81a9b5ead9189e32b70ac4d1372d"

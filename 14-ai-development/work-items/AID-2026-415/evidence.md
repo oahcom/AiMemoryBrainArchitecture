@@ -1,6 +1,5 @@
 ---
 document_metadata:
-  steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
   role: work-record
   lifecycle:
@@ -14,13 +13,15 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-415/post-merge-disposition.md"
+        - "14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "Records the supplied reproduction, historical facts, and intended corrective design; patch execution and CI outcomes are not yet independently verified."
+      last_verified_date: null
+      last_verification_note: "This record transcribes the supplied N34 GitHub API/git observations and r8/r9 review evidence. It is not an independent re-fetch of those sources. Local d9 validation outputs are historical operator-produced observations and are not attributed to the r9 tree."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Active-Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -31,129 +32,570 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Evidence and decision record for the Issue #1655 prompt snapshot path validation defect."
-    canonical_scope_id: "ai-development/aid-2026-415/prompt-path-evidence"
+    canonical_scope: "Post-merge execution and governance evidence for PR #1617 and the AID-2026-383 record correction."
+    canonical_scope_id: "ai-development/aid-2026-415-post-merge-evidence"
     canonical_scope_keywords:
-      - "manifest"
-      - "blob-pin"
-      - "fail-closed"
+      - "AID-2026-415"
+      - "AID-2026-383"
+      - "PR #1617"
+      - "post-merge disposition"
+      - "r9 review"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-415 Evidence
+# Purpose and evidence boundary
 
-## 1. Reproduction
+This file records the post-merge governance facts and corrective actions
+for PR #1617. It distinguishes:
 
-Issue #1655 reports that a declared `session_evidence[*].executed_prompt_snapshot_file` is omitted from path verification when neither `executed_prompt_sha256` nor `executed_prompt_bytes` is present.
+- observed GitHub merge metadata;
+- the PR's governance state at merge time;
+- GitHub Actions results for identified commits;
+- r8 and r9 independent-review conclusions;
+- local operator-produced command output;
+- proposed post-merge disposition;
+- Owner acceptance.
 
-The supplied local reproduction establishes:
+The facts below are based on the N34 observations supplied for this
+work item. Unless a source is explicitly identified as independently
+re-fetched, this file does not claim a new independent API observation.
 
-- The AID-2026-261 manifest declares `14-ai-development/work-items/AID-2026-261/prompt-v1.md`.
-- The record has neither digest nor byte-count metadata.
-- The path does not exist in the audited HEAD tree.
-- The same path is absent from the working directory.
-- The supplied HEAD scan contains exactly one record with this no-digest/no-bytes shape.
-- The checker reports `path_missing=0` and exits 0 before correction.
+The PR #1617 merge is an observed repository fact. It is not evidence
+of pre-merge authorization, independent approval, ratification, or
+a retroactive exception.
 
-## 2. Historical context
+# 1. PR #1617 observed merge facts
 
-The original AID-2026-261 record previously contained an all-zero SHA-256 sentinel and a zero-byte sentinel.
+Repository: `oahcom/AiMemoryBrainArchitecture`
 
-AID-2026-302 formally retired those fields. The current manifest retains the historical evidence states `NOT_VERIFIED` and `NOT_RECORDED`, but the snapshot path was left behind.
+| Field | Observed value |
+|---|---|
+| PR | #1617 |
+| State | `closed` |
+| Merged | `true` |
+| Merged at | `2026-11-29T08:06:22Z` |
+| Merge commit | `bb759e89869af8114c70322ea9dfdb021b1ead1c` |
+| Merge method | squash |
+| Merge commit parent | `f858f825520bccab316d96dd04e7181fea76fe15` |
+| PR head at merge | `8c362c40016e81a9b5ead9189e32b70ac4d1372d` |
+| PR recorded base | `d34f06467f03eb17755b3ae31df9522f7a2ab309` |
+| Merge actor | `oahcom` |
+| GitHub PR reviews API | `[]` |
+| Main observed after merge | `9ff0221f1efe1058898e8c37412b6156217d1048` |
 
-The retired sentinel is not evidence that prompt bytes were restored. The no-digest/no-bytes shape is not an alternative sentinel.
+The merge commit has one parent. The merge was a squash merge.
 
-## 3. Decision
+The main tip reported at the N35 observation was
+`9ff0221f1efe1058898e8c37412b6156217d1048`, three commits ahead of
+the PR #1617 merge commit.
 
-A non-empty snapshot path is an independent existence claim.
+The merge is recorded as an event that occurred. No inference is made
+that the event complied with the PR's recorded governance conditions.
 
-The checker must validate the path against the audited commit even when no digest or byte-count pin is usable.
+# 2. Governance state at merge time
 
-A missing path-only declaration:
+At merge time, the PR description still recorded:
 
-- Produces `PATH_MISSING prompt_snapshot`.
-- Increments the existing `path_missing` counter.
-- Returns exit code 1.
-- Does not increment the digest/byte `pins` or `ok` counters.
+- `Disposition: BLOCKED — NOT READY TO MERGE`;
+- `Actual merge commit SHA: NOT_MERGED`.
 
-The exact historical absent-prompt sentinel remains exempt. No broader exemption is authorized.
+At the same time, AID-2026-383 still recorded:
 
-## 4. Baseline compatibility
+- top-level `status: IN_PROGRESS`;
+- `implementation.status: IN_PROGRESS`;
+- `implementation.pull_request: 1617`;
+- `review.status: PENDING`;
+- `review.reviewer_identity: NOT_ASSIGNED`.
 
-The AID-2026-261 dangling declaration is removed in the same change set.
+The GitHub PR reviews API returned an empty list.
 
-The baseline comments are corrected to describe the two sentinel fields as historical, retired declarations. No baseline entry is added, no measurement anchor is changed, and no workflow is modified.
+The event sequence supplied for the merge was:
 
-The expected corrected candidate therefore does not introduce a new baseline diagnostic.
+| Time (UTC) | Event |
+|---|---|
+| `08:05:46Z` | GitHub quota recovered; failed jobs were rerun |
+| Approximately `08:06:1xZ` | 24 of 24 PR-head contexts became successful |
+| `08:06:22Z` | External automation performed the squash merge |
+| `08:08:29Z` | PR body CI section was edited after the merge |
+| `08:20Z` | r9 independent review returned BLOCKED |
 
-## 5. Test evidence required
+The post-merge PR-body edit did not create a pre-merge review,
+pre-merge authorization, or retroactive approval.
 
-The implementation is not considered verified until temporary-repository tests establish:
+# 3. GitHub Actions evidence
 
-1. Missing path-only declaration returns 1 and emits the exact diagnostic.
-2. Existing path-only declaration returns 0 without that diagnostic.
-3. Exact absent-prompt sentinel remains exempt.
-4. Non-sentinel missing paths continue to fail.
-5. The prompt snapshot diagnostic is classified as blob scope.
+## 3.1 PR head at merge
 
-The full-repository scan is a separate verification step. Tests must not encode assumptions about concurrent Git object-store behavior.
+Exact head:
 
-## 6. Non-claims
+`8c362c40016e81a9b5ead9189e32b70ac4d1372d`
 
-This record does not claim:
+Reported result:
 
-- Recovery of the original AID-2026-261 prompt bytes.
-- Verification of the retired zero digest or zero-byte value.
-- Resolution of unrelated ledger transition findings.
-- A successful CI run before the implementation is executed.
-- A merged PR or active main-branch enforcement before merge.
+- 24 contexts;
+- 24 successful;
+- no failing context in the reported set.
 
----
+The reported successful contexts included:
 
-# 中文证据记录
+- `Session Evidence`;
+- `GOV-DOC-002`;
+- `Repository hygiene`;
+- `Branch freshness vs base`;
+- `Work Item ID claim`;
+- `Work-item claim uniqueness`.
 
-## 1. 复现
+These results apply to the identified PR head. They do not establish
+independent review or Owner acceptance.
 
-Issue #1655 报告：当 `session_evidence[*].executed_prompt_snapshot_file` 有值，但 `executed_prompt_sha256` 和 `executed_prompt_bytes` 均不存在时，校验器会跳过路径验证。
+## 3.2 Merge commit
 
-已提供的本机事实证明：
+Exact merge commit:
 
-- AID-2026-261 manifest 声明了一个快照路径。
-- 该记录没有摘要或字节数。
-- 路径在审计 HEAD 和工作目录中均不存在。
-- 所提供的全仓扫描中，该形状恰好出现一次。
-- 修复前 checker 返回 `path_missing=0` 和退出码 0。
+`bb759e89869af8114c70322ea9dfdb021b1ead1c`
 
-## 2. 历史背景
+Reported result:
 
-AID-2026-261 原先存在全零 SHA-256 和零字节 sentinel。
+- 18 contexts successful;
+- `Session identity preflight` skipped.
 
-AID-2026-302 已正式退役这两个字段。当前 manifest 仍保留 `NOT_VERIFIED` 和 `NOT_RECORDED`，但遗漏了孤立的快照路径声明。
+The skipped context is not counted as a successful execution. The
+reported 18 successful contexts do not establish that all possible
+pre-merge governance requirements were met.
 
-退役 sentinel 不代表 prompt 字节已恢复；无摘要、无字节数的形状也不能成为替代豁免。
+## 3.3 Evidence classification
 
-## 3. 裁决
+The 24 PR-head contexts and 18 merge-commit contexts are GitHub Actions
+observations supplied for this record.
 
-非空快照路径本身就是独立存在性主张。
+They must not be conflated with:
 
-即使没有可用摘要或字节数，也必须检查被审计 commit 中是否存在对应 Git blob。
+- local command output;
+- independent review;
+- a submitted GitHub PR review;
+- Owner acceptance;
+- pre-merge approval;
+- a signed post-merge disposition.
 
-缺失时使用 `PATH_MISSING prompt_snapshot`，计入现有 `path_missing`，退出码为 1；不虚增 `pins` 和 `ok`。
+# 4. Independent review history
 
-只保留精确的历史 absent-prompt sentinel 豁免。
+## 4.1 r8
 
-## 4. 棘轮兼容性
+The r8 independent exact-head review concluded:
 
-同一 PR 删除 AID-2026-261 的孤立路径，并修正 baseline 历史说明。
+`BLOCKED — CORRECTIONS REQUIRED`
 
-不增加 baseline 条目，不改变测量 anchor，不修改 workflow。
+It identified BLK-01 through BLK-05.
 
-## 5. 验收证据
+The complete r8 report is preserved at:
 
-必须通过临时仓库测试证明缺失路径失败、正常路径通过、sentinel 豁免保持不变、非 sentinel 缺失路径仍失败，以及新诊断归入 blob scope。
+`14-ai-development/work-items/AID-2026-383/review-r8-exact-head.md`
 
-## 6. 不作出的声明
+The r8 report is historical evidence. Its verdict is not substituted
+for the r9 verdict.
 
-本文件不声称恢复了 AID-2026-261 原始 prompt，不声称已验证退役 sentinel，不声称无关 ledger 问题已解决，也不声称 PR 已合并或 main 已启用新实现。
+## 4.2 r9
+
+The r9 independent exact-head review used:
+
+| Coordinate | Value |
+|---|---|
+| Review session | `6b0a5152-d1e8-83ec-8f8c-d5b8b5b9b56e` |
+| PR head | `8c362c40016e81a9b5ead9189e32b70ac4d1372d` |
+| Recorded base | `d34f06467f03eb17755b3ae31df9522f7a2ab309` |
+| Dispatch-time main | `15fb2013c2dcf4a3ea8fdd6b301197de3b50cbb8` |
+
+The r9 verdict was:
+
+`BLOCKED — CORRECTIONS REQUIRED`
+
+The complete supplied r9 report is preserved verbatim at:
+
+`14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md`
+
+The r9 report is a post-merge review of the exact PR head. It is not
+a pre-merge approval.
+
+## 4.3 Finding disposition table
+
+| Finding | r8 status | r9 status | Required post-merge handling |
+|---|---|---|---|
+| BLK-01 — Session Evidence PR-description contract | Raised | RESOLVED | Preserve the successful exact-head Session Evidence result and the parseable PR fields/table |
+| BLK-02 — AID-2026-361 INDEX state | Raised | RESOLVED | Preserve the distinction between signed disposition and Owner acceptance |
+| BLK-03 — AID-2026-268 blob history | Raised | RESOLVED | Preserve the corrected historical blob comparison and upstream attribution |
+| BLK-04 — PR #1500 merge-time body evidence | Raised | PARTIALLY RESOLVED | Qualify manifest/evidence statements as quotations from the r7 artifact, not verified merge-time body contents |
+| BLK-05 — Local validation provenance | Raised | PARTIALLY RESOLVED | Retain d9 outputs only as historical operator-produced observations; do not attribute them to the r9 tree |
+| BLK-06 — PR #1617 merged while recorded review remained pending | Not in r8 | NOT RESOLVED | Record observed merge facts and obtain an authorized post-merge disposition without ratification |
+| BLK-07 — Owner acceptance summary mismatch | Not in r8 | NOT RESOLVED | Replace `PENDING` with `NOT_RECORDED` in the AID-2026-361 acceptance summary |
+
+The r9 review's overall verdict remains BLOCKED. Correcting records
+after the merge does not alter that historical review verdict.
+
+# 5. AID-2026-383 final record state
+
+AID-2026-383 must record the implementation as integrated and the
+governance/review state as blocked.
+
+## 5.1 Required top-level and implementation values
+
+```yaml
+work_item_id: AID-2026-383
+status: BLOCKED
+implementation:
+  status: IMPLEMENTED
+  pull_request: 1617
+  merge_commit_sha: bb759e89869af8114c70322ea9dfdb021b1ead1c
+  merged_at: "2026-11-29T08:06:22Z"
+  merge_method: SQUASH
+  merge_actor: oahcom
+  merged_head_sha: 8c362c40016e81a9b5ead9189e32b70ac4d1372d
+  recorded_base_sha: d34f06467f03eb17755b3ae31df9522f7a2ab309
+```
+
+The merge metadata above records the observed event. It does not assert
+that the merge was governance-conforming.
+
+## 5.2 Required nine-key review mapping
+
+The review mapping must contain exactly these nine keys:
+
+```yaml
+review:
+  required: true
+  status: BLOCKED
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-383/review-r8-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-415/evidence.md"
+  blocker_reason: >-
+    PR #1617 was merged by external automation while its recorded disposition
+    remained BLOCKED — NOT READY TO MERGE and this work item's review remained
+    PENDING with reviewer_identity NOT_ASSIGNED. The r9 post-merge exact-head
+    review concluded BLOCKED — CORRECTIONS REQUIRED. BLK-04 and BLK-05 were
+    only PARTIALLY RESOLVED; BLK-06 and BLK-07 were NOT RESOLVED. The observed
+    merge is not pre-merge approval or retroactive authorization.
+  exception_ref: null
+  reviewed_base_sha: d34f06467f03eb17755b3ae31df9522f7a2ab309
+  reviewed_head_sha: 8c362c40016e81a9b5ead9189e32b70ac4d1372d
+```
+
+The nine-key contract is unchanged. `reviewer_identity: NOT_AVAILABLE`
+does not invent a reviewer identity. The session identifier records the
+review session; it is not a natural-person identity.
+
+## 5.3 Owner acceptance
+
+Owner acceptance remains:
+
+`NOT_RECORDED`
+
+Neither the PR #1617 merge, the r9 report, nor a post-merge Integration
+Owner disposition is Owner acceptance.
+
+# 6. Required evidence corrections
+
+## 6.1 BLK-04 — PR #1500 merge-time body evidence
+
+The r9 review found that the AID-2026-383 manifest and evidence still
+made unqualified claims that the PR #1500 body recorded particular
+values at merge time.
+
+There is no archived PR #1500 merge-time body snapshot in the evidence
+described by the r9 report. The preserved r7 review artifact quotes:
+
+- `Disposition: BLOCKED`;
+- `Review state: NOT_REVIEWED`;
+- `Actual merge commit SHA: NOT MERGED`.
+
+The r7 artifact is the source for those quoted values. Its reviewer
+identity is `NOT_RECORDED`, and its timestamp is `NOT_VERIFIED`.
+
+The corrected manifest and evidence must say that the values are
+quoted in the preserved r7 post-merge review artifact. They must not
+claim that the quoted values were independently verified against a
+merge-time PR-body snapshot.
+
+The independently observed PR #1500 merge metadata remains a separate
+evidence category and must not be weakened or conflated with the
+unverified historical body snapshot.
+
+## 6.2 BLK-05 — local validation provenance
+
+The local command outputs previously recorded against
+`d9c803da12da218328c20e8a6e13a59b01e14698` are historical
+operator-produced observations.
+
+The r9 reviewer established:
+
+- d9 is not an ancestor of the r9 tree;
+- the d9 and r9 versions of
+  `scripts/governance/session_evidence/validate.py` differ;
+- the d9 and r9 versions of
+  `tests/session_evidence/test_validate.py` differ;
+- the evidence-bearing commit and d9 have diverged from their common
+  merge base.
+
+Therefore the d9 command outputs do not prove local validation of
+the r9 tree.
+
+The recorded historical outputs include:
+
+- traceability: 142 warnings;
+- blob pins: 190 manifests, 362 pins, 362 valid;
+- repository hygiene: 189 manifests and zero reported violations;
+- manifest schema: 36 AC4 violations and 119 other schema violations,
+  with exit code 0;
+- line endings: 2,275 files inspected and zero violations;
+- session identity: 89 violations, 89 baselined, zero new;
+- document management: 1,001 classified and 365 unclassified.
+
+These values are retained only as historical operator-produced
+observations for d9. They are not represented as r9 exact-head local
+validation, and they are not GitHub Actions results.
+
+Any future local rerun must record the exact commit/tree, command,
+arguments, complete output, and exit code.
+
+## 6.3 BLK-06 — merge-state correction and post-merge disposition
+
+The r9 report established that PR #1617 had already been merged while
+its recorded pre-merge disposition remained BLOCKED and its work-item
+review remained PENDING / NOT_ASSIGNED.
+
+The record correction must:
+
+- replace the current-state assertion `Actual merge commit SHA: NOT_MERGED`
+  with the observed merge commit SHA;
+- retain the historical fact that the PR body at merge recorded
+  `BLOCKED — NOT READY TO MERGE`;
+- retain the fact that AID-2026-383 review was PENDING and the reviewer
+  was NOT_ASSIGNED at merge;
+- preserve the empty GitHub PR reviews API result;
+- preserve the r9 verdict as a post-merge BLOCKED review;
+- record a separate proposed post-merge disposition.
+
+The proposed disposition is not effective until a natural person's
+identity and authority are established from an authoritative source
+and that person actually signs it.
+
+No signer, appointment, delegation, signature, or effective timestamp
+is inferred or invented in this evidence file.
+
+## 6.4 BLK-07 — Owner acceptance terminology
+
+The AID-2026-361 INDEX acceptance summary previously used `PENDING`.
+The r9 report found that this disagreed with the authoritative
+AID-2026-361 manifest and INDEX state, both of which record
+`NOT_RECORDED`.
+
+The corrected AID-2026-383 evidence and INDEX summary must use:
+
+`Owner acceptance: NOT_RECORDED`
+
+A signed Integration Owner disposition is not Owner acceptance.
+
+# 7. Other r9 invariants
+
+The r9 report recorded the following invariant results:
+
+| Invariant | r9 result | Evidence |
+|---|---|---|
+| AID-2026-361 manifest | PASS | Top-level BLOCKED; implementation IMPLEMENTED; nine-key review mapping; review BLOCKED |
+| AID-2026-383 state at r9 head | PASS | Top-level IN_PROGRESS; implementation IN_PROGRESS; review PENDING; reviewer NOT_ASSIGNED |
+| Diff/path equality | PASS | Nine changed paths equalled `implementation.files_changed` |
+| AID-2026-268 exclusion | PASS | AID-2026-268 manifest was absent from the PR #1617 diff |
+| Signed disposition integrity | PASS — text integrity | Original signed text remained a prefix; errata was append-only |
+| r8 report preservation | PASS — file content | Complete r8 report retained |
+
+The AID-2026-383 state recorded in the r9 report is a historical
+observation of the r9 target tree. This work item's post-merge
+correction changes its current record to BLOCKED / IMPLEMENTED /
+BLOCKED as specified in section 5.
+
+The signed AID-2026-361 disposition must remain textually unchanged.
+Any correction to its locator or metadata must be append-only errata.
+The r9 text-integrity finding is not a claim of cryptographic signature
+verification.
+
+# 8. Post-merge disposition boundary
+
+The separate disposition record is:
+
+`14-ai-development/work-items/AID-2026-415/post-merge-disposition.md`
+
+Its required decision boundary is:
+
+1. Record the merge as an observed repository fact.
+2. Do not retroactively authorize or ratify the merge.
+3. Do not grant a retroactive exception.
+4. Preserve r8 and r9 reports and their original verdicts.
+5. Keep AID-2026-383 top-level BLOCKED, implementation IMPLEMENTED,
+   and review BLOCKED.
+6. Do not roll back or revert PR #1617 solely because its governance
+   preconditions were not met.
+7. Require a separate explicit decision for any rollback or remedial
+   implementation change.
+8. Do not treat the disposition as Owner acceptance of AID-2026-361
+   or AID-2026-383.
+
+Until the signer and authority are verified and a signature is recorded,
+the disposition must remain proposed, unsigned, and not effective.
+
+# 9. Scope and file-change accounting
+
+The new work item's `implementation.files_changed` must be generated
+from the final PR diff. It must equal the actual changed-path set:
+no missing path, extra path, or duplicate path.
+
+The AID-2026-383 correction must not claim that AID-2026-268 was
+changed by PR #1617. The AID-2026-268 manifest was not in that PR's diff.
+
+Do not assume the N34 path list or an earlier draft remains current
+after the new PR is created. Recompute the set from the final diff.
+
+# 10. Explicit non-claims
+
+This evidence does not claim:
+
+- that PR #1617 was governance-conforming;
+- that PR #1617 received pre-merge independent review;
+- that the r9 report is pre-merge approval;
+- that successful CI is equivalent to review or authorization;
+- that the r7 quotes are independently verified merge-time PR #1500
+  body contents;
+- that d9 local command outputs apply to the r9 tree;
+- that a proposed unsigned disposition is effective;
+- that any signed Integration Owner disposition is Owner acceptance;
+- that Owner acceptance of AID-2026-361 or AID-2026-383 exists;
+- that a rollback or revert is authorized.
+
+The merge is recorded, not ratified. The existing implementation is
+not rolled back solely to erase the governance violation.
+
+## Known unresolved claim-gate blocker
+
+The Work item ID claim gate currently reports an unresolved
+CLAIM_TREE_MISMATCH for AID-2026-383.
+
+The preserved historical claim is:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-383`
+- Claim commit: `8539298179a1263793b2f8c19a3f414855b5976b`
+- Claim creation time: `2026-11-29T06:34:58Z`
+
+The reported violation states that AID-2026-383 is already
+present in the base tree.
+
+This is a known and intentionally unresolved governance blocker.
+
+The Owner decision is to preserve the historical claim unchanged.
+No deletion, expiration, rewriting, replacement, or concealment
+of this claim is authorized by the present disposition.
+
+The existence of this historical claim does not establish that
+the current PR satisfies the Work item ID claim gate.
+
+PR #1673 therefore remains open and merge-blocked while this
+violation remains unresolved.
+
+This blocker is independent of the Session Evidence check.
+A successful Session Evidence result does not resolve
+CLAIM_TREE_MISMATCH.
+
+Independent exact-head review r10 is also pending.
+No r10 acceptance or approval is implied by this evidence entry.
+
+The work item remains BLOCKED until the outstanding governance
+conditions are independently verified and an authorized
+Owner decision changes its status.
+
+This record documents the observed gate result and the current
+Owner disposition. It does not waive the gate, authorize a merge,
+retroactively ratify PR #1617, or make the proposed post-merge
+disposition effective.
+
+## Recorded base versus pull-request target base
+
+The recorded `base_commit_sha` in the AID-2026-415 manifest
+and the GitHub pull request `base.sha` represent two different
+historical coordinates.
+
+The manifest value:
+
+`9ff0221f1efe1058898e8c37412b6156217d1048`
+
+records the main-branch baseline at work-item creation.
+
+The PR API value observed during independent r10 review:
+
+`928be58a74d059fdaab177d4c931bbe5339531d1`
+
+records the pull request's target-branch base at that review observation.
+
+These values have different meanings and are not required
+to be identical.
+
+The original manifest value is preserved as historical
+work-item creation evidence. It must not be overwritten
+merely because the main branch subsequently advanced.
+
+For exact-head pull-request review, the applicable diff base
+is the PR API `base.sha` observed for the exact review snapshot.
+That value must be recorded separately with its observation
+time and associated PR head SHA.
+
+The manifest creation baseline must not be substituted for
+the PR target base, and the PR target base must not be
+retroactively substituted for the manifest creation baseline.
+
+The r10 finding BLK-01 therefore identifies a review-coordinate
+semantics problem. It does not establish that the historical
+manifest creation baseline is false.
+
+The r10 review remains BLOCKED. This clarification does not
+retroactively change its verdict or resolve its other findings.
+
+## GitHub Actions zero-run observation
+
+The following commits were reported as having no associated
+GitHub Actions workflow runs:
+
+- `04bbb3cb`
+- `af92b757bbf46b92e44b6963d2b81b1d9c9732f9`
+
+The reported API observations were:
+
+- `/actions/runs?head_sha=...` returned `total_count=0`.
+- `/commits/{sha}/check-runs` returned `total_count=0`.
+
+These observations do not establish successful CI execution.
+
+They also do not establish that all required checks failed.
+
+The correct classification is:
+
+`NOT RUN / NO CHECK-RUN EVIDENCE`
+
+The previously observed 24-context result for
+`c6099c23bfdf77bc187e18ade3f919a4a2563943`
+belongs to that historical commit and must not be reused
+as verification evidence for either subsequent commit.
+
+The cause of the missing workflow runs remains under investigation.
+
+No claim is made that the required 24 contexts have passed
+on the current PR head.
+
+This limitation is independent of the unresolved
+AID-2026-383 CLAIM_TREE_MISMATCH.
+
+Both conditions remain outstanding.

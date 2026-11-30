@@ -21,6 +21,13 @@ from failure_set_diff import Failure, FailureSetError, make_failure_key
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_manifest_blob_pins.py"
 
+SESSION_EVIDENCE = (
+    HERE.parent / "governance" / "session_evidence"
+)
+sys.path.insert(0, str(SESSION_EVIDENCE))
+
+import blob_pins as session_blob_pins
+
 
 def git(root, *args, data=None):
     return subprocess.run(
@@ -919,6 +926,112 @@ class BlobPinsTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertIn("pins=2 ok=2 mismatch=0 path_missing=0 incomplete=0", out)
 
+    def test_explicit_sentinels_are_not_blob_pins(self):
+        sentinels = (
+            "NOT_VERIFIED",
+            "NOT_CAPTURED_IN_THIS_REGISTRATION_READ",
+            "NOT_RECORDED",
+            "NOT_AVAILABLE",
+            "NOT_APPLICABLE",
+        )
+
+        for sentinel in sentinels:
+            with self.subTest(sentinel=sentinel):
+                records, errors = (
+                    session_blob_pins._collect_pin_records(
+                        {"prompt_sha256": sentinel}
+                    )
+                )
+
+                self.assertEqual(records, [])
+                self.assertEqual(errors, [])
+
+    def test_sentinel_does_not_require_provenance_or_note(self):
+        records, errors = (
+            session_blob_pins._collect_pin_records(
+                {"instruction_sha256": "NOT_VERIFIED"}
+            )
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_check_mapping_is_not_a_blob_pin(self):
+        document = {
+            "verification": {
+                "checks": {
+                    "t2_source_identity_and_blob": {
+                        "status": "PASS",
+                        "evidence": (
+                            "PR comment 7000485649; "
+                            "source blob "
+                            "a274aa761074683b0fd6a7aadcfe917b140fc227."
+                        ),
+                    }
+                }
+            }
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_digest_with_sibling_path_is_invalid(self):
+        document = {
+            "t2_source_identity_and": "source.md",
+            "t2_source_identity_and_blob": {
+                "status": "PASS",
+                "evidence": "structured check evidence",
+            },
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_malformed_digest_is_not_silently_ignored(self):
+        document = {
+            "prompt_file": "prompt.md",
+            "prompt_sha256": "NOT_A_REAL_DIGEST",
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_digest_without_sibling_path_still_fails(self):
+        document = {
+            "prompt_sha256": "a" * 64,
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.MISSING_SIBLING_PATH,
+        )
+
 
 class UnboundBlobSha256Test(unittest.TestCase):
     """PR #1417 comment 7212343821: an unbound blob_sha256 is a violation."""
@@ -1044,7 +1157,7 @@ class PromptDigestShapeTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_gate(self, commit="HEAD"):
+    def run_gate(self, commit="HEAD", *extra_args):
         result = subprocess.run(
             [
                 sys.executable,
@@ -1053,6 +1166,7 @@ class PromptDigestShapeTests(unittest.TestCase):
                 str(self.root),
                 "--commit",
                 commit,
+                *extra_args,
             ],
             text=True,
             capture_output=True,
@@ -1277,6 +1391,135 @@ class PromptDigestShapeTests(unittest.TestCase):
         self.assertEqual(code, 2, out + err)
         self.assertIn("INCOMPLETE", out + err)
         self.assertIn("prompt_file and prompt_version are both absent", out + err)
+
+    # Runtime fail-closed enforcement of current prompt declarations. These
+    # exercise the real checker entry point, not the coverage assertion.
+
+    def test_top_level_digest_only_is_valid_and_verified(self):
+        data = b"digest-only top-level prompt\n"
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-901/manifest.yaml"
+        )
+        header = (
+            "work_item_id: AID-2026-901\n"
+            "prompt_version: v1\n"
+            "prompt_file: prompt-v1.md\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            manifest_path: header + "prompt_sha256: " + "a" * 64 + "\n",
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("MISMATCH", out + err)
+
+        commit_tree(self.root, {
+            manifest_path: header + f"prompt_sha256: {self.sha256(data)}\n",
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=1 ok=1 mismatch=0", out)
+
+    def test_top_level_bytes_without_digest_is_incomplete(self):
+        data = b"byte count without digest\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-902/manifest.yaml": (
+                "work_item_id: AID-2026-902\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "declares prompt_bytes without prompt_sha256", out + err
+        )
+
+    def test_top_level_mixed_not_verified_pair_is_incomplete(self):
+        data = b"mixed verified state\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-903/manifest.yaml": (
+                "work_item_id: AID-2026-903\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_VERIFIED\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("mixed verified/NOT_VERIFIED prompt pair", out + err)
+
+    def test_nested_current_mixed_pair_is_incomplete(self):
+        data = b"nested current prompt\n"
+        commit_tree(self.root, {
+            "prompt-v2.md": data,
+            "14-ai-development/work-items/AID-2026-904/manifest.yaml": (
+                "work_item_id: AID-2026-904\n"
+                "prompt:\n"
+                "  prompt_file: prompt-v2.md\n"
+                "  prompt_sha256: NOT_VERIFIED\n"
+                f"  prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("nested current prompt", out + err)
+        self.assertIn("mixed verified/NOT_VERIFIED prompt pair", out + err)
+
+    def test_session_evidence_single_sided_pair_is_incomplete(self):
+        data = b"executed prompt snapshot\n"
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-905/session-evidence.md":
+                b"evidence\n",
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-905/manifest.yaml": (
+                "work_item_id: AID-2026-905\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                f"prompt_sha256: {self.sha256(data)}\n"
+                f"prompt_bytes: {len(data)}\n"
+                "session_evidence:\n"
+                "  - session_role: authoring\n"
+                "    executed_prompt_snapshot_file: session-evidence.md\n"
+                f"    executed_prompt_sha256: {self.sha256(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "declares executed_prompt_sha256 without executed_prompt_bytes",
+            out + err,
+        )
+
+    def test_base_legacy_mode_allows_historical_mixed_pair(self):
+        data = b"legacy mixed state base\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-906/manifest.yaml": (
+                "work_item_id: AID-2026-906\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_VERIFIED\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+
+        code, out, err = self.run_gate("HEAD", "--allow-legacy-prompt-pairs")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("mismatch=0", out)
 
 
     def test_target_tree_prompt_digest_declaration_coverage_is_exact(self):
