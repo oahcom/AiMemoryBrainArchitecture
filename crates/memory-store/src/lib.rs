@@ -149,8 +149,7 @@ impl<S: MemoryStorage> MemoryStore<S> {
     /// Authoritative for callers outside the storage layer: it reads the stored
     /// preparation row rather than a local view, so a `Published` answer means
     /// the canonical commit already happened. Visibility follows `read_current`:
-    /// absent or forgotten yields `Ok(None)`, non-intersecting scope yields
-    /// `ScopeMismatch`.
+    /// absent, forgotten, or non-intersecting scope yields `Ok(None)`.
     pub fn publication_state(
         &self,
         publication_id: &str,
@@ -308,7 +307,7 @@ mod tests {
                 return Ok(None);
             };
             if !scopes_intersect(&memory.scope_refs, scope) {
-                return Err(StorageError::ScopeMismatch);
+                return Ok(None);
             }
             if self.is_fenced("Memory", memory_id.as_str()) {
                 return Ok(None);
@@ -328,7 +327,7 @@ mod tests {
                 return Ok(None);
             };
             if !scopes_intersect(&memory.scope_refs, scope) {
-                return Err(StorageError::ScopeMismatch);
+                return Ok(None);
             }
             if self.is_fenced("Memory", memory_id.as_str()) {
                 return Ok(None);
@@ -345,11 +344,14 @@ mod tests {
             version_id: &OpaqueId,
             scope: &[ScopeRef],
         ) -> Result<Option<MemoryVersion>, StorageError> {
+            if scope.is_empty() {
+                return Err(StorageError::InvalidSchema);
+            }
             let Some(memory) = self.memories.get(memory_id.as_str()) else {
                 return Ok(None);
             };
             if !scopes_intersect(&memory.scope_refs, scope) {
-                return Err(StorageError::ScopeMismatch);
+                return Ok(None);
             }
             if self.is_fenced("Memory", memory_id.as_str()) {
                 return Ok(None);
@@ -386,7 +388,7 @@ mod tests {
                 .get(record.request.memory_id.as_str())
                 .ok_or(StorageError::NotFoundOrNotVisible)?;
             if !scopes_intersect(&memory.scope_refs, scope) {
-                return Err(StorageError::ScopeMismatch);
+                return Ok(None);
             }
             if self.is_fenced("Memory", record.request.memory_id.as_str())
                 || self.is_fenced(
@@ -842,10 +844,7 @@ mod tests {
             scope_kind: ScopeKind::User,
             namespace_key: "other".into(),
         };
-        assert!(matches!(
-            store.read_current(&id("m1"), &[other]),
-            Err(MemoryStoreError::Storage(StorageError::ScopeMismatch))
-        ));
+        assert_eq!(store.read_current(&id("m1"), &[other]), Ok(None));
     }
 
     #[test]
@@ -1090,7 +1089,7 @@ mod tests {
     }
 
     #[test]
-    fn read_memory_scope_mismatch_matches_read_current() {
+    fn read_memory_invisible_scope_matches_read_current() {
         let mut fake = FakeStorage::default();
         fake.create_memory(memory(), &[scope()]).unwrap();
         let other = ScopeRef {
@@ -1100,12 +1099,9 @@ mod tests {
         };
         assert_eq!(
             fake.read_memory(&id("m1"), std::slice::from_ref(&other)),
-            Err(StorageError::ScopeMismatch)
+            Ok(None)
         );
-        assert_eq!(
-            fake.read_current(&id("m1"), &[other]),
-            Err(StorageError::ScopeMismatch)
-        );
+        assert_eq!(fake.read_current(&id("m1"), &[other]), Ok(None));
     }
 
     #[test]
@@ -1181,11 +1177,11 @@ mod tests {
         };
         assert_eq!(
             fake.read_memory(&id("m1"), std::slice::from_ref(&other)),
-            Err(StorageError::ScopeMismatch)
+            Ok(None)
         );
         assert_eq!(
             sqlite.read_memory(&id("m1"), std::slice::from_ref(&other)),
-            Err(StorageError::ScopeMismatch)
+            Ok(None)
         );
 
         assert_eq!(fake.read_memory(&id("m1"), &[scope()]), Ok(Some(memory())));
