@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-497/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-472"
+      - "AID-2026-497"
       - "Issue #1498"
       - "session identity preflight"
       - "declaration identity"
@@ -54,7 +54,7 @@ implementing_ai_session: 6b0d41cc-df80-83e8-a490-61df8459fea6
 - 用户授权范围：审计 Issue #1498，并只交付第一批 Fix B。
 - 分支事实：`fix/aid-446-identity-preflight`，Head `6051cc2ef4f69ef848e1543d1e3d1e671d861002`。
 - 基线参考：`b3a8e7f625872bdfb26882aa9596db202183d53a`；如 PR 实际 base 不同，以 PR base 为准。
-- AID：`AID-2026-472`；claim ref `refs/heads/aid-claims/AID-2026-472`；claim commit `c1cac1cd983a8284d25fdfe92782f70a473a9bc7`。
+- AID：`AID-2026-497`；claim ref `refs/heads/aid-claims/AID-2026-497`；claim commit `ad4a6252d286700bfe2e278f32243d189ba9d667`。
 - 技术输入包括 `_identity_pair()` 加入 `session_evidence_ref`、Git blob identity helpers、base/head 键并集删除检测，以及 evidence blob 变化重验。
 - 回归输入包括七项新增测试和 `python -m unittest scripts.ci.test_check_session_identity` 的 48 tests OK 实测结果。
 - 门禁输入包括 document management、manifest blob pins、repository hygiene、test reachability、manifest schema、session identity baseline 与 preflight 的 exit 0 结果。

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-472
+work_item_id: AID-2026-497
 title: "Close declaration-identity gaps in Session Identity preflight — Issue #1498 Fix B"
 class: CI/GOVERNANCE
 risk: R1
@@ -43,7 +43,7 @@ document_metadata:
   authority:
     canonical_status: Canonical
     canonical_scope: "Work-item authorization, implementation scope, and evidence record for Issue #1498 Fix B."
-    canonical_scope_id: ai-development/work-item/AID-2026-472
+    canonical_scope_id: ai-development/work-item/AID-2026-497
     canonical_scope_keywords:
       - session-identity
       - session-evidence
@@ -56,14 +56,14 @@ document_metadata:
     en: null
     zh-CN: null
   prompt_provenance:
-    prompt_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
-    prompt_sha256: "cd2706e612a5f3d2482263b6bb31eba03a1b16db4e9f2ae2dece61a06ba3ff27"
+    prompt_file: "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
+    prompt_sha256: "46a7937e48515103281da0fd779376202a8ed1db3f52778f6f04649317487c58"
     prompt_bytes: 6419
-    prompt_file_blob_sha: "33c7d052552b65b40ba63b167bfa6adfdbeabcb5"
+    prompt_file_blob_sha: "c36866f4ce184d56cf095163905ce42fabd819ea"
     prompt_file_commit_sha: "PENDING"
     provenance_status: NOT_VERIFIED
 
-prompt_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
 
 scope:
   objective: >-
@@ -76,9 +76,9 @@ scope:
   in_scope:
     - "scripts/ci/check_session_identity.py"
     - "scripts/ci/test_check_session_identity.py"
-    - "14-ai-development/work-items/AID-2026-472/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-497/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-497/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Fix A: complete declaration-field-family coverage, unknown-field fail-closed behavior, and coverage: summary."
@@ -103,7 +103,7 @@ scope:
 
 evidence:
   - "The supplied branch is fix/aid-446-identity-preflight at head 6051cc2ef4f69ef848e1543d1e3d1e671d861002."
-  - "The supplied claim ref is refs/heads/aid-claims/AID-2026-472 at commit c1cac1cd983a8284d25fdfe92782f70a473a9bc7."
+  - "The supplied claim ref is refs/heads/aid-claims/AID-2026-497 at commit ad4a6252d286700bfe2e278f32243d189ba9d667."
   - "The supplied baseline reference is b3a8e7f625872bdfb26882aa9596db202183d53a; the actual PR base, if different, takes precedence."
   - "The supplied implementation changes _identity_pair() to include session_evidence_ref."
   - "The supplied implementation adds _session_evidence_git_path, _git_blob_identity, _manifest_paths_in_tree, and _session_evidence_blob_changed."
@@ -137,15 +137,15 @@ documentation:
     kind: test_code
     relationship: evidence
     normative_status: Informative
-  - path: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
     kind: work_item_prompt
     relationship: reference
     normative_status: Informative
-  - path: "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-497/session-evidence.md"
     kind: session_evidence
     relationship: evidence
     normative_status: Informative
-  - path: "14-ai-development/work-items/AID-2026-472/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-497/manifest.yaml"
     kind: work_item_manifest
     relationship: reference
     normative_status: Informative
@@ -159,12 +159,12 @@ session_evidence:
     issue_refs:
       - "#1498"
     implementing_ai_session: "6b0d41cc-df80-83e8-a490-61df8459fea6"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
-    executed_prompt_sha256: "cd2706e612a5f3d2482263b6bb31eba03a1b16db4e9f2ae2dece61a06ba3ff27"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
+    executed_prompt_sha256: "46a7937e48515103281da0fd779376202a8ed1db3f52778f6f04649317487c58"
     executed_prompt_bytes: 6419
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-497/session-evidence.md"
 
 review:
   required: true
@@ -195,9 +195,9 @@ implementation:
   files_changed:
     - "scripts/ci/check_session_identity.py"
     - "scripts/ci/test_check_session_identity.py"
-    - "14-ai-development/work-items/AID-2026-472/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-472/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-497/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-497/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "EXECUTED_BY_OPERATOR: python -m unittest scripts.ci.test_check_session_identity — 48 tests OK in 42.7s"

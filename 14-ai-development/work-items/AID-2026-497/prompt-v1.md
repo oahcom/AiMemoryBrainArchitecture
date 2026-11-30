@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-472/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-497/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-472"
+      - "AID-2026-497"
       - "Issue #1498"
       - "session identity preflight"
       - "declaration identity"
@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-472 — Issue #1498 Session Identity preflight Fix B
+# AID-2026-497 — Issue #1498 Session Identity preflight Fix B
 
 ## 1. 授权目标
 
@@ -57,8 +57,8 @@ document_metadata:
 - 仓库：`oahcom/AiMemoryBrainArchitecture`。
 - 交付分支：`fix/aid-446-identity-preflight`。
 - 已提供分支 Head：`6051cc2ef4f69ef848e1543d1e3d1e671d861002`。
-- Claim ref：`refs/heads/aid-claims/AID-2026-472`。
-- Claim commit：`c1cac1cd983a8284d25fdfe92782f70a473a9bc7`。
+- Claim ref：`refs/heads/aid-claims/AID-2026-497`。
+- Claim commit：`ad4a6252d286700bfe2e278f32243d189ba9d667`。
 - 基线参考：`b3a8e7f625872bdfb26882aa9596db202183d53a`。
 - 若 PR 实际 base 与该参考不同，以 PR 实际 base 为准。
 - 目标 Issue：`#1498`。
