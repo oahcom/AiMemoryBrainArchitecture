@@ -1,4 +1,4 @@
-work_item_id: AID-2026-474
+work_item_id: AID-2026-516
 title: "Scope required-context-audit to the triggering pull request by default"
 class: GATE/CI/TEST
 risk: R1
@@ -12,7 +12,7 @@ attribution: "ChatGPT-produced implementation and PR description; executor perfo
 date: "2026-11-30"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: 53a3251198c93f0d1aec480ca18f402b73afc9a9
+base_commit_sha: 3a73326baaf91999d14fbe94f49e28e4bbb425d1
 
 scope:
   objective: >-
@@ -23,7 +23,7 @@ scope:
   in_scope:
     - ".github/workflows/required-context-audit.yml"
     - "scripts/ci/test_check_required_context_execution.py"
-    - "14-ai-development/work-items/AID-2026-474/"
+    - "14-ai-development/work-items/AID-2026-516/"
   out_of_scope:
     - "Changing behavior outside the required-context-audit workflow scope"
     - "Changing the existing full open-pull-request audit behavior for --all-open and scheduled/manual dispatch"
@@ -33,12 +33,12 @@ scope:
     - "Scheduled and manual dispatch preserve the full open-pull-request audit."
     - "The offline test suite includes coverage for the single-pull-request execution scope."
 
-evidence: "14-ai-development/work-items/AID-2026-474/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-516/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-474/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-516/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-474/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-516/prompt-v1.md"
     relationship: reference
   - path: ".github/workflows/required-context-audit.yml"
     relationship: implementation
@@ -49,14 +49,14 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-474/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-516/prompt-v1.md"
     executed_prompt_sha256: "b6455e7fa2c28848490b59da16d9c92aa456bab094a39c526512b27146cbbdea"
     executed_prompt_bytes: 55190
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-474/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-516/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-474/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-516/prompt-v1.md"
 prompt_sha256: "b6455e7fa2c28848490b59da16d9c92aa456bab094a39c526512b27146cbbdea"
 prompt_file_blob_sha: "c15971c67533bbb8bcd90dc65f22b44785d3322d"
 prompt_commit_trace_initial_registration: true
@@ -82,8 +82,8 @@ implementation:
   files_changed:
     - ".github/workflows/required-context-audit.yml"
     - "scripts/ci/test_check_required_context_execution.py"
-    - "14-ai-development/work-items/AID-2026-474/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-474/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-474/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-516/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-516/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-516/manifest.yaml"
   tests:
     - "Windows PowerShell / Python 3.12.3: cd scripts/ci; python -m unittest test_check_required_context_execution.py — Ran 33 tests, OK"

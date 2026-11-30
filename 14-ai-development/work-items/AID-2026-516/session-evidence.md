@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-474 Session Evidence
+# AID-2026-516 Session Evidence
 
 ## Session role / use case
 
@@ -42,7 +42,7 @@ The ChatGPT session identifier is:
 
 The executed prompt is a local snapshot named `promptA.md`, committed
 to the repository as
-`14-ai-development/work-items/AID-2026-474/prompt-v1.md`.
+`14-ai-development/work-items/AID-2026-516/prompt-v1.md`.
 
 Executor-reported committed snapshot measurements, after LF
 normalization under the repository's `.gitattributes` rules:
