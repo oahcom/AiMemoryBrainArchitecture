@@ -480,3 +480,45 @@ This evidence does not claim:
 
 The merge is recorded, not ratified. The existing implementation is
 not rolled back solely to erase the governance violation.
+
+## Known unresolved claim-gate blocker
+
+The Work item ID claim gate currently reports an unresolved
+CLAIM_TREE_MISMATCH for AID-2026-383.
+
+The preserved historical claim is:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-383`
+- Claim commit: `8539298179a1263793b2f8c19a3f414855b5976b`
+- Claim creation time: `2026-11-29T06:34:58Z`
+
+The reported violation states that AID-2026-383 is already
+present in the base tree.
+
+This is a known and intentionally unresolved governance blocker.
+
+The Owner decision is to preserve the historical claim unchanged.
+No deletion, expiration, rewriting, replacement, or concealment
+of this claim is authorized by the present disposition.
+
+The existence of this historical claim does not establish that
+the current PR satisfies the Work item ID claim gate.
+
+PR #1673 therefore remains open and merge-blocked while this
+violation remains unresolved.
+
+This blocker is independent of the Session Evidence check.
+A successful Session Evidence result does not resolve
+CLAIM_TREE_MISMATCH.
+
+Independent exact-head review r10 is also pending.
+No r10 acceptance or approval is implied by this evidence entry.
+
+The work item remains BLOCKED until the outstanding governance
+conditions are independently verified and an authorized
+Owner decision changes its status.
+
+This record documents the observed gate result and the current
+Owner disposition. It does not waive the gate, authorize a merge,
+retroactively ratify PR #1617, or make the proposed post-merge
+disposition effective.
