@@ -19,7 +19,7 @@ acceptance_authority: NOT_ASSIGNED
 
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: a7e7c64b
+base_commit_sha: a7e7c64bfd6c6d709a0a7b55358f94b8535815c1
 
 tracking_issue: "#1318 - the defect report, filed with the digest counts before and after PR #1281, the 58-byte uniformity across all 32 files, and the two pull-request states that distinguish #1241 from #1255."
 

@@ -33,6 +33,9 @@ evidence: 14-ai-development/work-items/AID-2026-346/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-346/prompt-v1.md
 prompt_sha256: "e4ab3ed9972c267d7312961f264b6c1e232e3a00263bbf7d407469f34422c2a5"
 prompt_file_blob_sha: "c43eab4ae43a59610ab5a59bc4180c36bcc26e6a"
+prompt_file_commit_sha: "d1ee214afa204c02ebeda327bdb5a617b22a9ba2"
+implementation_commit_sha: "d1ee214afa204c02ebeda327bdb5a617b22a9ba2"
+merge_commit_sha: "d1ee214afa204c02ebeda327bdb5a617b22a9ba2"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/ci/check_session_identity.py

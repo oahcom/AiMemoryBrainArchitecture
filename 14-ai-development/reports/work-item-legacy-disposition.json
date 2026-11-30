@@ -58,8 +58,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-001/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-001/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -190,8 +190,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-002/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-002/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -322,8 +322,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-003/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-003/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -478,8 +478,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-004/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-004/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -658,8 +658,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-005/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-005/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -850,8 +850,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-006/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-006/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -1054,8 +1054,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-008/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-008/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -1246,8 +1246,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-009/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-009/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -1414,8 +1414,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-011/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-011/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -1558,8 +1558,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-014/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-014/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -1702,8 +1702,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-023/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-023/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -2110,8 +2110,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-025/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-025/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -2326,8 +2326,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-026/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-026/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -2530,8 +2530,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-029/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-029/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -2722,8 +2722,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-030/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-030/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -2878,8 +2878,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-040/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-040/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3046,8 +3046,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-041/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3214,8 +3214,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-042/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3382,8 +3382,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-043/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3538,8 +3538,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-044/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-044/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3694,8 +3694,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-045/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-045/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -3850,8 +3850,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-046/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-046/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4186,8 +4186,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-048/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4354,8 +4354,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-049/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4510,8 +4510,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-050/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-050/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4666,8 +4666,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-051/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-051/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4822,8 +4822,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-052/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-052/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -4978,8 +4978,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-053/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-053/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5134,8 +5134,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-054/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-054/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5278,8 +5278,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-055/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-055/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5410,8 +5410,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-056/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-056/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5554,8 +5554,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-057/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-057/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5710,8 +5710,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-058/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-058/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5854,8 +5854,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-059/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -5986,8 +5986,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-060/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-060/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6154,8 +6154,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-061/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6334,8 +6334,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-062/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6514,8 +6514,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-063/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6670,8 +6670,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-064/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-064/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6826,8 +6826,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-066/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-066/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -6994,8 +6994,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-067/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-067/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -7162,8 +7162,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-068/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-068/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -7330,8 +7330,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-069/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-069/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -7498,8 +7498,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-070/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-070/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -7678,8 +7678,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-071/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -7858,8 +7858,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-072/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8038,8 +8038,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-073/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-073/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8218,8 +8218,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-074/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-074/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8386,8 +8386,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-075/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-075/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8566,8 +8566,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-076/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8746,8 +8746,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-077/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-077/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -8890,8 +8890,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-078/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-078/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9010,8 +9010,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-079/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-079/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9130,8 +9130,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-080/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9250,8 +9250,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-081/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-081/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9358,8 +9358,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-082/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-082/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9478,8 +9478,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-084/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9598,8 +9598,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-085/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-085/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9718,8 +9718,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-089/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9838,8 +9838,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-090/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -9970,8 +9970,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-091/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -10438,8 +10438,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-094/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-094/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -10558,8 +10558,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-095/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-095/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -10930,8 +10930,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-097/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-097/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -11434,8 +11434,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-101/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -11554,8 +11554,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-102/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -11674,8 +11674,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-103/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-103/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -11794,8 +11794,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-104/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-104/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -12130,8 +12130,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-106/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -12490,8 +12490,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/AID-2026-109/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {
@@ -13018,8 +13018,8 @@
       "migration_plan": "Recover the declared work-item date from its original registration or authoritative issue history. Completion requires a valid date in the schema-defined representation.",
       "pointer": "/date",
       "rationale": "The schema requires a work-item date. This finding comes from a manifest created before the date requirement was enforced. Missing dates weaken chronological auditability and lifecycle reconstruction.",
-      "resolution_commit": "36c41d3b05a7c948ba3faf5c95a4a19aa1868e42",
-      "resolution_evidence": "Verified against Git tree at commit 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42: manifest 14-ai-development/work-items/FIX-2026-P1-T1/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
+      "resolution_commit": "2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7",
+      "resolution_evidence": "Verified against Git tree at commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7: manifest 14-ai-development/work-items/FIX-2026-P1-T1/manifest.yaml produces no finding with identity (rule_id=top_level.date.required, pointer=/date) under the pinned baseline schema.",
       "rule_id": "top_level.date.required"
     },
     {

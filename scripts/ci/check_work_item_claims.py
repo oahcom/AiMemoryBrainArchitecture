@@ -33,6 +33,9 @@ import sys
 import yaml
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+STAGE0_IDENTIFIER_STATUS = (
+    "coordinator_verified_unique_see_identifier_evidence"
+)
 MANIFEST_ROOT = "14-ai-development/work-items"
 MANIFEST_RE = re.compile(
     rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}})/manifest\.ya?ml$"
@@ -224,9 +227,27 @@ def manifest_map_at(
     The id is read from the manifest content, never from the directory name. A
     manifest whose directory disagrees with the id it declares is reported, and
     a manifest with no usable id is reported too: neither may hide a duplicate.
+
     The canonical work_item_id field takes precedence; legacy manifests may use
     aid as an alias when work_item_id is absent. If both fields are present,
     they must declare the same identity.
+
+    The nested work_item.proposed_id declaration is considered only for
+    STAGE_0_WORK_ITEM_REGISTRATION records and only when
+    work_item.identifier_status exactly equals STAGE0_IDENTIFIER_STATUS.
+    This follows the adoption rule in policy.md section 2.1 and the
+    identifier_status gating in check_work_item_registry.py::manifest_identity.
+
+    An unapproved nested proposed_id is not an identity source. If it is the
+    only populated identity declaration, identity resolution fails closed
+    through Incomplete. If a top-level identity exists, that top-level identity
+    remains effective and an unapproved nested proposed_id is ignored: it
+    neither overrides the top-level identity nor creates an identity conflict.
+
+    When the nested declaration is approved, it participates in identity
+    consistency checks against populated top-level declarations. A conflicting
+    approved nested declaration is reported as an identity conflict.
+    Ordinary manifests never read work_item.proposed_id.
     """
     listing = try_git(
         "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", MANIFEST_ROOT
@@ -245,9 +266,55 @@ def manifest_map_at(
             data = yaml.safe_load(result.stdout)
         except yaml.YAMLError as exc:
             raise Incomplete(f"{path} on {tree} is not valid YAML: {exc}") from exc
-        work_item_id = data.get("work_item_id") if isinstance(data, dict) else None
-        legacy_aid = data.get("aid") if isinstance(data, dict) else None
+
+        is_mapping = isinstance(data, dict)
+        work_item_id = data.get("work_item_id") if is_mapping else None
+        legacy_aid = data.get("aid") if is_mapping else None
+        record_type = data.get("record_type") if is_mapping else None
         directory_id = MANIFEST_RE.match(path).group("dir")
+
+        stage0_proposed_id = None
+        if record_type == "STAGE_0_WORK_ITEM_REGISTRATION":
+            work_item = data.get("work_item")
+            if isinstance(work_item, dict):
+                proposed_id = work_item.get("proposed_id")
+                identifier_status = work_item.get("identifier_status")
+
+                if (
+                    proposed_id is not None
+                    and identifier_status == STAGE0_IDENTIFIER_STATUS
+                ):
+                    stage0_proposed_id = proposed_id
+                elif (
+                    proposed_id is not None
+                    and work_item_id is None
+                    and legacy_aid is None
+                ):
+                    raise Incomplete(
+                        f"{path} on {tree} has nested proposed_id "
+                        f"{proposed_id!r} without the required "
+                        f"work_item.identifier_status "
+                        f"{STAGE0_IDENTIFIER_STATUS!r}"
+                    )
+
+            if stage0_proposed_id is not None:
+                top_level_identity = (
+                    work_item_id if work_item_id is not None else legacy_aid
+                )
+                if (
+                    top_level_identity is not None
+                    and top_level_identity != stage0_proposed_id
+                ):
+                    mismatches.append(
+                        (
+                            path,
+                            f"identity conflict: top-level identity="
+                            f"{top_level_identity!r}, "
+                            f"work_item.proposed_id={stage0_proposed_id!r}",
+                            directory_id,
+                        )
+                    )
+                    continue
 
         if work_item_id is not None and legacy_aid is not None:
             if work_item_id != legacy_aid:
@@ -262,6 +329,12 @@ def manifest_map_at(
                 continue
 
         declared_id = work_item_id if work_item_id is not None else legacy_aid
+
+        if (
+            declared_id is None
+            and record_type == "STAGE_0_WORK_ITEM_REGISTRATION"
+        ):
+            declared_id = stage0_proposed_id
 
         if (
             not isinstance(declared_id, str)

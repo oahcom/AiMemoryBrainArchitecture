@@ -3,14 +3,8 @@
 # New findings fail; stale entries fail and must be retired.
 # Do not add entries to this file to make a failing candidate green.
 # Initial registration measured at main e1385cc93bc8d8fd5674ed89f37f57fa6e65b8b2.
-# The AID-2026-362 abbreviated base_commit_sha entry is a pre-existing
-# defect in an unrelated work item and is recorded, not accepted.
 
 INCOMPLETE 14-ai-development/work-items/AID-2026-009/manifest.yaml :: /baseline/base_sha reason=unverified_pointer_value value="NOT_CAPTURED_IN_THIS_REGISTRATION_READ"
 INVALID 14-ai-development/work-items/AID-2026-006/manifest.yaml :: /baseline/base_sha reason=object_missing_in_complete_object_database sha=5ab18f57f3f7e44e848c204c1386578fb6c12d18
-INVALID 14-ai-development/work-items/AID-2026-029/manifest.yaml :: /baseline/base_tree_sha reason=tree_sha_is_not_a_commit_pointer object_type=tree sha=dd2089f0e818c2d246c5b26f497abd9dfef65ddc
 INVALID 14-ai-development/work-items/AID-2026-051/manifest.yaml :: /base_commit_sha reason=object_missing_in_complete_object_database sha=063113f0291d7ba26ff8b7fb6c6c9b0dd1a8cf16
-INVALID 14-ai-development/work-items/AID-2026-116/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="a7e7c64b"
 INVALID 14-ai-development/work-items/AID-2026-253/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="branch created from current main; exact base recorded on PR"
-INVALID 14-ai-development/work-items/AID-2026-342/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="3da2e32cf"
-INVALID 14-ai-development/work-items/AID-2026-362/manifest.yaml :: /base_commit_sha reason=sha_must_be_40_hex value="f0843a8f3"
