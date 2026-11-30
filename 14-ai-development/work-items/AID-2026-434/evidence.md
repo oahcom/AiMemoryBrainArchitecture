@@ -557,3 +557,96 @@ The missing claim ref and directory migration are follow-up actions, not complet
 - AID-2026-432 claim ref: absent at investigation time; creation remains a required follow-up action.
 
 No existing authoritative claim ref is deleted as part of this corrective action.
+
+## Post-merge verification and protection fingerprint result
+
+### Merge
+
+The fail-closed protection fingerprint implementation was merged
+into `main`.
+
+- Merge commit: `3c948e2d42fa20f88dff81ec1c8a3206d76259c8`
+- Merge time: `2026-11-30T06:42:21Z`
+- Merge PR: #1706
+- Merge title: `fix(gov): fail closed when the protection fingerprint cannot be verified (AID-2026-434) (#1706)`
+- Subsequent main HEAD: `cecf692f59c4525b5ba59fa90fe2c5bb137d972f`
+
+### Regression tests
+
+Executed after the merge against local `main`:
+
+```text
+cd scripts/ci
+python -m unittest test_check_protection_fingerprint
+```
+
+Result:
+
+```text
+Ran 66 tests
+OK
+exit 0
+```
+
+### GitHub Actions verification
+
+The Protection fingerprint workflow changed from success before
+the merge to failure after the merge.
+
+Relevant runs:
+
+| Run ID | Commit | Conclusion |
+|---|---|---|
+| 46368172834 | 2318be1c6 | success |
+| 46368250147 | 3c948e2d4 | failure |
+| 46368386326 | cecf692f5 | failure |
+
+Run `46368250147` reported:
+
+```text
+DEGRADED: /protection returned HTTP 403; using the branch summary endpoint.
+UNVERIFIABLE strict (requires a successful Administration-authorized /protection read)
+INCOMPLETE: full branch-protection fingerprint was not verified; summary-only results cannot establish full compliance.
+PROTECTION FINGERPRINT: SUMMARY-ONLY 3 summary field(s) compared, 11 full-fingerprint field(s) unverifiable
+```
+
+The checker returned a non-zero exit status, and the workflow
+conclusion was `failure`.
+
+This is the expected fail-closed behavior. A summary-only result
+cannot establish full protection compliance.
+
+### Remaining live protection drift
+
+Live branch protection remains unrepaired:
+
+- `strict=false`, while the recorded baseline expects `strict=true`.
+- `required_pull_request_reviews` remains null.
+- The `Protection fingerprint` workflow is not among the 19 required
+  status contexts.
+
+Consequently, the workflow failure is an honest, non-blocking
+indication of unverifiable protection state.
+
+It must not be interpreted as proof that branch protection is healthy.
+
+### Baseline
+
+The recorded baseline continues to expect `strict=true`.
+
+No baseline change is authorized merely to suppress the
+unverifiable result.
+
+### Acceptance evidence status
+
+The implementation is merged and the local regression suite passes.
+
+The following evidence remains outstanding:
+
+- Explicit verification of HTTP 401 and HTTP 404 behavior.
+- Auditable mapping of all required regression scenarios.
+- Evidence that the baseline was not modified.
+- Complete final exact-head workflow evidence, including tested SHA,
+  run ID, full result, and exit status.
+
+The Work Item remains open pending completion of acceptance evidence.
