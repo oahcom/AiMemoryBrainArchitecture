@@ -457,6 +457,22 @@ class LegacyRecordAndMainBranchTests(unittest.TestCase):
         self.assertEqual(code, 0)
         project.assert_called_once()
 
+    def test_repair_success_never_reports_a_new_claim(self):
+        self._repo_with_record(make_a_record())
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            code = writer.main(["--id", AID, "--repository", REPOSITORY])
+        self.assertEqual(code, 0)
+        out = captured.getvalue().strip()
+        self.assertTrue(
+            out.startswith("PROJECTION_REPAIRED ")
+            or out.startswith("PROJECTION_VERIFIED "),
+            out,
+        )
+        self.assertNotIn("CLAIMED", out)
+        self.assertNotIn("CLAIM_CREATED", out)
+        self.assertIn("owner=ISSUE#1702", out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

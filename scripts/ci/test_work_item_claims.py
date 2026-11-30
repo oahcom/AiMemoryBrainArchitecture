@@ -532,7 +532,7 @@ class ClaimWriterTests(unittest.TestCase):
         commit = git(clone, "rev-parse", "HEAD")
         result = self.write_claim(clone, result="CLAIMED", exit_code=0, commit=commit)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("A authority; B projection updated", result.stdout)
+        self.assertIn(f"CLAIM_CREATED {AID}; owner=", result.stdout)
         git(clone, "fetch", "-q", "origin", f"refs/heads/{REF}")
         rows = self.ledger_rows()
         self.assertEqual(len(rows), 1)

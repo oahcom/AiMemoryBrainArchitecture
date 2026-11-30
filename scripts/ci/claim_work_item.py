@@ -264,7 +264,23 @@ def read_existing_a_claim(args) -> dict | None:
     }
 
 
-def project_a_claim(args, report: dict) -> None:
+def format_a_claim_owner(report: dict) -> str:
+    """Describe the A record's owner; never infer it from caller arguments."""
+    record = report.get("record") or {}
+    claim = record.get("claim") or {}
+    pr = claim.get("pull_request_number")
+    if isinstance(pr, int) and pr > 0:
+        return f"PR#{pr}"
+    issue = claim.get("issue_number")
+    if isinstance(issue, int) and issue > 0:
+        return f"ISSUE#{issue}"
+    principal = claim.get("principal")
+    if isinstance(principal, str) and principal:
+        return f"principal:{principal}"
+    return "UNBOUND"
+
+
+def project_a_claim(args, report: dict) -> str:
     """Step 3: append the B projection row for an A claim that already won.
 
     Idempotent: the same A ref SHA never adds a second row. A conflicting
@@ -309,7 +325,7 @@ def project_a_claim(args, report: dict) -> None:
                 reservation.get("ref") == claim_ref
                 and reservation.get("ref_commit_sha") == claim_commit
             ):
-                return  # idempotent: the projection already matches A
+                return "already_present"  # idempotent: projection matches A
             raise Incomplete(
                 f"ledger already holds {work_item_id} with reservation "
                 f"ref={reservation.get('ref')!r} "
@@ -418,11 +434,18 @@ def project_a_claim(args, report: dict) -> None:
             # Non-fast-forward: another projection moved the ref. Re-read and
             # rebuild; never touch A again.
             continue
-        return
+        return "created"
     raise Incomplete(
         f"B projection for {work_item_id} could not be pushed after "
         f"{PROJECTION_RETRIES} attempts; A remains the allocated authority"
     )
+
+
+def _projection_status(args, existing: dict, projection: str) -> str:
+    owner = format_a_claim_owner(existing)
+    if projection == "created":
+        return f"PROJECTION_REPAIRED {args.id}; owner={owner}"
+    return f"PROJECTION_VERIFIED {args.id}; owner={owner}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -468,16 +491,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if existing is not None:
         try:
-            project_a_claim(args, existing)
+            projection = project_a_claim(args, existing)
         except Incomplete as exc:
             print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
             print("ERROR: B_PROJECTION_PENDING")
             return 2
 
-        print(
-            f"CLAIMED {args.id}; existing A authority preserved; "
-            "B projection verified or repaired"
-        )
+        print(_projection_status(args, existing, projection))
         return 0
 
     try:
@@ -498,16 +518,13 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         try:
-            project_a_claim(args, existing)
+            projection = project_a_claim(args, existing)
         except Incomplete as exc:
             print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
             print("ERROR: B_PROJECTION_PENDING")
             return 2
 
-        print(
-            f"CLAIMED {args.id}; concurrent A authority preserved; "
-            "B projection verified or repaired"
-        )
+        print(_projection_status(args, existing, projection))
         return 0
 
     if code == 4 or result == "ID_ALREADY_PRESENT_IN_BASE_TREE":
@@ -518,16 +535,13 @@ def main(argv: list[str] | None = None) -> int:
 
         if existing is not None:
             try:
-                project_a_claim(args, existing)
+                projection = project_a_claim(args, existing)
             except Incomplete as exc:
                 print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
                 print("ERROR: B_PROJECTION_PENDING")
                 return 2
 
-            print(
-                f"CLAIMED {args.id}; existing A authority preserved; "
-                "B projection verified or repaired"
-            )
+            print(_projection_status(args, existing, projection))
             return 0
 
         print(f"CLAIM REFUSED: {args.id} is already present in the base tree")
@@ -544,7 +558,14 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: B_PROJECTION_PENDING")
         return 2
 
-    print(f"CLAIMED {args.id}; A authority; B projection updated")
+    try:
+        authoritative = read_existing_a_claim(args)
+    except Incomplete:
+        authoritative = None
+    print(
+        f"CLAIM_CREATED {args.id}; "
+        f"owner={format_a_claim_owner(authoritative or report)}"
+    )
     return 0
 
 
