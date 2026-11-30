@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-500 Session Evidence
+# AID-2026-510 Session Evidence
 
 ## Session role / use case
 
@@ -37,12 +37,12 @@ The operator supplied:
 - The Owner ruling requiring single-PR auditing on `pull_request` events and full-corpus auditing on `push` to main, `schedule` and `workflow_dispatch`.
 - The requirement to retain `--require-test-merge`, preserve read-only permissions and keep the workflow non-required.
 - The Session Evidence validator's work-item, manifest-reference and evidence-heading requirements.
-- The assignment of reserved work-item ID AID-2026-500, with claim allocation pending restoration of REST quota.
+- The assignment of reserved work-item ID AID-2026-510, with claim allocation pending restoration of REST quota.
 - The AID-2026-454 manifest as the structural model.
 
 The prompt snapshot committed alongside this evidence is a reconstructed, normalized representation of those instructions:
 
-`14-ai-development/work-items/AID-2026-500/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-510/prompt-v1.md`
 
 Its digest, byte count and Git blob identity remain placeholders until the coordinator measures the committed file.
 
@@ -60,7 +60,7 @@ The authored outputs for this work item are:
 3. An offline unittest diff covering single-PR dispatch isolation and full-corpus evaluation with worst-exit-code propagation.
 4. A conventional commit message and PR title.
 5. A complete proposed PR body containing the required verification placeholder.
-6. The AID-2026-500 manifest, reconstructed prompt snapshot and this session-evidence record.
+6. The AID-2026-510 manifest, reconstructed prompt snapshot and this session-evidence record.
 7. An INDEX registration-row proposal.
 8. A NO ADR decision, because this change implements an existing Owner ruling without creating a new normative governance rule.
 
