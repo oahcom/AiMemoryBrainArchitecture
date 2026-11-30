@@ -1,0 +1,135 @@
+work_item_id: AID-2026-520
+title: "Require a binding target when creating immutable AID claims"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "The change adds fail-closed validation before immutable claim creation, forwards an existing issue-origin binding through the wrapper, and improves the orphan-claim diagnostic. It does not relax claim-ref immutability, uniqueness enforcement, authorization semantics, or existing issue-origin behavior."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced implementation and PR description; executor performed mechanical application and verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 0de6293178e7aae5587bfe1e2773e25f898a8fe6
+
+scope:
+  objective: >-
+    Prevent creation of permanently unbound AID claim records by requiring
+    every newly created immutable claim to identify at least one binding
+    target: a pull request or an originating issue. Enforce this invariant
+    before any blob, tree, commit or claim ref is written, apply the same
+    fail-closed preflight in the claim wrapper, preserve issue-origin
+    claim creation, and improve diagnostics for historical orphan claims.
+  in_scope:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "scripts/ci/test_work_item_claims.py"
+    - "14-ai-development/work-items/AID-2026-520/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Relaxing ruleset 28372909 or changing its immutable claim-ref restrictions"
+    - "Adding update, deletion, non-fast-forward or bypass permissions to aid-claims refs"
+    - "Changing is_own_claim() or a_claim_authorises() authorization semantics"
+    - "Repairing or modifying existing immutable orphan claim refs"
+    - "Reusing historical orphan or otherwise permanently reserved AID numbers"
+    - "Changing work-item uniqueness enforcement or its ownership rules"
+    - "Removing or weakening issue-origin claim authorization"
+    - "Changing the claim record schema or existing provenance semantics"
+    - "Changing unrelated work-item governance checks"
+  contract:
+    - "A newly created claim must specify at least one binding target: --pull-request N or --issue N."
+    - "A request with neither --pull-request nor --issue is rejected with UNBOUND_CLAIM_PROBLEM."
+    - "The unbound-target validation occurs before any blob, tree, commit or claim ref is written."
+    - "An unbound claim request returns the existing claim-tool error exit code 2."
+    - "The unbound-target diagnostic explicitly explains that claim refs are immutable under ruleset 28372909 and that an unbound claim can never be bound."
+    - "The diagnostic instructs the caller to supply --pull-request or --issue."
+    - "The claim wrapper performs the same fail-closed preflight before invoking the underlying claim tool."
+    - "The wrapper returns exit code 4 with a CLAIM CONFIGURATION diagnostic for an unbound request."
+    - "An unbound wrapper request never invokes the underlying claim tool and never writes a ledger projection."
+    - "The claim wrapper accepts --issue and forwards its value to the underlying claim tool."
+    - "A pull-request-only claim records claim.pull_request_number as the supplied PR number and claim.issue_number as null."
+    - "An issue-only claim records claim.issue_number as the supplied issue number and claim.pull_request_number as null."
+    - "Historical null-pull-request claim records remain representable as historical tombstones; their representation does not authorize new unbound claim creation."
+    - "Historical orphan claims remain immutable and cannot be repaired by this change."
+    - "The AID_ALREADY_CLAIMED diagnostic explicitly states that an unbound immutable claim cannot be repaired and that the work must be registered under a new AID."
+    - "ruleset 28372909 remains unchanged."
+    - "is_own_claim() and a_claim_authorises() retain their existing decision semantics."
+    - "The regression tests cover rejection without writes, PR-only creation, issue-only creation, wrapper preflight, and issue forwarding."
+    - "No new runtime dependencies are introduced."
+
+evidence: "14-ai-development/work-items/AID-2026-520/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-520/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-520/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/claim_work_item.py"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: evidence
+  - path: "scripts/ci/test_work_item_claims.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0dc94f-5eb0-83ec-aebb-c43c59fe43c4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-520/prompt-v1.md"
+    executed_prompt_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    executed_prompt_bytes: 1
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_VERIFIED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-520/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-520/prompt-v1.md"
+prompt_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+prompt_file_blob_sha: "2222222222222222222222222222222222222222"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced implementation; executor mechanical application and local verification; implementing session identified by conv_id"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The immutable-claim binding-target validation, wrapper preflight,
+    issue-origin forwarding, historical orphan-claim diagnostic, and
+    regression tests have been authored. The executor reports that
+    test_claim_work_item_id.py completed with 55 tests passing and
+    test_work_item_claims.py completed with 31 tests passing under
+    Windows PowerShell and Python 3.12.3. Independent review, corrected
+    PR Head CI, integration and Owner acceptance are not established
+    by the supplied facts.
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "scripts/ci/test_work_item_claims.py"
+    - "14-ai-development/work-items/AID-2026-520/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-520/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-520/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Windows PowerShell / Python 3.12.3: python -m unittest test_claim_work_item_id.py — Ran 55 tests, OK"
+    - "Windows PowerShell / Python 3.12.3: python -m unittest test_work_item_claims.py — Ran 31 tests, OK"
+    - "Both reported test runs are local results; exact PR Head CI verification remains pending."
