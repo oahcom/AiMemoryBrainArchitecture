@@ -105,7 +105,7 @@ implementation:
     claim_authority.py composes the two existing claim primitives; the local
     preflight now reads both authorities. Local unit tests pass; CI and
     independent review are not claimed.
-  pull_request: PENDING
+  pull_request: 1742
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_RUN

@@ -92,7 +92,7 @@ committed prompt snapshot, not estimates.
 - Repository application: RECORDED (this branch).
 - Local tests: PASS for the two suites named in the manifest.
 - CI: NOT_RUN.
-- Pull request: PENDING at authoring time.
+- Pull request: #1742 at the authoring head.
 - Independent review: NOT_ASSIGNED.
 - Owner acceptance: NOT_ASSIGNED.
 - Merge commit: NOT_RECORDED.
