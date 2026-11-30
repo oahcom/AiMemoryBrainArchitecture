@@ -45,15 +45,15 @@ document_metadata:
 - Role: DOCUMENTATION
 - Repository: oahcom/AiMemoryBrainArchitecture
 - Base branch: main
-- Base commit: 675708b13076030c254d87d7bd0334aff68fde11
+- Base commit: 6edb5f942ce57e3284a0a1057a0e9dbe802eefb8
 - Date: 2026-11-29
-- Related Issues: None
-- Related PR: Draft PR to be created
+- Related Issues: #264 (LEGACY_UNDECLARED)
+- Related PR: #1710 (Draft)
 - Historical PR: #1661 — Draft / UNRESOLVED
-- Session reference status: NOT_AVAILABLE
+- Session reference status: NOT_RECORDED
 - Prompt provenance: NOT_VERIFIED
 
-## 2. Session role / use case
+## Session role / use case
 
 Inherited Owner decision session preparing the authorized governance
 documentation integration package.
@@ -95,13 +95,13 @@ The recorded file identities are:
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| A | 39114 | A9947E79E984AB22522C345384C9DF43D8CC3793C0C4269A55219364295F343E |
-| B | 23327 | 7D946357CD13925E0E41308CAA07387FFE268A52FA6DC85E01AADE39AE6A5771 |
-| A-en | 51348 | 9CD4051E1B503C52721E1DAE8CA8ABA6C95731EDA261873E1E0E6BCC960E1E6A |
-| B-en | 31714 | 254BCB895886EEFD76F08726472585D0407EFBC63A4C55E88DBAA5F2BDB528B0 |
+| A | 39034 | 3218B8169BC95CCEB3E29620E092E93D797A0EF77B0D83EE71D7042E32DA4889 |
+| B | 23246 | E6943AD835E10321D6EAA1C901BE414BA69C370B05B4A7F93CEB1CE6A804A08E |
+| A-en | 51276 | D456F6EC6BB0E65A600F7F7EFA36A21006DE63478100D4F5DC1AEAD159E16F4D |
+| B-en | 31641 | EB6966313028168A231B0375535A89FA0A8843103CA92C4F93EC00AFB626DFE7 |
 
 GOV-DOC-002 incremental verification was reported PASS:
-1028 classified / 365 unclassified.
+1079 classified / 365 unclassified.
 
 Bilingual gap remained 76, equal to baseline 76.
 

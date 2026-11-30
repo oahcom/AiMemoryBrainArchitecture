@@ -61,7 +61,7 @@ evidence:
   - "B: 23246 bytes; SHA-256 E6943AD835E10321D6EAA1C901BE414BA69C370B05B4A7F93CEB1CE6A804A08E."
   - "A-en: 51276 bytes; SHA-256 D456F6EC6BB0E65A600F7F7EFA36A21006DE63478100D4F5DC1AEAD159E16F4D."
   - "B-en: 31641 bytes; SHA-256 EB6966313028168A231B0375535A89FA0A8843103CA92C4F93EC00AFB626DFE7."
-  - "GOV-DOC-002 incremental PASS: 1028 classified / 365 unclassified."
+  - "GOV-DOC-002 incremental PASS: 1079 classified / 365 unclassified."
   - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
   - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
   - "Current main baseline observed as 6edb5f942ce57e3284a0a1057a0e9dbe802eefb8."
@@ -85,8 +85,8 @@ integration_reviewer: NOT_ASSIGNED
 prompt_id: NOT_RECORDED
 prompt_version: NOT_RECORDED
 prompt_file: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
-prompt_sha256: "0dfb487c87f95a7e148836235f27d7aa4410526f5cb35afdaf57658965ec5934"
-prompt_file_blob_sha: "0ec67b8872c6e3154fea31023860c0a85a979b2a"
+prompt_sha256: "7ffece47afda293bc5cb6f9d52be4ea736d62841a6b9f2b4e9bd1a7134145e5c"
+prompt_file_blob_sha: "d184f54db7583771c3d6b28dbe5584da29555909"
 prompt_commit_trace_initial_registration: true
 
 created_at: "2026-11-29"
@@ -102,6 +102,7 @@ changed_paths:
   - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
   - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
   - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+  - "14-ai-development/work-items/INDEX.md"
 
 verification:
   status: NOT_RUN
@@ -135,10 +136,13 @@ merge:
 implementation:
   status: NOT_STARTED
   summary: >-
-    Authorized documentation-only integration package. The four accepted
-    governance documents retain their original bytes. System A claim,
-    Draft PR creation, repository writes, CI verification, independent
-    review, Owner acceptance, and merge remain pending execution.
+    Authorized documentation-only integration package. The two accepted
+    Chinese governance documents and their English mirrors are integrated
+    as side-by-side `.en.md` pairs inside a governed root; their front
+    matter lost the invalid `bilingual_counterpart` values, which is the
+    only byte-level change. System A claim, Draft PR creation, repository
+    writes, CI verification, independent review, Owner acceptance, and
+    merge remain pending execution.
   pull_request: PENDING
   merge_commit: ""
   implementation_commit: ""
@@ -150,6 +154,7 @@ implementation:
     - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
     - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
     - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
@@ -159,9 +164,9 @@ session_evidence:
     issue_refs:
       - "#264"
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-356/prompt-v1-executed.md"
-    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-    executed_prompt_bytes: 0
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
+    executed_prompt_sha256: "7ffece47afda293bc5cb6f9d52be4ea736d62841a6b9f2b4e9bd1a7134145e5c"
+    executed_prompt_bytes: 8645
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-356/session-evidence.md"
