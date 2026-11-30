@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-447/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-459/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,7 +31,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: null
-    canonical_scope_id: "ai-development/work-items/AID-2026-447/evidence"
+    canonical_scope_id: "ai-development/work-items/AID-2026-459/evidence"
     canonical_scope_keywords:
       - "branch-freshness"
       - "merge-first"
@@ -46,7 +46,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Evidence — AID-2026-447
+# Evidence — AID-2026-459
 
 ## Objective
 
@@ -104,7 +104,7 @@ The supplied head had two failures:
 2. GOV-DOC-001 rejected the newly added doctrine Markdown file because
    `scripts/ci/` is outside NORMATIVE_ROOTS.
 
-The disposition is to register AID-2026-447, move the doctrine record to
+The disposition is to register AID-2026-459, move the doctrine record to
 this work-item directory, add the required document metadata, and use the
 Work Item ID in the PR body.
 
@@ -123,3 +123,15 @@ because the moved document is added beneath a normative root.
 - Merge: NOT MERGED.
 
 No successful CI result or approval is claimed by this evidence record.
+
+## Work Item identity migration
+
+AID-2026-447 is the historical source identity.
+AID-2026-459 is the replacement identity introduced by PR #1751.
+
+The original AID-2026-447 A claim and B projection are preserved
+unchanged. The AID-2026-459 claim is independently allocated and
+explicitly bound to PR #1751.
+
+The replacement identity does not rewrite the historical claim
+or session provenance of AID-2026-447.

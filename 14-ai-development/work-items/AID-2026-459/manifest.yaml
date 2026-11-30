@@ -1,4 +1,4 @@
-work_item_id: AID-2026-447
+work_item_id: AID-2026-459
 title: "Record and correct branch-freshness merge-first doctrine"
 class: CI/GOVERNANCE
 risk: R1
@@ -29,7 +29,7 @@ base_branch: main
 base_commit_sha: "68ea15d87f83712bf723af41c6efff4aeb6b7d49"
 prompt_status: RECORDED_NOT_FROZEN
 prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
-prompt_file: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-459/prompt-v1.md"
 prompt_sha256: "9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306"
 prompt_file_blob_sha: "9822f47361f51207e9b50c757ff2f795460266f0"
 prompt_commit_trace_initial_registration: true
@@ -45,7 +45,7 @@ scope:
   in_scope:
     - "scripts/ci/check_branch_freshness.py: warning and error guidance strings only."
     - "scripts/ci/test_check_branch_freshness.py: latest-base merge and stale-base merge regression cases."
-    - "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md: registered doctrine record."
+    - "14-ai-development/work-items/AID-2026-459/branch-freshness-doctrine.md: registered doctrine record."
     - "Work Item registration, Session Evidence, and PR #1751 traceability."
   files_out_of_scope:
     - "The branch-freshness predicate."
@@ -61,30 +61,30 @@ scope:
     document metadata. No source-code behavior change is authorized.
 evidence:
   record: "Registered doctrine and implementation evidence; final CI and independent review pending."
-  prompt: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2026-459/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-459/session-evidence.md"
   implementation: "PR #1751, branch fix/branch-freshness-doctrine, implementation head b545d0e8a."
   tests: "Cases 9 and 10 exercise latest-base and stale-base merge behavior; CI verification pending."
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md"
+  - path: "14-ai-development/work-items/AID-2026-459/branch-freshness-doctrine.md"
     relationship: design
   - path: "scripts/ci/check_branch_freshness.py"
     relationship: implementation
   - path: "scripts/ci/test_check_branch_freshness.py"
     relationship: code
-  - path: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-459/session-evidence.md"
     relationship: evidence
 session_evidence:
   - role: SPECIFICATION_AND_IMPLEMENTATION_RECORD
     issue_refs:
       - "#719"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-459/prompt-v1.md"
     executed_prompt_sha256: "9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306"
     executed_prompt_bytes: 5193
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-459/session-evidence.md"
 implementation:
   status: IN_PROGRESS
   summary: >-
@@ -96,7 +96,7 @@ implementation:
   files_changed:
     - "scripts/ci/check_branch_freshness.py"
     - "scripts/ci/test_check_branch_freshness.py"
-    - "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md"
+    - "14-ai-development/work-items/AID-2026-459/branch-freshness-doctrine.md"
   tests:
     - "Case 9: merge --no-ff of the latest base returns exit 0 and fresh."
     - "Case 10: merge --no-ff of a stale base remains exit 1."

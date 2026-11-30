@@ -113,3 +113,19 @@ The repository artifacts and supplied PR information provide partial output evid
 - Merge: `NOT_MERGED` — the PR has not been established as merged.
 
 This record does not authorize rebase, force-push, amendment of published commits, changes to the freshness predicate, or changes to branch protection.
+
+## Work Item identity migration
+
+The original session and its recorded artifacts were created under
+AID-2026-447.
+
+The original AID-2026-447 claim and its historical provenance are
+preserved without modification.
+
+For PR #1751, the work-item record is migrated to AID-2026-459.
+The new identity is backed by a separate create-only AID claim
+explicitly bound to pull request #1751.
+
+This migration changes the current Work Item registration identity;
+it does not retroactively change the identity under which the
+original session was conducted.
