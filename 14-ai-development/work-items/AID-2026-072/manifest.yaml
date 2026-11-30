@@ -32,6 +32,7 @@ authorization:
   gate_behaviour_change: "NONE - no workflow, script or check is modified by this branch"
   document_claim_change: "NONE - no governance document is modified except this work item's own index row"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-072/manifest.yaml

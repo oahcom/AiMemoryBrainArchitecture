@@ -50,12 +50,17 @@ document_metadata:
 
 PR #1500 was merged by external automation on `2026-11-29T03:54:25Z` as squash
 commit `3b2456d288cffcea04328e6f8736b2032ff38579`, whose only parent is
-`a30cd767b5a9df0f367cab5706096cba775445ad`. At merge time the PR body still
-recorded `Disposition: BLOCKED`, `Review state: NOT_REVIEWED` and
-`Actual merge commit SHA: NOT MERGED`, and the GitHub PR reviews API returned an
-empty list. The seventh-round post-merge exact-head review of
-`d2be277a7e900eac029040e2588dd15aaeafbb07` concluded `BLOCKED` for that
-governance-record conflict.
+`a30cd767b5a9df0f367cab5706096cba775445ad`. The GitHub PR reviews API returned
+an empty list. No independently verified merge-time PR-body snapshot is
+available. The archived seventh-round post-merge review artifact quotes
+`Disposition: BLOCKED`, `Review state: NOT_REVIEWED`, and
+`Actual merge commit SHA: NOT MERGED`. These are r7-artifact quotations only;
+they are not independently verified merge-time PR-body contents. The r7
+reviewer identity is `NOT_RECORDED`, and its timestamp is `NOT_VERIFIED`.
+The seventh-round post-merge exact-head review of
+`d2be277a7e900eac029040e2588dd15aaeafbb07` concluded `BLOCKED`. Its quoted
+body values and its review conclusion are preserved as historical evidence,
+not upgraded into a verified merge-time body snapshot.
 
 This work item closes the resulting record gap and nothing else:
 
@@ -65,7 +70,7 @@ This work item closes the resulting record gap and nothing else:
 | Owner disposition | absent | `post-merge-disposition.md`, signed `2026-11-29T05:15:54Z`, no retroactive exception |
 | Post-merge review | only in a session transcript | `post-merge-review.md`, verbatim, behind a metadata wrapper |
 | AID-2026-361 status | `IN_REVIEW`, review `PENDING`, identities `NOT_AVAILABLE` | top-level `BLOCKED`, nine-key `review.status: BLOCKED`, `implementation.status: IMPLEMENTED`, real merge metadata |
-| INDEX AID-2026-361 row | `IN_REVIEW — PR #1500 open` | post-merge facts, review `BLOCKED`, acceptance `PENDING` |
+| INDEX AID-2026-361 row | `IN_REVIEW — PR #1500 open` | post-merge facts, review `BLOCKED`, Owner acceptance `NOT_RECORDED` |
 
 # Files changed
 
@@ -108,62 +113,63 @@ touched.
 | 7 | Ranged hygiene | zero new review-contract findings relative to the base | pass |
 
 ```markdown
-# Exact-head verification
+# Local validation provenance and limitations
 
-All commands below were run against PR head
-`d9c803da12da218328c20e8a6e13a59b01e14698`.
+The following command outputs were previously recorded by the operator as
+having been produced against commit
+`d9c803da12da218328c20e8a6e13a59b01e14698`. They are retained as historical
+operator-reported observations only. They are not independently reproduced
+results for the r9 head, the PR #1617 merge commit, or the current main tip.
 
-The commit carrying this verification record is later than the tested head
-and changes documentation only. The validation inputs and implementation
-tree examined by these commands were not changed by that documentation-only
-commit. These results therefore describe the tested `d9c803da` tree; they
-are not represented as commands rerun against the later commit carrying
-this record.
+The r9 exact-head review found that `d9c803da` is not an ancestor of the
+r9 evidence-carrying commit. Their histories diverge from merge-base
+`d73d52bd9cac91990bb803a6e28bbb81eef6e142`. The relevant files also differ:
+the `scripts/governance/session_evidence/validate.py` blob and the
+`tests/session_evidence/test_validate.py` content at `d9c803da` do not match
+those in the r9 tree. Therefore, the historical d9 outputs do not establish
+the behavior or validation result of the r9 tree.
 
-## Current exact-head command results
+## Historical operator-reported outputs — not r9 validation
 
-| Command | Exact-head result | Exit |
-|---|---|---:|
-| `python scripts/check_traceability.py --index-only` | `0 requirements / 189 work items / 0 errors / 142 warnings` | `0` |
-| `python scripts/ci/check_manifest_blob_pins.py --commit HEAD` | `manifests=190 pins=362 ok=362 mismatch=0 path_missing=0 incomplete=0 unbound=0; ledger_records=2` | `0` |
-| `python scripts/ci/check_repository_hygiene.py --base d73d52bd9cac91990bb803a6e28bbb81eef6e142 --head d9c803da12da218328c20e8a6e13a59b01e14698` | `review_contract_violation_count=0; manifests=189; in_scope=174; excluded_by_record_type=5; unrecognized=10; violations=0; 7 new paths admitted; merge_base=d73d52bd9cac91990bb803a6e28bbb81eef6e142` | `0` |
-| `python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json` | `AC4 violations: 36 manifest(s); Other schema violations: 119 manifest(s)` | `0` |
-| `python scripts/ci/check_line_endings.py` | `2275 files inspected, 0 binary skipped, 0 violations` | `0` |
-| `python scripts/ci/check_session_identity.py` | `89 violations, 89 baselined, 0 new; no_evidence_section=33` | `0` |
-| `python scripts/check_document_management.py --require-changed origin/main` | `PASS (incremental): no GOV-DOC-002 violations; 1001 classified, 365 unclassified` | `0` |
+| Command | Previously reported output | Provenance status |
+|---|---|---|
+| `python scripts/check_traceability.py --index-only` | `0 requirements / 189 work items / 0 errors / 142 warnings`; exit `0` | Operator-reported for d9; not reproduced for r9 |
+| `python scripts/ci/check_manifest_blob_pins.py --commit HEAD` | `manifests=190 pins=362 ok=362 mismatch=0 path_missing=0 incomplete=0 unbound=0; ledger_records=2`; exit `0` | Operator-reported for d9; not reproduced for r9 |
+| `python scripts/ci/check_repository_hygiene.py --base d73d52bd9cac91990bb803a6e28bbb81eef6e142 --head d9c803da12da218328c20e8a6e13a59b01e14698` | `review_contract_violation_count=0; manifests=189; in_scope=174; excluded_by_record_type=5; unrecognized=10; violations=0; 7 new paths admitted; merge_base=d73d52bd9cac91990bb803a6e28bbb81eef6e142`; exit `0` | Operator-reported for d9; not reproduced for r9 |
+| `python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json` | `AC4 violations: 36 manifest(s); Other schema violations: 119 manifest(s)`; exit `0` | Operator-reported for d9; exit `0` does not mean zero reported baseline violations |
+| `python scripts/ci/check_line_endings.py` | `2275 files inspected, 0 binary skipped, 0 violations`; exit `0` | Operator-reported for d9; not reproduced for r9 |
+| `python scripts/ci/check_session_identity.py` | `89 violations, 89 baselined, 0 new; no_evidence_section=33`; exit `0` | Operator-reported for d9; not reproduced for r9 |
+| `python scripts/check_document_management.py --require-changed origin/main` | `PASS (incremental): no GOV-DOC-002 violations; 1001 classified, 365 unclassified`; exit `0` | Operator-reported for d9; not reproduced for r9 |
 
-## Reconciliation with earlier recorded values
+## Historical-value reconciliation
 
-| Check | Earlier recorded value | Earlier source / status | Current tested-head value |
-|---|---|---|---|
-| Traceability warnings | `138 warnings` / later `141 warnings` | Earlier evidence snapshots produced on earlier trees and inventories | `142 warnings`; 189 work items; 0 errors; exit 0 |
-| Manifest inventory in blob-pin check | `manifests=181` / later `manifests=187` | Earlier evidence snapshots produced on earlier trees | `manifests=190`; 362 pins; exit 0 |
-| Blob-pin result | `pins=332 ok=330 path_missing=2`, exit 1; later `pins=356 ok=356 path_missing=0`, exit 0 | Earlier evidence snapshots produced on earlier trees | `pins=362 ok=362 path_missing=0 mismatch=0 incomplete=0 unbound=0`, exit 0 |
-| Hygiene manifest inventory | `manifests=180` / later `manifests=186` | Earlier evidence snapshots produced on earlier base/head comparisons | `manifests=189`; 0 violations; 7 new paths admitted; exit 0 |
-| Line-ending inventory | Earlier count not retained as the current result | Earlier evidence snapshot | `2275 files inspected; 0 violations`; exit 0 |
-| Document-management inventory | Earlier count not retained as the current result | Earlier evidence snapshot | `1001 classified; 365 unclassified`; exit 0 |
+Earlier counts such as 138/141 traceability warnings, 181/187 manifests,
+332/330 blob pins with two missing paths, and 180/186 hygiene manifests are
+retained only as observations from their respective earlier trees. The d9
+values in the table above are later operator-reported observations, but the
+r9 review did not independently reproduce them.
 
-The earlier values are historical outputs from earlier trees and inventories.
-They are not results for tested head
-`d9c803da12da218328c20e8a6e13a59b01e14698`. The values in the current
-tested-head column supersede those earlier values for this verification
-record without rewriting the historical record of what the earlier runs
-reported.
+No value in these historical tables is asserted as a result for r9 head
+`8c362c40016e81a9b5ead9189e32b70ac4d1372d`, merge commit
+`bb759e89869af8114c70322ea9dfdb021b1ead1c`, or current main. No local
+command output is represented as a GitHub Actions result.
 
-The manifest-schema command reports the pinned-baseline counts shown above
-while exiting `0`; this is not a claim that the reported baseline violation
-counts are zero.
+## GitHub Actions evidence is separate
 
-The hygiene comparison used base
-`d73d52bd9cac91990bb803a6e28bbb81eef6e142` and tested head
-`d9c803da12da218328c20e8a6e13a59b01e14698`. Its reported merge base was
-`d73d52bd9cac91990bb803a6e28bbb81eef6e142`.
+The r9 review reported that all 24 GitHub Actions contexts on PR #1617 head
+`8c362c40016e81a9b5ead9189e32b70ac4d1372d` completed successfully. That is
+GitHub-hosted exact-head check evidence, not a reproduction of the local
+commands listed above. The merge commit's 18 successful contexts are a
+separate merge-commit observation; `Session identity preflight` was skipped.
 
-These are local operator-produced command outputs, not GitHub Actions
-results. The tested-head GitHub Actions results are recorded separately
-in the PR description. The documentation-only commit carrying this record
-does not convert these outputs into a rerun on that later commit.
-```
+The exact-head check results do not retroactively constitute an independent
+review approval. The PR reviews API returned an empty list, and the r9
+independent review concluded `BLOCKED`.
+
+A future local verification must name its exact commit SHA, use the validator
+and test files from that same tree, preserve the complete command output and
+exit code, and state whether the tested commit is the PR head, merge commit,
+or current main. No such new local rerun is claimed by this record.
 
 # Not claimed
 
