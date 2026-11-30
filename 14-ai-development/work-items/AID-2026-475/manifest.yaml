@@ -1,0 +1,129 @@
+work_item_id: AID-2026-475
+title: "Resolve the AID-2026-423 INDEX prompt digests and tracking Issue"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "The change corrects three provenance placeholders in one existing merged work-item index row. It does not alter implementation code, claim authority, remote refs, checker behavior, or the merged work item's acceptance state. The primary risk is inaccurate provenance transcription, controlled by using the supplied measured values verbatim and exact-Head validation."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+tracking_issue: "#1750"
+prompt_file: "14-ai-development/work-items/AID-2026-475/prompt-v1.md"
+prompt_sha256: "739cf3024d7108877e6a4f643938ac7cf55904e99b2a84826b0d69901f4851eb"
+prompt_file_blob_sha: "bf773589da332275b21f45a42672309b2bf5cbe9"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "Replace the three AID-2026-423 placeholders in 14-ai-development/work-items/INDEX.md with the supplied prompt SHA-256, Git blob pin, and tracking Issue #1714."
+    - "Insert one AID-2026-475 row immediately after the corrected AID-2026-423 row."
+    - "Record the measured claim-ref and checker findings, decision rationale, and AID-2026-435 overlap resolution in the Issue #1750 comment."
+    - "Provide the PR description and session evidence reference for this narrowly scoped index correction."
+  out_of_scope:
+    - "Changing any AID-2026-423 manifest, prompt, implementation, acceptance criteria, or merged status."
+    - "Deleting remote claim refs; the AID-2026-423 claim ref is already absent from origin."
+    - "Changing scripts/ci/check_work_item_claims.py or scripts/ci/check_aid_claim_integrity.py."
+    - "Changing PR #1752, PR #1742, PR #1733, their branches, workflows, or claim-authority behavior."
+    - "Completing any implementation or acceptance work described by AID-2026-435."
+    - "Changing any INDEX row other than AID-2026-423 and the insertion of AID-2026-475."
+  constraints:
+    - "Use the supplied measured repository facts without substituting newly inferred values."
+    - "The AID-2026-423 row must retain every existing byte except its three specified placeholder values."
+    - "The AID-2026-475 row must use the repository's ten-column INDEX structure."
+    - "Prompt digest, byte count, and blob pin remain explicit mechanical-replacement tokens until measured from the committed prompt file."
+    - "Do not claim Owner approval, exact-Head gate completion, PR merge, or Issue closure before those events occur."
+
+evidence:
+  repository_state:
+    measured_origin_main: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+    measured_at: "2026-11-30"
+    concurrency_note: "origin/main advanced three times in the measured 30-minute interval; actual PR base must use origin/main at merge time."
+  claim_ref:
+    ref: "refs/heads/aid-claims/AID-2026-423"
+    origin_lookup: "git ls-remote --heads origin refs/heads/aid-claims/AID-2026-423 returned empty output."
+    conclusion: "The AID-2026-423 claim ref does not exist on origin; no remote ref deletion is required for this correction."
+    inventory: "The measured 28 refs/heads/aid-claims/* refs do not include AID-2026-423."
+  claim_checker:
+    command: "python scripts/ci/check_work_item_claims.py --base-ref origin/main --head-ref HEAD --remote origin"
+    measured_result: "WORK ITEM ID CLAIM: PASS (… claim_refs=28 checked=0 violations=0 mode=changed)"
+    exit_code: 0
+    candidate_mechanism: "The edited AID-2026-423 INDEX row enters index_added. Because the ID is already present in the base tree and claims.get(AID-2026-423) is None, the checker takes continue and does not report a violation."
+    conclusion: "Changing only the three AID-2026-423 INDEX placeholders does not require deleting a remote ref when the corresponding claim ref is absent."
+  branch_scan:
+    scope: "All refs/remotes/origin branches"
+    result: "No branch contains the AID-2026-423 row with the three placeholders replaced by the supplied values."
+    conclusion: "No parallel branch carrying this exact row correction was found."
+  related_work:
+    pr_1752: "Its branch adds check_aid_claim_integrity.py, ever-seen.json, and a workflow; it does not change check_work_item_claims.py claim judgment."
+    prs_1742_1733: "These are claim-authority merge entry points and do not block this INDEX-only correction."
+    aid_2026_435: "Its manifest scope mentions correcting the AID-2026-423 INDEX row, but its scanned branch does not contain that row change and its PR has not landed. This work item owns only the three-placeholder AID-2026-423 row correction; AID-2026-435 must remove or narrow that overlapping scope if it continues."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-475/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-475/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1750"
+    implementing_ai_session: "6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-475/prompt-v1.md"
+    executed_prompt_sha256: "739cf3024d7108877e6a4f643938ac7cf55904e99b2a84826b0d69901f4851eb"
+    executed_prompt_bytes: 7952
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-475/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; implementing session identity supplied for this session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: "The requested replacement and insertion text is prepared in this work-item record. Repository application and exact-Head revalidation remain with the delegated operator."
+  files_changed:
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-475/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-475/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-475/session-evidence.md"
+  tests:
+    - name: "check_work_item_claims.py"
+      status: PASS
+      result: "Local candidate with only the AID-2026-423 INDEX row placeholders replaced passed; exit code 0."
+    - name: "document management"
+      status: PASS
+      result: "Reported by the coordinating operator."
+    - name: "hygiene"
+      status: PASS
+      result: "Reported by the coordinating operator."
+    - name: "uniqueness"
+      status: PASS
+      result: "Reported by the coordinating operator."
+    - name: "registry"
+      status: PASS
+      result: "Reported by the coordinating operator."
+    - name: "test reachability"
+      status: PASS
+      result: "Reported by the coordinating operator."
+    - name: "blob pins, base pointers, schema, and PR-body gates"
+      status: PENDING
+      result: "Must be revalidated against the exact PR head; the coordinating operator will fill in the measured results."
