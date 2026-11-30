@@ -199,6 +199,102 @@ def gh_api(path: str) -> dict:
 
     return {"items": items}
 
+def gh_pr_files_paths(
+    repo: str,
+    pr_number: int,
+) -> set[str]:
+    """Return paths changed by this pull request, including rename origins.
+
+    The pull-request files endpoint reports the PR's own file list rather
+    than a Base-to-Head comparison. GitHub paginates this endpoint and
+    exposes at most 3000 files. A result at that ceiling is treated as
+    potentially truncated and therefore fails closed.
+
+    gh_api() normally wraps list responses as {"items": [...]}. Accepting
+    a direct list as well keeps this helper compatible with simple API
+    fakes and alternate list-response adapters.
+    """
+    if (
+        isinstance(pr_number, bool)
+        or not isinstance(pr_number, int)
+        or pr_number <= 0
+    ):
+        raise ValidationError(
+            "unable to determine changed paths: "
+            "pull request number is missing or invalid"
+        )
+
+    response = gh_api(
+        f"/repos/{repo}/pulls/{pr_number}/files?per_page=100"
+    )
+
+    if isinstance(response, list):
+        files = response
+        truncated = False
+    elif isinstance(response, dict):
+        truncated = bool(response.get("truncated"))
+        files = response.get("items")
+    else:
+        raise ValidationError(
+            "unable to determine changed paths: "
+            "invalid pull request files response"
+        )
+
+    if truncated:
+        raise ValidationError(
+            "unable to determine changed paths: "
+            "GitHub pull request files result is truncated"
+        )
+
+    if not isinstance(files, list):
+        raise ValidationError(
+            "unable to determine changed paths: "
+            "pull request files response has no files list"
+        )
+
+    if len(files) >= 3000:
+        raise ValidationError(
+            "unable to determine changed paths: "
+            "pull request files result reached the 3000-file limit "
+            "and may be truncated"
+        )
+
+    changed: set[str] = set()
+
+    for item in files:
+        if not isinstance(item, dict):
+            raise ValidationError(
+                "unable to determine changed paths: "
+                "invalid pull request file entry"
+            )
+
+        path = item.get("filename")
+        if not isinstance(path, str) or not path:
+            raise ValidationError(
+                "unable to determine changed paths: "
+                "pull request file entry has no filename"
+            )
+
+        changed.add(path)
+
+        previous_path = item.get("previous_filename")
+        if previous_path is not None:
+            if not isinstance(previous_path, str) or not previous_path:
+                raise ValidationError(
+                    "unable to determine changed paths: "
+                    "pull request rename entry has an invalid "
+                    "previous_filename"
+                )
+            changed.add(previous_path)
+        elif item.get("status") == "renamed":
+            raise ValidationError(
+                "unable to determine changed paths: "
+                "renamed pull request file entry has no previous_filename"
+            )
+
+    return changed
+
+
 def gh_compare_paths(
     repo: str,
     base_sha: str,
@@ -567,16 +663,20 @@ def _parse_reference_lines(
         flags=re.IGNORECASE,
     )
     lines = [
-        line.strip().strip("`").strip()
+        line.strip()
         for line in normalised.splitlines()
         if line.strip()
     ]
 
     refs = []
     for line in lines:
+        # Markdown list markers are presentation, not part of the path.
+        # Remove them before stripping inline-code delimiters so a line
+        # such as "- `path`" is normalised to "path".
         line = re.sub(r"^[-*]\s+", "", line).strip()
         if line.startswith("|"):
             line = line.strip("|").strip()
+        line = line.strip("`").strip()
 
         if line.upper() == "N/A":
             if len(lines) != 1:
@@ -2021,56 +2121,56 @@ def _changed_paths_for_manifest(
         os.environ.get("GITHUB_EVENT_NAME") == "merge_group"
     )
 
-    base = ctx.pr.get("base") or {}
-    base_sha = base.get("sha") if isinstance(base, dict) else None
+    if is_merge_group:
+        base = ctx.pr.get("base") or {}
+        base_sha = base.get("sha") if isinstance(base, dict) else None
 
-    if not isinstance(base_sha, str) or not re.fullmatch(
-        r"[0-9a-fA-F]{40,64}", base_sha
-    ):
-        if not is_merge_group:
-            return None
+        if not isinstance(base_sha, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{40,64}", base_sha
+        ):
+            raise IncompleteValidationError(
+                f"unable to determine changed paths for {manifest_path}: "
+                "PR Base SHA is missing or invalid"
+            )
 
-        raise IncompleteValidationError(
-            f"unable to determine changed paths for {manifest_path}: "
-            "PR Base SHA is missing or invalid"
-        )
-
-    try:
-        return gh_compare_paths(ctx.repo, base_sha, ctx.head_sha)
-    except IncompleteValidationError:
-        raise
-    except ValidationError as exc:
-        message = str(exc)
-        if "unable to determine changed paths" in message.lower():
-            if is_merge_group:
-                raise IncompleteValidationError(
-                    f"unable to determine changed paths for {manifest_path}: "
-                    f"{message}"
-                ) from exc
+        try:
+            return gh_compare_paths(
+                ctx.repo,
+                base_sha,
+                ctx.head_sha,
+            )
+        except IncompleteValidationError:
             raise
-
-        if is_merge_group:
+        except ValidationError as exc:
+            message = str(exc)
             raise IncompleteValidationError(
                 f"unable to determine changed paths for {manifest_path}: "
                 f"{message}"
             ) from exc
-
-        raise ValidationError(
-            f"unable to determine changed paths for {manifest_path}: "
-            f"{message}"
-        ) from exc
-    except Exception as exc:
-        if is_merge_group:
+        except Exception as exc:
             raise IncompleteValidationError(
                 f"unable to determine changed paths for {manifest_path}: "
                 f"{type(exc).__name__}: {exc}"
             ) from exc
 
+    try:
+        return gh_pr_files_paths(
+            ctx.repo,
+            ctx.pr_number,
+        )
+    except IncompleteValidationError:
+        raise
+    except ValidationError as exc:
+        message = str(exc)
+        raise ValidationError(
+            f"unable to determine changed paths for {manifest_path}: "
+            f"{message}"
+        ) from exc
+    except Exception as exc:
         raise ValidationError(
             f"unable to determine changed paths for {manifest_path}: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
-
 def _check_manifest_entries(
     ctx: ValidationContext,
     manifest_path: str,
