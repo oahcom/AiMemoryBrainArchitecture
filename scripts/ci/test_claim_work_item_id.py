@@ -576,6 +576,58 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
+    def test_updating_existing_claimed_manifest_does_not_trigger_tree_mismatch(self):
+        """Maintaining a manifest whose id the base tree already owns is not a claim."""
+        aid = "AID-2026-382"
+        self.fixture.write(
+            f"14-ai-development/work-items/{aid}/manifest.yaml",
+            manifest(aid),
+        )
+        base = self.fixture.commit("base owns the id")
+        self.fixture.claim(aid, record_for(aid))
+        self.fixture.write(
+            f"14-ai-development/work-items/{aid}/manifest.yaml",
+            manifest(aid) + "carrier:\n  merge_method: merge_commit\n",
+        )
+        head = self.fixture.commit("update carrier")
+        code, output = self.check(head, base_ref=base)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_index_adding_existing_claimed_id_still_triggers_tree_mismatch(self):
+        aid = "AID-2026-382"
+        self.fixture.write(
+            f"14-ai-development/work-items/{aid}/manifest.yaml",
+            manifest(aid),
+        )
+        base = self.fixture.commit("base owns the id")
+        self.fixture.claim(aid, record_for(aid))
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            f"| [{aid}]({aid}/manifest.yaml) | t |\n",
+        )
+        head = self.fixture.commit("register the id again")
+        code, output = self.check(head, base_ref=base)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_adding_duplicate_manifest_for_existing_claimed_id_triggers_mismatch(self):
+        aid = "AID-2026-382"
+        self.fixture.write(
+            f"14-ai-development/work-items/{aid}/manifest.yaml",
+            manifest(aid),
+        )
+        base = self.fixture.commit("base owns the id")
+        self.fixture.claim(aid, record_for(aid))
+        self.fixture.write(
+            f"14-ai-development/work-items/{aid}/manifest.yml",
+            manifest(aid),
+        )
+        head = self.fixture.commit("duplicate manifest")
+        code, output = self.check(head, base_ref=base)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+
     def test_checker_rejects_claim_without_candidate_manifest(self):
         self.fixture.write(
             "14-ai-development/work-items/AID-2026-381/manifest.yaml",
