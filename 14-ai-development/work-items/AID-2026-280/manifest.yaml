@@ -74,6 +74,8 @@ implementation:
 documentation:
   - path: "14-ai-development/reports/review-contract-migration-report.md"
     relationship: reference
+  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
+    relationship: reference
 review:
   required: true
   status: PENDING
