@@ -1,0 +1,96 @@
+work_item_id: AID-2026-447
+title: "Record and correct branch-freshness merge-first doctrine"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  The work corrects misleading operator guidance in an existing CI diagnostic
+  and records the exact ancestry predicate. The predicate, guarded paths,
+  exit codes, and required checks remain unchanged.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+review: PENDING
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "68ea15d87f83712bf723af41c6efff4aeb6b7d49"
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+prompt_file: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
+prompt_sha256: "9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306"
+prompt_file_blob_sha: "9822f47361f51207e9b50c757ff2f795460266f0"
+prompt_commit_trace_initial_registration: true
+scope:
+  summary: >-
+    Preserve the existing branch-freshness implementation changes and
+    establish an auditable merge-first doctrine. Explain the actual
+    merge-base ancestry predicate, distinguish a merge of the latest base
+    from a merge of a stale base, and record the supplied published-history
+    deviation. Move the doctrine into the registered Work Item directory
+    without changing its substantive findings. Do not change the freshness
+    predicate, guarded path set, exit codes, or unrelated CI behavior.
+  in_scope:
+    - "scripts/ci/check_branch_freshness.py: warning and error guidance strings only."
+    - "scripts/ci/test_check_branch_freshness.py: latest-base merge and stale-base merge regression cases."
+    - "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md: registered doctrine record."
+    - "Work Item registration, Session Evidence, and PR #1751 traceability."
+  files_out_of_scope:
+    - "The branch-freshness predicate."
+    - "The guarded path set."
+    - "The gate exit codes."
+    - "Branch protection and required status-check configuration."
+    - "Published branch history and existing merged commits."
+    - "Unrelated work-item records and claim-ledger entries."
+  change_boundary: >-
+    Preserve the existing three-file implementation diff at PR #1751.
+    The only additional source-tree change is the relocation of the
+    doctrine document into this Work Item directory and its required
+    document metadata. No source-code behavior change is authorized.
+evidence:
+  record: "Registered doctrine and implementation evidence; final CI and independent review pending."
+  prompt: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+  implementation: "PR #1751, branch fix/branch-freshness-doctrine, implementation head b545d0e8a."
+  tests: "Cases 9 and 10 exercise latest-base and stale-base merge behavior; CI verification pending."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md"
+    relationship: design
+  - path: "scripts/ci/check_branch_freshness.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_branch_freshness.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: SPECIFICATION_AND_IMPLEMENTATION_RECORD
+    issue_refs:
+      - "#719"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-447/prompt-v1.md"
+    executed_prompt_sha256: "9c6ef41a0e9ac1230f989638293bfb071c18f499b265e9c499a99067ae563306"
+    executed_prompt_bytes: "5193"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-447/session-evidence.md"
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The existing branch-freshness guidance and regression-test changes
+    are present on the supplied PR head. The two required failures are
+    addressed by registering the Work Item and moving the doctrine file
+    into its work-item directory. Final CI, independent review, and
+    acceptance have not been established.
+  files_changed:
+    - "scripts/ci/check_branch_freshness.py"
+    - "scripts/ci/test_check_branch_freshness.py"
+    - "14-ai-development/work-items/AID-2026-447/branch-freshness-doctrine.md"
+  tests:
+    - "Case 9: merge --no-ff of the latest base returns exit 0 and fresh."
+    - "Case 10: merge --no-ff of a stale base remains exit 1."
+    - "The original branch-freshness regression cases remain in the suite."
+pull_request: 1751
+pull_request_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1751"
