@@ -28,6 +28,8 @@ from scripts.governance.session_evidence.validate import (
 
 CLAIM_REF = "refs/remotes/origin/work-item-claims"
 CLAIM_LEDGER = "14-ai-development/work-items/registry/work-item-claims.yaml"
+ALLOCATION_REF_PREFIX = "refs/remotes/origin/aid-claims/"
+ALLOCATION_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item}.yaml"
 DEFAULT_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
 DEFAULT_AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC = "2026-12-01T00:00:00Z"
@@ -212,18 +214,79 @@ class Preflight:
             return None
         return result.stdout.strip()
 
+    def _read_claim_pr_binding(
+        self,
+        ref: str,
+        path: str,
+        field: str,
+        authority: str,
+    ) -> int | None:
+        document = self.git_output("show", f"{ref}:{path}")
+        if document is None:
+            self.errors.append(
+                f"WORK_ITEM_ID_{authority}_UNAVAILABLE: cannot read "
+                f"{ref}:{path}"
+            )
+            return None
+
+        match = re.search(
+            rf"^  {re.escape(field)}:[ \t]*(.*?)[ \t]*$",
+            document,
+            re.MULTILINE,
+        )
+        value = _yaml_scalar(match.group(1)) if match else None
+        if value is None:
+            self.errors.append(
+                f"WORK_ITEM_ID_{authority}_PR_UNBOUND: "
+                f"{self.work_item} has no {field} binding in {ref}:{path}"
+            )
+            return None
+
+        if not re.fullmatch(r"[1-9]\d*", value):
+            self.errors.append(
+                f"WORK_ITEM_ID_{authority}_PR_INVALID: invalid "
+                f"{field} value {value!r} in {ref}:{path}"
+            )
+            return None
+        return int(value)
+
     def repository_slug(self) -> str:
         remote = self.git_output("config", "--get", "remote.origin.url")
         return _repository_slug_from_remote(remote or "") or DEFAULT_REPOSITORY
 
     def check_local_claim(self) -> None:
-        """Check the local remote-tracking ledger without contacting GitHub."""
+        """Check both local claim authorities without contacting GitHub."""
+        if self.pull_request is None or self.pull_request <= 0:
+            self.errors.append(
+                "WORK_ITEM_ID_CLAIM_PR_REQUIRED: a positive --pull-request "
+                "value is required to verify both claim authorities"
+            )
+            return
+
+        allocation_ref = f"{ALLOCATION_REF_PREFIX}{self.work_item}"
+        allocation_path = ALLOCATION_RECORD_TEMPLATE.format(
+            work_item=self.work_item
+        )
+        if self.git_output(
+            "show-ref", "--verify", "--quiet", allocation_ref
+        ) is None:
+            self.errors.append(
+                f"WORK_ITEM_ID_ALLOCATION_UNAVAILABLE: missing "
+                f"remote-tracking allocation ref {allocation_ref}"
+            )
+            return
+
+        allocation_pr = self._read_claim_pr_binding(
+            allocation_ref,
+            allocation_path,
+            "pull_request_number",
+            "ALLOCATION",
+        )
+
         if self.git_output("show-ref", "--verify", "--quiet", CLAIM_REF) is None:
-            self.warnings.append(
-                "WARNING WORK_ITEM_ID_UNREGISTERED: cannot verify "
-                f"{CLAIM_REF}; ledger {CLAIM_LEDGER} unavailable locally. "
-                "Remote claim status was not queried; verify the "
-                "work-item-claims branch before opening the PR."
+            self.errors.append(
+                f"WORK_ITEM_ID_CLAIM_LEDGER_UNAVAILABLE: missing "
+                f"remote-tracking ledger ref {CLAIM_REF}"
             )
             return
 
@@ -274,22 +337,38 @@ class Preflight:
             )
             return
 
-        if self.pull_request is not None and entry.get("pull_request") is not None:
-            try:
-                claimed_pr = int(entry["pull_request"])
-            except ValueError:
-                self.errors.append(
-                    "WORK_ITEM_ID_CLAIM_LEDGER: invalid pull_request value "
-                    f"{entry['pull_request']!r} for {self.work_item}"
-                )
-                return
+        ledger_pr_value = entry.get("pull_request")
+        if ledger_pr_value is None:
+            self.errors.append(
+                f"WORK_ITEM_ID_LEDGER_PR_UNBOUND: {self.work_item} has no "
+                f"pull_request binding in {CLAIM_REF}"
+            )
+            return
+        if not re.fullmatch(r"[1-9]\d*", ledger_pr_value):
+            self.errors.append(
+                "WORK_ITEM_ID_CLAIM_LEDGER: invalid pull_request value "
+                f"{ledger_pr_value!r} for {self.work_item}"
+            )
+            return
+        ledger_pr = int(ledger_pr_value)
 
-            if claimed_pr != self.pull_request:
-                self.errors.append(
-                    f"WORK_ITEM_ID_CLAIM_PR_MISMATCH: {self.work_item} is "
-                    f"claimed for PR #{claimed_pr}, not PR #{self.pull_request}"
-                    f"{_format_claim_context(entry)}"
-                )
+        if allocation_pr is not None and allocation_pr != self.pull_request:
+            self.errors.append(
+                f"WORK_ITEM_ID_ALLOCATION_PR_MISMATCH: {self.work_item} is "
+                f"allocated for PR #{allocation_pr}, not PR "
+                f"#{self.pull_request}"
+            )
+        if ledger_pr != self.pull_request:
+            self.errors.append(
+                f"WORK_ITEM_ID_CLAIM_PR_MISMATCH: {self.work_item} is "
+                f"projected for PR #{ledger_pr}, not PR #{self.pull_request}"
+                f"{_format_claim_context(entry)}"
+            )
+        if allocation_pr is not None and allocation_pr != ledger_pr:
+            self.errors.append(
+                f"WORK_ITEM_ID_CLAIM_AUTHORITIES_PR_MISMATCH: {self.work_item} "
+                f"has A-side PR #{allocation_pr} and B-side PR #{ledger_pr}"
+            )
 
     def _validate_local_evidence_file(self, reference: str) -> None:
         """Validate a relative evidence path against the local worktree."""

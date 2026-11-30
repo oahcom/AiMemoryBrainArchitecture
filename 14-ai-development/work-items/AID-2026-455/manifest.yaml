@@ -1,0 +1,225 @@
+work_item_id: AID-2026-455
+title: "Make a work-item half registration impossible to mistake for a registration"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Adds a single composition entry point and a dual-authority local preflight
+  for work-item registration. The implementation must preserve the existing
+  create-only claim-ref writer and ledger writer as the only writers of their
+  respective authorities. It changes no existing gate's acceptance criteria,
+  no baseline, no workflow trigger, no branch protection rule, and no required
+  context. A partial registration is retained and reported as incomplete; it
+  is never rolled back by deleting a claim ref.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "17c23f562"
+
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "AID-2026-455 prompt snapshot; RECORDED_NOT_FROZEN"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Prompt snapshot of the task input; prompt identity fields are mechanically populated after the snapshot is written. Local test results, CI, independent review and Owner acceptance are not asserted."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "AID-2026-455 prompt snapshot"
+    canonical_scope_id: "ai-development/aid-2026-455-prompt"
+    canonical_scope_keywords:
+      - prompt
+      - work-item
+      - claim-authority
+      - dual-registration
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+
+prompt_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+prompt_bytes: 9262
+executed_prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+executed_prompt_bytes: 9262
+prompt_file_blob_sha: null
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Provide one safe public registration entry point for the two work-item
+    registration authorities, ensure partial registration cannot be mistaken
+    for complete registration, and make local PR preflight read both
+    authorities. Preserve the existing claim primitives and permanent
+    identifier history contract.
+  in_scope:
+    - "scripts/ci/claim_authority.py"
+    - "scripts/ci/test_claim_authority.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/test_work_item_claims.py"
+    - "scripts/ci/precheck_pr_body.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "scripts/ci/check_work_item_bootstrap_integrity.py"
+    - "scripts/ci/test_work_item_bootstrap_integrity.py"
+    - "14-ai-development/work-items/AID-2026-455/"
+    - "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+    - ".github/workflows/document-management.yml"
+    - ".github/workflows/repository-hygiene.yml"
+  out_of_scope:
+    - "Changing WORK_ITEM_ID_UNREGISTERED or any existing blocking verdict into a warning."
+    - "Changing the permanent-status contract or introducing WITHDRAWN_BEFORE_MERGE as a new status."
+    - "Changing branch protection, required contexts, merge queue policy, or workflow triggers beyond wiring the new tests into existing test steps."
+    - "Adding or widening any ratchet baseline or exemption."
+    - "Deleting, rebasing, force-updating, or reusing an existing claim ref."
+    - "Modifying another pull request's branch."
+    - "Changing the two registration authorities or treating the ledger projection as the allocation authority."
+  contract:
+    - "The public registration command is the existing claim_work_item.py command with --id, --pull-request, --repository, and --source-branch; do not separately invoke claim_work_item_id.py."
+    - "The claim_work_item.py command creates the A claim ref first through claim_work_item_id.py, then writes the B ledger projection."
+    - "The A claim record and B ledger row must bind to the same work-item id, repository, pull request, and source branch."
+    - "The A claim ref remains create-only and is never deleted or overwritten."
+    - "A half registration is incomplete and is repaired without reallocating the id or resetting the claim time."
+    - "A pull request may bind an existing unbound claim only when the existing authority contract permits that binding; an existing binding to another PR is refused."
+    - "The local preflight reads both authorities; a ledger entry without a corresponding claim ref is an error."
+    - "The two existing claim primitives remain the only writers of their own authority."
+    - "All existing permanent statuses remain permanent; no identifier is reissued."
+    - "New tests are wired into existing workflow test steps and are not left unreachable."
+    - "New Markdown work-record files carry document_metadata front matter."
+    - "The manifest prompt identity fields are populated from the exact committed prompt-v1.md bytes; the placeholders in this authored artifact are replaced mechanically by the operator."
+    - "No checker change is made unless a demonstrated contract mismatch requires it; no gate is weakened to accommodate this work item."
+
+evidence:
+  - "Issue #1741 records the two-authority registration defect and the need for a single safe registration entry point."
+  - "PR #1742 supplied an initial composition implementation, generator, bootstrap integrity checker, and offline tests."
+  - "The supplied PR #1742 claim_authority.py does not pass --pull-request to the create-only claim primitive, so the A claim is not guaranteed to be bound to the same PR as the B ledger row."
+  - "The supplied PR #1742 implementation adds WITHDRAWN_BEFORE_MERGE, which conflicts with the current main permanent-status contract and is excluded from this successor."
+  - "The supplied PR #1742 new_work_item.py does not emit the required top-level prompt_sha256 and prompt_bytes fields or the matching executed_prompt identity fields."
+  - "AID-2026-454 is already in use by another branch and is not available for this work item."
+  - "AID-2026-455 was reported cross-checked as absent from the claim-ref namespace, work-item-claims ledger, and origin/main work-item directory at the supplied observation point."
+  - "These repository and remote observations are supplied task evidence; independent reproduction is not claimed in this manifest."
+
+documentation:
+  - path: "scripts/ci/claim_authority.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_authority.py"
+    relationship: evidence
+  - path: "scripts/ci/claim_work_item.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_claims.py"
+    relationship: evidence
+  - path: "scripts/ci/precheck_pr_body.py"
+    relationship: implementation
+  - path: "scripts/ci/test_precheck_pr_body.py"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_bootstrap_integrity.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_bootstrap_integrity.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: authoring
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    executed_prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+    executed_prompt_bytes: 9262
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_reference_reason: "No repository-supported session identifier was supplied in the task material; no UUID or conv_ identifier is asserted."
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Successor implementation for Issue #1741. The intended registration
+    interface is one claim_work_item.py invocation which creates the A claim
+    and writes the B projection in order. The implementation must correct the
+    PR-binding gap in the supplied #1742 composition and preserve the main
+    branch permanent-status contract. Code changes, tests, CI results and
+    independent review remain unverified until the operator applies and runs
+    the complete patch.
+  pull_request: null
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/claim_authority.py"
+    - "scripts/ci/test_claim_authority.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/test_work_item_claims.py"
+    - "scripts/ci/precheck_pr_body.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "scripts/ci/check_work_item_bootstrap_integrity.py"
+    - "scripts/ci/test_work_item_bootstrap_integrity.py"
+    - "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+    - ".github/workflows/document-management.yml"
+    - ".github/workflows/repository-hygiene.yml"
+  tests:
+    - "NOT_RUN: python scripts/ci/test_claim_authority.py"
+    - "NOT_RUN: python scripts/ci/test_work_item_claims.py"
+    - "NOT_RUN: python scripts/ci/test_precheck_pr_body.py"
+    - "NOT_RUN: python scripts/ci/test_work_item_bootstrap_integrity.py"
+    - "NOT_RUN: python scripts/ci/test_work_item_uniqueness.py"
+    - "NOT_RUN: python scripts/ci/check_test_reachability.py ."
+    - "NOT_RUN: python scripts/ci/check_session_identity.py --preflight --base-ref origin/main"
+    - "NOT_RUN: python scripts/ci/precheck_pr_body.py --body <PR_BODY_FILE> --work-item AID-2026-455"

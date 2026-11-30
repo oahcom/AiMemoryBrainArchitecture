@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from scripts.ci.precheck_pr_body import (
     AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV,
+    ALLOCATION_REF_PREFIX,
     CLAIM_LEDGER,
     CLAIM_REF,
     Preflight,
@@ -51,6 +52,12 @@ CLAIM_ENTRY = """\
     reference: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1620
     description: Authoritative claim request
   history: []
+"""
+
+ALLOCATION_RECORD_TEMPLATE = """\
+claim:
+  work_item_id: AID-2026-385
+  pull_request_number: {pull_request}
 """
 
 EVIDENCE_PATH = (
@@ -114,6 +121,19 @@ def make_claim_repo(root: Path, ledger: str) -> None:
 
     head = git(root, "rev-parse", "HEAD")
     git(root, "update-ref", CLAIM_REF, head)
+
+    record_path = (
+        root
+        / "scripts/ci/aid-claims/records/AID-2026-385.yaml"
+    )
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    record_path.write_text(
+        ALLOCATION_RECORD_TEMPLATE.format(pull_request=1620),
+        encoding="utf-8",
+    )
+    git(root, "add", "scripts/ci/aid-claims/records/AID-2026-385.yaml")
+    git(root, "commit", "-q", "-m", "add A-side allocation record")
+    git(root, "update-ref", f"{ALLOCATION_REF_PREFIX}AID-2026-385", "HEAD")
 
 
 @unittest.skipUnless(shutil.which("git"), "git is required for claim-ledger tests")
@@ -406,6 +426,123 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight.check_local_claim()
         self.assertEqual(preflight.errors, [])
 
+    def test_missing_allocation_ref_fails_closed(self) -> None:
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY)
+        git(self.root, "update-ref", "-d", f"{ALLOCATION_REF_PREFIX}AID-2026-385")
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_ALLOCATION_UNAVAILABLE" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_missing_allocation_record_fails_closed(self) -> None:
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY)
+        initial_commit = git(self.root, "rev-list", "--max-parents=0", "HEAD")
+        git(
+            self.root,
+            "update-ref",
+            f"{ALLOCATION_REF_PREFIX}AID-2026-385",
+            initial_commit,
+        )
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_ALLOCATION_UNAVAILABLE" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_unbound_allocation_pr_fails_closed(self) -> None:
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY)
+        record_path = (
+            self.root
+            / "scripts/ci/aid-claims/records/AID-2026-385.yaml"
+        )
+        record_path.write_text(
+            ALLOCATION_RECORD_TEMPLATE.format(pull_request="null"),
+            encoding="utf-8",
+        )
+        git(self.root, "add", "scripts/ci/aid-claims/records/AID-2026-385.yaml")
+        git(self.root, "commit", "-q", "-m", "remove A-side PR binding")
+        git(
+            self.root,
+            "update-ref",
+            f"{ALLOCATION_REF_PREFIX}AID-2026-385",
+            "HEAD",
+        )
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_ALLOCATION_PR_UNBOUND" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_allocation_pr_mismatch_fails_closed(self) -> None:
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY)
+        record_path = (
+            self.root
+            / "scripts/ci/aid-claims/records/AID-2026-385.yaml"
+        )
+        record_path.write_text(
+            ALLOCATION_RECORD_TEMPLATE.format(pull_request=9999),
+            encoding="utf-8",
+        )
+        git(self.root, "add", "scripts/ci/aid-claims/records/AID-2026-385.yaml")
+        git(self.root, "commit", "-q", "-m", "change A-side PR binding")
+        git(
+            self.root,
+            "update-ref",
+            f"{ALLOCATION_REF_PREFIX}AID-2026-385",
+            "HEAD",
+        )
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_ALLOCATION_PR_MISMATCH" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_ledger_pr_unbound_fails_closed(self) -> None:
+        unbound = CLAIM_ENTRY.replace("  pull_request: 1620\n", "")
+        make_claim_repo(self.root, LEDGER_HEADER + unbound)
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_LEDGER_PR_UNBOUND" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_ledger_pr_mismatch_fails_closed(self) -> None:
+        mismatched = CLAIM_ENTRY.replace(
+            "  pull_request: 1620\n",
+            "  pull_request: 9999\n",
+        )
+        make_claim_repo(self.root, LEDGER_HEADER + mismatched)
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        self.assertTrue(
+            any(
+                "WORK_ITEM_ID_CLAIM_PR_MISMATCH" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
     def test_expired_claim_fails_with_distinct_code(self) -> None:
         expired = CLAIM_ENTRY.replace(
             "'2026-12-13T06:56:55Z'",
@@ -442,7 +579,7 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight.check_local_claim()
         self.assertTrue(
             any(
-                "WORK_ITEM_ID_UNREGISTERED" in error
+                "WORK_ITEM_ID_ALLOCATION_UNAVAILABLE" in error
                 for error in preflight.errors
             ),
             preflight.errors,
