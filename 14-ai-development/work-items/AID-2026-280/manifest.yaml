@@ -52,6 +52,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-280/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-280/prompt-v1.md"
+prompt_sha256: "582f797c73360b0b200208af761f3ec511461017f68c288c8c4ecb837c70cd11"
+prompt_file_blob_sha: "5b3b9db87cb50469925b3f1984b6ce611286fd0c"
+prompt_file_commit_sha: "e1d14c87ece7afe3ff6e92d3f0ec9d7d330d2408"
+implementation_commit_sha: "e1d14c87ece7afe3ff6e92d3f0ec9d7d330d2408"
+merge_commit_sha: "e1d14c87ece7afe3ff6e92d3f0ec9d7d330d2408"
 implementation:
   status: DOCUMENTATION_ONLY
   summary: "Decision record and evidence package only; no Issue body or pre-existing carrier modified."

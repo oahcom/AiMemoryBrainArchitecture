@@ -23,6 +23,11 @@ base_branch: main
 base_commit_sha: cb5b3dcd23ff86e10a354bb27b668dce19e95f62
 prompt_status: RECORDED_NOT_FROZEN
 prompt_file: 14-ai-development/work-items/AID-2026-302/prompt-v1.md
+prompt_sha256: "e551f793b2a2638af8d4998b307e6ded832cdd9bfa69ce9514a0362d3864d810"
+prompt_file_blob_sha: "00968f3d912140aae93bdccfdb5307423be1cc38"
+prompt_file_commit_sha: "56c3fe1b2e3859fdd713a6dece3a959943b8a20a"
+implementation_commit_sha: "56c3fe1b2e3859fdd713a6dece3a959943b8a20a"
+merge_commit_sha: "56c3fe1b2e3859fdd713a6dece3a959943b8a20a"
 scope:
   objective: >-
     Make the existing Repository hygiene hard gate reject removal or weakening

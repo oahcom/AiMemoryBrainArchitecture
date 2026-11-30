@@ -73,3 +73,9 @@ post_merge_correction:
     - "carrier.merge_commit_sha: ABSENT"
   corrected_values:
     - "PR #1327 merged; see implementation/carrier above"
+prompt_file: "14-ai-development/work-items/AID-2026-172/prompt-v1.md"
+prompt_sha256: "5ddef333aca30da79f3df7ee52d052ec2a6425a19b270377194725ac9d7397f2"
+prompt_file_blob_sha: "671d7d43d93c02990345fb260c4c81ae95ec565f"
+prompt_file_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
+implementation_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
+merge_commit_sha: "82f24e03905246b5a65ae771fe28dfc524a19aef"
