@@ -78,6 +78,7 @@ authorization:
   platform_state_change: "NOT_GRANTED - no required context, workflow protection or repository protection payload change is authorized."
   architecture_spec_change: "NOT_GRANTED - no additional normative specification change is authorized by this work item."
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-075/manifest.yaml

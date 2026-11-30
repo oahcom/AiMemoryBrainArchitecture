@@ -56,6 +56,7 @@ authorization:
   platform_state_change: "NOT_GRANTED - no required context, workflow or protection payload is modified"
   architecture_spec_change: "GRANTED for section 5 of PR-GOVERNANCE-001.md only - no ADR, no BMCP specification and no other canonical document is modified"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-071/manifest.yaml
