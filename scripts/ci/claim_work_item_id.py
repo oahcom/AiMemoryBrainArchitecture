@@ -87,6 +87,7 @@ def validate_request(
     expires_days: int,
     principal: str,
     declared_principal: str | None,
+    pull_request_number: int | None = None,
 ) -> list[str]:
     """Step 1. Return the list of context problems; empty means valid."""
     problems: list[str] = []
@@ -99,6 +100,10 @@ def validate_request(
         )
     if issue_number is not None and issue_number <= 0:
         problems.append(f"issue_number {issue_number!r} is not a positive integer")
+    if pull_request_number is not None and pull_request_number <= 0:
+        problems.append(
+            f"pull_request_number {pull_request_number!r} is not a positive integer"
+        )
     if not source_branch.strip():
         problems.append("source_branch is empty")
     if expires_days <= 0:
@@ -125,9 +130,13 @@ def render_record(
     expires_at: datetime,
     nonce: str,
     manifest_path: str,
+    pull_request_number: int | None = None,
 ) -> str:
     """The immutable claim record. Deterministic for a given nonce and clock."""
     issue = "null" if issue_number is None else str(issue_number)
+    pull_request = (
+        "null" if pull_request_number is None else str(pull_request_number)
+    )
     return (
         "schema_version: 1\n"
         f"work_item_id: {work_item_id}\n"
@@ -137,7 +146,7 @@ def render_record(
         f"  principal: {principal}\n"
         f"  actor: {actor}\n"
         f"  issue_number: {issue}\n"
-        "  pull_request_number: null\n"
+        f"  pull_request_number: {pull_request}\n"
         f"  source_branch: {source_branch}\n"
         f'  created_at: "{rfc3339(created_at)}"\n'
         f'  expires_at: "{rfc3339(expires_at)}"\n'
@@ -148,6 +157,7 @@ def render_record(
         "\n"
         "provenance:\n"
         "  kind: live_claim\n"
+        "  claim_ref: refs/heads/aid-claims/" + work_item_id + "\n"
         "  claim_commit: SELF\n"
         "  claim_commit_derivation: ref_object_sha\n"
     )
@@ -338,6 +348,7 @@ def claim(
     expires_days: int,
     base_ref: str,
     declared_principal: str | None = None,
+    pull_request_number: int | None = None,
     nonce: str | None = None,
     keep_candidate: bool = False,
     now: datetime | None = None,
@@ -358,6 +369,7 @@ def claim(
         expires_days,
         principal,
         declared_principal,
+        pull_request_number,
     )
     if problems:
         return EXIT_ERROR, {"result": "ERROR", "problems": problems}
@@ -375,6 +387,7 @@ def claim(
         expires_at=expires_at,
         nonce=nonce,
         manifest_path=manifest_path,
+        pull_request_number=pull_request_number,
     )
     record_path = RECORD_PATH_TEMPLATE.format(work_item_id=work_item_id)
     claim_ref = CLAIM_REF_PREFIX + work_item_id
@@ -465,6 +478,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--work-item-id", required=True)
     p.add_argument("--manifest-path")
     p.add_argument("--issue", type=int, default=None)
+    p.add_argument(
+        "--pull-request",
+        type=int,
+        default=None,
+        help="the pull request this claim is bound to; recorded in the record",
+    )
     p.add_argument("--source-branch", default="")
     p.add_argument("--expires-days", type=int, default=14)
     p.add_argument("--base-ref", default="main")
@@ -497,6 +516,7 @@ def main(argv: list[str] | None = None) -> int:
             expires_days=args.expires_days,
             base_ref=args.base_ref,
             declared_principal=args.principal,
+            pull_request_number=args.pull_request,
             nonce=args.nonce,
             keep_candidate=args.keep_candidate,
         )
