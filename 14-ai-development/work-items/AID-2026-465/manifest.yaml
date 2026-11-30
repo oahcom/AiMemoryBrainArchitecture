@@ -1,0 +1,201 @@
+work_item_id: AID-2026-465
+title: Bind pre-existing immutable AID claims to pull requests through append-only events
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  An immutable AID claim can predate its pull request and consequently retain
+  a null pull_request_number. Without a separately verifiable binding, the
+  uniqueness checker cannot establish that the claim authorizes the PR that
+  introduces the work item. The change introduces append-only PR_BOUND event
+  evidence and validates that evidence against the exact claim ref object SHA.
+  Both claim checkers must apply consistent fail-closed validation. The
+  separate work-item claim ledger must also contain the projection row for
+  this AID; the event mechanism does not create that ledger projection.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-30
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "393fccece2c4fb757464d3a256cbc7bde00fb825"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-465/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-465/evidence.md
+  session: 14-ai-development/work-items/AID-2026-465/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-465/prompt-v1.md
+prompt_sha256: "209d642f523270c42b8b6b7ca80d198648228c33b65aec6bae23ed518a94abfa"
+prompt_file_blob_sha: "efc54bee83576c0d154e2a1cd2c361d859840eba"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - AID claim
+  - immutable claim ref
+  - PR binding
+  - PR_BOUND event
+  - append-only event
+  - work-item claim ledger
+  - fail closed
+scope:
+  objective: >-
+    Provide a verifiable, append-only association between an existing immutable
+    AID claim ref and the pull request authorized to use that claim, without
+    modifying the claim ref or claim record. The association must identify the
+    exact claim ref object SHA. The work-item uniqueness checker validates event
+    evidence and authorizes only an exact PR_BOUND match. The work-item claim
+    checker retains its separate responsibility for claim-ref identity, record
+    structure, and status validation; it does not authorize PR-bound events. The
+    work-item claims ledger must contain the corresponding projection row so
+    that the uniqueness checker reaches the claim authorization check.
+  issue: "#1750"
+  files_to_change:
+    - scripts/ci/bind_claim_to_pull_request.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/test_bind_claim_to_pull_request.py
+    - scripts/ci/test_work_item_uniqueness_pr_bound.py
+    - 14-ai-development/work-items/AID-2026-465/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-465/evidence.md
+    - 14-ai-development/work-items/AID-2026-465/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-465/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/registry/work-item-claims.yaml
+  decisions:
+    - >-
+      Preserve the existing refs/heads/aid-claims/AID-2026-465 ref and its
+      claim record. Do not amend, replace, delete, or force-update either.
+    - >-
+      Represent PR binding only through a new create-only event ref under
+      refs/heads/aid-claim-events/AID-2026-465/<event_id>.
+    - >-
+      Restrict event IDs to ASCII letters, digits, and hyphens. Generate IDs
+      using a UTC basic timestamp followed by a hyphen and twelve hexadecimal
+      nonce characters.
+    - >-
+      Before publishing an event, the bind tool must read the A claim record
+      and verify that its work_item_id equals the requested work-item ID.
+    - >-
+      Bind a PR only when a PR_BOUND event matches the work_item_id, requested
+      pull request number, and exact current claim ref object SHA.
+    - >-
+      Enumerate event refs from origin with git ls-remote and fetch them before
+      validation. An event ref or event record that cannot be completely read
+      must not be treated as valid evidence.
+    - >-
+      Validate event records independently of whether their event type is
+      relevant to PR binding. An event type other than PR_BOUND cannot bind a
+      PR. Malformed, unreadable, unknown, stale, mismatched, or ambiguous
+      evidence must not authorize a claim.
+    - >-
+      Add the corresponding work-item claims ledger projection row to
+      refs/heads/work-item-claims. The PR_BOUND event is not a substitute for
+      the B-ledger row.
+    - >-
+      Keep claim occupancy permanent. Do not populate RELEASED_STATUSES or
+      introduce any claim-release path.
+    - >-
+      Preserve existing checker exit-code contracts, required CI contexts,
+      baselines, and workflow enforcement.
+  decisions_status: RECORDED
+documentation:
+  - path: scripts/ci/bind_claim_to_pull_request.py
+    relationship: implementation
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: implementation
+  - path: scripts/ci/check_work_item_claims.py
+    relationship: implementation
+  - path: scripts/ci/test_bind_claim_to_pull_request.py
+    relationship: implementation
+  - path: scripts/ci/test_work_item_uniqueness_pr_bound.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-465/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-465/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-465/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-465/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1750"
+    implementing_ai_session: "6b0d3b1f-8248-83ec-9946-02b1435f9842"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-465/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-465/prompt-v1.md
+    executed_prompt_sha256: "209d642f523270c42b8b6b7ca80d198648228c33b65aec6bae23ed518a94abfa"
+    executed_prompt_bytes: 5855
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - The bind CLI reads the immutable claim ref and record and rejects a work_item_id mismatch before publishing any event.
+    - The event ref is create-only and its event ID matches the UTC timestamp plus twelve-hex nonce format.
+    - >-
+      check_work_item_uniqueness.py enumerates and fetches event refs, validates
+      event records against the event schema, and authorizes only one exact
+      PR_BOUND match for the work-item ID, PR number, and current claim ref
+      object SHA. check_work_item_claims.py continues to validate claim-ref
+      identity, record structure, and claim status; PR-bound event authorization
+      is outside that checker's scope.
+    - Malformed, unreadable, unsupported, stale, mismatched, and ambiguous event evidence cannot authorize a claim.
+    - The B-ledger projection row for AID-2026-465 is present on refs/heads/work-item-claims and is published by append-only fast-forward.
+    - Offline regression tests cover the bind CLI and PR-bound event validation.
+    - Existing claim permanence, empty RELEASED_STATUSES, checker exit codes, CI contexts, and baselines remain unchanged.
+  status: PENDING
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0d3b1f-8248-83ec-9946-02b1435f9842; coordinator performs file application and local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2026-465/evidence.md
+    - 14-ai-development/work-items/AID-2026-465/session-evidence.md
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The append-only PR binding implementation has been applied. The uniqueness
+    checker changes and its existing 28-test suite pass. The bind CLI imports.
+    The operator identified two test-fixture defects and invalid work-item
+    record shapes; corrected test fixtures and schema-conforming records are
+    supplied in this revision. The full corrected test run, both-checker
+    integration, ledger publication, CI, and independent review remain pending.
+  files_changed:
+    - scripts/ci/bind_claim_to_pull_request.py
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/check_work_item_claims.py
+    - scripts/ci/test_bind_claim_to_pull_request.py
+    - scripts/ci/test_work_item_uniqueness_pr_bound.py
+    - 14-ai-development/work-items/AID-2026-465/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-465/evidence.md
+    - 14-ai-development/work-items/AID-2026-465/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-465/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/registry/work-item-claims.yaml
+  tests:
+    - "cd scripts/ci; python -m unittest test_work_item_uniqueness"
+    - "cd scripts/ci; python -m unittest test_bind_claim_to_pull_request"
+    - "cd scripts/ci; python -m unittest test_work_item_uniqueness_pr_bound"
+    - "Run the work-item claim checker against the candidate PR with the B-ledger row present"
+    - "Run the work-item uniqueness checker against the candidate PR with the B-ledger row and PR_BOUND event present"
+    - "Run the repository work-item manifest, document-management, prompt-trace, and Session Evidence gates"
+    - "Run all required CI contexts against the final exact head"
+carrier:
+  branch: NOT_RECORDED
+  pull_request: null
+  merge_method: NOT_RECORDED
+  merge_commit_sha: null
