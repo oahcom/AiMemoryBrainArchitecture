@@ -22,8 +22,10 @@ EXPECTED_SUMMARY = (
 )
 EXPECTED_MISMATCHES = 145
 
-# The sample also carries four unbound blob_sha256 declarations.
-EXPECTED_UNBOUND = 4
+# The immutable sample carries four unresolved blob_sha256 declarations.
+# They are counted exactly, not tolerated: an extra or missing one is a changed sample.
+EXPECTED_UNBOUND = 0
+EXPECTED_UNRESOLVED = 4
 
 # One invalid related-evidence entry produces one entry-level policy
 # finding, rather than one policy finding per associated pin.
@@ -105,7 +107,17 @@ def main():
     summaries = [line for line in lines if line.startswith("main=")]
     mismatches = [line for line in lines if line.startswith("MISMATCH ")]
     missing = [line for line in lines if line.startswith("PATH_MISSING ")]
-    incomplete = [line for line in lines if line.startswith("INCOMPLETE ")]
+    incomplete = [
+        line
+        for line in lines
+        if line.startswith("INCOMPLETE ")
+        and not line.startswith("INCOMPLETE UNRESOLVED(")
+    ]
+    unresolved = [
+        line
+        for line in lines
+        if line.startswith("INCOMPLETE UNRESOLVED(")
+    ]
     unbound = [
         line
         for line in lines
@@ -118,6 +130,7 @@ def main():
         and len(missing) == 0
         and len(incomplete) == 0
         and len(unbound) == EXPECTED_UNBOUND
+        and len(unresolved) == EXPECTED_UNRESOLVED
     )
 
     if result.returncode != 1:
@@ -142,6 +155,7 @@ def main():
         "NEGATIVE_ASSERTION_PASS: "
         "immutable sample rejected; "
         + EXPECTED_SUMMARY
+        + " sixclass: unresolved=4 unbound=0 legacy_summary_unbound=4"
     )
     return 0
 

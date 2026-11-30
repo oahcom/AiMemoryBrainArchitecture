@@ -146,6 +146,14 @@ class BlobPinsTest(unittest.TestCase):
             'classification="historical"',
             out,
         )
+        self.assertIn("field=authored_indexes[0].en_mirror", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn(
+            "path=docs/en/05-memory-runtime/README.md",
+            out,
+        )
+        self.assertIn(f"declared={wrong}", out)
+        self.assertIn("actual=not-found-in-reachable-history", out)
 
     def test_changed_byte_is_rejected_with_declared_and_actual_digest(self):
         data = b"committed bytes\n"
@@ -319,6 +327,17 @@ class BlobPinsTest(unittest.TestCase):
             'classification="historical"',
             out,
         )
+        self.assertIn("pins=2 ok=0 mismatch=2 path_missing=0 incomplete=0", out)
+        self.assertIn("field=authored_indexes[0].root", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("path=pair-a.md", out)
+        self.assertIn(f"declared={wrong}", out)
+        self.assertIn("actual=not-found-in-reachable-history", out)
+        self.assertIn("field=authored_indexes[0].en_mirror", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("path=pair-b.md", out)
+        self.assertIn(f"declared={digest_a}", out)
+        self.assertIn("actual=not-found-in-reachable-history", out)
 
     def test_path_key_identity_uses_en_mirror_path_not_neighbour_file(self):
         """Kills a resolver that prefers root when resolving en_mirror."""
@@ -369,6 +388,14 @@ class BlobPinsTest(unittest.TestCase):
             'locator="file-root.md"',
             out,
         )
+        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("field=authored_indexes[0].en_mirror", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("path=file-en.md", out)
+        self.assertIn(f"declared={digest_root}", out)
+        self.assertIn("actual=not-found-in-reachable-history", out)
+        self.assertNotIn("field=authored_indexes[0].root", out)
+        self.assertNotIn("path=file-root.md declared=", out)
 
     def test_cross_identity_isolation_reports_only_the_wrong_pin(self):
         """Kills a resolver that reuses one identity's digest while checking another."""
@@ -416,6 +443,13 @@ class BlobPinsTest(unittest.TestCase):
             'field="authored_indexes[0].root"',
             out,
         )
+        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("field=authored_indexes[1].root", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("path=identity-b.md", out)
+        self.assertIn(f"declared={wrong}", out)
+        self.assertIn("actual=not-found-in-reachable-history", out)
+        self.assertNotIn("field=authored_indexes[0].root", out)
 
     def test_every_enumerated_path_digest_pair_is_validated(self):
         """Kills omissions or path/digest mis-associations in the checker's enumerated families."""
@@ -573,6 +607,14 @@ class BlobPinsTest(unittest.TestCase):
             'locator="related-zh.md"',
             out,
         )
+        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("field=related_evidence[0].en_mirror", out)
+        self.assertIn("classification=MISMATCH", out)
+        self.assertIn("path=related-en.md", out)
+        self.assertIn(f"declared={digest_zh}", out)
+        self.assertIn(f"actual={digest_en}", out)
+        self.assertNotIn("field=related_evidence[0].zh_cn_mirror", out)
+        self.assertNotIn("path=related-zh.md", out)
 
     def test_authored_index_historical_pin_survives_current_rewrite(self):
         original = b"authored index original bytes\n"
@@ -1223,12 +1265,16 @@ class UnboundBlobSha256Test(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
+        self.assertIn("field=artifact_pins.model_blob_sha256", out)
+        self.assertIn("classification=MISMATCH", out)
         self.assertIn(
-            f"MISMATCH blob_sha256 manifest=14-ai-development/work-items/AID-2026-900/"
-            f"manifest.yaml pointer=/artifact_pins/model_blob_sha256 path=model.md "
-            f"declared={wrong} actual={hashlib.sha256(data).hexdigest()}",
+            "manifest=14-ai-development/work-items/AID-2026-900/manifest.yaml",
             out,
         )
+        self.assertIn("reason=DIGEST_MISMATCH", out)
+        self.assertIn("path=model.md", out)
+        self.assertIn(f"declared={wrong}", out)
+        self.assertIn(f"actual={hashlib.sha256(data).hexdigest()}", out)
         self.assertNotIn("UNBOUND_BLOB_SHA256", out)
 
     def test_bound_blob_sha256_with_missing_target_is_path_missing(self):
@@ -1243,12 +1289,15 @@ class UnboundBlobSha256Test(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
+        self.assertIn("field=artifact_pins.model_blob_sha256", out)
+        self.assertIn("classification=PATH_MISSING", out)
         self.assertIn(
-            "PATH_MISSING blob_sha256 manifest=14-ai-development/work-items/AID-2026-900/"
-            f"manifest.yaml pointer=/artifact_pins/model_blob_sha256 path=absent.md "
-            f"declared={digest}",
+            "manifest=14-ai-development/work-items/AID-2026-900/manifest.yaml",
             out,
         )
+        self.assertIn("reason=PATH_ABSENT", out)
+        self.assertIn("path=absent.md", out)
+        self.assertIn(f"declared={digest}", out)
         self.assertNotIn("UNBOUND_BLOB_SHA256", out)
 
     def test_digest_without_path_is_unbound_and_fails(self):
@@ -1262,13 +1311,15 @@ class UnboundBlobSha256Test(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
+        self.assertIn("classification=UNRESOLVED", out)
+        self.assertIn("reason=LOCATOR_MISSING", out)
         self.assertIn(
-            "UNBOUND_BLOB_SHA256 manifest=14-ai-development/work-items/AID-2026-900/"
-            f"manifest.yaml pointer=/measurement_basis/model_blob_sha256_lf "
-            f"field=model_blob_sha256_lf declared={digest}",
+            "field=measurement_basis.model_blob_sha256_lf",
             out,
         )
+        self.assertIn(f"declared={digest}", out)
         self.assertIn("unbound=1", out)
+        self.assertNotIn("UNBOUND_BLOB_SHA256 ", out)
         self.assertNotIn("PATH_MISSING", out)
 
 
@@ -2136,6 +2187,36 @@ class DifferentialCliTests(unittest.TestCase):
         ):
             with self.assertRaises(checker.Incomplete):
                 checker.scan_failure_set(Path("."), "HEAD")
+
+
+class FindingObjectTypeTests(unittest.TestCase):
+    def test_content_declarations_are_not_queried_but_git_is(self):
+        from manifest_blob_pin_findings import Finding
+
+        prompt_bytes = Finding(
+            manifest="manifest.yaml",
+            field="prompt.prompt_bytes_v1",
+            classification="VERIFIED",
+            reason="OK",
+            declared="123",
+            actual="123",
+            algorithm="prompt-history-bytes",
+        )
+        self.assertIn(
+            "object_type=not_queried",
+            prompt_bytes.render_body(),
+        )
+
+        git_digest = Finding(
+            manifest="manifest.yaml",
+            field="root_blob",
+            classification="VERIFIED",
+            reason="OK",
+            declared="a" * 40,
+            actual="a" * 40,
+            algorithm="git",
+        )
+        self.assertNotIn("object_type=", git_digest.render_body())
 
 
 if __name__ == "__main__":

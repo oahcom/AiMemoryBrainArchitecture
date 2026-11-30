@@ -29,6 +29,13 @@ from failure_set_diff import (
     make_failure_key,
 )
 
+from manifest_blob_pin_findings import (
+    Finding as ClassifiedFinding,
+    Integrity,
+    Tally,
+    check_occurrence_identity,
+)
+
 
 MANIFEST_ROOT = "14-ai-development/work-items"
 BASELINE_PATH = "scripts/ci/baselines/manifest-blob-pins.txt"
@@ -256,6 +263,33 @@ class Git:
                 f"{description} did not resolve to a full commit SHA: {ref!r}"
             )
         return resolved
+
+    def object_type(self, sha: str) -> str | None:
+        """Return an existing Git object's type; absence is not an execution error."""
+        if not isinstance(sha, str) or not HEX40.fullmatch(sha):
+            raise Incomplete(f"invalid Git object SHA for type probe: {sha!r}")
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "-t", sha],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file: {exc}") from exc
+        if result.returncode:
+            # cat-file -t returns nonzero when the object is absent. Verify that
+            # Git itself remains usable so execution failures are not hidden.
+            self.run("rev-parse", "--git-dir")
+            return None
+        try:
+            object_type = result.stdout.decode("ascii", "strict").strip()
+        except UnicodeError as exc:
+            raise Incomplete(f"invalid object type response for {sha}") from exc
+        if object_type not in {"blob", "tree", "commit", "tag"}:
+            raise Incomplete(f"unexpected Git object type {object_type!r} for {sha}")
+        return object_type
 
     def object_bytes(self, commit: str, path: str) -> bytes:
         """Read a blob from a commit tree, distinguishing absent paths from bad commits."""
@@ -1094,24 +1128,19 @@ def verify_blob_sha256_declarations(
     commit: str,
     manifests: list[str],
     findings: list[Finding] | None = None,
+    classified: list[ClassifiedFinding] | None = None,
 ) -> tuple[int, int, int, int, int, int, list[str]]:
-    """Verify every non-empty blob_sha256 declaration in every manifest.
-
-    These declarations are deliberately kept outside the append-only ledger
-    identity model. They are independently checked against the candidate
-    commit's file bytes and cannot silently become ledger-authorized pins.
-    """
+    """Verify and classify every non-empty blob_sha256 declaration."""
     pins = ok = mismatch = missing = incomplete = unbound = 0
     problems: list[str] = []
     findings = findings if findings is not None else []
+    classified = classified if classified is not None else []
 
     for manifest_path in manifests:
         try:
             raw = git.object_bytes(commit, manifest_path)
             document = yaml.safe_load(raw.decode("utf-8"))
         except (UnicodeError, yaml.YAMLError, Incomplete, Violation) as exc:
-            # The normal manifest loader already checks this input. Keep this
-            # second pass fail-closed if the tree cannot be read consistently.
             incomplete += 1
             problems.append(f"INCOMPLETE manifest={manifest_path}: {exc}")
             continue
@@ -1123,36 +1152,62 @@ def verify_blob_sha256_declarations(
             )
             continue
 
-        for pointer, field, declared, container in walk_declarations(document):
-            # Empty/null placeholders are not blob identities.
-            if declared is None or (
-                isinstance(declared, str) and not declared.strip()
+        for pointer, field, declared_value, container in walk_declarations(document):
+            if declared_value is None or (
+                isinstance(declared_value, str) and not declared_value.strip()
             ):
                 continue
 
             pins += 1
+            occurrence_field = ".".join(
+                part.replace("~1", "/").replace("~0", "~")
+                for part in pointer.lstrip("/").split("/")
+                if part
+            )
 
-            if isinstance(declared, bool) or not isinstance(declared, str):
+            if isinstance(declared_value, bool) or not isinstance(declared_value, str):
                 incomplete += 1
                 problems.append(
                     f"INCOMPLETE blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer}: invalid digest declaration {declared!r}"
+                    f"field={occurrence_field} declared={declared_value!r}: "
+                    "declaration is not a string"
                 )
                 continue
 
-            declared = declared.strip()
+            declared = declared_value.strip()
             _, path = bind_blob_sha256_path(container, field)
 
             if not path:
                 unbound += 1
-                problems.append(
-                    f"UNBOUND_BLOB_SHA256 manifest={manifest_path} "
-                    f"pointer={pointer} field={field} declared={declared}"
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=manifest_path,
+                        field=occurrence_field,
+                        classification="UNRESOLVED",
+                        reason="LOCATOR_MISSING",
+                        declared=declared or "<not-declared>",
+                        actual="<not-queried>",
+                        path="",
+                        algorithm="sha256",
+                    )
                 )
                 add_finding(
-                    findings, "UNBOUND_BLOB_SHA256", manifest_path,
-                    f"{pointer}:{field}", "", "sha256",
+                    findings,
+                    "UNBOUND_BLOB_SHA256",
+                    manifest_path,
+                    occurrence_field,
+                    "",
+                    "sha256",
                     f"unbound declaration {declared}",
+                )
+                continue
+
+            if not HEX64.fullmatch(declared):
+                incomplete += 1
+                problems.append(
+                    f"INCOMPLETE blob_sha256 manifest={manifest_path} "
+                    f"field={occurrence_field} path={path}: "
+                    f"invalid SHA-256 declaration {declared!r}"
                 )
                 continue
 
@@ -1160,13 +1215,25 @@ def verify_blob_sha256_declarations(
                 data = git.object_bytes(commit, path)
             except Violation:
                 missing += 1
-                problems.append(
-                    f"PATH_MISSING blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path} declared={declared}"
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=manifest_path,
+                        field=occurrence_field,
+                        classification="PATH_MISSING",
+                        reason="PATH_ABSENT",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path=path,
+                        algorithm="sha256",
+                    )
                 )
                 add_finding(
-                    findings, "PATH_MISSING", manifest_path,
-                    f"{pointer}:{field}", path, "sha256",
+                    findings,
+                    "PATH_MISSING",
+                    manifest_path,
+                    occurrence_field,
+                    path,
+                    "sha256",
                     f"declared digest {declared}; pinned path is absent",
                 )
                 continue
@@ -1174,25 +1241,48 @@ def verify_blob_sha256_declarations(
                 incomplete += 1
                 problems.append(
                     f"INCOMPLETE blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path}: {exc}"
+                    f"field={occurrence_field} path={path}: {exc}"
                 )
                 continue
 
             actual = hashlib.sha256(data).hexdigest()
             if actual != declared.lower():
                 mismatch += 1
-                problems.append(
-                    f"MISMATCH blob_sha256 manifest={manifest_path} "
-                    f"pointer={pointer} path={path} declared={declared} "
-                    f"actual={actual}"
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=manifest_path,
+                        field=occurrence_field,
+                        classification="MISMATCH",
+                        reason="DIGEST_MISMATCH",
+                        declared=declared,
+                        actual=actual,
+                        path=path,
+                        algorithm="sha256",
+                    )
                 )
                 add_finding(
-                    findings, "MISMATCH", manifest_path,
-                    f"{pointer}:{field}", path, "sha256",
+                    findings,
+                    "MISMATCH",
+                    manifest_path,
+                    occurrence_field,
+                    path,
+                    "sha256",
                     f"declared={declared} actual={actual}",
                 )
             else:
                 ok += 1
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=manifest_path,
+                        field=occurrence_field,
+                        classification="VERIFIED",
+                        reason="DIGEST_MATCH",
+                        declared=declared,
+                        actual=actual,
+                        path=path,
+                        algorithm="sha256",
+                    )
+                )
 
     return pins, ok, mismatch, missing, incomplete, unbound, problems
 
@@ -1679,6 +1769,7 @@ def verify_reference_modes(
     issues: list[ReferenceModeIssue],
     mismatch_identities: set[tuple[str, str, str, str, str]] | None = None,
     findings: list[Finding] | None = None,
+    classified: list[ClassifiedFinding] | None = None,
 ) -> tuple[int, int, int, list[str]]:
     """Verify historical pins against blobs in reachable history."""
     import json
@@ -1687,6 +1778,7 @@ def verify_reference_modes(
     incomplete = 0
     ok = 0
     problems: list[str] = []
+    classified = classified if classified is not None else []
 
     def quoted(value: str) -> str:
         return json.dumps(value, ensure_ascii=False)
@@ -1695,10 +1787,7 @@ def verify_reference_modes(
     # policy finding. Its individual pins must not generate duplicates.
     for issue in issues:
         mismatch += 1
-
-        evidence = (
-            f"reason={quoted(issue.reason)}"
-        )
+        evidence = f"reason={quoted(issue.reason)}"
 
         problems.append(
             "REFERENCE_MODE_MISSING_OR_INVALID "
@@ -1727,10 +1816,17 @@ def verify_reference_modes(
         if pin.excluded or pin.reference_mode != "historical":
             continue
 
+        declared = str(pin.declared)
+        path = pin.path or ""
+
         if pin.algorithm != "git":
             incomplete += 1
             evidence = (
                 "historical reference_mode requires a Git blob SHA-1 pin"
+            )
+            problems.append(
+                f"INCOMPLETE {pin.field} algorithm={pin.algorithm!r}: "
+                "historical reference_mode requires git"
             )
             problems.append(
                 f"INCOMPLETE {pin.field} path={pin.path}: "
@@ -1749,7 +1845,7 @@ def verify_reference_modes(
                 )
             continue
 
-        if not HEX40.fullmatch(pin.declared):
+        if not HEX40.fullmatch(declared):
             incomplete += 1
             evidence = (
                 f"invalid historical Git blob declaration "
@@ -1759,6 +1855,10 @@ def verify_reference_modes(
                 f"INCOMPLETE {pin.field} path={pin.path}: "
                 f"{evidence}"
             )
+            problems.append(
+                f"INCOMPLETE {pin.field} algorithm=git "
+                f"declared={declared!r}: invalid Git object ID"
+            )
 
             if findings is not None:
                 add_finding(
@@ -1772,64 +1872,118 @@ def verify_reference_modes(
                 )
             continue
 
-        exists = False
-
-        if pin.path:
-            try:
-                exists = git.historical_blob_exists(
-                    target_commit,
-                    pin.path,
-                    pin.declared,
+        if not path:
+            classified.append(
+                ClassifiedFinding(
+                    manifest=pin.manifest,
+                    field=pin.field,
+                    classification="UNRESOLVED",
+                    reason="LOCATOR_MISSING",
+                    declared=declared,
+                    actual="<not-queried>",
+                    path="",
+                    algorithm="git",
                 )
-            except Incomplete as exc:
-                incomplete += 1
-                problems.append(
-                    f"INCOMPLETE {pin.field} path={pin.path}: {exc}"
+            )
+            mismatch += 1
+            if mismatch_identities is not None:
+                mismatch_identities.add(pin.value_identity)
+            reason = "historical reference has no declared path"
+            locator = "<not-declared>"
+            problems.append(
+                "HISTORICAL_REFERENCE_NOT_FOUND "
+                f"manifest={quoted(pin.manifest)} "
+                f"field={quoted(pin.field)} "
+                'scope="reachable-history" '
+                f"locator={quoted(locator)} "
+                f"declared={quoted(declared)} "
+                'actual="" '
+                f"reason={quoted(reason)} "
+                'classification="historical" '
+                f'basis={quoted(target_commit)}'
+            )
+            if findings is not None:
+                add_finding(
+                    findings,
+                    "HISTORICAL_REFERENCE_NOT_FOUND",
+                    pin.manifest,
+                    pin.field,
+                    locator,
+                    pin.algorithm,
+                    f"declared={declared} reason={reason}",
                 )
+            continue
 
-                if findings is not None:
-                    add_finding(
-                        findings,
-                        "INCOMPLETE",
-                        pin.manifest,
-                        pin.field,
-                        pin.path,
-                        pin.algorithm,
-                        str(exc),
-                    )
-                continue
+        try:
+            exists = git.historical_blob_exists(
+                target_commit, path, declared
+            )
+        except Incomplete as exc:
+            incomplete += 1
+            problems.append(
+                f"INCOMPLETE {pin.field} path={path}: {exc}"
+            )
+            if findings is not None:
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    path,
+                    pin.algorithm,
+                    str(exc),
+                )
+            continue
 
         if exists:
             ok += 1
+            classified.append(
+                ClassifiedFinding(
+                    manifest=pin.manifest,
+                    field=pin.field,
+                    classification="VERIFIED",
+                    reason="DIGEST_MATCH",
+                    declared=declared,
+                    actual=declared,
+                    path=path,
+                    algorithm="git",
+                )
+            )
             continue
 
         mismatch += 1
-
         if mismatch_identities is not None:
             mismatch_identities.add(pin.value_identity)
 
         reason = (
             "declared blob is not present at the declared path "
             "in reachable history"
-            if pin.path
-            else "historical reference has no declared path"
         )
-
-        locator = pin.path or "<not-declared>"
-
+        locator = path
         problems.append(
             "HISTORICAL_REFERENCE_NOT_FOUND "
             f"manifest={quoted(pin.manifest)} "
             f"field={quoted(pin.field)} "
             'scope="reachable-history" '
             f"locator={quoted(locator)} "
-            f"declared={quoted(pin.declared)} "
+            f"declared={quoted(declared)} "
             'actual="" '
             f"reason={quoted(reason)} "
             'classification="historical" '
             f'basis={quoted(target_commit)}'
         )
-
+        classified.append(
+            ClassifiedFinding(
+                manifest=pin.manifest,
+                field=pin.field,
+                classification="MISMATCH",
+                reason="DIGEST_MISMATCH",
+                declared=declared,
+                actual="not-found-in-reachable-history",
+                path=path,
+                algorithm="git",
+            )
+        )
         if findings is not None:
             add_finding(
                 findings,
@@ -1839,13 +1993,12 @@ def verify_reference_modes(
                 locator,
                 pin.algorithm,
                 (
-                    f"declared={pin.declared} "
+                    f"declared={declared} "
                     f"reason={reason}"
                 ),
             )
 
     return ok, mismatch, incomplete, problems
-
 
 def verify(
     root: Path,
@@ -1860,6 +2013,10 @@ def verify(
 
     git = Git(root)
     findings = findings if findings is not None else []
+    classified: list[ClassifiedFinding] = []
+    integrity = Integrity()
+    tally = Tally()
+
     resolved = git.resolve_commit(commit, "candidate commit")
 
     manifests, pin_collection = read_all_pins(
@@ -1897,6 +2054,7 @@ def verify(
         reference_mode_issues,
         mismatch_identities,
         findings,
+        classified=classified,
     )
 
     ok += historical_ok
@@ -1919,20 +2077,22 @@ def verify(
 
         pins_checked += 1
 
-        declared = pin.declared
-        path = pin.path
+        declared = str(pin.declared)
+        path = pin.path or ""
         kind = pin.field
+        algorithm = pin.algorithm
 
         is_related_evidence = kind.startswith("related_evidence[")
 
-        if pin.algorithm in {"bytes", "prompt-history-bytes"}:
+        if algorithm in {"bytes", "prompt-history-bytes"}:
             if not declared or not re.fullmatch(r"[0-9]+", declared):
                 incomplete += 1
                 evidence = (
                     f"invalid byte-count declaration {declared!r}"
                 )
                 problems.append(
-                    f"INCOMPLETE {kind}: {evidence}"
+                    f"INCOMPLETE {kind} algorithm={algorithm} "
+                    f"declared={declared!r}: invalid byte-count declaration"
                 )
                 add_finding(
                     findings,
@@ -1940,19 +2100,20 @@ def verify(
                     pin.manifest,
                     pin.field,
                     path or "<not-declared>",
-                    pin.algorithm,
+                    algorithm,
                     evidence,
                 )
                 continue
 
-        elif pin.algorithm in {"sha256", "prompt-history-sha256"}:
+        elif algorithm in {"sha256", "prompt-history-sha256"}:
             if not HEX64.fullmatch(declared):
                 incomplete += 1
                 evidence = (
                     f"invalid SHA-256 declaration {declared!r}"
                 )
                 problems.append(
-                    f"INCOMPLETE {kind}: {evidence}"
+                    f"INCOMPLETE {kind} algorithm={algorithm} "
+                    f"declared={declared!r}: invalid SHA-256 declaration"
                 )
                 add_finding(
                     findings,
@@ -1960,18 +2121,40 @@ def verify(
                     pin.manifest,
                     pin.field,
                     path or "<not-declared>",
-                    pin.algorithm,
+                    algorithm,
                     evidence,
                 )
                 continue
 
-        elif not HEX40.fullmatch(declared):
+        elif algorithm == "git":
+            if not HEX40.fullmatch(declared):
+                incomplete += 1
+                evidence = (
+                    f"invalid Git blob declaration {declared!r}"
+                )
+                problems.append(
+                    f"INCOMPLETE {kind} algorithm={algorithm} "
+                    f"declared={declared!r}: invalid Git object ID"
+                )
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    path or "<not-declared>",
+                    algorithm,
+                    evidence,
+                )
+                continue
+
+        else:
             incomplete += 1
             evidence = (
                 f"invalid Git blob declaration {declared!r}"
             )
             problems.append(
-                f"INCOMPLETE {kind}: {evidence}"
+                f"INCOMPLETE {kind} algorithm={algorithm!r}: "
+                "unsupported algorithm"
             )
             add_finding(
                 findings,
@@ -1979,10 +2162,36 @@ def verify(
                 pin.manifest,
                 pin.field,
                 path or "<not-declared>",
-                pin.algorithm,
+                algorithm,
                 evidence,
             )
             continue
+
+        if algorithm == "git":
+            try:
+                object_type = git.object_type(declared)
+            except Incomplete as exc:
+                incomplete += 1
+                problems.append(
+                    f"INCOMPLETE {kind} declared={declared}: {exc}"
+                )
+                continue
+
+            if object_type in {"commit", "tree", "tag"}:
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="NON_BLOB",
+                        reason="NON_BLOB_OBJECT",
+                        declared=declared,
+                        actual="<not-applicable>",
+                        path=path,
+                        object_type=object_type,
+                        algorithm=algorithm,
+                    )
+                )
+                continue
 
         if not path:
             if is_related_evidence:
@@ -2004,13 +2213,25 @@ def verify(
                     'classification="current" '
                     f"basis={quoted(pin.source_commit or resolved)}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="UNRESOLVED",
+                        reason="LOCATOR_MISSING",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path="",
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "CURRENT_REFERENCE_MISMATCH",
                     pin.manifest,
                     pin.field,
                     "<not-declared>",
-                    pin.algorithm,
+                    algorithm,
                     evidence,
                 )
             else:
@@ -2019,13 +2240,25 @@ def verify(
                     f"PATH_MISSING {kind} path=<not-declared> "
                     f"declared={declared}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="PATH_MISSING",
+                        reason="PATH_ABSENT",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path="",
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "PATH_MISSING",
                     pin.manifest,
                     pin.field,
                     "<not-declared>",
-                    pin.algorithm,
+                    algorithm,
                     f"declared={declared}",
                 )
             continue
@@ -2053,13 +2286,25 @@ def verify(
                     'classification="current" '
                     f"basis={quoted(pin.source_commit or resolved)}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="PATH_MISSING",
+                        reason="PATH_ABSENT",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path=path,
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "CURRENT_REFERENCE_MISMATCH",
                     pin.manifest,
                     pin.field,
                     path,
-                    pin.algorithm,
+                    algorithm,
                     evidence,
                 )
             else:
@@ -2067,13 +2312,25 @@ def verify(
                 problems.append(
                     f"{exc}; declared={declared}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="PATH_MISSING",
+                        reason="PATH_ABSENT",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path=path,
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "PATH_MISSING",
                     pin.manifest,
                     pin.field,
                     path,
-                    pin.algorithm,
+                    algorithm,
                     f"{exc}; declared={declared}",
                 )
             continue
@@ -2089,21 +2346,22 @@ def verify(
                 pin.manifest,
                 pin.field,
                 path,
-                pin.algorithm,
+                algorithm,
                 str(exc),
             )
             continue
 
-        if pin.algorithm in {"sha256", "prompt-history-sha256"}:
+        if algorithm in {"sha256", "prompt-history-sha256"}:
             actual = hashlib.sha256(data).hexdigest()
-        elif pin.algorithm in {"bytes", "prompt-history-bytes"}:
+        elif algorithm in {"bytes", "prompt-history-bytes"}:
             actual = str(len(data))
         else:
             actual = git_blob_sha(data)
 
         if actual != declared.lower():
             mismatch += 1
-            mismatch_identities.add(pin.value_identity)
+            if algorithm not in HISTORICAL_PROMPT_ALGORITHMS:
+                mismatch_identities.add(pin.value_identity)
 
             if is_related_evidence:
                 evidence = (
@@ -2121,13 +2379,25 @@ def verify(
                     'classification="current" '
                     f"basis={quoted(pin.source_commit or resolved)}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="MISMATCH",
+                        reason="DIGEST_MISMATCH",
+                        declared=declared,
+                        actual=actual,
+                        path=path,
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "CURRENT_REFERENCE_MISMATCH",
                     pin.manifest,
                     pin.field,
                     path,
-                    pin.algorithm,
+                    algorithm,
                     (
                         f"declared={declared} actual={actual}; "
                         f"reason={evidence}"
@@ -2138,17 +2408,41 @@ def verify(
                     f"MISMATCH {kind} path={path} "
                     f"declared={declared} actual={actual}"
                 )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="MISMATCH",
+                        reason="DIGEST_MISMATCH",
+                        declared=declared,
+                        actual=actual,
+                        path=path,
+                        algorithm=algorithm,
+                    )
+                )
                 add_finding(
                     findings,
                     "MISMATCH",
                     pin.manifest,
                     pin.field,
                     path,
-                    pin.algorithm,
+                    algorithm,
                     f"declared={declared} actual={actual}",
                 )
         else:
             ok += 1
+            classified.append(
+                ClassifiedFinding(
+                    manifest=pin.manifest,
+                    field=pin.field,
+                    classification="VERIFIED",
+                    reason="DIGEST_MATCH",
+                    declared=declared,
+                    actual=actual,
+                    path=path,
+                    algorithm=algorithm,
+                )
+            )
 
     (
         blob_pins,
@@ -2163,6 +2457,7 @@ def verify(
         resolved,
         manifests,
         findings=findings,
+        classified=classified,
     )
 
     pins += blob_pins
@@ -2178,7 +2473,7 @@ def verify(
     pins_checked = pins - excluded - invalid
 
     ledger_records: int | None = None
-
+    ledger_violations_count = 0
     try:
         ledger_violations, ledger_records = verify_ledger(
             git,
@@ -2189,18 +2484,44 @@ def verify(
             allow_missing_ledger=allow_missing_ledger,
             findings=findings,
         )
+        ledger_violations_count += len(ledger_violations)
         problems.extend(ledger_violations)
 
     except Violation as exc:
-        problems.append(
-            f"VIOLATION ledger={LEDGER_PATH}: {exc}"
-        )
-
+        ledger_violations_count += 1
+        problems.append(f"VIOLATION ledger={LEDGER_PATH}: {exc}")
     except Incomplete as exc:
         incomplete += 1
         problems.append(
             f"INCOMPLETE ledger={LEDGER_PATH}: {exc}"
         )
+
+    for finding in classified:
+        integrity.add_occurrence(
+            finding.manifest,
+            finding.field,
+            finding.algorithm,
+        )
+        tally.add(finding)
+
+    pins_total = pins
+    pins_checked = pins_total - excluded - invalid
+    if pins_checked < 0:
+        raise Violation(
+            "pin accounting underflow: "
+            f"pins={pins_total} excluded={excluded} invalid={invalid}"
+        )
+
+    integrity.silent = pins_checked - len(classified)
+    if integrity.silent < 0:
+        raise Violation(
+            "classification accounting overflow: "
+            f"pins_checked={pins_checked} classified={len(classified)}"
+        )
+    integrity.unclassified = tally.unclassified
+
+    duplicate_messages = check_occurrence_identity(classified)
+    integrity.duplicate_classifications = len(duplicate_messages)
 
     if verbose:
         print(
@@ -2213,14 +2534,33 @@ def verify(
 
         if ledger_records is not None:
             print(f"ledger_records={ledger_records}")
-
+        print("sixclass: " + " ".join(tally.summary_fields()))
+        print(
+            f"conservation_classifications={tally.candidate_instances}="
+            f"{tally.verified}+{tally.mismatch}+{tally.path_missing}+"
+            f"{tally.unresolved}+{tally.non_blob}+{tally.unclassified} "
+            f"pins_total={pins_total} pins_checked={pins_checked} "
+            f"candidate_instances_equals_pins_checked="
+            f"{tally.candidate_instances == pins_checked}"
+        )
+        print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
+        print("integrity: " + " ".join(integrity.summary_fields()))
+        print(f"ledger_violations={ledger_violations_count}")
+        for finding in classified:
+            if finding.classification != "VERIFIED":
+                print(finding.render_line())
         for problem in problems:
+            if problem.startswith(("MISMATCH ", "PATH_MISSING ", "UNBOUND_BLOB_SHA256 ")):
+                continue
             print(problem)
 
     has_violation = (
         mismatch > 0
         or missing > 0
         or unbound > 0
+        or tally.unresolved > 0
+        or tally.unclassified > 0
+        or ledger_violations_count > 0
         or any(
             problem.startswith("VIOLATION ")
             for problem in problems
