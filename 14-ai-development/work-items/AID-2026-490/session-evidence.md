@@ -27,6 +27,16 @@ document_metadata:
 
 # AID-2026-490 — Session Evidence
 
+## Session role / use case
+
+- Work Item: `AID-2026-490`
+- Session role: `SPECIFICATION_AND_IMPLEMENTATION_RECORD`
+- Use case: 记录 Issue #262 AC6 四条缺口（R29 C3/C4 纠正、B 组 C11 处置、优先级证据、穷尽性映射）的判定与证据落盘。
+- Session identity: `6b0d0df0-1874-83ec-99e7-042b1fc62568`（acct1）
+- Platform session identifier: `6b0d0df0-1874-83ec-99e7-042b1fc62568`
+
+授权来源：操作方 2026-11-30 指令，经协调方代行，非自然人签署。
+
 ## 1. Session identity and authorization
 
 - Implementing AI session: `6b0d0df0-1874-83ec-99e7-042b1fc62568`
