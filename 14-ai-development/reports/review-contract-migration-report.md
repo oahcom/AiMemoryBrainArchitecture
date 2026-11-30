@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: review-report
-  steward: AI Development Governance Steward
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Draft
