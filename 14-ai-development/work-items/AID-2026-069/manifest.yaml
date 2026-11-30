@@ -95,3 +95,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-069/session-evidence-r45.md"
     relationship: reference
+  - path: "crates/memory-store/tests/cross_crate_contract.rs"
+    relationship: code
