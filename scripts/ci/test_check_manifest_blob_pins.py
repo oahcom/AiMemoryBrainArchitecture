@@ -212,6 +212,17 @@ class BlobPinsTest(unittest.TestCase):
         self.assertIn(diagnostic, out)
         self.assertIn("path_missing=1", out)
         self.assertIn("pins=0", out)
+        self.assertIn(
+            "sixclass: candidate_instances=0 verified=0 mismatch=0 "
+            "path_missing=0 unresolved=0 non_blob=0 unclassified=0",
+            out,
+        )
+        self.assertIn(
+            "conservation_classifications=0=0+0+0+0+0+0 "
+            "pins_total=0 pins_checked=0 "
+            "candidate_instances_equals_pins_checked=True",
+            out,
+        )
 
     def test_unpinned_prompt_snapshot_path_existing_passes(self):
         path = (
