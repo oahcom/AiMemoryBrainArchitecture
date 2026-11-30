@@ -46,10 +46,19 @@ scope:
     - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-ledger-hotfix.md
     - 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
     - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-pr1570.md
+    - 14-ai-development/work-items/AID-2026-268/session-evidence-six-class-render.md
+    - 14-ai-development/work-items/AID-2026-268/prompt-snapshot-six-class-render.md
   files_to_modify:
     - .github/workflows/repository-hygiene.yml
     - scripts/ci/manifest-pin-ledger.md
     - 14-ai-development/work-items/INDEX.md
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/filter_manifest_blob_pin_diagnostics.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - scripts/ci/test_repository_hygiene_ratchet.py
+    - scripts/ci/assert_manifest_blob_pin_negative.py
+    - 14-ai-development/work-items/AID-2026-268/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-268/evidence.md
   files_out_of_scope:
     - scripts/ci/check_work_item_uniqueness.py
     - .github/workflows/document-management.yml
@@ -85,6 +94,17 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
+  - role: implementation
+    issue_refs:
+      - "#1349"
+      - "#1350"
+    implementing_ai_session: 6b0bfbeb-dab4-83ec-a72f-b6b7413e9ba7
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-six-class-render.md
+    executed_prompt_sha256: a87bde0a0badae52a7f6c6194e575152b99c28c804d544d9a8b2f4c43bde9e1b
+    executed_prompt_bytes: 94449
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-six-class-render.md
 acceptance:
   required:
     - >-
