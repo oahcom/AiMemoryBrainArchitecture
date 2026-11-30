@@ -20,6 +20,11 @@ This is necessary because the A ref is created before the projection can finish.
 After that interval, the missing projection is drift, not an indefinitely
 acceptable intermediate state.
 
+The A-side claim record is immutable after creation, so its status remains
+CLAIMED. Terminal status is projected in the B ledger and represented by
+append-only A-side event refs; therefore A=CLAIMED with a terminal B status
+is a normal terminal projection, not status drift.
+
 Known historical drift is recorded in a ratchet baseline. New drift fails.
 Resolved baseline entries are reported as BASELINE_STALE but deliberately do
 not fail: removing an old disagreement is not work that the PR introducing
@@ -382,7 +387,12 @@ def compare_authorities(
         a_status = a_record["status"]
         b_status = b_record["status"]
 
-        if a_status != b_status:
+        if a_status == "CLAIMED" and b_status in TOMBSTONE_STATUSES:
+            lines.append(
+                f"PROJECTED_TERMINAL {work_item_id} "
+                f"claim={a_status} ledger={b_status}"
+            )
+        elif a_status != b_status:
             lines.append(
                 f"STATUS_MISMATCH {work_item_id} "
                 f"claim={a_status} ledger={b_status}"

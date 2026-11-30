@@ -74,10 +74,31 @@ The checker detects four classes of disagreement:
 
 1. **A-only beyond the grace period** — an A-side claim has no corresponding B-side ledger entry after the allowed projection interval.
 2. **Active B-only** — the B-side ledger contains an active claim without a corresponding A-side claim.
-3. **Status mismatch** — both authorities contain the work-item claim but disagree on its status.
+3. **Status comparison** — status differences are evaluated according to the immutable A-record lifecycle projection rules below.
 4. **PR or work-item path binding mismatch** — both authorities refer to the claim but disagree on its PR binding or work-item path binding.
 
 The checker treats these as distinct findings so that the operator can identify the form of divergence rather than receiving only a generic inconsistency result.
+
+## Status comparison and terminal projection
+
+The A-side claim record is immutable after creation. Its `status` is written as `CLAIMED` in the claim record and is not rewritten when the work item reaches a terminal state. Terminal lifecycle state is carried by the B-side ledger and by append-only A-side event refs. Therefore, comparing the A record's immutable status directly to the B ledger's current lifecycle status would incorrectly classify normal completion as drift.
+
+The status comparison has three outcomes:
+
+1. **Same status — consistent.** If `A.status == B.status`, the authorities agree.
+2. **Expected terminal projection — consistent.** If `A.status == CLAIMED` and `B.status` is one of `MERGED`, `ABANDONED`, or `EXPIRED`, the difference is the expected terminal projection. The checker emits an informational `PROJECTED_TERMINAL <id> claim=CLAIMED ledger=<status>` line. This line is not a violation and is not counted as a baseline entry.
+3. **Unexpected mismatch — drift.** Every other status difference is reported as `STATUS_MISMATCH <id> claim=<A> ledger=<B>` and fails with exit code `1` unless covered by the baseline. For example, `A.status == ABANDONED` with `B.status == CLAIMED`, or `A.status == MERGED` with `B.status == CLAIMED`, remains a mismatch.
+
+The three-way rule prevents expected terminal projections from making the gate permanently red while preserving detection of reverse or otherwise unsupported status transitions.
+
+The CI failure on AID-2026-400 is direct evidence of the previous判据 defect. The observed annotation was:
+
+```text
+[annotation/failure] .github:108 STATUS_MISMATCH AID-2026-400 claim=CLAIMED ledger=MERGED
+[annotation/failure] .github:110 Process completed with exit code 1.
+```
+
+The A claim ref `refs/heads/aid-claims/AID-2026-400` contained `status: CLAIMED`; the B ledger row for the same work item contained `status: MERGED` and referenced PR #1689. Because the A record is immutable and terminal state is projected to B and A-side event refs, this was a normal terminal projection, not drift. The prior checker incorrectly treated it as `STATUS_MISMATCH`. The same reasoning applies to the previous baseline entry `STATUS_MISMATCH AID-2026-406` (A=`CLAIMED`, B=`ABANDONED`); that entry is removed rather than retained as historical drift.
 
 ## Grace-period rationale
 
@@ -95,8 +116,9 @@ The baseline is a ratchet, not a general waiver:
 - A baseline entry is removed when its corresponding disagreement is repaired.
 - A stale baseline entry does not fail the gate. Stale means the corresponding finding is no longer present; it is informational and does not turn a repaired condition into a failure.
 - Adding a new baseline entry requires a separately reviewed baseline change. The baseline must not be used to silently absorb newly introduced drift.
+- Informational `PROJECTED_TERMINAL` lines are not baseline kinds, are not counted as observed drift, and do not increase the baseline count.
 
-The current baseline contains 34 historical entries. This count is also reflected in the real-ref checker output recorded below.
+The current baseline contains 34 historical entries: 32 legacy B-only active reservations and two permanent A-only projection-loss cases. It contains no status-mismatch entry for AID-2026-406 because the A=`CLAIMED` / B-terminal combination is an expected terminal projection, not drift.
 
 ## Fail-closed behavior and exit codes
 
@@ -127,28 +149,29 @@ The job display name is `Claim authority drift`. This is the proposed check cont
 
 ## Test coverage matrix
 
-The local test suite contains 16 self-tests using temporary Git repositories and does not require network access.
+The revised local test suite contains 17 self-tests using temporary Git repositories and does not require network access.
 
 1. Detects a matching A-side and B-side claim without reporting drift.
 2. Detects an A-only claim after the grace period.
 3. Does not classify an A-only claim still within the grace period as permanent drift.
 4. Detects an active B-only claim.
-5. Detects a status disagreement between the two authorities.
-6. Detects a pull-request binding mismatch.
-7. Detects a work-item path binding mismatch.
-8. Recognizes a finding already recorded in the ratchet baseline.
-9. Reports a new, unbaselined finding as drift.
-10. Reports stale baseline entries without failing solely because they are stale.
+5. Recognizes a B-side tombstone without a corresponding A-side record.
+6. Detects an actual status mismatch in the reverse direction, A=`ABANDONED` and B=`CLAIMED`.
+7. Detects a pull-request binding mismatch.
+8. Detects a work-item path binding mismatch.
+9. Fails closed when a required A-side claim field is missing.
+10. Fails closed when authority YAML cannot be parsed.
 11. Fails closed when a required Git ref cannot be read.
-12. Fails closed when authority YAML cannot be parsed.
-13. Fails closed when required claim fields are missing.
-14. Supports an empty B-side ledger represented by a null `claims:` value.
-15. Exercises local/offline operation against temporary repository refs.
-16. Verifies the documented result and exit behavior for the checker.
+12. Detects an A-only mismatch in offline mode.
+13. Supports offline operation when the local A-record directory is absent.
+14. Verifies that a baseline entry absorbs known drift but does not absorb new drift.
+15. Reports stale baseline entries without failing solely because they are stale.
+16. Verifies schema-format output and counts.
+17. Verifies that A=`CLAIMED` with B=`MERGED` exits `0` and emits `PROJECTED_TERMINAL`.
 
 ## Local verification results
 
-The unit test command was run on the local Windows environment:
+The earlier local test run, before the status-rule correction, reported:
 
 ```text
 python -m unittest discover -s scripts/ci -p 'test_check_claim_authority_drift.py'
@@ -158,7 +181,9 @@ OK
 0 errors
 ```
 
-The checker was also run against the real local refs:
+That result did not exercise the immutable-A/terminal-B projection case and therefore did not detect the status-rule defect.
+
+The earlier checker run against the real local refs reported:
 
 ```text
 python scripts/ci/check_claim_authority_drift.py
@@ -166,7 +191,16 @@ A=31 B=229 in_flight=4 baselined=34
 CLAIM-AUTHORITY-DRIFT: PASS
 ```
 
-The checker exited with code `0`.
+The checker exited with code `0`. This local result did not establish that the status comparison correctly handled terminal projections.
+
+The subsequent GitHub Actions CI run exposed the defect for AID-2026-400:
+
+```text
+[annotation/failure] .github:108 STATUS_MISMATCH AID-2026-400 claim=CLAIMED ledger=MERGED
+[annotation/failure] .github:110 Process completed with exit code 1.
+```
+
+The evidence above establishes the false-positive classification in the previous implementation. The revised 17-test suite and revised checker still require execution after these file changes; no passing result for the revised implementation is claimed here.
 
 ## Test-fixture defects found and repaired
 
@@ -177,13 +211,14 @@ During local validation, four fixture or assertion defects were identified and c
 3. **Unchanged-content commit:** a fixture operation attempted `git commit` when the content had not changed, causing Git to reject the commit. The fixture was corrected to avoid committing unchanged content.
 4. **Wrong schema assertion type:** the test expected the wrong type for `baseline_stale`. The assertion was corrected because `baseline_stale` is a list.
 
-The reported 16-test result is from the suite after these corrections.
+The reported 16-test result is from the suite after these corrections and before the additional terminal-projection test.
 
 ## Outstanding work and limits
 
 The following items have not been completed or claimed:
 
-- GitHub Actions CI has not yet run on the pushed pull request.
+- The revised checker and 17-test suite have not yet been run after the status-rule correction.
+- The real-ref checker has not yet been rerun after removing the AID-2026-406 baseline entry and implementing terminal-projection handling.
 - Independent review has not been assigned or recorded.
 - Owner acceptance has not been assigned or recorded.
 - The new workflow check has not been established as a branch-protection required context.

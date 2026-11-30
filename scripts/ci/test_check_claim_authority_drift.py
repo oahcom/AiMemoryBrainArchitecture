@@ -324,9 +324,13 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
 
     def test_06_status_mismatch_fails(self) -> None:
         item = "AID-2026-006"
-        self.add_a(item, status="CLAIMED")
-        self.write_ledger([ledger_row(item, status="ABANDONED")])
-        self.check_case("status mismatch", 1, "STATUS_MISMATCH AID-2026-006")
+        self.add_a(item, status="ABANDONED")
+        self.write_ledger([ledger_row(item, status="CLAIMED")])
+        self.check_case(
+            "reverse status mismatch",
+            1,
+            "STATUS_MISMATCH AID-2026-006 claim=ABANDONED ledger=CLAIMED",
+        )
 
     def test_07_pr_binding_mismatch_fails(self) -> None:
         item = "AID-2026-007"
@@ -461,6 +465,16 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
         self.assertEqual(schema["baselined"], [])
         self.assertEqual(schema["baseline_stale"], [])
         self.assertEqual(schema["counts_by_kind"], {})
+
+    def test_17_claimed_a_with_merged_b_is_projected_terminal(self) -> None:
+        item = "AID-2026-019"
+        self.add_a(item, status="CLAIMED")
+        self.write_ledger([ledger_row(item, status="MERGED")])
+        self.check_case(
+            "terminal status projection",
+            0,
+            f"PROJECTED_TERMINAL {item} claim=CLAIMED ledger=MERGED",
+        )
 
 
 def main() -> int:

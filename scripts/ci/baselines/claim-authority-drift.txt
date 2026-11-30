@@ -1,6 +1,8 @@
 # Ratchet baseline for historical drift predating the #1733 DUAL-AUTHORITY
-# projection. It records legacy active B-only migration reservations and the
-# status disagreement for AID-2026-406.
+# projection. It records legacy B-only active reservations predating
+# registration #1733 and two permanently missing A-only projections.
+# Terminal projection is not drift: A claim records are immutable, so
+# A=CLAIMED with a terminal B status is expected; AID-2026-406 is not listed.
 #
 # New drift of these kinds always exits 1 unless explicitly added through a
 # separately reviewed baseline change. Remove an entry when its disagreement
@@ -38,8 +40,6 @@ B_ONLY_ACTIVE AID-2026-421
 B_ONLY_ACTIVE AID-2026-422
 B_ONLY_ACTIVE AID-2026-423
 B_ONLY_ACTIVE AID-2026-426
-
-STATUS_MISMATCH AID-2026-406
 
 # These two A claims never received their B projection within the grace
 # period. They are permanent-loss cases from the #1733 saga; remove each
