@@ -88,12 +88,12 @@ The incremental contribution preserves:
 The primary purpose of the counting contract is to prevent misleading interpretations such as:
 
 ```text
-pins=611 excluded=0 invalid=0 pins_checked=611 ok=611
+pins=639 excluded=0 invalid=0 pins_checked=639 ok=639
 ```
 
 In particular, `ok` describes successful evaluations, not an independent count of all declared pins regardless of classification.
 
-Under the final measurement, all 611 declared pins were checked and all 611 passed.
+Under the final measurement, all 639 declared pins were checked and all 639 passed.
 
 The `excluded` counter remains part of the accounting contract. Its measured value is zero.
 
@@ -116,7 +116,7 @@ An absent-prompt-snapshot sentinel recognized by `is_absent_prompt_snapshot_sent
 For the measured current tree:
 
 ```text
-pins=611
+pins=639
 ```
 
 This is the declaration population, not a count of successful evaluations.
@@ -176,7 +176,7 @@ The number of declared pins remaining eligible for ordinary verification after e
 For the measured current tree:
 
 ```text
-pins_checked=611
+pins_checked=639
 ```
 
 For the immutable negative fixture:
@@ -214,7 +214,7 @@ pins_checked == pins - excluded - invalid
 For the measured current tree:
 
 ```text
-611 == 611 + 0 + 0
+639 == 639 + 0 + 0
 ```
 
 For the immutable negative fixture:
@@ -244,11 +244,11 @@ They must not be interpreted as a replacement for the declaration-population acc
 For example, the final current-tree result is:
 
 ```text
-pins=611
+pins=639
 excluded=0
 invalid=0
-pins_checked=611
-ok=611
+pins_checked=639
+ok=639
 mismatch=0
 path_missing=0
 incomplete=0
@@ -257,11 +257,11 @@ unbound=0
 
 The correct interpretation is:
 
-- 611 pins were declared.
+- 639 pins were declared.
 - Zero pins were excluded.
 - Zero pins had missing or invalid reference modes.
-- All 611 pins were eligible and evaluated.
-- All 611 evaluated pins passed.
+- All 639 pins were eligible and evaluated.
+- All 639 evaluated pins passed.
 - No mismatch, missing path, incomplete verification, or unbound blob SHA-256 result was reported.
 
 The following interpretation is incorrect:
@@ -273,15 +273,15 @@ The population identity explicitly separates checked, excluded, and invalid decl
 For the supplied final candidate, all three population classifications are unambiguous:
 
 ```text
-pins=611
-pins_checked=611
+pins=639
+pins_checked=639
 excluded=0
 invalid=0
 ```
 
 The zero values for `mismatch`, `path_missing`, `incomplete`, and `unbound` apply to the reported verification result. They do not independently establish that unexecuted repository checks passed.
 
-## 5. Why the verification population is 611
+## 5. Why the verification population is 639
 
 The governing contract is:
 
@@ -338,18 +338,18 @@ The two AID-2026-261 sentinel entries remain absent from the baseline. This incr
 
 The `excluded` counter is retained but is zero in the supplied current-tree measurement. There is no additional unconditional exclusion of snapshot-family declarations.
 
-The remaining 611 pins form the complete ordinary verification population for the final candidate measurement.
+The remaining 639 pins form the complete ordinary verification population for the final candidate measurement.
 
 ## 6. Final current-tree measurement
 
 Candidate commit:
 
-`e0fe0238da4a63c955fefccbb6b667c7a25d8006`
+`79e16a7b6e75288589fcb7fe451f37c64b4bf4db`
 
 Measured checker output:
 
 ```text
-main=e0fe0238da4a63c955fefccbb6b667c7a25d8006 manifests=212 pins=611 ok=611 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=611
+main=79e16a7b6e75288589fcb7fe451f37c64b4bf4db manifests=218 pins=639 ok=639 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=639
 ledger_records=2
 rc=0
 ```
@@ -358,12 +358,12 @@ Accounting:
 
 | Field | Value | Interpretation |
 |---|---:|---|
-| `manifests` | 212 | Manifests scanned |
-| `pins` | 611 | Total declared pins |
+| `manifests` | 218 | Manifests scanned |
+| `pins` | 639 | Total declared pins |
 | `excluded` | 0 | Retained exclusion counter; no declared pins excluded |
 | `invalid` | 0 | Missing or invalid reference modes |
-| `pins_checked` | 611 | Pins actually evaluated |
-| `ok` | 611 | Successful evaluations |
+| `pins_checked` | 639 | Pins actually evaluated |
+| `ok` | 639 | Successful evaluations |
 | `mismatch` | 0 | Mismatches reported |
 | `path_missing` | 0 | Missing paths reported |
 | `incomplete` | 0 | Incomplete checks reported |
@@ -374,10 +374,10 @@ Accounting:
 The accounting identity is:
 
 ```text
-611 == 611 + 0 + 0
+639 == 639 + 0 + 0
 ```
 
-The checker returned zero because all 611 declared pins were evaluated and no verification or policy findings were reported.
+The checker returned zero because all 639 declared pins were evaluated and no verification or policy findings were reported.
 
 The result establishes that ordinary prompt-summary verification is active. Prompt-summary entries that do not match the absent-snapshot sentinel are not silently excluded.
 
@@ -507,7 +507,7 @@ The supplied verification results are:
 
 | Verification gate | Result |
 |---|---|
-| `check_manifest_blob_pins.py --commit HEAD` | Passed; 212 manifests, 611 pins, 0 excluded, 0 invalid, 611 checked, 611 OK |
+| `check_manifest_blob_pins.py --commit HEAD` | Passed; 218 manifests, 639 pins, 0 excluded, 0 invalid, 639 checked, 639 OK |
 | `test_check_manifest_blob_pins.py` | Passed, 60 tests |
 | `tests/test_manifest_pin_ledger.py` | Passed, 10 tests |
 | Resolver and negative-assertion unittest targets | Passed, 15 tests |
@@ -515,7 +515,7 @@ The supplied verification results are:
 | `gate_ratchet.py` for `manifest-blob-pins` | Passed |
 | `check_traceability.py --index-only` | Passed, zero errors |
 | `check_document_management.py --require-changed origin/main` | Passed |
-| `check_manifest_parse.py` | Passed, 212 manifests parsed |
+| `check_manifest_parse.py` | Passed, 218 manifests parsed |
 | `check_line_endings.py` | Passed, zero violations |
 | `check_work_item_manifest_schema.py` | Passed, rc 0 |
 | Hygiene gate | Passed, rc 0 |
