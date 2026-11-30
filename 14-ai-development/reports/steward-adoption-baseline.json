@@ -58,7 +58,6 @@
     "07-agent-integration/inference-boundary-model.md",
     "07-agent-integration/telemetry-model.md",
     "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md",
-    "08-bmcp-protocol/protocol-index.zh-CN.md",
     "09-security-governance/README.md",
     "09-security-governance/scope-and-revocation-policy.md",
     "14-ai-development/AI-EXEC-002.md",
