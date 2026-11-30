@@ -33,14 +33,23 @@ The historical disposition was:
 
 These figures describe the historical snapshot only. They must not be rewritten to describe a later main state.
 
-## Four-file package
+## Historical diagnostic records
+
+The historical package consists of the unchanged active baseline
+and three separately retained audit records:
 
 1. `scripts/ci/baselines/manifest-blob-pins.txt`
-2. `scripts/ci/baselines/pending-historical-diagnostics.md`
-3. `scripts/ci/defects/DEFECT-1-frontmatter-blob-sha.md`
-4. `scripts/ci/defects/DEFECT-2-nested-gate-a-reconstruction.md`
+   (preserved unchanged; not part of this PR's diff)
+2. `14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md`
+3. `14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md`
+4. `14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md`
 
-The two defect records remain open. The pending ledger retains 18 diagnostics as pending historical review, not as fixed or resolved.
+The pending ledger retains 18 historical diagnostics.
+Both defect records remain OPEN.
+
+The historical manifest-pin ledger note below records the
+subsequently corrected provenance issue. It is not a current
+checker finding.
 
 ### Historical manifest-pin ledger note
 

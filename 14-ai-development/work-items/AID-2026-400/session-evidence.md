@@ -58,6 +58,8 @@ Attribution:
 
 `user-authorized operator (delegated by account owner)`
 
+implementing_ai_session: 6b0a1b64-6df8-83ec-8431-04f6ca874252
+
 # Actual AI input
 
 The frozen task input is:
@@ -87,9 +89,9 @@ The AI-authored output in this session consists of:
    - 4 active ratchet findings retained at that historical snapshot.
 2. The exact four-file historical record package:
    - `scripts/ci/baselines/manifest-blob-pins.txt`
-   - `scripts/ci/baselines/pending-historical-diagnostics.md`
-   - `scripts/ci/defects/DEFECT-1-frontmatter-blob-sha.md`
-   - `scripts/ci/defects/DEFECT-2-nested-gate-a-reconstruction.md`
+   - `14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md`
+   - `14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md`
+   - `14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md`
 3. The ruling that the pending ledger and both defect records retain the original historical discovery anchor; later checker states must be recorded separately rather than overwriting historical facts.
 4. The ruling that PR #1531 must not absorb the upstream ledger repair or bypass the ledger `INCOMPLETE` finding by changing the checker, ledger, or baseline.
 5. The current-candidate validation boundary: the audit-only candidate was rebuilt directly on the exact main commit recorded as its validation base; it passes the baseline ratchet with `base=2 candidate=2 added=0 removed=0 current=2 regressions=0`; the upstream ledger `INCOMPLETE` finding is no longer present in the current checker result.
