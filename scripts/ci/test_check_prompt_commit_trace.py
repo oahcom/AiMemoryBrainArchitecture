@@ -576,6 +576,109 @@ class ComparisonBaseTests(unittest.TestCase):
                 ratchet_violations(rows, base_snapshot, base_ids), []
             )
 
+    def test_historical_base_snapshot_prevents_stale_baseline_false_findings(self):
+        work_ids = ("AID-2026-101", "AID-2026-102")
+
+        stale_findings = ["digest_unpinned", "commit_absent"]
+        measured_findings = [
+            "digest_unpinned",
+            "commit_absent",
+            "digest_head_mismatch",
+            "digest_pinned_mismatch",
+        ]
+
+        stale_committed_baseline = {
+            "manifests": {
+                work_id: {
+                    "primary_status": "NO_TRACE",
+                    "findings": stale_findings,
+                }
+                for work_id in work_ids
+            }
+        }
+
+        # This is the snapshot produced by the current checker at the
+        # historical comparison base, not a newly committed baseline.
+        measured_historical_base = {
+            "manifests": {
+                work_id: {
+                    "primary_status": "NO_TRACE",
+                    "findings": measured_findings,
+                }
+                for work_id in work_ids
+            }
+        }
+
+        historical_head_result = {
+            "manifests": [
+                {
+                    "work_item_id": work_id,
+                    "primary_status": "NO_TRACE",
+                    "findings": measured_findings,
+                }
+                for work_id in work_ids
+            ]
+        }
+
+        base_manifest_ids = set(work_ids)
+
+        # Demonstrate the exact false-positive source.
+        self.assertEqual(
+            ratchet_violations(
+                historical_head_result,
+                stale_committed_baseline,
+                base_manifest_ids,
+            ),
+            [
+                "NEW_FINDINGS:AID-2026-101:"
+                "digest_head_mismatch,digest_pinned_mismatch",
+                "NEW_FINDINGS:AID-2026-102:"
+                "digest_head_mismatch,digest_pinned_mismatch",
+            ],
+        )
+
+        # The historical regression must compare against the current
+        # checker's measured state at the historical base.
+        self.assertEqual(
+            ratchet_violations(
+                historical_head_result,
+                measured_historical_base,
+                base_manifest_ids,
+            ),
+            [],
+        )
+
+
+class HistoricalWorkflowContractTests(unittest.TestCase):
+    def test_historical_ratchet_uses_measured_base_snapshot(self):
+        workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github/workflows/gates.yml"
+        )
+        content = workflow.read_text(encoding="utf-8")
+
+        marker = (
+            "- name: Reproduce the historical "
+            "#1453 false-new-manifest failure"
+        )
+        start = content.index(marker)
+        next_step = content.find("\n      - name:", start + len(marker))
+        step = content[start:] if next_step == -1 else content[start:next_step]
+
+        self.assertIn(
+            '--baseline "$RUNNER_TEMP/historical-base-snapshot.json"',
+            step,
+        )
+        self.assertIn(
+            '--base-snapshot "$RUNNER_TEMP/historical-base-snapshot.json"',
+            step,
+        )
+        self.assertNotIn("historical-committed-baseline.json", step)
+        self.assertIn(
+            'grep -Eq "RATCHET NEW_FINDINGS:AID-2026-10(1|2):"',
+            step,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
