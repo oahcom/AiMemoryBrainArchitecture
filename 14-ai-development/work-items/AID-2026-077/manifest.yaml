@@ -53,6 +53,7 @@ authorization:
   platform_state_change: "NOT_GRANTED - no required context, workflow permission or protection payload is modified"
   architecture_spec_change: "NOT_GRANTED - no ADR, BMCP specification or other canonical document is modified"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-077/manifest.yaml

@@ -38,6 +38,7 @@ authorization:
   architecture_spec_change: "NOT_GRANTED - no ADR, no BMCP specification and no canonical architecture document is modified"
   failing_head_experiment: "RUN - executed under stage B against the payload that requires rust-workspace-test, on pull request #1038 (branch governance/wo01c-failing-head, head b5cf4f25): the required check rust-workspace-test failed (check run 138943464904) and PUT /pulls/1038/merge returned 405 Required status check \"rust-workspace-test\" is failing, while GET on that pull request reported mergeable: true with mergeable_state: blocked - the boolean is a cache that does not include check outcomes. Recorded in PR-GOVERNANCE-001 section 7 by pull request #1040 (see B3)"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-061/manifest.yaml
