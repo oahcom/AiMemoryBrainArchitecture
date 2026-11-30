@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-463
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1701
+  pull_request_number: 1818
+  source_branch: fix/1701-review-contract-migration
+  created_at: "2026-11-30T14:10:18Z"
+  expires_at: "2026-12-14T14:10:18Z"
+  nonce: "6c2e257fa2be1e7bbf2b4547118b214d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-463/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-463
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
