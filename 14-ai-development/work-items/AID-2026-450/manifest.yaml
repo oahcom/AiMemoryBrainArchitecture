@@ -1,0 +1,96 @@
+work_item_id: AID-2026-450
+title: "Correct post-merge ownership handling in the work-item uniqueness gate"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  The defect causes two required CI contexts to reject otherwise valid
+  post-merge commits whenever they introduce a newly claimed work-item ID.
+  The repair changes ownership evaluation in a required checker. Pull-request
+  enforcement must remain unchanged, and the authoritative A/B/D allocation
+  and projection rules must continue to execute.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+base_branch: main
+base_commit_sha: "267733e311cff37c1c852d49343bdabfa1c1b0b0"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+scope:
+  objective: >-
+    Correct the asymmetry between A-claim and B-ledger ownership evaluation
+    in scripts/ci/check_work_item_uniqueness.py. An identity-free post-merge
+    push must not re-evaluate ownership against the PR that already acquired
+    the allocation, while retaining authoritative ledger loading, A-claim
+    enumeration, A/B/D projection checks, duplicate detection and all
+    pull-request-time ownership restrictions.
+  issue: "#1796"
+  decisions:
+    - "Use a checker-level repair, not a workflow-level repair."
+    - "Skip B-ledger ownership-conflict evaluation only when pull_request is None."
+    - "Do not remove --registry-ref or --remote from either push invocation."
+    - "Keep is_own_claim unchanged for identified pull-request candidates."
+    - "Keep A-claim authorization and all A/B/D allocation checks unchanged."
+    - "Preserve MERGED, ABANDONED and EXPIRED as permanent reservations."
+    - "Reject an identical pull-request number presented by another repository."
+evidence: 14-ai-development/work-items/AID-2026-450/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+prompt_sha256: "57de57fc54bf69506fadffd685f7dc94c2d13d95bf5031c021536bb22a8f2327"
+prompt_file_blob_sha: "49bcb787bfeccae81ffc66da72dd3653764b6f80"
+prompt_commit_trace_initial_registration: true
+documentation:
+  - path: "00-governance/architecture-invariants.md"
+    relationship: normative
+  - path: scripts/ci/check_work_item_uniqueness.py
+    relationship: implementation
+  - path: scripts/ci/test_work_item_uniqueness.py
+    relationship: code
+  - path: .github/workflows/document-management.yml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-450/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#1796"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-450/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-450/prompt-v1.md
+    executed_prompt_sha256: "57de57fc54bf69506fadffd685f7dc94c2d13d95bf5031c021536bb22a8f2327"
+    executed_prompt_bytes: 5198
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The intended implementation is a narrowly scoped conditional around
+    construction of the B-ledger ownership-conflict map. The conditional
+    prevents identity-free post-merge pushes from re-evaluating ownership.
+    Authoritative registry loading, A-claim enumeration, projection
+    validation and all identified pull-request ownership checks remain active.
+  files_changed:
+    - scripts/ci/check_work_item_uniqueness.py
+    - scripts/ci/test_work_item_uniqueness.py
+  tests:
+    - "Authoritative-ledger post-merge push regression"
+    - "Exact owning pull-request positive control"
+    - "Same pull-request number in a different repository negative control"
+    - "Existing work-item uniqueness test suite"
+    - "Both required CI contexts on the implementation PR"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Implementation, exact-HEAD CI and independent review are not yet recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
