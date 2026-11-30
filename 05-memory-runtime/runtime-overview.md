@@ -168,35 +168,68 @@ ActivationRecommendation is advisory only. G alone decides Context mutations and
 
 Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f14408ba62447c11172d65b93a279fef96d175`; I `5591ad3620ec3f5d74194bd79556dcf3e25bea07`; G `3d2c065be863bc1d349faaeece6f6eaa0047abae`; H `1ee65928f123d92a4758b0de09bc8d6df1e46253`; C `35de58ddc93c5f1e554596cdfc430cd6c392d355`; B `66adf6bdcf5ec69a146fe75afe20ce3b85af8448`.
 
-## Phase 3 Contract Freeze Addendum (ChatGPT Owner F — 2026-11-30)
+## Phase 3 Contract Freeze Addendum — Candidate Cross-Owner Contract (2026-11-30)
+
+**Status: CANDIDATE — PENDING CROSS-OWNER ACCEPTANCE.** This Addendum is a proposal for coordinated Phase 3 contract convergence. It MUST NOT be represented as `DECIDED`, `FROZEN`, or accepted by Owners D/E/G/H/I. The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This Addendum does not override or upgrade any of these metadata values.
 
 ### Runtime Contract and Ownership
-Owner F owns runtime orchestration, retrieval, activation, scheduling, working-set management, and the construction of RuntimeContextProposal.
-Owner G owns Memory Context validation, mutation, ContextVersion creation and persistence, and DeliveryLedger management.
-Owner D owns Canonical Memory commit-position semantics; Owner I owns derived-index projection and suppression correctness.
+
+Owner F owns runtime orchestration, retrieval, activation, scheduling, working-set management, and construction of `RuntimeContextProposal`.
+
+Owner G owns Memory Context validation, mutation, `ContextVersion` creation and persistence, and `DeliveryLedger` management.
+
+Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, and `ForgetFenceGeneration`.
+
+Owner E owns compilation, derived-index projection, index publication, and `IndexWatermark` generation and advancement.
+
+Owner F owns retrieval-stage consumption of `IndexWatermark`, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
+
+Owner I owns authorization policy, `PermissionEpoch`, permission decisions, revocation, and global Forget policy. I does not own derived-index compilation, projection, publication, or watermark correctness.
+
+Owner H owns protocol-level message and transport contract definitions and their associated protocol authority boundaries. Protocol adoption requires explicit H Owner and Architecture Owner ratification.
+
 Runtime components MUST preserve the separation between Canonical Memory, Memory Context, and Applied Context. Runtime processing MUST NOT mutate Canonical Memory or directly commit Memory Context.
 
 ### Strong Types and Cursor Semantics
-The following are distinct strong types: CanonicalCommitCursor, AggregateRevision, LifecycleEventCursor, IndexWatermark, ContextVersion, PermissionEpoch, and ForgetFenceGeneration.
+
+The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevision`, `LifecycleEventCursor`, `IndexWatermark`, `ContextVersion`, `PermissionEpoch`, and `ForgetFenceGeneration`.
+
 Implicit conversion, integer coercion, equality comparison, ordering, or substitution across these types MUST NOT be permitted.
-CanonicalCommitCursor identifies canonical commit order; AggregateRevision identifies aggregate state; LifecycleEventCursor identifies lifecycle-event progress.
-IndexWatermark identifies projection progress and MUST retain its projection identity, generation, and applied canonical/lifecycle positions.
-ContextVersion identifies an immutable Memory Context snapshot; PermissionEpoch identifies authorization state; ForgetFenceGeneration identifies the authoritative Forget suppression generation.
+
+`CanonicalCommitCursor` identifies canonical commit order; `AggregateRevision` identifies aggregate state; `LifecycleEventCursor` identifies lifecycle-event progress.
+
+`IndexWatermark` identifies projection progress and MUST retain its projection identity, generation, and applied canonical/lifecycle positions.
+
+`ContextVersion` identifies an immutable Memory Context snapshot; `PermissionEpoch` identifies authorization state; `ForgetFenceGeneration` identifies the authoritative Forget suppression generation.
 
 ### Retrieval/Activation/Consistency Invariants
-Every retrieval candidate MUST bind an exact MemoryVersionId, AggregateRevision, CanonicalCommitCursor, LifecycleEventCursor, and provenance; an index hit alone MUST NOT establish canonical authority.
+
+Every retrieval candidate MUST bind an exact `MemoryVersionId`, `AggregateRevision`, `CanonicalCommitCursor`, `LifecycleEventCursor`, and provenance; an index hit alone MUST NOT establish canonical authority.
+
 Activation MUST enforce Forget, permission, lifecycle, and version-validity constraints before relevance, priority, or budget evaluation. Activation produces recommendations only and MUST NOT mutate Memory Context.
-When IndexWatermark does not cover the requested CanonicalCommitCursor, STRICT consistency MUST wait for sufficient coverage or fail/reject at the deadline.
-Non-STRICT consistency MAY return results only as explicitly PARTIAL when coverage is insufficient and policy permits degradation; it MUST NOT report COMPLETE or bypass permission or Forget validation.
+
+When `IndexWatermark` does not cover the requested `CanonicalCommitCursor`, STRICT consistency MUST wait for sufficient coverage or fail/reject at the deadline.
+
+Non-STRICT consistency MAY return results only as explicitly `PARTIAL` when coverage is insufficient and policy permits degradation; it MUST NOT report `COMPLETE` or bypass permission or Forget validation.
+
+Owner E is responsible for producing and publishing projection watermarks. Owner F is responsible for consuming and evaluating them. Owner I remains authoritative for permission and global Forget policy; Owner D remains authoritative for canonical commit and Forget fence state.
 
 ### Forget Fence & Commit Boundary
-F MUST send G a RuntimeContextProposal containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, IndexWatermark, PermissionEpoch, ForgetFenceGeneration, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
-F MUST NOT create, modify, or persist ContextVersion or DeliveryLedger records. G exclusively validates and commits ContextEntry/ChangeSet mutations, creates and persists immutable ContextVersion snapshots, and manages DeliveryLedger delivery records.
-G MUST revalidate candidate versions, PermissionEpoch, ForgetFenceGeneration, budget, sufficiency, and current ContextVersion at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
-ContextVersion commit success MUST NOT be interpreted as delivery success; delivery outcome MUST be represented independently by DeliveryLedger.
-Every retrieval, activation, cache fill/hit, working-set reuse, prefetch, queued task, and retry MUST enforce the current ForgetFenceGeneration. Late or replayed events MUST NOT resurrect suppressed memories.
+
+F MUST send G a `RuntimeContextProposal` containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, `IndexWatermark`, `PermissionEpoch`, `ForgetFenceGeneration`, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
+
+F MUST NOT create, modify, or persist `ContextVersion` or `DeliveryLedger` records. G exclusively validates and commits `ContextEntry`/`ChangeSet` mutations, creates and persists immutable `ContextVersion` snapshots, and manages `DeliveryLedger` delivery records.
+
+G MUST revalidate candidate versions, `PermissionEpoch`, `ForgetFenceGeneration`, budget, sufficiency, and current `ContextVersion` at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
+
+ContextVersion commit success MUST NOT be interpreted as delivery success; delivery outcome MUST be represented independently by `DeliveryLedger`.
+
+Every retrieval, activation, cache fill/hit, working-set reuse, prefetch, queued task, and retry MUST enforce the current `ForgetFenceGeneration`. Late or replayed events MUST NOT resurrect suppressed memories.
+
+D provides authoritative canonical commit and Forget fence state. E provides derived-index publication and projection progress. F consumes those representations and enforces runtime retrieval freshness and suppression. I provides authoritative permission decisions, PermissionEpoch, revocation, and global Forget policy. G enforces the final Context commit boundary.
 
 ### Forget Concurrency Test Matrix (Mandatory)
+
 - F-TC-01: Forget fence advances before retrieval; suppressed memories MUST NOT enter candidates.
 - F-TC-02: Forget fence advances during retrieval; stale results MUST be filtered or rejected before return.
 - F-TC-03: Forget fence advances during activation; stale candidates MUST NOT remain eligible for proposal.
@@ -206,3 +239,33 @@ Every retrieval, activation, cache fill/hit, working-set reuse, prefetch, queued
 - F-TC-07: A late, reordered, or replayed index projection event arrives after Forget; it MUST NOT remove suppression or resurrect the forgotten memory.
 - F-TC-08: An old prefetch, queued task, or retry resumes after Forget; it MUST revalidate the current fence and be cancelled or rejected if stale.
 - F-TC-09: Forget advancement races with G commit, or fence authority is unavailable; commit MUST obey authoritative linearization and MUST fail closed whenever current fence state cannot be established.
+
+### Cross-Owner Acceptance and Signature Register
+
+The following acceptance register is part of this Candidate Addendum. No acceptance is implied by authorship, review, implementation, historical discussion, or the presence of related artifacts.
+
+| Contract item | Required cross-owner acceptance | Current status |
+|---|---|---|
+| F-TC-01 | D / E / F / I | PENDING |
+| F-TC-02 | D / E / F / I | PENDING |
+| F-TC-03 | D / E / F / I | PENDING |
+| F-TC-04 | D / E / F / G / I | PENDING |
+| F-TC-05 | D / F / G / I | PENDING |
+| F-TC-06 | D / E / F / I | PENDING |
+| F-TC-07 | D / E / F / I | PENDING |
+| F-TC-08 | D / E / F / I | PENDING |
+| F-TC-09 | D / E / F / G / I | PENDING |
+
+**Consolidated cross-owner signature status:**
+
+| Owner | Required confirmation scope | Signature status |
+|---|---|---|
+| D | CanonicalCommitCursor, ForgetFenceGeneration, canonical commit and fence authority | PENDING |
+| E | Compilation, derived-index projection, publication, IndexWatermark and replay semantics | PENDING |
+| F | Retrieval, activation, watermark consumption, freshness and runtime enforcement | PENDING |
+| G | RuntimeContextProposal acceptance, Context commit boundary and DeliveryLedger separation | PENDING |
+| I | PermissionEpoch, authorization, revocation and global Forget policy | PENDING |
+
+Each Owner MUST explicitly record acceptance or requested changes, the exact reviewed revision, and verifiable acceptance evidence. H and Architecture Owner protocol-level ratification MUST be recorded separately wherever protocol schemas or cross-document architecture decisions are affected.
+
+Until the required approvals and evidence are recorded, all cross-owner interfaces remain CANDIDATE and PENDING. This Addendum MUST NOT independently authorize implementation claims of frozen cross-owner contracts, production conformance, or completed Forget guarantees.
