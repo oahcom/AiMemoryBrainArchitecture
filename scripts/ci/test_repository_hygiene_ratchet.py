@@ -37,34 +37,71 @@ class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
             ),
             "other",
         )
+        self.assertEqual(
+            classify(
+                "PATH_MISSING manifest=14-ai-development/work-items/AID-2026-261/"
+                "manifest.yaml field=blob_sha256 "
+                "classification=PATH_MISSING reason=TARGET_MISSING"
+            ),
+            "blob",
+        )
+        self.assertEqual(
+            classify(
+                "MISMATCH manifest=14-ai-development/work-items/AID-2026-261/"
+                "manifest.yaml field=blob_sha256 classification=MISMATCH "
+                "reason=DIGEST_MISMATCH"
+            ),
+            "blob",
+        )
+        for line in (
+            "sixclass: candidate_instances=1 verified=1 mismatch=0 "
+            "path_missing=0 unresolved=0 non_blob=0 unclassified=0",
+            "conservation_classifications=1=1+0+0+0+0+0 pins_total=1 "
+            "candidate_instances_equals_pins_total=True",
+            "integrity: silent=0 unclassified=0 "
+            "duplicate_classifications=0 duplicate_occurrence_ids=0",
+            "ledger_violations=0",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(classify(line), "other")
 
     def test_ledger_violation_is_unresolved_scope(self):
-        self.assertEqual(
-            classify("VIOLATION ledger=/tmp/ledger.yaml: invalid row"),
-            "unresolved",
+        self.assertIsNone(
+            classify("VIOLATION ledger=/tmp/ledger.yaml: invalid row")
         )
-        self.assertEqual(
+        self.assertIsNone(
             classify(
                 "VIOLATION ledger row does not authorize actual blob"
-            ),
-            "unresolved",
+            )
         )
-        self.assertEqual(
+        self.assertIsNone(
             classify(
                 "VIOLATION ledger repin is not a matching first-parent"
-            ),
-            "unresolved",
+            )
         )
 
     def test_blob_diagnostics_are_blob_scope(self):
         for line in (
             "MISMATCH blob_sha256 manifest=x",
-            "INCOMPLETE ledger cannot be read",
             "UNBOUND_BLOB_SHA256 manifest=x",
-            "NON_BLOB path=x",
+            "PATH_MISSING manifest=x field=blob_sha256 "
+            "classification=PATH_MISSING reason=TARGET_MISSING",
+            "MISMATCH manifest=x field=blob_sha256 "
+            "classification=MISMATCH reason=DIGEST_MISMATCH",
         ):
             with self.subTest(line=line):
                 self.assertEqual(classify(line), "blob")
+
+        for line in (
+            "NON_BLOB path=x",
+            "PATH_MISSING path=<p>; declared=<s>",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(classify(line), "other")
+
+    def test_bare_incomplete_fails_closed(self):
+        """#1350: bare INCOMPLETE means an unfinished check, not ratchet debt."""
+        self.assertIsNone(classify("INCOMPLETE ledger cannot be read"))
 
     def test_checker_summary_is_not_a_failure_item(self):
         self.assertTrue(
