@@ -231,6 +231,11 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Self-test PR-bound claim event gate
+        run: |
+          python3 scripts/ci/test_bind_claim_to_pull_request.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+
       - name: Enforce work-item claim uniqueness
         shell: bash
         env:

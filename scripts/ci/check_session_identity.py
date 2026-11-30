@@ -463,16 +463,149 @@ def _session_identity_snapshot(root: Path) -> dict:
 
 def _identity_pair(entry: Any) -> tuple:
     """
-    Preserve raw YAML values. Do not strip, uppercase or normalize them:
-    any change to either identity field must trigger preflight.
+    Preserve raw YAML values. Changes to identity, status, or the
+    authoritative evidence reference must trigger preflight.
     """
     if not isinstance(entry, dict):
-        return (None, None)
+        return (None, None, None)
 
     return (
         entry.get("implementing_ai_session"),
         entry.get("session_reference_status"),
+        entry.get("session_evidence_ref"),
     )
+
+
+def _session_evidence_git_path(
+    work_item: str,
+    entry: Any,
+) -> str | None:
+    """Return a validated repository-relative evidence path."""
+    if not isinstance(entry, dict):
+        return None
+
+    reference = entry.get("session_evidence_ref")
+    if not isinstance(reference, str) or not reference.strip():
+        return None
+
+    reference = reference.strip()
+    relative = PurePosixPath(reference)
+
+    if (
+        relative.is_absolute()
+        or ".." in relative.parts
+        or len(relative.parts) < 4
+        or relative.parts[:2] != (
+            "14-ai-development",
+            "work-items",
+        )
+        or relative.parts[2] != work_item
+        or "\\" in reference
+    ):
+        return None
+
+    return relative.as_posix()
+
+
+def _git_blob_identity(
+    root: Path,
+    commit: str,
+    path: str,
+) -> str | None:
+    """
+    Return the Git blob ID for commit:path.
+
+    None means that the exact path is absent from the tree.
+    Git inspection failures raise RuntimeError.
+    """
+    listing = _git_text(
+        root,
+        "ls-tree",
+        "-r",
+        "--full-tree",
+        "--format=%(path)",
+        commit,
+        "--",
+        f":(literal){path}",
+    )
+
+    if path not in listing.splitlines():
+        return None
+
+    object_type = _git_text(
+        root,
+        "cat-file",
+        "-t",
+        f"{commit}:{path}",
+    )
+
+    if object_type != "blob":
+        raise RuntimeError(
+            f"session evidence path is not a Git blob: "
+            f"{commit}:{path} type={object_type!r}"
+        )
+
+    return _git_text(
+        root,
+        "rev-parse",
+        "--verify",
+        f"{commit}:{path}",
+    )
+
+
+def _manifest_paths_in_tree(
+    root: Path,
+    commit: str,
+) -> set[str]:
+    """Return manifest paths present in a Git tree."""
+    output = _git_text(
+        root,
+        "ls-tree",
+        "-r",
+        "--name-only",
+        commit,
+        "--",
+        WORK_ITEMS,
+    )
+
+    return {
+        line
+        for line in output.splitlines()
+        if line.endswith("/manifest.yaml")
+        and line.startswith(WORK_ITEMS + "/")
+    }
+
+
+def _session_evidence_blob_changed(
+    root: Path,
+    base_commit: str,
+    head_commit: str,
+    work_item: str,
+    entry: Any,
+) -> bool:
+    """
+    Detect evidence-file creation, deletion, or Git blob replacement.
+
+    Invalid references are handled by the authoritative evidence
+    validator; they are not silently treated as unchanged files.
+    """
+    path = _session_evidence_git_path(work_item, entry)
+
+    if path is None:
+        return False
+
+    base_blob = _git_blob_identity(
+        root,
+        base_commit,
+        path,
+    )
+    head_blob = _git_blob_identity(
+        root,
+        head_commit,
+        path,
+    )
+
+    return base_blob != head_blob
 
 
 def _validate_session_identity_evidence(
@@ -592,7 +725,7 @@ def preflight_session_identity(
     base_ref: str,
 ) -> tuple[list[Violation], int]:
     """
-    Check only newly added or identity-modified session_evidence entries.
+    Check additions, modifications, removals, and evidence changes.
 
     Exit-code mapping is performed by main():
       0 = no violations
@@ -619,12 +752,17 @@ def preflight_session_identity(
         f"{base_ref}^{{commit}}",
     )
 
-    # Require a common ancestor. A disconnected or unrelated base
-    # must not silently produce a misleading empty comparison.
+    resolved_head = _git_text(
+        root,
+        "rev-parse",
+        "--verify",
+        "HEAD^{commit}",
+    )
+
     _git_text(
         root,
         "merge-base",
-        "HEAD",
+        resolved_head,
         resolved_base,
     )
 
@@ -635,30 +773,123 @@ def preflight_session_identity(
 
     try:
         base_snapshot = _session_identity_snapshot(base_root)
+        base_manifest_paths = _manifest_paths_in_tree(
+            root,
+            resolved_base,
+        )
     finally:
         shutil.rmtree(base_root, ignore_errors=True)
 
     head_snapshot = _session_identity_snapshot(root)
 
-    changed = []
+    head_manifest_paths = {
+        path.relative_to(root).as_posix()
+        for path in _discover_manifests(root)
+    }
 
-    for key in sorted(
-        head_snapshot,
+    violations: list[Violation] = []
+    changed: dict[tuple[str, int], Any] = {}
+
+    # Process the union, not just the head keys. This makes removals visible.
+    all_keys = sorted(
+        set(base_snapshot) | set(head_snapshot),
         key=lambda item: (item[0], item[1]),
-    ):
-        head_entry = head_snapshot[key]
-        base_entry = base_snapshot.get(key)
+    )
 
-        if key not in base_snapshot:
-            changed.append((key, head_entry))
+    for key in all_keys:
+        work_item, index = key
+        manifest_path = (
+            f"{WORK_ITEMS}/{work_item}/manifest.yaml"
+        )
+
+        base_entry = base_snapshot.get(key)
+        head_entry = head_snapshot.get(key)
+
+        if key not in head_snapshot:
+            violations.append(
+                Violation(
+                    "SESSION_EVIDENCE_ENTRY_REMOVED",
+                    manifest_path,
+                    str(index),
+                    f"session_evidence entry removed: "
+                    f"work_item={work_item} entry_index={index}",
+                )
+            )
             continue
 
-        if _identity_pair(base_entry) != _identity_pair(head_entry):
-            changed.append((key, head_entry))
+        if key not in base_snapshot:
+            changed[key] = head_entry
+            continue
 
-    violations = []
+        pair_changed = (
+            _identity_pair(base_entry)
+            != _identity_pair(head_entry)
+        )
 
-    for (work_item, index), entry in changed:
+        evidence_changed = False
+
+        # Check the evidence Git object for every RECORDED head entry.
+        if (
+            isinstance(head_entry, dict)
+            and isinstance(
+                head_entry.get("session_reference_status"),
+                str,
+            )
+            and head_entry["session_reference_status"].strip().upper()
+                == "RECORDED"
+        ):
+            evidence_changed = _session_evidence_blob_changed(
+                root,
+                resolved_base,
+                resolved_head,
+                work_item,
+                head_entry,
+            )
+
+        if pair_changed or evidence_changed:
+            changed[key] = head_entry
+
+    # A deleted manifest with no session_evidence entries has no entry key
+    # in either snapshot. Detect it independently.
+    removed_manifest_paths = (
+        base_manifest_paths - head_manifest_paths
+    )
+
+    removed_work_items_with_entries = {
+        work_item
+        for (work_item, index) in base_snapshot
+        if (work_item, index) not in head_snapshot
+    }
+
+    for deleted_path in sorted(removed_manifest_paths):
+        work_item = PurePosixPath(deleted_path).parent.name
+
+        if work_item in removed_work_items_with_entries:
+            continue
+
+        violations.append(
+            Violation(
+                "SESSION_EVIDENCE_ENTRY_REMOVED",
+                deleted_path,
+                "manifest",
+                f"manifest removed from head tree: "
+                f"work_item={work_item}; "
+                "manifest deletion prevents session evidence verification",
+            )
+        )
+        changed[(
+            work_item,
+            0,
+        )] = None
+
+    # Validate every changed head entry.
+    for (work_item, index), entry in sorted(
+        changed.items(),
+        key=lambda item: (item[0][0], item[0][1]),
+    ):
+        if index == 0:
+            continue
+
         manifest_path = (
             f"{WORK_ITEMS}/{work_item}/manifest.yaml"
         )
@@ -671,8 +902,6 @@ def preflight_session_identity(
             )
         )
 
-        # Authenticity is an additional preflight invariant.
-        # The existing ratchet remains unchanged.
         if (
             isinstance(entry, dict)
             and isinstance(
@@ -693,7 +922,6 @@ def preflight_session_identity(
                 )
             )
 
-            # Preserve the actual entry index in diagnostics.
             for violation in evidence_violations:
                 violations.append(
                     Violation(
@@ -704,7 +932,19 @@ def preflight_session_identity(
                     )
                 )
 
-    return violations, len(changed)
+    changed_count = len(changed)
+
+    # Removed entries are changes too, even though they have no head entry.
+    removed_entry_count = sum(
+        1
+        for key in base_snapshot
+        if key not in head_snapshot
+    )
+
+    # Manifest-only removals have already been represented in changed.
+    changed_count += removed_entry_count
+
+    return violations, changed_count
 
 
 def _print_preflight_result(
