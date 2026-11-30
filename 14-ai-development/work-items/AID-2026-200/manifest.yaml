@@ -103,3 +103,19 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-200/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+documentation:
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: normative
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
