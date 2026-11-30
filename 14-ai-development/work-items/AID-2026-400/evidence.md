@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Records the historical adjudication of manifest blob-pin baseline diagnostics and the coordinator-reported scratch rebase state of PR #1531. The recorded historical disposition and reported rebase have not been independently verified here. No completed merge or independent review is asserted."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Historical adjudication and recorded scratch-rebase evidence for AID-2026-400"
+    canonical_scope_id: "ai-development/aid-2026-400-evidence"
+    canonical_scope_keywords:
+      - "historical-adjudication"
+      - "blob-pin-baseline"
+      - "scratch-rebase"
+      - "audit-evidence"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # AID-2026-400 — Evidence
 
 ## Purpose

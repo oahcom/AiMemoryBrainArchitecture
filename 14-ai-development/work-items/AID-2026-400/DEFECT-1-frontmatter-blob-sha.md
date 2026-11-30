@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: analysis
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Documents the frontmatter fragment digest contract gap and the manifest blob-pin checker's current recognition limitations. No repository-wide verification, remediation, merge, or independent review is claimed."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Analysis of frontmatter fragment digest declarations and manifest blob-pin checker coverage limitations for AID-2026-400"
+    canonical_scope_id: "ai-development/aid-2026-400-defect-1-frontmatter-blob-sha"
+    canonical_scope_keywords:
+      - "frontmatter"
+      - "fragment-digest"
+      - "blob-pin"
+      - "checker-coverage"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # DEFECT-1 — Frontmatter fragment digests are not recognized by the manifest blob-pin checker
 
 ## Status

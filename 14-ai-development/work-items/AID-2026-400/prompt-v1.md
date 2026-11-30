@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: prompt-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Preserves the frozen task input, coordinator-supplied historical baseline facts, and the four recorded manifest blob-pin diagnostics. The supplied snapshot identity and baseline contents are not independently verified by this record. No completed verification, remediation, merge, or independent review is claimed."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Frozen original task input and historical baseline adjudication facts for AID-2026-400"
+    canonical_scope_id: "ai-development/aid-2026-400-prompt-v1"
+    canonical_scope_keywords:
+      - "frozen-prompt"
+      - "historical-baseline"
+      - "blob-pin-diagnostics"
+      - "task-input"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # 四份文件完整内容 + 一项必须先裁定的新事实（tip baseline 已是 4 条）
 
 ## 〇、必须先裁定的新事实

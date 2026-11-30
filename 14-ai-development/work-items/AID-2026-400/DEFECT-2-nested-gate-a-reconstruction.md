@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: analysis
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Documents the nested gate-A reconstruction declaration traversal gap, its reviewed checker-tree behavior, and synthetic fixture reproduction. No current in-tree trigger, completed remediation, merge, or independent review is claimed."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Analysis of nested gate-A reconstruction declaration traversal and legacy blob locator recognition for AID-2026-400"
+    canonical_scope_id: "ai-development/aid-2026-400-defect-2-nested-gate-a"
+    canonical_scope_keywords:
+      - "nested-manifest"
+      - "gate-a-reconstruction"
+      - "legacy-blob"
+      - "checker-traversal"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # DEFECT-2 — Nested gate-A reconstruction declarations are not traversed by the manifest blob-pin checker
 
 - Status: OPEN — latent checker-contract gap

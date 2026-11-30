@@ -24,7 +24,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: daa935f7a7ecc808f1775be8cf153cf715961b08
 prompt_file: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
-prompt_sha256: "f03e73c62d880b419b1f98a0a8bf36942fe0d0703b987cf268f8c16b1e34f5bf"
+prompt_sha256: "1464f604624265a5a8dab151e7fa20cac517dbf5eb44e64e9a867b90a923491c"
 prompt_file_blob_sha: "9ff8492ca22436a95e55e02df873db1739f0fc65"
 prompt_commit_trace_initial_registration: true
 
@@ -131,8 +131,8 @@ session_evidence:
       - "#1349"
     implementing_ai_session: "6b0a1b64-6df8-83ec-8431-04f6ca874252"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
-    executed_prompt_sha256: "f03e73c62d880b419b1f98a0a8bf36942fe0d0703b987cf268f8c16b1e34f5bf"
-    executed_prompt_bytes: 18702
+    executed_prompt_sha256: "1464f604624265a5a8dab151e7fa20cac517dbf5eb44e64e9a867b90a923491c"
+    executed_prompt_bytes: 20383
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-400/session-evidence.md"

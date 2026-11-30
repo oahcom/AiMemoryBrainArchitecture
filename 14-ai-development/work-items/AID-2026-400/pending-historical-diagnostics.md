@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: report
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Records historical manifest blob-pin diagnostics excluded from the active ratchet and the reasons they no longer appear in current checker output. The listed findings remain pending review; no remediation, completed verification, merge, or independent review is claimed."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Report of pending historical manifest blob-pin diagnostics excluded from the active ratchet for AID-2026-400"
+    canonical_scope_id: "ai-development/aid-2026-400-pending-diagnostics"
+    canonical_scope_keywords:
+      - "historical-diagnostics"
+      - "blob-pin"
+      - "ratchet-exclusion"
+      - "pending-review"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # Pending historical diagnostics — excluded from active blob-pin ratchet
 
 Measured against `daa935f7a7ecc808f1775be8cf153cf715961b08` (2026-11-28).
