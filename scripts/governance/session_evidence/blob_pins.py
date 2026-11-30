@@ -885,6 +885,14 @@ def _collect_pin_records(document):
     records = []
     errors = []
 
+    sentinel_values = {
+        "NOT_VERIFIED",
+        "NOT_CAPTURED_IN_THIS_REGISTRATION_READ",
+        "NOT_RECORDED",
+        "NOT_AVAILABLE",
+        "NOT_APPLICABLE",
+    }
+
     def record_error(location, reason, exc):
         errors.append(
             BlobPinDiagnostic(location, reason, str(exc))
@@ -916,21 +924,49 @@ def _collect_pin_records(document):
             return
 
         local_commit = value.get("d_source_commit", inherited_commit)
+
         for key in value:
             binding = _digest_binding(key)
             if binding is None:
                 continue
 
+            digest = value[key]
+
+            # Explicit absence sentinels are not digest declarations.
+            # This check must precede sibling-path lookup.
+            if isinstance(digest, str) and digest in sentinel_values:
+                continue
+
             path_key, algorithm = binding
             key_location = _location(location, key)
             path_location = _location(location, path_key)
+
+            # A non-scalar value is ordinary structured metadata unless
+            # its corresponding sibling path explicitly establishes that
+            # the author intended a path/digest binding.
+            if not isinstance(digest, str):
+                if path_key not in value:
+                    continue
+
+                exc = BlobPinError(
+                    f"{key_location}: invalid digest type; "
+                    "expected a scalar string"
+                )
+                record_error(
+                    key_location,
+                    BlobPinErrorReason.INVALID_DIGEST,
+                    exc,
+                )
+                continue
+
             try:
                 if path_key not in value:
                     raise BlobPinError(
                         f"{key_location}: no sibling path {path_key!r}"
                     )
+
                 path = _normalise_path(value[path_key], path_location)
-                digest = value[key]
+
                 if not _valid_digest(digest, algorithm):
                     expected = (
                         "40 hexadecimal Git blob SHA-1 characters"
@@ -940,6 +976,7 @@ def _collect_pin_records(document):
                     raise BlobPinError(
                         f"{key_location}: invalid digest; expected {expected}"
                     )
+
                 records.append(
                     _PinRecord(
                         BlobPin(
@@ -954,19 +991,23 @@ def _collect_pin_records(document):
                         getattr(digest, "end", None),
                     )
                 )
+
             except BlobPinError as exc:
                 message = str(exc)
+
                 if "no sibling path" in message:
                     reason = BlobPinErrorReason.MISSING_SIBLING_PATH
                 elif "invalid digest" in message:
                     reason = BlobPinErrorReason.INVALID_DIGEST
                 else:
                     reason = BlobPinErrorReason.INVALID_PATH
+
                 record_error(key_location, reason, exc)
 
         for key, child in value.items():
             if key == "d_source_commit":
                 continue
+
             child_location = _location(location, key)
             child_commit = (
                 local_commit if key == "d_source_blobs" else None
