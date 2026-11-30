@@ -135,8 +135,8 @@ Reading of `VERIFIED`: it records the carrier's verification finding, including 
 | C-18 | §2.7 | `NO_PATH` (decided by `git grep`) | VERIFIED |
 | C-19 | §2.7 | `memory-storage/src/lib.rs:7` | VERIFIED |
 | C-20 | §3.1 | `memory-storage/src/lib.rs:11` | MISMATCH |
-| C-21 | §3.1 | `memory-storage-sqlite/src/lib.rs:298` | VERIFIED |
-| C-22 | §3.1 | `memory-storage-sqlite/src/lib.rs:317` | VERIFIED |
+| C-21 | §3.1 | `memory-storage-sqlite/src/lib.rs:302` | VERIFIED |
+| C-22 | §3.1 | `memory-storage-sqlite/src/lib.rs:321` | VERIFIED |
 | C-23 | §3.2 | `memory-compiler/src/lib.rs:653` | PARTIAL |
 | C-24 | §3.2 | `memory-compiler/src/publication_authority.rs:133` | VERIFIED |
 | C-25 | §3.2 | `memory-compiler/src/publication_authority.rs:10` | VERIFIED |
