@@ -1,0 +1,137 @@
+work_item_id: AID-2026-454
+title: "Correct the protection-drift statement recorded in AID-2026-434"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Documentation-only correction of an evidence record. Three statements in
+  the merged AID-2026-434 records assert that live branch protection has
+  strict=false and is LOOSENED. The authoritative full-endpoint comparison
+  reports strict recorded=true live=true UNCHANGED, with the only drift being
+  three added required contexts classified TIGHTENED. This work item adds a
+  correction record; it does not modify the checker, the recorded fingerprint
+  baseline, any workflow, branch protection, or the historical AID-2026-434
+  files.
+status: IN_PROGRESS
+id_status: CONFIRMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: OWNER
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+base_branch: main
+base_commit_sha: "3f32aafa56763e349276cffdb17897d22971a6cc"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+scope:
+  objective: >-
+    Correct, in a new governance record, the inaccurate protection-drift
+    finding recorded in AID-2026-434. Establish from the authoritative
+    full-endpoint comparison which fingerprint fields changed direction,
+    which required contexts were added, and that the degraded summary-only
+    fallback never compared the strict field. Leave the historical
+    AID-2026-434 files unchanged and name the correction record as the
+    authoritative restatement.
+  issue: "#1555"
+  decisions:
+    - >-
+      The three AID-2026-434 statements asserting live strict=false are
+      incorrect; the authoritative comparison reports strict recorded=true
+      live=true UNCHANGED.
+    - >-
+      The single measured drift is the required-status-check context set,
+      classified TIGHTENED by exactly three added contexts: Session identity
+      preflight, Session identity ratchet, and Work-item claim uniqueness.
+    - >-
+      required_pull_request_reviews is null in both the recorded baseline and
+      the live configuration and is therefore UNCHANGED.
+    - >-
+      The degraded summary-endpoint fallback is not defective; using its
+      output as evidence of a strict drift it never measured was the defect.
+    - >-
+      Offline unit-test fixture output in Step 4 of the workflow is not live
+      evidence; only Step 5 performs the live comparison.
+    - >-
+      The historical AID-2026-434 files are left unchanged; this record is
+      the authoritative restatement and the erroneous sentences must not be
+      relied upon.
+    - >-
+      Synchronizing the recorded fingerprint baseline to the live 19-context
+      configuration is a separate governance decision and is not performed
+      here.
+evidence: 14-ai-development/work-items/AID-2026-454/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-454/prompt-v1.md
+prompt_sha256: "e1d3eb7c32d9185bfcce58df8319815a7e2f89389d8d6bc2841b102296266c31"
+prompt_file_blob_sha: "7a31274d7750e648f2b1ffa07265913c8d35bd70"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+documentation:
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: reference
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: reference
+  - path: ".github/workflows/protection-fingerprint.yml"
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-434/evidence.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-454/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-454/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-454/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-454/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: RECORD_CORRECTION_SESSION
+    issue_refs:
+      - "#1555"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-454/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-454/prompt-v1.md
+    executed_prompt_sha256: "e1d3eb7c32d9185bfcce58df8319815a7e2f89389d8d6bc2841b102296266c31"
+    executed_prompt_bytes: 8851
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only correction record. No code, workflow, baseline,
+    branch-protection, or required-context changes are authorized.
+    The authored record corrects the three unsupported strict=false
+    assertions and documents the authoritative full-endpoint comparison.
+  files_changed:
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-454/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-454/evidence.md
+    - 14-ai-development/work-items/AID-2026-454/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-454/prompt-v1.md
+  tests:
+    - "Not run: new work-item repository validation gates."
+    - "Not run: new work-item CI."
+    - "Historical evidence only: Protection fingerprint run 46377093765, Step 5, checker exit status 0."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session; operator performs file application"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-454/evidence.md"
+    - "14-ai-development/work-items/AID-2026-454/session-evidence.md"
+  blocker_reason: "Independent review has not been established."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+acceptance:
+  required:
+    - The three AID-2026-434 statements asserting live strict=false are identified by file, section, and exact quoted text.
+    - The authoritative comparison is identified by workflow, run ID, head commit, step, exit status, and exact summary line.
+    - The corrected finding states strict UNCHANGED, the three added contexts, and required_pull_request_reviews UNCHANGED.
+    - The record states that no checker, baseline, workflow, or branch-protection change is included.
+  status: PENDING
+carrier:
+  branch: gov/aid-2026-454-protection-record-correction
+  pull_request: PENDING
+  merge_method: squash
