@@ -431,6 +431,21 @@ def compare(
     return changed, loosened, tightened
 
 
+def report_unverifiable_fields(
+    fields: tuple[str, ...] = UNVERIFIABLE_FIELDS,
+) -> None:
+    """Explicitly report every full-fingerprint field not verified this run."""
+    for field in fields:
+        print(
+            f"UNVERIFIABLE {field} "
+            "(requires a successful Administration-authorized /protection read)"
+        )
+    print(
+        "INCOMPLETE: full branch-protection fingerprint was not verified; "
+        "summary-only results cannot establish full compliance."
+    )
+
+
 def compare_summary(
     recorded: dict[str, Any], live: dict[str, Any], degraded: bool
 ) -> tuple[int, int, int]:
@@ -460,26 +475,13 @@ def compare_summary(
                 f"NOTICE: {field} tightened; review and synchronize the fingerprint baseline."
             )
 
-    if degraded:
-        for field in UNVERIFIABLE_FIELDS:
-            print(
-                f"UNVERIFIABLE {field} "
-                "(requires Administration read on /protection)"
-            )
-        print(
-            "NOTE: baseline fields not re-verified this run: "
-            + ", ".join(UNVERIFIABLE_FIELDS)
-        )
-        print(
-            "PROTECTION FINGERPRINT: DEGRADED MODE — "
-            f"{len(SUMMARY_FIELDS)} field(s) verifiable, "
-            f"{len(UNVERIFIABLE_FIELDS)} unverifiable"
-        )
-    else:
-        print(
-            f"PROTECTION FINGERPRINT: {changed} field(s) changed, "
-            f"{loosened} loosened, {tightened} tightened"
-        )
+    report_unverifiable_fields()
+    mode = "DEGRADED" if degraded else "SUMMARY-ONLY"
+    print(
+        f"PROTECTION FINGERPRINT: {mode} "
+        f"{len(SUMMARY_FIELDS)} summary field(s) compared, "
+        f"{len(UNVERIFIABLE_FIELDS)} full-fingerprint field(s) unverifiable"
+    )
     return changed, loosened, tightened
 
 
@@ -610,10 +612,19 @@ def main(
         # A write to a missing path is allowed. The first baseline still must be
         # schema v4 complete: both endpoint sections must have been observed.
         if args.write:
+            if selected_endpoint != "full":
+                report_unverifiable_fields()
+                print(
+                    "INCOMPLETE: refusing to write a partial baseline "
+                    "without a successful full /protection response.",
+                    file=sys.stderr,
+                )
+                return 2
+
             _write_live_baseline(
                 args.fingerprint,
                 selected_endpoint,
-                live_full if selected_endpoint == "full" else live_summary,
+                live_full,
                 experiment,
                 args.repo,
                 args.branch,
@@ -642,15 +653,17 @@ def main(
         if selected_endpoint == "full":
             assert live_full is not None
             _, loosened, _ = compare(baseline["fingerprint"], live_full)
-        else:
-            assert live_summary is not None
-            _, loosened, _ = compare_summary(
-                baseline["summary_fingerprint"], live_summary, degraded
-            )
-        return 1 if loosened else 0
+            return 1 if loosened else 0
+
+        assert live_summary is not None
+        compare_summary(
+            baseline["summary_fingerprint"], live_summary, degraded
+        )
+        return 2
 
     except ApiError as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
+        report_unverifiable_fields(FINGERPRINT_FIELDS)
         return 2
     except IncompleteError as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
