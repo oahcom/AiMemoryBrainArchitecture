@@ -1,0 +1,196 @@
+work_item_id: AID-2026-440
+title: Repair main-branch CI gates with authorized credentials and API diagnostics
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Repairs two existing main-branch CI failures without changing required
+  contexts or branch protection. The protection fingerprint workflow will
+  use an explicitly authorized repository administrator credential for
+  the full protection endpoint. The required-context audit will accept
+  GitHub's JSON-array pull request listing while preserving strict object
+  validation for all other endpoints. HTTP and payload failures remain
+  incomplete and non-successful, with bounded diagnostics. Offline
+  regression tests cover the actual HTTP parsing path and error handling.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT session 6c1f2e4a-9d33-4a71-b0c8-2f5d7a91ee40; coordinator applies files"
+date: 2026-11-29
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e7ecf40dc41850ddec3a853d6a32f17e93056e4a"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-440/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-440/evidence.md
+  session: 14-ai-development/work-items/AID-2026-440/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-440/prompt-v1.md
+prompt_sha256: "b4ff84c33c6796156ea9332c254275183b36ed61dda15bbfb82582bb6c386c1a"
+prompt_file_blob_sha: "9109e8efada3467a79f57808bf3ec725d870924d"
+prompt_commit_trace_initial_registration: true
+executed_prompt_sha256: "b4ff84c33c6796156ea9332c254275183b36ed61dda15bbfb82582bb6c386c1a"
+executed_prompt_bytes: 22488
+executed_prompt_provenance: NOT_VERIFIED
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - required-context-audit
+  - protection-fingerprint
+  - GitHub REST API
+  - administrator credential
+  - HTTP diagnostics
+  - fail closed
+  - CI regression tests
+scope:
+  objective: >-
+    Repair the required-context-audit and Protection fingerprint main-branch
+    CI gates. Supply the existing REPO_ADMIN_TOKEN secret to the protection
+    checker using its existing GITHUB_TOKEN environment variable. Supply
+    the authorized credential to the all-open required-context audit.
+    Correct the required-context API client's JSON response handling so
+    the pulls listing accepts an array while object endpoints remain
+    strictly object-validated. Include endpoint-specific diagnostics with
+    HTTP status and bounded response excerpts. Preserve all existing CLI
+    behavior and fail-closed outcomes.
+  issue: "#1555"
+  files_to_change:
+    - .github/workflows/protection-fingerprint.yml
+    - .github/workflows/required-context-audit.yml
+    - scripts/ci/check_required_context_execution.py
+    - scripts/ci/test_check_required_context_execution.py
+    - 14-ai-development/work-items/AID-2026-440/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-440/evidence.md
+    - 14-ai-development/work-items/AID-2026-440/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-440/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Retain the protection checker's existing GITHUB_TOKEN credential
+      interface and map secrets.REPO_ADMIN_TOKEN to it in the protection
+      workflow. Do not introduce a second credential-resolution mechanism.
+    - >-
+      Keep the protection workflow's push-main, schedule, and
+      workflow_dispatch triggers unchanged. It must not run on pull_request.
+    - >-
+      Keep contents: read for checkout. Do not represent Administration
+      access as a GITHUB_TOKEN workflow permission.
+    - >-
+      Keep the required-context audit's existing CLI options and
+      require-test-merge behavior. Use REPO_ADMIN_TOKEN for the live
+      all-open audit.
+    - >-
+      Make _api_get strict by default: object endpoints must return JSON
+      objects. Only the open-pull-request listing explicitly permits
+      a JSON array.
+    - >-
+      Include the endpoint path and page in API failure diagnostics.
+      HTTP errors include the HTTP status and a whitespace-collapsed,
+      bounded response excerpt. Invalid JSON and invalid payload types
+      remain incomplete.
+    - >-
+      All listing and API failures remain non-successful. No error may
+      be transformed into PASS or ABSENT.
+    - >-
+      Preserve the required contexts, branch protection, and protection
+      fingerprint baseline without alteration.
+documentation:
+  - path: .github/workflows/protection-fingerprint.yml
+    relationship: implementation
+  - path: .github/workflows/required-context-audit.yml
+    relationship: implementation
+  - path: scripts/ci/check_required_context_execution.py
+    relationship: implementation
+  - path: scripts/ci/test_check_required_context_execution.py
+    relationship: implementation
+  - path: scripts/ci/baselines/protection-fingerprint.json
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-440/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-440/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-440/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-440/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1555"
+    implementing_ai_session: 6c1f2e4a-9d33-4a71-b0c8-2f5d7a91ee40
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-440/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-440/prompt-v1.md
+    executed_prompt_sha256: "b4ff84c33c6796156ea9332c254275183b36ed61dda15bbfb82582bb6c386c1a"
+    executed_prompt_bytes: 22488
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - The protection workflow maps REPO_ADMIN_TOKEN to GITHUB_TOKEN and preserves the checker's exit status.
+    - An absent or empty REPO_ADMIN_TOKEN remains a non-successful checker outcome.
+    - The protection workflow preserves its original trigger set and does not run on pull_request.
+    - The required-context audit successfully accepts a JSON-array response from the real pulls-listing HTTP path.
+    - Object endpoints continue rejecting non-object JSON payloads as INCOMPLETE.
+    - HTTP errors include endpoint path, page, HTTP status, and bounded response excerpt.
+    - Invalid JSON and invalid response types remain INCOMPLETE and cannot be reported as PASS or ABSENT.
+    - Existing --all-open, --pr, --require-test-merge, --json, --retries, --retry-delay, --min-age-seconds, and --expected-app-id behavior is preserved.
+    - Existing required contexts and branch protection remain unchanged.
+    - The protection fingerprint baseline remains unchanged.
+    - Both offline test suites pass.
+    - Final exact-head CI results and independent review are recorded from actual execution.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6c1f2e4a-9d33-4a71-b0c8-2f5d7a91ee40; coordinator applies files"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2026-440/evidence.md
+    - 14-ai-development/work-items/AID-2026-440/session-evidence.md
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Wire the administrator-authorized repository secret into the protection
+    fingerprint workflow without changing the checker credential interface.
+    Correct the required-context audit API client so the pulls listing
+    accepts arrays while object endpoints remain strict. Add bounded,
+    endpoint-specific diagnostics and real-HTTP-path regression tests.
+    Preserve all existing CLI behavior, required contexts, branch protection,
+    and the recorded protection fingerprint baseline.
+  files_changed:
+    - .github/workflows/protection-fingerprint.yml
+    - .github/workflows/required-context-audit.yml
+    - scripts/ci/check_required_context_execution.py
+    - scripts/ci/test_check_required_context_execution.py
+    - 14-ai-development/work-items/AID-2026-440/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-440/evidence.md
+    - 14-ai-development/work-items/AID-2026-440/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python3 -m unittest -v scripts/ci/test_check_required_context_execution.py"
+    - "python3 -m unittest -v scripts/ci/test_check_protection_fingerprint.py"
+    - "python3 -m py_compile scripts/ci/check_required_context_execution.py"
+    - "Verify a real _api_get pulls-listing request accepts a JSON array"
+    - "Verify a real _api_get object endpoint rejects a JSON array"
+    - "Verify HTTPError diagnostics contain status, path, page, and bounded body excerpt"
+    - "Verify missing administrator credential remains non-successful"
+    - "Verify protection workflow propagates PIPESTATUS[0]"
+    - "Verify all existing CLI options retain their behavior"
+    - "Verify required contexts and protection fingerprint baseline are unchanged"
+    - "Verify final exact-head workflow results and independent review"
+carrier:
+  branch: fix/main-gate-token-and-diagnostics
+  pull_request: PENDING
+  merge_method: squash
+  merge_sha: PENDING

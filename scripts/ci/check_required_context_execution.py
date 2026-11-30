@@ -117,10 +117,26 @@ def declared_contexts(doc_text: str) -> list[str]:
     return contexts
 
 
-def _api_get(path: str, token: str) -> dict[str, Any]:
-    """GET a GitHub REST API endpoint. Injectable for offline tests."""
+def _response_summary(body: bytes) -> str:
+    """Return a bounded, whitespace-collapsed response excerpt."""
+    excerpt = " ".join(body.decode("utf-8", errors="replace").split())
+    if len(excerpt) > 200:
+        excerpt = excerpt[:200] + "..."
+    return excerpt
+
+
+def _api_get(
+    path: str,
+    token: str,
+    allow_array: bool = False,
+) -> dict[str, Any] | list[Any]:
+    """GET a GitHub REST API endpoint with strict object validation by default."""
+    url = (
+        f"{os.environ.get('GITHUB_API_URL', DEFAULT_API).rstrip('/')}/"
+        f"{path.lstrip('/')}"
+    )
     request = urllib.request.Request(
-        f"{os.environ.get('GITHUB_API_URL', DEFAULT_API).rstrip('/')}/{path.lstrip('/')}",
+        url,
         headers={
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
@@ -129,14 +145,42 @@ def _api_get(path: str, token: str) -> dict[str, Any]:
         },
     )
 
-    with urllib.request.urlopen(
-        request, timeout=TIMEOUT_SECONDS
-    ) as response:
-        payload = json.load(response)
-
-    if not isinstance(payload, dict):
+    try:
+        with urllib.request.urlopen(
+            request, timeout=TIMEOUT_SECONDS
+        ) as response:
+            body = response.read()
+            status = getattr(response, "status", 200)
+    except urllib.error.HTTPError as exc:
+        body = exc.read()
         raise IncompleteError(
-            "GitHub API returned a non-object payload"
+            f"GitHub API HTTP {exc.code} for {path}: {exc.reason}; "
+            f'body="{_response_summary(body)}"'
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise IncompleteError(
+            f"GitHub API transport error for {path}: {exc.reason}; "
+            'body="<unavailable>"'
+        ) from exc
+
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise IncompleteError(
+            f"GitHub API HTTP {status} for {path}: invalid JSON: {exc}; "
+            f'body="{_response_summary(body)}"'
+        ) from exc
+
+    valid_type = (
+        isinstance(payload, (dict, list))
+        if allow_array
+        else isinstance(payload, dict)
+    )
+    if not valid_type:
+        expected = "an object or array" if allow_array else "an object"
+        raise IncompleteError(
+            f"GitHub API HTTP {status} for {path}: response must be "
+            f"{expected}; body=\"{_response_summary(body)}\""
         )
 
     return payload
@@ -730,22 +774,25 @@ def print_human(result: dict[str, Any]) -> None:
 def open_pull_requests(
     repo: str = DEFAULT_REPO,
     token: str | None = None,
-    api_get: Callable[[str, str], dict[str, Any]] | None = None,
+    api_get: Callable[[str, str], Any] | None = None,
 ) -> list[int]:
     """List every open pull request number, following pagination."""
-    api_get = api_get or _api_get
+    injected_api_get = api_get
 
     numbers: list[int] = []
 
     for page in range(1, CHECK_RUNS_PAGE_LIMIT + 1):
-        batch = api_get(
-            f"repos/{repo}/pulls?state=open&per_page=100&page={page}",
-            token,
+        path = (
+            f"repos/{repo}/pulls?state=open&per_page=100&page={page}"
         )
+        if injected_api_get is None:
+            batch = _api_get(path, token, allow_array=True)
+        else:
+            batch = injected_api_get(path, token)
 
         if not isinstance(batch, list):
             raise IncompleteError(
-                "open pull request listing is not a list"
+                f"GitHub API response for {path} must be a list"
             )
 
         for item in batch:

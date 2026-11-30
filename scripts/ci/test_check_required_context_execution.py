@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import io
+import json
 import tempfile
 import unittest
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import check_required_context_execution as checker
 
@@ -530,6 +533,91 @@ class RequiredContextExecutionTests(unittest.TestCase):
         )
 
         self.assertEqual(numbers, [1, 2])
+
+    def test_real_api_get_accepts_array_for_open_pull_requests(self):
+        payload = [{"number": 11}, {"number": 12}]
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps(payload).encode("utf-8")
+
+        with patch(
+            "check_required_context_execution.urllib.request.urlopen",
+            return_value=FakeResponse(),
+        ):
+            numbers = checker.open_pull_requests(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                token="test-token",
+            )
+
+        self.assertEqual(numbers, [11, 12])
+
+    def test_real_api_get_rejects_array_for_object_endpoint(self):
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'[{"number":11}]'
+
+        with patch(
+            "check_required_context_execution.urllib.request.urlopen",
+            return_value=FakeResponse(),
+        ):
+            with self.assertRaises(checker.IncompleteError) as raised:
+                checker._api_get(
+                    "repos/oahcom/AiMemoryBrainArchitecture/pulls/11",
+                    "test-token",
+                )
+
+        self.assertIn("HTTP 200", str(raised.exception))
+        self.assertIn("/pulls/11", str(raised.exception))
+        self.assertIn("must be an object", str(raised.exception))
+
+    def test_http_error_includes_status_path_and_bounded_body(self):
+        body = b'{"message":"administrator permission required"}'
+        error = urllib.error.HTTPError(
+            url="https://api.github.com/repos/example/repo/pulls",
+            code=403,
+            msg="Forbidden",
+            hdrs=None,
+            fp=io.BytesIO(body),
+        )
+
+        with patch(
+            "check_required_context_execution.urllib.request.urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(checker.IncompleteError) as raised:
+                checker.open_pull_requests(
+                    repo="example/repo",
+                    token="test-token",
+                )
+
+        diagnostic = str(raised.exception)
+        self.assertIn("HTTP 403", diagnostic)
+        self.assertIn("page=1", diagnostic)
+        self.assertIn("body=", diagnostic)
+        self.assertIn("administrator permission required", diagnostic)
+        self.assertLessEqual(
+            len(diagnostic.split('body="', 1)[1].split('"', 1)[0]),
+            203,
+        )
+        self.assertNotIn("PASS", diagnostic)
+        self.assertNotIn("ABSENT", diagnostic)
 
 
 if __name__ == "__main__":
