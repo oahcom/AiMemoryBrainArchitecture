@@ -173,7 +173,7 @@ evidence:
   - "The three Option C diagnostic names are HISTORICAL_REFERENCE_NOT_FOUND, REFERENCE_MODE_MISSING_OR_INVALID, and CURRENT_REFERENCE_MISMATCH."
   - "The checker summary reports pins, excluded, invalid, pins_checked, ok, mismatch, path_missing, incomplete, and unbound."
   - "The accounting invariant is pins == pins_checked + excluded + invalid."
-  - "Candidate commit 81207d258bfefefdf509605f8136f555ec4c260e reports manifests=221, pins=650, ok=650, mismatch=0, path_missing=0, incomplete=0, unbound=0, excluded=0, invalid=0, and pins_checked=650."
+  - "Candidate commit 52ba0286e4bd36807399192101449c33c809b578 reports manifests=223, pins=656, ok=656, mismatch=0, path_missing=0, incomplete=0, unbound=0, excluded=0, invalid=0, and pins_checked=656."
   - "The candidate commit reports ledger_records=2."
   - "The candidate checker exits with code 0."
   - "The immutable negative sample is 9a2063ae1fa5d905b3817cd4eddba065a06daa73."
@@ -189,7 +189,7 @@ evidence:
   - "scripts/ci/test_check_manifest_blob_pins.py reports Ran 60 tests, OK."
   - "tests/test_manifest_pin_ledger.py reports Ran 10 tests, OK."
   - "python -m unittest scripts.ci.test_resolve_manifest_blob_pin_base scripts.ci.test_assert_manifest_blob_pin_negative reports Ran 15 tests, OK."
-  - "python scripts/ci/check_manifest_blob_pins.py --commit 81207d258bfefefdf509605f8136f555ec4c260e reports rc=0."
+  - "python scripts/ci/check_manifest_blob_pins.py --commit 52ba0286e4bd36807399192101449c33c809b578 reports rc=0."
   - "gate_ratchet.py reports PASS."
   - "check_traceability.py --index-only reports PASS with 0 errors."
   - "check_document_management.py --require-changed origin/main reports PASS."
@@ -262,9 +262,9 @@ changed_paths:
 
 verification:
   status: PASS
-  commit_sha: "81207d258bfefefdf509605f8136f555ec4c260e"
+  commit_sha: "52ba0286e4bd36807399192101449c33c809b578"
   commands:
-    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit 81207d258bfefefdf509605f8136f555ec4c260e; manifests=221 pins=650 ok=650 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=650; ledger_records=2; rc=0."
+    - "PASS: python scripts/ci/check_manifest_blob_pins.py --commit 52ba0286e4bd36807399192101449c33c809b578; manifests=223 pins=656 ok=656 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=656; ledger_records=2; rc=0."
     - "PASS: python scripts/ci/test_check_manifest_blob_pins.py; Ran 60 tests, OK."
     - "PASS: python scripts/ci/test_filter_manifest_blob_pin_diagnostics.py; Ran 18 tests, OK."
     - "PASS: python -m unittest tests.test_manifest_pin_ledger; Ran 10 tests, OK."
@@ -299,9 +299,9 @@ evidence_tiering:
     Executable CI implementation with measured candidate-tree checker
     results, 60 checker unit tests, 18 diagnostic-filter tests, 10
     manifest-pin ledger tests, and 15 resolver and negative-assertion
-    regression tests. The candidate checker reports 221 manifests and
-    650 pins, with zero excluded declarations, zero invalid pins, and
-    650 checked pins. All 650 checks pass without mismatches or
+    regression tests. The candidate checker reports 223 manifests and
+    656 pins, with zero excluded declarations, zero invalid pins, and
+    656 checked pins. All 656 checks pass without mismatches or
     missing-path findings.
 
     The diagnostic filter assigns the three reference-policy
@@ -366,8 +366,8 @@ implementation:
     main and no additional workflow ratchet step was retained. The existing
     workflow self-check was extended to run the diagnostic-filter test suite.
     Verification against candidate parent commit
-    81207d258bfefefdf509605f8136f555ec4c260e completed with 221 manifests,
-    650 pins, 650 successful pins, zero mismatches, zero missing paths,
+    52ba0286e4bd36807399192101449c33c809b578 completed with 223 manifests,
+    656 pins, 656 successful pins, zero mismatches, zero missing paths,
     zero incomplete results, zero unbound pins, zero excluded pins, and
     zero invalid pins.
   implementation_commit_sha: null
@@ -390,10 +390,10 @@ implementation:
     - name: Manifest blob-pin verification on candidate parent commit
       command: >-
         python3 scripts/ci/check_manifest_blob_pins.py
-        --commit 81207d258bfefefdf509605f8136f555ec4c260e
+        --commit 52ba0286e4bd36807399192101449c33c809b578
       result: >-
-        PASS; manifests=221 pins=650 ok=650 mismatch=0 path_missing=0
-        incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=650;
+        PASS; manifests=223 pins=656 ok=656 mismatch=0 path_missing=0
+        incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=656;
         ledger_records=2; rc=0
     - name: Diagnostic filter blob scope
       command: >-

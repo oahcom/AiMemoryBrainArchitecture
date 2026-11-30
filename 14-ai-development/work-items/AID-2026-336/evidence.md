@@ -56,7 +56,7 @@ document_metadata:
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Baseline branch: `main`
 - Original implementation base commit: `695040001604bc7555a4cb763b1fe370b021b740`
-- Final measured candidate commit: `81207d258bfefefdf509605f8136f555ec4c260e`
+- Final measured candidate commit: `52ba0286e4bd36807399192101449c33c809b578`
 - Implementation branch: `aid-2026-336`
 - Original pull request: `#1530`
 - Related issue: `#1350` (still open)
@@ -65,7 +65,7 @@ AID-2026-336 is an incremental implementation on top of changes already merged i
 
 The final measurements in this document refer to the supplied candidate commit:
 
-`81207d258bfefefdf509605f8136f555ec4c260e`
+`52ba0286e4bd36807399192101449c33c809b578`
 
 The implementation preserves three upstream capabilities:
 
@@ -227,24 +227,24 @@ The baseline change is upstream and is not repeated by AID-2026-336.
 
 Final measured candidate commit:
 
-`81207d258bfefefdf509605f8136f555ec4c260e`
+`52ba0286e4bd36807399192101449c33c809b578`
 
 Measured output:
 
 ```text
-main=81207d258bfefefdf509605f8136f555ec4c260e manifests=221 pins=650 ok=650 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=650
+main=52ba0286e4bd36807399192101449c33c809b578 manifests=223 pins=656 ok=656 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0 pins_checked=656
 ledger_records=2
 rc=0
 ```
 
 | Metric | Measured value |
 |---|---:|
-| Manifests | 221 |
-| Declared pins | 650 |
+| Manifests | 223 |
+| Declared pins | 656 |
 | Excluded pins | 0 |
 | Invalid pins | 0 |
-| Pins checked | 650 |
-| OK | 650 |
+| Pins checked | 656 |
+| OK | 656 |
 | Mismatch | 0 |
 | Path missing | 0 |
 | Incomplete | 0 |
@@ -255,12 +255,12 @@ rc=0
 The accounting identity holds:
 
 ```text
-650 == 650 + 0 + 0
+656 == 656 + 0 + 0
 ```
 
-All 650 declared pins were evaluated.
+All 656 declared pins were evaluated.
 
-All 650 evaluations passed.
+All 656 evaluations passed.
 
 No pin was excluded under the measured candidate. The `excluded` field remains part of the accounting contract and is explicitly reported as zero.
 
@@ -277,11 +277,11 @@ The three-stage progression is therefore:
 The final candidate additionally establishes the complete measured population:
 
 ```text
-pins=650
-ok=650
+pins=656
+ok=656
 excluded=0
 invalid=0
-pins_checked=650
+pins_checked=656
 ```
 
 The successful Option C summary must not be interpreted as evidence that the failure-set implementation was removed or bypassed.
@@ -440,7 +440,7 @@ The following final gate results were supplied for the candidate state.
 
 | Verification gate | Result | Measured detail |
 |---|---|---|
-| `check_manifest_blob_pins.py --commit HEAD` | PASS | 221 manifests, 650 pins, 0 excluded, 0 invalid, 650 checked, 650 OK; rc 0 |
+| `check_manifest_blob_pins.py --commit HEAD` | PASS | 223 manifests, 656 pins, 0 excluded, 0 invalid, 656 checked, 656 OK; rc 0 |
 | `test_check_manifest_blob_pins.py` | PASS | 60 tests, OK |
 | `test_filter_manifest_blob_pin_diagnostics.py` | PASS | 18 tests, OK |
 | `tests/test_manifest_pin_ledger.py` | PASS | 10 tests, OK |
@@ -569,7 +569,7 @@ The byte count and digest identify the supplied snapshot. They are not an indepe
 
 The candidate measurements identify the supplied candidate commit:
 
-`81207d258bfefefdf509605f8136f555ec4c260e`
+`52ba0286e4bd36807399192101449c33c809b578`
 
 The historical pre-`#1570` output is retained solely as a historical comparison and must not be treated as a measurement against the final candidate.
 
