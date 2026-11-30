@@ -1,4 +1,4 @@
-work_item_id: AID-2026-455
+work_item_id: AID-2026-473
 title: "Make a work-item half registration impossible to mistake for a registration"
 class: CI/GOVERNANCE
 risk: R1
@@ -35,7 +35,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2026-455 prompt snapshot; RECORDED_NOT_FROZEN"
+        - "AID-2026-473 prompt snapshot; RECORDED_NOT_FROZEN"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -53,8 +53,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2026-455 prompt snapshot"
-    canonical_scope_id: "ai-development/aid-2026-455-prompt"
+    canonical_scope: "AID-2026-473 prompt snapshot"
+    canonical_scope_id: "ai-development/aid-2026-473-prompt"
     canonical_scope_keywords:
       - prompt
       - work-item
@@ -68,10 +68,10 @@ document_metadata:
     en: null
     zh-CN: null
 
-prompt_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
-prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+prompt_file: "14-ai-development/work-items/AID-2026-473/prompt-v1.md"
+prompt_sha256: "16ec3039abee00f51d06fa98318ecfd88c74c776480e32727db82f63796cabeb"
 prompt_bytes: 9262
-executed_prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+executed_prompt_sha256: "16ec3039abee00f51d06fa98318ecfd88c74c776480e32727db82f63796cabeb"
 executed_prompt_bytes: 9262
 prompt_file_blob_sha: null
 prompt_commit_trace_initial_registration: true
@@ -92,10 +92,10 @@ scope:
     - "scripts/ci/test_precheck_pr_body.py"
     - "scripts/ci/check_work_item_bootstrap_integrity.py"
     - "scripts/ci/test_work_item_bootstrap_integrity.py"
-    - "14-ai-development/work-items/AID-2026-455/"
-    - "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-473/"
+    - "14-ai-development/work-items/AID-2026-473/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-473/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-473/manifest.yaml"
     - "14-ai-development/work-items/INDEX.md"
     - ".github/workflows/document-management.yml"
     - ".github/workflows/repository-hygiene.yml"
@@ -129,7 +129,7 @@ evidence:
   - "The supplied PR #1742 implementation adds WITHDRAWN_BEFORE_MERGE, which conflicts with the current main permanent-status contract and is excluded from this successor."
   - "The supplied PR #1742 new_work_item.py does not emit the required top-level prompt_sha256 and prompt_bytes fields or the matching executed_prompt identity fields."
   - "AID-2026-454 is already in use by another branch and is not available for this work item."
-  - "AID-2026-455 was reported cross-checked as absent from the claim-ref namespace, work-item-claims ledger, and origin/main work-item directory at the supplied observation point."
+  - "AID-2026-473 was reported cross-checked as absent from the claim-ref namespace, work-item-claims ledger, and origin/main work-item directory at the supplied observation point."
   - "These repository and remote observations are supplied task evidence; independent reproduction is not claimed in this manifest."
 
 documentation:
@@ -149,11 +149,11 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_work_item_bootstrap_integrity.py"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-473/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-473/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-473/manifest.yaml"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -166,13 +166,13 @@ session_evidence:
   - role: authoring
     issue_refs: []
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
-    executed_prompt_sha256: "226342ff98f30604ad3c55271eaaf06663543af760b1695e39b25cab2ef05b56"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-473/prompt-v1.md"
+    executed_prompt_sha256: "16ec3039abee00f51d06fa98318ecfd88c74c776480e32727db82f63796cabeb"
     executed_prompt_bytes: 9262
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_reference_reason: "No repository-supported session identifier was supplied in the task material; no UUID or conv_ identifier is asserted."
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-473/session-evidence.md"
 
 review:
   required: true
@@ -208,9 +208,9 @@ implementation:
     - "scripts/ci/test_precheck_pr_body.py"
     - "scripts/ci/check_work_item_bootstrap_integrity.py"
     - "scripts/ci/test_work_item_bootstrap_integrity.py"
-    - "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-473/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-473/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-473/manifest.yaml"
     - "14-ai-development/work-items/INDEX.md"
     - ".github/workflows/document-management.yml"
     - ".github/workflows/repository-hygiene.yml"
@@ -222,4 +222,4 @@ implementation:
     - "NOT_RUN: python scripts/ci/test_work_item_uniqueness.py"
     - "NOT_RUN: python scripts/ci/check_test_reachability.py ."
     - "NOT_RUN: python scripts/ci/check_session_identity.py --preflight --base-ref origin/main"
-    - "NOT_RUN: python scripts/ci/precheck_pr_body.py --body <PR_BODY_FILE> --work-item AID-2026-455"
+    - "NOT_RUN: python scripts/ci/precheck_pr_body.py --body <PR_BODY_FILE> --work-item AID-2026-473"
