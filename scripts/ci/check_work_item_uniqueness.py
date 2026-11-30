@@ -739,19 +739,64 @@ def a_claim_authorises(
     )
 
 
-def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
-    """Only a CLAIMED record owned by this exact pull request is exempt.
+def is_own_claim(
+    claim: dict,
+    pull_request: int | None,
+    repository: str | None,
+    a_record: dict | None = None,
+    pull_request_head_ref: str | None = None,
+) -> bool:
+    """Exempt an exact B owner or a verified legacy null-bound A projection.
 
-    ``MERGED`` is permanent ownership and is never exempted; a released claim
-    cannot be revived by the identity that released it; and a missing identity
-    never defaults to ownership.
+    An explicit B pull_request binding is authoritative and is never
+    overridden by branch evidence. A null-bound B row is exempt only when
+    its exact A-claim reservation ref and corresponding live A record prove
+    the current PR's source branch. This B projection fallback does not
+    authorize the A record; A authorization still requires its explicit PR
+    number or one exact PR_BOUND event.
     """
+    if (
+        claim.get("status") != "CLAIMED"
+        or pull_request is None
+        or repository is None
+        or claim.get("repository") != repository
+    ):
+        return False
+
+    b_pull_request = claim.get("pull_request")
+    if b_pull_request is not None:
+        return b_pull_request == pull_request
+
+    work_item_id = claim.get("work_item_id")
+    reservation = claim.get("reservation")
+    if not isinstance(reservation, dict):
+        return False
+    if reservation.get("ref") != f"refs/heads/aid-claims/{work_item_id}":
+        return False
+
+    if not isinstance(a_record, dict):
+        return False
+    if a_record.get("work_item_id") != work_item_id:
+        return False
+    if a_record.get("status") != "CLAIMED":
+        return False
+
+    a_claim = a_record.get("claim")
+    if not isinstance(a_claim, dict):
+        return False
+
+    a_pull_request = a_claim.get("pull_request_number")
+    if a_pull_request is not None and a_pull_request != pull_request:
+        return False
+
+    source_branch = a_claim.get("source_branch")
     return (
-        claim.get("status") == "CLAIMED"
-        and pull_request is not None
-        and repository is not None
-        and claim.get("pull_request") == pull_request
-        and claim.get("repository") == repository
+        isinstance(source_branch, str)
+        and bool(source_branch)
+        and source_branch != "manual"
+        and isinstance(pull_request_head_ref, str)
+        and bool(pull_request_head_ref)
+        and source_branch == pull_request_head_ref
     )
 
 
@@ -764,6 +809,7 @@ def check(
     registry_ref: str | None = None,
     remote: str | None = None,
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
+    pull_request_head_ref: str | None = None,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -881,7 +927,13 @@ def check(
             # post-merge and is unchanged: an unidentified candidate can
             # never prove it owns a base-tree row.
             continue
-        if is_own_claim(claim, pull_request, repository):
+        if is_own_claim(
+            claim,
+            pull_request,
+            repository,
+            a_records.get(claim["work_item_id"]),
+            pull_request_head_ref,
+        ):
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
@@ -1047,6 +1099,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="owner/name; only used with --pull-request",
     )
+    parser.add_argument(
+        "--pull-request-head-ref",
+        default=None,
+        help=(
+            "exact source branch name for the pull-request candidate; "
+            "used only to verify legacy null-bound B projections"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if not args.base or not args.head:
@@ -1073,6 +1133,7 @@ def main(argv: list[str] | None = None) -> int:
         args.registry_ref,
         args.remote,
         args.aid_claims_prefix,
+        args.pull_request_head_ref,
     )
 
 
