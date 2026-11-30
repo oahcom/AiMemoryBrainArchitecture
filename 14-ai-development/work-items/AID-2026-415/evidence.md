@@ -1111,3 +1111,112 @@ No full-file hash is inferred from these prefixes.
 Both historical reports retain their own review session identifiers, exact reviewed coordinates, findings, and `BLOCKED` verdicts. Their archival does not revise either review, retroactively authorize either reviewed PR, or change AID-2026-415 governance state.
 
 This record documents the reported archival-integrity measurements. Any subsequent independent review should recompute the source and archived report-body hashes from the actual available files before treating the comparison as independently reverified.
+
+### N69 — Eighth observed external merge: PR #1775
+
+The eighth observed external merge affecting AID-2026-415 was PR #1775.
+
+- PR: `#1775`
+- URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1775
+- Title: `docs(governance): complete AID-2026-415 post-merge historical records`
+- State after merge: `closed`
+- `merged`: `true`
+- `merged_at`: `2026-11-30T08:58:16Z`
+- `merged_by`: `oahcom`
+- Merge commit: `66236bbe959b66644dae3cf940c9832522ff54a5`
+- Merged head: `687817e6d02baf068f91cef7009ca6a9a314d5ab`
+- Merged base: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
+
+#### Relationship to r14
+
+Independent exact-head review r14 was conducted in session:
+
+`6b0d3792-ac94-83ec-8b2c-138700d0b255`
+
+Its assigned review coordinates were:
+
+- Base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
+- Head: `ec1d4c951c852c2b009292490cedc7ef52022c0d`
+
+The r14 overall verdict was `BLOCKED`.
+
+R14-F01 was a BLOCKING finding. At `2026-11-30T08:53:47Z`, the reviewer observed that the live PR coordinates had changed to:
+
+- Base: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
+- Head: `687817e6d02baf068f91cef7009ca6a9a314d5ab`
+
+R14-F02 was also BLOCKING. The original r13 and r13-bis source reply files were not available to the r14 reviewer, so source-report-body to archived-report-body byte identity remained `NOT VERIFIED`. The reviewer independently recomputed the archived report-body hashes and found them consistent with the values recorded in N66; that result does not establish source-to-archive byte identity.
+
+PR #1775 was merged at `2026-11-30T08:58:16Z`, after the r14 `BLOCKED` verdict and after the live-coordinate change had been observed. The merge must not be characterized as following a passing r14 review or as having received pre-merge approval from r14.
+
+#### Commit and tree observations
+
+The merged head `687817e6d02baf068f91cef7009ca6a9a314d5ab` was reported as an externally generated merge commit titled:
+
+`Merge branch 'main' into gov/aid-2026-415-history-records`
+
+Its parents were:
+
+- `ec1d4c951c852c2b009292490cedc7ef52022c0d` — the prior PR head;
+- `f21a82040d7162fa4acf20d4343ce0565a41c7cd` — the updated main base.
+
+The reported comparison against the prior PR head found nine main-side changed files associated with AID-2026-395/AID-2026-438 and CI changes. The five AID-2026-415 files from PR #1775 were reported unchanged by that merge-main update.
+
+The merge commit for PR #1775 was:
+
+`66236bbe959b66644dae3cf940c9832522ff54a5`
+
+The main tip after the merge was observed at that same SHA. The main tree was reported to contain both archived historical review reports:
+
+- `review-r13-exact-head.md`
+- `review-r13-bis-exact-head.md`
+
+These observations document repository state and ancestry. They do not establish prior authorization or retroactively change the r14 verdict.
+
+#### Classification and governance boundary
+
+PR #1775 is recorded as the eighth observed external merge in the AID-2026-415 history.
+
+This is an observed event only. It does not ratify, authorize, approve, or validate the merge. It does not convert the r14 verdict to PASS, does not establish a pre-merge review of the merged head, and does not change the historical r14 findings.
+
+The eight external merges remain observed-only.
+
+No claim-ref history is reconstructed, restored, rebound, deleted, rewritten, or attributed by this record. The observations do not establish when, why, how, or by whom either historical claim ref became unavailable.
+
+The AID-2026-415 work-item status and review status remain `BLOCKED`. `reviewer_identity` remains `NOT_AVAILABLE`. `reviewed_base_sha` and `reviewed_head_sha` remain `null`.
+
+The disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No rollback, revert, or retroactive ratification is authorized by this evidence entry.
+
+### N69 — R14-F02 source-reply availability limitation
+
+Independent exact-head review r14 reported that the original source reply files for the r13 and r13-bis reviews were not available within the reviewer's accessible environment.
+
+The source reply files were reported to be held on the delegated execution host at:
+
+- `D:\code\chatgpt-session-ops\scripts\accounts\acct2\replies\reply-6b0d21e8-152053.md`
+- `D:\code\chatgpt-session-ops\scripts\accounts\acct2\replies\reply-6b0d2d42-160754.md`
+
+The r14 reviewer did not have access to those host-local files. Their existence and possession were reported by the execution side; the files were not independently inspected by the r14 reviewer.
+
+Accordingly, r14 independently recomputed the archived report-body hashes and found them consistent with the corresponding values recorded in N66:
+
+- r13 archived report-body hash: `dcd7cee3437fc1396c4fe390406e9271ba549e8aa6d93735f9ef47399d9a09ed`
+- r13-bis archived report-body hash: `41fc968247433a2f71d6723359c20efc19e28ab3f8d521d63f8fea94e073d43a`
+
+However, the source-report-body hashes could not be independently recomputed by the r14 reviewer from the original source reply files. The source-to-archive byte-identity comparison therefore remains:
+
+`NOT VERIFIED`
+
+The independently recomputed archive hashes establish only the hash values of the archived report bodies. They do not establish that the unavailable source reply bodies are byte-identical to those archived bodies.
+
+The source reply files are not added to the repository by this record. No claim is made that the r14 reviewer inspected those files, and no source-to-archive byte-identity result is upgraded from `NOT VERIFIED`.
+
+R14-F02 remains a historical BLOCKING finding in the r14 report. This evidence note does not rewrite that finding, alter the r14 verdict, or retroactively change the review result.
+
+If a future authorized reviewer obtains the original source reply files through an independently accessible and reproducible process, that reviewer may perform a new source-to-archive byte comparison and record the result as a new observation. Such a later result must not rewrite the historical r14 report.
+
+No AID-2026-415 status, review field, disposition, or historical claim ref is changed by this note.
