@@ -121,6 +121,223 @@ class ProtectionFingerprintTests(unittest.TestCase):
             )
         return code, output.getvalue(), errors.getvalue()
 
+    def test_auto_401_403_404_fail_closed_and_list_unverifiable_fields(self):
+        for status in (401, 403, 404):
+            with self.subTest(status=status):
+                def unavailable(repo, branch, token, status=status):
+                    raise checker.ApiError(
+                        f"GitHub protection API HTTP {status}", status
+                    )
+
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "baseline.json"
+                    self.make_baseline(path)
+
+                    code, out, err = self.run_main(
+                        ["--fingerprint", str(path)],
+                        fetcher=unavailable,
+                    )
+
+                self.assertEqual(code, 2, out + err)
+                self.assertEqual(err, "")
+                self.assertIn(
+                    f"DEGRADED: /protection returned HTTP {status}",
+                    out,
+                )
+                self.assertIn("INCOMPLETE:", out)
+
+                lines = [
+                    line for line in out.splitlines()
+                    if line.startswith("UNVERIFIABLE ")
+                ]
+                self.assertEqual(len(lines), 11, out)
+                self.assertEqual(
+                    [line.split()[1] for line in lines],
+                    list(checker.UNVERIFIABLE_FIELDS),
+                )
+                self.assertIn(
+                    "full-fingerprint field(s) unverifiable",
+                    out,
+                )
+
+    def test_http_200_strict_true_to_false_fails_full_comparison(self):
+        live = payload()
+        live["required_status_checks"]["strict"] = False
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertEqual(err, "")
+        self.assertIn(
+            "FIELD strict: recorded=true live=false DIRECTION=LOOSENED",
+            out,
+        )
+        self.assertIn(
+            "PROTECTION FINGERPRINT: 1 field(s) changed, "
+            "1 loosened, 0 tightened",
+            out,
+        )
+        self.assertNotIn("UNVERIFIABLE strict", out)
+
+    def test_http_200_required_reviews_removal_fails_full_comparison(self):
+        recorded = baseline_document()
+        recorded["fingerprint"]["required_pull_request_reviews"] = {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": True,
+            "require_code_owner_reviews": True,
+        }
+
+        live = payload()
+        live.pop("required_pull_request_reviews", None)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            Path(path).write_text(
+                json.dumps(recorded, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertEqual(err, "")
+        self.assertIn(
+            "FIELD required_pull_request_reviews:",
+            out,
+        )
+        self.assertIn("DIRECTION=LOOSENED", out)
+        self.assertIn("1 loosened", out)
+
+    def test_http_200_required_reviews_weakening_fails_full_comparison(self):
+        recorded = baseline_document()
+        recorded["fingerprint"]["required_pull_request_reviews"] = {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": True,
+            "require_code_owner_reviews": True,
+        }
+
+        live = payload()
+        live["required_pull_request_reviews"] = {
+            "required_approving_review_count": 1,
+            "dismiss_stale_reviews": False,
+            "require_code_owner_reviews": False,
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            Path(path).write_text(
+                json.dumps(recorded, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertEqual(err, "")
+        self.assertIn(
+            "FIELD required_pull_request_reviews:",
+            out,
+        )
+        self.assertIn("DIRECTION=LOOSENED", out)
+
+    def test_http_200_required_reviews_unchanged_passes(self):
+        live = payload()
+        live["required_pull_request_reviews"] = {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": True,
+        }
+
+        recorded = baseline_document()
+        recorded["fingerprint"]["required_pull_request_reviews"] = {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": True,
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            Path(path).write_text(
+                json.dumps(recorded, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(err, "")
+        self.assertIn(
+            "FIELD required_pull_request_reviews:",
+            out,
+        )
+        self.assertIn("DIRECTION=UNCHANGED", out)
+        self.assertIn(
+            "PROTECTION FINGERPRINT: 0 field(s) changed, "
+            "0 loosened, 0 tightened",
+            out,
+        )
+
+    def test_explicit_summary_endpoint_is_never_full_compliance_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--endpoint", "summary", "--fingerprint", str(path)],
+            )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(err, "")
+
+        lines = [
+            line for line in out.splitlines()
+            if line.startswith("UNVERIFIABLE ")
+        ]
+        self.assertEqual(len(lines), 11, out)
+        self.assertIn("SUMMARY-ONLY", out)
+        self.assertIn("INCOMPLETE:", out)
+
+    def test_degraded_write_fails_and_preserves_entire_baseline(self):
+        def forbidden(repo, branch, token):
+            raise checker.ApiError("HTTP 403", 403)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+            before = path.read_bytes()
+
+            args = [
+                "--write",
+                "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+
+            code, out, err = self.run_main(args, fetcher=forbidden)
+            after = path.read_bytes()
+
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(before, after)
+        self.assertIn("UNVERIFIABLE strict", out)
+        self.assertIn("INCOMPLETE:", out)
+        self.assertIn("refusing to write a partial baseline", err)
+
     def test_no_changes_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fingerprint.json"
@@ -374,19 +591,24 @@ class ProtectionFingerprintTests(unittest.TestCase):
         shuffled["required_status_checks"]["contexts"] = list(reversed(CONTEXTS))
         self.assertEqual(checker.extract_fingerprint(shuffled)["contexts"], sorted(CONTEXTS))
 
-    def test_auto_403_degrades_and_unchanged_exits_zero(self):
+    def test_auto_403_degrades_but_unchanged_summary_still_fails_closed(self):
         def forbidden(repo, branch, token):
             raise checker.ApiError("HTTP 403", 403)
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             self.make_baseline(path)
+
             code, out, err = self.run_main(
                 ["--fingerprint", str(path)],
                 fetcher=forbidden,
             )
-        self.assertEqual(code, 0)
+
+        self.assertEqual(code, 2, out + err)
         self.assertEqual(err, "")
-        self.assertIn("DEGRADED MODE", out)
+        self.assertIn("DEGRADED:", out)
+        self.assertIn("DIRECTION=UNCHANGED", out)
+        self.assertIn("UNVERIFIABLE strict", out)
 
     def test_degraded_context_removal_exits_one(self):
         def forbidden(repo, branch, token):
@@ -401,7 +623,8 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 fetcher=forbidden,
                 summary_fetcher=lambda repo, branch, token: summary,
             )
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
+        self.assertIn("UNVERIFIABLE strict", out)
         self.assertIn("FIELD contexts:", out)
         self.assertIn("DIRECTION=LOOSENED", out)
 
@@ -418,7 +641,8 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 fetcher=forbidden,
                 summary_fetcher=lambda repo, branch, token: summary,
             )
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
+        self.assertIn("UNVERIFIABLE strict", out)
         self.assertIn("FIELD enforcement_level:", out)
         self.assertIn("DIRECTION=LOOSENED", out)
 
@@ -438,9 +662,12 @@ class ProtectionFingerprintTests(unittest.TestCase):
             list(checker.UNVERIFIABLE_FIELDS),
         )
         self.assertIn(
-            "PROTECTION FINGERPRINT: DEGRADED MODE — 3 field(s) verifiable, 11 unverifiable",
+            "PROTECTION FINGERPRINT: DEGRADED "
+            "3 summary field(s) compared, "
+            "11 full-fingerprint field(s) unverifiable",
             out,
         )
+        self.assertIn("INCOMPLETE:", out)
 
     def test_full_endpoint_403_exits_two(self):
         def forbidden(repo, branch, token):
@@ -455,25 +682,6 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("HTTP 403", err)
         self.assertNotIn("DEGRADED MODE", out)
-
-    def test_degraded_write_preserves_full_fingerprint_bytes(self):
-        def forbidden(repo, branch, token):
-            raise checker.ApiError("HTTP 403", 403)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "baseline.json"
-            self.make_baseline(path)
-            before = json.loads(path.read_text(encoding="utf-8"))["fingerprint"]
-            args = [
-                "--write", "--fingerprint", str(path),
-                "--experiment-pr", EXPERIMENT["pr"],
-                "--experiment-head", EXPERIMENT["head"],
-                "--experiment-run", EXPERIMENT["run"],
-                "--experiment-date", EXPERIMENT["date"],
-            ]
-            code, _, err = self.run_main(args, fetcher=forbidden)
-            after = json.loads(path.read_text(encoding="utf-8"))["fingerprint"]
-        self.assertEqual(code, 0, err)
-        self.assertEqual(before, after)
 
     def test_summary_endpoint_does_not_call_full_endpoint(self):
         calls = []
@@ -490,31 +698,43 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 ["--endpoint", "summary", "--fingerprint", str(path)],
                 fetcher=full, summary_fetcher=summary,
             )
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 2)
         self.assertEqual(calls, ["summary"])
 
-    def test_auto_401_degrades(self):
+    def test_auto_401_degrades_but_exits_incomplete(self):
         def unauthorized(repo, branch, token):
             raise checker.ApiError("HTTP 401", 401)
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             self.make_baseline(path)
-            code, out, _ = self.run_main(
-                ["--fingerprint", str(path)],
-                fetcher=unauthorized, environ={},
-            )
-        self.assertEqual(code, 0)
-        self.assertIn("DEGRADED MODE", out)
 
-    def test_auto_404_degrades(self):
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=unauthorized,
+                environ={},
+            )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("DEGRADED:", out)
+        self.assertIn("UNVERIFIABLE strict", out)
+
+    def test_auto_404_degrades_but_exits_incomplete(self):
         def missing(repo, branch, token):
             raise checker.ApiError("HTTP 404", 404)
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             self.make_baseline(path)
-            code, out, _ = self.run_main(["--fingerprint", str(path)], fetcher=missing)
-        self.assertEqual(code, 0)
-        self.assertIn("DEGRADED MODE", out)
+
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=missing,
+            )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("DEGRADED:", out)
+        self.assertIn("UNVERIFIABLE strict", out)
 
     def test_auto_non_auth_http_error_does_not_degrade(self):
         def unavailable(repo, branch, token):
@@ -580,22 +800,28 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(before, after)
 
-    def test_summary_write_preserves_full_section(self):
+    def test_summary_write_fails_without_modifying_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             self.make_baseline(path)
-            before = json.loads(path.read_text())["fingerprint"]
+            before = path.read_bytes()
+
             args = [
-                "--endpoint", "summary", "--write", "--fingerprint", str(path),
+                "--endpoint", "summary", "--write",
+                "--fingerprint", str(path),
                 "--experiment-pr", EXPERIMENT["pr"],
                 "--experiment-head", EXPERIMENT["head"],
                 "--experiment-run", EXPERIMENT["run"],
                 "--experiment-date", EXPERIMENT["date"],
             ]
-            code, _, _ = self.run_main(args)
-            after = json.loads(path.read_text())["fingerprint"]
-        self.assertEqual(code, 0)
+
+            code, out, err = self.run_main(args)
+            after = path.read_bytes()
+
+        self.assertEqual(code, 2, out + err)
         self.assertEqual(before, after)
+        self.assertIn("UNVERIFIABLE strict", out)
+        self.assertIn("refusing to write a partial baseline", err)
 
     def test_context_normalization_applies_to_summary(self):
         shuffled = summary_payload()
