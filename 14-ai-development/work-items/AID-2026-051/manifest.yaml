@@ -16,7 +16,7 @@ implementing_ai_session: NOT_ASSIGNED
 date: "2026-11-23"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: 063113f0291d7ba26ff8b7fb6c6c9b0dd1a8cf16
+base_commit_sha: 063113f029cd6629ed73b84d10755deb128db2cc
 
 tracking_issue: "NONE — tracked by GOV-NC-2026-11-22-ENUM-BOUNDARY-021 §6 and this AID manifest"
 
