@@ -1,20 +1,25 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts. It audits the check runs
-# that GitHub actually attached to each open pull request's head SHA and, when
-# `--require-test-merge` is set, also refuses a head whose
-# `refs/pull/N/merge` does not witness it. That second condition is what makes
-# a merge conflict visible: `pull_request` workflows are not scheduled for a
-# conflicting pull request, so the head carries no runs at all and the required
-# contexts stay ABSENT instead of silently passing.
+# Read-only drift alarm for the 19 required contexts.
 #
-# This workflow is not a required context and does not replace any of them. It
-# only reports; blocking still comes from the existing required checks.
+# Pull requests are audited individually. Scheduled and manually dispatched
+# runs retain the repository-wide open-PR audit.
+#
+# INCOMPLETE is provisional evidence, not a successful audit. On the
+# pull_request path it is reported as a notice to avoid making a newly-created
+# or newly-updated PR red while required checks are still being scheduled.
+# ABSENT and all other exit-1 verdicts remain failures.
+#
+# This workflow is not itself a required context and does not replace any
+# branch-protection checks.
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   schedule:
     - cron: "17 */2 * * *"
   workflow_dispatch:
@@ -31,11 +36,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Self-check the audit
         run: python3 scripts/ci/test_check_required_context_execution.py
-      - name: Audit every open pull request
+
+      - name: Audit this pull request
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/ci/check_required_context_execution.py \
+            --pr "$PR_NUMBER" \
+            --require-test-merge
+          audit_status=$?
+          set -e
+
+          if [ "$audit_status" -eq 2 ]; then
+            echo "::notice::Required Context Audit is INCOMPLETE for PR #${PR_NUMBER}; evidence is not yet sufficient to declare missing execution."
+            exit 0
+          fi
+
+          exit "$audit_status"
+
+      - name: Audit every open pull request
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        shell: bash
         run: |
           python3 scripts/ci/check_required_context_execution.py \
             --all-open \
