@@ -56,11 +56,11 @@ evidence:
 
 documentation:
   - path: "14-ai-development/work-items/AID-2026-523/session-evidence.md"
-    role: evidence
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
-    role: reference
+    relationship: reference
   - path: ".github/workflows/protection-fingerprint.yml"
-    role: implementation
+    relationship: implementation
 
 session_evidence:
   - role: IMPLEMENTER
@@ -79,9 +79,15 @@ prompt_file_blob_sha: 0273b1da5e49147a6620c24f321ff3a10d818086
 prompt_commit_trace_initial_registration: NOT_RECORDED
 
 review:
-  status: NOT_STARTED
-  reviewer: NOT_RECORDED
-  evidence: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 implementation:
   status: NOT_STARTED
