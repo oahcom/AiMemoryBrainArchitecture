@@ -103,7 +103,7 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: DISPATCHED
+  status: IMPLEMENTED
   summary: >-
     Add a read-only probe of an existing A claim ref, validate the existing A
     claim record including records written before provenance.claim_ref existed,
