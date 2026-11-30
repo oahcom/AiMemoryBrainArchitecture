@@ -70,18 +70,18 @@ touch another pull request's branch, baseline or branch protection.
 
 ## Nine session identity fields
 
-implementing_ai_session: ses_dd533c5f1ffe02VdOJH9ZzzSXv
+implementing_ai_session: NOT_AVAILABLE
 
 | Field | Recorded value |
 |---|---|
 | `role` | `authoring` |
-| `issue_refs` | Empty list; no tracking Issue was created for this work item |
-| `implementing_ai_session` | `ses_dd533c5f1ffe02VdOJH9ZzzSXv` |
+| `issue_refs` | [1768] |
+| `implementing_ai_session` | `NOT_AVAILABLE` |
 | `executed_prompt_snapshot_file` | `14-ai-development/work-items/AID-2026-436/prompt-v1.md` |
 | `executed_prompt_sha256` | `9596e761afab68384961a2c3f568f1160f309beb803229e5b3a3d4e4c3ee9b2a` |
 | `executed_prompt_bytes` | `4381` |
 | `executed_prompt_provenance` | `NOT_VERIFIED` |
-| `session_reference_status` | `RECORDED` |
+| `session_reference_status` | `NOT_RECORDED` |
 | `session_evidence_ref` | `14-ai-development/work-items/AID-2026-436/session-evidence.md` |
 
 The digest and the byte count are the mechanically computed values of the

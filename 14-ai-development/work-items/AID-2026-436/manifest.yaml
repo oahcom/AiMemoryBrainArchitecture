@@ -126,13 +126,15 @@ documentation:
 
 session_evidence:
   - role: authoring
-    issue_refs: []
-    implementing_ai_session: "ses_dd533c5f1ffe02VdOJH9ZzzSXv"
+    issue_refs:
+      - 1768
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-436/prompt-v1.md"
     executed_prompt_sha256: "9596e761afab68384961a2c3f568f1160f309beb803229e5b3a3d4e4c3ee9b2a"
     executed_prompt_bytes: 4381
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
+    session_reference_reason: "The executing agent could not access a repository-supported session identifier; no UUID or conv_ identifier was available."
     session_evidence_ref: "14-ai-development/work-items/AID-2026-436/session-evidence.md"
 
 review:

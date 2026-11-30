@@ -44,6 +44,12 @@ jobs:
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 
+      - name: Self-test the claim authority entry point
+        run: python3 scripts/ci/test_claim_authority.py
+
+      - name: Self-test the work-item bootstrap CLI
+        run: python3 scripts/ci/test_new_work_item.py
+
       - name: Self-test the bootstrap integrity gate
         run: python3 scripts/ci/test_work_item_bootstrap_integrity.py
 
