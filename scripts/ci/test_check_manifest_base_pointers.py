@@ -612,6 +612,189 @@ nested:
         )
         self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
 
+    def test_case_variant_repository_is_self_for_missing_commit(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: OAHCOM/AIMEMORYBRAINARCHITECTURE\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn("invalid=1", result.stdout)
+        self.assertIn("external=0", result.stdout)
+
+    def test_lowercase_repository_name_is_self(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/aimemorybrainarchitecture\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_mixed_case_repository_mapping_name_is_self(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository:\n"
+            "  name: OAHCOM/AIMEMORYBRAINARCHITECTURE\n"
+            "  url: https://github.com/oahcom/other-repo\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_mixed_case_repository_https_url_is_self(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: https://github.com/OAHCOM/"
+            "AIMEMORYBRAINARCHITECTURE.git\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_mixed_case_repository_ssh_url_is_self(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: git@github.com:"
+            "OAHCOM/AIMEMORYBRAINARCHITECTURE.git\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_doubled_git_suffix_is_self(self) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: oahcom/AiMemoryBrainArchitecture.git.git\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=object_missing_in_complete_object_database",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_case_variant_base_tree_sha_is_not_external(self) -> None:
+        tree_sha = self.git_text(
+            "rev-parse", f"{self.root_commit}^{{tree}}"
+        )
+        target = self.commit_manifest(
+            "repository: OAHCOM/AIMEMORYBRAINARCHITECTURE\n"
+            f"base_tree_sha: {tree_sha}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=tree_sha_is_not_a_commit_pointer",
+            result.stdout,
+        )
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_case_variant_non_ancestor_remains_policy_violation(self) -> None:
+        self.git("checkout", "-b", "case-variant-side")
+        (self.root / "case-variant-side.txt").write_text(
+            "side\n", encoding="utf-8"
+        )
+        self.git("add", "case-variant-side.txt")
+        self.git("commit", "-m", "case variant side commit")
+        side_commit = self.git_text("rev-parse", "HEAD")
+
+        self.git("checkout", "main")
+        target = self.commit_manifest(
+            "repository: OAHCOM/AIMEMORYBRAINARCHITECTURE\n"
+            f"base_commit_sha: {side_commit}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("reason=commit_is_not_ancestor", result.stdout)
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_case_variant_repository_baseline_cannot_hide_missing_sha(
+        self,
+    ) -> None:
+        missing = "e" * 40
+        target = self.commit_manifest(
+            "repository: OAHCOM/AIMEMORYBRAINARCHITECTURE\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# deliberately empty\n", encoding="utf-8")
+
+        result = self.run_checker(
+            target,
+            "--baseline",
+            "baseline.txt",
+        )
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BASELINE_NEW INVALID ", result.stdout)
+        self.assertNotIn("EXTERNAL_REPOSITORY ", result.stdout)
+
+    def test_different_repository_remains_external_after_fix(self) -> None:
+        missing = "d" * 40
+        target = self.commit_manifest(
+            "repository: OAHCOM/another-repository\n"
+            f"base_commit_sha: {missing}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("EXTERNAL_REPOSITORY ", result.stdout)
+        self.assertIn("external=1", result.stdout)
+        self.assertIn("invalid=0", result.stdout)
+
+    def test_case_variant_external_local_ancestor_stays_hard_invalid(
+        self,
+    ) -> None:
+        target = self.commit_manifest(
+            "repository: OAHCOM/another-repository\n"
+            f"base_commit_sha: {self.root_commit}\n"
+        )
+        result = self.run_checker(target)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "reason=external_repository_sha_is_local_ancestor",
+            result.stdout,
+        )
+        self.assertNotIn("BASELINE_NEW ", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

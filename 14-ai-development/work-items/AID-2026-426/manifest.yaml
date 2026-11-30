@@ -1,0 +1,128 @@
+work_item_id: AID-2026-426
+title: "Make manifest base-pointer repository identity case-insensitive"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  A narrow identity-comparison correction in the existing manifest
+  base-pointer checker. The change restores local object validation for
+  case variants of the current GitHub repository without changing finding
+  categories, baseline semantics, exit codes, or genuinely external
+  repository handling.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
+
+prompt_file: "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+prompt_sha256: "9211b2b97095caa5ee1f41326ccc05569d69368ce6dab202b9ccf46f56c9f8da"
+prompt_file_blob_sha: "b9c73576b4b9807ea65592d11c280ad144371912"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Ensure that every repository identity comparison in the manifest
+    base-pointer checker recognizes case variants and repeated .git
+    suffixes of the current repository as the same repository.
+  in_scope:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-426/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing finding categories or finding identity strings."
+    - "Changing baseline contents or exact-set comparison semantics."
+    - "Changing checker exit-code semantics."
+    - "Changing external-repository finding serialization."
+    - "Changing the merge-group ratchet filter."
+    - "Changing workflow triggers or branch protection."
+    - "Modifying AID-2026-384, AID-2026-408, or AID-2026-313."
+    - "Changing unrelated manifest validation behavior."
+  contract:
+    - "Repository identity comparison must be case-insensitive."
+    - "Repeated trailing .git suffixes must be recognized."
+    - "Trailing slash characters must not change self-repository identity."
+    - "Both repository comparison sites in inspect_pointer must use the canonical predicate."
+    - "normalize_repository output must remain unchanged."
+    - "Genuinely different repositories must retain external-repository semantics."
+    - "Missing local commits must remain INVALID."
+    - "Non-ancestor local commits must remain POLICY."
+    - "Case-variant base_tree_sha declarations must not become external."
+    - "All existing tests must remain passing."
+
+evidence:
+  - "At base commit 430cd6f730f2c92f1afc5ccfa794f13992f27a54, SELF_REPOSITORY is compared using case-sensitive string equality."
+  - "normalize_repository does not fold owner or repository name case."
+  - "Case-variant declarations are classified as EXTERNAL_REPOSITORY."
+  - "External findings are excluded from scan.findings and baseline exact-set comparison."
+  - "A missing local commit can therefore become exit-neutral when the manifest changes only repository-name case."
+  - "A non-ancestor local commit can likewise evade POLICY classification."
+  - "base_tree_sha also reaches external classification through the second repository comparison."
+  - "The repository-hygiene workflow uses fetch-depth 0 and runs the checker in its pull-request and merge-group paths."
+  - "All reproduction measurements are supplied by the task author; independent reproduction is not claimed."
+
+documentation:
+  - path: "scripts/ci/check_manifest_base_pointers.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_base_pointers.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    executed_prompt_sha256: "9211b2b97095caa5ee1f41326ccc05569d69368ce6dab202b9ccf46f56c9f8da"
+    executed_prompt_bytes: 4561
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The repository identity correction and regression-test design have been
+    authored. Mechanical application, local verification, CI, independent
+    review, merge, and Owner acceptance remain pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-426/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: python3 -m unittest scripts.ci.test_check_manifest_base_pointers -v"
+    - "NOT_RUN: python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
+    - "NOT_RUN: python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "NOT_RUN: python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "NOT_RUN: python3 scripts/check_document_management.py --require-changed origin/main"
+    - "NOT_RUN: python3 scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
