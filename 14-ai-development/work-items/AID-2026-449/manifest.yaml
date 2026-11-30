@@ -1,0 +1,162 @@
+work_item_id: AID-2026-449
+title: Align branch freshness doctrine documentation and register PR session evidence
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This work records an existing CI predicate and its operational interpretation,
+  and supplies governance metadata for an existing documentation change.
+  It does not modify gate predicates, required checks, baselines, or test
+  enforcement. The principal risk is inaccurate governance attribution or
+  documentation that misstates the measured gate behavior.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-30
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-449/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-449/evidence.md
+  session: 14-ai-development/work-items/AID-2026-449/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+prompt_sha256: "9e9e8049111d50230f211ca0ad13f8bf6de798aa11d769960a1d531b26c28b15"
+prompt_file_blob_sha: "ccd36e92358aa72282dcd3d883af7978f1259743"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - branch freshness
+  - merge-first
+  - session evidence
+scope:
+  objective: >-
+    Resolve the two required-check failures on PR #1751 without weakening
+    validators, baselines, tests, or required checks. Register the PR under
+    AID-2026-449, provide complete work-item and session evidence records,
+    and relocate the branch freshness doctrine into the governed
+    14-ai-development/work-items tree, whose work-items prefix is pair-exempt
+    under the bilingual structural gate.
+  issue: "#719"
+  pull_request: "#1751"
+  files_to_change:
+    - scripts/ci/branch-freshness-doctrine.md
+    - 14-ai-development/work-items/AID-2026-449/branch-freshness-doctrine.md
+    - scripts/ci/check_branch_freshness.py
+    - scripts/ci/test_check_branch_freshness.py
+    - 14-ai-development/work-items/AID-2026-449/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-449/evidence.md
+    - 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  decisions:
+    - >-
+      Preserve the branch freshness predicate:
+      git merge-base --is-ancestor BASE HEAD.
+      The predicate, guarded paths, exit codes, and diff sizing remain unchanged.
+    - >-
+      The operational instruction for a stale branch is to merge the latest
+      fetched base branch. Do not instruct contributors to rebase or rewrite
+      published branch history.
+    - >-
+      Move the new doctrine document from scripts/ci/branch-freshness-doctrine.md
+      to 14-ai-development/work-items/AID-2026-449/branch-freshness-doctrine.md.
+      This places the document inside a governed root and an explicitly
+      pair-exempt work-items prefix.
+    - >-
+      Record the linked pre-policy Issue #719 using LEGACY_UNDECLARED and N/A
+      in the PR per-Issue mapping. Session evidence uses issue_refs: [] because
+      the work-item session record is PR-scope evidence rather than Issue
+      attribution.
+    - >-
+      Register complete work-item, evidence, session-evidence, and executed
+      prompt snapshot documents, and append the AID-2026-449 row to INDEX.md.
+    - >-
+      Do not weaken validators, alter baselines, delete tests, or claim
+      unobserved CI success, independent review, or Owner acceptance.
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-449/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-449/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-449/branch-freshness-doctrine.md
+    relationship: design
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: scripts/ci/check_branch_freshness.py
+    relationship: implementation
+  - path: scripts/ci/test_check_branch_freshness.py
+    relationship: implementation
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: "@SESSION_ID@"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    executed_prompt_sha256: "9e9e8049111d50230f211ca0ad13f8bf6de798aa11d769960a1d531b26c28b15"
+    executed_prompt_bytes: 7654
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - Both previously red required checks pass on the final PR head.
+    - The bilingual structural gate accepts the relocated doctrine document.
+    - The Session Evidence gate accepts the work-item ID, evidence reference, and Issue mapping.
+    - Work Item manifest schema and prompt-to-commit trace checks pass.
+    - No validator, baseline, required check, or test has been weakened or removed.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session @SESSION_ID@; coordinator performs file application"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-449/evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-449/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The PR's branch freshness messaging and self-check changes remain intact.
+    The new doctrine document is relocated into the governed work-items tree.
+    Complete work-item, evidence, session-evidence, and prompt snapshot records
+    are supplied, together with the required INDEX registration. The Session
+    Evidence and bilingual structural failures are addressed structurally
+    without changing validators, baselines, tests, or required checks.
+  files_changed:
+    - scripts/ci/check_branch_freshness.py
+    - scripts/ci/test_check_branch_freshness.py
+    - 14-ai-development/work-items/AID-2026-449/branch-freshness-doctrine.md
+    - 14-ai-development/work-items/AID-2026-449/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-449/evidence.md
+    - 14-ai-development/work-items/AID-2026-449/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-449/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/test_check_branch_freshness.py"
+    - "Session Evidence"
+    - "GOV-DOC-001 structural checks"
+    - "Work Item manifest schema"
+    - "Prompt-to-commit trace"
+    - "Repository hygiene"
+carrier:
+  branch: fix/branch-freshness-doctrine
+  pull_request: 1751
+  merge_method: merge_commit
+  merge_sha: null
