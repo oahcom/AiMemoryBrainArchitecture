@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-451"
+      - "AID-2026-452"
       - "PR #1752"
       - "durable AID claim occupancy"
     canonical_conflict_status: None
@@ -79,12 +79,12 @@ PR：`#1752`
 
 使用：
 
-`AID-2026-451`
+`AID-2026-452`
 
 声明：
 
 - `AI-assisted work: YES`
-- `Work Item ID: AID-2026-451`
+- `Work Item ID: AID-2026-452`
 - `Session evidence reference(s):` 指向本 Work Item 的 session-evidence.md。
 - `Related issue(s): #1750, #1759`
 
