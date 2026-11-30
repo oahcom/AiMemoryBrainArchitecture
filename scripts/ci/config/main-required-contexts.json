@@ -4,7 +4,7 @@
     {
       "effective_from": "2026-11-30T00:00:00Z",
       "effective_until": null,
-      "source": "Observed main branch required-context snapshot from GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection; observed at 2026-11-30T08:39:00Z for AID-2026-444; Required context drift added by AID-2026-452 as the Owner-applied twentieth required context",
+      "source": "Observed main branch required-context snapshot from GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection; observed at 2026-11-30T08:39:00Z for AID-2026-444",
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "GOV-DOC-001 structural checks",
@@ -25,8 +25,7 @@
         "rust-workspace-test",
         "Session identity ratchet",
         "Work-item claim uniqueness",
-        "Session identity preflight",
-        "Required context drift"
+        "Session identity preflight"
       ]
     }
   ]

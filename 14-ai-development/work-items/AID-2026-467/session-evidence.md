@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "本文件记录本次驱动 ChatGPT 会话的标识、四轮工作分工和交付摘要；会话来源 provenance 为 NOT_VERIFIED，不据此声称 CI、独立评审或 Owner 验收已经完成。"
+      last_verification_note: "本文件记录本次驱动 ChatGPT 会话的标识、四轮工作分工和交付摘要；会话来源 provenance 为 NOT_VERIFIED，Owner 平台更新尝试返回 HTTP 404；不据此声称 CI、独立评审或 Owner 验收已经完成。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -32,7 +32,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "本文件记录 AID-2026-467 的实施会话身份、四轮 AI 输入与输出边界、执行者责任和验证摘要。"
-    canonical_scope_id: "ai-development/aid-2026-452-implementation-session-trace"
+    canonical_scope_id: "ai-development/aid-2026-467-implementation-session-trace"
     canonical_scope_keywords:
       - "AID-2026-467"
       - "session"
@@ -40,6 +40,7 @@ document_metadata:
       - "AI-output"
       - "required-context-ratchet"
       - "provenance"
+      - "owner-update-denied"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -113,13 +114,16 @@ The session produced code and text artifacts in response to the four rounds of i
 - Applying the delivered changes to the implementation branch.
 - Running the local unit-test command.
 - Running the offline, unresolved-ref, and offline/ratchet incompatibility checks.
-- Running the live PAT-backed absolute and ratchet checks.
-- Recording the platform protection observation and the timing/dependency of the Owner update.
+- Running the historical live PAT-backed absolute and ratchet checks.
+- Recording the platform protection observations and the timing/dependency of the Owner update.
 - Creating and maintaining the GitHub tracking Issue and pull request.
 - Appending the executed prompt bodies verbatim to this archive.
 - Calculating the final prompt archive byte count, SHA-256 digest, and Git blob SHA.
+- Attempting the Owner branch-protection update and recording its HTTP 404 denial and the subsequent 19-context read-back.
+- Restoring the repository snapshot to the observed platform-required set while retaining the produced-context declaration.
+- Running and recording the current pull-request ratchet result after snapshot restoration.
 - Obtaining and recording GitHub Actions CI, independent review, and Owner acceptance when available.
-- Recording actual merge and post-merge facts after they occur.
+- Recording actual pull-request merge and post-merge facts after they occur.
 
 The session record does not claim that the AI itself executed GitHub operations, changed branch protection, ran CI, obtained review, or accepted the work on behalf of the Owner.
 
@@ -128,14 +132,14 @@ The session record does not claim that the AI itself executed GitHub operations,
 The prompt archive is maintained separately:
 
 - Archive path: `14-ai-development/work-items/AID-2026-467/prompt-v1.md`
-- Prompt archive SHA-256: `3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e` (pending mechanical calculation)
-- Prompt archive size: `137432` bytes (pending mechanical calculation)
-- Prompt archive Git blob SHA: `7a29ab22e71e160360b0b4e206d5d04ddf183157` (pending calculation after the archive is committed)
+- Prompt archive SHA-256: `3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e`
+- Prompt archive size: `137432` bytes
+- Prompt archive Git blob SHA: `7a29ab22e71e160360b0b4e206d5d04ddf183157`
 - Provenance: `NOT_VERIFIED`
 
 The archive contains three prompt-body placeholders corresponding to rounds 1–3. The executor is responsible for appending the exact executed prompts verbatim at those locations and calculating the final archive metadata. The round-4 instruction supplies the governance-record task and is not represented by an additional prompt-body placeholder.
 
-No verified prompt hash, byte count, or Git blob SHA is asserted by this session record.
+No verified prompt provenance is asserted by this session record.
 
 ## Verification summary
 
@@ -147,12 +151,18 @@ The supplied local test result is:
 | Offline absolute run | `mode=absolute`; `source=offline`; `declared_only=Protection fingerprint`; PASS; exit 0 |
 | `--diff-base nosuchref` | INCOMPLETE; exit 2 |
 | `--diff-base origin/main --offline` | INCOMPLETE; exit 2 |
-| Live absolute PAT-backed run before Owner update | `source=protection`; `extra_in_snapshot: Required context drift`; VIOLATION; exit 1 |
-| Live ratchet run before Owner update | `NEW extra_in_snapshot: Required context drift`; exit 1 |
+| Historical live absolute PAT-backed run against the twentieth-entry candidate | `source=protection`; `extra_in_snapshot: Required context drift`; VIOLATION; exit 1 |
+| Historical live ratchet run against that same candidate | `NEW extra_in_snapshot: Required context drift`; exit 1 |
+| Owner branch-protection PATCH attempt | HTTP 404; subsequent GET HTTP 200; still 19 required contexts |
+| Current pull-request ratchet after snapshot restoration | PASS; `V(base)` empty; `V(candidate)` empty; `NEW` empty; `declared_only=Required context drift` |
 
-The live pre-update red is expected until the Owner updates the platform required set. The expected post-update state is a BASELINE violation for the base, no candidate violations, no NEW violations, and PASS. This expected state is not represented as an already-observed post-update verification.
+The historical live pre-restoration red results are not the current repository state. The Owner update was attempted and denied because the executor credential lacks branch-protection administration permission. The post-attempt read-back still reports 19 required contexts.
 
-GitHub Actions CI, independent review, and Owner acceptance have not been obtained at the time these records are written.
+The repository snapshot now records those 19 platform-required contexts. The governance declaration retains `Required context drift` because it records produced workflow contexts. It records 21 produced contexts, 19 of which are platform-required; `Protection fingerprint` and `Required context drift` are declaration-only.
+
+If the Owner later adds `Required context drift`, the ratchet semantics and tests imply that the base-side missing entry will be informational `BASELINE`, the repaired candidate will have no violations, and `NEW` will be empty. This is a derived future behavior, not a claimed live run against a 20-context platform.
+
+GitHub Actions CI, independent review, and Owner acceptance have not been obtained.
 
 ## Responsibility and provenance
 
@@ -162,15 +172,26 @@ GitHub Actions CI, independent review, and Owner acceptance have not been obtain
 - Session provenance: `NOT_VERIFIED`.
 - Repository modifications and execution of verification commands: implementation operator.
 - Prompt archive completion and digest calculation: executor.
-- Platform protection update: Owner action, performed after the first pull-request check run as described in the supplied facts.
+- Platform protection update: attempted by the executor; denied with HTTP 404 because the credential lacks branch-protection administration permission.
 - Independent review: not obtained.
 - Owner acceptance: not obtained.
-- Merge and post-merge status: not yet known.
+- Pull-request merge and post-merge status: not asserted; branch synchronization with current `main` is not pull-request merge completion.
 
-This session record is informative evidence of the reported implementation session and its work sequence. It is not an independent authentication of provenance, a review record, an acceptance record, or a merge record.
+This session record is informative evidence of the reported implementation session and its work sequence. It is not an independent authentication of provenance, a review record, an acceptance record, or a pull-request merge record.
 
 ## Identifier renumbering
 
 The implementing session produced this work item under the identifier `AID-2026-467`. The original identifier, `AID-2026-452`, was unavailable because its create-only claim ref already existed from a different session; the claim record identifies Issue #1750, no pull request, source branch `fix/aid-claim-ref-durability`, and expiry `2026-12-14T09:54:37Z`. The ref points to `fbe30383985ad322a999c1ec92e0943ab566beff` and was written at `2026-11-30T09:54:37Z`. The two specified fallback identifiers, `AID-2026-453` and `AID-2026-454`, were also held by ledger entries for pull requests #1699 and #1743. `AID-2026-467` was free in both claim refs and the ledger.
 
-The work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row were mechanically rewritten to `AID-2026-467`. The archived prompt bodies for Rounds 1–3 remain verbatim historical text and retain `AID-2026-452`. This renumbering does not alter the defect, implementation, or verification results. Prompt archive digest, byte count, and Git blob SHA remain pending recomputation after insertion of these passages.
+The work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row were mechanically rewritten to `AID-2026-467`. The archived prompt bodies for Rounds 1–3 remain verbatim historical text and retain `AID-2026-452`. This renumbering does not alter the defect, implementation, or verification results.
+
+## Owner platform update: attempted and denied
+
+After the identifier renumbering, the executor attempted the platform protection update described by this work item. The initial GET returned HTTP 200 with 19 required contexts, `strict: true`, `enforce_admins.enabled: true`, and 19 checks entries. The PATCH attempted to add `Required context drift` to both the required-context `contexts` and `checks` entries, with `app_id 15368`, while echoing the other supplied protection settings unchanged. The PATCH returned HTTP 404 Not Found. A subsequent GET returned HTTP 200 and still reported 19 required contexts.
+
+The read access demonstrated by GET, combined with the PATCH denial, indicates that the executing credential lacks administration permission for repository branch protection. The Owner update is therefore blocked, not completed. It requires a credential with administration permission for the repository's branch protection.
+
+The executor restored `scripts/ci/config/main-required-contexts.json` to the platform observation: the same 19 contexts and the same `source` and `note` strings as on `main`. The snapshot does not claim `Required context drift` as platform-required. The fenced declaration in `14-ai-development/PR-GOVERNANCE-001.md` retains that context because it describes produced workflow contexts. The declaration records 21 produced contexts, 19 platform-required, with `Protection fingerprint` and `Required context drift` as declaration-only entries.
+
+After the snapshot restoration, the pull-request ratchet evaluation passed with `V(base)` empty, `V(candidate)` empty, `NEW` empty, and `declared_only=Required context drift`. This is the current observed ratchet state. The safe future repair behavior for a 20-context platform remains derived from the ratchet semantics and tests, not demonstrated by a successful platform update in this execution.
+

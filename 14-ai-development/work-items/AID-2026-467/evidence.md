@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "本记录中的缺陷描述、实现范围、测试和命令输出均依据本轮提供的执行事实；GitHub Actions CI、独立评审和 Owner 验收尚未取得。"
+      last_verification_note: "本记录中的缺陷描述、实现范围、测试和命令输出均依据本轮提供的执行事实；Owner 平台更新已尝试但因权限不足返回 HTTP 404；GitHub Actions CI、独立评审和 Owner 验收尚未取得。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "本文件记录 AID-2026-467 的 required-context 修复死锁、NEW 差分判据、实现边界、执行验证和待完成的治理状态。"
-    canonical_scope_id: "ai-development/aid-2026-452-required-context-ratchet-evidence"
+    canonical_scope: "本文件记录 AID-2026-467 的 required-context 修复死锁、NEW 差分判据、实现边界、执行验证和 Owner 平台更新受阻状态。"
+    canonical_scope_id: "ai-development/aid-2026-467-required-context-ratchet-evidence"
     canonical_scope_keywords:
       - "AID-2026-467"
       - "required-context"
@@ -41,6 +41,7 @@ document_metadata:
       - "baseline"
       - "verification"
       - "repair-deadlock"
+      - "owner-update-denied"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -110,7 +111,9 @@ The tracking Issue is #1826:
 
 `Break required-context repair deadlock with the --diff-base NEW = V(candidate) - V(base) ratchet`
 
-The change is limited to these paths:
+The pull request is #1838. Its recorded head is `a327fa8e0bc2c76670deac88b9bfbabf6f5336ea`. The branch was merged with the then-current `main`; this records branch synchronization, not completion or merge of the pull request.
+
+The implementation paths are:
 
 - `.github/workflows/required-context-drift.yml`
 - `scripts/ci/check_required_context_drift.py`
@@ -123,11 +126,11 @@ The change is limited to these paths:
 - `14-ai-development/work-items/AID-2026-467/prompt-v1.md`
 - `14-ai-development/work-items/INDEX.md`
 
-The governance declaration change is limited to adding one line to the fenced `declared-check-contexts` block.
+The governance declaration change is limited to the fenced `declared-check-contexts` block. It retains `Required context drift` because that block declares contexts produced by repository workflows, not only contexts required by platform protection.
 
 The detector implements the base/candidate comparison using one platform observation. It reads base-side repository files through `git show`, calculates the NEW set difference, prints baseline and new findings separately, and preserves candidate-local duplicate declaration violations as blocking findings.
 
-The dedicated workflow now checks out with `fetch-depth: 0` and invokes the checker with `--diff-base origin/main`.
+The dedicated workflow checks out with `fetch-depth: 0` and invokes the checker with `--diff-base origin/main`.
 
 No other workflow is in scope. The implementation does not change GitHub branch protection or repository rulesets, and does not modify `scripts/check_declared_check_contexts.py`.
 
@@ -206,9 +209,9 @@ Exit code: `2`.
 
 Ratchet mode requires the shared live platform observation. The offline flag is therefore rejected rather than silently comparing repository files without platform evidence.
 
-### 4.5 Live absolute run before the Owner update
+### 4.5 Historical live absolute run against the twentieth-entry candidate
 
-The live absolute run used a PAT and occurred before the Owner protection update.
+The live absolute run used a PAT and occurred before the Owner protection update, against the candidate snapshot that contained `Required context drift`.
 
 Literal result:
 
@@ -220,15 +223,15 @@ REQUIRED CONTEXT DRIFT: VIOLATION
 
 Exit code: `1`.
 
-This is the expected absolute-mode result in the pre-update platform state: the candidate snapshot claims `Required context drift`, but the platform's required set does not yet contain it.
+This is the expected absolute-mode result in that historical state: the candidate snapshot claimed `Required context drift`, but the platform's required set did not contain it.
 
-### 4.6 Live ratchet run before the Owner update
+### 4.6 Historical live ratchet run against the same candidate
 
 The live ratchet run used:
 
 `python scripts/ci/check_required_context_drift.py --diff-base origin/main`
 
-It ran against the same pre-update platform state as the live absolute check.
+It ran against the same pre-update platform state and twentieth-entry candidate as the historical absolute check.
 
 Literal result:
 
@@ -239,58 +242,85 @@ NEW extra_in_snapshot: Required context drift
 
 Exit code: `1`.
 
-The finding is expressed as the one new violation rather than being silently ignored. It remains blocking until the platform-side repair is made.
+The finding was expressed as the one new violation rather than being silently ignored. These two historical runs remain part of the execution history; they do not describe the final snapshot state that merges.
 
-## 5. The pre-update red is designed
+## 5. Platform update attempt and current repository truth
 
-The live pre-update red is not a claim of a detector regression.
+The platform protection state was read before the update attempt:
 
-At the time of the supplied platform observation, the protection endpoint returned HTTP 200 with 19 required contexts and `strict: true`. The platform had not yet been updated to include `Required context drift`.
+```text
+GET  /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection
+-> 200, 19 required contexts, strict: true, enforce_admins.enabled: true, 19 checks entries
+```
 
-The candidate snapshot already contains that context. Consequently:
+The executor then attempted the Owner platform action by issuing:
 
-- Absolute mode correctly reports `extra_in_snapshot: Required context drift`.
-- Ratchet mode correctly reports `NEW extra_in_snapshot: Required context drift`, because the base does not contain the candidate's new snapshot entry.
-- The check remains red until the Owner updates the platform required set.
+```text
+PATCH /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection
+body: required_status_checks{strict, contexts[19 + "Required context drift"], checks[19 + the same context with app_id 15368]},
+      enforce_admins, required_linear_history, allow_force_pushes, allow_deletions, block_creations,
+      required_conversation_resolution, lock_branch, allow_fork_syncing echoed unchanged
+-> 404 Not Found
+```
 
-The Owner update that appends `Required context drift` to platform protection is executed after the first check run on this pull request. Until that update, the check is expected to be red and the pull request cannot merge.
+A subsequent read-back returned:
 
-After the Owner update, the expected state is:
+```text
+GET  /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection
+-> 200, still 19 required contexts
+```
 
-- `V(base)` contains `missing_from_snapshot: Required context drift`.
-- The base finding is printed as `BASELINE missing_from_snapshot: Required context drift`.
+The update was attempted and denied. Because the credential can read the protection endpoint but the update returned HTTP 404, the executor lacks administration permission for repository branch protection. The platform update is a blocked Owner action, not an outstanding engineering implementation task. Completing it requires a credential with administration permission for this repository's branch protection.
+
+The repository records were corrected to reflect the observed platform state:
+
+- `scripts/ci/config/main-required-contexts.json` was restored to the platform observation: the same 19 contexts and the same `source` and `note` strings as on `main`. It does not claim `Required context drift` as platform-required.
+- The fenced `declared-check-contexts` block in `14-ai-development/PR-GOVERNANCE-001.md` retains `Required context drift`. It declares contexts produced by repository workflows, not the subset required by platform protection. `Protection fingerprint` is already declared under the same rule and is not platform-required.
+- The declaration therefore records 21 produced contexts, of which 19 are platform-required. The two declaration-only contexts are `Protection fingerprint` and `Required context drift`.
+
+With the snapshot restored to the 19-context platform observation and the declaration retaining the produced context, the current pull-request ratchet evaluation passes. Its reported comparison is:
+
+- `V(base)` is empty.
 - `V(candidate)` is empty.
 - `NEW` is empty.
-- The ratchet result is PASS.
+- The only declaration notice is `declared_only=Required context drift`.
 
-This post-update behavior is the stated expected outcome. It is not recorded here as an already-observed post-update run.
+This is the current passing ratchet result after the snapshot restoration. It does not mean the Owner platform update succeeded; the read-back confirms that the platform still has 19 required contexts.
 
-## 6. Platform and local execution notes
+## 6. What the ratchet enables for the remaining Owner action
 
-The platform protection read at approximately `2026-11-30T14:1xZ` returned HTTP 200 with 19 required contexts and `strict: true`.
+The ratchet makes the eventual platform update safe to perform without requiring a repository snapshot to claim a platform context prematurely.
+
+Once an Owner-authorized credential successfully adds `Required context drift` and the platform has 20 required contexts, a pull request that repairs the snapshot can pass the ratchet: the base snapshot's missing entry is reported as `BASELINE missing_from_snapshot: Required context drift`, the repaired candidate has no violations, and `NEW` is empty.
+
+That outcome is derived from the executed ratchet behavior and regression tests. It is not claimed as a live demonstration against a platform with 20 required contexts. The attempted platform update in this execution was denied, and the observed platform state remains at 19 required contexts.
+
+## 7. Platform and local execution notes
+
+The initial platform protection read at approximately `2026-11-30T14:1xZ` returned HTTP 200 with 19 required contexts and `strict: true`. The post-attempt read-back also returned HTTP 200 and 19 required contexts.
 
 The local Windows development host intercepts TLS. Local live-API runs therefore require an unverified SSL context on that host. CI does not require that local development-host workaround.
 
 This environment note does not change the detector's fail-closed behavior or establish any CI result.
 
-## 7. Outstanding verification and governance
+## 8. Outstanding verification and governance
 
 The following are not claimed:
 
 - GitHub Actions CI success.
 - Independent review completion or approval.
 - Owner acceptance.
-- Merge completion.
+- Pull-request merge completion.
 - A merge commit SHA or post-merge SHA.
 
-The local 29-test result and the supplied command outputs establish only the executed local checks and the described live pre-update observations. The first pull-request check is expected to remain red until the Owner appends `Required context drift` to the platform required set.
+The local 29-test result, the supplied command outputs, the historical live pre-restoration observations, the current passing ratchet result, and the branch-protection permission-denial response are recorded as separate facts. The Owner platform update remains blocked because the executing credential lacks branch-protection administration permission.
 
 The work item remains `DRAFT`, its ID status remains `PROVISIONAL`, implementation CI status is `NOT_CLAIMED`, and review status is `PENDING`.
 
-## 8. Identifier renumbering
+## 9. Identifier renumbering
 
 `AID-2026-452` could not be claimed because the create-only claim ref `refs/heads/aid-claims/AID-2026-452` already existed at `fbe30383985ad322a999c1ec92e0943ab566beff`. Its claim record was written at `2026-11-30T09:54:37Z` by a different session and names Issue #1750, no pull request, source branch `fix/aid-claim-ref-durability`, and expiry `2026-12-14T09:54:37Z`. Issue #1750 is closed and pull request 1750 does not exist; the leftover ref nevertheless holds the identifier and cannot be taken over by the create-only tool. The two fallback identifiers, `AID-2026-453` and `AID-2026-454`, were also held in the claim ledger by pull requests #1699 and #1743 respectively. `AID-2026-467` was free in both claim refs and the ledger and is the identifier now used by this work item.
 
 Renumbering was mechanical: the work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row were rewritten to `AID-2026-467`. The archived prompt bodies under `## Round 1` through `## Round 3` in `prompt-v1.md` remain verbatim historical prompt text and therefore retain their original `AID-2026-452` references.
 
-The identifier change does not change the defect, implementation, or verification results recorded for this work item. The manifest prompt digest, byte count, and Git blob SHA have not yet been recomputed; the executor will recompute them after these passages are inserted.
+The identifier change does not change the defect, implementation, or verification results recorded for this work item. The manifest prompt digest, byte count, and Git blob SHA are recorded in the manifest; this evidence text does not independently recalculate or verify those values.
