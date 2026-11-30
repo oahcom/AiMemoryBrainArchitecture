@@ -1,4 +1,5 @@
 work_item_id: AID-2026-067
+repository: oahcom/AiMemoryBrainArchitecture
 title: Stop a refused publication from writing the memory and delivering the snapshot
 class: GATE/CODE/TEST
 risk: R2

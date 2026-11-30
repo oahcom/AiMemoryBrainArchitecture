@@ -1,4 +1,5 @@
 work_item_id: AID-2026-061
+repository: oahcom/AiMemoryBrainArchitecture
 title: Make the workspace test suite run on every pull request, so the context exists before it is required
 class: GATE/CI/TEST
 risk: R1

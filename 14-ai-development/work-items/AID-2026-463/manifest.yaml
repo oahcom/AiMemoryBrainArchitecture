@@ -1,0 +1,146 @@
+work_item_id: AID-2026-463
+title: Migrate explicitly allowlisted legacy manifest findings with reversible preflighted writes
+class: GATE/CODE/TEST
+risk: R1
+risk_rationale: >-
+  The migration changes historical manifest metadata and the authoritative
+  legacy-finding disposition ledger. The implementation is restricted to two
+  mechanically verifiable missing top-level fields, an explicit AID allowlist,
+  and a required resolution commit. All selected changes are preflighted before
+  writes, and failed writes trigger rollback. No classification, evidence,
+  ownership, acceptance, or historical execution claim is inferred.
+status: DISPATCHED
+id_status: ASSIGNED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: work-item-maintainer
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: user-authorized operator; content authored by the assigned AI session
+
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "4e6e90c8fb028c8669f1f425d442bf65b96a4f10"
+tracking_issue: "#1521"
+
+prompt_file: 14-ai-development/work-items/AID-2026-463/prompt-v1.md
+prompt_sha256: "6d54415d64daf698ac09cf528ccf8ebd70bf31e4808a4ca21a5e568efc1e6bd6"
+prompt_file_blob_sha: "3fad5d4e51453094737dec4ad185a4d7f6addaf3"
+prompt_bytes: "10925"
+prompt_file_commit_sha: PENDING
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Provide a deterministic, offline migration tool and regression suite for
+    the two mechanically resolvable legacy manifest findings
+    top_level.repository.required and top_level.work_item_id.required, then
+    migrate an explicitly selected first batch of ten findings.
+  in_scope:
+    - scripts/ci/migrate_legacy_findings.py
+    - tests/session_evidence/test_migrate_legacy_findings.py
+    - The ten manifest replacements enumerated in this work item's prompt
+    - The corresponding legacy disposition ledger entries
+    - This work item's manifest, prompt, session evidence, and INDEX row
+  out_of_scope:
+    - Any legacy finding rule other than the two explicitly allowlisted rules
+    - AID-2026-025, whose work_item.proposed_id is not a canonical identifier
+    - The three top_level.work_item_id.required candidates that already contain aid
+    - session_evidence.ref.pattern findings requiring new evidence files
+    - Manual identity, execution-evidence, classification, structural, or ownership judgments
+    - Changes to schema definitions, validators, workflows, branch protection, or required contexts
+    - Changes to any manifest not explicitly listed in the ten-item pilot
+    - Issue closure, risk acceptance, Owner acceptance, or claims that all legacy findings are resolved
+  contract:
+    - Default execution is dry-run; no files are written without --apply
+    - --aid is mandatory and is an explicit repeatable or comma-delimited allowlist
+    - --only may narrow processing to explicitly allowed rule IDs
+    - --apply requires a 40-character hexadecimal --resolution-commit
+    - Only top_level.repository.required and top_level.work_item_id.required may be migrated
+    - Repository metadata is inserted as the exact scalar oahcom/AiMemoryBrainArchitecture
+    - work_item_id is derived from the AID directory only when neither work_item_id nor aid exists
+    - AID-2026-025 is always rejected for work_item_id derivation
+    - All target manifests and ledger entries are validated before the first write
+    - A failed write restores every file already written in that transaction
+    - Only selected manifest YAML files and the legacy disposition ledger JSON may be written
+    - Reapplying an already migrated selection is idempotent
+
+evidence:
+  - path: scripts/ci/migrate_legacy_findings.py
+    relationship: implementation
+  - path: tests/session_evidence/test_migrate_legacy_findings.py
+    relationship: evidence
+  - path: 14-ai-development/reports/work-item-legacy-disposition.json
+    relationship: reference
+  - path: 14-ai-development/reports/work-item-legacy-cohort.json
+    relationship: reference
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+
+documentation:
+  - path: scripts/ci/migrate_legacy_findings.py
+    relationship: implementation
+  - path: tests/session_evidence/test_migrate_legacy_findings.py
+    relationship: evidence
+  - path: 14-ai-development/reports/work-item-legacy-disposition.json
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-463/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-463/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1521"
+      - "#1529"
+    implementing_ai_session: 6b0d41bf-1afc-83e9-8493-e465452a2d76
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-463/prompt-v1.md
+    executed_prompt_sha256: "6d54415d64daf698ac09cf528ccf8ebd70bf31e4808a4ca21a5e568efc1e6bd6"
+    executed_prompt_bytes: "10925"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-463/session-evidence.md
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Registration and implementation specification only. The migration tool,
+    offline regression suite, ten manifest updates, and ledger updates are
+    the deliverables of the carrier pull request. No migration is claimed
+    complete by this manifest.
+  files_changed:
+    - scripts/ci/migrate_legacy_findings.py
+    - tests/session_evidence/test_migrate_legacy_findings.py
+    - 14-ai-development/work-items/AID-2026-005/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-006/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-008/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-009/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-029/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-061/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-062/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-063/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-066/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-067/manifest.yaml
+    - 14-ai-development/reports/work-item-legacy-disposition.json
+    - 14-ai-development/work-items/AID-2026-463/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-463/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-463/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - python -m unittest discover -s tests/session_evidence -p 'test_migrate_legacy_findings.py'
+    - python scripts/ci/migrate_legacy_findings.py --aid AID-2026-005 --only top_level.repository.required
+    - python scripts/ci/migrate_legacy_findings.py --aid AID-2026-005 --only top_level.repository.required --resolution-commit 4e6e90c8fb028c8669f1f425d442bf65b96a4f10 --apply
