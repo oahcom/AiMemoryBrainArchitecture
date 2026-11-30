@@ -36,23 +36,44 @@ document_metadata:
 
 ## 1. Purpose and scope
 
-This report records the migration of the frozen review-contract findings in `oahcom/AiMemoryBrainArchitecture`. The migration repairs the shape of review metadata in work-item manifests and removes the corresponding frozen identity lines from the baseline after validation.
+This report records the Issue #1701 review-contract migration in `oahcom/AiMemoryBrainArchitecture`. It distinguishes the historical frozen inventory, the findings remaining after parallel migrations on `main`, and the final state on this branch.
 
-It does not perform or attest to independent review. Every migrated item without recorded independent review remains `PENDING`.
+The migration repairs review metadata structure. It does not perform or attest to independent review. Migrated records without recorded independent review remain `PENDING`.
 
 ## 2. Repository and revision pins
 
 - Tracking issue: `#1701`
 - Work item: `AID-2026-466`
+- Pull request: `#1818`
 - Frozen inventory commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
-- Initial measured base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
-- Base merged into the migration branch: `f21a82040`
+- Initial measurement base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
+- Final gate base: `3f4c0e1132fce8cf532a7c077c6556b736b537fe`
 - Migration branch: `fix/1701-review-contract-migration`
-- Landing head: `4f77d07e12be155add7080bcc23d31a60ed7de57`
+- Landing head: `747a2a5876b733c02c5e9e71ddbe91af9e43aad7`
 
-`4f77d07e12be155add7080bcc23d31a60ed7de57` is the last commit whose full tree was gated locally before the pull request was opened; the commit that records this line changes no other file and carries no local gate result of its own. Neither value is a CI-verified revision.
+## 3. Three-state inventory
 
-## 3. Checker contract
+| State | Manifests in tree | Identities still real | Paths carrying findings |
+|---|---:|---:|---:|
+| Measurement base `58668e08f` (frozen issue inventory) | 223 | 1,137 | 177 |
+| `origin/main` `b3a8e7f62` (after #1781 and #1825) | 233 | 1,111 | 151 |
+| This branch head `747a2a587` | 234 | 0 | 0 |
+
+The frozen inventory remains 1,137 identities. Pull requests #1781 and #1825 migrated 26 manifests before this branch merged, reducing the remaining findings to 1,111 identities across 151 manifests. This branch retired those remaining 1,111 identities. The final tree has zero findings.
+
+## 4. Final accounting
+
+| Measure | Final value |
+|---|---:|
+| Frozen historical identities | 1,137 |
+| Retired by this branch | 1,111 |
+| Preserved from main: manifests migrated by #1781 and #1825 | 26 |
+| Remaining findings | 0 |
+| Baseline identity lines | 0 |
+
+The 26 manifests migrated on `main` are preserved and are not counted as migrations performed by this branch. The baseline file `scripts/ci/baselines/review-contract.txt` contains zero identity lines at the landing head.
+
+## 5. Checker contract and migration semantics
 
 The authoritative validator is `scripts/ci/check_repository_hygiene.py`. Its nine required review keys are:
 
@@ -68,64 +89,57 @@ The authoritative validator is `scripts/ci/check_repository_hygiene.py`. Its nin
 
 The accepted statuses are `NOT_REQUIRED`, `PENDING`, `BLOCKED`, and `PASSED`, subject to the checker's status-specific invariants. The migration does not change the checker or weaken those invariants.
 
-The validator SHA-256 reported by the executed hygiene gate was:
+The branch's shape migration preserves historical review-node content as comments and supplies the required nine-key mapping for the 1,111 remaining identities. For items without recorded independent review, the mapping uses `required: true`, `status: PENDING`, `implementation_identity: NOT_RECORDED`, `reviewer_identity: NOT_RECORDED`, empty `evidence_refs`, and null blocker, exception, and reviewed-SHA fields.
 
-`6c1075114570f4f852408b0de595b668c5fc81b1afd15479e628b19d8564ea6c`
+The parallel migrations on `main` are preserved as merged, including their explicit `required: false`, `status: NOT_REQUIRED`, `implementation_identity: NOT_AVAILABLE`, and `reviewer_identity: NOT_ASSIGNED` values. This branch did not overwrite those 26 manifests or apply its generator output to them.
 
-## 4. Migration semantics
+## 6. Parallel migration and claim residue
 
-The migration is a mechanical shape repair. It preserves historical review-node content as comments and supplies the required nine-key mapping. For items without recorded independent review, the mapping uses `required: true`, `status: PENDING`, `implementation_identity: NOT_RECORDED`, `reviewer_identity: NOT_RECORDED`, empty `evidence_refs`, and null blocker, exception, and reviewed-SHA fields.
+Pull request #1781 (`46e125cca`) migrated M0-01 review-contract debt, and pull request #1825 (`b3a8e7f62`) migrated M0-02 review-contract debt. Together they migrated 26 manifests before this branch merged the updated `main`.
 
-No migrated item is represented as reviewed, approved, or `PASSED`. The migration does not infer that review occurred from historical notes or malformed legacy fields.
+During the GitHub REST API quota outage, this branch created `refs/heads/aid-claims/AID-2026-458` with `pull_request_number: null`. That unbound claim never authorized a pull request. The uniqueness checker rejected the identifier with `AID_ALREADY_CLAIMED` and `(pull request None)`. The create-only claim ref remains as an unbound tombstone; it authorizes nothing and blocks nothing in PR #1818.
 
-## 5. Frozen inventory
+This branch then claimed AID-2026-466 with PR binding:
 
-The initial inventory contained 1,137 violation identities across 177 affected manifests. The initial work-item tree contained 223 manifests, of which 46 were already compliant.
+- Claim ref: `refs/heads/aid-claims/AID-2026-466`
+- Claim commit: `0230fbeee04b2486e90987acbbdb95327f69abb9`
+- `pull_request_number`: `1818`
+- Ledger: `work-item-claims` at `422fc0ff1`
 
-| Measure | Initial value |
-|---|---:|
-| Work-item manifests | 223 |
-| Frozen violation identities | 1,137 |
-| Affected manifests | 177 |
-| Previously compliant manifests | 46 |
-| Stale baseline identities | 0 |
-| New findings outside the frozen inventory | 0 |
+Other identifiers taken by parallel sessions during the same window were AID-2026-444, AID-2026-452, AID-2026-457, AID-2026-460, AID-2026-462, AID-2026-463, AID-2026-464, and AID-2026-465.
 
-The baseline at the frozen inventory commit contained six header lines followed by 1,137 identity lines.
+## 7. Executed gate transcript
 
-## 6. Cohorts and violation distribution
+The following results were measured on pushed head `747a2a5876b733c02c5e9e71ddbe91af9e43aad7`, against base `3f4c0e1132fce8cf532a7c077c6556b736b537fe`:
 
-### 6.1 Manifest cohorts
+```text
+check_line_endings.py                                  2504 files, 0 violations, rc 0
+check_manifest_parse.py .                              235 manifests, 235 parsed, 0 failed, rc 0
+check_repository_hygiene.py --base 3f4c0e11 --head 747a2a587
+    review_contract_base_findings=1111  head_findings=0
+    new_findings=0  baseline_growth=0  violation_count=0
+    index membership directories=245 linked=245
+    rc 0
+check_session_identity.py --preflight --base-ref origin/main
+    PASS, 0 violations
+check_work_item_claims.py --pull-request 1818
+    PASS, violations=0
+check_work_item_uniqueness.py --pull-request 1818 --remote origin
+    PASS, introduced=1 shared=234 duplicate_declarations=0 historical_reserved=0
+precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
+    PASS
+```
 
-| Cohort | Description | Manifests |
-|---|---|---:|
-| M0 | Missing review node | 66 |
-| M1 | Bare scalar `review: PENDING` | 6 |
-| M2 | Invalid review structure | 28 |
-| M3 | Partial nine-key review node | 77 |
-| M4 | Already compliant | 46 |
-| **Total** | | **223** |
+`check_work_item_manifest_schema.py` and `check_work_item_documentation_links.py` were last run one merge earlier and were clean (`new regressions: 0`, `violations: 0`). They were not rerun after the final two merges.
 
-### 6.2 Violation-code distribution
+## 8. Source locations
 
-| Violation code | Identity count |
-|---|---:|
-| `REVIEW_FIELD_MISSING:blocker_reason` | 105 |
-| `REVIEW_FIELD_MISSING:reviewer_identity` | 105 |
-| `REVIEW_FIELD_MISSING:evidence_refs` | 105 |
-| `REVIEW_FIELD_MISSING:reviewed_base_sha` | 105 |
-| `REVIEW_FIELD_MISSING:exception_ref` | 105 |
-| `REVIEW_FIELD_MISSING:implementation_identity` | 105 |
-| `REVIEW_FIELD_MISSING:required` | 105 |
-| `REVIEW_FIELD_MISSING:reviewed_head_sha` | 104 |
-| `REVIEW_STATUS_INVALID` | 104 |
-| `REVIEW_FIELD_UNKNOWN` | 94 |
-| `REVIEW_NODE_MISSING` | 66 |
-| `REVIEW_STRUCTURE_INVALID` | 28 |
-| `REVIEW_NODE_NOT_MAPPING` | 6 |
-| **Total** | **1,137** |
-
-## 7. Executed migration transcript
-
-The executor ran:
-
+- `scripts/ci/baselines/review-contract.txt`
+- `scripts/ci/check_repository_hygiene.py`
+- `scripts/ci/migrate_review_contract.py`
+- `scripts/ci/tests/test_migrate_review_contract.py`
+- `14-ai-development/work-items/AID-2026-466/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-466/evidence.md`
+- `14-ai-development/work-items/AID-2026-466/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-466/session-evidence.md`
+- `14-ai-development/reports/review-contract-migration-report.md`
