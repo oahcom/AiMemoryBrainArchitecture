@@ -96,7 +96,6 @@ session_evidence:
     session_evidence_ref: 14-ai-development/work-items/AID-2026-268/session-evidence-pr1570.md
   - role: implementation
     issue_refs:
-      - "#1349"
       - "#1350"
     implementing_ai_session: 6b0bfbeb-dab4-83ec-a72f-b6b7413e9ba7
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-268/prompt-snapshot-six-class-render.md
