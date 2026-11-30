@@ -1220,3 +1220,163 @@ R14-F02 remains a historical BLOCKING finding in the r14 report. This evidence n
 If a future authorized reviewer obtains the original source reply files through an independently accessible and reproducible process, that reviewer may perform a new source-to-archive byte comparison and record the result as a new observation. Such a later result must not rewrite the historical r14 report.
 
 No AID-2026-415 status, review field, disposition, or historical claim ref is changed by this note.
+
+### N70 — Ninth observed external merge: PR #1788
+
+**Classification:** OBSERVED-ONLY — NOT RATIFIED
+
+PR #1788 was externally merged at `2026-11-30T09:31:49Z`.
+
+Observed metadata supplied for this record:
+
+| Field | Value |
+|---|---|
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| PR | #1788 |
+| Merged | `true` |
+| Merged at | `2026-11-30T09:31:49Z` |
+| Merged by | `oahcom` |
+| Merge commit | `451dac04de09ae8b6e9843f4088acdbed72e62a9` |
+| Merged head | `946622c5a71e566cdbc08210e9d5394abdaaaec1` |
+| Merged base | `035881e7b3a15a48a54c559546cb70713fbf7f45` |
+
+The merged PR head `946622c5a71e566cdbc08210e9d5394abdaaaec1` was reported as an external merge-main commit with ordered parents:
+
+1. `0fb0d90f616b5640daf5d0ad4cf699dab6537042`
+2. `035881e7b3a15a48a54c559546cb70713fbf7f45`
+
+The resulting merge commit became the reported main tip:
+
+`451dac04de09ae8b6e9843f4088acdbed72e62a9`
+
+The PR-4 three-file content was reported unchanged by the merge-main advancement.
+
+#### R15 initial coordinate gate
+
+Requested coordinates:
+
+- Base: `927de900ba22f596a15e46ae31d5e3991f3dab30`
+- Head: `0fb0d90f616b5640daf5d0ad4cf699dab6537042`
+
+Observed live coordinates:
+
+- Base: `035881e7b3a15a48a54c559546cb70713fbf7f45`
+- Head: `946622c5a71e566cdbc08210e9d5394abdaaaec1`
+
+Both coordinates mismatched.
+
+R15-F01: BLOCKING — initial coordinate mismatch.
+
+R15-F02: OBSERVED — PR #1788 was already externally merged.
+
+R15-F03: The original report's remaining findings and unperformed-check classification must be preserved verbatim. The review did not proceed beyond the coordinate gate.
+
+Overall verdict:
+
+`BLOCKED — REVIEW TERMINATED`
+
+No r15 PASS was produced.
+
+Remaining checks:
+
+`NOT PERFORMED / NOT VERIFIED`
+
+#### Historical merge count
+
+The cumulative observed external merge count is nine:
+
+#1617, #1673, #1722, #1740, #1749, #1754, #1762, #1775, and #1788.
+
+#### Governance boundary
+
+AID-2026-415 remains `BLOCKED`.
+
+`review.status` remains `BLOCKED`.
+
+`reviewer_identity` remains `NOT_AVAILABLE`.
+
+`reviewed_base_sha` and `reviewed_head_sha` remain `null`.
+
+Disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim ref is reconstructed, restored, recreated, rebound, replaced, hidden, or newly attributed.
+
+No external merge is ratified. No rollback or revert is authorized.
+
+The ninth merge is recorded as an observed external event only.
+
+### N71 — Temporary Hold on New PR Creation for AID-2026-415
+
+**Decision classification:** Proposed procedural safeguard pending explicit Owner confirmation.
+
+#### Rule
+
+New PR creation for AID-2026-415 governance-history work is temporarily suspended.
+
+Until the Owner explicitly establishes and authorizes the next-stage review and merge-authorization procedure, activity is limited to preserving and accurately archiving existing historical evidence.
+
+#### Rationale
+
+Nine external merges have been observed while AID-2026-415 remained BLOCKED.
+
+Independent review attempts r13, r13-bis, r14, and r15 did not produce a completed passing pre-merge review.
+
+The r15 review terminated at its initial coordinate gate because both the live base and live head differed from the assigned immutable coordinates.
+
+PR #1788 was already merged when this mismatch was observed.
+
+The repeated workflow has not provided a reliable opportunity to complete independent review before external merging.
+
+Creating another PR under the same unresolved workflow would repeat the established failure pattern.
+
+#### Permitted activities
+
+1. Archive existing independent review reports without rewriting their findings.
+2. Preserve observed external merge metadata and Git ancestry evidence.
+3. Correct archival references and documentation metadata.
+4. Run read-only validation on historical records.
+5. Preserve all existing governance invariants.
+
+#### Prohibited activities
+
+1. Creating another PR for AID-2026-415 governance-history work under the unresolved workflow.
+2. Treating an external merge as independent review approval.
+3. Treating post-merge review as retroactive authorization.
+4. Modifying branch protection, rulesets, or automated merge configuration under this archival instruction.
+5. Reconstructing, restoring, recreating, rebinding, replacing, or newly attributing historical claim refs.
+6. Rewriting historical review reports or findings.
+7. Authorizing rollback or revert.
+
+#### Reopening condition
+
+New PR creation may resume only after an explicit Owner decision establishes:
+
+- the intended review model;
+- the required ordering of review and merge;
+- the identity and authority of the merge decision-maker;
+- the mechanism preventing automatic merging from being represented as independent review approval;
+- the required final review coordinates and evidence.
+
+That decision must be recorded separately.
+
+#### Governance state
+
+AID-2026-415 remains BLOCKED.
+
+`review.status`: `BLOCKED`
+
+`reviewer_identity`: `NOT_AVAILABLE`
+
+`reviewed_base_sha`: `null`
+
+`reviewed_head_sha`: `null`
+
+Disposition:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+The nine external merges remain observed-only.
+
+This procedural safeguard is not an Owner signature, an effective disposition, or merge authorization.
