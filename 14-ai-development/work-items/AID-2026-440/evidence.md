@@ -17,8 +17,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "Records measured failure causes and the authorized repair scope. Implementation, exact-head tests, live workflow outcomes, and independent review remain unverified."
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Records the measured main-branch reconciliation and the remaining diagnostics-only scope. New implementation tests, exact-head CI, and independent review remain unverified."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,13 +31,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation and verification evidence for AID-2026-440 main-branch CI gate repairs"
+    canonical_scope: "Implementation and verification evidence for AID-2026-440 required-context API diagnostics"
     canonical_scope_id: "ai-development/aid-2026-440-evidence"
     canonical_scope_keywords:
       - "required-context-audit"
-      - "protection-fingerprint"
       - "GitHub REST API"
-      - "administrator-token"
+      - "HTTP diagnostics"
+      - "bounded response excerpt"
       - "CI"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
@@ -47,145 +47,109 @@ document_metadata:
 # AID-2026-440 evidence
 
 **Attribution:** user-authorized operator (delegated by account owner)  
-**Date:** 2026-11-29  
+**Date:** 2026-11-30  
 **Repository:** `oahcom/AiMemoryBrainArchitecture`  
-**Base commit:** `e7ecf40dc41850ddec3a853d6a32f17e93056e4a`  
+**Base commit:** `68ea15d87f83712bf723af41c6efff4aeb6b7d49`  
 **Related issue:** #1555  
 **Work item:** AID-2026-440  
-**Implementation branch:** `fix/main-gate-token-and-diagnostics`
+**Implementation branch:** `fix/main-gate-token-and-diagnostics`  
+**Carrier PR:** #1766
 
 ## Scope
 
-Repair two independently measured failures on the repository's main
-branch without changing branch protection or required contexts.
+This work item is reduced to diagnostic quality in the required-context
+audit's GitHub API client. The existing array/object response split and
+the protection-fingerprint credential repair are already present on main.
+This PR changes only the API checker and its offline regression tests.
 
-### Failure A: required-context-audit
+## Main-branch reconciliation evidence
 
-The workflow's offline tests passed, but its live all-open audit failed
-with:
+The original two main-branch CI failures are closed by commits that landed
+between the earlier work-item base and the current main state:
 
-`INCOMPLETE: cannot list open pull requests: GitHub API returned a non-object payload`
+1. Commit `f56c80fe9` (PR #1757), "validate required-context API response
+   types", split the API client into `_api_get`, `_api_get_object`, and
+   `_api_get_list`. The pull-request listing uses the list validator;
+   object endpoints use the object validator. The original array/dict
+   response-type defect is therefore already fixed on main. The current
+   implementation must retain that design rather than reintroducing an
+   `allow_array` flag.
+2. Commit `0085ca713` (PR #1755), "read the protection fingerprint with
+   an administration-scoped token", wired the protection-fingerprint
+   workflow to `PROTECTION_FINGERPRINT_TOKEN`. The measured workflow run
+   `46377870840` at main head `10caf9276` concluded `success`. The
+   protection-fingerprint failure is closed; this work item does not
+   change the workflow, token mapping, or fingerprint baseline.
 
-The underlying defect is in `_api_get()`.
+The current main head supplied for reconciliation is
+`10caf9276`; the corresponding full base SHA for this PR is
+`68ea15d87f83712bf723af41c6efff4aeb6b7d49`. The two implementation
+files in this PR are byte-identical between those stated refs.
 
-The function unconditionally requires the parsed JSON response to be a
-dictionary. GitHub's `GET /repos/{owner}/{repo}/pulls?state=open`
-endpoint returns a JSON array.
+## Remaining measured defect: diagnostic quality
 
-The existing `open_pull_requests()` function already expects a list,
-but cannot receive the real response because `_api_get()` rejects it
-first.
+Main's response validators preserve the correct endpoint types, but
+the current payload-type diagnostic is:
 
-The existing offline pagination test injects a fake API function returning
-a list. It therefore bypasses the HTTP parsing implementation and does
-not cover the defect.
+`GitHub API returned a non-object payload`
 
-The repair must:
+That message identifies neither the endpoint nor HTTP status nor the
+response body. It cannot distinguish an unexpected API response from
+an endpoint mistake or a server-side error without a log dive.
 
-- Keep `_api_get()` strict by default.
-- Permit arrays only for the open-pull-request listing.
-- Preserve dictionary validation for individual pull requests, check
-  runs, commits, and merge references.
-- Include endpoint path and page in failure diagnostics.
-- Include HTTP status and a bounded, whitespace-collapsed response
-  excerpt for HTTP errors.
-- Keep malformed JSON and invalid payload types incomplete.
-- Return exit 2 for listing failures.
-- Never classify API failures as PASS or ABSENT.
-
-### Failure B: Protection fingerprint
-
-The workflow currently supplies `secrets.GITHUB_TOKEN`.
-
-The measured workflow token has Contents, Metadata, and other
-read-only permissions, but does not have Administration read access.
-
-The measured administrator credential successfully retrieves:
-
-`GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection`
-
-with HTTP 200.
-
-The administrator credential's repository permissions include:
-
-`{"admin": true, "maintain": true, "push": true}`
-
-The repository secret `REPO_ADMIN_TOKEN` has already been created.
-Its value has the required `administration: read` access.
-
-The repair must map that existing secret to the environment variable
-already read by the checker, `GITHUB_TOKEN`.
-
-The checker implementation and credential-resolution logic do not
-need to change.
+The same diagnostic gap applies to HTTP 403 responses, transport errors,
+invalid JSON, Unicode decoding failures, and non-list payloads. The
+remaining implementation task is to attach endpoint-specific evidence
+to those failures without changing their incomplete/non-successful
+classification.
 
 ## Authorized implementation
 
-### Credential decision
+The checker must preserve main's `_api_get`, `_api_get_object`, and
+`_api_get_list` shape and existing call sites.
 
-Use credential-resolution option (a):
-
-`GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}`
-
-The protection checker continues to read only `GITHUB_TOKEN`.
-
-An absent or empty secret must remain a non-successful result.
-No summary-only result may be converted into success.
-
-The protection workflow retains exactly its existing triggers:
-
-- push to main
-- scheduled execution
-- workflow_dispatch
-
-It does not gain a pull_request trigger.
-
-### Required-context API correction
-
-The API client uses strict object validation by default.
-
-Only the pull-listing call explicitly permits arrays.
-
-The implementation must retain the existing injectable API function
-behavior used by offline tests.
-
-The HTTP implementation must produce diagnostics containing:
-
-- Endpoint path and page.
-- HTTP status for HTTP errors.
-- A bounded response excerpt.
-- The reason the response is incomplete.
-
-Response excerpts must not contain unbounded server response bodies.
+- HTTPError becomes `IncompleteError` with endpoint path, `HTTP <code>`,
+  reason, and a whitespace-collapsed response excerpt capped at 200
+  characters, with `...` appended when truncated.
+- URLError becomes `IncompleteError` with endpoint path and
+  `exc.reason`.
+- Invalid JSON and UnicodeDecodeError become `IncompleteError` with
+  endpoint path, HTTP status, and bounded body excerpt.
+- Non-object and non-list payload errors retain their existing
+  classifications and add endpoint path, HTTP status, and bounded
+  response excerpt. A payload may be re-serialized for the excerpt.
+- Every API failure remains incomplete and must never become PASS or
+  ABSENT.
 
 ## Regression coverage
 
-The required-context audit test suite must cover:
+The offline tests exercise the actual `urllib.request.urlopen` path:
 
-1. A real `_api_get()` HTTP response containing a JSON array for the
-   pulls listing.
-2. Rejection of a JSON array from an object endpoint.
-3. HTTP 403 error diagnostics containing status, endpoint, page, and
-   response excerpt.
-4. Non-successful failure behavior without PASS or ABSENT verdicts.
-5. Existing pagination behavior through the injectable API function.
+1. A JSON array returned through `open_pull_requests` produces the
+   expected pull-request numbers.
+2. HTTP 403 from the first pulls-listing page includes `HTTP 403`,
+   endpoint path, `page=1`, and a body excerpt no longer than 203
+   characters; the diagnostic contains neither `PASS` nor `ABSENT`.
+3. An object endpoint receiving a JSON array reports the endpoint,
+   `HTTP 200`, and bounded response excerpt.
 
-The protection fingerprint suite must continue to pass without
-credential-resolution changes.
+Existing tests are retained. No live API call is required for these
+regressions.
 
 ## Explicit non-goals
 
-- Do not modify required contexts.
-- Do not add, remove, or rename required contexts.
-- Do not change branch protection.
-- Do not change `scripts/ci/baselines/protection-fingerprint.json`.
-- Do not remove either CI job.
-- Do not narrow `--require-test-merge`.
-- Do not make summary-only protection verification successful.
-- Do not suppress checker failures.
-- Do not change existing CLI options.
+- Do not change `.github/workflows/protection-fingerprint.yml`.
+- Do not change `.github/workflows/required-context-audit.yml`.
+- Do not change `PROTECTION_FINGERPRINT_TOKEN` wiring.
+- Do not introduce `REPO_ADMIN_TOKEN` into either workflow.
+- Do not change the protection fingerprint baseline.
+- Do not change required contexts or branch protection.
+- Do not change the required-context audit's list/object endpoint split.
+- Do not add an `allow_array` parameter.
+- Do not change CLI options, pagination behavior, or required-context
+  audit verdict semantics.
+- Do not turn an API error into PASS or ABSENT.
 - Do not add third-party Python dependencies.
-- Do not introduce a pull_request trigger into the protection workflow.
 
 ## Verification record
 
@@ -193,6 +157,5 @@ Required local commands:
 
 ```bash
 python3 -m unittest -v scripts/ci/test_check_required_context_execution.py
-python3 -m unittest -v scripts/ci/test_check_protection_fingerprint.py
 python3 -m py_compile scripts/ci/check_required_context_execution.py
 git diff --check

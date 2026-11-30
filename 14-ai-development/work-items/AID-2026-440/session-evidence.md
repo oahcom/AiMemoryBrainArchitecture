@@ -17,8 +17,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-29"
-      last_verification_note: "Records the AI-assisted implementation session and its authorized task inputs. No local execution, push, CI result, or independent review is asserted."
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Records the reconciled AI implementation scope and supplied main-branch measurements. No local execution, push, CI result, or independent review is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,13 +31,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AI session evidence for AID-2026-440 main-branch CI repairs"
+    canonical_scope: "AI session evidence for AID-2026-440 required-context API diagnostics"
     canonical_scope_id: "ai-development/aid-2026-440-session-evidence"
     canonical_scope_keywords:
       - "required-context-audit"
-      - "protection-fingerprint"
-      - "API-diagnostics"
-      - "administrator-token"
+      - "API diagnostics"
+      - "HTTP status"
+      - "bounded response excerpt"
       - "CI"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
@@ -48,9 +48,10 @@ document_metadata:
 
 ## Session role / use case
 
-The AI assistant is responsible for designing the scoped implementation
-and producing the code changes, regression-test additions, workflow
-updates, and governance records.
+The AI assistant is responsible for reconciling the implementation
+against the supplied current-main measurements and producing the
+diagnostics-only checker change, regression-test additions, and
+governance records.
 
 The repository coordinator applies the delivered changes, executes
 validation, pushes the implementation branch, and supplies actual
@@ -64,96 +65,76 @@ implementing_ai_session: 6c1f2e4a-9d33-4a71-b0c8-2f5d7a91ee40
 
 ## Actual AI input
 
-The AI received an implementation request with these authoritative
-parameters:
+The AI received the following authoritative parameters:
 
 - Work Item ID: AID-2026-440.
 - Related issue: #1555.
+- Carrier pull request: #1766.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
 - Base branch: `main`.
-- Base commit: `e7ecf40dc41850ddec3a853d6a32f17e93056e4a`.
+- Base SHA: `68ea15d87f83712bf723af41c6efff4aeb6b7d49`.
+- Main short head supplied for reconciliation: `10caf9276`.
 - Implementation branch: `fix/main-gate-token-and-diagnostics`.
-- Claim reference: `refs/heads/aid-claims/AID-2026-440`.
 
-The user supplied measured CI failures and administrator-token
-authorization facts.
+The user supplied measured facts establishing that the original
+array/dict API defect was fixed by `f56c80fe9` (PR #1757), and that
+the protection-fingerprint credential issue was fixed by `0085ca713`
+(PR #1755), with workflow run `46377870840` succeeding at main head
+`10caf9276`.
 
-The required-context audit failure was traced to a JSON type mismatch:
-the HTTP client required a dictionary, but the GitHub pull-listing
-endpoint returns an array.
+The user also supplied the remaining diagnostic defect and required
+implementation behavior:
 
-The protection fingerprint failure was traced to the workflow using
-`GITHUB_TOKEN` without Administration read access, despite an existing
-repository secret named `REPO_ADMIN_TOKEN` with the required access.
-
-The authorized implementation scope is:
-
-1. `.github/workflows/protection-fingerprint.yml`.
-2. `.github/workflows/required-context-audit.yml`.
-3. `scripts/ci/check_required_context_execution.py`.
-4. `scripts/ci/test_check_required_context_execution.py`.
-5. The three new AID-2026-440 governance records.
-6. The work-item index registration.
-
-The task expressly excludes changes to:
-
-- Required contexts.
-- Branch protection.
-- The protection fingerprint baseline.
-- The existing protection fingerprint checker.
-- The protection fingerprint checker tests.
-- The separate manually dispatched required-context execution workflow.
-- Existing CLI behavior.
-- The protection workflow trigger set.
+- The current non-object message is exactly
+  `GitHub API returned a non-object payload`.
+- HTTP failures need endpoint path, HTTP status, reason, and a bounded
+  response excerpt.
+- Transport failures need endpoint path and reason.
+- Invalid JSON and Unicode decoding failures need endpoint path, HTTP
+  status, and bounded response excerpt.
+- Non-object and non-list payload failures need endpoint path, HTTP
+  status, and bounded response excerpt.
+- The established `_api_get`, `_api_get_object`, and `_api_get_list`
+  shape must be retained.
 
 ## AI-visible output
 
-The AI selected credential-resolution option (a).
+The AI reduced the implementation scope to:
 
-The existing protection checker environment contract is preserved.
-The workflow supplies `REPO_ADMIN_TOKEN` under the existing
-`GITHUB_TOKEN` environment variable.
+1. `scripts/ci/check_required_context_execution.py`.
+2. `scripts/ci/test_check_required_context_execution.py`.
+3. The AID-2026-440 manifest, evidence, and session-evidence records.
+4. The AID-2026-440 index registration.
 
-The required-context API implementation keeps strict object validation
-as its default behavior.
+The AI did not include either workflow file in the change scope.
+The existing `PROTECTION_FINGERPRINT_TOKEN` wiring is preserved.
+No `REPO_ADMIN_TOKEN` change is proposed.
 
-The pull-listing endpoint explicitly permits JSON arrays. Individual
-pull-request and other object endpoints continue to reject non-object
-responses as incomplete.
+The checker design carries parsed payload, HTTP status, and bounded
+response excerpt from the HTTP layer to the existing object/list
+validators. The validators retain their respective type checks.
+HTTP, transport, JSON, and type failures remain incomplete.
 
-API failure diagnostics include the endpoint path and page. HTTP errors
-include the status code and a bounded response excerpt.
+The excerpt helper collapses whitespace and caps the excerpt at
+200 characters, appending `...` when truncated.
 
-The error path must remain non-successful and must not produce PASS or
-ABSENT.
-
-The implementation retains the existing command-line interface,
-including:
-
-- `--all-open`
-- `--pr`
-- `--require-test-merge`
-- `--json`
-- `--retries`
-- `--retry-delay`
-- `--min-age-seconds`
-- `--expected-app-id`
-
-The AI also authored the governance records and PR description
-requirements, including the measured root causes, fail-closed argument,
-non-goals, and verification commands.
+The three requested offline regression cases exercise the actual
+`urllib.request.urlopen` path: a successful array listing, an HTTP 403
+diagnostic, and an object endpoint receiving an array.
 
 ## Execution responsibility and evidence boundaries
 
 The coordinator is responsible for:
 
-- Applying the exact changes to the designated branch.
-- Running the offline regression suites.
+- Applying the exact checker and test changes to the designated branch.
+- Running the required-context execution offline regression suite.
 - Running Python compilation checks.
 - Running `git diff --check`.
-- Confirming the fingerprint baseline is unchanged.
-- Confirming no required contexts were changed.
-- Pushing the branch and creating the pull request.
+- Confirming the protection-fingerprint and required-context workflow
+  files are unchanged.
+- Confirming required contexts, branch protection, and the protection
+  fingerprint baseline are unchanged.
+- Pushing the branch and updating pull request #1766.
 - Recording the exact final head SHA and workflow run IDs.
 - Obtaining independent exact-head review.
 - Recording acceptance authority and final disposition.
@@ -163,34 +144,9 @@ succeeded.
 
 ## Verification record
 
-The required-context regression tests must demonstrate that:
+The required local checks are:
 
-1. The real HTTP parsing path accepts the pulls-listing array.
-2. The object endpoint rejects an array.
-3. HTTP 403 diagnostics include status, endpoint, page, and response
-   excerpt.
-4. Listing errors remain incomplete and non-successful.
-5. Existing pagination and injected API behavior continue working.
-
-The protection fingerprint tests must remain green.
-
-The protection workflow must preserve the checker exit status and
-must fail closed if the administrator secret is missing.
-
-The final exact-head verification must record:
-
-- Exact tested commit SHA.
-- GitHub Actions run IDs.
-- Complete workflow results.
-- Process exit statuses.
-- Independent reviewer identity and review result.
-
-Local test results: NOT_RECORDED.
-
-Final head: PENDING_PUSH.
-
-CI result: PENDING.
-
-Independent review: NOT_RECORDED.
-
-Owner acceptance: PENDING.
+```bash
+python3 -m unittest -v scripts/ci/test_check_required_context_execution.py
+python3 -m py_compile scripts/ci/check_required_context_execution.py
+git diff --check

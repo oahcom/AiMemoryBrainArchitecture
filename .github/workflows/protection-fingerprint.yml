@@ -30,7 +30,7 @@ jobs:
 
       - name: Check live protection fingerprint
         env:
-          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail

@@ -519,7 +519,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
 
     def test_all_open_lists_every_page(self):
         pages = {
-            1: [{"number": 1}, {"number": 2}],
+            1: [{"number": 1}, {"number": 2}, {"number": "3"}, {"not_number": 4}],
         }
 
         def api_get(path, token):
@@ -534,90 +534,108 @@ class RequiredContextExecutionTests(unittest.TestCase):
 
         self.assertEqual(numbers, [1, 2])
 
-    def test_real_api_get_accepts_array_for_open_pull_requests(self):
-        payload = [{"number": 11}, {"number": 12}]
+    def test_api_get_list_accepts_json_array(self):
+        payload = [{"number": 1}, {"number": 2}]
+        response = io.BytesIO(json.dumps(payload).encode())
 
-        class FakeResponse:
-            status = 200
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self):
-                return json.dumps(payload).encode("utf-8")
-
-        with patch(
-            "check_required_context_execution.urllib.request.urlopen",
-            return_value=FakeResponse(),
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
         ):
+            self.assertEqual(
+                checker._api_get_list("repos/x/y/pulls", "token"), payload
+            )
+
+    def test_api_get_list_rejects_json_object(self):
+        response = io.BytesIO(json.dumps({"number": 1}).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_list("repos/x/y/pulls", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-list payload", str(ctx.exception)
+        )
+
+    def test_api_get_object_rejects_json_array(self):
+        response = io.BytesIO(json.dumps([{"number": 1}]).encode())
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_object("repos/x/y", "token")
+
+        self.assertIn(
+            "GitHub API returned a non-object payload", str(ctx.exception)
+        )
+
+    def test_open_pull_requests_uses_real_http_array_response(self):
+        payload = [{"number": 1766}, {"number": 1767}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ) as urlopen:
             numbers = checker.open_pull_requests(
                 repo="oahcom/AiMemoryBrainArchitecture",
                 token="test-token",
             )
 
-        self.assertEqual(numbers, [11, 12])
+        self.assertEqual(numbers, [1766, 1767])
+        self.assertIn("page=1", urlopen.call_args.args[0].full_url)
 
-    def test_real_api_get_rejects_array_for_object_endpoint(self):
-        class FakeResponse:
-            status = 200
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self):
-                return b'[{"number":11}]'
-
-        with patch(
-            "check_required_context_execution.urllib.request.urlopen",
-            return_value=FakeResponse(),
-        ):
-            with self.assertRaises(checker.IncompleteError) as raised:
-                checker._api_get(
-                    "repos/oahcom/AiMemoryBrainArchitecture/pulls/11",
-                    "test-token",
-                )
-
-        self.assertIn("HTTP 200", str(raised.exception))
-        self.assertIn("/pulls/11", str(raised.exception))
-        self.assertIn("must be an object", str(raised.exception))
-
-    def test_http_error_includes_status_path_and_bounded_body(self):
-        body = b'{"message":"administrator permission required"}'
+    def test_open_pull_requests_http_error_has_bounded_diagnostics(self):
+        path = (
+            "repos/oahcom/AiMemoryBrainArchitecture/"
+            "pulls?state=open&per_page=100&page=1"
+        )
+        body = ("permission denied " * 40).encode()
         error = urllib.error.HTTPError(
-            url="https://api.github.com/repos/example/repo/pulls",
-            code=403,
-            msg="Forbidden",
-            hdrs=None,
-            fp=io.BytesIO(body),
+            "https://api.github.com/" + path,
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(body),
         )
 
-        with patch(
-            "check_required_context_execution.urllib.request.urlopen",
-            side_effect=error,
+        with patch.object(
+            checker.urllib.request, "urlopen", side_effect=error
         ):
-            with self.assertRaises(checker.IncompleteError) as raised:
+            with self.assertRaises(checker.IncompleteError) as ctx:
                 checker.open_pull_requests(
-                    repo="example/repo",
+                    repo="oahcom/AiMemoryBrainArchitecture",
                     token="test-token",
                 )
 
-        diagnostic = str(raised.exception)
-        self.assertIn("HTTP 403", diagnostic)
-        self.assertIn("page=1", diagnostic)
-        self.assertIn("body=", diagnostic)
-        self.assertIn("administrator permission required", diagnostic)
-        self.assertLessEqual(
-            len(diagnostic.split('body="', 1)[1].split('"', 1)[0]),
-            203,
-        )
-        self.assertNotIn("PASS", diagnostic)
-        self.assertNotIn("ABSENT", diagnostic)
+        message = str(ctx.exception)
+        self.assertIn("HTTP 403", message)
+        self.assertIn(path, message)
+        self.assertIn("page=1", message)
+        excerpt = message.split("body=", 1)[1].strip("'")
+        self.assertLessEqual(len(excerpt), 203)
+        self.assertNotIn("PASS", message)
+        self.assertNotIn("ABSENT", message)
+
+    def test_object_endpoint_array_error_has_path_status_and_excerpt(self):
+        path = "repos/oahcom/AiMemoryBrainArchitecture/pulls/1766"
+        payload = [{"number": 1766}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_object(path, "test-token")
+
+        message = str(ctx.exception)
+        self.assertIn("non-object payload", message)
+        self.assertIn(path, message)
+        self.assertIn("HTTP 200", message)
+        self.assertIn(json.dumps(payload), message)
 
 
 if __name__ == "__main__":
