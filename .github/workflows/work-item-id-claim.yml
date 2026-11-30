@@ -60,6 +60,10 @@ jobs:
           CANDIDATE_SHA: ${{ github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
+          # Read-only token used for one question: has the pull request a claim
+          # names already merged? A claim whose pull request merged is history
+          # (the ref cannot be deleted); a claim still held keeps the check red.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ -z "${BASE_REF}" ] || [ -z "${CANDIDATE_SHA}" ] || [ -z "${PR_NUMBER}" ]; then

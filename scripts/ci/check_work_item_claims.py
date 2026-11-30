@@ -14,8 +14,12 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
                               permanent tombstone (MERGED/ABANDONED/EXPIRED), so
                               it never authorises a new use
   CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
+  CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
+                              no pull request whose merge state can be read, so
+                              history cannot be told apart from a new grab
   CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
-                              is already on the base tree, the candidate carries
+                              is already on the base tree and its claim is still
+                              held by an open pull request, the candidate carries
                               no (or more than one) manifest, the directory and the
                               declared id differ, or the target path is wrong
   INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
@@ -26,9 +30,14 @@ A 404, a network error or an API permission error is never interpreted as
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import yaml
 
@@ -61,6 +70,101 @@ def _git_command(args: tuple[str, ...]) -> list[str]:
 
 class Incomplete(RuntimeError):
     """Uniqueness cannot be proven; the check must fail closed."""
+
+
+# Pull-request state is read from the GitHub REST API with the workflow token.
+# Tests inject these maps instead, so no test touches the network.
+_PR_STATES: dict[int, str] | None = None
+_BRANCH_PRS: dict[str, int] | None = None
+API_ROOT = "https://api.github.com"
+
+
+def _api(path: str, token: str) -> object:
+    request = urllib.request.Request(
+        API_ROOT + path,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "check-work-item-claims",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            return json.loads(response.read() or b"null")
+    except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as exc:
+        raise Incomplete(f"GET {path}: {type(exc).__name__}: {exc}") from exc
+
+
+def _token() -> str:
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token:
+        raise Incomplete(
+            "GITHUB_TOKEN is missing; pull request state cannot be read"
+        )
+    return token
+
+
+def pr_state(pull_request: int, repository: str | None) -> str:
+    """MERGED, OPEN or CLOSED for one pull request. Anything else is INCOMPLETE.
+
+    The merge state is the fact that separates a historical claim (the work it
+    claimed is merged, so the ref is evidence) from a claim somebody is still
+    holding (the id is contested and the claim must keep the check red).
+    """
+    if _PR_STATES is not None and pull_request in _PR_STATES:
+        return _PR_STATES[pull_request].upper()
+    if not repository:
+        raise Incomplete(
+            f"pull request {pull_request} state needs --repository"
+        )
+    payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
+    if not isinstance(payload, dict):
+        raise Incomplete(f"pull request {pull_request} response is not an object")
+    if payload.get("merged_at"):
+        return "MERGED"
+    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+
+
+def pr_for_branch(branch: str, repository: str | None) -> int | None:
+    """The newest pull request whose head is ``branch``, or None."""
+    if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
+        return _BRANCH_PRS[branch]
+    if not repository or "/" not in repository:
+        raise Incomplete(f"pull request for {branch!r} needs --repository")
+    owner = repository.split("/")[0]
+    query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
+    payload = _api(f"/repos/{repository}/pulls?{query}", _token())
+    if not isinstance(payload, list):
+        raise Incomplete(f"pull request list for {branch!r} is not an array")
+    numbers = [
+        item.get("number")
+        for item in payload
+        if isinstance(item, dict) and isinstance(item.get("number"), int)
+    ]
+    return max(numbers) if numbers else None
+
+
+def claim_pull_request(
+    claim: dict, repository: str | None
+) -> tuple[int | None, str]:
+    """The pull request a claim record is evidence about, or why it is unknown.
+
+    ``claim.pull_request_number`` is authoritative when present. Legacy records
+    (the ones already sitting on protected claim refs) predate that field and
+    name only their ``source_branch``; the branch still identifies the pull
+    request that carried the claim, which is what its merge state is read from.
+    """
+    bound = claim.get("pull_request_number")
+    if isinstance(bound, int) and bound > 0:
+        return bound, ""
+    branch = claim.get("source_branch")
+    if isinstance(branch, str) and branch.strip():
+        number = pr_for_branch(branch.strip(), repository)
+        if number is not None:
+            return number, ""
+        return None, f"no pull request was ever opened for source_branch {branch!r}"
+    return None, "the claim names neither pull_request_number nor source_branch"
 
 
 def git(*args: str) -> str:
@@ -446,9 +550,14 @@ def _check(
     pull_request: int | None,
     verify_all: bool,
     repo: str | None = None,
+    repository: str | None = None,
+    pr_states: dict[int, str] | None = None,
+    branch_prs: dict[str, int] | None = None,
 ) -> int:
-    global _GIT_CWD
+    global _GIT_CWD, _PR_STATES, _BRANCH_PRS
     _GIT_CWD = repo
+    _PR_STATES = pr_states
+    _BRANCH_PRS = branch_prs
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
 
@@ -472,6 +581,7 @@ def _check(
 
     violations: list[str] = []
     checked = 0
+    historical = 0
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -497,11 +607,47 @@ def _check(
                 )
             continue
         if in_base:
+            # The ref cannot be deleted (ruleset) and the id is already on the
+            # base tree. Only a claim whose pull request is still holding the
+            # id is a contest; a claim whose pull request has merged is the
+            # historical evidence of that merge and must not fail every later
+            # pull request that touches the same work item.
+            record, reason = read_record(ref_sha, work_item_id)
+            if record is None:
+                violations.append(
+                    f"CLAIM_INVALID {work_item_id} "
+                    f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: {reason}"
+                )
+                continue
+            claim = record.get("claim")
+            try:
+                number, why = claim_pull_request(
+                    claim if isinstance(claim, dict) else {}, repository
+                )
+                state = pr_state(number, repository) if number is not None else None
+            except Incomplete as exc:
+                number, why, state = None, str(exc), None
+            if number is None or state is None:
+                violations.append(
+                    f"CLAIM_UNVERIFIED {work_item_id} "
+                    f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the id "
+                    f"is already present in the base tree at {base_ids[work_item_id]} "
+                    f"and {why}; merged work must be attributed to a pull request "
+                    "whose merge state can be read"
+                )
+                continue
+            if state == "MERGED":
+                historical += 1
+                continue
+            holder = (
+                "this change" if number == pull_request else f"pull request #{number}"
+            )
             violations.append(
                 f"CLAIM_TREE_MISMATCH {work_item_id} "
                 f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the id is "
-                f"already present in the base tree at {base_ids[work_item_id]}; a "
-                "claim cannot authorise an id the tree already owns"
+                f"already present in the base tree at {base_ids[work_item_id]} and "
+                f"{holder} still holds it (state={state}); a claim cannot authorise "
+                "an id the tree already owns"
             )
             continue
         if len(paths) != 1:
@@ -592,7 +738,7 @@ def _check(
 
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
-        f"checked={checked} violations={len(violations)} "
+        f"checked={checked} historical={historical} violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )
     if violations:
@@ -600,6 +746,8 @@ def _check(
             print(f"VIOLATION: {violation}")
         print(f"WORK ITEM ID CLAIM: VIOLATION ({summary})")
         return 1
+    if historical:
+        print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
     print(f"WORK ITEM ID CLAIM: PASS ({summary})")
     return 0
 
@@ -636,6 +784,7 @@ def main(argv: list[str] | None = None) -> int:
             pull_request=args.pull_request,
             verify_all=args.verify_all,
             repo=args.repo,
+            repository=args.repository,
         )
     except Incomplete as exc:
         print(f"WORK ITEM ID CLAIM: INCOMPLETE ({exc})")

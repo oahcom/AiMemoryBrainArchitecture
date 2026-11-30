@@ -1,0 +1,229 @@
+work_item_id: AID-2026-530
+title: "Distinguish merged historical Work Item claims from active claim conflicts"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change corrects historical ownership classification in the Work Item
+  ID claim checker while preserving fail-closed enforcement for active and
+  unverifiable claims. A historical exemption requires both independent
+  facts: the AID directory exists in the base tree and the PR owning the
+  claim is confirmed merged. Neither fact alone grants an exemption.
+  Unreadable PR state remains unverifiable and blocking. No ruleset,
+  claim reference, claim record format, or verify-all enforcement is changed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f
+
+scope:
+  objective: >-
+    Correct the Work Item ID claim checker so that a claim reference for an
+    AID already present in the base tree is accepted as historical evidence
+    only when its owning pull request is independently confirmed merged.
+    Continue rejecting claims held by open or closed-but-unmerged pull
+    requests, including claims held by the current pull request. Fail closed
+    when the owning pull request or its state cannot be established.
+  in_scope:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2026-530/"
+    - "14-ai-development/work-items/INDEX.md"
+    - >-
+      Resolve the owning PR from claim.pull_request_number when present;
+      otherwise resolve legacy records through claim.source_branch.
+    - >-
+      Read PR state through GitHub REST and classify merged, open, and
+      closed-but-unmerged states without guessing on read failures.
+    - >-
+      Count a claim as historical only when its AID directory exists in
+      the base tree and the claim-owning PR is confirmed merged.
+    - >-
+      Preserve CLAIM_TREE_MISMATCH for base-tree-owned IDs whose claim
+      owner is open or closed-but-unmerged.
+    - >-
+      Return CLAIM_UNVERIFIED and exit nonzero when claim ownership or
+      PR state cannot be established.
+    - >-
+      Add offline injectable PR-state and source-branch lookup fixtures
+      and regression tests for historical acceptance and active conflicts.
+    - >-
+      Supply GH_TOKEN to the workflow verification step for read-only
+      pull-request state inspection, retaining pull-requests: read.
+  out_of_scope:
+    - "Changing or weakening ruleset 28372909."
+    - "Deleting, rewriting, or replacing immutable AID claim references."
+    - "Changing the claim record format or its existing fields."
+    - >-
+      Accepting every claim merely because its AID directory exists in
+      the base tree, without verifying the owning PR's merged state.
+    - "Granting historical exemption to IDs absent from the base tree."
+    - "Accepting claims held by open or closed-but-unmerged pull requests."
+    - "Allowing the current open pull request to reclaim its base-owned ID."
+    - "Changing verify-all behavior or the AID-absent-from-base validation path."
+    - "Changing claim creation, claim immutability, or PR_BOUND event semantics."
+    - "Changing branch protection, required contexts, or unrelated workflows."
+    - "Changing unrelated claim-ledger records or historical ownership data."
+  contract:
+    - >-
+      A historical claim exemption requires BOTH conditions:
+      the AID directory is present in the base tree AND the PR owning
+      the claim is confirmed merged.
+    - >-
+      Base-tree presence alone MUST NOT exempt a claim. The checker
+      MUST independently establish the owning PR and verify its
+      merged state.
+    - >-
+      A non-null claim.pull_request_number is the preferred owning-PR
+      identity. When it is null, claim.source_branch MUST be resolved
+      through the repository's pull-request lookup.
+    - >-
+      A merged owning PR is classified as MERGED only when REST
+      merged_at is non-null.
+    - >-
+      An open owning PR is classified as OPEN. A closed but unmerged
+      owning PR is classified as CLOSED.
+    - >-
+      Failure to read the PR, resolve the source branch, or establish
+      the PR state MUST produce CLAIM_UNVERIFIED and a nonzero exit.
+      The checker MUST NOT infer MERGED from missing or failed data.
+    - >-
+      A base-tree-owned AID whose claim owner is OPEN or CLOSED remains
+      CLAIM_TREE_MISMATCH and blocking.
+    - >-
+      A current open pull request cannot reclaim a base-tree-owned AID
+      through its own still-open claim.
+    - >-
+      An AID absent from the base tree receives no historical exemption,
+      even if its claim-owning PR is merged.
+    - >-
+      The existing verify-all mode and the AID-absent-from-base
+      validation path remain unchanged.
+    - >-
+      The existing claim references remain immutable. No claim ref is
+      deleted, no claim record is rewritten, and no claim record schema
+      or format is changed.
+    - >-
+      Workflow verification supplies GH_TOKEN solely for read-only
+      PR-state inspection and retains contents: read and pull-requests: read.
+    - >-
+      Offline tests MUST exercise injected PR states and source-branch
+      resolution without network access.
+
+evidence: "14-ai-development/work-items/AID-2026-530/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: evidence
+  - path: ".github/workflows/work-item-id-claim.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-530/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-530/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1875"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-530/prompt-v1.md"
+    executed_prompt_sha256: "PENDING_PIN"
+    executed_prompt_bytes: 0
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-530/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-530/prompt-v1.md"
+prompt_sha256: "PENDING_PIN"
+prompt_file_blob_sha: "PENDING_PIN"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Historical claim classification, owning-PR state resolution, legacy
+    source-branch lookup, fail-closed handling, workflow token wiring,
+    and offline regression tests have been authored and locally executed.
+    The full claim-checker test suite reports 59 tests OK, including
+    seven new HistoricalClaimTests. The real remote reproduction for
+    PR #1830 changes from CLAIM_TREE_MISMATCH to HISTORICAL_CLAIM
+    acceptance after the correction. Repository application, corrected-head
+    CI, independent exact-Head review, and Owner acceptance are not
+    asserted by this record.
+  files_changed:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2026-530/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-530/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-530/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: python scripts/ci/test_claim_work_item_id.py
+      — Ran 59 tests in 172.269s; OK (Windows local execution).
+    - >-
+      PASS: HistoricalClaimTests — Ran 7 tests; OK.
+    - >-
+      PASS: test_merged_claim_on_a_base_owned_id_is_history —
+      base-tree-owned AID with claim PR #42 confirmed MERGED exits 0,
+      reports HISTORICAL_CLAIM 1, and does not report CLAIM_TREE_MISMATCH.
+    - >-
+      PASS: test_legacy_record_without_a_pr_number_resolves_its_source_branch —
+      null pull_request_number and source_branch work/x resolve to
+      merged PR #1778 and exit 0.
+    - >-
+      PASS: test_claim_still_held_by_another_open_pull_request_is_rejected —
+      base-tree-owned AID held by open PR #41 while current PR is #42
+      exits 1 with CLAIM_TREE_MISMATCH and identifies pull request #41.
+    - >-
+      PASS: test_this_pull_request_cannot_reclaim_a_base_owned_id —
+      current open PR #42 cannot reclaim its base-tree-owned AID;
+      exits 1 and identifies this change as the holder.
+    - >-
+      PASS: test_id_absent_from_the_base_tree_has_no_historical_exemption —
+      an AID absent from the base tree remains CLAIM_INVALID even when
+      its claim-owning PR #41 is merged; exits 1.
+    - >-
+      PASS: test_one_id_declared_by_the_current_and_another_open_pull_request —
+      an open competing claim remains blocking; the competing PR exits 1
+      and the same fixture with its owning PR as current PR exits 0.
+    - >-
+      PASS: test_unreadable_claim_pull_request_fails_closed —
+      unresolved legacy source_branch produces CLAIM_UNVERIFIED and exits 1.
+    - >-
+      PASS: offline fixtures inject checker.check(...,
+      pr_states={42: "MERGED"}, branch_prs={"work/x": 1778});
+      tests do not access the network.
+    - >-
+      PASS: real remote reproduction for PR #1830, head
+      d6155603fc7fb26297a035ab47739eedcefd1d35, base
+      043e245fa5aa2d116077ebd95bafc66070ce9d13:
+      the pre-fix result is CLAIM_TREE_MISMATCH; the corrected result
+      is HISTORICAL_CLAIM 1 and PASS with historical=1 and violations=0.
+    - >-
+      NOT_RECORDED: corrected-head GitHub Actions CI.
+    - >-
+      NOT_RECORDED: independent exact-Head review.
+    - >-
+      NOT_RECORDED: Owner acceptance.
