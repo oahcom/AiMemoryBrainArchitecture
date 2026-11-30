@@ -599,3 +599,19 @@ This limitation is independent of the unresolved
 AID-2026-383 CLAIM_TREE_MISMATCH.
 
 Both conditions remain outstanding.
+
+## N47 — Second observed external merge: PR #1673
+
+- Observation: PR #1673 is closed with `merged=true`.
+- Merge commit: `3c0626dc167fea1f836e59cd27b34b452a568b8a`.
+- PR head at merge: `55ee3114d79930914923e3a409c72f51a07339b1`.
+- PR base at merge: `620c6176a2b30a6931846dc069ef7c4b37086227`.
+- API `updated_at`: `2026-11-30T03:32:44Z`.
+- Verification: pull request API metadata and Git history.
+- Merge commit subject: `GOVERNANCE: record PR #1617 post-merge disposition and correct review evidence (AID-2026-415) (#1673)`.
+- Tree verification: main contains all nine AID-2026-415 files from `55ee3114d79930914923e3a409c72f51a07339b1` byte-for-byte; main's manifest is the pre-N46 version.
+- N46 exclusion: commit `be0416add`, including the N46 `review.blocker_reason` and `review.reviewer_identity` changes, was not included in PR #1673 and is not present on main by virtue of that merge.
+- Current branch integration: merge commit `6625c4a5f` integrated the then-observed `origin/main@614956d7b`; this does not establish synchronization with the subsequently advanced main tip `ebcb823d`.
+- CI limitation: `refs/pull/1673/merge` remained frozen at `0e11fa75`; subsequent PR heads did not receive regenerated test merge refs because the PR was not mergeable against main (`mergeable=false`). The 24 contexts on `c6099c23` are historical evidence for that earlier head only and must not be represented as checks for later heads.
+- Governance classification: observed external merge while AID-2026-415 was `BLOCKED`; not ratified; no rollback authorized.
+- Effective status: AID-2026-415 remains `BLOCKED`; `post-merge-disposition.md` remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
