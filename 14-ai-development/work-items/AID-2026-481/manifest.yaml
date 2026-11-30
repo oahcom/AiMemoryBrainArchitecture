@@ -88,8 +88,6 @@ scope:
     - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/precheck_pr_body.py"
     - "scripts/ci/test_precheck_pr_body.py"
-    - "scripts/ci/check_work_item_bootstrap_integrity.py"
-    - "scripts/ci/test_work_item_bootstrap_integrity.py"
     - "14-ai-development/work-items/AID-2026-481/"
     - "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-481/session-evidence.md"
@@ -122,7 +120,7 @@ scope:
 
 evidence:
   - "Issue #1741 records the two-authority registration defect and the need for a single safe registration entry point."
-  - "PR #1742 supplied an initial composition implementation, generator, bootstrap integrity checker, and offline tests."
+  - "PR #1742 supplied the claim-authority implementation, its offline tests, and the PR-body precheck integration."
   - "The supplied PR #1742 claim_authority.py does not pass --pull-request to the create-only claim primitive, so the A claim is not guaranteed to be bound to the same PR as the B ledger row."
   - "The supplied PR #1742 implementation adds WITHDRAWN_BEFORE_MERGE, which conflicts with the current main permanent-status contract and is excluded from this successor."
   - "The supplied PR #1742 new_work_item.py does not emit the required top-level prompt_sha256 and prompt_bytes fields or the matching executed_prompt identity fields."
@@ -142,10 +140,6 @@ documentation:
   - path: "scripts/ci/precheck_pr_body.py"
     relationship: implementation
   - path: "scripts/ci/test_precheck_pr_body.py"
-    relationship: evidence
-  - path: "scripts/ci/check_work_item_bootstrap_integrity.py"
-    relationship: implementation
-  - path: "scripts/ci/test_work_item_bootstrap_integrity.py"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
     relationship: reference
@@ -204,8 +198,6 @@ implementation:
     - "scripts/ci/test_work_item_claims.py"
     - "scripts/ci/precheck_pr_body.py"
     - "scripts/ci/test_precheck_pr_body.py"
-    - "scripts/ci/check_work_item_bootstrap_integrity.py"
-    - "scripts/ci/test_work_item_bootstrap_integrity.py"
     - "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-481/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-481/manifest.yaml"
@@ -216,7 +208,6 @@ implementation:
     - "NOT_RUN: python scripts/ci/test_claim_authority.py"
     - "NOT_RUN: python scripts/ci/test_work_item_claims.py"
     - "NOT_RUN: python scripts/ci/test_precheck_pr_body.py"
-    - "NOT_RUN: python scripts/ci/test_work_item_bootstrap_integrity.py"
     - "NOT_RUN: python scripts/ci/test_work_item_uniqueness.py"
     - "NOT_RUN: python scripts/ci/check_test_reachability.py ."
     - "NOT_RUN: python scripts/ci/check_session_identity.py --preflight --base-ref origin/main"
