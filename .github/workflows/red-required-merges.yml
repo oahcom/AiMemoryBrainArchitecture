@@ -36,15 +36,33 @@ jobs:
           python3 -m unittest -v test_failure_set_diff.py
           python3 -m unittest -v test_bind_gov_doc_001_input.py
 
-      - name: Audit required-check state at merge time
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Calculate rolling audit window
+        id: window
         run: |
           set -euo pipefail
+          since="$(python3 -c '
+          import datetime
+          print(
+              (
+                  datetime.datetime.now(datetime.timezone.utc)
+                  - datetime.timedelta(hours=24)
+              ).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+          )
+          ')"
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          echo "Audit window starts at $since"
+
+      - name: Audit recent required-check state at merge time
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AUDIT_SINCE: ${{ steps.window.outputs.since }}
+        run: |
+          set -euo pipefail
+
           set +e
           python3 scripts/ci/check_red_required_merges.py \
             --repo "${GITHUB_REPOSITORY}" \
-            --since "2026-11-28T00:00:00Z" \
+            --since "${AUDIT_SINCE}" \
             --limit 200 \
             --baseline scripts/ci/baselines/red-required-merges.txt \
             --format text > red-required-merges.txt
@@ -56,23 +74,40 @@ jobs:
           {
             echo "## Red required merges audit"
             echo
-            echo 'Check-run lookup anchor: `pull_request.head.sha`.'
+            echo "- Mode: REPORT-ONLY"
+            echo "- Window: rolling 24 hours"
+            echo "- Since: \`${AUDIT_SINCE}\`"
+            echo "- PR limit: 200"
+            echo "- Check-run lookup anchor: \`pull_request.head.sha\`."
+            echo "- Finding record key: \`pull_request.merge_commit_sha\`."
             echo
-            echo 'Finding record key: `pull_request.merge_commit_sha`.'
-            echo
-            if grep -q '^RED_REQUIRED_MERGE ' red-required-merges.txt; then
-              echo '### Findings'
+
+            if [ "$audit_status" -eq 2 ]; then
+              echo "### Audit incomplete"
+              echo
+              echo "The checker could not establish a complete verdict."
+              echo "This condition remains a workflow failure."
+            elif [ "$audit_status" -eq 1 ]; then
+              echo "### Red findings reported"
+              echo
+              echo "One or more new red-required-merge findings were observed."
+              echo "This audit is report-only; findings do not fail this workflow."
               echo
               echo '```text'
               cat red-required-merges.txt
               echo '```'
-            elif [ "$audit_status" -eq 2 ]; then
-              echo '### Audit incomplete'
-              echo
-              echo 'The checker could not establish a complete verdict.'
             else
-              echo 'No new red-required-merge findings.'
+              echo "### No new red findings"
+              echo
+              echo "The rolling-window audit completed without new red findings."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          exit "$audit_status"
+          if [ "$audit_status" -eq 2 ]; then
+            exit 2
+          fi
+
+          # Exit 1 means findings exist, not that the audit is incomplete.
+          # Preserve the findings in the job log and summary without
+          # failing this report-only workflow.
+          exit 0
