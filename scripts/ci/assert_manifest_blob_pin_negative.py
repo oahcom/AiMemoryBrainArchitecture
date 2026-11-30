@@ -9,21 +9,36 @@ from pathlib import Path
 
 EXPECTED_COMMIT = "9a2063ae1fa5d905b3817cd4eddba065a06daa73"
 
-# The checker now also reads legacy top-level and historical prompt
-# declarations. The immutable fixture therefore has additional prompt pins
-# and mismatches compared with the original checker implementation.
+# The checker verifies all non-sentinel prompt declarations, including
+# top-level and historical prompt digests and byte counts. Only entries
+# recognized by is_absent_prompt_snapshot_sentinel() are excluded.
 #
 # These values are measured against the same immutable fixture commit.
 EXPECTED_SUMMARY = (
     "main=9a2063ae1fa5d905b3817cd4eddba065a06daa73 "
-    "manifests=108 pins=305 ok=153 mismatch=148 "
-    "path_missing=0 incomplete=0 unbound=4"
+    "manifests=108 pins=305 ok=153 mismatch=146 "
+    "path_missing=0 incomplete=0 unbound=4 "
+    "excluded=0 invalid=3 pins_checked=302"
 )
-EXPECTED_MISMATCHES = 148
+EXPECTED_MISMATCHES = 145
 
-# The sample also carries four unbound blob_sha256 declarations. They are
-# counted exactly, not tolerated: an extra or missing one is a changed sample.
+# The sample also carries four unbound blob_sha256 declarations.
 EXPECTED_UNBOUND = 4
+
+# One invalid related-evidence entry produces one entry-level policy
+# finding, rather than one policy finding per associated pin.
+EXPECTED_REFERENCE_MODE_FINDINGS = 1
+
+# The summary mismatch count includes the entry-level policy finding;
+# ordinary MISMATCH diagnostic rows are counted independently.
+EXPECTED_MISMATCH_DIAGNOSTICS = 145
+EXPECTED_EXCLUDED = 0
+EXPECTED_INVALID = 3
+EXPECTED_PINS_CHECKED = 302
+EXPECTED_PINS = 305
+EXPECTED_OK = 153
+EXPECTED_PATH_MISSING = 0
+EXPECTED_INCOMPLETE = 0
 
 
 def emit_checker_output(result):
@@ -67,7 +82,6 @@ def main():
                 str(checker),
                 "--commit",
                 EXPECTED_COMMIT,
-                "--allow-missing-reference-mode",
             ],
             cwd=root,
             text=True,
@@ -127,11 +141,9 @@ def main():
     print(
         "NEGATIVE_ASSERTION_PASS: "
         "immutable sample rejected; "
-        "manifests=108 pins=305 ok=153 mismatch=148 "
-        "path_missing=0 incomplete=0 unbound=4"
+        + EXPECTED_SUMMARY
     )
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
