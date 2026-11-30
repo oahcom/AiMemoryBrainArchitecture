@@ -60,10 +60,19 @@ EXTENSIONS = (
 ROOT_PATTERN = "|".join(re.escape(item) for item in TOP_LEVEL_TREES)
 EXT_PATTERN = "|".join(EXTENSIONS)
 
+# Repository path components use an explicit character allowlist.
+# This intentionally excludes Markdown/HTML separators such as backticks,
+# semicolons, commas, ideographic commas, and angle brackets.
+#
+# Preserve the existing supported filename characters:
+# letters, digits, -, _, ., ~, @, +, (, ), [, ], {, }.
+PATH_COMPONENT = r"[A-Za-z0-9._~@+(){}\[\]-]+"
+
 PATH_RE = re.compile(
     rf"(?<![A-Za-z0-9_./-])"
     rf"(?P<path>(?:{ROOT_PATTERN})/"
-    rf"[^\s/]+(?:/[^\s/]+)*\.(?:{EXT_PATTERN}))"
+    rf"{PATH_COMPONENT}(?:/{PATH_COMPONENT})*"
+    rf"\.(?:{EXT_PATTERN}))"
     rf"(?::(?P<line>[0-9]+)(?:-(?P<end>[0-9]+))?)?"
 )
 
