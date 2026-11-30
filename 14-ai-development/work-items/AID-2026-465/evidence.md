@@ -232,64 +232,70 @@ update was published as commit
 `544be7b7a74e34662004ee8eebec807dda416e4e`. This was a projection update to
 identify the owning PR, not a new allocation or claim.
 
+## CI verification and final INDEX correction
+
+CI was run on the current branch head
+`183db4eca1ccca28d4aec0d932ee73ec2fb942dd`. The result was 27 successful
+check runs out of 28. All 20 check contexts declared in
+`PR-GOVERNANCE-001` §7 succeeded.
+
+The sole failed run was `Owner governance traceability (advisory)`. This is
+not a declared required check context and does not run on `main`. Its six
+findings concern three report files and three AID-2026-490 work-item files
+that came from `main`; no AID-2026-465 file appears in the findings. The
+operator reproduced the same six-path failure locally. It is recorded as an
+inherited advisory finding from `main`, not as a required-context failure or
+a regression introduced by this change.
+
+The current head also includes the final AID-2026-465 INDEX correction. After
+`main` added the required `python3 scripts/check_traceability.py --index-only`
+step to `repository-hygiene.yml`, that check detected two INDEX rows for
+AID-2026-465. The stale row with the pre-front-matter prompt digest
+`21ca938…` was deleted; the corrected row with digest `209d642…` was retained.
+The resulting documentation-only commit removes the duplicate INDEX entry.
+
+The CI result is for the exact current head
+`183db4eca1ccca28d4aec0d932ee73ec2fb942dd`. The declared required CI contexts
+have passed. Independent review and the applicable acceptance decision remain
+separate pending governance requirements.
+
 ## Remaining verification
 
-The following implementation and verification work is complete:
+The implementation, evidence updates, and reported verification are complete.
+The declared required CI contexts have succeeded on the exact current branch
+head `183db4eca1ccca28d4aec0d932ee73ec2fb942dd`: all 20 contexts declared in
+`PR-GOVERNANCE-001` §7 passed.
 
-- Both corrected test files were run locally:
-  - `test_bind_claim_to_pull_request`: 6 tests OK.
-  - `test_work_item_uniqueness_pr_bound`: 6 tests OK.
-  - `test_work_item_uniqueness`: 28 tests OK.
-- The B-ledger row for AID-2026-465 is present on the remote
-  `refs/heads/work-item-claims` ref. Its second append-only fast-forward sets
-  `pull_request: 1844` and updates `updated_at`; it does not change the
-  allocation identity, status, reservation, or evidence.
-- Both claim checkers passed with the real remote ledger and the PR-bound event
-  available.
-- Operator-run local gates passed on final branch head `4face6f74`, with base
-  `main` at `2b308d158`:
-  - `check_work_item_uniqueness.py` with the base, head, remote ledger ref,
-    remote, PR number, and repository arguments: exit 0.
-  - `check_work_item_claims.py`: exit 0.
-  - `check_work_item_manifest_schema.py`: exit 0; zero new regressions.
-  - `check_work_item_documentation_links.py`: exit 0; zero violations.
-  - `check_document_management.py --require-changed`: exit 0.
-  - `check_manifest_base_pointers.py`: exit 0.
-  - `check_session_identity.py --preflight`: exit 0.
-  - Prompt-trace, line-ending, test-reachability, and the other previously
-    reported local gates: exit 0.
-
-The test and gate results above are operator-run local results for the stated
-head. The presence of the B-ledger row on the remote ledger ref, and the
-published claim/event refs described above, are remote-ref facts; they are not
-CI results.
+One advisory check run, `Owner governance traceability`, failed on six files
+inherited from `main`. It is not a declared required context, does not run on
+`main`, and reports no AID-2026-465 files. This inherited advisory finding is
+documented separately and does not change the required-context result.
 
 Still pending:
 
-- All required CI contexts completing successfully against the exact PR head
-  `4face6f74`.
 - Independent review.
 - The applicable acceptance decision.
 
-Do not treat the local gate results or remote-ref facts as substitutes for
-required CI, independent review, or acceptance.
+The successful CI result does not substitute for independent review or the
+acceptance decision.
 
 ## Conclusion
 
-The AID-2026-465 PR-binding implementation and its recorded evidence have been
-updated to reflect the corrected event contract, authenticated actor derivation,
-the authorized one-time repair of the existing PR-bound event ref, and the
-B-ledger projection's PR association.
+The AID-2026-465 PR-binding implementation, its evidence, and the associated
+B-ledger and INDEX records are updated. The PR-bound event ref received the
+authorized one-time actor repair, and the B-ledger projection is present on
+the remote ledger ref with `pull_request: 1844`. The duplicate AID-2026-465
+INDEX row was removed while retaining the corrected row and prompt digest.
 
-The current branch head is `4face6f74`. Operator-run local verification on that
-head, using `main` at `2b308d158` as the base, passed the reported claim,
-manifest, documentation-link, document-management, base-pointer, prompt-trace,
-line-ending, test-reachability, and session-identity gates. The corrected test
-suites also passed. The B-ledger row and the repaired event ref are present on
-their respective remote refs.
+The current branch head is
+`183db4eca1ccca28d4aec0d932ee73ec2fb942dd`. CI on that exact head reported
+27 successful check runs out of 28. All 20 check contexts declared in
+`PR-GOVERNANCE-001` §7 succeeded. The sole failure was the advisory
+`Owner governance traceability` check, whose six findings are confined to
+files inherited from `main`; it is not a required context and contains no
+AID-2026-465 finding.
 
-This establishes the reported local verification and remote-ref state; it does
-not establish CI completion or acceptance. Required CI contexts on the exact
-head `4face6f74`, independent review, and the applicable acceptance decision
-remain pending. The change must not be treated as accepted or ready to merge
-until those outstanding requirements are satisfied.
+The required CI verification is complete. Independent review and the
+applicable acceptance decision remain outstanding. Those governance steps,
+rather than further implementation or evidence commits, are the remaining
+requirements.
