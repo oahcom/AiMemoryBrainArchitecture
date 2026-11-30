@@ -78,8 +78,8 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: DISPATCHED
-  summary: "Prepare the six exact bilingual factual corrections and associated AID-2026-435 records; execution and validation remain pending."
+  status: IN_PROGRESS
+  summary: "Six bilingual factual corrections applied to the enforcement documents; local document-management, blob-pin, hygiene and reachability checks pass; CI and merge remain pending."
   files_changed:
     - "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     - "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
