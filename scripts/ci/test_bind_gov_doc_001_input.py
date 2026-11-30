@@ -18,8 +18,11 @@ class FakeGitHubAPI:
         live_body: str = "body used by gate",
         fail_patch: bool = False,
         check_run_found: bool = True,
+        stale_reads: int = 0,
     ):
         self.summary = summary
+        self.pre_patch_summary = summary
+        self.stale_reads = stale_reads
         self.live_body = live_body
         self.fail_patch = fail_patch
         self.check_run_found = check_run_found
@@ -37,6 +40,9 @@ class FakeGitHubAPI:
         self.summary = summary
 
     def get_check_run_summary(self, check_run_id):
+        if self.stale_reads:
+            self.stale_reads -= 1
+            return self.pre_patch_summary
         return self.summary
 
     def get_pull_body(self, pull_number):
@@ -134,6 +140,24 @@ class InputBindingTests(unittest.TestCase):
             expected,
         )
         self.assertIn(binding.MARKER + " " + expected, api.patched_summary)
+
+    def test_lagging_summary_read_is_retried(self):
+        api = FakeGitHubAPI(stale_reads=3)
+        with patch.dict(os.environ, self.env, clear=False):
+            with patch.object(binding, "VERIFY_DELAY_SECONDS", 0):
+                self.assertEqual(binding.finalize(api), 0)
+
+        self.assertEqual(
+            binding.marker_digest(api.patched_summary),
+            self.snapshot["body_sha256"],
+        )
+
+    def test_summary_that_never_shows_the_marker_is_nonzero(self):
+        api = FakeGitHubAPI(stale_reads=99)
+        with patch.dict(os.environ, self.env, clear=False):
+            with patch.object(binding, "VERIFY_DELAY_SECONDS", 0):
+                with self.assertRaises(binding.BindingError):
+                    binding.finalize(api)
 
 
     def test_merge_group_capture_snapshots_queue_digest(self):

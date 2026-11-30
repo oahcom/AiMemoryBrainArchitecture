@@ -73,3 +73,19 @@ prompt_file_blob_sha: "4e27ee43ca53f8bba05348a52862900a6b59fec7"
 prompt_file_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
 implementation_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
 merge_commit_sha: "6995c287cc741db4dfd0533d601cfb19d791a2da"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+documentation:
+  - path: "docs/en/14-ai-development/work-items/AID-2026-173/evidence.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-173/evidence.md"
+    relationship: evidence

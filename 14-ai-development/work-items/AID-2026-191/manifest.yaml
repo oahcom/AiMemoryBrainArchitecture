@@ -127,3 +127,29 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-191/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+documentation:
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: code
+  - path: "scripts/test_check_bilingual_docs.py"
+    relationship: code
+  - path: "scripts/ci/test_check_test_reachability.py"
+    relationship: code
+  - path: "14-ai-development/ci-gates-and-ratchets.en.md"
+    relationship: normative
+  - path: "14-ai-development/ci-gates-and-ratchets.zh-CN.md"
+    relationship: normative
+  - path: "reviews/bmcp-architecture-followup/BMCP-ARCH-001.en.md"
+    relationship: design
+  - path: "reviews/bmcp-architecture-followup/BMCP-ARCH-001.zh-CN.md"
+    relationship: design

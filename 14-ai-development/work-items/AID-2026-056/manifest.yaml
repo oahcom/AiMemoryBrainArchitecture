@@ -362,9 +362,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/adr/OWNER-DECISION-EMBEDDED-BILINGUAL-001.md"
     relationship: reference
-  - path: "14-ai-development/work-items/GAP-26-SEVEN-NORMATIVE-ROOTS-DO-NOT-EXIST.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/GAP-28-TWO-CHECKS-ONE-BASELINE.md"
-    relationship: reference
+  - path: "00-governance/reports/gov-doc-001-full-scan-2026-11-20.md"
+    relationship: evidence
+  - path: "00-governance/bilingual-governance-migration-register.md"
+    relationship: evidence
   - path: "00-governance/bilingual-documentation-policy.md"
-    relationship: reference
+    relationship: normative
