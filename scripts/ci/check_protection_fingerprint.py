@@ -47,6 +47,10 @@ UNVERIFIABLE_FIELDS = (
 SUMMARY_FIELDS = ("enabled", "contexts", "enforcement_level")
 ENFORCEMENT_RANK = {"off": 0, "non_admins": 1, "everyone": 2}
 FALLBACK_HTTP_STATUSES = {401, 403, 404}
+GRAPHQL_VERIFIABLE_FIELDS = (
+    "strict", "contexts", "enforce_admins",
+    "required_conversation_resolution", "required_pull_request_reviews",
+)
 
 
 class IncompleteError(Exception):
@@ -268,6 +272,137 @@ def fetch_summary_payload(repo: str, branch: str, token: str) -> dict[str, Any]:
     return _request_json(_api_url(repo, branch), token, "branch summary")
 
 
+def fetch_graphql_payload(repo: str, branch: str, token: str) -> dict[str, Any]:
+    parts = repo.split("/", 1)
+    if len(parts) != 2 or not all(parts):
+        raise IncompleteError("--repo must have the form owner/repository")
+    if not token:
+        raise IncompleteError("GITHUB_TOKEN is required for the GraphQL fallback")
+
+    owner, name = parts
+    query = """
+query($owner: String!, $name: String!, $branch: String!) {
+  repository(owner: $owner, name: $name) {
+    ref(qualifiedName: $branch) {
+      name
+    }
+    branchProtectionRules(first: 10) {
+      nodes {
+        pattern
+        isAdminEnforced
+        requiresStrictStatusChecks
+        requiresStatusChecks
+        requiresApprovingReviews
+        requiresConversationResolution
+        requiredStatusCheckContexts
+      }
+    }
+  }
+}
+"""
+    body = json.dumps(
+        {
+            "query": query,
+            "variables": {
+                "owner": owner,
+                "name": name,
+                "branch": branch,
+            },
+        }
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=body,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "Authorization": f"bearer {token}",
+            "User-Agent": "protection-fingerprint-ratchet",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        raise ApiError(
+            f"GitHub GraphQL API HTTP {exc.code}: {exc.reason}", exc.code
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise ApiError(
+            f"GitHub GraphQL API transport error: {exc.reason}"
+        ) from exc
+
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise IncompleteError(
+            f"GitHub GraphQL API returned invalid JSON: {exc}"
+        ) from exc
+    if not isinstance(payload, dict):
+        raise IncompleteError("GitHub GraphQL response must be a JSON object")
+    errors = payload.get("errors")
+    if errors:
+        raise IncompleteError(f"GitHub GraphQL returned errors: {errors!r}")
+
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise IncompleteError("GitHub GraphQL data must be an object")
+    repository = data.get("repository")
+    if not isinstance(repository, dict):
+        raise IncompleteError("GitHub GraphQL repository was not found")
+    protection = repository.get("branchProtectionRules")
+    if not isinstance(protection, dict):
+        raise IncompleteError("GitHub GraphQL branchProtectionRules is missing")
+    nodes = protection.get("nodes")
+    if not isinstance(nodes, list):
+        raise IncompleteError("GitHub GraphQL branchProtectionRules.nodes is invalid")
+
+    matches = [
+        node for node in nodes
+        if isinstance(node, dict) and node.get("pattern") == branch
+    ]
+    if len(matches) != 1:
+        raise IncompleteError(
+            f"GraphQL branch protection rule for exact pattern {branch!r} "
+            f"must resolve exactly once; found {len(matches)}"
+        )
+    return matches[0]
+
+
+def extract_graphql_fingerprint(node: Any) -> dict[str, Any]:
+    if not isinstance(node, dict):
+        raise IncompleteError("GraphQL branch protection node must be an object")
+
+    source_fields = {
+        "strict": "requiresStrictStatusChecks",
+        "contexts": "requiredStatusCheckContexts",
+        "enforce_admins": "isAdminEnforced",
+        "required_conversation_resolution": "requiresConversationResolution",
+        "required_pull_request_reviews": "requiresApprovingReviews",
+    }
+    result = {field: None for field in FINGERPRINT_FIELDS}
+
+    for field, source in source_fields.items():
+        if source not in node or node[source] is None:
+            raise IncompleteError(
+                f"GraphQL branch protection field {source} is missing"
+            )
+        value = node[source]
+        if field == "contexts":
+            result[field] = normalize_contexts(
+                value, f"GraphQL {source}"
+            )
+        elif field == "required_pull_request_reviews":
+            result[field] = validate_bool(value, f"GraphQL {source}")
+        else:
+            result[field] = validate_bool(value, f"GraphQL {source}")
+
+    if set(result) != set(FINGERPRINT_FIELDS):
+        raise IncompleteError("internal GraphQL fingerprint field set is incomplete")
+    return result
+
+
 def classify_boolean(field: str, recorded: bool, live: bool) -> str:
     protective_value = BOOLEAN_DIRECTIONS[field]
     if recorded == live:
@@ -285,8 +420,28 @@ def classify_contexts(recorded: list[str], live: list[str]) -> str:
 
 
 def classify_reviews(recorded: Any, live: Any) -> str:
+    if type(recorded) is bool and type(live) is bool:
+        if recorded == live:
+            return "UNCHANGED"
+        return "TIGHTENED" if live else "LOOSENED"
     if recorded is None and live is None:
         return "UNCHANGED"
+    if type(live) is bool:
+        if recorded is None:
+            return "UNCHANGED" if not live else "TIGHTENED"
+        if isinstance(recorded, dict):
+            old_enabled = bool(
+                recorded.get("required_approving_review_count", 0)
+                or recorded.get("require_code_owner_reviews", False)
+                or recorded.get("dismiss_stale_reviews", False)
+            )
+            if old_enabled == live:
+                return "UNCHANGED"
+            return "TIGHTENED" if live else "LOOSENED"
+        if type(recorded) is bool:
+            if recorded == live:
+                return "UNCHANGED"
+            return "TIGHTENED" if live else "LOOSENED"
     if recorded is None:
         return "TIGHTENED"
     if live is None:
@@ -405,10 +560,18 @@ def format_value(value: Any) -> str:
 
 
 def compare(
-    recorded: dict[str, Any], live: dict[str, Any]
+    recorded: dict[str, Any],
+    live: dict[str, Any],
+    unverifiable: frozenset[str] = frozenset(),
 ) -> tuple[int, int, int]:
     changed = loosened = tightened = 0
     for field in FINGERPRINT_FIELDS:
+        if field in unverifiable:
+            print(
+                f"UNVERIFIABLE {field} "
+                "(GraphQL does not expose this field)"
+            )
+            continue
         old, new = recorded[field], live[field]
         direction = classify_field(field, old, new)
         print(
@@ -544,6 +707,9 @@ def main(
     summary_payload_fetcher: Callable[
         [str, str, str], dict[str, Any]
     ] = fetch_summary_payload,
+    graphql_payload_fetcher: Callable[
+        [str, str, str], dict[str, Any]
+    ] = fetch_graphql_payload,
 ) -> int:
     args = build_parser().parse_args(argv)
     env = os.environ if environ is None else environ
@@ -575,6 +741,7 @@ def main(
         live_full: dict[str, Any] | None = None
         live_summary: dict[str, Any] | None = None
         selected_endpoint: str
+        graphql_source = False
 
         if endpoint == "full":
             if not token:
@@ -596,15 +763,36 @@ def main(
                 if exc.status not in FALLBACK_HTTP_STATUSES:
                     raise
                 degraded = True
+                if exc.status == 403:
+                    print(
+                        "REST_QUOTA_EXHAUSTED: /protection returned HTTP 403"
+                    )
+                else:
+                    print(
+                        f"REST_DEGRADED: /protection returned HTTP {exc.status}"
+                    )
                 print(
                     f"DEGRADED: /protection returned HTTP {exc.status}; "
-                    "using the branch summary endpoint."
+                    "attempting GraphQL before the branch summary endpoint."
                 )
-                summary_payload = summary_payload_fetcher(
-                    args.repo, args.branch, token
-                )
-                live_summary = extract_summary_fingerprint(summary_payload)
-                selected_endpoint = "summary"
+                try:
+                    graphql_node = graphql_payload_fetcher(
+                        args.repo, args.branch, token
+                    )
+                    live_full = extract_graphql_fingerprint(graphql_node)
+                    graphql_source = True
+                    selected_endpoint = "full"
+                    print("PROTECTION SOURCE: GraphQL branchProtectionRules")
+                except (ApiError, IncompleteError) as graphql_exc:
+                    print(
+                        f"GRAPHQL_DEGRADED: {graphql_exc}; "
+                        "using the branch summary endpoint."
+                    )
+                    summary_payload = summary_payload_fetcher(
+                        args.repo, args.branch, token
+                    )
+                    live_summary = extract_summary_fingerprint(summary_payload)
+                    selected_endpoint = "summary"
             else:
                 live_full = extract_fingerprint(full_payload)
                 selected_endpoint = "full"
@@ -612,7 +800,7 @@ def main(
         # A write to a missing path is allowed. The first baseline still must be
         # schema v4 complete: both endpoint sections must have been observed.
         if args.write:
-            if selected_endpoint != "full":
+            if selected_endpoint != "full" or graphql_source:
                 report_unverifiable_fields()
                 print(
                     "INCOMPLETE: refusing to write a partial baseline "
@@ -652,7 +840,15 @@ def main(
 
         if selected_endpoint == "full":
             assert live_full is not None
-            _, loosened, _ = compare(baseline["fingerprint"], live_full)
+            if graphql_source:
+                unverifiable = frozenset(
+                    set(FINGERPRINT_FIELDS) - set(GRAPHQL_VERIFIABLE_FIELDS)
+                )
+                _, loosened, _ = compare(
+                    baseline["fingerprint"], live_full, unverifiable
+                )
+            else:
+                _, loosened, _ = compare(baseline["fingerprint"], live_full)
             return 1 if loosened else 0
 
         assert live_summary is not None

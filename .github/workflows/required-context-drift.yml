@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Run required-context drift self-tests
         run: python3 scripts/ci/test_check_required_context_drift.py
@@ -36,7 +38,7 @@ jobs:
         run: |
           output_file="$(mktemp)"
           set +e
-          python3 scripts/ci/check_required_context_drift.py 2>&1 | tee "$output_file"
+          python3 scripts/ci/check_required_context_drift.py --diff-base origin/main 2>&1 | tee "$output_file"
           status=${PIPESTATUS[0]}
 
           tail -n 1 "$output_file" >> "$GITHUB_STEP_SUMMARY"
