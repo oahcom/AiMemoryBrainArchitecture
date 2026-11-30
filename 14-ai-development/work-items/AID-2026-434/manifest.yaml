@@ -203,5 +203,5 @@ implementation:
 carrier:
   branch: fix/2026-11-29-aid421-protection-fingerprint-fail-closed
   pull_request: 1706
-  merge_method: squash
-  merge_sha: PENDING
+  merge_method: merge_commit
+  merge_sha: "3c948e2d42fa20f88dff81ec1c8a3206d76259c8"
