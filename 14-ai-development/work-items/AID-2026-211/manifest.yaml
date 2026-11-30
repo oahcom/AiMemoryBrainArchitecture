@@ -88,3 +88,10 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: "09-security-governance/README.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/README.md"
+    relationship: reference

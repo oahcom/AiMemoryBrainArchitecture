@@ -158,10 +158,14 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-092/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-092/ISSUE-1189-approval-provenance.md"
-    relationship: reference
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-092/ISSUE-1197-phase-freeze-audit.md"
-    relationship: reference
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-092/ISSUE-1037-validator-and-metadata-verification.md"
-    relationship: reference
+    relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "00-governance/registry-migration/policy.md"
+    relationship: normative
+  - path: "00-governance/registry-migration/policy.zh-CN.md"
+    relationship: normative

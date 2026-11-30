@@ -71,6 +71,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/baselines/manifest-blob-pins.txt"
+    relationship: evidence
 evidence:
   record: "14-ai-development/work-items/AID-2026-358/evidence.md"
   session: "14-ai-development/work-items/AID-2026-358/session-evidence.md"
