@@ -220,17 +220,40 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Fetch authoritative claim ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! git fetch origin \
+            "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
+            echo "::error::authoritative work-item claim ledger is unavailable; uniqueness verdict is INCOMPLETE"
+            exit 2
+          fi
+
+          if ! git rev-parse --verify -q \
+            "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
+            echo "::error::authoritative work-item claim ledger does not resolve to a commit; uniqueness verdict is INCOMPLETE"
+            exit 2
+          fi
+
       - name: Enforce work-item claim uniqueness
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+
+          LEDGER_REF="refs/remotes/origin/work-item-claims"
 
           is_commit_sha() {
             [[ "$1" =~ ^[0-9a-fA-F]{40}$ ]] &&
@@ -240,68 +263,122 @@ jobs:
           run_checker() {
             local base="$1"
             local head="$2"
+            local pull_request="$3"
+
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$base" \
-              --head "$head"
+              --head "$head" \
+              --registry-ref "$LEDGER_REF" \
+              --pull-request "$pull_request" \
+              --repository "$REPOSITORY"
           }
 
           case "$EVENT_NAME" in
             pull_request)
-              if [[ -z "$PR_BASE_REF" ]] || ! is_commit_sha "$CANDIDATE_SHA"; then
-                echo "::error::pull_request payload lacks a usable base ref or candidate commit SHA"
+              if [[ -z "$PR_BASE_REF" ]] ||
+                 ! is_commit_sha "$CANDIDATE_SHA" ||
+                 ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] ||
+                 [[ -z "$REPOSITORY" ]]; then
+                echo "::error::pull_request payload lacks a usable base ref, candidate SHA, PR number or repository; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
               BASE_REF="refs/remotes/origin/$PR_BASE_REF"
+
               if ! git fetch origin \
                 "+refs/heads/${PR_BASE_REF}:${BASE_REF}"; then
-                echo "::error::unable to fetch the pull request base branch; uniqueness cannot be evaluated"
+                echo "::error::unable to fetch the pull request base branch; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
               if ! git rev-parse --verify -q "${BASE_REF}^{commit}" >/dev/null; then
-                echo "::error::the fetched pull request base does not resolve to a commit"
+                echo "::error::the fetched pull request base does not resolve to a commit; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
-              run_checker "$BASE_REF" "$CANDIDATE_SHA"
+              run_checker "$BASE_REF" "$CANDIDATE_SHA" "$PR_NUMBER"
               ;;
 
             merge_group)
               if ! is_commit_sha "$MG_BASE" || ! is_commit_sha "$MG_HEAD"; then
-                echo "::error::merge_group payload lacks valid base_sha or head_sha"
+                echo "::error::merge_group payload lacks valid base_sha or head_sha; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
               if ! git cat-file -e "${MG_BASE}^{commit}" 2>/dev/null; then
-                echo "::error::merge_group base commit is unavailable in the checkout"
+                echo "::error::merge_group base commit is unavailable; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
               if ! git cat-file -e "${MG_HEAD}^{commit}" 2>/dev/null; then
-                echo "::error::merge_group head commit is unavailable in the checkout"
+                echo "::error::merge_group head commit is unavailable; uniqueness verdict is INCOMPLETE"
                 exit 2
               fi
 
-              run_checker "$MG_BASE" "$MG_HEAD"
+              if [[ -z "$MG_HEAD_REF" || -z "$REPOSITORY" ]]; then
+                echo "::error::merge_group lacks head_ref or repository; candidate claim ownership cannot be resolved"
+                exit 2
+              fi
+
+              # A merge_group does not contain a pull_request payload.
+              # Resolve the candidate PR by its head ref. Only one exact open
+              # PR match is safe for this single-owner checker.
+              BRANCH="${MG_HEAD_REF#refs/heads/}"
+              if [[ "$BRANCH" == "$MG_HEAD_REF" ]]; then
+                echo "::error::merge_group head_ref is not a refs/heads ref; candidate PR identity cannot be resolved"
+                exit 2
+              fi
+
+              OWNER="${REPOSITORY%%/*}"
+
+              MATCHES="$(
+                curl --fail --silent --show-error \
+                  -H "Authorization: Bearer $TOKEN" \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "X-GitHub-Api-Version: 2022-11-28" \
+                  "https://api.github.com/repos/${REPOSITORY}/pulls?head=${OWNER}:${BRANCH}&state=open&per_page=100"
+              )"
+
+              MATCH_COUNT="$(printf '%s' "$MATCHES" | jq 'length')"
+
+              if [[ "$MATCH_COUNT" -ne 1 ]]; then
+                echo "::error::merge_group head_ref ${MG_HEAD_REF} resolves to ${MATCH_COUNT} open pull requests; single-owner checker cannot safely represent this candidate; uniqueness verdict is INCOMPLETE"
+                exit 2
+              fi
+
+              RESOLVED="$(
+                printf '%s' "$MATCHES" | jq -r '.[0].number'
+              )"
+
+              if ! [[ "$RESOLVED" =~ ^[1-9][0-9]*$ ]]; then
+                echo "::error::resolved merge_group pull request number is invalid; uniqueness verdict is INCOMPLETE"
+                exit 2
+              fi
+
+              run_checker "$MG_BASE" "$MG_HEAD" "$RESOLVED"
               ;;
 
             push)
-              if ! is_commit_sha "$PUSH_BEFORE" || ! is_commit_sha "$CANDIDATE_SHA"; then
+              if ! is_commit_sha "$PUSH_BEFORE" ||
+                 ! is_commit_sha "$CANDIDATE_SHA"; then
                 echo "::error::push payload lacks valid before or candidate commit SHA"
                 exit 2
               fi
 
               if ! git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
-                echo "::error::push before commit is unavailable in the checkout"
+                echo "::error::push before commit is unavailable"
                 exit 2
               fi
 
-              run_checker "$PUSH_BEFORE" "$CANDIDATE_SHA"
+              # A main push is post-merge. It has no candidate PR identity,
+              # so it performs the tree-level check without exempting a claim.
+              python3 scripts/ci/check_work_item_uniqueness.py \
+                --base "$PUSH_BEFORE" \
+                --head "$CANDIDATE_SHA"
               ;;
 
             *)
               echo "::error::unsupported event: $EVENT_NAME"
-              exit 1
+              exit 2
               ;;
           esac

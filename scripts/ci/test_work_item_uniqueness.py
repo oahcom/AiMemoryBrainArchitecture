@@ -20,6 +20,7 @@ Run: python scripts/ci/test_work_item_uniqueness.py
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -210,6 +211,91 @@ class WorkItemUniquenessTests(unittest.TestCase):
 
             self.assertPass(result)
             self.assertIn("introduced=1", result.stdout)
+
+    def test_work_item_claim_uniqueness_job_passes_candidate_identity_and_ledger(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        marker = "  work-item-uniqueness:\n"
+        self.assertIn(marker, workflow)
+
+        job = workflow.split(marker, 1)[1]
+        next_job = re.search(r"\n  [a-z][a-z0-9-]*:\n", job)
+        if next_job is not None:
+            job = job[: next_job.start()]
+
+        self.assertIn(
+            'PR_NUMBER: ${{ github.event.pull_request.number }}',
+            job,
+        )
+        self.assertIn(
+            'REPOSITORY: ${{ github.repository }}',
+            job,
+        )
+        self.assertIn(
+            'MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}',
+            job,
+        )
+        self.assertIn(
+            'git fetch origin \\\n'
+            '            "+refs/heads/work-item-claims:'
+            'refs/remotes/origin/work-item-claims"',
+            job,
+        )
+        self.assertIn(
+            '--registry-ref "$LEDGER_REF"',
+            job,
+        )
+        self.assertIn(
+            '--pull-request "$pull_request"',
+            job,
+        )
+        self.assertIn(
+            '--repository "$REPOSITORY"',
+            job,
+        )
+
+        pull_request_branch = job.split(
+            '            pull_request)\n', 1
+        )[1].split('            merge_group)\n', 1)[0]
+
+        self.assertIn(
+            'run_checker "$BASE_REF" "$CANDIDATE_SHA" "$PR_NUMBER"',
+            pull_request_branch,
+        )
+
+    def test_merge_group_rejects_unresolvable_or_multiple_claim_owners(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        marker = "  work-item-uniqueness:\n"
+        job = workflow.split(marker, 1)[1]
+        next_job = re.search(r"\n  [a-z][a-z0-9-]*:\n", job)
+        if next_job is not None:
+            job = job[: next_job.start()]
+
+        merge_group_branch = job.split(
+            '            merge_group)\n', 1
+        )[1].split('            push)\n', 1)[0]
+
+        self.assertIn(
+            'MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}',
+            job,
+        )
+        self.assertIn(
+            'MATCH_COUNT="$(printf \'%s\' "$MATCHES" | jq \'length\')"',
+            merge_group_branch,
+        )
+        self.assertIn(
+            'if [[ "$MATCH_COUNT" -ne 1 ]]; then',
+            merge_group_branch,
+        )
+        self.assertIn(
+            'single-owner checker cannot safely represent this candidate',
+            merge_group_branch,
+        )
+        self.assertIn(
+            'run_checker "$MG_BASE" "$MG_HEAD" "$RESOLVED"',
+            merge_group_branch,
+        )
 
     def test_additive_file_under_existing_record_passes(self):
         with tempfile.TemporaryDirectory() as temp:

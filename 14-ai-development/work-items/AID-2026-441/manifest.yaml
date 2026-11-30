@@ -1,0 +1,138 @@
+work_item_id: AID-2026-441
+title: "Pass candidate identity to the Work-item claim uniqueness gate"
+class: CI/GOVERNANCE/TEST
+risk: R1
+risk_rationale: >-
+  A narrow workflow-invocation correction and regression-test addition.
+  The change supplies candidate PR identity to an existing checker and
+  preserves the checker's own-claim semantics. It does not change claim
+  ownership policy, claim lifecycle, uniqueness rules, required contexts,
+  or branch protection.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e7ecf40dc41850ddec3a853d6a32f17e93056e4a"
+tracking_issue: "#1702"
+
+prompt_file: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+prompt_sha256: "b94a5d282b432c17b26cb040a153d841782166d78c8e8415ad7645982d3a3e2d"
+prompt_bytes: 6972
+prompt_file_blob_sha: "1f20a3e4e0daf5904eed3a55cb2e5441dfd173d6"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct the work-item-uniqueness workflow invocation so the checker
+    receives the candidate pull request number and repository identity.
+    This enables the existing own-claim exemption to recognize the candidate
+    PR's own claim rather than reporting it as another PR's conflicting claim.
+  in_scope:
+    - ".github/workflows/document-management.yml"
+    - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-441/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing scripts/ci/check_work_item_uniqueness.py own-claim semantics."
+    - "Changing the work-item claim ledger format or claim ownership policy."
+    - "Changing claim creation, expiry, or release behavior."
+    - "Changing work-item uniqueness rules."
+    - "Changing required contexts or branch protection."
+    - "Changing unrelated workflow jobs."
+    - "Treating unresolved or ambiguous merge-group candidate identity as success."
+  contract:
+    - "Fetch the authoritative work-item-claims ledger before invoking the checker."
+    - "Pass --registry-ref and --remote origin to the checker."
+    - "For pull_request events, pass the actual PR number and repository identity."
+    - "For merge_group events, resolve exactly one open candidate PR before passing its identity."
+    - "Fail closed when merge-group candidate identity is unresolved or ambiguous."
+    - "For push events, retain tree-level checking without fabricating a PR identity."
+    - "Preserve existing checker semantics and unrelated workflow behavior."
+    - "Cover the workflow invocation and identity-resolution failure cases with regression tests."
+
+evidence:
+  - "Issue #1702 tracks the split work-item claim authorities and the need for consistent claim ownership decisions."
+  - "The operator supplied job 141694902111 from run 46373298826, named Work-item claim uniqueness, for a pull_request event."
+  - "The operator supplied the executed run_checker invocation, which passed --base, --head, --registry-ref and --remote origin but omitted --pull-request and --repository."
+  - "The operator supplied the resulting diagnostic identifying AID-2026-439 as claimed by pull request 1733 in the same repository."
+  - "The observed workflow invocation therefore lacked the candidate identity required by the checker's existing own-claim exemption."
+  - "The operator reports that AID-2026-441 was successfully claimed through scripts/ci/claim_work_item_id.py claim."
+  - "Claim commit: 575287bb67b5af7ff9f7d20479e67743b4a4f799."
+  - "Claim ref: refs/heads/aid-claims/AID-2026-441."
+  - "Claim record binds Issue #1702 and source branch fix/work-item-uniqueness-claim-identity-20261130."
+  - "The operator reports YAML parsing PASS, git diff --check clean, and 30 tests passing in scripts/ci/test_work_item_uniqueness.py."
+  - "The test and local validation results are operator-reported; exact-head CI, merge-group execution, independent review and Owner acceptance are not asserted."
+
+documentation:
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    executed_prompt_sha256: "b94a5d282b432c17b26cb040a153d841782166d78c8e8415ad7645982d3a3e2d"
+    executed_prompt_bytes: 6972
+    executed_prompt_provenance: RECONSTRUCTED_SESSION_DESCRIPTION
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-head review not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The operator reports that the work-item-uniqueness job was replaced with
+    the candidate-identity-aware version and two workflow regression tests
+    were added. YAML parsing and git diff --check passed, and the uniqueness
+    test suite reports 30 tests OK. Exact-head CI, independent review, merge
+    and Owner acceptance remain unrecorded.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/document-management.yml"
+    - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-441/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS (operator-reported): yaml.safe_load on .github/workflows/document-management.yml; jobs=document-management,work-item-uniqueness; work-item-uniqueness has 4 steps"
+    - "PASS (operator-reported): git diff --check"
+    - "PASS (operator-reported): python scripts/ci/test_work_item_uniqueness.py; 30 tests, OK; exit code 0"
+    - "NOT_RECORDED: exact-head GitHub Actions result"
+    - "NOT_RECORDED: merge_group execution result"
+    - "NOT_RUN: independent exact-head review"
+    - "NOT_RECORDED: Owner acceptance"
