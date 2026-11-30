@@ -1049,3 +1049,65 @@ The r13-bis finding concerning the incorrect `five` count remains a historical f
 All seven external merges remain observed-only. This correction does not ratify or retroactively authorize any merge.
 
 No claim-ref history, work-item status, review status, reviewer identity, reviewed SHA field, or disposition state is changed by this correction.
+
+### N66 — r13 and r13-bis report archival integrity observations
+
+Two historical independent review reports for AID-2026-415 were added as separate archival files in the PR #1775 change set:
+
+1. `review-r13-exact-head.md`
+2. `review-r13-bis-exact-head.md`
+
+The source reply files and report identities are:
+
+**r13**
+
+- Source reply: `reply-6b0d21e8-152053.md`
+- Review session: `6b0d21e8-1d04-83ec-8bd7-4a784ea29b22`
+- PR reviewed: `#1754`
+- Reviewed base: `7a3d3ecff2203c07ed4a7b94ae826578696012eb`
+- Reviewed head: `414d8ea55eed49368d4dcd2163c429abbad44f2f`
+- Historical verdict: `BLOCKED`
+- Archived path: `14-ai-development/work-items/AID-2026-415/review-r13-exact-head.md`
+
+Reported report-body SHA-256:
+
+- Source report body: `dcd7cee3437fc1396c4fe390406e9271ba549e8aa6d93735f9ef47399d9a09ed`
+- Archived report body, excluding the added front matter and archival note: `dcd7cee3437fc1396c4fe390406e9271ba549e8aa6d93735f9ef47399d9a09ed`
+
+The reported source and archived report-body hashes match.
+
+**r13-bis**
+
+- Source reply: `reply-6b0d2d42-160754.md`
+- Review session: `6b0d2d42-7a14-83ec-9fc2-13dbaea27d64`
+- PR reviewed: `#1762`
+- Reviewed base: `0085ca713abccea73ca4088c1d8193548a9028f9`
+- Reviewed head: `0752bd5736b9cc6277b5d2a5bd782ca2612ff56b`
+- Historical verdict: `BLOCKED`
+- Archived path: `14-ai-development/work-items/AID-2026-415/review-r13-bis-exact-head.md`
+
+Reported report-body SHA-256:
+
+- Source report body: `41fc968247433a2f71d6723359c20efc19e28ab3f8d521d63f8fea94e073d43a`
+- Archived report body, excluding the added front matter and archival note: `41fc968247433a2f71d6723359c20efc19e28ab3f8d521d63f8fea94e073d43a`
+
+The reported source and archived report-body hashes match.
+
+**Archival method and integrity boundary**
+
+The archived files include front matter conforming to the repository's existing `document_metadata` schema and an archival note preceding the original report content.
+
+The reported hash comparison covers the original report body only. It excludes the newly added front matter and archival note. The source reply wrapper, the Owner's closing text outside the report body, and the source reply's initial `# reply for …` line were not part of the archived report body.
+
+The report-body hashes above document the reported source-to-archive byte-identity checks. They do not represent hashes of the complete archived files.
+
+The complete archived-file SHA-256 values were not supplied in the N66 observation; only the following prefixes were reported:
+
+- r13 archived file: `c0b561cf…`
+- r13-bis archived file: `eae4407f…`
+
+No full-file hash is inferred from these prefixes.
+
+Both historical reports retain their own review session identifiers, exact reviewed coordinates, findings, and `BLOCKED` verdicts. Their archival does not revise either review, retroactively authorize either reviewed PR, or change AID-2026-415 governance state.
+
+This record documents the reported archival-integrity measurements. Any subsequent independent review should recompute the source and archived report-body hashes from the actual available files before treating the comparison as independently reverified.
