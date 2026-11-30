@@ -169,8 +169,10 @@ The corrected tests were subsequently run on final branch head
 The broader `test_work_item_uniqueness` suite also passed on that head:
 28 tests OK.
 
-These are operator-run local test results on `4face6f74`, not CI results.
-Required CI contexts against the exact PR head remain pending.
+These are operator-run local test results measured on the branch immediately
+before the subsequent evidence-only commit, not CI results. No code, test,
+manifest-pin, or workflow files changed in that evidence-only commit. Required
+CI contexts against the current PR head remain pending.
 
 ## B-ledger projection
 
