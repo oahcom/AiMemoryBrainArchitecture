@@ -61,10 +61,116 @@ TREE_INDEX_PATH = f"{TREE_MANIFEST_ROOT}/INDEX.md"
 TREE_MANIFEST_RE = re.compile(
     rf"^{TREE_MANIFEST_ROOT}/AID-[0-9]{{4}}-[0-9]{{3}}/manifest\.ya?ml$"
 )
-DECLARED_ID_RE = re.compile(r"^work_item_id:\s*[\"']?(AID-[0-9]{4}-[0-9]{3})[\"']?\s*$", re.M)
+# Only top-level work_item_id / aid declarations are matched here.
+# The ^ anchor is intentional: indented keys are not flat identity fields.
+DECLARED_ID_RE = re.compile(
+    r"^(?:work_item_id|aid):\s*[\"']?(AID-[0-9]{4}-[0-9]{3})[\"']?\s*$",
+    re.M,
+)
+
+STAGE0_RECORD_TYPE_RE = re.compile(
+    r"""^record_type:\s*["']?STAGE_0_WORK_ITEM_REGISTRATION["']?\s*(?:#.*)?$""",
+    re.M,
+)
+
+WORK_ITEM_BLOCK_RE = re.compile(r"^work_item:\s*(?:#.*)?$", re.M)
+
+NESTED_FIELD_RE = re.compile(
+    r"""^([ \t]+)(proposed_id|identifier_status):\s*(.*?)\s*(?:#.*)?$"""
+)
+
+APPROVED_STAGE0_IDENTIFIER_STATUS = (
+    "coordinator_verified_unique_see_identifier_evidence"
+)
+
 INDEX_ID_RE = re.compile(
     r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
 )
+
+
+def _yaml_plain_scalar(value: str) -> str:
+    """Read the simple scalar forms used by the identity fields.
+
+    This deliberately is not a general YAML parser. Identity declarations are
+    restricted to one-line scalar values; unsupported YAML forms are not
+    interpreted as identities.
+    """
+    value = value.strip()
+    if value.startswith(("'", '"')):
+        quote = value[0]
+        if len(value) < 2 or value[-1] != quote:
+            return ""
+        return value[1:-1]
+    return value
+
+
+def _stage0_nested_identity(text: str) -> tuple[str | None, str | None]:
+    """Return (proposed_id, identifier_status) from a STAGE_0 work_item block.
+
+    Only direct child fields of the top-level work_item mapping are considered.
+    For non-STAGE_0 manifests, or manifests without a top-level work_item
+    mapping, return (None, None).
+    """
+    if STAGE0_RECORD_TYPE_RE.search(text) is None:
+        return None, None
+
+    lines = text.splitlines()
+    block_start = None
+    for index, line in enumerate(lines):
+        if WORK_ITEM_BLOCK_RE.fullmatch(line):
+            block_start = index
+            break
+
+    if block_start is None:
+        return None, None
+
+    fields: dict[str, str] = {}
+    direct_child_indent: str | None = None
+
+    for line in lines[block_start + 1 :]:
+        if line.strip() and not line[0].isspace():
+            break
+
+        match = NESTED_FIELD_RE.match(line)
+        if match is None:
+            continue
+
+        indent, key, raw_value = match.groups()
+        if direct_child_indent is None:
+            direct_child_indent = indent
+        if indent != direct_child_indent:
+            continue
+
+        fields[key] = _yaml_plain_scalar(raw_value)
+
+    return fields.get("proposed_id"), fields.get("identifier_status")
+
+
+def _manifest_declared_identities(text: str) -> tuple[set[str], str | None]:
+    """Return recognized identities and an unverified STAGE_0 candidate.
+
+    Top-level work_item_id / aid fields retain their flat-manifest behavior.
+    A nested proposed_id is recognized only for the exact approved STAGE_0
+    status. An unapproved proposed_id is returned separately so the caller can
+    reject a matching claim attempt through the existing ApiError path.
+    """
+    declared = {
+        match.group(1)
+        for match in DECLARED_ID_RE.finditer(text)
+    }
+
+    proposed_id, identifier_status = _stage0_nested_identity(text)
+    if proposed_id is None:
+        return declared, None
+
+    if not AID_RE.fullmatch(proposed_id):
+        return declared, None
+
+    if identifier_status == APPROVED_STAGE0_IDENTIFIER_STATUS:
+        declared.add(proposed_id)
+        return declared, None
+
+    return declared, proposed_id
 
 
 def utc_now() -> datetime:
@@ -244,6 +350,12 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
     Three independent signals, any one of which is enough: the canonical
     manifest path exists, some manifest declares the id (even under a different
     directory), or INDEX already registers it.
+
+    Top-level work_item_id / aid declarations retain their flat-manifest
+    behavior. A nested STAGE_0 proposed_id is authoritative only when its
+    identifier_status is the exact coordinator-verified value. If an
+    unapproved nested candidate equals the requested id, reject through the
+    existing ApiError path rather than silently trusting it or proceeding.
     """
     entries = base_tree_entries(api, base_sha)
 
@@ -256,17 +368,31 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
 
     manifests = sorted(path for path in entries if TREE_MANIFEST_RE.match(path))
 
-    def declared_id(path: str) -> tuple[str, str | None]:
-        match = DECLARED_ID_RE.search(_blob_text(api, entries[path]))
-        return path, (match.group(1) if match else None)
+    def declared_identities(
+        path: str,
+    ) -> tuple[str, set[str], str | None]:
+        text = _blob_text(api, entries[path])
+        declared, unverified_nested = _manifest_declared_identities(text)
+        return path, declared, unverified_nested
 
     if manifests:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for path, declared in pool.map(declared_id, manifests):
-                if declared == work_item_id:
+            for path, declared, unverified_nested in pool.map(
+                declared_identities, manifests
+            ):
+                if work_item_id in declared:
                     raise IdAlreadyPresentInTree(
                         f"ID_ALREADY_PRESENT_IN_BASE_TREE: {work_item_id} "
                         f"(declared by {path} at base {base_sha})"
+                    )
+
+                if unverified_nested == work_item_id:
+                    raise ApiError(
+                        f"unverified STAGE_0 work_item.proposed_id "
+                        f"{work_item_id} in {path}: "
+                        "identifier_status must equal "
+                        f"{APPROVED_STAGE0_IDENTIFIER_STATUS!r}; "
+                        "the proposed id is not accepted as an identity"
                     )
 
     index_sha = entries.get(TREE_INDEX_PATH)
@@ -279,7 +405,6 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
                 f"ID_ALREADY_PRESENT_IN_BASE_TREE: {work_item_id} "
                 f"(registered in {TREE_INDEX_PATH} at base {base_sha})"
             )
-
 
 def publish_candidate(api, *, base_sha: str, record_path: str, record_text: str, message: str) -> str:
     """Step 2: build the commit and make its objects exist on GitHub."""

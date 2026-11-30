@@ -1,0 +1,169 @@
+work_item_id: AID-2026-424
+title: "Make Stage-0 work-item identity resolution consistent across claim, schema, and uniqueness checkers"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  A narrowly scoped consistency correction across three existing work-item
+  identity checkers and their regression tests. The change preserves existing
+  registry contents and identity declarations while ensuring that the claim,
+  manifest-schema, and uniqueness paths recognize the same approved
+  STAGE_0_WORK_ITEM_REGISTRATION nested identity representation.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e8878cee1eed055aaca591ebd0f31a72ebf2cd1a"
+tracking_issue: "#1521"
+
+prompt_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
+prompt_file_blob_sha: "762856142bde19041c664e9e6d649342dddd30e3"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the work-item identity resolution behavior consistent across
+    claim_work_item_id.py, check_work_item_manifest_schema.py, and
+    check_work_item_uniqueness.py. Preserve the established top-level identity
+    declarations and recognize the approved nested Stage-0 registration
+    identity without creating false identity violations or changing existing
+    registry contents.
+  in_scope:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/test_check_work_item_manifest_schema.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-424/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any migration or modification of existing work-item manifest identity declarations."
+    - "Any modification to AID-2026-025 or its approved registration."
+    - "Any modification to registry baselines."
+    - "Any modification to workflows, branch protection, or required check contexts."
+    - "Any modification to governance policy documents."
+    - "Any change to the established top-level work_item_id and aid identity declarations."
+    - "Any unconditional adoption of an unapproved nested proposed_id."
+    - "Any claim-ledger disposition or claim-ref migration."
+  contract:
+    - "Preserve the existing top-level identity behavior in all three checker paths."
+    - "Recognize the approved nested Stage-0 identity representation consistently."
+    - "A nested identity is approved only under the established coordinator-verified identifier_status."
+    - "Do not introduce an identity declaration or migration for existing manifests."
+    - "Do not modify AID-2026-025 or its manifest."
+    - "Keep the schema legacy ratchet non-regressing."
+    - "Keep the uniqueness checker result consistent with the unchanged target tree."
+    - "Retain regression coverage for the approved nested identity and relevant invalid or conflicting cases."
+    - "Do not change workflows, branch protection, or required check contexts."
+
+evidence:
+  - "Work Item AID-2026-424 was claimed through the create-only claim ref refs/heads/aid-claims/AID-2026-424."
+  - "The claim ref points to b45f793f69e22656000f572c2d6ac4c995fd064c."
+  - "The create-only claim record subject is claim(AID-2026-424): create-only claim record."
+  - "The tracking issue is #1521."
+  - "The implementation changes six existing checker and test files."
+  - "The identity audit observed paths=218 distinct_ids=218 changed=0 problems=0."
+  - "The only nested identity record observed by the audit was AID-2026-025, with identifier_status coordinator_verified_unique_see_identifier_evidence; it remained recognized after the changes."
+  - "The schema legacy ratchet reported zero new regressions."
+  - "The strict all-manifests schema-driven check remained at its pre-existing exit-1 result, with stdout diff 0 lines before and after the changes."
+
+documentation:
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: implementation
+  - path: "scripts/test_check_work_item_manifest_schema.py"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: "6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+    executed_prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
+    executed_prompt_bytes: 49573
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+  - role: co_authoring
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: "6b0d1ce0-e8c4-83ec-a0f1-a8f3bab53c2d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+    executed_prompt_sha256: "693498047a60bf7aa007eace5ca2a7c6f66c90f286013d2288238f3c213307f0"
+    executed_prompt_bytes: 49573
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The six checker and regression-test files were changed. The focused pytest
+    suite passed with 121 passed and 8 subtests passed. The required-mode
+    registry check passed with zero parsed entries, zero duplicate IDs, and
+    zero incomplete entries. The schema legacy ratchet reported zero new
+    regressions; its only before/after diff was removal of the AID-2026-025
+    missing-top-level-work_item_id finding. The batch-report path produced
+    the same result. The strict all-manifests schema-driven check retained its
+    pre-existing exit-1 state with no stdout diff. The uniqueness check passed
+    against the unchanged base tree. The identity audit found 218 paths,
+    218 distinct IDs, zero changed IDs, and zero problems. Exact-Head CI,
+    independent review, and Owner acceptance are not asserted.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/test_check_work_item_manifest_schema.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-424/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-424/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-424/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -m pytest -q scripts/ci/test_claim_work_item_id.py scripts/ci/test_work_item_uniqueness.py scripts/test_check_work_item_manifest_schema.py — 121 passed, 8 subtests passed."
+    - "PASS: scripts/ci/check_work_item_registry.py --tree HEAD --mode required — exit 0; overall PASS; parsed 0; duplicate_ids 0; incomplete 0."
+    - "PASS: scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json — exit 0; total=218; compliant=99; AC4 violations=36; Legacy ratchet new regressions=0; before/after diff only removes AID-2026-025 missing required top-level key: work_item_id."
+    - "PASS: schema checker --batch-report with the same tree and baseline — exit 0; Legacy ratchet new regressions=0; same sole before/after diff."
+    - "OBSERVED PRE-EXISTING FAILURE: schema checker --all-manifests --schema-driven --strict --report — exit 1; ac4=41 other=1004; stdout diff 0 lines before and after."
+    - "PASS: scripts/ci/check_work_item_uniqueness.py --base e8878cee1 --head e8878cee1 — exit 0; PASS; candidate_ids 218; target_ids 218."
+    - "PASS: identity audit — paths=218 distinct_ids=218 changed=0 problems=0; the AID-2026-025 nested identity with coordinator_verified_unique_see_identifier_evidence remained recognized."
+    - "NOT_RUN: exact-Head CI verification."
+    - "NOT_RUN: independent review."

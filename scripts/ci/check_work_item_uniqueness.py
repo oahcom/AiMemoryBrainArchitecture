@@ -135,39 +135,95 @@ def registry_paths(tree: str) -> list[str]:
 
 
 def record_identity(data: dict) -> tuple[str | None, str | None]:
-    """Read the declared work-item id from a manifest, across known shapes.
+    """Read the declared work-item id from authoritative manifest shapes.
 
-    Supported shapes, in priority order:
-      * top-level ``work_item_id`` (current format);
-      * top-level ``aid`` (legacy AID manifests);
-      * ``work_item.proposed_id`` / ``work_item.work_item_id`` / ``work_item.id``
-        (legacy nested registration manifests).
+    Supported shapes:
+      * top-level ``work_item_id``;
+      * top-level ``aid``;
+      * nested ``work_item.proposed_id``, but only when identifier_status
+        is exactly coordinator_verified_unique_see_identifier_evidence
+        and record_type is absent or exactly STAGE_0_WORK_ITEM_REGISTRATION.
 
-    Returns ``(id, None)`` or ``(None, reason)``. A missing, wrongly typed, or
-    malformed identity is a violation of the identity constraint, not an
-    unreadable input: the record was read and parsed successfully.
+    All populated, authorized declarations must be valid and agree.
+    An unapproved nested proposed_id is never silently adopted.
     """
-    candidates = [
-        ("work_item_id", data.get("work_item_id")),
-        ("aid", data.get("aid")),
-    ]
+    candidates: list[tuple[str, object]] = []
+
+    for field in ("work_item_id", "aid"):
+        value = data.get(field)
+        if value is not None:
+            candidates.append((field, value))
+
     nested = data.get("work_item")
     if isinstance(nested, dict):
-        candidates.extend(
-            (f"work_item.{key}", nested.get(key))
-            for key in ("proposed_id", "work_item_id", "id")
-        )
-    for field, value in candidates:
-        if value is None:
-            continue
-        if valid_work_item_id(value):
-            return value, None
-        return None, f"{field} is not a valid work-item id: {value!r}"
-    return None, (
-        "no supported work-item identity field "
-        "(work_item_id, aid, or work_item.proposed_id)"
-    )
+        proposed_id = nested.get("proposed_id")
 
+        if proposed_id is not None:
+            expected_status = (
+                "coordinator_verified_unique_see_identifier_evidence"
+            )
+            expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
+
+            record_type_ok = (
+                "record_type" not in data
+                or data.get("record_type") == expected_record_type
+            )
+            identifier_status_ok = (
+                nested.get("identifier_status") == expected_status
+            )
+
+            if record_type_ok and identifier_status_ok:
+                candidates.append(("work_item.proposed_id", proposed_id))
+            elif not candidates:
+                reasons = []
+
+                if not record_type_ok:
+                    reasons.append(
+                        "record_type must be "
+                        f"{expected_record_type!r} when present "
+                        f"(got {data.get('record_type')!r})"
+                    )
+
+                if "identifier_status" not in nested:
+                    reasons.append(
+                        "work_item.identifier_status is missing"
+                    )
+                elif not identifier_status_ok:
+                    reasons.append(
+                        "work_item.identifier_status must equal "
+                        f"{expected_status!r} "
+                        f"(got {nested.get('identifier_status')!r})"
+                    )
+
+                return None, (
+                    "work_item.proposed_id is not an authorized identity: "
+                    + "; ".join(reasons)
+                )
+
+    if not candidates:
+        return None, (
+            "no supported work-item identity field "
+            "(work_item_id, aid, or work_item.proposed_id)"
+        )
+
+    for field, value in candidates:
+        if not valid_work_item_id(value):
+            return None, (
+                f"{field} is not a valid work-item id: {value!r}"
+            )
+
+    distinct_ids = {value for _, value in candidates}
+
+    if len(distinct_ids) != 1:
+        declarations = ", ".join(
+            f"{field}={value!r}" for field, value in candidates
+        )
+        return None, (
+            "conflicting work-item identity declarations: "
+            f"{declarations}"
+        )
+
+    return next(iter(distinct_ids)), None
 
 def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
     """Read every blob in one ``git cat-file --batch`` call."""
