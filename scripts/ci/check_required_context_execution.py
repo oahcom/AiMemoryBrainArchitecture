@@ -117,8 +117,8 @@ def declared_contexts(doc_text: str) -> list[str]:
     return contexts
 
 
-def _api_get(path: str, token: str) -> dict[str, Any]:
-    """GET a GitHub REST API endpoint. Injectable for offline tests."""
+def _api_get(path: str, token: str) -> Any:
+    """GET a GitHub REST API endpoint and decode its JSON payload."""
     request = urllib.request.Request(
         f"{os.environ.get('GITHUB_API_URL', DEFAULT_API).rstrip('/')}/{path.lstrip('/')}",
         headers={
@@ -132,11 +132,28 @@ def _api_get(path: str, token: str) -> dict[str, Any]:
     with urllib.request.urlopen(
         request, timeout=TIMEOUT_SECONDS
     ) as response:
-        payload = json.load(response)
+        return json.load(response)
+
+
+def _api_get_object(path: str, token: str) -> dict[str, Any]:
+    """GET a GitHub REST endpoint that must return a JSON object."""
+    payload = _api_get(path, token)
 
     if not isinstance(payload, dict):
         raise IncompleteError(
             "GitHub API returned a non-object payload"
+        )
+
+    return payload
+
+
+def _api_get_list(path: str, token: str) -> list[Any]:
+    """GET a GitHub REST endpoint that must return a JSON array."""
+    payload = _api_get(path, token)
+
+    if not isinstance(payload, list):
+        raise IncompleteError(
+            "GitHub API returned a non-list payload"
         )
 
     return payload
@@ -260,7 +277,7 @@ def evaluate(
     expected_app_id: int | None = None,
 ) -> dict[str, Any]:
     """Evaluate one PR with injectable API, clock and sleep dependencies."""
-    api_get = api_get or _api_get
+    api_get = api_get or _api_get_object
     sleep = sleep or time.sleep
     now = now or (lambda: datetime.now(timezone.utc))
 
@@ -585,7 +602,7 @@ def merge_ref_freshness(
     Returns (merge_sha, merge_ref_head_sha, fresh, error). `fresh` is None when
     the merge ref could not be read at all.
     """
-    api_get = api_get or _api_get
+    api_get = api_get or _api_get_object
 
     try:
         ref = api_get(f"repos/{repo}/git/ref/pull/{pr}/merge", token)
@@ -643,7 +660,7 @@ def evaluate_pr(
     if not require_test_merge or not result["head_sha"]:
         return result
 
-    api_get = kwargs.get("api_get") or _api_get
+    api_get = kwargs.get("api_get") or _api_get_object
 
     merge_sha, ref_head, fresh, error = merge_ref_freshness(
         pr=pr,
@@ -733,7 +750,7 @@ def open_pull_requests(
     api_get: Callable[[str, str], dict[str, Any]] | None = None,
 ) -> list[int]:
     """List every open pull request number, following pagination."""
-    api_get = api_get or _api_get
+    api_get = api_get or _api_get_list
 
     numbers: list[int] = []
 

@@ -590,7 +590,9 @@ class WorkItemUniquenessTests(unittest.TestCase):
             self.assertViolation(result)
             self.assertIn("is already CLAIMED in the claim ledger", result.stdout)
 
-    def test_abandoned_claim_does_not_block(self):
+    # ABANDONED is a permanent tombstone, not a release: the id is never
+    # reissued (DUAL-AUTHORITY Q1/Q5).
+    def test_abandoned_claim_blocks_forever(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, _ = init_repo(Path(temp))
 
@@ -610,7 +612,8 @@ class WorkItemUniquenessTests(unittest.TestCase):
 
             result = invoke(repo, base, head)
 
-            self.assertPass(result)
+            self.assertViolation(result)
+            self.assertIn("ABANDONED", result.stdout)
 
     def test_own_claim_is_not_a_conflict(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -1,0 +1,201 @@
+work_item_id: AID-2026-431
+title: "Freeze and ratchet the review-contract violation inventory for PR #1685"
+class: CI/QUALITY
+risk: R2
+risk_rationale: >-
+  This work establishes an explicit historical inventory for the review
+  contract and changes the gate from a moving-base differential into a
+  monotonic, frozen-baseline ratchet. An incorrect inventory, unstable
+  violation identity, or permissive bootstrap could grandfather new debt or
+  conceal regressions. The change is constrained to the review-contract
+  baseline, checker, tests, workflow registration, and the records required
+  to trace the implementation. It does not grant review approval or expand
+  the frozen inventory.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+tracking_issue: "#1701"
+
+prompt_id: AID-2026-431-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-431/prompt-v1.md"
+prompt_file_blob_sha: 88d1c094028b08e540288ba46cf1ce9fcf12642f
+prompt_sha256: c0b971e3443e448e781a0f0f2a4da70edfaadeffe4a0f0b5888284f206a0b1ff
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Establish a fixed inventory of the 1,137 review-contract violation
+    identities measured at the immutable freeze commit, and enforce a
+    monotonic ratchet that never admits new findings or resurrects repaired
+    findings. Repair the post-freeze bare review scalar in AID-2026-034,
+    improve Session Evidence PR-body digest diagnostics, and register the
+    evidence for PR #1685.
+  issue: "#1701"
+  issue_refs:
+    - "#1701"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-431/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-431/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-431/evidence.md"
+    - "14-ai-development/work-items/AID-2026-431/session-evidence.md"
+  files_to_modify:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/baselines/review-contract.txt"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/tests/test_review_contract_baseline.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - ".github/workflows/session-evidence.yml"
+    - "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Record the 1,137 frozen review-contract violation identities from commit 9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5."
+    - "Use stable violation codes and the strict nine-field review mapping."
+    - "Constrain bootstrap to the immutable freeze snapshot, not the moving PR base."
+    - "Require the baseline to remain unchanged at bootstrap and to shrink only after bootstrap."
+    - "Use the intersection of base findings and base baseline identities as the effective grandfather set."
+    - "Reject head findings that are not in the effective grandfather set, including post-freeze findings and resurrected findings."
+    - "Repair AID-2026-034 review: PENDING as a nine-field mapping without changing its existing implementing_ai_session."
+    - "Improve Session Evidence body-digest API diagnostics and retry behavior without changing digest semantics."
+    - "Create this work item's prompt, manifest, evidence, and session-evidence records."
+  files_out_of_scope:
+    - "Adding any violation identity to the 1,137-entry frozen baseline."
+    - "Treating baseline membership as review approval, Owner acceptance, or an exception."
+    - "Changing the independent AC4 manifest-schema grandfather report."
+    - "Changing branch protection or adding required status contexts."
+    - "Claiming CI success, independent review, Owner acceptance, or merge before those events occur."
+  change_boundary: >-
+    The PR implementation remains limited to the five supplied PR-head files.
+    The additional Session Evidence workflow repair, AID-2026-034 review-node
+    repair, and AID-2026-431 records are separately identified governance
+    prerequisites. The immutable baseline anchor is
+    9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5; it is not asserted to be the
+    current moving PR base SHA.
+
+evidence:
+  - "Owner authorization assigns AID-2026-431 to PR #1685."
+  - "Owner-supplied registry facts: IDs 424–428 are unregistered; 429 belongs to PR #1699; 430 belongs to PR #1704; 431 is unoccupied."
+  - "Owner-supplied claim-ref fact: refs/heads/aid-claims/AID-2026-431 does not exist."
+  - "PR #1685 branch: gov/2026-11-29-review-contract-baseline."
+  - "Observed PR head: 2c2fc9e8f7e9cc709e1fa0bacd7e822b4dac82e7."
+  - "PR #1685 changed files: .github/workflows/repository-hygiene.yml; scripts/ci/baselines/review-contract.txt; scripts/ci/check_repository_hygiene.py; scripts/ci/tests/test_review_contract_baseline.py; scripts/test_check_repository_hygiene.py."
+  - "Review-contract freeze commit: 9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5."
+  - "Frozen inventory size: 1,137 violation identities."
+  - "Post-freeze finding: 14-ai-development/work-items/AID-2026-034/manifest.yaml, REVIEW_NODE_NOT_MAPPING, introduced by PR #1666."
+  - "Implementing session supplied by Owner: 6b0ce9ec-19ac-83ec-a884-4f9dd9992e8d."
+  - "Prompt snapshot is a reconstructed work-item record; prompt provenance is NOT_VERIFIED."
+  - "The Session Evidence workflow digest repair must enter the trusted base before it can affect a later PR #1685 validation run."
+  - "No new CI, test, independent-review, merge, or Owner-acceptance result is asserted by this record."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-431/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-431/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-431/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-431/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+    relationship: implementation
+  - path: ".github/workflows/session-evidence.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/baselines/review-contract.txt"
+    relationship: evidence
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/ci/tests/test_review_contract_baseline.py"
+    relationship: code
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: "The review-contract baseline contains exactly the 1,137 identities frozen at the immutable source commit."
+    measurement: "Recompute the baseline from the recorded freeze commit and compare the complete file byte-for-byte."
+    expected_result: "Exactly 1,137 sorted identities and the fixed six-line header; no additions or deletions."
+  - id: AC2
+    description: "The review-contract ratchet cannot admit new findings or resurrect findings repaired in the base tree."
+    measurement: "Run the checker against base and head trees, including the bootstrap and ordinary ratchet paths."
+    expected_result: "Head findings are a subset of base findings intersected with the base baseline; head baseline does not grow."
+  - id: AC3
+    description: "The AID-2026-034 post-freeze review-node violation is repaired without altering its original implementation-session identity."
+    measurement: "Inspect the nine-key review mapping and compare the existing session_evidence entry before and after."
+    expected_result: "The review node is a mapping with all nine required keys; the existing implementation UUID remains 6b0a8957-c720-83ec-8fe7-d8ec3acf3572."
+  - id: AC4
+    description: "The Session Evidence digest step distinguishes retryable API/transport failures from malformed responses."
+    measurement: "Exercise successful body retrieval, null body, HTTP 5xx, HTTP 4xx, transport failure, malformed JSON, missing body, and wrong body type."
+    expected_result: "Retry only transport and HTTP 5xx up to three total attempts; emit the exact UTF-8 body SHA-256 only on success."
+  - id: AC5
+    description: "The work-item records bind the PR-level AI-assisted declaration to this implementing session."
+    measurement: "Validate the PR body, manifest session_evidence entry, evidence path, prompt snapshot hash, byte count, and blob pins on the final committed tree."
+    expected_result: "The PR declares AID-2026-431 and references the existing head-tree session-evidence.md; all pins match committed bytes."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0ce9ec-19ac-83ec-a884-4f9dd9992e8d"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    PR #1685 carries the review-contract frozen baseline and monotonic ratchet.
+    The AID-2026-034 review-node repair, Session Evidence digest diagnostics,
+    and AID-2026-431 traceability records are authored as the associated
+    governance delivery. Their final committed bytes and CI results remain
+    to be verified. No independent review or Owner acceptance is asserted.
+  pull_request: "#1685"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/baselines/review-contract.txt"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/tests/test_review_contract_baseline.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - ".github/workflows/session-evidence.yml"
+    - "14-ai-development/work-items/AID-2026-034/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-431/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-431/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-431/evidence.md"
+    - "14-ai-development/work-items/AID-2026-431/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RECORDED — no final-tree test execution result was supplied for this work item."
+    - "NOT_RECORDED — no GitHub Actions result was supplied for this work item."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1701"
+    implementing_ai_session: 6b0ce9ec-19ac-83ec-a884-4f9dd9992e8d
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-431/prompt-v1.md"
+    executed_prompt_sha256: c0b971e3443e448e781a0f0f2a4da70edfaadeffe4a0f0b5888284f206a0b1ff
+    executed_prompt_bytes: 7189
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-431/session-evidence.md"

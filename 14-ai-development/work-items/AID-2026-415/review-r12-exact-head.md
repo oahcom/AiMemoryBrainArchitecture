@@ -13,7 +13,6 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-415/manifest.yaml"
-        - "14-ai-development/work-items/AID-2026-415/review-r12-prompt.md"
         - "14-ai-development/work-items/AID-2026-415/evidence.md"
       revocation: null
     evidence_verification:
