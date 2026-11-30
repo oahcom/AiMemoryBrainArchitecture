@@ -1,3 +1,49 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-440/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Records the supplied execution prompt for AID-2026-440. This is a governed prompt snapshot with repository instructions and measured facts; prompt hash, Git blob hash, and byte count are maintained separately in the manifest."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Executed prompt snapshot for AID-2026-440 required-context API diagnostics"
+    canonical_scope_id: "ai-development/aid-2026-440-prompt-snapshot"
+    canonical_scope_keywords:
+      - "AID-2026-440"
+      - "prompt snapshot"
+      - "required-context-audit"
+      - "API diagnostics"
+      - "implementation instructions"
+      - "repository measurements"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
 # Reconciliation: main moved under us — re-scope to the part that is still missing
 
 Between our base (`e7ecf40dc`) and now, `main` gained commits that already implement part of what you designed. Your branch now conflicts with `origin/main` in three files, and I will not resolve them by guessing which side wins. Decide it, and emit the reconciled files.
