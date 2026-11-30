@@ -22,7 +22,7 @@ attribution: >-
 date: "2026-11-29"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "3c948e2d42fa20f88dff81ec1c8a3206d76259c8"
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
 
 scope:
   summary: >-
@@ -64,7 +64,7 @@ evidence:
   - "GOV-DOC-002 incremental PASS: 1079 classified / 365 unclassified."
   - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
   - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
-  - "Current main baseline observed as 3c948e2d42fa20f88dff81ec1c8a3206d76259c8."
+  - "Current main baseline observed as cecf692f59c4525b5ba59fa90fe2c5bb137d972f."
   - "PR #1661 remains Draft / UNRESOLVED and is historical context only."
 
 documentation:
