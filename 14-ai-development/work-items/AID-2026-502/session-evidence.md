@@ -62,7 +62,7 @@ The session received one task brief, preserved verbatim in `prompt-v1.md`, plus 
 
 ## AI-visible output
 
-The session rebased the two implementation commits onto `origin/main` at `99c035a0a402f97203f026d69489f53a7686a89c` with no conflicts, re-ran `python scripts/ci/test_check_required_context_execution.py` (62 tests, `OK`), and re-ran the audit against the live API: 33 open pull requests, 34 GraphQL requests, zero 403 responses, exit code 2 from the pre-existing fail-closed `INCOMPLETE` verdicts and readiness failures of unrelated pull requests.
+The session rebased the two implementation commits onto `origin/main` at `99c035a0a402f97203f026d69489f53a7686a89c` with no conflicts, merged the newer main at `cf71e7e01de3686146a43618c60a0d3abaa6af59` when the pull request was opened, re-ran `python scripts/ci/test_check_required_context_execution.py` (62 tests, `OK`), and re-ran the audit against the live API: 33 open pull requests, 34 GraphQL requests, zero 403 responses, exit code 2 from the pre-existing fail-closed `INCOMPLETE` verdicts and readiness failures of unrelated pull requests.
 
 It created the tracking Issue with the `AI-assisted work: YES` declaration and the session-evidence reference at creation time, obtained `AID-2026-502` through the controlled claim writer, and wrote this work item: `manifest.yaml`, `prompt-v1.md`, this record and the `INDEX.md` row.
 
