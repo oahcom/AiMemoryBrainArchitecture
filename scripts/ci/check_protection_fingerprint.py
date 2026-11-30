@@ -566,7 +566,7 @@ def compare(
 ) -> tuple[int, int, int]:
     changed = loosened = tightened = 0
     for field in FINGERPRINT_FIELDS:
-        if field in unverifiable or live[field] is None:
+        if field in unverifiable:
             print(
                 f"UNVERIFIABLE {field} "
                 "(GraphQL does not expose this field)"
