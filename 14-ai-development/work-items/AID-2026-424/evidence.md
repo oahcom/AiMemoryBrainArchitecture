@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-421/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-424/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-29"
-      last_verification_note: "Records the authorized scope and intended fail-closed behavior for AID-2026-421. No implementation, final-head test, workflow, CI, or independent-review result is asserted."
+      last_verification_note: "Records the authorized scope and intended fail-closed behavior for AID-2026-424. No implementation, final-head test, workflow, CI, or independent-review result is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,7 +31,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Fail-closed branch-protection fingerprint verification and regression-test evidence for AID-2026-421"
+    canonical_scope: "Fail-closed branch-protection fingerprint verification and regression-test evidence for AID-2026-424"
     canonical_scope_id: "ai-development/aid-2026-421-evidence"
     canonical_scope_keywords:
       - "branch-protection"
@@ -44,14 +44,14 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2026-421 evidence
+# AID-2026-424 evidence
 
 **Attribution:** user-authorized operator (delegated by account owner)  
 **Date:** 2026-11-29  
 **Repository:** `oahcom/AiMemoryBrainArchitecture`  
 **Base commit:** `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`  
 **Related issue:** #1555  
-**Work item:** AID-2026-421  
+**Work item:** AID-2026-424  
 **Implementation branch:** `fix/2026-11-29-aid421-protection-fingerprint-fail-closed`
 
 ## Scope
@@ -69,7 +69,7 @@ The implementation and regression-test scope is:
 - `scripts/ci/check_protection_fingerprint.py`
 - `scripts/ci/test_check_protection_fingerprint.py`, the checker's actual regression-test file.
 - The GitHub Actions workflow that invokes the checker.
-- The AID-2026-421 work-item records and index entry.
+- The AID-2026-424 work-item records and index entry.
 
 The exact invoking workflow must be identified from the repository before
 modification. No workflow path is assumed or invented in this record.
@@ -245,7 +245,7 @@ result, and exit status must not be guessed or fabricated.
 The existing baseline must remain intact throughout the implementation
 and verification process.
 
-## AID-2026-421 — Work Item ID Correction and Claim Reference Disposition Evidence
+## AID-2026-424 — Work Item ID Correction and Claim Reference Disposition Evidence
 
 ### 1. Original registration and collision discovery
 
@@ -302,11 +302,11 @@ The claim ledger was already occupied through `AID-2026-419`:
 
 The next available ID was selected:
 
-`AID-2026-421`
+`AID-2026-424`
 
 New claim registration:
 
-- Claim ref: `refs/heads/aid-claims/AID-2026-421`
+- Claim ref: `refs/heads/aid-claims/AID-2026-424`
 - `create_status: 201`
 - `created_at: 2026-11-29T10:52:39Z`
 - `expires_at: 2026-12-13T10:52:39Z`
@@ -316,9 +316,9 @@ New claim registration:
 
 The following migration has been completed:
 
-1. Directory renamed from `14-ai-development/work-items/AID-2026-415/` to `14-ai-development/work-items/AID-2026-421/`.
+1. Directory renamed from `14-ai-development/work-items/AID-2026-415/` to `14-ai-development/work-items/AID-2026-424/`.
 2. All four work-item files received the following full replacements:
-   - `AID-2026-415` → `AID-2026-421`
+   - `AID-2026-415` → `AID-2026-424`
    - `aid-2026-415` → `aid-2026-421`
    - `aid415` → `aid421`
 3. The corresponding INDEX entry was synchronized.
@@ -337,7 +337,7 @@ Carrier metadata:
 
 ### 4. Acceptance semantics
 
-**The Work Item ID change from `AID-2026-415` to `AID-2026-421` does not change acceptance semantics.**
+**The Work Item ID change from `AID-2026-415` to `AID-2026-424` does not change acceptance semantics.**
 
 This is an identifier correction resulting from an independently established prior claim. It does not constitute a change to the work item's intended scope, requirements, acceptance criteria, protection obligations, or expected behavior.
 
@@ -356,14 +356,14 @@ The original claim ref was:
 - disposition: DELETED
 - deleted_ref: refs/heads/aid-claims/AID-2026-415
 - reason: Erroneous duplicate claim created after the ID had already been claimed by PR #1673.
-- replacement_work_item_id: AID-2026-421
-- replacement_claim_ref: refs/heads/aid-claims/AID-2026-421
+- replacement_work_item_id: AID-2026-424
+- replacement_claim_ref: refs/heads/aid-claims/AID-2026-424
 - replacement_pull_request: 1698
 - protected_existing_owner: PR #1673
 - deletion_http_status: 204
 - verification: 404 Not Found
 
-The original ref represented this work item's erroneous duplicate claim attempt, not legitimate ownership of `AID-2026-415`. Deleting it does not authorize deletion or modification of PR #1673's ledger entry or claim ref; the replacement claim ref `refs/heads/aid-claims/AID-2026-421` was confirmed present (`HTTP 200`) after the deletion.
+The original ref represented this work item's erroneous duplicate claim attempt, not legitimate ownership of `AID-2026-415`. Deleting it does not authorize deletion or modification of PR #1673's ledger entry or claim ref; the replacement claim ref `refs/heads/aid-claims/AID-2026-424` was confirmed present (`HTTP 200`) after the deletion.
 
 The original PR #1692 was closed and its explanatory comment was recorded:
 
@@ -389,7 +389,7 @@ The following checks were actually executed locally against head `bb4cc306…` a
 | `check_work_item_claims` | PASS |
 | `check_manifest_blob_pins` | PASS — manifests=200 pins=573 ok=573 |
 | `check_repository_hygiene` | PASS — violations=0 |
-| `check_work_item_manifest_schema` | PASS — no AID-2026-415 or AID-2026-421 violation |
+| `check_work_item_manifest_schema` | PASS — no AID-2026-415 or AID-2026-424 violation |
 | `test_check_protection_fingerprint` | PASS — 66 tests OK |
 
 These results document local execution only. They do not assert that any additional CI checks or unlisted validations passed.
@@ -397,12 +397,12 @@ These results document local execution only. They do not assert that any additio
 ### 7. Final disposition
 
 - Original ID: `AID-2026-415`, already owned by PR #1673.
-- Corrected ID: `AID-2026-421`.
-- Replacement claim ref: `refs/heads/aid-claims/AID-2026-421`.
+- Corrected ID: `AID-2026-424`.
+- Replacement claim ref: `refs/heads/aid-claims/AID-2026-424`.
 - Replacement PR: #1698.
 - Acceptance semantics: unchanged.
 - Original PR #1692: closed.
 - Original remote branch: deleted.
 - Original erroneous claim ref: deleted (`HTTP 204`, verified `404`); PR #1673's ledger ownership untouched.
 
-The corrected work item proceeds exclusively under `AID-2026-421`.
+The corrected work item proceeds exclusively under `AID-2026-424`.
