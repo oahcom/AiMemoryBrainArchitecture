@@ -563,7 +563,10 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def ratchet_violations(
-    result: dict, baseline: dict, base_manifest_ids: set[str]
+    result: dict,
+    baseline: dict,
+    base_manifest_ids: set[str],
+    base_findings: dict[str, list[str]],
 ) -> list[str]:
     old = baseline.get("manifests", {})
     violations = []
@@ -591,27 +594,28 @@ def ratchet_violations(
         old_status = previous["primary_status"]
         new_status = row["primary_status"]
 
-        # Severity regressions are never suppressed by finding migrations.
+        # Severity regression detection remains unchanged.
         if SEVERITY[new_status] > SEVERITY[old_status]:
             violations.append(
                 f"REGRESSION:{work_id}:{old_status}->{new_status}"
             )
 
-        old_findings = set(previous.get("findings", []))
-        new_findings = set(row["findings"])
-        added = new_findings - old_findings
+        old_item_findings = set(previous.get("findings", []))
+        base_item_findings = set(base_findings.get(work_id, []))
+        head_item_findings = set(row.get("findings", []))
 
-        # A more precise "unpinned" classification is a semantic migration
-        # only when the baseline already recorded missing/unverified digest
-        # evidence and did not record a prior pin failure.
+        # Only findings absent from both the historical baseline and the
+        # actual comparison-base snapshot are newly introduced.
+        added = head_item_findings - old_item_findings - base_item_findings
+
+        # Preserve the narrow digest_unpinned semantic migration.
         may_reclassify_unpinned = (
-            "digest_pinned_mismatch" not in old_findings
+            "digest_pinned_mismatch" not in old_item_findings
             and bool(
-                old_findings
+                old_item_findings
                 & {"digest_absent", "digest_not_verified"}
             )
         )
-
         if may_reclassify_unpinned:
             added.discard("digest_unpinned")
 
@@ -716,7 +720,16 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError("baseline commit is not an ancestor of --base")
 
         base_ids = set(base_snapshot["manifests"])
-        violations = ratchet_violations(result, baseline, base_ids)
+        base_findings = {
+            work_id: entry.get("findings", [])
+            for work_id, entry in base_snapshot["manifests"].items()
+        }
+        violations = ratchet_violations(
+            result,
+            baseline,
+            base_ids,
+            base_findings,
+        )
         if args.json:
             result["ratchet_violations"] = violations
             print(json.dumps(result, ensure_ascii=False, indent=2))
