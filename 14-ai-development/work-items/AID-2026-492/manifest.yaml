@@ -1,0 +1,113 @@
+work_item_id: AID-2026-492
+title: "Correct stale strict branch-protection values in bilingual PR governance documentation"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "Documentation-only correction of stale branch-protection facts. No branch-protection settings, required status-check thresholds, CI baselines, credentials, implementation code or unrelated pull requests are changed."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 99c035a0a402f97203f026d69489f53a7686a89c
+
+scope:
+  objective: >-
+    Correct all eight documented occurrences of strict: false in the
+    PR governance documents to reflect the experimentally confirmed
+    main branch protection configuration, strict: true. Preserve the
+    historical dates, nineteen required contexts, and enforce_admins
+    statements. Where necessary, explicitly distinguish the earlier
+    same-day historical read-back from the authoritative later
+    observation at approximately 2026-11-30 15:4xZ.
+  in_scope:
+    - "Replace strict: false with strict: true in both English and Chinese PR governance documents."
+    - "Correct the English PR-GOVERNANCE-001 enforcement document using the ASCII replacement anchor."
+    - "Correct the Chinese PR-GOVERNANCE-001 enforcement document using replaceAll on the ASCII strict value."
+    - "Preserve existing dates, nineteen-context statements, and enforce_admins statements."
+    - "Add an ASCII-anchored clarification distinguishing historical same-day read-backs from the authoritative later observation."
+    - "Create the AID-2026-492 manifest, prompt snapshot, and session evidence record."
+    - "Register the work item in the work-items INDEX."
+  out_of_scope:
+    - "Changing GitHub branch protection configuration."
+    - "Changing required status-check contexts or thresholds."
+    - "Changing protection-fingerprint baselines."
+    - "Changing required-context-audit implementation or behavior."
+    - "Changing secrets, PATs, GITHUB_TOKEN, GH_TOKEN, or token handling."
+    - "Changing unrelated pull requests or merging pull requests."
+    - "Changing implementation code or CI workflows."
+  contract:
+    - "The authoritative observed main branch protection configuration has strict=true and isAdminEnforced=true."
+    - "The nineteen required status-check contexts exactly match scripts/ci/config/main-required-contexts.json."
+    - "The observed main tip is 99c035a0a402f97203f026d69489f53a7686a89c."
+    - "All eight stale strict:false documentation occurrences must be corrected."
+    - "The two observed red checks are attributable to incomplete API reads and must not be addressed by this documentation-only work item."
+    - "Historical dates and nineteen-context facts must not be deleted or rewritten."
+    - "The Chinese document must use ASCII-only replacement anchors and replaceAll semantics."
+    - "No thresholds, baselines, tokens, or unrelated PRs may be modified."
+    - "The implementing AI session identifier remains NOT_RECORDED until coordinator backfill."
+
+evidence: "14-ai-development/work-items/AID-2026-492/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-492/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-492/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
+  - path: "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+    relationship: reference
+  - path: "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1720"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-492/prompt-v1.md"
+    executed_prompt_sha256: "3e8d3f2744b3230e395ef746c7a1b33f273ca2b1328748507c27d45fc32c5fa1"
+    executed_prompt_bytes: 6110
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-492/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-492/prompt-v1.md"
+prompt_sha256: "3e8d3f2744b3230e395ef746c7a1b33f273ca2b1328748507c27d45fc32c5fa1"
+prompt_file_blob_sha: "91daf9b5c0202c4dbe37d00efc9f335e5b93a373"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The proposed change is limited to correcting eight stale strict
+    branch-protection values across the English and Chinese PR
+    governance documents. The observed authoritative configuration
+    confirms strict=true, administrator enforcement enabled, and
+    nineteen required contexts matching the repository configuration.
+    No implementation code, CI thresholds, protection baselines,
+    credentials, or unrelated pull requests are in scope.
+  files_changed:
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+    - "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+  tests:
+    - "Documentation-only change; no implementation test execution is claimed."
+    - "Verify all eight original strict:false occurrences are corrected."
+    - "Verify historical dates, nineteen-context statements, and enforce_admins statements remain intact."
+    - "Verify bilingual consistency and the historical-read-back clarification."
