@@ -1,0 +1,127 @@
+work_item_id: AID-2026-501
+prompt_sha256: "b92c26a72b6f7a02966093f8cb59be5d3aeb7560b6b0f12d8e0b24c66e471813"
+prompt_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+prompt_file_blob_sha: "40ece763cdf1c01a7bca11aeab328e5dbd05e4c0"
+prompt_commit_trace_initial_registration: true
+
+title: "Record the observed 2026-11-30 branch-protection strict transition on main"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work adds one append-only governance record pair, its Work Item
+  registration files and an INDEX row. It changes no branch protection, no
+  required status context, no workflow, no checker and no source code. The
+  residual risk is misstatement: the record could assert an actor, an
+  authorization or a causality that the available evidence does not support.
+  The record is therefore written to state only what was observed, to name the
+  observation window, and to declare the unavailable evidence explicitly.
+status: PROPOSED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: YG
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by repository owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "203d3dec0ff983251c13e54fa0b7867fb6679420"
+tracking_issue: "#1842"
+
+scope:
+  summary: >-
+    Record the observed transition of `required_status_checks.strict` on `main`
+    from `false` to `true` on 2026-11-30 as an append-only governance event,
+    reproduce the adjudication that retained `strict=true` and rejected the
+    proposed relaxation, and register the record as a Work Item so the Session
+    Evidence gate has a declared identity, a frozen prompt archive and an
+    Issue mapping to verify. No protection change is made by this work.
+  in_scope:
+    - "Add the Chinese record `14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.md`."
+    - "Add the verbatim English counterpart `14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.en.md`."
+    - "Register Work Item AID-2026-501 with its manifest, prompt archive, session evidence and INDEX row."
+    - "Cite the adjudication reply by its exact file path and SHA-256 without asserting that the adjudicating session is an in-repository session."
+  files_out_of_scope:
+    - "Changing GitHub branch protection, repository rulesets or required status contexts."
+    - "Changing `scripts/ci/check_branch_freshness.py` or any other checker."
+    - "Reconciling the 16-context repository fingerprint against the 19 platform-required contexts."
+    - "Enabling a merge queue or changing any workflow."
+    - "Claiming independent review, Owner acceptance, CI success or merge completion."
+  change_boundary: >-
+    Two governance records under
+    `14-ai-development/governance/protection-change-records/`, four Work Item
+    registration files under `14-ai-development/work-items/AID-2026-501/`, and
+    one appended row in `14-ai-development/work-items/INDEX.md`. Nothing else.
+
+evidence:
+  - "Observed state: `GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` returned `strict=true`, `enforce_admins=true`, 19 required contexts and `required_pull_request_reviews=null` on 2026-11-30."
+  - "Observed transition window: the repository fingerprint `protection-fingerprint.json` carried `strict: true` from 2026-11-28T09:27Z (16 contexts), while the strict flip observed in this investigation falls inside the interval (2026-11-30T07:33:13Z, 2026-11-30T07:48:37Z)."
+  - "Decisive evidence that `strict` was not enforced as freshness during the window: PR #1685 was fully green for 24 minutes with `behind=22` and still merged."
+  - "Attribution attempt: `GET /orgs/oahcom/audit-log` returned 404 because the repository owner is a personal account, so no audit log API is available; no local branch-protection PATCH exists in this workspace."
+  - "Adjudication: ChatGPT conversation `6b0d3afd-c5ec-83ec-82fd-4d55f6004e5b`, reply file `replies/reply-6b0d3afd-170300.md`, SHA-256 `e73b727bc057cbe89652dc3cf6167ea966c457651ac0a1894c7848c324028244`, ruled that the two gates are partially overlapping and not duplicates, that setting `strict` back to `false` is a substantive relaxation and is not approved, that `strict=true` is retained, and that the livelock is to be solved with a merge queue plus CI optimisation."
+  - "Quantified baseline: 22 merged pull requests examined; 0 of 22 had `head == base`; `behind` per merge was min 0, max 22, mean 3.36; 16 of 22 carried sync merges (57 in total); CI duration D (n=13) median 2.90 min, mean 3.41 min, max 6.50 min; `main` advance interval I median 4.9 h, mean 7.3 h; the fraction of merges with `I < D + L` was 33%-40%, giving an expected 1.5 re-run rounds."
+  - "This Work Item performs no branch-protection change and does not infer the actor of the observed transition."
+
+documentation:
+  - path: "14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.md"
+    relationship: normative
+  - path: "14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.en.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-501/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Authored the bilingual record pair, the Work Item registration files and the
+    INDEX row. The adjudication reply is reproduced verbatim in the English
+    record and translated faithfully in the Chinese source. No protection,
+    checker, workflow or required-context change is included.
+  pull_request: "#1794"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.md"
+    - "14-ai-development/governance/protection-change-records/2026-11-30-branch-protection-strict.en.md"
+    - "14-ai-development/work-items/AID-2026-501/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/check_bilingual_docs.py on the two record paths - PASS (exit 0)."
+    - "python scripts/check_document_management.py --require-changed <base> - PASS (exit 0)."
+    - "python scripts/ci/check_line_endings.py - zero violations."
+    - "python scripts/ci/precheck_pr_body.py - PASS (exit 0) after the Work Item and Issue mapping were declared."
+    - "GitHub Actions CI - NOT RUN at authoring time."
+    - "Independent review - NOT ASSIGNED."
+    - "Owner acceptance - NOT OBTAINED."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1842"
+    implementing_ai_session: "NOT_AVAILABLE"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    executed_prompt_sha256: "b92c26a72b6f7a02966093f8cb59be5d3aeb7560b6b0f12d8e0b24c66e471813"
+    executed_prompt_bytes: 8092
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
