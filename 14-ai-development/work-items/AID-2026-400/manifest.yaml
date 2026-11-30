@@ -134,7 +134,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
     executed_prompt_sha256: "f03e73c62d880b419b1f98a0a8bf36942fe0d0703b987cf268f8c16b1e34f5bf"
     executed_prompt_bytes: 18702
-    executed_prompt_provenance: "COORDINATOR_REPORTED_SOURCE_DIGEST_NOT_INDEPENDENTLY_RECOMPUTED_IN_THIS_CHAT"
+    executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-400/session-evidence.md"
 
