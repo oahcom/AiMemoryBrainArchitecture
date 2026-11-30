@@ -1,4 +1,5 @@
 work_item_id: AID-2026-067
+repository: oahcom/AiMemoryBrainArchitecture
 title: Stop a refused publication from writing the memory and delivering the snapshot
 class: GATE/CODE/TEST
 risk: R2
@@ -93,3 +94,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-067/session-evidence-r44.md"
     relationship: reference
+  - path: "crates/memory-compiler/src/publication_authority.rs"
+    relationship: implementation

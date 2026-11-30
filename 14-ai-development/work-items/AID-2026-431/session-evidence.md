@@ -65,7 +65,7 @@ implementing_ai_session: 6b0ce9ec-19ac-83ec-a884-4f9dd9992e8d
 
 The session UUID above is the implementing identity for AID-2026-431. It is not the AID-2026-034 implementation session identity.
 
-## Actual input and scope
+## Actual AI input
 
 The implementing session was supplied with the task to establish a frozen review-contract violation inventory and monotonic ratchet for PR #1685, record the implementation session, and maintain the associated governance evidence.
 
@@ -96,7 +96,7 @@ The operator reports the following subsequent state on 2026-11-30:
 
 The AID-2026-034 post-freeze `REVIEW_NODE_NOT_MAPPING` finding was resolved by the main-branch repair. This PR branch must not reintroduce or duplicate that repair.
 
-## AI-authored outputs
+## AI-visible output
 
 The outputs authored for this work item are:
 

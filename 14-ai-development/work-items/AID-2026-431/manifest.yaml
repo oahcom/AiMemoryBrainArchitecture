@@ -128,7 +128,6 @@ documentation:
     relationship: code
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
 acceptance_criteria:
   - id: AC1
     description: "The review-contract baseline contains exactly the 1,137 identities frozen at the immutable source commit."
