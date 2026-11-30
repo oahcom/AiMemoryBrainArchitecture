@@ -29,6 +29,7 @@ authorization:
   root_membership_change: "NOT_GRANTED - AC6a asserts NORMATIVE_ROOTS is not modified; AC6b states that withdrawing AC6 grants no authority to change it. GAP-26 is a different work item."
   workflow_comment_change: "GRANTED - deliverable 5 replaces the gates.yml comment that still says 81 normative paths lack a counterpart. The comment is prose for readers, not a gate input; if it ever becomes one, this permission does not cover that."
 
+date: "2026-11-24"
 scope:
   files_to_create: []
   files_to_modify:
