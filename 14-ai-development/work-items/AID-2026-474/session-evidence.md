@@ -8,7 +8,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-30"
-      last_verification_note: "Session identifier, local prompt snapshot measurements, and execution details are recorded from the executor-supplied materials. The prompt and raw reply remain local and are not committed to the repository; original platform-transmitted prompt bytes and provenance are not independently verified."
+      last_verification_note: "The prompt snapshot is committed in the work-item directory with the recorded LF-normalized measurements. The raw reply remains local; original platform-transmitted prompt bytes and provenance are not independently verified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -40,16 +40,18 @@ The ChatGPT session identifier is:
 - Session model: `gpt`
 - Channel: direct session connection, PoW channel
 
-The executed prompt is a local, uncommitted snapshot named
-`promptA.md`. It was not committed to the repository.
+The executed prompt is a local snapshot named `promptA.md`, committed
+to the repository as
+`14-ai-development/work-items/AID-2026-474/prompt-v1.md`.
 
-Executor-reported snapshot measurements:
+Executor-reported committed snapshot measurements, after LF
+normalization under the repository's `.gitattributes` rules:
 
-- Size: 56889 bytes
-- SHA-256: `0e3080df56afd7cb852891b38183fade8288901677ef3e5347465c8897ed6908`
+- Size: 55190 bytes
+- SHA-256: `b6455e7fa2c28848490b59da16d9c92aa456bab094a39c526512b27146cbbdea`
 
 The prompt snapshot and its measurements were supplied by the executor.
-The prompt itself is not included in this repository evidence record.
+The prompt itself is included in the repository at the path stated above.
 
 ## AI-visible output
 
@@ -78,5 +80,5 @@ The executor reports that the offline validations completed successfully.
 The executor environment was Windows PowerShell with Python 3.12.3.
 
 This record documents the session and the executor-reported local
-artifacts. It does not claim that the prompt snapshot or raw reply is
-committed to the repository.
+artifacts. It does not claim that the raw reply is committed to the
+repository.
