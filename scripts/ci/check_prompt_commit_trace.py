@@ -230,6 +230,64 @@ def initial_registration_eligible(
     return True
 
 
+def prompt_evidence_candidates(doc: dict) -> list[dict]:
+    """Collect every prompt digest the manifest declares.
+
+    The top-level declaration and each session execution record are separate
+    claims about separate bytes, so they are audited separately rather than
+    collapsed into one.
+    """
+    candidates = []
+
+    if any(
+        key in doc
+        for key in (
+            "prompt_sha256",
+            "prompt_file",
+            "prompt_file_blob_sha",
+            "prompt_file_commit_sha",
+        )
+    ):
+        candidates.append({
+            "source": "top_level",
+            "digest": doc.get("prompt_sha256"),
+            "path": doc.get("prompt_file"),
+            "blob_pin": doc.get("prompt_file_blob_sha"),
+            "commit_pin": doc.get("prompt_file_commit_sha"),
+        })
+
+    evidence = doc.get("session_evidence", [])
+    if not isinstance(evidence, list):
+        evidence = []
+
+    for index, item in enumerate(evidence):
+        if not isinstance(item, dict):
+            continue
+
+        digest = item.get("executed_prompt_sha256")
+        path = item.get("executed_prompt_snapshot_file")
+
+        # A missing-prompt sentinel is not a real prompt digest.
+        if (
+            isinstance(digest, str)
+            and digest == "0" * 64
+            and item.get("executed_prompt_bytes") == 0
+        ):
+            continue
+
+        if digest is None and path is None:
+            continue
+
+        candidates.append({
+            "source": f"session_evidence[{index}]",
+            "digest": digest,
+            "path": path,
+            "bytes": item.get("executed_prompt_bytes"),
+        })
+
+    return candidates
+
+
 def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
     commit = resolve_commit(root, commit_ref)
     base = resolve_commit(root, base_ref)
@@ -257,6 +315,8 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
         blob_pin = doc.get("prompt_file_blob_sha")
         prompt_commit_pin = doc.get("prompt_file_commit_sha")
 
+        candidates = prompt_evidence_candidates(doc)
+
         lifecycle = str(impl_section.get("status", "")).upper()
         implementation_sha = (
             impl_section.get("implementation_commit_sha")
@@ -268,66 +328,88 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
         )
         findings: list[str] = []
 
-        digest_valid = bool(
-            real(digest)
-            and isinstance(digest, str)
-            and HEX64.fullmatch(digest.lower())
-        )
-        if not real(digest):
-            findings.append(
-                "digest_absent" if digest is None else "digest_not_verified"
-            )
-        elif not digest_valid:
-            findings.append("digest_not_verified")
+        def add_finding(name: str) -> None:
+            if name not in findings:
+                findings.append(name)
 
-        has_blob_pin = real(blob_pin)
-        has_commit_pin = real(prompt_commit_pin)
-        has_any_pin = has_blob_pin or has_commit_pin
-        if real(digest) and not has_any_pin:
-            findings.append("digest_unpinned")
+        declared = [item for item in candidates if item.get("digest") is not None]
+        verified = [
+            item for item in declared
+            if real(item.get("digest"))
+            and isinstance(item.get("digest"), str)
+            and HEX64.fullmatch(item["digest"].lower())
+        ]
 
-        head_bytes = read_path_at_commit(root, commit, prompt_path)
-        head_match = bool(
-            head_bytes is not None
-            and digest_valid
-            and hashlib.sha256(head_bytes).hexdigest() == digest.lower()
-        )
-        if real(digest) and not head_match:
-            findings.append("digest_head_mismatch")
+        if not declared:
+            add_finding("digest_absent")
+        elif len(verified) != len(declared):
+            add_finding("digest_not_verified")
 
+        head_matches: list[bool] = []
+        pin_results: list[bool] = []
+        has_any_pin = False
         blob_bytes = None
-        pin_results = []
-        if has_blob_pin:
-            pinned_bytes = read_git_blob(root, blob_pin)
-            blob_bytes = pinned_bytes
-            pin_results.append(
-                pinned_bytes is not None
-                and digest_valid
-                and hashlib.sha256(pinned_bytes).hexdigest() == digest.lower()
-            )
 
-        if has_commit_pin:
-            pin_commit = resolve_commit(root, prompt_commit_pin)
-            pinned_path_bytes = (
-                read_path_at_commit(root, pin_commit, prompt_path)
-                if pin_commit else None
+        for candidate in verified:
+            expected = candidate["digest"].lower()
+            path = candidate.get("path")
+            source = candidate.get("source")
+
+            head_bytes = read_path_at_commit(root, commit, path)
+            head_ok = bool(
+                head_bytes is not None
+                and hashlib.sha256(head_bytes).hexdigest() == expected
             )
-            pin_results.append(
-                pinned_path_bytes is not None
-                and digest_valid
-                and hashlib.sha256(pinned_path_bytes).hexdigest() == digest.lower()
-            )
-            if has_blob_pin and pin_commit and real(prompt_path):
-                commit_blob = git(
-                    root, "rev-parse", "--verify",
-                    f"{pin_commit}:{prompt_path}", check=False,
-                ).decode("ascii", "replace").strip().lower()
-                if commit_blob != str(blob_pin).lower():
-                    pin_results[-1] = False
+            head_matches.append(head_ok)
+            if not head_ok:
+                add_finding("digest_head_mismatch")
+
+            declared_bytes = candidate.get("bytes")
+            bytes_ok = True
+            if isinstance(declared_bytes, int):
+                bytes_ok = head_bytes is not None and (
+                    declared_bytes == len(head_bytes)
+                )
+                if not bytes_ok:
+                    add_finding("digest_pinned_mismatch")
+
+            if source == "top_level":
+                if not (real(blob_pin) or real(prompt_commit_pin)):
+                    add_finding("digest_unpinned")
+                    continue
+                has_any_pin = True
+                pin_ok = True
+                if real(blob_pin):
+                    blob_bytes = read_git_blob(root, blob_pin)
+                    pin_ok = pin_ok and blob_bytes is not None and (
+                        hashlib.sha256(blob_bytes).hexdigest() == expected
+                    )
+                if real(prompt_commit_pin):
+                    pin_commit = resolve_commit(root, prompt_commit_pin)
+                    pinned_path_bytes = (
+                        read_path_at_commit(root, pin_commit, path)
+                        if pin_commit else None
+                    )
+                    pin_ok = pin_ok and pinned_path_bytes is not None and (
+                        hashlib.sha256(pinned_path_bytes).hexdigest() == expected
+                    )
+                    if real(blob_pin) and pin_commit and real(path):
+                        commit_blob = git(
+                            root, "rev-parse", "--verify",
+                            f"{pin_commit}:{path}", check=False,
+                        ).decode("ascii", "replace").strip().lower()
+                        if commit_blob != str(blob_pin).lower():
+                            pin_ok = False
+                pin_results.append(pin_ok)
+            else:
+                # An execution digest is pinned by the snapshot path it names,
+                # so it counts as a content pin once those bytes verify.
+                has_any_pin = True
+                pin_results.append(head_ok and bytes_ok)
 
         pinned_ok = bool(has_any_pin and pin_results and all(pin_results))
         if has_any_pin and not pinned_ok:
-            findings.append("digest_pinned_mismatch")
+            add_finding("digest_pinned_mismatch")
 
         raw_implementation_sha = implementation_sha
         # A lifecycle that has not begun cannot contribute an implementation
@@ -361,7 +443,7 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
                     findings.append("commit_unreachable")
 
         primary = classify_primary(
-            digest_present=real(digest),
+            digest_present=bool(verified) or real(digest),
             implementation_present=real(implementation_sha),
             any_pin=has_any_pin,
             pinned_ok=pinned_ok,
@@ -375,19 +457,21 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
             prompt_blob_sha=blob_pin,
             prompt_commit_sha=prompt_commit_pin,
             prompt_blob_bytes=blob_bytes,
-            head_prompt_bytes=head_bytes,
+            head_prompt_bytes=read_path_at_commit(root, commit, prompt_path),
             implementation_commit=raw_implementation_sha,
             merge_commit=merge_target,
             primary_status=primary,
             findings=findings,
         )
 
-        if not real(digest):
+        if not verified:
             prompt_dimension = "ABSENT"
         elif has_any_pin:
             prompt_dimension = "PINNED_OK" if pinned_ok else "UNPINNED_MISMATCH"
         else:
-            prompt_dimension = "HEAD_MATCH" if head_match else "UNPINNED_MISMATCH"
+            prompt_dimension = (
+                "HEAD_MATCH" if all(head_matches) else "UNPINNED_MISMATCH"
+            )
 
         rows.append({
             "manifest": manifest_path,

@@ -577,23 +577,78 @@ def _field_value_from_lines(
     return "\n".join(block[start:end])
 
 
+def _field_lines_without_fenced_code(lines: list[str]) -> list[str]:
+    """Blank fenced Markdown code blocks while preserving line positions.
+
+    An opening fence uses at least three backticks or tildes, indented by
+    no more than three spaces. A closing fence must use the same marker
+    character with a run at least as long as the opening run. An
+    unclosed fence consumes the remainder of the document.
+    """
+    result: list[str] = []
+    fence_char: str | None = None
+    fence_length = 0
+
+    for line in lines:
+        if fence_char is not None:
+            closing = re.fullmatch(
+                rf" {{0,3}}{re.escape(fence_char)}{{{fence_length},}}[ \t]*",
+                line,
+            )
+            result.append("")
+            if closing:
+                fence_char = None
+                fence_length = 0
+            continue
+
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opening:
+            marker = opening.group(1)
+            info = opening.group(2)
+            if marker[0] == "`" and "`" in info:
+                result.append(line)
+                continue
+
+            fence_char = marker[0]
+            fence_length = len(marker)
+            result.append("")
+            continue
+
+        result.append(line)
+
+    return result
+
+
+def _mask_inline_code_spans(line: str) -> str:
+    """Mask same-line backtick-delimited spans without changing offsets."""
+    pattern = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\\1(?!`)")
+    return pattern.sub(
+        lambda match: " " * (match.end() - match.start()),
+        line,
+    )
+
+
 def _extract_field(body: str, label: str) -> str | None:
     """Read either a Markdown heading field or a Label: value field.
 
     A heading requires whitespace after '#'. Thus '#101' is never
-    interpreted as a Markdown heading.
+    interpreted as a Markdown heading. Fenced code blocks and inline-code
+    spans are excluded from field-label recognition, but inline values and
+    continuation text outside fenced blocks retain their original bytes.
     """
     wanted = FIELD_ALIASES.get(
         _normalise_label(label),
         _normalise_label(label),
     )
-    lines = body.splitlines()
+    original_lines = body.splitlines()
+    lines = _field_lines_without_fenced_code(original_lines)
 
     # Heading form: ## Label followed by its value.
     for index, line in enumerate(lines):
+        scan_line = _mask_inline_code_spans(line)
         heading = re.fullmatch(
             r"#{1,6}\s+(.+?)\s*#*\s*",
-            line.strip(),
+            scan_line.strip(),
         )
         if not heading:
             continue
@@ -612,9 +667,10 @@ def _extract_field(body: str, label: str) -> str | None:
 
     # Inline form: Label: value
     for index, line in enumerate(lines):
+        scan_line = _mask_inline_code_spans(line)
         match = re.match(
             r"^\s*([^:]+?)\s*:\s*(.*?)\s*$",
-            line,
+            scan_line,
         )
         if not match:
             continue
@@ -624,14 +680,14 @@ def _extract_field(body: str, label: str) -> str | None:
             _normalise_label(match.group(1)),
         )
         if found == wanted:
+            inline_value = line[match.start(2):match.end(2)]
             return _field_value_from_lines(
                 lines,
                 index,
-                match.group(2),
+                inline_value,
             )
 
     return None
-
 
 def _parse_status(value: str | None, location: str) -> str:
     if value is None:
