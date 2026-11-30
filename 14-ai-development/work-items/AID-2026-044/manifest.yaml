@@ -124,3 +124,21 @@ findings:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-044/prompt-v1.md"
     relationship: reference
+  - path: "crates/bmcp-server/src/lib.rs"
+    relationship: code
+  - path: "crates/bmcp-server/tests/protocol_parity.rs"
+    relationship: code
+  - path: "crates/bmcp-server/tests/tool_dispatch.rs"
+    relationship: code
+  - path: "crates/bmcp-server/Cargo.toml"
+    relationship: code
+  - path: "crates/memory-context/src/delivery_ledger.rs"
+    relationship: code
+  - path: "crates/memory-context/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-context/tests/delivery_attempt_ledger.rs"
+    relationship: code
+  - path: "06-memory-context/context-implementation-coverage.md"
+    relationship: implementation
+  - path: "06-memory-context/context-implementation-coverage.zh-CN.md"
+    relationship: implementation

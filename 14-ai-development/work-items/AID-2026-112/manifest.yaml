@@ -143,3 +143,10 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-112/session-evidence.md"
+documentation:
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: normative
