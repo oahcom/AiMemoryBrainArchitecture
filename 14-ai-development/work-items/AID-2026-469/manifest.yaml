@@ -26,8 +26,8 @@ tracking_issue: "#1851"
 pull_request: "#1856"
 
 prompt_file: "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
-prompt_sha256: "b0bac924f19da1bb8d2ee2a62ab49102ec9e77842125fdcbb63289dc2166ec37"
-prompt_file_blob_sha: "e256c1ba107f77d68f49ce2e7b8efd5dc82fa5e2"
+prompt_sha256: "730c4d470beae73936b8767c05188a3e1256c36ee1037ec46521be7c8f4265d0"
+prompt_file_blob_sha: "8d16e5caf3038908633834fcbaab45834778b89c"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -155,8 +155,8 @@ session_evidence:
       - "#1851"
     implementing_ai_session: 6b0da661-934c-83ec-9f35-2c3d6033353c
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-469/prompt-v1.md"
-    executed_prompt_sha256: "b0bac924f19da1bb8d2ee2a62ab49102ec9e77842125fdcbb63289dc2166ec37"
-    executed_prompt_bytes: "18924"
+    executed_prompt_sha256: "730c4d470beae73936b8767c05188a3e1256c36ee1037ec46521be7c8f4265d0"
+    executed_prompt_bytes: 19021
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-469/session-evidence.md"

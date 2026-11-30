@@ -159,9 +159,9 @@ The AI-visible outputs produced during this implementation session included:
 The structured prompt snapshot is retained at:
 
 - Prompt snapshot path: `14-ai-development/work-items/AID-2026-469/prompt-v1.md`
-- Prompt snapshot bytes: `18924`
-- Prompt snapshot SHA-256: `b0bac924f19da1bb8d2ee2a62ab49102ec9e77842125fdcbb63289dc2166ec37`
-- Prompt snapshot Git blob SHA: `e256c1ba107f77d68f49ce2e7b8efd5dc82fa5e2`
+- Prompt snapshot bytes: `19021`
+- Prompt snapshot SHA-256: `730c4d470beae73936b8767c05188a3e1256c36ee1037ec46521be7c8f4265d0`
+- Prompt snapshot Git blob SHA: `8d16e5caf3038908633834fcbaab45834778b89c`
 - Prompt provenance: `NOT_VERIFIED`
 
 The byte count, SHA-256 digest, and Git blob SHA are placeholders to be computed mechanically after the final prompt snapshot is written to disk. They are not independently verified in this record. Prompt provenance remains `NOT_VERIFIED`.
