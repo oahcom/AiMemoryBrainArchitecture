@@ -1,0 +1,205 @@
+work_item_id: AID-2026-441
+title: "Revalidate Phase 1/2 freeze documents and record residual Issue #1197 acceptance gaps"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a documentation-governance and evidence-revalidation work item.
+  Incorrect source-version inventory, fabricated Owner acceptance, or
+  unauthorized modification of normative freeze documents could create
+  governance and implementation-authority ambiguity. The work is constrained
+  to read-only source revalidation, evidence recording, bilingual audit
+  reporting, and explicit identification of unresolved authority boundaries.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+tracking_issue: "#1197"
+
+prompt_file: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+prompt_sha256: "e0f6cb43a761b6e72116518321059908747b0c835f8f6b028887d0564bbc59c7"
+prompt_file_blob_sha: "cf18ea19692da74b4ab2e8f12c55cbb60943b589"
+prompt_file_commit_sha: "PENDING"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Revalidate the six Phase 1/2 freeze and phase-contract document families
+    previously inventoried by AID-2026-106 against the assigned main baseline
+    cb342829e6edffd1441178e3cc7da1edc1f02b46. Re-enumerate all source paths
+    and exact blob identities, compare current document metadata and content
+    with the prior audit, and record the remaining Issue #1197 acceptance,
+    implementation-binding, bilingual-mirror, classification, duplicate-path,
+    and accountable-Owner evidence gaps. Produce a canonical audit evidence
+    record and structurally equivalent English and Chinese mirrors. This
+    work item does not itself authorize source freeze document modifications,
+    engineering implementation, production deployment, or Issue closure.
+  in_scope:
+    - "Re-enumerate the six Phase 1/2 document families and their 19 previously audited paths at the assigned base commit."
+    - "Verify each current path, Git tree entry type, complete blob SHA, source content, and document metadata."
+    - "Compare the current inventory and findings with AID-2026-106 and explicitly identify additions, removals, renames, and changed blobs."
+    - "Revalidate the Phase 1 Domain Model Freeze semantic-freeze versus implementation-authorization distinction."
+    - "Revalidate the Phase 1 Memory Store Facade Next unit handoff against Issue #7 and IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE."
+    - "Revalidate GOV-DOC-002 metadata and exact-version approval binding for every audited source document."
+    - "Revalidate EN/ZH-CN mirror relationships, semantic parity, and Event Store language-suffix duplicate paths."
+    - "Record accountable and dependent Owner acceptance separately for every exact source version."
+    - "Record independent review and governance approval as separate evidence requirements."
+    - "Produce the canonical AID-2026-441 audit evidence and its English and Chinese mirrors."
+    - "Update the AID INDEX with this work item's registration record."
+    - "Provide an Issue #1197 status comment with the new audit reference and unresolved acceptance conditions."
+  out_of_scope:
+    - "Modifying any Phase 1 or Phase 2 source freeze or phase-contract document."
+    - "Changing Phase 1 semantic decisions, domain invariants, or previously recorded Owner decisions."
+    - "Changing IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE."
+    - "Authorizing a Rust workspace, crate, Brain runtime, storage integration, production implementation, or deployment."
+    - "Changing Runtime, product, Validator, or application code."
+    - "Changing tests, scripts, workflows, schemas, APIs, DDL, deployment, or production configuration."
+    - "Changing GitHub branch protection, required contexts, or CI gate semantics."
+    - "Renaming, deleting, or merging Event Store language-suffix paths without an attributable Owner disposition."
+    - "Creating or fabricating source-document Owner approval events."
+    - "Treating delegated report approval as source-document Owner acceptance."
+    - "Treating PR merge, historical CI, or a DECIDED body statement as exact-version Owner acceptance."
+    - "Closing Issue #1197."
+    - "Changing AID-2026-106 or retroactively rewriting its historical evidence."
+  contract:
+    - "The assigned audit baseline is exactly cb342829e6edffd1441178e3cc7da1edc1f02b46."
+    - "The baseline must be re-read before execution; if main no longer points to the assigned baseline, stop and obtain a newly authorized baseline rather than silently substituting another commit."
+    - "The six audited families are Phase 1 Domain Model Freeze, Phase 1 Memory Store Facade, Phase 1 SQLite Adapter Contract, Phase 1 Storage Trait Contract, Phase 1 Event Store Contract, and Phase 2 Domain Extension."
+    - "The historical AID-2026-106 inventory contains 19 paths; re-enumerate the current recursive Git tree instead of assuming the historical paths or blob SHAs remain current."
+    - "Every source path must have an exact current blob SHA, existence result, metadata result, and exact-version approval-binding result."
+    - "A missing path, inaccessible object, incomplete tree enumeration, or unreadable document must be recorded as UNVERIFIABLE and must not be reported as a pass."
+    - "A source approved_version is BINDABLE only when an attributable approval event explicitly applies to the exact current content hash."
+    - "Use UNBINDABLE with a specific reason when exact-version approval cannot be established."
+    - "AID-2026-106 report approval applies only to that report and does not approve the audited source documents."
+    - "Phase 1 DECIDED means the specified domain semantics are frozen for architecture purposes; it does not grant implementation authority."
+    - "IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE remains controlling unless the competent Owner changes it through a separately attributable decision."
+    - "The Memory Store Facade handoff must be checked against Issue #7 and the controlling implementation binding; do not infer authorization from prospective Next unit wording."
+    - "Historical Phase 1 Rust artifacts must be distinguished from authorization for new implementation, production runtime, storage integration, or deployment."
+    - "EN and ZH-CN mirrors must be compared semantically; identical blob SHAs do not by themselves establish approval or semantic correctness."
+    - "Duplicate Event Store paths must be inventoried and referred for Owner disposition; do not rename or delete them."
+    - "Each source document's accountable Owner, dependent Owner, and acceptance authority must be identified from attributable repository evidence or recorded NOT_ASSIGNED."
+    - "An Owner acceptance must identify the exact content version it accepts; general direction, issue comments, proxy registration, or approval of another artifact is insufficient."
+    - "Independent review must be separately recorded and must not be self-attributed to the implementation author."
+    - "The canonical audit and both mirrors must preserve identical findings, source pins, unresolved items, and authority boundaries."
+    - "Any delegated approval of the new audit report must explicitly state that it is proxy registration and not a natural-person Owner signature."
+    - "The Issue #1197 comment must preserve OPEN status and must not imply that all acceptance criteria are complete."
+    - "No source-document change or implementation authorization may be inferred from this work item's DISPATCHED status."
+
+evidence:
+  - "Issue #1197 body identifies the conflict between the Phase 1 Domain Model Freeze prospective implementation handoff and IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE."
+  - "Issue #1197 requires preservation of Phase 1 semantic decisions while distinguishing semantic freeze from implementation authorization."
+  - "Issue comment 7174042484 records Option A: retain IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE and keep the Issue open until misleading implementation-next-step wording is corrected and verified."
+  - "Issue comment 7174320446 records that Phase 1 DECIDED is a semantic freeze only and does not authorize runtime, storage integration, or production deployment."
+  - "Issue comment 7174526499 directs that Phase 1 §8 describe the Rust workspace steps as historical/proposed engineering handoff, not current authorization, and explicitly reference Issue #7."
+  - "Issue comment 7183907692 reports PR #1221 updating the Phase 1 Domain Model Freeze root, English mirror, and Chinese mirror to qualify the implementation handoff as historical/proposed engineering work."
+  - "Issue comment 7184240333 reports PR #1221 merged as dc826e4eae381d78a9fc4b1fcbb2cbc783ed2706 and explicitly keeps Issue #1197 OPEN pending the broader audit and exact-version acceptance."
+  - "Issue comment 7184661423 identifies PR #1250 and AID-2026-083 as a Phase 1/2 freeze audit evidence package and records remaining gaps."
+  - "Issue comment 7191823300 reports AID-2026-106 audited six Phase 1/2 document families and 19 paths at baseline 533d8646a3fb32b0a1c9d3ed40c01bce33a76b17."
+  - "The AID-2026-106 report records all 19 historical source paths as existing at its stated baseline and all 19 exact-version Owner approval bindings as UNBINDABLE."
+  - "The AID-2026-106 report identifies the Phase 1 Memory Store Facade Next unit handoff as unqualified and not explicitly bound to Issue #7 or IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEERING_PHASE."
+  - "The AID-2026-106 report identifies five document families without GOV-DOC-002 frontmatter and the Domain Freeze family as Draft."
+  - "The AID-2026-106 report identifies duplicate Event Store language-suffix paths under docs/en and docs/zh-CN."
+  - "Issue comment 7192205146 reports AID-2026-106 audit PR #1291 merged as 2d52b0c81dc1b779e49516fceb69d89cdc1d9c31 and closeout PR #1293 merged as 8915b63e0c736d62e05ff02b72efc551f5a4ba83."
+  - "Issue comment 7192205146 explicitly states that all 19 source approval bindings remain content-hash / UNBINDABLE and source Owner exact-version acceptance remains NOT_RECORDED."
+  - "Issue comment 7192346569 reports the AID-2026-106 prompt pin correction through PR #1295 and records verified prompt size and SHA-256 for that historical work item."
+  - "The assigned audit baseline for this work item is cb342829e6edffd1441178e3cc7da1edc1f02b46; current source-tree revalidation at this baseline is NOT_RUN at dispatch."
+  - "The current source blob SHAs, current Owner acceptance events, current mirror parity, and current duplicate-path disposition at the assigned baseline are NOT_VERIFIED until the audit is executed."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-441/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-441/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-106/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-106/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md"
+    relationship: evidence
+  - path: "docs/en/14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md"
+    relationship: reference
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-106/ISSUE-1197-phase-freeze-audit.md"
+    relationship: reference
+  - path: "02-domain-model/phase-1-domain-model-freeze.md"
+    relationship: normative
+  - path: "docs/en/02-domain-model/phase-1-domain-model-freeze.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/phase-1-domain-model-freeze.md"
+    relationship: reference
+  - path: "02-domain-model/phase-1-memory-store.md"
+    relationship: normative
+  - path: "02-domain-model/phase-1-sqlite-adapter-contract.md"
+    relationship: normative
+  - path: "02-domain-model/phase-1-storage-trait-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/phase-1-event-store-contract.md"
+    relationship: normative
+  - path: "02-domain-model/phase-2-domain-extension.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1197"
+    implementing_ai_session: "6b0d1f78-1cc8-83ec-b0cb-109c3536fd26"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    executed_prompt_sha256: "e0f6cb43a761b6e72116518321059908747b0c835f8f6b028887d0564bbc59c7"
+    executed_prompt_bytes: 20099
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Revalidate the historical six-family, 19-path Phase 1/2 freeze inventory
+    against the assigned main baseline; record current blob pins, metadata,
+    exact-version approval binding, bilingual parity, Memory Store handoff
+    authority, duplicate Event Store path disposition, and every remaining
+    accountable/dependent Owner acceptance requirement. Produce a canonical
+    audit evidence record and equivalent English and Chinese mirrors.
+    Source freeze documents remain read-only. No implementation authorization,
+    source Owner acceptance, independent review, or Issue closure is implied.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-441/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-441/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-441/evidence.md"
+    - "14-ai-development/work-items/AID-2026-441/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: re-enumerate the recursive Git tree at cb342829e6edffd1441178e3cc7da1edc1f02b46"
+    - "NOT_RUN: verify all 19 historical source paths and record current full blob SHAs"
+    - "NOT_RUN: compare source document metadata and exact-version approval bindings"
+    - "NOT_RUN: compare canonical, English, and Chinese mirror semantics"
+    - "NOT_RUN: verify Memory Store Facade handoff against Issue #7 and deferred implementation binding"
+    - "NOT_RUN: verify Event Store duplicate-path inventory and record Owner disposition status"
+    - "NOT_RUN: verify attributable source Owner acceptance and independent review evidence"
+    - "NOT_RUN: exact-Head repository hygiene and documentation-management checks"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent review"
