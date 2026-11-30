@@ -131,6 +131,139 @@ def run_a_claim(args) -> tuple[int, dict]:
     return result.returncode, report
 
 
+def read_existing_a_claim(args) -> dict | None:
+    """Read and validate an existing A claim; never create or mutate its ref."""
+    claim_ref = f"refs/heads/aid-claims/{args.id}"
+
+    listed = git("ls-remote", "--refs", "origin", claim_ref)
+    if listed.returncode:
+        raise Incomplete(
+            "cannot inspect the authoritative A claim ref: "
+            + listed.stderr.decode("utf-8", "replace").strip()
+        )
+
+    lines = [
+        line.split()
+        for line in listed.stdout.decode("utf-8", "replace").splitlines()
+        if line.strip()
+    ]
+    if not lines:
+        return None
+    if len(lines) != 1 or len(lines[0]) != 2 or lines[0][1] != claim_ref:
+        raise Incomplete(
+            f"A ref lookup for {args.id} returned an ambiguous result"
+        )
+
+    expected_sha = lines[0][0]
+    if not re.fullmatch(r"[0-9a-f]{40,64}", expected_sha):
+        raise Incomplete(f"A ref for {args.id} returned an invalid object SHA")
+
+    remote_tracking_ref = f"refs/remotes/origin/aid-claims/{args.id}"
+    fetched = git(
+        "fetch",
+        "--no-tags",
+        "origin",
+        f"+{claim_ref}:{remote_tracking_ref}",
+    )
+    if fetched.returncode:
+        raise Incomplete(
+            f"cannot fetch authoritative A ref {claim_ref}: "
+            + fetched.stderr.decode("utf-8", "replace").strip()
+        )
+
+    actual_sha = must(
+        "rev-parse", "--verify", f"{remote_tracking_ref}^{{commit}}"
+    ).decode("utf-8").strip()
+
+    if actual_sha != expected_sha:
+        raise Incomplete(
+            f"A ref changed during inspection of {args.id}: "
+            f"ls-remote={expected_sha}, fetched={actual_sha}"
+        )
+
+    record_path = f"scripts/ci/aid-claims/records/{args.id}.yaml"
+    raw = must("show", f"{actual_sha}:{record_path}")
+
+    try:
+        record = yaml.safe_load(raw.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise Incomplete(f"A claim record is unreadable: {exc}") from exc
+
+    if not isinstance(record, dict):
+        raise Incomplete("A claim record is not a YAML mapping")
+
+    if record.get("work_item_id") != args.id:
+        raise Incomplete(
+            f"A claim record work_item_id is {record.get('work_item_id')!r}, "
+            f"not {args.id!r}"
+        )
+    if record.get("status") != "CLAIMED":
+        raise Incomplete(
+            f"A claim record status is {record.get('status')!r}, not 'CLAIMED'"
+        )
+
+    claim = record.get("claim")
+    target = record.get("target")
+    provenance = record.get("provenance")
+    if not isinstance(claim, dict):
+        raise Incomplete("A claim record has no claim mapping")
+    if not isinstance(target, dict):
+        raise Incomplete("A claim record has no target mapping")
+    if not isinstance(provenance, dict):
+        raise Incomplete("A claim record has no provenance mapping")
+
+    expected_manifest = f"14-ai-development/work-items/{args.id}/manifest.yaml"
+    if target.get("manifest_path") != expected_manifest:
+        raise Incomplete(
+            "A claim target manifest_path does not match the claimed ID"
+        )
+
+    if provenance.get("kind") != "live_claim":
+        raise Incomplete("A claim provenance.kind is not live_claim")
+    # Records written before the canonical writer emitted claim_ref are still
+    # authoritative: the ref itself is the identity, and the record's other
+    # provenance fields are immutable. Only a present, conflicting value is
+    # rejected.
+    recorded_claim_ref = provenance.get("claim_ref")
+    if recorded_claim_ref is not None and recorded_claim_ref != claim_ref:
+        raise Incomplete("A claim provenance.claim_ref does not match its ref")
+    if provenance.get("claim_commit") != "SELF":
+        raise Incomplete("A claim provenance.claim_commit is not SELF")
+    if provenance.get("claim_commit_derivation") != "ref_object_sha":
+        raise Incomplete(
+            "A claim provenance does not derive its commit from the ref object"
+        )
+
+    recorded_pr = claim.get("pull_request_number")
+    if recorded_pr is not None and (
+        not isinstance(recorded_pr, int) or recorded_pr <= 0
+    ):
+        raise Incomplete("A claim pull_request_number is invalid")
+
+    # The immutable A record controls PR ownership. A repair caller cannot
+    # attach an unbound claim to itself or transfer it to another PR.
+    if (
+        args.pull_request is not None
+        and recorded_pr is not None
+        and args.pull_request != recorded_pr
+    ):
+        raise Incomplete(
+            f"A claim belongs to pull request {recorded_pr}, not "
+            f"caller-supplied pull request {args.pull_request}"
+        )
+
+    args.pull_request = recorded_pr
+
+    return {
+        "result": "ALREADY_CLAIMED",
+        "work_item_id": args.id,
+        "claim_ref": claim_ref,
+        "claim_commit": actual_sha,
+        "principal": claim.get("principal"),
+        "record": record,
+    }
+
+
 def project_a_claim(args, report: dict) -> None:
     """Step 3: append the B projection row for an A claim that already won.
 
@@ -325,6 +458,28 @@ def main(argv: list[str] | None = None) -> int:
             "GIT_BRANCH"
         ) or "manual"
 
+    # Repair path: an existing A ref is authoritative and its base-tree
+    # preflight may already refuse the id. A failed probe is not itself a
+    # verdict: the create-only writer below remains the allocator of record.
+    try:
+        existing = read_existing_a_claim(args)
+    except Incomplete:
+        existing = None
+
+    if existing is not None:
+        try:
+            project_a_claim(args, existing)
+        except Incomplete as exc:
+            print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
+            print("ERROR: B_PROJECTION_PENDING")
+            return 2
+
+        print(
+            f"CLAIMED {args.id}; existing A authority preserved; "
+            "B projection verified or repaired"
+        )
+        return 0
+
     try:
         code, report = run_a_claim(args)
     except Incomplete as exc:
@@ -333,11 +488,51 @@ def main(argv: list[str] | None = None) -> int:
 
     result = report.get("result")
     if code == 3 or result == "ALREADY_CLAIMED":
-        print(f"CLAIM REFUSED: {args.id} is already held by A")
-        return 1
+        try:
+            existing = read_existing_a_claim(args)
+        except Incomplete:
+            existing = None
+
+        if existing is None:
+            print(f"CLAIM REFUSED: {args.id} is already held by A")
+            return 1
+
+        try:
+            project_a_claim(args, existing)
+        except Incomplete as exc:
+            print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
+            print("ERROR: B_PROJECTION_PENDING")
+            return 2
+
+        print(
+            f"CLAIMED {args.id}; concurrent A authority preserved; "
+            "B projection verified or repaired"
+        )
+        return 0
+
     if code == 4 or result == "ID_ALREADY_PRESENT_IN_BASE_TREE":
+        try:
+            existing = read_existing_a_claim(args)
+        except Incomplete:
+            existing = None
+
+        if existing is not None:
+            try:
+                project_a_claim(args, existing)
+            except Incomplete as exc:
+                print(f"A ALREADY CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
+                print("ERROR: B_PROJECTION_PENDING")
+                return 2
+
+            print(
+                f"CLAIMED {args.id}; existing A authority preserved; "
+                "B projection verified or repaired"
+            )
+            return 0
+
         print(f"CLAIM REFUSED: {args.id} is already present in the base tree")
         return 1
+
     if code != 0 or result != "CLAIMED":
         print(f"CLAIM INCOMPLETE: A did not establish ownership: {report}")
         return 2
