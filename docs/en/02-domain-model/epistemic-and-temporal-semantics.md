@@ -43,7 +43,7 @@ document_metadata:
 - Document ID: DOMAIN-EPISTEMIC-TEMPORAL-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- Source revision: 9da4341d9a15b1d3185570c70c0afe887abc7204
+- Source revision: e829205307edcad3a5cbe2da42f0820201b573fa
 - Chinese counterpart: [认知与时间语义](../../zh-CN/02-domain-model/epistemic-and-temporal-semantics.md)
 - Status: Core distinctions DECIDED; calibration and uncertain-time representation partly OPEN
 - Owner: Memory Domain Model (MB-01)

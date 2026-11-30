@@ -36,7 +36,7 @@ document_metadata:
 - Document ID: SYS-ARCH-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-overview.md)
-- Source revision: c3707831777feb14aedd7aea0eca1c162bf59fc6
+- Source revision: a20b2707949bc3ee93b5a08f629023cfc8151e59
 - Chinese counterpart: [系统架构规范](../../zh-CN/01-system-architecture/system-architecture-specification.md)
 - Status: DECIDED baseline with explicitly marked candidates and validation items
 
