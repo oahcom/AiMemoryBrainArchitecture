@@ -1,3 +1,44 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-400/evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Frontmatter added for GOV-DOC-002 classification; body text unchanged."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-400"
+      - "AID-2026-400 — Evidence"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+---
+
 # AID-2026-400 — Evidence
 
 ## Purpose
