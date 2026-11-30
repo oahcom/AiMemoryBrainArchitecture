@@ -700,14 +700,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "59bcebd7233be64cd84780a4a93ed20385248e2a164851179fbc9759c03571f8",
       "manifest_path": "14-ai-development/work-items/AID-2026-005/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -904,14 +904,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "97d23820c59229c19a4b381dc7d54dbe8495781e0cd91662c4ec8c72b83d3de3",
       "manifest_path": "14-ai-development/work-items/AID-2026-006/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -1108,14 +1108,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "e5b586b53af77484ff6b0e98310ea5805accec28dd96384fe78992bbb84da9b8",
       "manifest_path": "14-ai-development/work-items/AID-2026-008/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -1288,14 +1288,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "f7b6ef505f2d8a86887e8fbda7e14e697aa1ba46671be8b9bafc1dd9cd6aed8d",
       "manifest_path": "14-ai-development/work-items/AID-2026-009/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -2572,14 +2572,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "90ea62560f1d232008a8ec3dbb626893b0e821bfd4ec384682d1bcbdfb3671e3",
       "manifest_path": "14-ai-development/work-items/AID-2026-029/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -6196,14 +6196,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "632f19ff6c014e76dde062604b74aff6c7e113b9d8a05957809f4d84e2e5d778",
       "manifest_path": "14-ai-development/work-items/AID-2026-061/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -6376,14 +6376,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "9b5029e4d337f52f402485b21a9fd359b4b445e64fa9fcdf7940d36524d638b5",
       "manifest_path": "14-ai-development/work-items/AID-2026-062/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -6556,14 +6556,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "8a344f2309fda69b725b2f71d07f76851cefd03b42c13e21908b68b60deda136",
       "manifest_path": "14-ai-development/work-items/AID-2026-063/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -6868,14 +6868,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "cd6b1c82f5cf37bdd8fc116ee26c1e5541dcdf7d74f84a7f53d0179aa8381ba0",
       "manifest_path": "14-ai-development/work-items/AID-2026-066/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
@@ -7036,14 +7036,14 @@
     },
     {
       "accountable_owner": "work-item-maintainer",
-      "disposition": "OPEN",
+      "disposition": "MIGRATED",
       "finding_id": "4e09aa6ae808eccc70cfd6e2be98992dc7ee65fea5db08a73363f5f5c8371d2d",
       "manifest_path": "14-ai-development/work-items/AID-2026-067/manifest.yaml",
       "migration_plan": "Recover the canonical repository identifier from the work-item registration and PR history. Completion requires a valid repository declaration matching the actual project.",
       "pointer": "/repository",
       "rationale": "The schema requires repository metadata. This finding originates from the historical cohort before that field became mandatory. Missing repository identification weakens the ability to establish the authoritative source of changes.",
-      "resolution_commit": null,
-      "resolution_evidence": null,
+      "resolution_commit": "263565c7552329bfeb6f7129e24dc774c5d0e9b0",
+      "resolution_evidence": "Verified against Git tree at commit 263565c7552329bfeb6f7129e24dc774c5d0e9b0: the manifest no longer produces the recorded finding under the pinned baseline schema (AID-2026-463 pilot, Issue #1521).",
       "rule_id": "top_level.repository.required"
     },
     {
