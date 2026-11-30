@@ -136,7 +136,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-016/prompt-v2.md"
     relationship: reference
-
+  - path: "crates/memory-context/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-context/tests/content_hash_integrity.rs"
+    relationship: code
 implementation:
   status: IMPLEMENTED
   summary: >-

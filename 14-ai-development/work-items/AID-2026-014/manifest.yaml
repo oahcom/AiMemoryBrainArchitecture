@@ -110,7 +110,10 @@ owner_acceptance:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-014/prompt-v1.md"
     relationship: reference
-
+  - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md"
+    relationship: design
+  - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md"
+    relationship: design
 review:
   required: true
   status: PENDING

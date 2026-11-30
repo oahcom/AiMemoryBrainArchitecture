@@ -191,4 +191,6 @@ documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-040/E1-E8-entry-gate-measurement-2026-11-21.md"
-    relationship: reference
+    relationship: evidence
+  - path: "00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    relationship: evidence

@@ -1,0 +1,313 @@
+work_item_id: AID-2026-483
+title: "Fail closed on unpinned executed-prompt snapshot path declarations"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  This change closes a fail-open validation gap in the manifest blob-pin
+  checker. A non-empty executed_prompt_snapshot_file is an independent
+  existence declaration and must resolve to a Git blob even when the
+  record has no executed_prompt_sha256 or executed_prompt_bytes metadata.
+  The exact absent-prompt sentinel remains the sole exception. The
+  implementation must preserve the existing six-class pin accounting
+  and conservation equation by keeping unpinned snapshot existence
+  findings outside the classified pin candidate population. Diagnostic
+  visibility must nevertheless be preserved so the upstream diagnostic
+  ratchet can classify the failure. Retires one dangling historical snapshot declaration from the prior
+  work-item manifest without weakening the current manifest blob-pin
+  validation requirements. No workflow, branch-protection, required
+  context, or baseline pin-entry changes are in scope.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
+tracking_issue: "#1655"
+
+prompt_id: AID-2026-483-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-483/prompt-v1.md
+prompt_file_blob_sha: "dda7e9257840e74209f1f26a2c366da911c19bb0"
+prompt_sha256: "1668e02c6946df9e89641538103586fde49fcbb0495415b1008b242313394172"
+prompt_bytes: 11501
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Make every non-empty session_evidence executed_prompt_snapshot_file
+    declaration independently subject to Git-tree existence validation,
+    regardless of whether digest or byte pin metadata is present. Exempt
+    only the exact existing absent-prompt sentinel. Keep unpinned
+    existence findings outside six-class pin accounting while ensuring
+    their PATH_MISSING prompt_snapshot diagnostics are printed and
+    classified by the existing diagnostic filter. Remove the dangling
+    snapshot path declaration from AID-2026-261 and preserve its other
+    evidence states.
+  issue: "#1655"
+  issue_refs:
+    - "#1655"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-483/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-483/evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/session-evidence.md"
+  files_to_modify:
+    - "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - >-
+      Treat a non-empty executed_prompt_snapshot_file as an independent
+      Git-tree existence declaration even if executed_prompt_sha256 and
+      executed_prompt_bytes are both absent.
+    - >-
+      Preserve the exact existing absent-prompt sentinel recognition as
+      the only exemption from snapshot existence validation.
+    - >-
+      Avoid checking a snapshot path twice when usable digest or byte
+      pin metadata already causes the ordinary pin verification loop
+      to check it.
+    - >-
+      Emit PATH_MISSING prompt_snapshot diagnostics for missing unpinned
+      snapshot paths and register the corresponding checker finding.
+    - >-
+      Keep unpinned snapshot existence findings outside the classified
+      six-class pin candidate population and preserve the existing
+      candidate_instances equals pins_checked conservation equation.
+    - >-
+      Print independent prompt_snapshot PATH_MISSING problems without
+      duplicating ordinary pin findings already rendered from classified.
+    - >-
+      Classify PATH_MISSING prompt_snapshot diagnostics in the existing
+      blob diagnostic scope.
+    - >-
+      Add regression coverage for missing and existing unpinned snapshot
+      paths and for prompt_snapshot diagnostic classification.
+    - >-
+      Remove the dangling executed_prompt_snapshot_file declaration
+      from AID-2026-261 while preserving its other evidence fields.
+    - >-
+      Clarify the historical absent-prompt disposition in the baseline
+      comments without changing any baseline pin entries.
+  files_out_of_scope:
+    - "GitHub Actions workflow files and workflow topology."
+    - "Branch protection, rulesets, required contexts, and merge queue."
+    - "Baseline pin entries, pin suppression, and ratchet relaxation."
+    - "Changes to the exact absent-prompt sentinel predicate."
+    - "Changes to AID-2026-261 fields other than the dangling snapshot path declaration."
+    - "Reclassification of unpinned existence claims as digest or byte pins."
+    - "Changes to unrelated manifest validators or work-item claim authority."
+    - "Any assertion that CI, CodeQL, independent review, or Owner acceptance passed."
+  change_boundary: >-
+    The checker adds an independent existence-validation pass for
+    unpinned prompt snapshot declarations. A missing declared path
+    contributes to the ordinary missing count and problems output and
+    creates a checker Finding, but does not become a ClassifiedFinding
+    or a six-class pin candidate. The diagnostic renderer prints this
+    independent PATH_MISSING prompt_snapshot line while continuing to
+    suppress duplicate ordinary pin diagnostics. The existing exact
+    absent-prompt sentinel function and its four-argument signature
+    remain unchanged. The filter recognizes prompt_snapshot as a blob
+    diagnostic kind. AID-2026-261 loses only its dangling
+    executed_prompt_snapshot_file declaration. The baseline change is
+    comment-only and changes no pin entry.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-483/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-483/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-483/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: implementation
+  - path: "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: code
+  - path: "scripts/ci/baselines/manifest-blob-pins.txt"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The implementation adds an independent existence-validation
+    pass for unpinned prompt snapshot paths, preserves the exact
+    sentinel exemption, adds a blob-scoped diagnostic kind, and
+    adds regression coverage. The renderer correction retains
+    independent PATH_MISSING prompt_snapshot diagnostics without
+    adding the finding to six-class pin accounting. The corrected
+    local regression suite passed all 79 tests with exit code 0
+    on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43. The
+    exact-commit checker also passed on that commit:
+    manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+    incomplete=0 unbound=0. Conservation remained
+    666=666+0+0+0+0+0, with pins_checked=666 and
+    candidate_instances_equals_pins_checked=True. Work-item
+    uniqueness, repository hygiene, prompt-to-commit trace, and
+    bilingual documentation checks passed. Manifest schema
+    validation returned exit code 1 because of the pre-existing
+    base work item FIX-2026-P1-T1; AID-2026-483 had zero reported
+    schema findings. GitHub Actions CI, CodeQL, independent
+    exact-Head review, merge, and Owner acceptance remain
+    unverified.
+  pull_request: null
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    - "scripts/ci/test_check_manifest_blob_pins.py"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-483/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-483/evidence.md"
+    - "14-ai-development/work-items/AID-2026-483/session-evidence.md"
+  tests:
+    - >-
+      PASS: python scripts/ci/test_check_manifest_blob_pins.py
+      — 79 tests, OK, exit code 0.
+      Executed on commit 56bbdf7d27833f6efc1164dadece24eb290e0f43.
+    - >-
+      PASS: python scripts/ci/check_manifest_blob_pins.py
+      --commit 56bbdf7d2
+      — manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+      incomplete=0 unbound=0, exit code 0.
+      Conservation:
+      candidate_instances=666 pins_checked=666
+      candidate_instances_equals_pins_checked=True.
+    - >-
+      BLOCKED_BY_BASELINE: check_work_item_manifest_schema.py --root .
+      — exit code 1. AID-2026-483 has zero findings.
+      The reported failure concerns the pre-existing base work item
+      FIX-2026-P1-T1, which lacks required schema fields.
+      No AID-2026-483 schema violation was reported.
+    - >-
+      PASS: check_work_item_uniqueness.py
+      --base origin/main --head 56bbdf7d2 --pull-request 1699
+      — candidate_ids=226 target_ids=231 introduced=1 shared=225
+      duplicate_declarations=0, exit code 0.
+    - >-
+      PASS: check_repository_hygiene.py
+      --base origin/main --head 56bbdf7d2
+      — review_contract_new_findings=0;
+      Repository new-file admission passed: 4 new path(s) checked,
+      exit code 0.
+    - >-
+      PASS: check_prompt_commit_trace.py
+      — base snapshot and head snapshot both have empty ratchet_violations;
+      comparison ratchet_violations=[], exit code 0.
+    - >-
+      PASS: check_bilingual_docs.py
+      — BASE_SHA/HEAD_SHA supplied;
+      PASS (10 changed paths inspected), exit code 0.
+    - >-
+      NOT_RUN: GitHub Actions CI on the submitted pull-request Head.
+    - >-
+      NOT_RUN: CodeQL on the submitted pull-request Head.
+    - >-
+      NOT_RECORDED: independent exact-Head review.
+    - >-
+      NOT_RECORDED: Owner acceptance.
+    - >-
+      NOT_RECORDED: merge status and merge commit.
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1655"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-483/prompt-v1.md"
+    executed_prompt_sha256: "1668e02c6946df9e89641538103586fde49fcbb0495415b1008b242313394172"
+    executed_prompt_bytes: 11501
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-483/session-evidence.md"
+
+evidence:
+  - >-
+    Tracking Issue #1655 is open and describes the fail-open gap:
+    a non-empty executed_prompt_snapshot_file declaration is not
+    validated when both executed_prompt_sha256 and
+    executed_prompt_bytes are absent.
+  - >-
+    The exact existing absent-prompt sentinel predicate is
+    is_absent_prompt_snapshot_sentinel(manifest_path, container, git,
+    commit). Its four-argument signature is already present on the
+    supplied base and is not modified by this work.
+  - >-
+    The proposed checker pass treats a non-empty snapshot path as an
+    independent existence claim. Records with usable digest or byte
+    metadata remain covered by the ordinary pin verification loop
+    and are not checked twice by the new pass.
+  - >-
+    The proposed missing-path diagnostic is
+    PATH_MISSING prompt_snapshot path=<path> field=<field>.
+    The diagnostic filter classifies prompt_snapshot in blob scope.
+  - >-
+    The unpinned existence finding is intentionally not inserted into
+    the six-class ClassifiedFinding collection. It is not a digest or
+    byte pin candidate. The candidate_instances equals pins_checked
+    conservation equation therefore remains scoped to pin candidates.
+  - >-
+    The corrected local test observation on commit
+    56bbdf7d27833f6efc1164dadece24eb290e0f43 is 79 total tests,
+    79 passing, and zero failures; the command exited 0.
+    The previously failing test
+    test_unpinned_prompt_snapshot_path_missing_fails_closed
+    now passes. The exact-commit checker also exited 0:
+    manifests=226 pins=666 ok=666 mismatch=0 path_missing=0
+    incomplete=0 unbound=0. Conservation remained
+    666=666+0+0+0+0+0, with pins_checked=666 and
+    candidate_instances_equals_pins_checked=True.
+  - >-
+    The current working-tree change removes the dangling
+    executed_prompt_snapshot_file field from
+    AID-2026-261/manifest.yaml. Its other fields are not changed.
+  - >-
+    The baseline manifest-blob-pins.txt change is comment-only.
+    No baseline pin entries are added, removed, or modified.
+  - >-
+    The supplied patch does not change workflow files, branch
+    protection, required contexts, or CodeQL configuration.
+  - >-
+    Prompt provenance is NOT_VERIFIED. The prompt snapshot is a
+    reconstructed task record, not an independently verified
+    platform-transmitted prompt or raw session transcript.
+  - >-
+    CI, CodeQL, final exact-commit checker output, independent review,
+    merge, and Owner acceptance are not established by the supplied
+    evidence. No such outcome is asserted.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: NOT_APPLICABLE
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_RECORDED
+  authority: NOT_ASSIGNED
+  evidence_refs: []
+  decision: "No Owner acceptance is asserted."
+  blocker_reason: "Owner acceptance has not been recorded; tracking Issue #1655 remains open."
