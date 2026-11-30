@@ -191,6 +191,8 @@ def make_valid_world(
     pr_body=None,
     pr_created="2030-01-01T00:00:00Z",
     extra_tree=None,
+    pr_reference_at=None,
+    issue_edits=None,
 ):
     entries = entries if entries is not None else [make_entry(number)]
     issue_body = issue_body if issue_body is not None else ISSUE_BODY_YES
@@ -202,6 +204,21 @@ def make_valid_world(
             refs=refs,
             issue_refs=refs,
         )
+
+    if pr_reference_at is None:
+        pr_reference_at = pr_created
+
+    if issue_edits is None:
+        issue_edits = []
+
+    if not isinstance(issue_edits, list):
+        raise TypeError("issue_edits must be a list of ISO 8601 timestamps")
+
+    for edited_at in issue_edits:
+        if not isinstance(edited_at, str):
+            raise TypeError(
+                "every issue_edits entry must be an ISO 8601 timestamp"
+            )
 
     manifest = make_manifest(entries)
     blobs = [
@@ -242,20 +259,127 @@ def make_valid_world(
         "body": issue_body,
     }
 
+    is_new_pr = (
+        validate._parse_api_timestamp(
+            pr_created,
+            f"PR #{number}",
+        )
+        >= validate.parse_utc_timestamp(EFFECTIVE_AT)
+    )
+
+    timeline = {
+        "items": (
+            [
+                {
+                    "event": "cross-referenced",
+                    "created_at": pr_reference_at,
+                    "source": {
+                        "issue": {
+                            "number": number,
+                            "pull_request": {
+                                "url": (
+                                    f"https://api.github.com/repos/"
+                                    f"{REPOSITORY}/pulls/{number}"
+                                ),
+                            },
+                        },
+                    },
+                }
+            ]
+            if is_new_pr
+            else []
+        )
+    }
+
+    graphql = {
+        "repository": {
+            "issue": {
+                "userContentEdits": {
+                    "totalCount": len(issue_edits),
+                    "nodes": [
+                        {"editedAt": edited_at}
+                        for edited_at in issue_edits
+                    ],
+                    "pageInfo": {
+                        "hasNextPage": False,
+                        "endCursor": None,
+                    },
+                }
+            }
+        }
+    }
+
     def fake_api(path):
         if path == f"/repos/{REPOSITORY}/pulls/{number}":
             return pr
+
+        if path == (
+            f"/repos/{REPOSITORY}/pulls/{number}/files?per_page=100"
+        ):
+            return {"items": []}
+
         if path == f"/repos/{REPOSITORY}/issues/{number}":
             return issue
+
+        if path == (
+            f"/repos/{REPOSITORY}/issues/{number}/timeline?per_page=100"
+        ):
+            if not is_new_pr:
+                raise validate.ValidationError(
+                    "Unexpected timeline request for pre-policy PR"
+                )
+            return timeline
+
         if "/git/blobs/" in path:
             sha = path.rsplit("/", 1)[-1]
             if sha not in raw_by_sha:
-                raise validate.ValidationError(f"Unknown fake blob {sha}")
+                raise validate.ValidationError(
+                    f"Unknown fake blob {sha}"
+                )
             return {
                 "encoding": "base64",
-                "content": base64.b64encode(raw_by_sha[sha]).decode("ascii"),
+                "content": base64.b64encode(
+                    raw_by_sha[sha]
+                ).decode("ascii"),
             }
-        raise validate.ValidationError(f"Unexpected fake API path: {path}")
+
+        raise validate.ValidationError(
+            f"Unexpected fake API path: {path}"
+        )
+
+    def fake_graphql(query, variables):
+        if not is_new_pr:
+            raise validate.ValidationError(
+                "Unexpected GraphQL request for pre-policy PR"
+            )
+
+        if not isinstance(query, str):
+            raise validate.ValidationError(
+                "GraphQL query must be text"
+            )
+
+        if not isinstance(variables, dict):
+            raise validate.ValidationError(
+                "GraphQL variables must be an object"
+            )
+
+        if variables.get("owner") != REPOSITORY.split("/", 1)[0]:
+            raise validate.ValidationError(
+                f"Unexpected GraphQL owner: {variables.get('owner')!r}"
+            )
+
+        if variables.get("name") != REPOSITORY.split("/", 1)[1]:
+            raise validate.ValidationError(
+                f"Unexpected GraphQL repository: {variables.get('name')!r}"
+            )
+
+        if variables.get("number") != number:
+            raise validate.ValidationError(
+                f"Unexpected GraphQL Issue number: "
+                f"{variables.get('number')!r}"
+            )
+
+        return graphql
 
     def fake_tree(repo, sha):
         assert repo == REPOSITORY
@@ -265,11 +389,16 @@ def make_valid_world(
     def fake_blob_text(repo, sha, path):
         assert repo == REPOSITORY
         if sha not in text_by_sha:
-            raise validate.ValidationError(f"Text blob unavailable: {path}")
+            raise validate.ValidationError(
+                f"Text blob unavailable: {path}"
+            )
         return text_by_sha[sha]
 
     return {
         "api": fake_api,
+        "graphql": fake_graphql,
+        "timeline": timeline,
+        "graphql_response": graphql,
         "tree": fake_tree,
         "blob_text": fake_blob_text,
         "pr": pr,

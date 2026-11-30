@@ -259,7 +259,11 @@ impl SqliteMemoryStorage {
 
         match row {
             Some((scope_json, version_json)) => {
-                Self::scope_allowed(&scope_json, scope)?;
+                match Self::scope_allowed(&scope_json, scope) {
+                    Ok(()) => {}
+                    Err(StorageError::ScopeMismatch) => return Ok(None),
+                    Err(error) => return Err(error),
+                }
                 let stored_scopes: Vec<ScopeRef> = Self::decode(&scope_json)?;
                 let mut version: MemoryVersion = Self::decode(&version_json)?;
 
@@ -336,7 +340,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         let Some((scope_json, memory_json)) = row else {
             return Ok(None);
         };
-        Self::scope_allowed(&scope_json, scope)?;
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
         // A forgotten memory is invisible on every read path, not only on version reads.
         if Self::is_fenced(&self.connection, "Memory", memory_id.as_str())? {
             return Ok(None);
@@ -372,7 +380,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         let Some((scope_json, current)) = row else {
             return Ok(None);
         };
-        Self::scope_allowed(&scope_json, scope)?;
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
         let Some(current) = current else {
             return Ok(None);
         };
@@ -418,7 +430,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         let Some((scope_json, memory_id, version_id, state)) = row else {
             return Ok(None);
         };
-        Self::scope_allowed(&scope_json, scope)?;
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
         // Forgotten targets are invisible on every read path, exactly as
         // `read_version_row` excludes fenced versions.
         if Self::is_fenced(&self.connection, "Memory", &memory_id)?
@@ -2309,16 +2325,59 @@ mod tests {
         };
         assert_eq!(
             store.read_current(&id("m1"), std::slice::from_ref(&other)),
-            Err(StorageError::ScopeMismatch)
+            Ok(None)
         );
         assert_eq!(
             store.read_version(&id("m1"), &id("v1"), std::slice::from_ref(&other)),
-            Err(StorageError::ScopeMismatch)
+            Ok(None)
         );
         assert_eq!(
             store.resolve_idempotency("scope-read-op", "scope-read-digest", &[other]),
             Err(StorageError::ScopeMismatch)
         );
+    }
+
+    #[test]
+    fn sqlite_read_paths_hide_disjoint_scope_records_like_absent_records() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        store.create_memory(memory(), &[scope()]).unwrap();
+        store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m1"),
+                    expected_current_version: None,
+                    new_version: version("v1", 1, None),
+                    idempotency_key: "invisible-read-op".into(),
+                    request_digest: "invisible-read-digest".into(),
+                },
+                &[scope()],
+            )
+            .unwrap();
+
+        let other = ScopeRef {
+            scope_id: id("s2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s2".into(),
+        };
+        assert_eq!(
+            store.read_current(&id("m1"), std::slice::from_ref(&other)),
+            Ok(None)
+        );
+        assert_eq!(
+            store.read_version(&id("m1"), &id("v1"), std::slice::from_ref(&other)),
+            Ok(None)
+        );
+        assert_eq!(
+            store.read_memory(&id("m1"), std::slice::from_ref(&other)),
+            Ok(None)
+        );
+
+        assert_eq!(store.read_current(&id("missing"), &[scope()]), Ok(None));
+        assert_eq!(
+            store.read_version(&id("missing"), &id("v1"), &[scope()]),
+            Ok(None)
+        );
+        assert_eq!(store.read_memory(&id("missing"), &[scope()]), Ok(None));
     }
 
     #[test]
@@ -3401,7 +3460,7 @@ mod tests {
         };
         assert_eq!(
             store.publication_state("t9-publication", &[other]),
-            Err(StorageError::ScopeMismatch),
+            Ok(None),
             "a non-intersecting scope must not reveal the publication at all"
         );
 

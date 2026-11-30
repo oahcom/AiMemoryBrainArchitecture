@@ -35,6 +35,7 @@ authorization:
   schema_change: "NOT_GRANTED - no serialized type and no database column is added"
   architecture_spec_change: "NOT_GRANTED - no ADR, no BMCP specification and no canonical architecture document is modified"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-068/manifest.yaml

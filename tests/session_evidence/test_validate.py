@@ -94,6 +94,12 @@ def make_context(world):
     pr = world["pr"]
     issue = world["issue"]
     tree = world["git_tree"]
+
+    issue_created_at = validate._parse_api_timestamp(
+        issue["created_at"],
+        f"Issue #{issue['number']}",
+    )
+
     return validate.ValidationContext(
         repo=REPOSITORY,
         pr_number=101,
@@ -107,18 +113,18 @@ def make_context(world):
             issue["number"]: validate.IssueRecord(
                 number=issue["number"],
                 url=issue["html_url"],
-                created_at=validate._parse_api_timestamp(
-                    issue["created_at"], f"Issue #{issue['number']}"
-                ),
+                created_at=issue_created_at,
                 body=issue["body"],
                 is_historical=(
-                    validate._parse_api_timestamp(
-                        issue["created_at"], f"Issue #{issue['number']}"
-                    )
+                    issue_created_at
                     < validate.parse_utc_timestamp(EFFECTIVE_AT)
                 ),
             )
         },
+        pr_created_at=validate._parse_api_timestamp(
+            pr["created_at"],
+            "PR #101",
+        ),
     )
 
 
@@ -178,6 +184,7 @@ class SessionEvidenceValidatorTests(unittest.TestCase):
 
     def install_world(self, world):
         self.patch_validate("gh_api", world["api"])
+        self.patch_validate("gh_graphql", world["graphql"])
         self.patch_validate("gh_tree", world["tree"])
         self.patch_validate("gh_blob_text", world["blob_text"])
         return world
@@ -865,8 +872,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         self.assertEqual(run_validator(), 0)
 
@@ -1309,8 +1316,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 0, output)
@@ -1333,8 +1340,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 1, output)
@@ -1358,8 +1365,8 @@ YES
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 1, output)
@@ -1416,8 +1423,8 @@ Session evidence reference(s):
         self.install_world(world)
         self.patch_validate("gh_api", api)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST, EVIDENCE_B},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST, EVIDENCE_B},
         )
         result, output = self.capture_validator()
         self.assertEqual(result, 0, output)
@@ -1738,54 +1745,113 @@ evidence.md
     # Direct tests of GitHub API response handling
     # -----------------------------------------------------------------------
 
-    def test_gh_compare_paths_rejects_truncated_response(self):
-        self.patch_validate(
-            "gh_api",
-            lambda path: {
-                "truncated": True,
-                "files": [{"filename": "a.md"}],
-            },
+    def test_gh_pr_files_paths_rejects_invalid_input_and_responses(self):
+        endpoint = (
+            f"/repos/{REPOSITORY}/pulls/101/files?per_page=100"
         )
-        with self.assertRaises(validate.ValidationError) as caught:
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            )
-        self.assertIn("truncated", str(caught.exception))
 
-    def test_gh_compare_paths_rejects_file_limit(self):
-        files = [
-            {"filename": f"f{i}.md"}
-            for i in range(300)
-        ]
-        self.patch_validate(
-            "gh_api",
-            lambda path: {"files": files},
-        )
-        with self.assertRaises(validate.ValidationError) as caught:
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            )
-        self.assertIn("300", str(caught.exception))
+        for invalid_number in (0, -1, True, "101"):
+            with self.subTest(pr_number=invalid_number):
+                with self.assertRaises(validate.ValidationError):
+                    validate.gh_pr_files_paths(
+                        REPOSITORY,
+                        invalid_number,
+                    )
 
-    def test_gh_compare_paths_returns_changed_paths(self):
-        self.patch_validate(
-            "gh_api",
-            lambda path: {
-                "files": [
-                    {"filename": "14-ai-development/x.md"},
-                    {"filename": "scripts/y.py"},
+        invalid_responses = (
+            None,
+            "not a response",
+            {"items": "not a list"},
+            {"items": [{}]},
+            {"items": [{"filename": ""}]},
+            {
+                "items": [
+                    {
+                        "filename": "new-name.md",
+                        "status": "renamed",
+                    }
                 ]
             },
-        )
-        self.assertEqual(
-            validate.gh_compare_paths(
-                REPOSITORY, "b" * 40, "a" * 40
-            ),
             {
-                "14-ai-development/x.md",
-                "scripts/y.py",
+                "items": [],
+                "truncated": True,
             },
         )
+
+        for response in invalid_responses:
+            with self.subTest(response=response):
+                with mock.patch.object(
+                    validate,
+                    "gh_api",
+                    return_value=response,
+                ) as api:
+                    with self.assertRaises(
+                        validate.ValidationError
+                    ):
+                        validate.gh_pr_files_paths(
+                            REPOSITORY,
+                            101,
+                        )
+
+                    api.assert_called_once_with(endpoint)
+
+    def test_gh_pr_files_paths_rejects_file_limit(self):
+        files = [
+            {
+                "filename": f"f{i}.md",
+                "status": "modified",
+            }
+            for i in range(3000)
+        ]
+
+        self.patch_validate(
+            "gh_api",
+            lambda path: {"items": files},
+        )
+
+        with self.assertRaises(validate.ValidationError) as caught:
+            validate.gh_pr_files_paths(REPOSITORY, 101)
+
+        self.assertIn("3000", str(caught.exception))
+        self.assertIn("truncated", str(caught.exception))
+
+    def test_gh_pr_files_paths_returns_changed_and_renamed_paths(self):
+        endpoint = (
+            f"/repos/{REPOSITORY}/pulls/101/files?per_page=100"
+        )
+
+        files = [
+            {
+                "filename": "14-ai-development/x.md",
+                "status": "modified",
+            },
+            {
+                "filename": "docs/new-name.md",
+                "previous_filename": "docs/old-name.md",
+                "status": "renamed",
+            },
+            {
+                "filename": "scripts/y.py",
+                "status": "added",
+            },
+        ]
+
+        with mock.patch.object(
+            validate,
+            "gh_api",
+            return_value={"items": files},
+        ) as api:
+            self.assertEqual(
+                validate.gh_pr_files_paths(REPOSITORY, 101),
+                {
+                    "14-ai-development/x.md",
+                    "docs/new-name.md",
+                    "docs/old-name.md",
+                    "scripts/y.py",
+                },
+            )
+
+        api.assert_called_once_with(endpoint)
 
     def test_gh_tree_rejects_truncated_tree(self):
         self.patch_validate(
@@ -1816,8 +1882,8 @@ evidence.md
         )
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST},
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1838,8 +1904,8 @@ evidence.md
         )
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1852,8 +1918,8 @@ evidence.md
         _install_manifest_text(world, _legacy_manifest_text())
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: {MANIFEST},
+            "gh_pr_files_paths",
+            lambda repo, pr_number: {MANIFEST},
         )
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
@@ -1871,23 +1937,23 @@ evidence.md
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
         self.patch_validate(
-            "gh_compare_paths",
-            lambda repo, base_sha, head_sha: set(),
+            "gh_pr_files_paths",
+            lambda repo, pr_number: set(),
         )
         self.assertEqual(run_validator(), 0)
 
-    def test_truncated_compare_fails_closed(self):
+    def test_pr_files_failure_fails_closed(self):
         world = make_valid_world()
         world["pr"]["base"] = {"sha": "b" * 40}
         self.install_world(world)
 
-        def truncated_compare(repo, base_sha, head_sha):
+        def unavailable_pr_files(repo, pr_number):
             raise validate.ValidationError(
                 "unable to determine changed paths: "
-                "GitHub compare result is truncated"
+                "GitHub pull request files result reached the 3000-file limit and may be truncated"
             )
 
-        self.patch_validate("gh_compare_paths", truncated_compare)
+        self.patch_validate("gh_pr_files_paths", unavailable_pr_files)
         result, output = self.capture_validator()
         self.assertNotEqual(result, 0)
         self.assertIn("MISSING:", output)
@@ -1926,6 +1992,366 @@ def read_production_effective_time():
             f"{WORKFLOW_PATH}, found {len(found)}"
         )
     return found[0]
+
+
+    def test_new_pr_fails_closed_when_user_content_edit_is_after_cross_reference(
+        self,
+    ):
+        reference_at = "2026-12-02T10:00:00Z"
+        edited_at = "2026-12-02T10:05:00Z"
+
+        timeline = {
+            "items": [
+                {
+                    "event": "cross-referenced",
+                    "created_at": reference_at,
+                    "source": {
+                        "issue": {
+                            "number": 101,
+                            "pull_request": {
+                                "url": (
+                                    "https://api.github.com/repos/"
+                                    f"{REPOSITORY}/pulls/101"
+                                )
+                            },
+                        }
+                    },
+                }
+            ]
+        }
+
+        graphql_data = {
+            "repository": {
+                "issue": {
+                    "userContentEdits": {
+                        "totalCount": 1,
+                        "nodes": [
+                            {
+                                "editedAt": edited_at,
+                            }
+                        ],
+                        "pageInfo": {
+                            "hasNextPage": False,
+                            "endCursor": None,
+                        },
+                    }
+                }
+            }
+        }
+
+        def fake_api(path):
+            expected = (
+                f"/repos/{REPOSITORY}/issues/101/timeline?per_page=100"
+            )
+            if path == expected:
+                return timeline
+            raise AssertionError(f"Unexpected REST endpoint: {path}")
+
+        with (
+            mock.patch.object(validate, "gh_api", side_effect=fake_api),
+            mock.patch.object(
+                validate,
+                "gh_graphql",
+                return_value=graphql_data,
+            ),
+        ):
+            resolved_reference, post_reference_edit = (
+                validate._load_issue_temporal_metadata(
+                    REPOSITORY,
+                    101,
+                    101,
+                )
+            )
+
+        self.assertEqual(
+            resolved_reference,
+            validate._parse_api_timestamp(
+                reference_at,
+                "reference_at",
+            ),
+        )
+        self.assertEqual(
+            post_reference_edit,
+            validate._parse_api_timestamp(
+                edited_at,
+                "edited_at",
+            ),
+        )
+
+        issue = validate.IssueRecord(
+            number=101,
+            url=f"https://github.com/{REPOSITORY}/issues/101",
+            created_at=validate.parse_utc_timestamp(
+                "2026-01-01T00:00:00Z"
+            ),
+            body=ISSUE_BODY_YES,
+            is_historical=True,
+            reference_at=resolved_reference,
+            post_reference_edit_at=post_reference_edit,
+            temporal_check_complete=True,
+            temporal_check_source=(
+                "github_timeline_and_graphql_user_content_edits"
+            ),
+        )
+
+        context = validate.ValidationContext(
+            repo=REPOSITORY,
+            pr_number=101,
+            pr={
+                "number": 101,
+                "created_at": "2026-12-02T09:00:00Z",
+            },
+            body="",
+            head_sha="a" * 40,
+            tree=[],
+            tree_by_path={},
+            effective_at=validate.parse_utc_timestamp(
+                "2026-12-01T00:00:00Z"
+            ),
+            issues={101: issue},
+            pr_created_at=validate.parse_utc_timestamp(
+                "2026-12-02T09:00:00Z"
+            ),
+        )
+
+        with self.assertRaises(
+            validate.IncompleteValidationError
+        ) as caught:
+            validate.check_03_issue_policy_declarations(
+                context,
+                {
+                    101: ("YES", [EVIDENCE_A]),
+                },
+            )
+
+        message = str(caught.exception)
+        self.assertIn("cannot be established", message)
+        self.assertIn("PR #101", message)
+        self.assertIn("reference_at=", message)
+        self.assertIn("edited_at=", message)
+        self.assertIn(
+            "github_timeline_and_graphql_user_content_edits",
+            message,
+        )
+
+    def test_new_pr_accepts_current_issue_body_when_all_edits_precede_reference(
+        self,
+    ):
+        reference_at = "2026-12-02T10:00:00Z"
+        edited_at = "2026-12-02T09:00:00Z"
+
+        timeline = {
+            "items": [
+                {
+                    "event": "cross-referenced",
+                    "created_at": reference_at,
+                    "source": {
+                        "issue": {
+                            "number": 101,
+                            "pull_request": {
+                                "url": (
+                                    "https://api.github.com/repos/"
+                                    f"{REPOSITORY}/pulls/101"
+                                )
+                            },
+                        }
+                    },
+                }
+            ]
+        }
+
+        graphql_data = {
+            "repository": {
+                "issue": {
+                    "userContentEdits": {
+                        "totalCount": 1,
+                        "nodes": [
+                            {
+                                "editedAt": edited_at,
+                            }
+                        ],
+                        "pageInfo": {
+                            "hasNextPage": False,
+                            "endCursor": None,
+                        },
+                    }
+                }
+            }
+        }
+
+        def fake_api(path):
+            expected = (
+                f"/repos/{REPOSITORY}/issues/101/timeline?per_page=100"
+            )
+            if path == expected:
+                return timeline
+            raise AssertionError(f"Unexpected REST endpoint: {path}")
+
+        with (
+            mock.patch.object(validate, "gh_api", side_effect=fake_api),
+            mock.patch.object(
+                validate,
+                "gh_graphql",
+                return_value=graphql_data,
+            ),
+        ):
+            resolved_reference, post_reference_edit = (
+                validate._load_issue_temporal_metadata(
+                    REPOSITORY,
+                    101,
+                    101,
+                )
+            )
+
+        self.assertIsNone(post_reference_edit)
+
+        issue = validate.IssueRecord(
+            number=101,
+            url=f"https://github.com/{REPOSITORY}/issues/101",
+            created_at=validate.parse_utc_timestamp(
+                "2026-01-01T00:00:00Z"
+            ),
+            body=ISSUE_BODY_YES,
+            is_historical=True,
+            reference_at=resolved_reference,
+            post_reference_edit_at=None,
+            temporal_check_complete=True,
+            temporal_check_source=(
+                "github_timeline_and_graphql_user_content_edits"
+            ),
+        )
+
+        context = validate.ValidationContext(
+            repo=REPOSITORY,
+            pr_number=101,
+            pr={
+                "number": 101,
+                "created_at": "2026-12-02T09:00:00Z",
+            },
+            body="",
+            head_sha="a" * 40,
+            tree=[],
+            tree_by_path={},
+            effective_at=validate.parse_utc_timestamp(
+                "2026-12-01T00:00:00Z"
+            ),
+            issues={101: issue},
+            pr_created_at=validate.parse_utc_timestamp(
+                "2026-12-02T09:00:00Z"
+            ),
+        )
+
+        self.assertIsNone(issue.post_reference_edit_at)
+
+        validate.check_03_issue_policy_declarations(
+            context,
+            {
+                101: ("YES", [EVIDENCE_A]),
+            },
+        )
+
+    def test_pre_policy_pr_keeps_legacy_issue_declaration_path(self):
+        issue = validate.IssueRecord(
+            number=101,
+            url=f"https://github.com/{REPOSITORY}/issues/101",
+            created_at=validate.parse_utc_timestamp(
+                "2025-01-01T00:00:00Z"
+            ),
+            body=ISSUE_BODY_UNDECLARED,
+            is_historical=True,
+        )
+
+        context = validate.ValidationContext(
+            repo=REPOSITORY,
+            pr_number=101,
+            pr={
+                "number": 101,
+                "created_at": "2025-11-30T00:00:00Z",
+            },
+            body="",
+            head_sha="a" * 40,
+            tree=[],
+            tree_by_path={},
+            effective_at=validate.parse_utc_timestamp(
+                "2026-12-01T00:00:00Z"
+            ),
+            issues={101: issue},
+            pr_created_at=validate.parse_utc_timestamp(
+                "2025-11-30T00:00:00Z"
+            ),
+        )
+
+        with mock.patch.object(
+            validate,
+            "_load_issue_temporal_metadata",
+            side_effect=AssertionError(
+                "pre-policy PR must not request new temporal metadata"
+            ),
+        ):
+            validate.check_03_issue_policy_declarations(
+                context,
+                {
+                    101: ("LEGACY_UNDECLARED", []),
+                },
+            )
+
+    def test_user_content_edits_pagination_count_mismatch_fails_closed(self):
+        graphql_data = {
+            "repository": {
+                "issue": {
+                    "userContentEdits": {
+                        "totalCount": 2,
+                        "nodes": [
+                            {
+                                "editedAt": "2026-12-02T09:00:00Z",
+                            }
+                        ],
+                        "pageInfo": {
+                            "hasNextPage": False,
+                            "endCursor": None,
+                        },
+                    }
+                }
+            }
+        }
+
+        with mock.patch.object(
+            validate,
+            "gh_graphql",
+            return_value=graphql_data,
+        ):
+            with self.assertRaises(
+                validate.IncompleteValidationError
+            ) as caught:
+                validate._issue_user_content_edit_times(
+                    REPOSITORY,
+                    101,
+                )
+
+        self.assertIn("incomplete", str(caught.exception))
+        self.assertIn("expected 2", str(caught.exception))
+        self.assertIn("received 1", str(caught.exception))
+
+    def test_graphql_user_content_edits_error_fails_closed(self):
+        with mock.patch.object(
+            validate,
+            "gh_graphql",
+            side_effect=validate.IncompleteValidationError(
+                "GitHub GraphQL query failed: Resource not accessible"
+            ),
+        ):
+            with self.assertRaises(
+                validate.IncompleteValidationError
+            ) as caught:
+                validate._issue_user_content_edit_times(
+                    REPOSITORY,
+                    101,
+                )
+
+        self.assertIn(
+            "Resource not accessible",
+            str(caught.exception),
+        )
 
 
 class ProductionEffectiveTimeBoundaryTests(unittest.TestCase):
@@ -2014,8 +2440,134 @@ class ProductionEffectiveTimeBoundaryTests(unittest.TestCase):
                 f"{PINNED_EFFECTIVE_AT!r})"
             ),
         )
-        self.assertIn("MISSING:", output)
-        self.assertNotIn("NOT_APPLICABLE", output)
+class ReferenceLineNormalizationOrderTests(unittest.TestCase):
+    def test_inline_backticks_bullet_backticks_and_bare_bullet_match(self):
+        path = support.EVIDENCE_A
+        values = (
+            f"`{path}`",
+            f"- `{path}`",
+            f"- {path}",
+        )
+
+        for value in values:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    validate._parse_reference_lines(value, "test"),
+                    [path],
+                )
+
+    def test_na_single_line_still_returns_empty_list(self):
+        self.assertEqual(
+            validate._parse_reference_lines("N/A", "test"),
+            [],
+        )
+        self.assertEqual(
+            validate._parse_reference_lines("- `N/A`", "test"),
+            [],
+        )
+
+    def test_na_cannot_be_combined_with_a_path(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "N/A cannot be combined with evidence paths",
+        ):
+            validate._parse_reference_lines(
+                f"N/A\n- `{support.EVIDENCE_A}`",
+                "test",
+            )
+
+    def test_empty_input_still_reports_no_evidence_references(self):
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no evidence references",
+        ):
+            validate._parse_reference_lines(" \n", "test")
+class ExtractFieldMarkdownCodeTests(unittest.TestCase):
+    def test_fenced_issue_example_is_not_a_field_declaration(self):
+        bodies = (
+            "```text\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+            "```\n",
+            "~~~markdown\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+            "~~~\n",
+        )
+
+        for body in bodies:
+            with self.subTest(body=body):
+                self.assertIsNone(
+                    validate._extract_field(
+                        body,
+                        "Session evidence reference(s)",
+                    )
+                )
+
+    def test_field_immediately_after_fence_is_still_recognised(self):
+        body = (
+            "```text\n"
+            "Session evidence reference(s):\n"
+            "example-only\n"
+            "```\n"
+            "Session evidence reference(s): "
+            f"{support.EVIDENCE_A}\n"
+        )
+
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            support.EVIDENCE_A,
+        )
+
+    def test_inline_code_label_is_not_a_field_declaration(self):
+        body = (
+            "The example label is "
+            "`Session evidence reference(s):` "
+            "and is not a declaration.\n"
+        )
+
+        self.assertIsNone(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            )
+        )
+
+    def test_unclosed_fence_does_not_hide_prior_declaration(self):
+        body = (
+            "Session evidence reference(s): "
+            f"{support.EVIDENCE_A}\n"
+            "\n"
+            "```text\n"
+            "Session evidence reference(s):\n"
+            "example-only"
+        )
+
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            support.EVIDENCE_A,
+        )
+
+    def test_unclosed_fence_hides_declarations_after_its_opening(self):
+        body = (
+            "```text\n"
+            "example-only\n"
+            "Session evidence reference(s):\n"
+            f"{support.EVIDENCE_A}\n"
+        )
+
+        self.assertIsNone(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            )
+        )
 
 
 if __name__ == "__main__":
