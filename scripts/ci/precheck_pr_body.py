@@ -25,6 +25,7 @@ from scripts.governance.session_evidence.validate import (
     parse_pr_issue_table,
     parse_related_issues,
 )
+from scripts.ci import claim_authority
 
 CLAIM_REF = "refs/remotes/origin/work-item-claims"
 CLAIM_LEDGER = "14-ai-development/work-items/registry/work-item-claims.yaml"
@@ -262,6 +263,33 @@ class Preflight:
                     f"{_format_claim_context(entry)}"
                 )
 
+    def check_claim_authority(self) -> None:
+        """Require the create-only claim ref and the ledger entry to agree.
+
+        ``check_local_claim`` reads authority ② (the ledger branch) only.  A
+        ledger entry with no ``refs/heads/aid-claims/<AID>`` is a half
+        registration: the ledger proves an owner, but nothing proves the id was
+        won atomically.  Both must be present and consistent, and a release or
+        an owner change is an error, not a warning.
+        """
+        if self.git_output("show-ref", "--verify", "--quiet", CLAIM_REF) is None:
+            # check_local_claim already warned that the ledger is unavailable.
+            return
+        record = claim_authority.read_claim(self.repo_root, self.work_item)
+        ledger = claim_authority.read_ledger_entry(self.repo_root, self.work_item)
+        if record is None and ledger is None:
+            # check_local_claim already reported WORK_ITEM_ID_UNREGISTERED.
+            return
+        verdict = claim_authority.evaluate(
+            record,
+            ledger,
+            work_item_id=self.work_item,
+            repository=self.repository_slug(),
+            pull_request=self.pull_request,
+        )
+        for reason in verdict.reasons:
+            self.errors.append(f"WORK_ITEM_ID_CLAIM_AUTHORITY: {reason}")
+
     def _validate_local_evidence_file(self, reference: str) -> None:
         """Validate a relative evidence path against the local worktree."""
         location = "PR Session Evidence"
@@ -365,6 +393,7 @@ class Preflight:
         self.check_body()
         if WORK_ITEM_RE.fullmatch(self.work_item):
             self.check_local_claim()
+            self.check_claim_authority()
 
         for warning in self.warnings:
             print(warning)

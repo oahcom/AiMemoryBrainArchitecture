@@ -8,6 +8,26 @@ from pathlib import Path
 
 from scripts.ci.precheck_pr_body import CLAIM_LEDGER, CLAIM_REF, Preflight
 
+CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{aid}.yaml"
+CLAIM_RECORD = """\
+schema_version: 1
+work_item_id: AID-2026-385
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1620
+  source_branch: test/preflight
+  created_at: "2026-11-29T06:56:55Z"
+  expires_at: "2026-12-13T06:56:55Z"
+  nonce: "0123456789abcdef0123456789abcdef"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-385/manifest.yaml
+"""
+
 
 REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
@@ -82,7 +102,7 @@ def git(root: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
-def make_claim_repo(root: Path, ledger: str) -> None:
+def make_claim_repo(root: Path, ledger: str, *, claim_record: bool = True) -> None:
     subprocess.run(
         ["git", "init", "-q", str(root)],
         check=True,
@@ -103,6 +123,22 @@ def make_claim_repo(root: Path, ledger: str) -> None:
 
     head = git(root, "rev-parse", "HEAD")
     git(root, "update-ref", CLAIM_REF, head)
+
+    if not claim_record:
+        return
+    # Authority ①: the create-only claim ref.  The preflight requires both
+    # authorities to agree, so the fixture must model both.
+    record_path = root / CLAIM_RECORD_TEMPLATE.format(aid="AID-2026-385")
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    record_path.write_text(CLAIM_RECORD, encoding="utf-8")
+    git(root, "add", str(record_path.relative_to(root)))
+    git(root, "commit", "-q", "-m", "add claim record")
+    git(
+        root,
+        "update-ref",
+        "refs/remotes/origin/aid-claims/AID-2026-385",
+        git(root, "rev-parse", "HEAD"),
+    )
 
 
 @unittest.skipUnless(shutil.which("git"), "git is required for claim-ledger tests")
@@ -283,6 +319,24 @@ class PrecheckPRBodyTests(unittest.TestCase):
                 for error in preflight.errors),
             preflight.errors,
         )
+
+    def test_ledger_without_a_claim_ref_is_a_half_registration(self) -> None:
+        # Ruling Q1: a ledger entry alone must not pass.  The claim ref is the
+        # only proof the id was won atomically.
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY, claim_record=False)
+        preflight = self.make_preflight()
+        self.assertEqual(preflight.run(), 1)
+        self.assertTrue(
+            any("CLAIM_REF_MISSING" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_claim_ref_and_ledger_agreeing_passes(self) -> None:
+        make_claim_repo(self.root, LEDGER_HEADER + CLAIM_ENTRY)
+        preflight = self.make_preflight()
+        preflight.check_local_claim()
+        preflight.check_claim_authority()
+        self.assertEqual(preflight.errors, [])
 
 
 if __name__ == "__main__":
