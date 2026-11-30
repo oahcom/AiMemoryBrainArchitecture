@@ -1,0 +1,121 @@
+work_item_id: AID-2026-501
+title: "Add GraphQL fallback for incomplete REST branch-protection reads"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: "Changes only the protection fingerprint checker's live read fallback and offline regression tests. The full REST endpoint, explicit endpoint selection, baseline schema, protection thresholds and verdict semantics remain unchanged. GraphQL-unverifiable fields are excluded from comparison and partial GraphQL data cannot be written as a complete baseline."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 5fb48774ef707afee8e58169a52aab78a63134b2
+
+scope:
+  objective: >-
+    Add a minimal GraphQL branchProtectionRules fallback when the REST
+    /protection endpoint fails with an authentication or visibility status.
+    Compare only fields independently exposed by GraphQL, explicitly mark
+    every other fingerprint field UNVERIFIABLE, and preserve fail-closed
+    behavior when both live read paths are incomplete.
+  in_scope:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "tests/session_evidence/test_protection_graphql_fallback.py"
+    - "Add an injectable fetch_graphql_payload(repo, branch, token) function."
+    - "Resolve exactly one GraphQL branch protection node whose pattern equals the requested branch."
+    - "Reject GraphQL errors, missing data, missing nodes and ambiguous exact-pattern matches as INCOMPLETE."
+    - "Map only the five declared GraphQL-verifiable fingerprint fields."
+    - "Skip unverifiable fields during comparison and print an explicit UNVERIFIABLE diagnostic."
+    - "Use GraphQL after REST fallback statuses and before the existing summary endpoint."
+    - "Refuse --write when the selected full-shaped fingerprint came from GraphQL."
+  out_of_scope:
+    - "Changing scripts/ci/check_required_context_drift.py."
+    - "Changing any protection fingerprint baseline."
+    - "Changing FALLBACK_HTTP_STATUSES or existing verdict classifications."
+    - "Changing branch-protection settings or required contexts."
+    - "Changing the red-required-merges activation window."
+    - "Changing credentials, token scopes, token rotation or API rate-limit policy."
+    - "Changing CI workflows or unrelated pull requests."
+    - "Changing --endpoint full from REST-only behavior."
+  contract:
+    - "The GraphQL endpoint is POST https://api.github.com/graphql."
+    - "GraphQL requests use Authorization: bearer <token>."
+    - "The GraphQL request variables contain owner, name and branch."
+    - "A non-empty GraphQL errors array is INCOMPLETE."
+    - "An absent or ambiguous exact-pattern branch protection node is INCOMPLETE."
+    - "GRAPHQL_VERIFIABLE_FIELDS contains exactly strict, contexts, enforce_admins, required_conversation_resolution and required_pull_request_reviews."
+    - "All other fingerprint fields are None, never fabricated as False."
+    - "GraphQL contexts use normalize_contexts."
+    - "Unverifiable fields do not contribute to changed, loosened, tightened or UNCHANGED counts."
+    - "REST full success retains the existing comparison behavior."
+    - "REST 403 emits REST_QUOTA_EXHAUSTED."
+    - "REST 401 and 404 emit REST_DEGRADED."
+    - "GraphQL success is selected as the full-shaped comparison source and does not invoke summary."
+    - "GraphQL failure falls back to the existing summary endpoint."
+    - "Failure of both fallback paths remains exit code 2."
+    - "--endpoint full remains REST-only and fails closed."
+    - "--write never writes a GraphQL-derived partial fingerprint."
+    - "All new tests are offline and inject fetchers."
+
+evidence: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_protection_graphql_fallback.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1845"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    executed_prompt_sha256: 0c5e09cfb3edab14f9d6439308d6c526acdc0dd561e5e05646f923ee255881fb
+    executed_prompt_bytes: 4857
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+prompt_sha256: 0c5e09cfb3edab14f9d6439308d6c526acdc0dd561e5e05646f923ee255881fb
+prompt_file_blob_sha: 223fa5540c4a35d3a09a304187e93b97470fe8bc
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    GraphQL fallback implementation and offline regression-test blocks
+    have been authored. Repository application, test execution, CI,
+    independent review and Owner acceptance are not verified by this record.
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "tests/session_evidence/test_protection_graphql_fallback.py"
+    - "14-ai-development/work-items/AID-2026-501/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-501/session-evidence.md"
+  tests:
+    - "Offline REST 403 plus successful GraphQL fallback."
+    - "GraphQL strict=true to strict=false LOOSENED verdict."
+    - "REST 403 plus GraphQL INCOMPLETE remains exit code 2."
+    - "GraphQL-unverifiable fields do not affect the verdict."
+    - "Schema-v4 baseline construction and loading through tmp_path."
+    - "Corrected-head test execution pending."
