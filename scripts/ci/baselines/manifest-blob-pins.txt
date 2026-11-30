@@ -6,18 +6,22 @@
 # This is the history-scan anchor for the append-only manifest pin ledger.
 # Pin transitions before this commit are historical context, not new ledger entries.
 #
-# AID-2026-261 absent-prompt sentinel disposition:
-# The two historical declarations are recorded individually in
-# scripts/ci/manifest-pin-ledger.md:
+# AID-2026-261 historical absent-prompt sentinel disposition:
+# The two formerly declared fields are historical provenance only and were
+# formally retired by AID-2026-302. They are no longer active declarations
+# in the current AID-2026-261 manifest:
 # - session_evidence[0].executed_prompt_sha256: all-zero SHA-256 sentinel.
 # - session_evidence[0].executed_prompt_bytes: zero-byte sentinel.
-# Both refer to the historically unrecorded prompt snapshot.
+# Both referred to the historically unrecorded prompt snapshot.
 #
 # PR #1570 (squash 84b1454bd) introduced exact absent-prompt recognition
-# in check_manifest_blob_pins.py. The findings disappeared because the
-# checker recognizes this exact record, not because prompt bytes were
-# restored or either sentinel was verified.
+# in check_manifest_blob_pins.py. That historical recognition did not
+# restore prompt bytes or verify either sentinel.
+#
+# The dangling executed_prompt_snapshot_file declaration was subsequently
+# removed from AID-2026-261 because no snapshot blob exists. Its
+# NOT_VERIFIED / NOT_RECORDED evidence states remain unchanged.
 #
 # No baseline entries are created for these sentinels.
 # No PATH_MISSING failure is authorized or suppressed by this baseline.
-# This comment does not constitute proof of sentinel resolution.
+# This comment does not constitute proof of prompt recovery or verification.
