@@ -1,0 +1,132 @@
+work_item_id: AID-2026-484
+title: "Repair existing A claims whose B ledger projection is incomplete"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work repairs the projection of an existing authoritative A claim into
+  the B work-item-claims ledger. Incorrect ref discovery, record validation,
+  ownership preservation, or compare-and-swap behavior could corrupt the
+  authoritative projection or misattribute a work item. The change is
+  constrained to read-only A claim discovery, validation, idempotent B
+  projection repair, and regression tests. It does not rewrite A claims,
+  transfer ownership, overwrite conflicting ledger rows, or bypass required
+  checks.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "2ca9bcaabede40b33267b12ba77ab48c8252b391"
+tracking_issue: null
+
+prompt_file: "14-ai-development/work-items/AID-2026-484/prompt-v1.md"
+prompt_sha256: "084fff62d1c87ce08214d7162d33ee4a52cda26ceec8030a420e5306e6327c28"
+prompt_file_blob_sha: "745b6825c80d624ab7430eca60d4e63b353c2ad0"
+prompt_file_commit_sha: "PENDING"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Repair scripts/ci/claim_work_item.py so a valid existing A claim is
+    projected into the authoritative B work-item-claims ledger even when the
+    work-item ID is already present in the base tree, and so a repaired
+    projection is never reported as a newly created claim.
+  in_scope:
+    - "Read refs/heads/aid-claims/<AID> without creating or mutating it, and validate the record emitted by claim_work_item_id.py."
+    - "Repair a missing B projection row from the existing A claim, idempotently, using the existing ledger schema and compare-and-swap push."
+    - "Preserve a null pull_request_number as null and refuse to bind an unowned A claim to the repair pull request."
+    - "Fail closed on conflicting or duplicate B rows without overwriting or deleting them."
+    - "Fall back to the create-only allocator only when no A claim ref exists."
+    - "Distinguish CLAIM_CREATED, PROJECTION_REPAIRED and PROJECTION_VERIFIED, with the owner taken from the A record."
+    - "Add regression tests for the repair path and wire them into the document-management self-test step."
+  out_of_scope:
+    - "Rewriting or deleting A claim refs or records."
+    - "Changing historical claim ownership or binding an unowned claim."
+    - "Overwriting, normalising or deleting conflicting or duplicate B ledger rows."
+    - "Changing branch protection, required contexts, or unrelated workflows."
+    - "Modifying or closing other pull requests."
+  contract:
+    - "A refs/heads/aid-claims/<AID> is the sole allocation authority; B refs/heads/work-item-claims is only its projection."
+    - "A repair never creates, updates or deletes an A claim ref."
+    - "Projection repair is idempotent for the same A ref and claim commit SHA."
+    - "A repaired projection is never reported as CLAIM_CREATED."
+
+evidence:
+  - "Measured on the rebased branch: scripts/ci/test_claim_work_item_projection_repair.py 13 tests, exit 0."
+  - "Measured on the rebased branch: scripts/ci/test_work_item_claims.py 24 tests, exit 0."
+  - "Measured on the rebased branch: scripts/ci/check_test_reachability.py reports 111 test files, 111 reachable, 0 unreachable."
+  - "Measured on the rebased branch: gate wiring 36 gate scripts, 2 unwired, 2 baselined, matching the inspected main baseline."
+  - "Observed on the live repository: running the repair against an existing A record printed PROJECTION_REPAIRED / PROJECTION_VERIFIED with the owner taken from the A record, and never CLAIMED."
+  - "GitHub Actions results for this pull request head are not recorded in this manifest."
+
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-484/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-484/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-484/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: scripts/ci/claim_work_item.py
+    relationship: implementation
+  - path: scripts/ci/test_claim_work_item_projection_repair.py
+    relationship: implementation
+  - path: .github/workflows/document-management.yml
+    relationship: implementation
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - '#1828'
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-484/prompt-v1.md
+    executed_prompt_sha256: 084fff62d1c87ce08214d7162d33ee4a52cda26ceec8030a420e5306e6327c28
+    executed_prompt_bytes: 5654
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-484/session-evidence.md
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: user-authorized operator (delegated by account owner)
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: DISPATCHED
+  summary: >-
+    Add a read-only probe of an existing A claim ref, validate the existing A
+    claim record including records written before provenance.claim_ref existed,
+    and repair the missing B ledger projection idempotently without rewriting
+    A. The create-only allocator remains the only allocation path when no A
+    claim exists. Success output distinguishes a created claim from a repaired
+    or verified projection.
+  pull_request: 1828
+  merge_commit: ''
+  implementation_commit: ''
+  ci_status: PENDING
+  files_changed:
+    - scripts/ci/claim_work_item.py
+    - scripts/ci/test_claim_work_item_projection_repair.py
+    - scripts/ci/test_work_item_claims.py
+    - .github/workflows/document-management.yml
+    - 14-ai-development/work-items/AID-2026-484/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-484/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-484/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "PASS: scripts/ci/test_claim_work_item_projection_repair.py (13 tests)"
+    - "PASS: scripts/ci/test_work_item_claims.py (24 tests)"
+    - "PASS: scripts/ci/check_test_reachability.py (111/111)"
+    - "NOT_RUN: GitHub Actions on the pull request head"
+    - "NOT_RUN: independent review"
