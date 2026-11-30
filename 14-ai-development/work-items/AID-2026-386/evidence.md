@@ -274,9 +274,12 @@ This corrective record does not claim:
 - that the historical `prompt-v1.md` file has been recreated;
 - that Issue #1350 or AID-2026-386 has been accepted or closed.
 
-AID-2026-386 remains in progress pending PR integration, independent
-review of an exact acceptance revision, and the applicable Owner
-acceptance decision.
+PR #1678 was merged into main at
+`ef47699acf11782a677050aec3183234a44dc971`. The implementation is
+integrated. The post-merge review of that merge commit returned `FAIL`,
+and the corrective follow-up merged by PR #1773 does not change that
+verdict. An independent review of an exact acceptance revision and the
+applicable Owner acceptance decision remain outstanding.
 
 ## Corrective boundary — candidate-tree absence (BF-01)
 
