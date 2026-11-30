@@ -16,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-29"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "430cd6f73"
+base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
 tracking_issue: "#1521"
 
 prompt_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
@@ -28,7 +28,8 @@ scope:
   objective: >-
     Correct manifest identity resolution in scripts/ci/check_work_item_claims.py
     so that an established STAGE_0_WORK_ITEM_REGISTRATION record without
-    top-level work_item_id or aid is identified through work_item.proposed_id,
+    top-level work_item_id or aid is identified through work_item.proposed_id
+    only when the required coordinator-verified identifier_status is present,
     while preserving all existing identity validation and claim semantics.
   in_scope:
     - "scripts/ci/check_work_item_claims.py"
@@ -46,14 +47,22 @@ scope:
     - "Any new ledger disposition, including OUT_OF_SCOPE."
     - "Any modification to workflows, branch protection, or required contexts."
     - "Any bilingual normative document modification."
+    - "Any modification to claim_work_item_id.py."
+    - "Any modification to check_work_item_manifest_schema.py."
+    - "Any modification to check_work_item_uniqueness.py."
   contract:
-    - "Only STAGE_0_WORK_ITEM_REGISTRATION may use work_item.proposed_id as a fallback identity."
+    - "Only STAGE_0_WORK_ITEM_REGISTRATION may use work_item.proposed_id as a nested identity declaration."
+    - "The nested proposed_id is adoptable only when work_item.identifier_status exactly equals coordinator_verified_unique_see_identifier_evidence."
     - "The nested fallback applies only when both top-level work_item_id and aid are absent."
-    - "The nested proposed_id must be a string and pass the existing AID_RE validation."
-    - "A STAGE_0 record with a top-level work_item_id conflicting with work_item.proposed_id is rejected as an identity conflict."
+    - "A populated nested proposed_id without the exact required identifier_status and without a top-level identity causes Incomplete and exit 2."
+    - "An unapproved nested proposed_id is not an identity source; when a top-level identity exists, the top-level identity remains effective and the unapproved nested declaration is ignored."
+    - "An approved nested proposed_id must be a string and pass the existing AID_RE validation."
+    - "An approved nested proposed_id that conflicts with a populated top-level identity is rejected as an identity conflict."
     - "A STAGE_0 record without a mapping work_item block or without proposed_id remains invalid when no top-level identity exists."
     - "Ordinary manifests continue to use only top-level work_item_id and aid."
-    - "Existing top-level work_item_id and aid precedence and conflict behavior remain unchanged."
+    - "Existing top-level work_item_id and aid precedence, validation, and conflict behavior remain unchanged."
+    - "Identity adoption and fail-closed handling align with policy.md section 2.1 and check_work_item_registry.py::manifest_identity."
+    - "No identity field other than the three declarations supported by policy.md section 2.1 is introduced."
     - "The AID-2026-025 date-only changed-mode regression must pass."
     - "No manifest migration is included in this tool-only pull request."
 
@@ -64,6 +73,9 @@ evidence:
   - "The reported PR #1703 change to AID-2026-025 only inserts the top-level date field."
   - "The defect is in check_work_item_claims.py identity extraction, not in date insertion or the manifest schema."
   - "Decision 114 selected path E: preserve the 71 approved migrations and fix the checker in an independent tool PR."
+  - "00-governance/registry-migration/policy.md section 2.1 defines exactly three supported identity declarations: work_item_id, aid, and work_item.proposed_id gated by the exact coordinator-verified identifier_status."
+  - "scripts/ci/check_work_item_registry.py::manifest_identity provides the authoritative implementation precedent for collecting top-level identity candidates, gating nested proposed_id by identifier_status, rejecting malformed or conflicting candidates, and returning unresolved identity for fail-closed handling."
+  - "scripts/ci/check_work_item_uniqueness.py::record_identity has a known identifier_status gating deviation and is explicitly not an implementation authority or modification target for this work item."
   - "AID-2026-025 remains an approved migration; AID-2026-047 and AID-2026-092 remain OPEN."
   - "No existing manifest data, claim ledger disposition, or PR #1703 content is migrated by this work item."
   - "The supplied job 141329919157 output is the reported failure evidence; independent reproduction remains pending."
@@ -73,6 +85,10 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_claim_work_item_id.py"
     relationship: evidence
+  - path: "00-governance/registry-migration/policy.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_registry.py"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
@@ -84,7 +100,7 @@ session_evidence:
   - role: authoring
     issue_refs:
       - "#1521"
-    implementing_ai_session: "6b0ce35d-88f0-83ec-9dbb-570488fae3df"
+    implementing_ai_session: 6b0ce35d-88f0-83ec-9dbb-570488fae3df
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
     executed_prompt_sha256: "d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c"
     executed_prompt_bytes: 20523
@@ -107,10 +123,12 @@ implementation:
   status: NOT_STARTED
   summary: >-
     The proposed correction adds a strictly gated STAGE_0 registration identity
-    fallback and regression coverage for valid, missing, invalid, conflicting,
-    and ordinary-manifest identity cases, including the real AID-2026-025
-    date-only changed-mode regression. Application and verification remain
-    pending.
+    fallback using the coordinator-verified identifier_status required by
+    policy.md section 2.1. An unapproved nested declaration without a top-level
+    identity fails closed through Incomplete; an unapproved nested declaration
+    alongside a top-level identity is ignored. Regression coverage includes
+    identity validation, declaration conflicts, and the real AID-2026-025
+    date-only changed-mode case. Application and verification remain pending.
   pull_request: PENDING
   merge_commit: ""
   implementation_commit: ""
