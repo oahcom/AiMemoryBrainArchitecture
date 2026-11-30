@@ -143,3 +143,135 @@ ledger_records=2
   reproduction, independent review, and Owner acceptance are not claimed.
 - These measurements do not establish that GitHub CI has run on a future
   pull-request head.
+
+## Corrective record — restore exact sentinel scope
+
+### Decision and reason
+
+The original path-independent objective recorded above is superseded by the
+corrective decision for AID-2026-386.
+
+PR #1645 generalized the absent-prompt sentinel predicate beyond the exact
+historical AID-2026-261 exception. The generalized predicate accepted any
+nonempty snapshot path accompanied by an all-zero SHA-256 value and an
+integer byte count of zero. This permits unrelated work-item declarations
+to bypass missing-path validation.
+
+The corrective decision is to restore the exact scope established by
+PR #1570. The exception applies only when all four conditions hold:
+
+1. The manifest path is exactly
+   `14-ai-development/work-items/AID-2026-261/manifest.yaml`.
+2. The snapshot path is exactly
+   `14-ai-development/work-items/AID-2026-261/prompt-v1.md`.
+3. The declared SHA-256 value is exactly 64 zeroes.
+4. The declared byte count is integer `0`; boolean `false` is not accepted.
+
+The same predicate must be used at both `walk_declarations` and
+`extract_manifest_pins`, with the manifest path supplied to each call.
+
+This correction does not recognize equivalent declarations in other
+work items. It does not exempt a different snapshot path under the
+AID-2026-261 manifest. Those cases remain subject to ordinary checker
+validation and must report a missing-path finding when the referenced
+path is absent.
+
+### Relationship to the original implementation record
+
+The original implementation description above records what was implemented
+for the path-independent behavior. It is retained as historical evidence
+and is not rewritten to suggest that the original session implemented the
+corrective behavior.
+
+The corrective implementation is a subsequent change. It narrows the
+predicate and changes the cross-work-item regression from an exemption
+test to a negative test requiring `PATH_MISSING`.
+
+The original implementation prompt snapshot `prompt-v1.md` is unchanged.
+Its existing manifest pin remains unchanged. No new session-evidence entry
+or prompt snapshot is introduced by this corrective record.
+
+### Corrective implementation and local commit
+
+The operator reports that the exact-scope corrective implementation and
+regression tests were committed locally as:
+
+- Branch: `fix/aid-2026-386-exact-absent-prompt-sentinel`
+- Base at branch creation: `9ff0221f1efe1058898e8c37412b6156217d1048`
+- Local commit: `07ca51b167198aefd0201b8ef04b5cfc1716c7ff`
+- Push status at the time of this record: not pushed
+- Merge status at the time of this record: not merged
+
+The corrective code restores the manifest-path and snapshot-path checks,
+passes the manifest path to both predicate call sites, changes the
+cross-AID test to require `PATH_MISSING`, and adds a same-AID altered-path
+negative test.
+
+### Operator-reported verification
+
+The operator reports the following results on local commit
+`07ca51b167198aefd0201b8ef04b5cfc1716c7ff`:
+
+```text
+python scripts/ci/test_check_manifest_blob_pins.py
+Ran 61 tests
+OK
+```
+
+```text
+python scripts/ci/check_manifest_blob_pins.py --commit 07ca51b16
+manifests=195 pins=552 ok=552 mismatch=0 path_missing=0 incomplete=0 unbound=0
+ledger_records=2
+rc=0
+```
+
+The operator also reports:
+
+- Workflow-equivalent manifest-blob-pins ratchet: `base=0 candidate=0 added=0 removed=0`, PASS.
+- Manifest parse gate: exit 0.
+- Manifest schema gate: exit 0, zero new regressions.
+- Work-item registry gate: PASS.
+- Traceability gate: exit 0, zero errors.
+- Repository hygiene gate: exit 0, zero violations.
+- Documentation-management gate: exit 0.
+- Markdown-link gate: exit 0.
+
+These are operator-supplied measurements. They have not been independently
+reproduced in this record. They are bound to the stated local commit and
+must not be represented as GitHub PR checks, merged-main results, or
+independent-review results.
+
+### Historical independent review
+
+An independent read-only review of
+`bb759e89869af8114c70322ea9dfdb021b1ead1c` returned `FAIL` because the
+sentinel predicate on that review revision did not enforce the exact
+manifest and snapshot paths.
+
+That review remains a historical finding bound to its reported SHA.
+Its conclusion is not rewritten by this corrective implementation.
+A new independent review is required against the exact acceptance
+revision after the corrective change is integrated.
+
+### Acceptance and non-claims
+
+The original path-independent objective is not treated as an
+Owner-accepted policy change. The generalized behavior introduced by
+PR #1645 is not retrospectively approved by this record.
+
+`acceptance_authority` remains `Owner acceptance not recorded`.
+
+This corrective record does not claim:
+
+- that the corrective commit has been pushed or merged;
+- that the local verification results are GitHub CI results;
+- that independent review has passed;
+- that the AID-2026-261 prompt bytes have been recovered;
+- that the retired AID-2026-261 digest and byte-count declarations have
+  been restored;
+- that the historical `prompt-v1.md` file has been recreated;
+- that Issue #1350 or AID-2026-386 has been accepted or closed.
+
+AID-2026-386 remains in progress pending PR integration, independent
+review of an exact acceptance revision, and the applicable Owner
+acceptance decision.
