@@ -40,6 +40,8 @@ document_metadata:
 
 # AID-2026-515 — Session Evidence
 
+implementing_ai_session: 6b0d3e5c-e26c-83ec-85b2-8359c3aed634
+
 ## Session role / use case
 
 IMPLEMENTER — governance adjudication and document-migration instruction authoring for `oahcom/AiMemoryBrainArchitecture`.
