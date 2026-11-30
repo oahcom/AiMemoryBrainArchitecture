@@ -1,4 +1,4 @@
-work_item_id: AID-2026-427
+work_item_id: AID-2026-435
 title: "Correct branch-protection facts in PR-GOVERNANCE-001-ENFORCEMENT"
 class: DOC/GOVERNANCE
 risk: R1
@@ -14,9 +14,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "5da5425e47077e8aec0c8618b198e56fdb454225"
 tracking_issue: "#1720"
-prompt_file: "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
-prompt_sha256: "6581cd02d1019306c4cb836133c52cca75babe2e2ff33c2251cf1bfb1fb75fc4"
-prompt_file_blob_sha: "e68efb8ac2db46312bdf023f95c2be4cb45013f4"
+prompt_file: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+prompt_sha256: "b8d06ef1e48178dd9a2f4b50ee6437b57d92ec92a339ddfe2b70c801b8a20c1b"
+prompt_file_blob_sha: "158f010631cac026e80560bf54f481094583facb"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -25,15 +25,15 @@ scope:
     - "Replace the three specified English source lines."
     - "Replace the three corresponding Chinese mirror lines."
     - "Preserve the conditional aggregate-gate rule in all six replacements."
-    - "Create the AID-2026-427 work-item evidence and manifest records."
+    - "Create the AID-2026-435 work-item evidence and manifest records."
     - "Correct the AID-2026-423 INDEX row with the supplied prompt digests, Issue number, test result, and merge facts."
-    - "Add the AID-2026-427 INDEX row."
+    - "Add the AID-2026-435 INDEX row."
   out_of_scope:
     - "Changing branch protection settings."
     - "Changing workflows, check criteria, or required contexts."
     - "Changing any documentation other than the two specified mirror documents, INDEX.md, and this work-item's records."
 
-evidence: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
 
 documentation:
   - path: "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
@@ -41,24 +41,24 @@ documentation:
   - path: "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     role: "Chinese mirror; three semantically equivalent measured-fact corrections."
   - path: "14-ai-development/work-items/INDEX.md"
-    role: "Correct AID-2026-423 row and register AID-2026-427."
-  - path: "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
+    role: "Correct AID-2026-423 row and register AID-2026-435."
+  - path: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
     role: "Executed prompt snapshot."
-  - path: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
     role: "Implementing-session evidence."
-  - path: "14-ai-development/work-items/AID-2026-427/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-435/manifest.yaml"
     role: "Work-item manifest."
 
 session_evidence:
   - role: authoring
     issue_refs:
     implementing_ai_session: "6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
-    executed_prompt_sha256: "6581cd02d1019306c4cb836133c52cca75babe2e2ff33c2251cf1bfb1fb75fc4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    executed_prompt_sha256: "b8d06ef1e48178dd9a2f4b50ee6437b57d92ec92a339ddfe2b70c801b8a20c1b"
     executed_prompt_bytes: 4655
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
 
 review:
   required: true
@@ -73,14 +73,14 @@ review:
 
 implementation:
   status: DISPATCHED
-  summary: "Prepare the six exact bilingual factual corrections and associated AID-2026-427 records; execution and validation remain pending."
+  summary: "Prepare the six exact bilingual factual corrections and associated AID-2026-435 records; execution and validation remain pending."
   files_changed:
     - "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     - "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
     - "14-ai-development/work-items/INDEX.md"
-    - "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-427/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-427/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-435/manifest.yaml"
   pull_request: PENDING
   merge_commit: ""
   implementation_commit: ""

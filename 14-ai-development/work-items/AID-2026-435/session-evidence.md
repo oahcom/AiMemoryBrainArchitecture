@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-427/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-435/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,7 +31,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-427"
+      - "AID-2026-435"
       - "PR-GOVERNANCE-001-ENFORCEMENT"
       - "Branch-protection fact synchronization"
     canonical_conflict_status: None
@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session evidence — AID-2026-427
+# Session evidence — AID-2026-435
 
 implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
 
@@ -51,14 +51,14 @@ implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
 
 | Field | Value |
 |---|---|
-| Work item ID | AID-2026-427 |
+| Work item ID | AID-2026-435 |
 | Repository | oahcom/AiMemoryBrainArchitecture |
 | Branch | docs/aid-2026-426-protection-fact-sync |
 | Base branch | main |
 | Base commit | `5da5425e47077e8aec0c8618b198e56fdb454225` |
 | Issue | PLACEHOLDER_ISSUE |
 | Implementing AI session | `6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7` |
-| Prompt snapshot | `14-ai-development/work-items/AID-2026-427/prompt-v1.md` |
+| Prompt snapshot | `14-ai-development/work-items/AID-2026-435/prompt-v1.md` |
 
 ## Execution and evidence status
 
