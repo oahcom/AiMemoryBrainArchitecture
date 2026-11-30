@@ -680,7 +680,11 @@ The reported cause is the historical external merge of PR #1673, which placed AI
 
 This is structurally analogous to the preserved AID-2026-383 `CLAIM_TREE_MISMATCH`.
 
-The historical claim is not deleted, rewritten, expired, rebound, replaced, or hidden. This record does not authorize any such mutation. The failure is recorded as a structural claim-state blocker associated with the preserved historical claim and the already-merged work-item tree state; it is not represented as a new defect introduced by the PR #1722 file diff.
+The ownership conflict for AID-2026-415 predates PR #1722: the ID was already present in the base tree following the external merge of PR #1673, while the preserved AID-2026-415 claim remained bound to PR #1673. PR #1722 touches the existing AID-2026-415 manifest. Under the claim validator's rules, that touch causes the existing ID to be included in the current claim check and exposes the pre-existing claim-tree mismatch. The failure is therefore an inherited structural condition triggered by this PR's touch of the existing manifest. It must not be described either as an ownership conflict newly created by PR #1722 or as a failure having no causal relationship to the PR #1722 diff.
+
+This condition is distinct from the historical AID-2026-383 `CLAIM_TREE_MISMATCH`, which remains a separate unresolved claim issue. The successful `Work-item claim uniqueness` context is also a separate result and does not resolve either claim-tree mismatch.
+
+The historical AID-2026-415 and AID-2026-383 claims are not deleted, rewritten, expired, rebound, replaced, or hidden. This evidence entry authorizes none of those actions. Neither the external merge of PR #1617 nor the external merge of PR #1673 is retroactively ratified, and no rollback or revert is authorized.
 
 ### Failed context B — Repository hygiene
 
@@ -724,3 +728,204 @@ The 21 successful contexts do not cancel or waive the three failed contexts. Con
 This CI record does not authorize merging PR #1722, changing historical claims, retroactively ratifying either external merge, or rolling back either merge.
 
 The AID-2026-415 work-item and review status remain `BLOCKED` pending the applicable independent review and authorized governance disposition.
+
+## N52 — Post-r11 live PR coordinate observation
+
+This is a post-review observation recorded after the completion of independent exact-head review r11. It supplements the historical review evidence and does not retroactively change what r11 independently observed.
+
+PR: #1722  
+PR URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+
+Live PR API observation:
+
+- Observation timestamp (UTC): `2026-11-30T05:32:58Z`
+- PR state: `closed`
+- API `base.sha`: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- API `head.sha`: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+
+The expected r11 coordinates were:
+
+- Base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+
+Comparison:
+
+- Base coordinate matches the expected r11 base: `YES`
+- Head coordinate matches the expected r11 reviewed head: `YES`
+
+This observation records the live PR API response at the stated time only. It does not establish that the PR remained unchanged before or after that observation, does not replace the archived r11 exact-head report, and does not authorize merging PR #1722.
+
+## N53 — Third observed external merge: PR #1722
+
+This section records the third observed external merge affecting AID-2026-415. It is a post-event evidence entry and does not retroactively alter the independent exact-head review r11.
+
+### PR API observation
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- API state: `closed`
+- API `merged`: `true`
+- `merged_at`: `2026-11-30T05:20:09Z`
+- `closed_at`: `2026-11-30T05:20:09Z`
+- `merge_commit_sha`: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Merge event observation
+
+The pull request events contain the following sequence:
+
+- `2026-11-30T05:20:09Z` — `closed`
+- `2026-11-30T05:20:09Z` — `merged`, actor `oahcom`, commit `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Git observation
+
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- The merge commit is an ancestor of the observed `main` tip `6edb5f942` (`git merge-base --is-ancestor` exited 0).
+
+### Governance state at the merged head
+
+The merged head is exactly the head reviewed by independent exact-head review r11:
+
+- Review: r11
+- Reviewed base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Reviewed head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Review verdict: `BLOCKED`
+- Required contexts at that head: 23 success, 1 failure
+- Failing context: `Work item ID claim`
+- Failure: `CLAIM_TREE_MISMATCH` for AID-2026-415
+
+The merged content did not include the subsequent F-02 PR-body clarification or F-03 evidence clarification. The r11 review archive files were also not part of the merged PR #1722 content.
+
+### Classification and boundary
+
+PR #1722 was merged externally while its exact-head governance review was BLOCKED. This entry records that event; it does not convert the event into an authorized or compliant merge.
+
+The merge does not retroactively change the r11 verdict, does not resolve the AID-2026-415 claim-tree mismatch, and does not resolve the separate historical AID-2026-383 claim issue.
+
+The successful `Work-item claim uniqueness` context remains distinct from the failing `Work item ID claim` context. It does not cancel or resolve the claim-tree mismatch.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden. Neither PR #1617, PR #1673, nor PR #1722 is retroactively ratified by this evidence entry. No rollback or revert is authorized.
+
+## N55 — Fourth observed external merge: PR #1740
+
+This section records the fourth observed external merge affecting AID-2026-415. It is a post-event evidence entry and does not retroactively alter the independent exact-head review r12.
+
+### PR API observation
+
+- Pull request: #1740
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1740
+- API state after merge: `closed`
+- API `merged`: `true`
+- `merged_at`: `2026-11-30T05:57:36Z`
+- `merge_commit_sha`: `733d7ab72518d62026a7f310b45260f23819a5ad`
+- Merged head: `ce73eba3737446ee55cff91afd9f2448ef20d9b7`
+- Merged base: `ef47699acf11782a677050aec3183234a44dc971`
+
+### Git observation
+
+- Merge commit: `733d7ab72518d62026a7f310b45260f23819a5ad`
+- Observed `main` tip: `733d7ab72518d62026a7f310b45260f23819a5ad`
+
+The merge commit was observed as the `main` tip after the merge. This Git observation is recorded separately from the PR API merge metadata.
+
+### Relationship to independent review r12
+
+The merged head is exactly the head designated for independent exact-head review r12:
+
+- Review: r12
+- Session: `6b0d10cb-1498-83ec-a693-1a9bb01c39ce`
+- Recorded base: `ef47699acf11782a677050aec3183234a44dc971`
+- Reviewed head: `ce73eba3737446ee55cff91afd9f2448ef20d9b7`
+- Review verdict: `BLOCKED`
+
+Review r12 independently identified that PR #1740 had been merged before the review was complete. It recorded the merge as an observed event, not an approved action.
+
+The subsequent r12 verdict remains `BLOCKED` for the exact coordinates stated above. The external merge does not change that historical verdict.
+
+### Classification and boundary
+
+PR #1740 was externally merged while its independent exact-head review was in progress and before the final r12 `BLOCKED` conclusion was available.
+
+This entry records that event only. It does not ratify or approve PR #1740, does not convert the merge into an authorized action, and does not make the AID-2026-415 proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this evidence entry. No attempt to reconstruct or restore an unavailable historical claim ref is authorized. No rollback or revert is authorized.
+
+## N55 — Historical claim-ref availability observations
+
+This section records observations that the two historical claim refs were not available from the remote repository at the time of the checks described below.
+
+It does not establish when, why, or by whom either ref became unavailable. It does not establish that a particular actor deleted, rewrote, expired, rebound, or replaced either historical claim. No causal relationship to PR #1722, PR #1740, or any other pull request is asserted.
+
+### AID-2026-383
+
+Historical claim record:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-383`
+- Historical claim commit recorded in the available evidence: `8539298179a1263793b2f8c19a3f414855b5976b`
+- Recorded commit creation time: `2026-11-29T06:34:58Z`
+
+Current remote availability observations:
+
+- `git ls-remote origin refs/heads/aid-claims/AID-2026-383`: no output.
+- GitHub ref lookup: HTTP 404, as reported by the independent r12 review.
+- The ref was not present in the matching-refs results examined by that review.
+- Observation timestamp(s) (UTC): `2026-11-30T06:10:57Z` (git ls-remote returned no output; GitHub ref lookup HTTP 404)
+
+The historical commit record is retained as historical evidence. The current remote ref was not independently retrievable at the observation time.
+
+The available observations do not establish the last time the ref was present, the time or mechanism by which it became unavailable, the responsible actor, or whether the commit remains reachable through another ref or object-retention mechanism.
+
+### AID-2026-415
+
+Historical claim record:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-415`
+- Previously observed claim commit: `f78b6d9cb90ae9535f881d0d93d302fcb31ef3e4`
+- Previously recorded claim binding: PR #1673
+- Previously observed as present during the r11 period.
+
+Current remote availability observations:
+
+- `git ls-remote origin refs/heads/aid-claims/AID-2026-415`: no output.
+- GitHub ref lookup: HTTP 404, as reported by the independent r12 review.
+- The ref was not present in the matching-refs results examined by that review.
+- Observation timestamp(s) (UTC): `2026-11-30T06:10:58Z` (git ls-remote returned no output; GitHub ref lookup HTTP 404)
+
+The earlier observation that the ref existed and the current observation that it is unavailable are distinct time-bounded observations. The available evidence does not establish when the ref became unavailable, the mechanism, or the responsible actor.
+
+### Related claim-ref namespace observations
+
+At the time of the reported inspection:
+
+- 20 other refs under `refs/heads/aid-claims/` were observed.
+- `refs/heads/aid-claims/AID-2026-383` and `refs/heads/aid-claims/AID-2026-415` were not among the observed refs.
+- `refs/heads/work-item-claims` was observed at `a16ec29e48e825c597e563719da995bd71f63cb1`.
+- Its previously observed value was `df8050340c453ac827402a075e79e70602d0db54`.
+
+These namespace observations are recorded as separate remote-state facts. They do not establish that the `work-item-claims` ref update caused either historical claim ref to become unavailable.
+
+### Attribution and governance boundary
+
+The current evidence supports the statement that both historical claim refs were unavailable from the remote at the observation time.
+
+The current evidence does not support attributing the unavailability to:
+- PR #1722;
+- PR #1740;
+- the author or merger of either pull request;
+- the repository Owner;
+- any particular automation, person, or maintenance operation.
+
+The historical claim records and their previously recorded commit identities remain part of the audit history. The absence of a currently advertised remote ref does not authorize deletion, rewriting, expiration, rebinding, replacement, or concealment of historical claim evidence.
+
+No attempt to recreate or restore either ref is authorized by this observation.
+
+This section does not resolve the historical AID-2026-383 or AID-2026-415 claim-governance issues and does not change AID-2026-415 from `BLOCKED`.

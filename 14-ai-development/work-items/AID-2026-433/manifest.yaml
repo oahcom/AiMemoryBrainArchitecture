@@ -1,0 +1,197 @@
+work_item_id: AID-2026-433
+title: "Repin the 71 date migration ledger resolutions to the squash merge commit"
+class: GOVERNANCE/DATA
+risk: R1
+risk_rationale: >-
+  The legacy disposition ledger contains 71 migrated top_level.date.required
+  entries whose resolution_commit points to the pre-squash data branch commit.
+  That commit is not reachable from main because PR #1703 was squash-merged.
+  The repository-owned ledger builder has been measured to update exactly
+  those 71 records, including their derived resolution_evidence, when run
+  against the current main tree. The repair preserves all dispositions,
+  finding identities, migration dates, and aggregate counts. No ledger
+  schema change or manual JSON editing is authorized.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "bb85159d74a4566bf74390e5e44650cfa731c895"
+tracking_issue: "#1521"
+
+required_top_level_keys:
+  - work_item_id
+  - title
+  - class
+  - risk
+  - risk_rationale
+  - status
+  - id_status
+  - sponsor
+  - accountable_owner
+  - acceptance_authority
+  - attribution
+  - date
+  - repository
+  - base_branch
+  - base_commit_sha
+  - scope
+  - evidence
+  - documentation
+  - session_evidence
+  - implementation
+
+prompt_id: AID-2026-433-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-433/prompt-v1.md
+prompt_file_blob_sha: "af5770299f2457ddbb0ec16357486c01ddd3ca37"
+prompt_sha256: "d787b22ad4a1f832b970bb90ca3165eb14e5367187d18430fb2c61e01b7c17c3"
+prompt_bytes: 1231
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Regenerate the work-item legacy disposition ledger with the repository-owned
+    build_legacy_ledger.py tool so that the 71 /date MIGRATED records point to
+    the squash commit that actually landed on main, and their derived
+    resolution_evidence is synchronized with that reachable commit.
+  issue: "#1521"
+  issue_refs:
+    - "#1521"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-433/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-433/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-433/session-evidence.md"
+  files_to_modify:
+    - "14-ai-development/reports/work-item-legacy-disposition.json"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Regenerate the legacy disposition ledger using scripts/ci/build_legacy_ledger.py."
+    - "Update resolution_commit for exactly the 71 /date MIGRATED records."
+    - "Allow the builder-derived resolution_evidence for those same records to change with resolution_commit."
+    - "Preserve every finding identity, rule_id, pointer, disposition, source evidence, and migration date."
+    - "Preserve aggregate MIGRATED and OPEN counts."
+    - "Register this Work Item in the Work Items index."
+    - "Document the pre-squash branch commit as historical provenance in the PR evidence, without adding a ledger schema field."
+  files_out_of_scope:
+    - "Any manual JSON editing of the legacy disposition ledger."
+    - "Any new ledger schema field."
+    - "Any disposition change or finding identity change."
+    - "Any change to the 71 manifest date values."
+    - "Any change to AID-2026-047 or AID-2026-092, which remain OPEN."
+    - "Any revert or re-merge of PR #1703."
+    - "Any change to the workflow, claim checker, or branch protection."
+  change_boundary: >-
+    Rebuild the ledger at the current main tree with the repository-owned
+    builder. The only permitted ledger differences are resolution_commit and
+    the corresponding derived resolution_evidence for the 71 /date MIGRATED
+    entries. No other record or aggregate count may change.
+
+evidence:
+  - "PR #1703 was squash-merged with merge commit SHA 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7."
+  - "The squash commit has one parent, 5da5425e4, and is the commit that actually landed the PR contents on main."
+  - "The pre-squash data branch commit was 36c41d3b05a7c948ba3faf5c95a4a19aa1868e42."
+  - "The pre-squash branch commit is not an ancestor of main after the squash merge."
+  - "The 71 /date MIGRATED ledger entries still referenced the pre-squash branch commit after PR #1703 merged."
+  - "The current ledger counts were measured as MIGRATED=315 and OPEN=777."
+  - "The /date subset was measured as 71 MIGRATED and 2 OPEN."
+  - "Running scripts/ci/build_legacy_ledger.py against origin/main was measured to change only the 71 /date records, updating resolution_commit and resolution_evidence while preserving all counts."
+  - "No ledger file change, CI result, merge, independent review, or Owner acceptance is asserted by this registration."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-433/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-433/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-433/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/reports/work-item-legacy-disposition.json"
+    relationship: implementation
+  - path: "scripts/ci/build_legacy_ledger.py"
+    relationship: implementation
+  - path: "00-governance/registry-migration/policy.md"
+    relationship: normative
+  - path: "00-governance/registry-migration/policy.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: "The ledger is regenerated using the repository-owned builder."
+    measurement: "Run scripts/ci/build_legacy_ledger.py against the current origin/main tree."
+    expected_result: "The output is generated by the repository tool; no hand-edited JSON is used."
+  - id: AC2
+    description: "Exactly the 71 /date MIGRATED entries receive updated resolution references."
+    measurement: "Compare the before and after ledger records by finding identity and inspect the changed fields."
+    expected_result: "Exactly 71 records change, and only resolution_commit plus derived resolution_evidence differ."
+  - id: AC3
+    description: "The new resolution commit is the squash commit that landed PR #1703."
+    measurement: "Check that 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7 is reachable from main and matches all 71 regenerated resolution_commit values."
+    expected_result: "All 71 entries reference the reachable squash commit."
+  - id: AC4
+    description: "The aggregate and /date counts remain unchanged."
+    measurement: "Run the ledger builder and inspect its summary."
+    expected_result: "MIGRATED=315, OPEN=777, /date MIGRATED=71, /date OPEN=2."
+  - id: AC5
+    description: "The two records without derivable first-add commits remain OPEN."
+    measurement: "Inspect AID-2026-047 and AID-2026-092 in the ledger and manifest diff."
+    expected_result: "Both remain OPEN and neither manifest is changed."
+  - id: AC6
+    description: "The pre-squash SHA is documented as historical provenance without changing the ledger schema."
+    measurement: "Inspect the PR body and complete diff."
+    expected_result: "The old SHA is explained in PR documentation only; no new ledger field is introduced."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Ledger regeneration and independent exact-Head review have not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The authorized repair is a deterministic regeneration of the legacy
+    disposition ledger from the current main tree. The repository builder is
+    expected to repin exactly 71 /date MIGRATED records to the reachable
+    squash commit and synchronize their derived resolution_evidence, without
+    changing dispositions or aggregate counts.
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/reports/work-item-legacy-disposition.json"
+    - "14-ai-development/work-items/AID-2026-433/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-433/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-433/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/build_legacy_ledger.py --root . --tree origin/main --output 14-ai-development/reports/work-item-legacy-disposition.json --force"
+    - "Compare the generated ledger with the pre-change ledger and verify exactly 71 records changed."
+    - "Verify all 71 changed records have resolution_commit 2d06cfb1fd1a5ed6e3e6babb0ac75e2dae88d6e7."
+    - "Verify MIGRATED=315, OPEN=777, /date MIGRATED=71, and /date OPEN=2."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-433/prompt-v1.md"
+    executed_prompt_sha256: "d787b22ad4a1f832b970bb90ca3165eb14e5367187d18430fb2c61e01b7c17c3"
+    executed_prompt_bytes: 1231
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-433/session-evidence.md"

@@ -20,8 +20,8 @@ prompt:
 baseline:
   repository: oahcom/AiMemoryBrainArchitecture
   target_branch: main
-  base_sha: 5ab18f57f3f7e44e848c204c1386578fb6c12d18
-  base_sha_source: git pull origin main at registration time
+  base_sha: 5ab18f57f3505cc26f1df457033fd9a5b8cf4aaa
+  base_sha_source: parent of registration commit c33a1bcd36f767c96f641d2a154f34d102ce2645
 deliverables:
   - 14-ai-development/AI-SESSION-MGMT-001.md (target, not yet created)
   - 14-ai-development/work-items/INDEX.md (registration)
