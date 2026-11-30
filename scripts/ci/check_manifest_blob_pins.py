@@ -392,6 +392,8 @@ def pointer_token(key: Any) -> str:
 def walk_declarations(
     node: Any,
     manifest_path: str,
+    git: Git,
+    commit: str,
     pointer: str = "",
 ):
     """Yield blob_sha256 declarations, excluding valid absent-prompt sentinels."""
@@ -405,7 +407,7 @@ def walk_declarations(
                     if not (
                         key == "executed_prompt_sha256"
                         and is_absent_prompt_snapshot_sentinel(
-                            manifest_path, current
+                            manifest_path, current, git, commit
                         )
                     ):
                         yield child, key, value, current
@@ -454,9 +456,11 @@ def discover_manifests(git: Git, commit: str) -> list[str]:
 def is_absent_prompt_snapshot_sentinel(
     manifest_path: str,
     container: Any,
+    git: Git,
+    commit: str,
 ) -> bool:
     """Recognize only the exact historical AID-2026-261 absent-prompt sentinel."""
-    return (
+    if not (
         manifest_path
         == "14-ai-development/work-items/AID-2026-261/manifest.yaml"
         and isinstance(container, dict)
@@ -465,7 +469,13 @@ def is_absent_prompt_snapshot_sentinel(
         and container.get("executed_prompt_sha256") == "0" * 64
         and type(container.get("executed_prompt_bytes")) is int
         and container.get("executed_prompt_bytes") == 0
-    )
+    ):
+        return False
+
+    snapshot_path = container["executed_prompt_snapshot_file"]
+
+    # The exception represents an absent path, not an empty real file.
+    return not git.has_path(commit, snapshot_path)
 
 
 def validate_current_prompt_pair(
@@ -532,6 +542,8 @@ def extract_manifest_pins(
     reference_mode_issues: list[ReferenceModeIssue] | None = None,
     allow_missing_reference_mode: bool = False,
     allow_legacy_prompt_pairs: bool = False,
+    *,
+    git: Git,
 ) -> list[Pin]:
     """Extract supported pins and apply the Owner Option C reference semantics."""
     pins: list[Pin] = []
@@ -873,7 +885,9 @@ def extract_manifest_pins(
 
         field = f"session_evidence[{index}].executed_prompt_snapshot_file"
         path_key = "executed_prompt_snapshot_file"
-        if is_absent_prompt_snapshot_sentinel(manifest_path, item):
+        if is_absent_prompt_snapshot_sentinel(
+            manifest_path, item, git, default_commit
+        ):
             continue
         if not allow_legacy_prompt_pairs:
             validate_current_prompt_pair(
@@ -924,6 +938,7 @@ def load_manifest_pins(
         reference_mode_issues=reference_mode_issues,
         allow_missing_reference_mode=allow_missing_reference_mode,
         allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
+        git=git,
     )
 
 
@@ -990,6 +1005,8 @@ def verify_blob_sha256_declarations(
         for pointer, field, declared, container in walk_declarations(
             document,
             manifest_path,
+            git,
+            commit,
         ):
             # Empty/null placeholders are not blob identities.
             if declared is None or (
