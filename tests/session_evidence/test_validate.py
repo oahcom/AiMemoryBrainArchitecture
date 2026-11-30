@@ -2661,3 +2661,215 @@ class NoRelatedIssueDeclarationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class MarkdownSessionEvidenceRegressionTests(unittest.TestCase):
+
+    def test_inline_code_mask_uses_real_backreference(self):
+        line = "The example is `Session evidence reference(s):` here"
+        masked = validate._mask_inline_code_spans(line)
+        self.assertEqual(len(masked), len(line))
+        self.assertNotIn("Session evidence reference(s)", masked)
+
+    def test_inline_code_label_is_not_a_field_declaration(self):
+        body = (
+            "## Session evidence reference(s)\n"
+            "- <P>\n"
+            "- `AI-assisted work`: YES\n"
+        )
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            "- <P>",
+        )
+        self.assertIsNone(
+            validate._extract_field(body, "AI-assisted work")
+        )
+
+    def test_bold_field_terminates_previous_field(self):
+        body = (
+            "## Session evidence reference(s)\n"
+            "- <P>\n"
+            "**AI-assisted work:** YES\n"
+        )
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            "- <P>",
+        )
+        self.assertEqual(
+            validate._extract_field(body, "AI-assisted work"),
+            "YES",
+        )
+
+    def test_backtick_wrapped_field_is_not_a_declaration(self):
+        body = (
+            "## Session evidence reference(s)\n"
+            "- <P>\n"
+            "- `AI-assisted work`: YES\n"
+        )
+        self.assertIsNone(
+            validate._extract_field(body, "AI-assisted work")
+        )
+
+    def test_four_space_indented_code_does_not_declare_field(self):
+        body = (
+            "Example:\n"
+            "\n"
+            "    AI-assisted work: YES\n"
+        )
+        self.assertIsNone(
+            validate._extract_field(body, "AI-assisted work")
+        )
+
+    def test_indented_fence_inside_list_is_ignored(self):
+        body = (
+            "## Session evidence reference(s)\n"
+            "- real-path\n"
+            "\n"
+            "    ```text\n"
+            "    AI-assisted work: YES\n"
+            "    ```\n"
+        )
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            "- real-path",
+        )
+
+    def test_list_continuation_is_not_indented_code(self):
+        body = (
+            "## Session evidence reference(s)\n"
+            "- first-path\n"
+            "    continuation text\n"
+        )
+        self.assertEqual(
+            validate._extract_field(
+                body,
+                "Session evidence reference(s)",
+            ),
+            "- first-path\n    continuation text",
+        )
+
+    def test_fenced_mapping_example_does_not_win(self):
+        body = (
+            "```markdown\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "| #9999 | YES | fake-path |\n"
+            "```\n"
+            "\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "| #1700 | YES | real-path |\n"
+        )
+        self.assertEqual(
+            validate.parse_pr_issue_table(body, REPOSITORY),
+            {1700: ("YES", ["real-path"])},
+        )
+
+    def test_inline_code_issue_reference_is_ignored(self):
+        body = (
+            "## Related issue(s)\n"
+            "- #1700 (see `#1` doc)\n"
+        )
+        self.assertEqual(
+            validate.parse_related_issues(body, REPOSITORY),
+            [1700],
+        )
+
+    def test_escaped_issue_hash_is_not_a_reference(self):
+        body = "## Related issue(s)\n- \\#123\n"
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no parseable Related Issues",
+        ):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_reference_line_normalization(self):
+        cases = (
+            ("- `P`", ["P"]),
+            ("- **`P`**", ["P"]),
+            ("- `P`.", ["P"]),
+            ("+ `P`", ["P"]),
+            ("- [P](https://example.invalid)", ["P"]),
+            ("- <code>P</code>", ["P"]),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(
+                    validate._parse_reference_lines(source, "test"),
+                    expected,
+                )
+
+    def test_reference_with_trailing_comment_is_rejected(self):
+        with self.assertRaises(validate.ValidationError):
+            validate._parse_reference_lines(
+                "- `P` (round 2)",
+                "test",
+            )
+
+    def test_inline_code_none_is_not_no_issue_declaration(self):
+        body = "## Related issue(s)\n- `NONE`\n"
+        with self.assertRaises(validate.ValidationError):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_duplicate_real_none_declarations_still_fail(self):
+        body = (
+            "Related issue(s): NONE\n"
+            "## Related issue(s)\n"
+            "NONE\n"
+        )
+        with self.assertRaises(validate.ValidationError):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_manifest_issue_refs_inline_empty_list_is_accepted(self):
+        entry = support.make_entry(1700)
+        manifest = support.make_manifest([entry])
+        manifest = manifest.replace(
+            "    issue_refs:\n"
+            f'      - "{validate._canonical_issue_url(1700, REPOSITORY)}"\n',
+            "    issue_refs: []\n",
+        )
+        result = validate.parse_manifest_session_entries(
+            manifest,
+            "manifest.yaml",
+        )
+        self.assertEqual(result[0]["issue_refs"], [])
+
+    def test_manifest_issue_refs_eight_space_items_are_preserved(self):
+        entry = support.make_entry(1700)
+        manifest = support.make_manifest([entry])
+        manifest = manifest.replace(
+            "      - ",
+            "        - ",
+        )
+        result = validate.parse_manifest_session_entries(
+            manifest,
+            "manifest.yaml",
+        )
+        self.assertEqual(
+            result[0]["issue_refs"],
+            [validate._canonical_issue_url(1700, REPOSITORY)],
+        )
+
+    def test_manifest_duplicate_issue_refs_declaration_is_rejected(self):
+        entry = support.make_entry(1700)
+        manifest = support.make_manifest([entry])
+        manifest = manifest.replace(
+            "    issue_refs:\n",
+            "    issue_refs: []\n    issue_refs:\n",
+            1,
+        )
+        with self.assertRaises(validate.ValidationError):
+            validate.parse_manifest_session_entries(
+                manifest,
+                "manifest.yaml",
+            )
