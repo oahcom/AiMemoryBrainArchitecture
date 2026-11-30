@@ -6,6 +6,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -61,6 +62,13 @@ DOC_RELATIONSHIPS = {
 IMPL_STATUSES = {
     "NOT_STARTED", "IN_PROGRESS", "IMPLEMENTED", "BLOCKED", "NOT_APPLICABLE",
 }
+
+STAGE0_RECORD_TYPE = "STAGE_0_WORK_ITEM_REGISTRATION"
+APPROVED_STAGE0_IDENTIFIER_STATUS = (
+    "coordinator_verified_unique_see_identifier_evidence"
+)
+WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3}$")
+FIX_ID_RE = re.compile(r"^FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*$")
 
 SCHEMA_ROOT_KEYS = {"schema_version", "required_top_level_keys", "fields"}
 SCHEMA_FIELD_KEYS = {
@@ -197,6 +205,97 @@ def _parse_yaml(content: str, label: str) -> Any:
 # Legacy validation path. Its rules and default invocation semantics remain.
 # ---------------------------------------------------------------------------
 
+def _valid_identity_candidate(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and (
+            WORK_ITEM_ID_RE.fullmatch(value) is not None
+            or FIX_ID_RE.fullmatch(value) is not None
+        )
+    )
+
+
+def _stage0_identity_state(data: dict) -> tuple[bool, list[str]]:
+    """
+    Return whether a STAGE_0 identity declaration satisfies the legacy
+    work_item_id requirement, together with explicit identity errors.
+
+    Top-level work_item_id and aid remain identity declarations.
+    Nested work_item.proposed_id is considered only when its sibling
+    identifier_status has the exact coordinator-approved value.
+    """
+    if data.get("record_type") != STAGE0_RECORD_TYPE:
+        return False, []
+
+    work_item = data.get("work_item")
+    if not isinstance(work_item, dict):
+        work_item = {}
+
+    top_level_candidates = [
+        (key, data[key])
+        for key in ("work_item_id", "aid")
+        if data.get(key) is not None
+    ]
+
+    proposed_id = work_item.get("proposed_id")
+    nested_declared = proposed_id is not None
+    nested_approved = (
+        nested_declared
+        and work_item.get("identifier_status")
+        == APPROVED_STAGE0_IDENTIFIER_STATUS
+    )
+
+    errors: list[str] = []
+
+    if nested_declared and not nested_approved:
+        errors.append(
+            "STAGE_0 work_item.proposed_id is not an accepted identity: "
+            "work_item.identifier_status must equal "
+            f"{APPROVED_STAGE0_IDENTIFIER_STATUS!r}"
+        )
+
+    identity_declared = bool(top_level_candidates) or nested_approved
+
+    candidates = list(top_level_candidates)
+    if nested_approved:
+        candidates.append(("work_item.proposed_id", proposed_id))
+
+    # Preserve the historical behavior for a single top-level work_item_id.
+    # When multiple declarations are populated, or a nested declaration is
+    # approved, apply the registry's all-candidates-valid-and-identical rule.
+    must_resolve_all_candidates = (
+        len(candidates) > 1
+        or (len(candidates) == 1 and candidates[0][0] == "aid")
+        or nested_approved
+    )
+
+    if must_resolve_all_candidates:
+        invalid_labels = [
+            label
+            for label, value in candidates
+            if not _valid_identity_candidate(value)
+        ]
+
+        if invalid_labels:
+            errors.append(
+                "STAGE_0 manifest identity declarations contain invalid "
+                "identifier(s): "
+                + ", ".join(invalid_labels)
+                + "; every populated identity declaration must be a valid "
+                "AID or FIX identifier"
+            )
+        else:
+            distinct_values = {value for _, value in candidates}
+            if len(distinct_values) != 1:
+                errors.append(
+                    "STAGE_0 manifest identity declarations conflict: "
+                    "work_item_id, aid, and an approved "
+                    "work_item.proposed_id must all identify the same item"
+                )
+
+    return identity_declared, errors
+
+
 def validate_text(
     content: str,
     label: str = "<manifest>",
@@ -211,7 +310,17 @@ def validate_text(
     if not isinstance(data, dict):
         return ["document root must be a mapping"]
 
+    stage0_identity_declared, stage0_identity_errors = (
+        _stage0_identity_state(data)
+    )
+    errors.extend(stage0_identity_errors)
+
     for key in REQUIRED:
+        if (
+            key == "work_item_id"
+            and stage0_identity_declared
+        ):
+            continue
         if key not in data:
             errors.append(f"missing required top-level key: {key}")
 
