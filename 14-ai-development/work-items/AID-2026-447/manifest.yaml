@@ -13,7 +13,15 @@ accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-30"
-review: PENDING
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
 repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
