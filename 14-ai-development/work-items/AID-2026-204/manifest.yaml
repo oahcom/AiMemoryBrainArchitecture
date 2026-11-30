@@ -71,8 +71,8 @@ carrier:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
-  reviewer_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
   exception_ref: null
