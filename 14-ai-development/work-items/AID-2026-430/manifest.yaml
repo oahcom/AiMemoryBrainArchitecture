@@ -124,7 +124,7 @@ documentation:
   - path: ".github/workflows/repository-hygiene.yml"
     relationship: implementation
   - path: "14-ai-development/work-items/INDEX.md"
-    relationship: registry
+    relationship: reference
 
 prompt_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
 prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
