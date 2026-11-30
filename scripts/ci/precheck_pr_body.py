@@ -17,6 +17,7 @@ SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 if str(SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPT_ROOT))
 
+from scripts.ci import check_work_item_claims as claim_checker
 from scripts.governance.session_evidence.validate import (
     ValidationError,
     _extract_field,
@@ -26,14 +27,14 @@ from scripts.governance.session_evidence.validate import (
     parse_related_issues,
 )
 
+# Retained for compatibility with callers/tests that import the old names.
 CLAIM_REF = "refs/remotes/origin/work-item-claims"
 CLAIM_LEDGER = "14-ai-development/work-items/registry/work-item-claims.yaml"
+AID_CLAIM_REF_PREFIX = "refs/remotes/origin/aid-claims/"
 DEFAULT_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
 DEFAULT_AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC = "2026-12-01T00:00:00Z"
-AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV = (
-    "AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC"
-)
+AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV = "AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC"
 
 WORK_ITEM_RE = re.compile(r"^AID-\d{4}-\d{3,}$")
 CLAIM_ENTRY_RE = re.compile(r"^- work_item_id: (.+?)\s*$")
@@ -64,11 +65,9 @@ def _claim_entries(document: str) -> list[dict[str, str | None]]:
     entries: list[dict[str, str | None]] = []
     current: dict[str, str | None] | None = None
     in_claims = False
-
     for line in lines[claims_index + 1:]:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-
         entry_match = CLAIM_ENTRY_RE.match(line)
         if entry_match:
             if current is not None:
@@ -76,12 +75,10 @@ def _claim_entries(document: str) -> list[dict[str, str | None]]:
             current = {"work_item_id": _yaml_scalar(entry_match.group(1))}
             in_claims = True
             continue
-
         if not in_claims:
             if not line.startswith(" "):
                 break
             continue
-
         field_match = re.match(
             r"^  (status|expires_at|pull_request|repository):(?:[ \t]*(.*))?$",
             line,
@@ -90,7 +87,6 @@ def _claim_entries(document: str) -> list[dict[str, str | None]]:
             current[field_match.group(1)] = _yaml_scalar(
                 field_match.group(2) or ""
             )
-
     if current is not None:
         entries.append(current)
     return entries
@@ -114,43 +110,24 @@ def _parse_effective_at(value: str) -> datetime:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError(
-            f"invalid {AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV} timestamp "
-            f"{value!r}"
+            f"invalid {AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV} timestamp {value!r}"
         ) from exc
-
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
 
 
-def _claim_is_expired(
-    entry: dict[str, str | None],
-) -> tuple[bool, str | None]:
-    status = (entry.get("status") or "").strip().upper()
-    expiry_text = entry.get("expires_at")
-    expiry = _parse_expiry(expiry_text)
-
-    if status in EXPIRED_STATUSES:
-        return True, expiry_text
-    if expiry is not None and expiry <= datetime.now(timezone.utc):
-        return True, expiry_text
-    return False, expiry_text
-
-
-def _format_claim_context(entry: dict[str, str | None]) -> str:
-    details = []
-    if entry.get("repository"):
-        details.append(f"repository={entry['repository']}")
-    if entry.get("pull_request"):
-        details.append(f"pull_request={entry['pull_request']}")
-    return f" ({', '.join(details)})" if details else ""
+def _historical_evidence_is_na(references: list[str]) -> bool:
+    """Return whether a parsed mapping evidence cell represents only N/A."""
+    return not references or (
+        len(references) == 1 and references[0].strip().upper() == "N/A"
+    )
 
 
 def _repository_slug_from_remote(remote: str) -> str | None:
     remote = remote.strip()
     if not remote:
         return None
-
     if remote.startswith("git@github.com:"):
         path = remote.split(":", 1)[1]
     else:
@@ -158,23 +135,11 @@ def _repository_slug_from_remote(remote: str) -> str | None:
         if parsed.hostname not in {"github.com", "www.github.com"}:
             return None
         path = parsed.path.lstrip("/")
-
     path = path.removesuffix(".git").strip("/")
     parts = path.split("/")
     if len(parts) != 2 or not all(parts):
         return None
     return f"{parts[0]}/{parts[1]}"
-
-
-def _historical_evidence_is_na(references: list[str]) -> bool:
-    """Return whether a parsed mapping evidence cell represents only N/A."""
-    if not references:
-        return True
-
-    return (
-        len(references) == 1
-        and references[0].strip().upper() == "N/A"
-    )
 
 
 class Preflight:
@@ -185,14 +150,17 @@ class Preflight:
         repo_root: Path,
         pull_request: int | None = None,
         clock: Any = None,
+        base_ref: str = "origin/main",
     ) -> None:
         self.body = body
         self.work_item = work_item
         self.repo_root = repo_root.resolve()
         self.pull_request = pull_request
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.base_ref = base_ref
         self.errors: list[str] = []
         self.warnings: list[str] = []
+        self.incomplete = False
 
     def git_output(self, *args: str) -> str | None:
         try:
@@ -204,7 +172,7 @@ class Preflight:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=5,
+                timeout=120,
             )
         except (OSError, subprocess.TimeoutExpired):
             return None
@@ -216,80 +184,117 @@ class Preflight:
         remote = self.git_output("config", "--get", "remote.origin.url")
         return _repository_slug_from_remote(remote or "") or DEFAULT_REPOSITORY
 
+    def _claim_incomplete(self, message: str) -> None:
+        self.incomplete = True
+        self.errors.append(f"WORK_ITEM_ID_CLAIM_INCOMPLETE: {message}")
+
     def check_local_claim(self) -> None:
-        """Check the local remote-tracking ledger without contacting GitHub."""
-        if self.git_output("show-ref", "--verify", "--quiet", CLAIM_REF) is None:
+        """Check base-tree ownership and the local A claim snapshot, offline."""
+        if not claim_checker.AID_RE.fullmatch(self.work_item):
+            self.errors.append(
+                f"WORK_ITEM_ID_INVALID: {self.work_item!r} is not a valid "
+                "AID work-item ID"
+            )
+            return
+
+        # The imported checker uses its module-global cwd. Set it explicitly
+        # because Preflight may inspect a repository other than process CWD.
+        claim_checker._GIT_CWD = str(self.repo_root)
+
+        base_sha = self.git_output(
+            "rev-parse", "--verify", f"{self.base_ref}^{{commit}}"
+        )
+        if not base_sha:
+            self.incomplete = True
+            self.errors.append(
+                "WORK_ITEM_ID_BASE_INCOMPLETE: cannot resolve/read base ref "
+                f"{self.base_ref!r}; ownership was not evaluated"
+            )
+            return
+
+        try:
+            base_ids, _base_mismatches = claim_checker.manifest_map_at(base_sha)
+        except claim_checker.Incomplete as exc:
+            self.incomplete = True
+            self.errors.append(
+                "WORK_ITEM_ID_BASE_INCOMPLETE: cannot read manifest ownership "
+                f"from {self.base_ref!r} ({base_sha}): {exc}"
+            )
+            return
+
+        base_paths = base_ids.get(self.work_item, [])
+        in_base = bool(base_paths)
+
+        claim_ref = f"{AID_CLAIM_REF_PREFIX}{self.work_item}"
+        claim_sha = self.git_output(
+            "rev-parse", "--verify", f"{claim_ref}^{{commit}}"
+        )
+
+        # B is intentionally not consulted. It is a disposable cache and can
+        # neither create nor override authority held by A.
+        if in_base and claim_sha:
+            self.errors.append(
+                f"CLAIM_TREE_MISMATCH {self.work_item} ref={claim_ref} "
+                f"commit={claim_sha}: the id is already present in the base "
+                f"tree at {base_paths[0]}; a claim cannot authorise an id "
+                "the tree already owns"
+            )
+            return
+
+        if in_base and not claim_sha:
             self.warnings.append(
-                "WARNING WORK_ITEM_ID_UNREGISTERED: cannot verify "
-                f"{CLAIM_REF}; ledger {CLAIM_LEDGER} unavailable locally. "
-                "Remote claim status was not queried; verify the "
-                "work-item-claims branch before opening the PR."
+                f"WORK_ITEM_ID_BASE_OWNED: {self.work_item} is already present "
+                f"in base tree {self.base_ref} at {base_paths[0]}; no claim "
+                "is required. A-ref absence means only that this local A "
+                "snapshot has no corresponding ref; it does not prove "
+                "remote absence."
             )
             return
 
-        document = self.git_output("show", f"{CLAIM_REF}:{CLAIM_LEDGER}")
-        if document is None:
+        if not claim_sha:
             self.errors.append(
-                f"WORK_ITEM_ID_CLAIM_LEDGER: {CLAIM_REF} does not contain "
-                f"{CLAIM_LEDGER}"
+                f"WORK_ITEM_ID_UNREGISTERED: {self.work_item} has no claim in "
+                f"the local A snapshot ({claim_ref}). A-ref absence means "
+                "only that this local snapshot has no corresponding ref; "
+                "it does not prove that the remote currently has no claim. "
+                "Snapshot freshness depends on the last fetch."
             )
             return
 
         try:
-            entries = _claim_entries(document)
-        except ValueError as exc:
-            self.errors.append(f"WORK_ITEM_ID_CLAIM_LEDGER: {exc}")
+            record, reason = claim_checker.read_record(
+                claim_sha, self.work_item
+            )
+        except claim_checker.Incomplete as exc:
+            self._claim_incomplete(str(exc))
             return
 
-        matching = [
-            entry for entry in entries
-            if entry.get("work_item_id") == self.work_item
-        ]
-        if not matching:
-            self.errors.append(
-                f"WORK_ITEM_ID_UNREGISTERED: {self.work_item} has no claim "
-                f"in {CLAIM_REF}"
+        if record is None:
+            self._claim_incomplete(
+                f"cannot read authoritative A record for {self.work_item}: "
+                f"{reason}; ref={claim_ref} commit={claim_sha}"
             )
             return
 
-        if len(matching) != 1:
+        problems = claim_checker.validate_record(
+            record,
+            work_item_id=self.work_item,
+            ref_sha=claim_sha,
+            pull_request=self.pull_request,
+        )
+        if problems:
             self.errors.append(
-                f"WORK_ITEM_ID_CLAIM_DUPLICATE: {self.work_item} appears "
-                f"{len(matching)} times in {CLAIM_REF}"
+                f"CLAIM_INVALID {self.work_item} ref={claim_ref} "
+                f"commit={claim_sha}: {'; '.join(problems)}"
             )
             return
 
-        entry = matching[0]
-        try:
-            expired, expiry_text = _claim_is_expired(entry)
-        except ValueError as exc:
-            self.errors.append(f"WORK_ITEM_ID_CLAIM_LEDGER: {exc}")
-            return
-
-        if expired:
+        if record.get("status") != "CLAIMED":
             self.errors.append(
-                f"WORK_ITEM_ID_CLAIM_EXPIRED: {self.work_item} claim is "
-                f"expired (expires_at={expiry_text or 'status marked expired'})"
-                f"{_format_claim_context(entry)}"
+                f"AID_ALREADY_CLAIMED {self.work_item} ref={claim_ref} "
+                f"commit={claim_sha}: permanent tombstone "
+                f"status={record.get('status')}; the id is never reissued"
             )
-            return
-
-        if self.pull_request is not None and entry.get("pull_request") is not None:
-            try:
-                claimed_pr = int(entry["pull_request"])
-            except ValueError:
-                self.errors.append(
-                    "WORK_ITEM_ID_CLAIM_LEDGER: invalid pull_request value "
-                    f"{entry['pull_request']!r} for {self.work_item}"
-                )
-                return
-
-            if claimed_pr != self.pull_request:
-                self.errors.append(
-                    f"WORK_ITEM_ID_CLAIM_PR_MISMATCH: {self.work_item} is "
-                    f"claimed for PR #{claimed_pr}, not PR #{self.pull_request}"
-                    f"{_format_claim_context(entry)}"
-                )
 
     def _validate_local_evidence_file(self, reference: str) -> None:
         """Validate a relative evidence path against the local worktree."""
@@ -301,17 +306,14 @@ class Preflight:
         parts = reference.split("/")
         if any(part in {"", ".", ".."} for part in parts):
             raise ValidationError(f"{location}: non-canonical path: {reference}")
-
         candidate = self.repo_root.joinpath(*parts)
         try:
-            relative = candidate.relative_to(self.repo_root)
-            del relative
+            candidate.relative_to(self.repo_root)
             info = candidate.lstat()
         except OSError as exc:
             raise ValidationError(
                 f"{location}: path does not exist: {reference}"
             ) from exc
-
         if candidate.is_symlink() or not candidate.is_file():
             raise ValidationError(
                 f"{location}: target is not a regular file: {reference}"
@@ -339,12 +341,10 @@ class Preflight:
         except ValueError as exc:
             self.errors.append(f"ISSUE_MAPPING_EFFECTIVE_AT: {exc}")
             return
-
         now = self.clock()
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
         now = now.astimezone(timezone.utc)
-
         if effective_at <= now:
             for issue_number in sorted(mapping):
                 self.errors.append(
@@ -354,7 +354,6 @@ class Preflight:
                     "Issue mapping rule applies"
                 )
             return
-
         for issue_number, row in sorted(mapping.items()):
             status, evidence_references = row
             if (
@@ -375,22 +374,18 @@ class Preflight:
                 f"WORK_ITEM_ID_INVALID: {self.work_item!r} is not a valid "
                 "AID work-item ID"
             )
-
         repo = self.repository_slug()
-
         try:
             related_issues = parse_related_issues(self.body, repo)
         except (ValidationError, ValueError) as exc:
             self.errors.append(f"RELATED_ISSUES: {exc}")
             related_issues = []
-
         try:
             ai_value = _extract_field(self.body, "AI-assisted work")
             ai_status = _parse_status(ai_value, "PR description")
         except (ValidationError, ValueError) as exc:
             self.errors.append(f"AI_ASSISTED_WORK: {exc}")
             ai_status = None
-
         try:
             evidence_value = _extract_field(
                 self.body, "Session Evidence reference(s)"
@@ -401,13 +396,11 @@ class Preflight:
         except (ValidationError, ValueError) as exc:
             self.errors.append(f"SESSION_EVIDENCE: {exc}")
             evidence_refs = []
-
         try:
             mapping = parse_pr_issue_table(self.body, repo)
         except (ValidationError, ValueError) as exc:
             self.errors.append(f"ISSUE_MAPPING: {exc}")
             mapping = {}
-
         if related_issues:
             missing = sorted(set(related_issues) - set(mapping))
             extra = sorted(set(mapping) - set(related_issues))
@@ -422,10 +415,8 @@ class Preflight:
                     "listed under Related Issues: "
                     + ", ".join(str(number) for number in extra)
                 )
-
         if mapping:
             self._check_historical_issue_mappings(mapping)
-
         if ai_status == "YES" and not evidence_refs:
             self.errors.append(
                 "SESSION_EVIDENCE_REQUIRED: AI-assisted work is YES but "
@@ -436,7 +427,6 @@ class Preflight:
                 "SESSION_EVIDENCE_NOT_APPLICABLE: AI-assisted work is NO, "
                 "so evidence references must be N/A"
             )
-
         for reference in evidence_refs:
             try:
                 self._validate_local_evidence_file(reference)
@@ -445,20 +435,20 @@ class Preflight:
 
     def run(self) -> int:
         self.check_body()
-        if WORK_ITEM_RE.fullmatch(self.work_item):
+        if claim_checker.AID_RE.fullmatch(self.work_item):
             self.check_local_claim()
-
         for warning in self.warnings:
             print(warning)
         for error in self.errors:
             print(error)
-
+        if self.incomplete:
+            return 2
         if self.errors:
             return 1
-
         print(
             "LOCAL PR BODY PREFLIGHT: PASS "
-            "(body parsing and local evidence paths only)"
+            "(body parsing, local evidence paths, base-tree ownership and "
+            "local A claim snapshot only; A snapshot may be stale)"
         )
         return 0
 
@@ -473,7 +463,12 @@ def main(argv: list[str] | None = None) -> int:
         "--pull-request",
         type=int,
         default=None,
-        help="Optional PR number to compare with the local work-item claim",
+        help="Optional PR number checked against the authoritative A record",
+    )
+    parser.add_argument(
+        "--base-ref",
+        default="origin/main",
+        help="Base tree used for work-item ownership (default: origin/main)",
     )
     parser.add_argument(
         "--repo-root",
@@ -481,7 +476,6 @@ def main(argv: list[str] | None = None) -> int:
         help="Repository root (default: current directory)",
     )
     args = parser.parse_args(argv)
-
     body_path = Path(args.body)
     if not body_path.is_absolute():
         body_path = Path.cwd() / body_path
@@ -490,17 +484,16 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         print(f"BODY_FILE: cannot read {body_path}: {exc}")
         return 2
-
     repo_root = Path(args.repo_root)
     if not repo_root.is_dir():
         print(f"REPO_ROOT: not a directory: {repo_root}")
         return 2
-
     return Preflight(
         body=body,
         work_item=args.work_item,
         repo_root=repo_root,
         pull_request=args.pull_request,
+        base_ref=args.base_ref,
     ).run()
 
 

@@ -1,0 +1,121 @@
+work_item_id: AID-2026-487
+title: "Align offline PR-body preflight with base-tree work-item ownership"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Changes only the offline PR-body preflight and its regression tests.
+  The authoritative work-item claim checker, claim writer, workflow
+  definitions, branch protection, required checks, and remote claim protocol
+  remain unchanged. The preflight fails closed when its base tree or an
+  existing claim record cannot be read.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "PR #1876; Issue #1772 is related context and is not bound in the A claim"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f
+scope:
+  objective: >-
+    Align scripts/ci/precheck_pr_body.py with the authoritative work-item
+    claim checker so offline PR-body preflight evaluates work-item identity
+    against the selected base-tree manifest and the local A claim snapshot.
+    The B projection remains a rebuildable cache and is never an authorization
+    source. Preserve authoritative claim validation and pull-request binding
+    semantics, and fail closed when required base-tree or claim evidence
+    cannot be read. This work provides base-tree ownership preflight only;
+    it does not provide the A+B dual-authority consistency guarantee associated
+    with Issue #1823.
+  in_scope:
+    - "scripts/ci/precheck_pr_body.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "14-ai-development/work-items/AID-2026-487/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-487/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-487/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "The claim writer and claim creation protocol"
+    - "CI workflow definitions and required-check configuration"
+    - "Branch protection and remote claim protocol"
+    - "Manual creation or modification of B projection rows"
+    - "Manual modification of existing create-only A claim records"
+    - "The A+B dual-authority consistency guarantee associated with Issue #1823"
+  contract:
+    - "D is the manifest identity mapping in the selected base tree."
+    - "A is the local remote-tracking claim snapshot at refs/remotes/origin/aid-claims/<AID>."
+    - "B is the rebuildable projection/cache at refs/aid-claims-check/<AID> and is never authoritative."
+    - "The absence of a local A ref does not prove that the remote A claim is absent."
+    - "If the selected base ref cannot be resolved or read, report WORK_ITEM_ID_BASE_INCOMPLETE and exit 2."
+    - "If D owns the ID and A is absent, pass without requiring a claim."
+    - "If D owns the ID and A is present, report CLAIM_TREE_MISMATCH."
+    - "If D does not own the ID and A is absent, report WORK_ITEM_ID_UNREGISTERED and exit 1, regardless of B."
+    - "If D does not own the ID and A is present, validate the A record through the authoritative checker, including pull-request binding."
+    - "If an A record cannot be read or is incomplete, fail closed with WORK_ITEM_ID_CLAIM_INCOMPLETE and exit 2."
+    - "Preserve the authoritative checker's schema, binding, and terminal-state validation."
+    - "Do not modify the authoritative checker, claim writer, claim protocol, workflows, required checks, branch protection, or remote behavior."
+    - "This work implements base-tree ownership preflight only and does not assert A+B dual-authority consistency."
+evidence: "14-ai-development/work-items/AID-2026-487/session-evidence.md"
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-487/manifest.yaml"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-487/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-487/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/precheck_pr_body.py"
+    relationship: implementation
+  - path: "scripts/ci/test_precheck_pr_body.py"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1772"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-487/prompt-v1.md"
+    executed_prompt_sha256: "242cfd087fb2ecf381d82c1e927766f9bc346fd914798a29799b54e7ec766bfa"
+    executed_prompt_bytes: 5120
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-487/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-487/prompt-v1.md"
+prompt_sha256: "242cfd087fb2ecf381d82c1e927766f9bc346fd914798a29799b54e7ec766bfa"
+prompt_file_blob_sha: "71928706885f589c219ef3cb9cdd7b8458074a25"
+prompt_commit_trace_initial_registration: true
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-authored proposed implementation; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Retained the independent offline PR-body preflight implementation and its
+    regression tests on the new PR branch. The implementation evaluates
+    work-item ownership against the selected base-tree manifest and validates
+    applicable A claim records through the authoritative checker. The B
+    projection is not an authorization source. This is a base-tree ownership
+    preflight change only; it does not implement the A+B dual-authority
+    consistency guarantee associated with Issue #1823.
+  files_changed:
+    - path: "scripts/ci/precheck_pr_body.py"
+      relationship: implementation
+    - path: "scripts/ci/test_precheck_pr_body.py"
+      relationship: evidence
+  tests:
+    - "python -X utf8 -m scripts.ci.test_precheck_pr_body: 33 tests, OK; exit 0; final output LOCAL PR BODY PREFLIGHT: PASS."
+    - "python -X utf8 scripts/check_document_management.py --require-changed origin/main: PASS (incremental): no GOV-DOC-002 violations; 1204 classified, 365 unclassified; exit 0."
+    - "python -X utf8 scripts/ci/check_manifest_blob_pins.py --commit ccd10125a921617b0b0abbca0e4d152f76b82bcd: manifests=255 pins=757 ok=757 mismatch=0 path_missing=0 incomplete=0 unbound=0 excluded=0 invalid=0; ledger_violations=0; exit 0."
+    - "python -X utf8 scripts/ci/check_repository_hygiene.py --base 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f --head ccd10125a921617b0b0abbca0e4d152f76b82bcd: review_contract_new_findings=0 review_contract_baseline_growth=0; exit 0."
+    - "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-487 --pull-request 1876 --repository oahcom/AiMemoryBrainArchitecture --source-branch fix/1772-preflight-base-ownership-r2 --repair-projection: CLAIMED AID-2026-487; existing A authority; B projection updated; exit 0."
