@@ -1,9 +1,45 @@
 manifest_version: "1.0"
+work_item_id: "AID-2026-1200"
+title: "AI Development Loop — Control Plane and Governance Foundation"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Stage-0 documentation and registration evidence only. No implementation,
+  claim-ledger mutation, branch-protection change, merge, or deployment is
+  authorized. The identifier remains provisional pending the official claim.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized delegated operator"
+base_branch: main
+evidence:
+  - "Issue #1709 is the tracking source; formal A allocation and B projection remain pending."
+  - "The proposed identifier is not represented as formally allocated."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-1200/stage-0-registration.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-1200/stage-0-registration.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
+    relationship: schema
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: ["1709"]
+    implementing_ai_session: "NOT_RECORDED"
+    session_evidence_ref: "session-evidence.md"
+implementation:
+  status: NOT_STARTED
+  summary: "No implementation is authorized or claimed in this Stage-0 record."
+  files_changed: []
+  tests:
+    - "Governance manifest validation is performed separately; no product implementation tests are claimed."
 record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
 registration_stage: "STAGE_0"
 registration_status: "PROVISIONAL_STAGE_0_PENDING_OFFICIAL_A_CLAIM_AND_B_PROJECTION"
 work_item:
-  proposed_id: "AID-2026-1200"
+  proposed_identifier: "AID-2026-1200"
   title: "AI Development Loop — Control Plane and Governance Foundation"
   tracking_issue: 1709
   identifier_status: "PROPOSED_NOT_ALLOCATED"
