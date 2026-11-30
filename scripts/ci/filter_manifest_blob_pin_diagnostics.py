@@ -87,6 +87,7 @@ def classify(line: str) -> str | None:
             "blob_sha256",
             "blob_bytes",
             "bytes",
+            "prompt_snapshot",
         }:
             return "blob"
 

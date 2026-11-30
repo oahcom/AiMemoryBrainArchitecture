@@ -26,6 +26,7 @@ def api_run(
     completed_at: str | None = COMPLETED_AT,
     started_at: str | None = "2026-11-29T06:02:58Z",
     status: str = "completed",
+    output_summary: str | None = None,
 ) -> dict:
     return {
         "id": run_id,
@@ -34,6 +35,11 @@ def api_run(
         "conclusion": conclusion,
         "started_at": started_at,
         "completed_at": completed_at,
+        "output": (
+            None
+            if output_summary is None
+            else {"summary": output_summary}
+        ),
     }
 
 
@@ -133,12 +139,12 @@ class LatestRunSelectionTests(unittest.TestCase):
         )
         self.assertNotIn(self.context, selected)
 
-    def test_ignore_completed_run_without_completed_at(self):
-        selected = detector.select_latest_runs(
-            [detector.CheckRun.from_api(api_run(1, completed_at=None))],
-            self.merged_at,
-        )
-        self.assertNotIn(self.context, selected)
+    def test_completed_run_without_completed_at_is_incomplete(self):
+        with self.assertRaises(detector.Incomplete):
+            detector.select_latest_runs(
+                [detector.CheckRun.from_api(api_run(1, completed_at=None))],
+                self.merged_at,
+            )
 
     def test_ignore_run_completed_after_merge(self):
         selected = detector.select_latest_runs(
@@ -331,6 +337,260 @@ class FindingTests(unittest.TestCase):
             f"RED_REQUIRED_MERGE {MERGE_SHA} context with spaces "
             f"failure {COMPLETED_AT} {MERGED_AT}",
         )
+
+
+class SupersessionTests(unittest.TestCase):
+    CONTEXT = "required context"
+    INPUT_A = "a" * 64
+    INPUT_B = "b" * 64
+
+    def summary(self, identity: str) -> str:
+        return f"Gate completed\nAI-GATE-INPUT-SHA256: {identity}\n"
+
+    def collect(self, runs, contexts=None, pull_item=None):
+        return detector.supersession_findings_for_pull(
+            pull() if pull_item is None else pull_item,
+            runs,
+            [self.CONTEXT] if contexts is None else contexts,
+        )
+
+    def test_failure_then_success_reports_supersession(self):
+        events = self.collect(
+            [
+                api_run(
+                    1,
+                    name=self.CONTEXT,
+                    conclusion="failure",
+                    completed_at="2026-11-29T06:00:00Z",
+                    output_summary=self.summary(self.INPUT_A),
+                ),
+                api_run(
+                    2,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:01:00Z",
+                    output_summary=self.summary(self.INPUT_A),
+                ),
+            ]
+        )
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].earlier_run_id, 1)
+        self.assertEqual(events[0].later_run_id, 2)
+        self.assertTrue(events[0].same_verified_input)
+        self.assertIn("REQUIRED_CONTEXT_SUPERSESSION", events[0].render())
+
+    def test_multiple_failures_each_pair_with_first_later_success(self):
+        events = self.collect(
+            [
+                api_run(
+                    1,
+                    name=self.CONTEXT,
+                    conclusion="failure",
+                    completed_at="2026-11-29T06:00:00Z",
+                ),
+                api_run(
+                    2,
+                    name=self.CONTEXT,
+                    conclusion="failure",
+                    completed_at="2026-11-29T06:01:00Z",
+                ),
+                api_run(
+                    3,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:02:00Z",
+                ),
+                api_run(
+                    4,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:03:00Z",
+                ),
+            ]
+        )
+        self.assertEqual(
+            [(event.earlier_run_id, event.later_run_id) for event in events],
+            [(1, 3), (2, 3)],
+        )
+
+    def test_success_then_failure_still_produces_red_finding(self):
+        runs = [
+            api_run(
+                1,
+                name=self.CONTEXT,
+                conclusion="success",
+                completed_at="2026-11-29T06:00:00Z",
+            ),
+            api_run(
+                2,
+                name=self.CONTEXT,
+                conclusion="failure",
+                completed_at="2026-11-29T06:01:00Z",
+            ),
+        ]
+        self.assertEqual(self.collect(runs), [])
+        findings = detector.findings_for_pull(
+            pull(),
+            runs,
+            [self.CONTEXT],
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].conclusion, "failure")
+
+    def test_repeated_successes_without_failure_create_no_event(self):
+        events = self.collect(
+            [
+                api_run(
+                    1,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:00:00Z",
+                    output_summary=self.summary(self.INPUT_A),
+                ),
+                api_run(
+                    2,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:01:00Z",
+                    output_summary=self.summary(self.INPUT_A),
+                ),
+            ]
+        )
+        self.assertEqual(events, [])
+
+    def test_different_input_identity_is_not_verified_satisfaction(self):
+        events = self.collect(
+            [
+                api_run(
+                    1,
+                    name=self.CONTEXT,
+                    conclusion="failure",
+                    completed_at="2026-11-29T06:00:00Z",
+                    output_summary=self.summary(self.INPUT_A),
+                ),
+                api_run(
+                    2,
+                    name=self.CONTEXT,
+                    conclusion="success",
+                    completed_at="2026-11-29T06:01:00Z",
+                    output_summary=self.summary(self.INPUT_B),
+                ),
+            ]
+        )
+        self.assertEqual(len(events), 1)
+        self.assertFalse(events[0].same_verified_input)
+        self.assertNotEqual(
+            events[0].earlier_input_identity,
+            events[0].later_input_identity,
+        )
+
+    def test_missing_conclusion_is_incomplete(self):
+        with self.assertRaises(detector.Incomplete):
+            self.collect(
+                [
+                    api_run(
+                        1,
+                        name=self.CONTEXT,
+                        conclusion=None,
+                    )
+                ]
+            )
+
+    def test_missing_completed_at_is_incomplete(self):
+        with self.assertRaises(detector.Incomplete):
+            self.collect(
+                [
+                    api_run(
+                        1,
+                        name=self.CONTEXT,
+                        conclusion="failure",
+                        completed_at=None,
+                    )
+                ]
+            )
+
+    def test_duplicate_input_identity_markers_are_incomplete(self):
+        duplicate_summary = "AI-GATE-INPUT-SHA256: " + self.INPUT_A + "\nAI-GATE-INPUT-SHA256: " + self.INPUT_B + "\n"
+        with self.assertRaises(detector.Incomplete):
+            self.collect(
+                [
+                    api_run(
+                        1,
+                        name=self.CONTEXT,
+                        conclusion="failure",
+                        completed_at="2026-11-29T06:03:00Z",
+                        output_summary=duplicate_summary,
+                    ),
+                    api_run(
+                        2,
+                        name=self.CONTEXT,
+                        conclusion="success",
+                        completed_at="2026-11-29T06:04:00Z",
+                        output_summary=self.summary(self.INPUT_A),
+                    ),
+                ]
+            )
+
+    def test_malformed_input_identity_marker_is_incomplete(self):
+        with self.assertRaises(detector.Incomplete):
+            self.collect(
+                [
+                    api_run(
+                        1,
+                        name=self.CONTEXT,
+                        conclusion="failure",
+                        output_summary="AI-GATE-INPUT-SHA256: invalid",
+                    ),
+                    api_run(
+                        2,
+                        name=self.CONTEXT,
+                        conclusion="success",
+                        completed_at="2026-11-29T06:04:00Z",
+                    ),
+                ]
+            )
+
+    def test_pr_1728_history_has_unavailable_input_identity(self):
+        historical_pull = pull()
+        historical_pull["merged_at"] = "2026-11-30T06:23:12Z"
+        events = detector.supersession_findings_for_pull(
+            historical_pull,
+            [
+                api_run(
+                    141669727043,
+                    name="GOV-DOC-001 structural checks",
+                    conclusion="failure",
+                    completed_at="2026-11-30T06:18:58Z",
+                ),
+                api_run(
+                    141670018348,
+                    name="GOV-DOC-001 structural checks",
+                    conclusion="success",
+                    completed_at="2026-11-30T06:19:20Z",
+                ),
+                api_run(
+                    141669727305,
+                    name="Session Evidence",
+                    conclusion="success",
+                    completed_at="2026-11-30T06:18:55Z",
+                ),
+                api_run(
+                    141670036518,
+                    name="Session Evidence",
+                    conclusion="success",
+                    completed_at="2026-11-30T06:19:17Z",
+                ),
+            ],
+            [
+                "GOV-DOC-001 structural checks",
+                "Session Evidence",
+            ],
+        )
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].context, "GOV-DOC-001 structural checks")
+        self.assertEqual(events[0].earlier_input_identity, "UNAVAILABLE")
+        self.assertEqual(events[0].later_input_identity, "UNAVAILABLE")
+        self.assertFalse(events[0].same_verified_input)
 
 
 class PaginationTests(unittest.TestCase):
