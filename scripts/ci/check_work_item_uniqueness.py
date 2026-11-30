@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
 """Merge-time uniqueness gate for AID work-item registry records.
 
+Migration contract (DUAL-AUTHORITY final ruling, conv 6b0cfe9b): during the
+migration, ``work-item-claims`` (B) is still the blocking claim ledger the
+current required gate reads, while ``aid-claims/<AID>`` (A) is the sole
+allocation authority and the reservation/provenance evidence in the target
+architecture. The gate's current read behaviour is not an architectural
+endorsement of B as an allocator.
+
+Target state: every new AID is reserved through A's create-only POST and then
+projected into B by the controlled writer; if A succeeds and the B projection
+fails, A is kept, the work item is not READY, and the projection is retried
+idempotently. Historical B-only and D-only records stay permanently reserved as
+``HISTORICAL_RESERVED``; no A ref may be fabricated for them and their original
+reservation evidence may never be rewritten.
+
 A duplicate declaration is one work-item id declared by two different
 registry record paths inside the *same* tree. Modifying or deleting a record
 that the target branch already owns is not a duplicate declaration: the
@@ -649,6 +663,7 @@ def check(
 
     if registry_ref:
         ledger_by_id = {claim["work_item_id"]: claim for claim in claims}
+        historical: list[str] = []
         violations.extend(a_problems)
         for work_item_id in sorted(introduced):
             in_a = work_item_id in a_claims
@@ -682,9 +697,25 @@ def check(
                 record = a_records.get(work_item_id)
                 if record is None:
                     continue  # already reported by a_problems
-                if (
-                    reservation.get("ref") != f"{aid_claims_prefix}{work_item_id}"
-                    or reservation.get("ref_commit_sha") != a_claims[work_item_id]
+                # A row is a projection only when it says it projects the A ref.
+                # Historical rows point at the ledger itself; they are permanent
+                # reservations, not projections, and their original evidence is
+                # never rewritten (DUAL-AUTHORITY Q4/Q5).
+                is_projection = (
+                    reservation.get("ref") == f"{aid_claims_prefix}{work_item_id}"
+                )
+                if not is_projection:
+                    owner = row.get("pull_request")
+                    if pull_request is not None and owner != pull_request:
+                        violations.append(
+                            f"AID_ALREADY_CLAIMED {work_item_id} is held by a "
+                            f"historical ledger row owned by pull request {owner}; "
+                            "only the owning pull request may introduce the record"
+                        )
+                    else:
+                        historical.append(work_item_id)
+                elif (
+                    reservation.get("ref_commit_sha") != a_claims[work_item_id]
                     or row.get("status") != record.get("status")
                 ):
                     violations.append(
@@ -708,6 +739,15 @@ def check(
                     "candidate with no A claim ref, no ledger row and no base-tree "
                     "record; allocate it through the claim writer first"
                 )
+
+    if registry_ref:
+        summary += f" historical_reserved={len(historical)}"
+        for work_item_id in historical:
+            print(
+                f"NOTE: HISTORICAL_RESERVED {work_item_id} holds a ledger "
+                "reservation but no A projection; it stays permanently reserved "
+                "and its original evidence is not rewritten"
+            )
 
     if violations:
         for violation in violations:

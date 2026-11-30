@@ -270,6 +270,53 @@ class AuthoritativeLedgerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("A_B_PROJECTION_MISMATCH", result.stdout)
 
+    def test_historical_ledger_row_is_reserved_not_a_projection(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 42)])
+        publish_ledger(
+            repo,
+            ledger(
+                [
+                    claim(
+                        AID,
+                        "CLAIMED",
+                        42,
+                        reservation={
+                            "method": "git-ref",
+                            "ref": "refs/heads/work-item-claims",
+                            "ref_commit_sha": None,
+                        },
+                    )
+                ]
+            ),
+        )
+        result = self.authoritative(repo, "--pull-request", "42", "--repository", REPOSITORY)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"NOTE: HISTORICAL_RESERVED {AID}", result.stdout)
+        self.assertIn("historical_reserved=1", result.stdout)
+
+    def test_historical_ledger_row_of_another_pull_request_blocks(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 42)])
+        publish_ledger(
+            repo,
+            ledger(
+                [
+                    claim(
+                        AID,
+                        "CLAIMED",
+                        41,
+                        reservation={
+                            "method": "git-ref",
+                            "ref": "refs/heads/work-item-claims",
+                            "ref_commit_sha": None,
+                        },
+                    )
+                ]
+            ),
+        )
+        result = self.authoritative(repo, "--pull-request", "42", "--repository", REPOSITORY)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"AID_ALREADY_CLAIMED {AID}", result.stdout)
+
     def test_unreachable_remote_is_exit_3(self):
         repo = self.build()
         result = invoke(
