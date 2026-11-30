@@ -48,12 +48,18 @@ document_metadata:
 
 # Session evidence — AID-2026-447
 
-## Session
+## Session role / use case
 
 - Work Item: `AID-2026-447`
 - Session role: `SPECIFICATION_AND_IMPLEMENTATION_RECORD`
+- Use case: Record the specification adjudication, Work Item registration, implementation instructions, and PR documentation for the branch-freshness merge-first doctrine.
 - Session identity: `NOT_RECORDED`
 - Platform session identifier: `NOT_RECORDED`
+
+The platform session identity and session identifier could not be obtained from an independently exported platform session record. No identifier is invented or inferred from the repository branch, commit, or pull request.
+
+## Session
+
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
 - Supplied base commit: `68ea15d87f83712bf723af41c6efff4aeb6b7d49`
@@ -62,55 +68,48 @@ document_metadata:
 - Branch: `fix/branch-freshness-doctrine`
 - Implementation head: `b545d0e8a`
 
-## Session scope
-
-This record documents the adjudication and registration of the
-branch-freshness merge-first doctrine, the Work Item artifacts, and the
-required PR-body correction.
-
 ## Actual AI input
 
-NOT_RECORDED as a complete byte-exact platform input snapshot.
+`NOT_RECORDED` — A complete byte-exact platform input snapshot was not obtained.
 
-The supplied request, PR evidence, failure logs, and adjudication constraints
-are represented in this conversation. No independent platform session ID
-or complete transcript is asserted.
+The supplied request, PR evidence, failure logs, and adjudication constraints are represented in the available conversation context. However, a complete independently exported input transcript, including its original platform serialization and byte boundaries, is unavailable.
+
+Consequently, this document does not claim that the supplied conversational material is a byte-exact reproduction of the original platform input.
 
 ## Executed work
 
 1. Examined the supplied branch-freshness predicate and behavior.
 2. Adjudicated the doctrine document's destination.
-3. Determined that the work-item directory satisfies the structural
-   placement and bilingual-pairing exemptions.
-4. Authored the Work Item manifest, evidence, session evidence, and
-   implementation prompt.
+3. Determined that the work-item directory satisfies the structural placement and bilingual-pairing exemptions.
+4. Authored the Work Item manifest, evidence, session evidence, and implementation prompt.
 5. Authored the replacement PR description.
 6. Recorded the supplied existing CI failures and the corrective actions.
 
 ## Evidence provenance
 
-The PR head, test results, CI failure messages, and historical branch
-deviation details are supplied by the repository operator.
+The PR head, test results, CI failure messages, and historical branch deviation details were supplied by the repository operator.
 
-This record does not claim independent reproduction of the operator's
-Git operations, local tests, or CI runs.
+`NOT_VERIFIED` — Independent execution provenance for these supplied facts is unavailable because the operator's Git operations, local test execution, and CI observations were not independently reproduced in this session.
+
+The manifest's executed-prompt SHA-256 and byte count identify the recorded prompt snapshot. They do not independently establish that the exact file was submitted to or executed by the platform.
 
 ## AI-visible output
 
-The authored doctrine disposition and Work Item artifacts are outputs of
-this conversation. A complete platform transcript has not been exported
-or independently hashed.
+`NOT_RECORDED` — A complete byte-exact platform output transcript was not obtained.
+
+The authored doctrine disposition and Work Item artifacts are outputs represented in the available conversation. The original platform transcript has not been exported, and its complete byte sequence cannot be independently verified.
+
+The repository artifacts and supplied PR information provide partial output evidence but are not substitutes for a complete platform transcript.
 
 ## Verification limits
 
-- Session identity: NOT_RECORDED.
-- Exact input snapshot: NOT_RECORDED.
-- Exact output transcript: NOT_RECORDED.
-- Final prompt hash and byte count: pending mechanical substitution.
-- Final CI: NOT VERIFIED.
-- Independent review: NOT RECORDED.
-- Owner acceptance: NOT RECORDED.
-- Merge: NOT MERGED.
+- Session identity: `NOT_RECORDED` — no independently accessible platform session identifier.
+- Exact input snapshot: `NOT_RECORDED` — no complete byte-exact input export.
+- Exact output transcript: `NOT_RECORDED` — no complete byte-exact output export.
+- Prompt snapshot hash and byte count: recorded in the manifest; execution provenance remains `NOT_VERIFIED`.
+- Final CI: `NOT_VERIFIED` — final post-correction CI results have not been supplied.
+- Independent review: `NOT_RECORDED` — no independent review evidence supplied.
+- Owner acceptance: `NOT_RECORDED` — no explicit acceptance evidence supplied.
+- Merge: `NOT_MERGED` — the PR has not been established as merged.
 
-This record does not authorize rebase, force-push, amendment of published
-commits, changes to the freshness predicate, or changes to branch protection.
+This record does not authorize rebase, force-push, amendment of published commits, changes to the freshness predicate, or changes to branch protection.
