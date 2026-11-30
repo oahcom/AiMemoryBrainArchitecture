@@ -42,9 +42,13 @@ jobs:
         run: |
           set -euo pipefail
           set +e
+          # The window starts at the gate's activation boundary (PR #1666,
+          # commit 675708b13, authored 2026-11-29T10:57:57Z). A merge that
+          # landed before this gate existed cannot be a "new" finding of it;
+          # the same instant keeps every post-activation red merge visible.
           python3 scripts/ci/check_red_required_merges.py \
             --repo "${GITHUB_REPOSITORY}" \
-            --since "2026-11-28T00:00:00Z" \
+            --since "2026-11-29T10:57:57Z" \
             --limit 200 \
             --baseline scripts/ci/baselines/red-required-merges.txt \
             --format text > red-required-merges.txt
