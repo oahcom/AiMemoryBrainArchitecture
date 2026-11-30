@@ -728,3 +728,17 @@ Only after ADRs and prototype evidence are reviewed may A record the selected st
 - [ ] Required ADRs, prototypes, and implementation gates are listed.
 
 **Current conclusion:** The project has a coherent candidate technology architecture for a local-first Rust implementation. The first recommended implementation shape is a modular monolith, transactional local store, content-addressed blob storage, rebuildable lexical/vector indexes, bounded in-process caches, and an optional isolated model worker. The concrete database, index, inference backend, wire encoding, cryptography, and quantitative resource limits are not frozen until owner review and reproducible validation.
+
+## TAB-001 Freeze Gates (TAB-G1..G5) & Vertical Slice E2E-VS-01 (ChatGPT Engineering Owner — 2026-11-30)
+
+TAB-001 remains `CANDIDATE` until all five gates PASS, evidence is recorded, and the Architecture Owner approves `FROZEN`.
+- TAB-G1: authority/protocol approval (H Owner + D/E/Storage + B Fact/Claim ADR).
+- TAB-G2: linearizable Admission/Fence ordering and anti-resurrection.
+- TAB-G3: atomicity, idempotency, Blob/DB durability and crash tests.
+- TAB-G4: E2E-VS-01 and fault/replay/permission/Forget/version tests.
+- TAB-G5: rebuild, backup/restore, Outbox replay, recovery, and independent review.
+
+The slice uses `brain-ingress`, `brain-storage` (sole transaction authority), `brain-context`, and `brain-adapter` (no Canonical Memory writes).
+Tx-A atomically persists Event, idempotency receipt, and Processing Intent/Outbox; Tx-B orders Admission against Forget Fence; Tx-C atomically commits Canonical Revision, Cursor, and Index Outbox after final gate checks; Tx-D persists versioned Context and Delivery Intent from a consistent snapshot.
+E2E-VS-01 requires valid Producer, identity, permission, Scope, Schema, idempotency key, Blob store, and non-blocking Forget Fence; one Event must traverse all four crates.
+Expected: one logical commit, consistent Cursor/Outbox, filtered versioned Context, exact-version application, verifiable Applied Attestation and matching persisted ACK Receipt; replay is idempotent, failures fail closed or remain UNKNOWN, and initial indexing uses FTS5.

@@ -167,3 +167,42 @@ ActivationRecommendation is advisory only. G alone decides Context mutations and
 - F ActivationRecommendation is immutable and advisory. G alone validates and mutates Context/ContextVersion; H/C own Adapter/final-request evidence. F never claims Applied.
 
 Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f14408ba62447c11172d65b93a279fef96d175`; I `5591ad3620ec3f5d74194bd79556dcf3e25bea07`; G `3d2c065be863bc1d349faaeece6f6eaa0047abae`; H `1ee65928f123d92a4758b0de09bc8d6df1e46253`; C `35de58ddc93c5f1e554596cdfc430cd6c392d355`; B `66adf6bdcf5ec69a146fe75afe20ce3b85af8448`.
+
+## Phase 3 Contract Freeze Addendum (ChatGPT Owner F — 2026-11-30)
+
+### Runtime Contract and Ownership
+Owner F owns runtime orchestration, retrieval, activation, scheduling, working-set management, and the construction of RuntimeContextProposal.
+Owner G owns Memory Context validation, mutation, ContextVersion creation and persistence, and DeliveryLedger management.
+Owner D owns Canonical Memory commit-position semantics; Owner I owns derived-index projection and suppression correctness.
+Runtime components MUST preserve the separation between Canonical Memory, Memory Context, and Applied Context. Runtime processing MUST NOT mutate Canonical Memory or directly commit Memory Context.
+
+### Strong Types and Cursor Semantics
+The following are distinct strong types: CanonicalCommitCursor, AggregateRevision, LifecycleEventCursor, IndexWatermark, ContextVersion, PermissionEpoch, and ForgetFenceGeneration.
+Implicit conversion, integer coercion, equality comparison, ordering, or substitution across these types MUST NOT be permitted.
+CanonicalCommitCursor identifies canonical commit order; AggregateRevision identifies aggregate state; LifecycleEventCursor identifies lifecycle-event progress.
+IndexWatermark identifies projection progress and MUST retain its projection identity, generation, and applied canonical/lifecycle positions.
+ContextVersion identifies an immutable Memory Context snapshot; PermissionEpoch identifies authorization state; ForgetFenceGeneration identifies the authoritative Forget suppression generation.
+
+### Retrieval/Activation/Consistency Invariants
+Every retrieval candidate MUST bind an exact MemoryVersionId, AggregateRevision, CanonicalCommitCursor, LifecycleEventCursor, and provenance; an index hit alone MUST NOT establish canonical authority.
+Activation MUST enforce Forget, permission, lifecycle, and version-validity constraints before relevance, priority, or budget evaluation. Activation produces recommendations only and MUST NOT mutate Memory Context.
+When IndexWatermark does not cover the requested CanonicalCommitCursor, STRICT consistency MUST wait for sufficient coverage or fail/reject at the deadline.
+Non-STRICT consistency MAY return results only as explicitly PARTIAL when coverage is insufficient and policy permits degradation; it MUST NOT report COMPLETE or bypass permission or Forget validation.
+
+### Forget Fence & Commit Boundary
+F MUST send G a RuntimeContextProposal containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, IndexWatermark, PermissionEpoch, ForgetFenceGeneration, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
+F MUST NOT create, modify, or persist ContextVersion or DeliveryLedger records. G exclusively validates and commits ContextEntry/ChangeSet mutations, creates and persists immutable ContextVersion snapshots, and manages DeliveryLedger delivery records.
+G MUST revalidate candidate versions, PermissionEpoch, ForgetFenceGeneration, budget, sufficiency, and current ContextVersion at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
+ContextVersion commit success MUST NOT be interpreted as delivery success; delivery outcome MUST be represented independently by DeliveryLedger.
+Every retrieval, activation, cache fill/hit, working-set reuse, prefetch, queued task, and retry MUST enforce the current ForgetFenceGeneration. Late or replayed events MUST NOT resurrect suppressed memories.
+
+### Forget Concurrency Test Matrix (Mandatory)
+- F-TC-01: Forget fence advances before retrieval; suppressed memories MUST NOT enter candidates.
+- F-TC-02: Forget fence advances during retrieval; stale results MUST be filtered or rejected before return.
+- F-TC-03: Forget fence advances during activation; stale candidates MUST NOT remain eligible for proposal.
+- F-TC-04: Forget fence advances after activation but before F handoff; F MUST invalidate the proposal and MUST NOT send stale candidates to G.
+- F-TC-05: Forget fence advances after handoff but before G commit; G MUST revalidate at the commit boundary and reject the stale proposal.
+- F-TC-06: A cache fill or working-set write arrives after Forget; it MUST NOT overwrite newer state or become reusable.
+- F-TC-07: A late, reordered, or replayed index projection event arrives after Forget; it MUST NOT remove suppression or resurrect the forgotten memory.
+- F-TC-08: An old prefetch, queued task, or retry resumes after Forget; it MUST revalidate the current fence and be cancelled or rejected if stale.
+- F-TC-09: Forget advancement races with G commit, or fence authority is unavailable; commit MUST obey authoritative linearization and MUST fail closed whenever current fence state cannot be established.

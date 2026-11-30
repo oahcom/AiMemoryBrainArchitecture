@@ -188,3 +188,10 @@ A BMCP-local validator may check schema validity, required fields, types, enums,
 ## RecoveryJoin 1.0.2 conformance boundary
 
 The RecoveryJoin schema, validator and conformance tests are present. The validator checks JSON/schema structure and deterministic D typed-watermark/Fence tuple bindings. It returns `UNKNOWN` when D-authoritative membership-proof authentication or Fence currentness verification is not supplied. This does not mean D adopted the proposed proof format or that production/runtime conformance exists.
+
+## BMCP Schema Consolidation & Canonical Baseline (ChatGPT Protocol Owner — 2026-11-30)
+
+Proposed sole canonical baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`; adoption requires BMCP Protocol Owner approval and Architecture Owner ratification before declaration as NORMATIVE.
+`bmcp.coc-jf10-unified-1.2.0` through `1.2.16`: `SUPERSEDED`; `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: `ARCHIVED`.
+Recovery Cutoff, Recovery Join, and attestation schemas remain `EQUIVALENCE-REQUIRED`; no automatic supersession by version ordering.
+Equivalence requires field-level and semantic mapping of message types, constraints, lifecycle meaning, and producer/consumer authority; unresolved mappings remain OPEN.
