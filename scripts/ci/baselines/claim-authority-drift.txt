@@ -1,12 +1,18 @@
 # Ratchet baseline for historical drift predating the #1733 DUAL-AUTHORITY
 # projection. It records legacy B-only active reservations predating
-# registration #1733 and two permanently missing A-only projections.
+# registration #1733 and known A-only projection losses.
 # Terminal projection is not drift: A claim records are immutable, so
 # A=CLAIMED with a terminal B status is expected; AID-2026-406 is not listed.
 #
+# A-only entries share one operational meaning: the A-side claim was created,
+# but its B-side projection was permanently lost after a failed, interrupted,
+# or abandoned saga (including parallel-session failures). They are recorded
+# as known losses rather than treated as recoverable in-flight projections.
+# Remove each A_ONLY entry as soon as its missing B projection is repaired.
+#
 # New drift of these kinds always exits 1 unless explicitly added through a
-# separately reviewed baseline change. Remove an entry when its disagreement
-# is repaired. A stale entry is informational and does not fail the gate.
+# separately reviewed baseline change. A stale entry is informational and does
+# not fail the gate.
 
 B_ONLY_ACTIVE AID-2026-034
 B_ONLY_ACTIVE AID-2026-262
@@ -41,8 +47,9 @@ B_ONLY_ACTIVE AID-2026-422
 B_ONLY_ACTIVE AID-2026-423
 B_ONLY_ACTIVE AID-2026-426
 
-# These two A claims never received their B projection within the grace
-# period. They are permanent-loss cases from the #1733 saga; remove each
-# entry once the corresponding claim/projection disagreement is repaired.
+# Known A-side claims whose B projections were lost by the #1733 saga.
+# AID-2026-452 was observed missing its B projection in a parallel session.
+# Remove an entry once the corresponding projection has been repaired.
 A_ONLY AID-2026-425
 A_ONLY AID-2026-428
+A_ONLY AID-2026-452

@@ -69,9 +69,20 @@ def record(
     pr: int | None = None,
     manifest_path: str | None = None,
     missing: str | None = None,
+    unquoted_timestamps: bool = False,
 ) -> str:
     path = manifest_path or (
         f"14-ai-development/work-items/{work_item_id}/manifest.yaml"
+    )
+    created_at_line = (
+        f"  created_at: {created_at}"
+        if unquoted_timestamps
+        else f'  created_at: "{created_at}"'
+    )
+    expires_at_line = (
+        "  expires_at: 2026-12-14T08:00:00Z"
+        if unquoted_timestamps
+        else '  expires_at: "2026-12-14T08:00:00Z"'
     )
     fields = [
         "schema_version: 1",
@@ -84,8 +95,8 @@ def record(
         "  issue_number: 100",
         f"  pull_request_number: {'null' if pr is None else pr}",
         "  source_branch: feat/self-check",
-        f'  created_at: "{created_at}"',
-        '  expires_at: "2026-12-14T08:00:00Z"',
+        created_at_line,
+        expires_at_line,
         '  nonce: "0123456789abcdef"',
         "",
         "target:",
@@ -212,6 +223,7 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
         pr: int | None = None,
         manifest_path: str | None = None,
         missing: str | None = None,
+        unquoted_timestamps: bool = False,
     ) -> None:
         path = self.repo / RECORDS_DIR / f"{work_item_id}.yaml"
         path.write_text(
@@ -222,6 +234,7 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
                 pr=pr,
                 manifest_path=manifest_path,
                 missing=missing,
+                unquoted_timestamps=unquoted_timestamps,
             ),
             encoding="utf-8",
         )
@@ -301,7 +314,7 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
     def test_02_old_a_only_fails(self) -> None:
         self.add_a(
             "AID-2026-002",
-            created_at="2026-11-30T01:00:00Z",
+            created_at="2026-11-29T11:00:00Z",
         )
         self.check_case("old A-only claim", 1, "A_ONLY AID-2026-002")
 
@@ -379,7 +392,7 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
     def test_12_offline_mismatch_is_detected(self) -> None:
         self.add_a(
             "AID-2026-012",
-            created_at="2026-11-30T01:00:00Z",
+            created_at="2026-11-29T11:00:00Z",
         )
         self.write_ledger([])
         self.check_case(
@@ -474,6 +487,27 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             "terminal status projection",
             0,
             f"PROJECTED_TERMINAL {item} claim=CLAIMED ledger=MERGED",
+        )
+
+    def test_18_unquoted_yaml_timestamps_pass(self) -> None:
+        item = "AID-2026-020"
+        self.add_a(item, unquoted_timestamps=True)
+        self.write_ledger([ledger_row(item)])
+
+        code, output = self.run_gate()
+        self.assertEqual(code, 0, output)
+        self.assertIn("CLAIM-AUTHORITY-DRIFT: PASS", output)
+        self.assertNotIn("INCOMPLETE", output)
+
+    def test_19_exactly_24_hours_a_only_remains_in_flight(self) -> None:
+        self.add_a(
+            "AID-2026-021",
+            created_at="2026-11-29T12:00:00Z",
+        )
+        self.check_case(
+            "A-only at exact 24-hour grace boundary",
+            0,
+            "IN_FLIGHT AID-2026-021",
         )
 
 

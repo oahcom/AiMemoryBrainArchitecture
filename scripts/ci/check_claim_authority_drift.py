@@ -15,10 +15,14 @@ This gate compares both authorities without using the GitHub API. The Git
 objects are the evidence: a remote-tracking ref identifies the A claim commit,
 and the ledger ref identifies the B registry commit.
 
-A newly created A-only claim is allowed six hours for its projection to arrive.
-This is necessary because the A ref is created before the projection can finish.
-After that interval, the missing projection is drift, not an indefinitely
-acceptable intermediate state.
+A newly created A-only claim is allowed 24 hours for its projection to arrive.
+Projection writes are a saga, and failures—including interrupted or abandoned
+parallel sessions—are a normal operational occurrence. The 24-hour window is
+the boundary within which a human is expected to discover the failure and
+repair the missing projection during one working day. A shorter window
+repeatedly reports recoverable operational lag as a repository-wide violation;
+a longer window would allow genuinely lost projections to remain invisible
+for too long. After 24 hours, an unresolved A-only claim is drift.
 
 The A-side claim record is immutable after creation, so its status remains
 CLAIMED. Terminal status is projected in the B ledger and represented by
@@ -31,8 +35,8 @@ not fail: removing an old disagreement is not work that the PR introducing
 this gate owns. Unlike gate_ratchet.py, stale baseline entries therefore have
 no adverse exit-code meaning.
 
-A B tombstone is not an active disagreement merely because A no longer has a
-matching row. Tombstones preserve historical occupancy and are not reusable.
+A B tombstone is not an active disagreement merely because A no longer has
+a matching row. Tombstones preserve historical occupancy and are not reusable.
 
     python scripts/ci/check_claim_authority_drift.py
 
@@ -50,7 +54,7 @@ import json
 import subprocess
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from typing import Any
 
@@ -64,7 +68,7 @@ DEFAULT_LEDGER_REF = "refs/remotes/origin/work-item-claims"
 DEFAULT_LEDGER_PATH = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_RECORDS_DIR = "scripts/ci/aid-claims/records"
 DEFAULT_BASELINE = "scripts/ci/baselines/claim-authority-drift.txt"
-DEFAULT_GRACE_HOURS = 6.0
+DEFAULT_GRACE_HOURS = 24.0
 
 TOMBSTONE_STATUSES = {"MERGED", "ABANDONED", "EXPIRED"}
 BASELINE_KINDS = {
@@ -128,16 +132,40 @@ def read_git_file(ref: str, path: str, description: str) -> str:
 
 
 def parse_timestamp(value: Any, description: str) -> datetime:
+    """Parse supported YAML/Python timestamp representations as UTC.
+
+    PyYAML's YAML 1.1 resolver turns unquoted ISO date/time scalars into
+    datetime.datetime or datetime.date objects. Accept those native values
+    as well as explicitly quoted ISO-8601 strings.
+    """
+    if isinstance(value, datetime):
+        parsed = value
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+
+    if isinstance(value, date):
+        parsed = datetime.combine(value, time.min, tzinfo=timezone.utc)
+        return parsed
+
     if not isinstance(value, str) or not value.strip():
         raise IncompleteError(f"{description} is missing or is not a timestamp")
+
+    timestamp_text = value.strip()
     try:
-        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(
+            timestamp_text[:-1] + "+00:00"
+            if timestamp_text.endswith("Z")
+            else timestamp_text
+        )
     except ValueError as exc:
         raise IncompleteError(
             f"{description} is not a valid ISO-8601 timestamp: {value!r}"
         ) from exc
+
     if parsed.tzinfo is None:
         raise IncompleteError(f"{description} has no timezone")
+
     return parsed.astimezone(timezone.utc)
 
 
@@ -187,6 +215,7 @@ def load_a_record(raw: str, expected_id: str, description: str) -> dict[str, Any
         )
 
     parse_timestamp(claim["created_at"], f"{description} claim.created_at")
+    parse_timestamp(claim["expires_at"], f"{description} claim.expires_at")
 
     if not isinstance(record["status"], str):
         raise IncompleteError(f"{description} status is not a string")

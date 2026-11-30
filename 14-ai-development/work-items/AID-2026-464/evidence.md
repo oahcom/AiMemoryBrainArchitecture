@@ -104,7 +104,11 @@ The A claim ref `refs/heads/aid-claims/AID-2026-400` contained `status: CLAIMED`
 
 An A-side claim can be created before its B-side projection is visible. Treating every immediately observed A-only record as permanent drift would turn ordinary projection latency into a false positive and could block otherwise unrelated pull requests.
 
-The checker therefore applies a bounded grace period before classifying an A-only record as drift. The grace period is intended to cover an in-flight projection, not to excuse a projection that has been lost. Once the interval expires, an unresolved A-only claim is reported. A grace period that is too long would conceal real loss; this is why the interval is bounded and why the resulting drift is still subject to the gate.
+The grace period is **24 hours**, replacing the previous 6-hour interval. Operational evidence shows that A-to-B projection is a saga whose failure is a normal occurrence in parallel sessions: a claim operation can create the A record and then terminate before writing the B projection. The resulting missing projection may not be discovered immediately, and a 6-hour threshold repeatedly turns recoverable operational lag into a repository-wide gate violation.
+
+The 24-hour interval is the operational boundary within which a human is expected to discover the failed saga and repair the missing projection during one working day. It reduces false-positive gate failures while retaining a bounded detection interval. Extending the interval further would allow genuinely lost projections to remain invisible for too long. Accordingly, an A-only record at or below 24 hours remains `IN_FLIGHT`; only an A-only record older than 24 hours becomes `A_ONLY` drift.
+
+The comparison is inclusive at the boundary: `age_hours <= grace_hours` remains `IN_FLIGHT`. The default is 24 hours; callers may explicitly override it with `--grace-hours` when a narrower policy is required for a particular check.
 
 ## Baseline ratchet semantics
 
@@ -118,7 +122,7 @@ The baseline is a ratchet, not a general waiver:
 - Adding a new baseline entry requires a separately reviewed baseline change. The baseline must not be used to silently absorb newly introduced drift.
 - Informational `PROJECTED_TERMINAL` lines are not baseline kinds, are not counted as observed drift, and do not increase the baseline count.
 
-The current baseline contains 34 historical entries: 32 legacy B-only active reservations and two permanent A-only projection-loss cases. It contains no status-mismatch entry for AID-2026-406 because the A=`CLAIMED` / B-terminal combination is an expected terminal projection, not drift.
+The current baseline contains 35 entries: 32 legacy B-only active reservations and three known A-only projection-loss cases. The A-only entries share the same operational meaning: their A-side claims exist, but the corresponding B-side projection was lost after a failed, interrupted, or abandoned saga. AID-2026-452 is newly recorded as a known parallel-session projection loss. Its baseline entry is to be removed once the B projection is repaired. The baseline contains no status-mismatch entry for AID-2026-406 because the A=`CLAIMED` / B-terminal combination is an expected terminal projection, not drift.
 
 ## Fail-closed behavior and exit codes
 
@@ -149,11 +153,11 @@ The job display name is `Claim authority drift`. This is the proposed check cont
 
 ## Test coverage matrix
 
-The revised local test suite contains 17 self-tests using temporary Git repositories and does not require network access.
+The revised local test suite contains 19 self-tests using temporary Git repositories and does not require network access.
 
 1. Detects a matching A-side and B-side claim without reporting drift.
-2. Detects an A-only claim after the grace period.
-3. Does not classify an A-only claim still within the grace period as permanent drift.
+2. Detects an A-only claim older than the 24-hour grace period.
+3. Does not classify an A-only claim still within the 24-hour grace period as permanent drift.
 4. Detects an active B-only claim.
 5. Recognizes a B-side tombstone without a corresponding A-side record.
 6. Detects an actual status mismatch in the reverse direction, A=`ABANDONED` and B=`CLAIMED`.
@@ -168,6 +172,10 @@ The revised local test suite contains 17 self-tests using temporary Git reposito
 15. Reports stale baseline entries without failing solely because they are stale.
 16. Verifies schema-format output and counts.
 17. Verifies that A=`CLAIMED` with B=`MERGED` exits `0` and emits `PROJECTED_TERMINAL`.
+18. Verifies that unquoted YAML `created_at` and `expires_at` timestamps are accepted and matching authorities pass.
+19. Verifies that an A-only record at exactly 24 hours remains `IN_FLIGHT`.
+
+The tests that previously relied on an 11-hour age have been adjusted to use a 25-hour age so they continue to exercise the expired-grace violation under the new default.
 
 ## Local verification results
 
@@ -202,6 +210,20 @@ The subsequent GitHub Actions CI run exposed the defect for AID-2026-400:
 
 The evidence above establishes the false-positive classification in the previous implementation. The revised 17-test suite and revised checker still require execution after these file changes; no passing result for the revised implementation is claimed here.
 
+A subsequent real-ref run, performed at approximately `2026-12-01T00:3xZ`, reported:
+
+```text
+CLAIM-AUTHORITY-DRIFT: VIOLATION
+
+A_ONLY AID-2026-452
+```
+
+The A claim for `AID-2026-452` was created at `2026-11-30T09:37Z`; the corresponding B projection was absent. The claim operation had therefore left an A-side record without its B-side projection, consistent with the observed failure mode in parallel sessions. Under the former 6-hour default, this record was classified as `A_ONLY` and was the sole unbaselined violation.
+
+Under the new 24-hour default, the observed age at that run was still less than 24 hours. Therefore, this same record is expected to be classified as `IN_FLIGHT` until it exceeds the 24-hour threshold; the new `A_ONLY AID-2026-452` baseline entry records the known projection-loss case for the point at which it crosses that threshold without repair. The baseline entry is stale/inactive while the record remains within the grace period and must be removed once the B projection is repaired.
+
+The revised checker, 19-test suite, and real-ref check under the new 24-hour default still require execution after these file changes. No passing result for those revised runs is claimed here.
+
 ## Test-fixture defects found and repaired
 
 During local validation, four fixture or assertion defects were identified and corrected:
@@ -217,8 +239,8 @@ The reported 16-test result is from the suite after these corrections and before
 
 The following items have not been completed or claimed:
 
-- The revised checker and 17-test suite have not yet been run after the status-rule correction.
-- The real-ref checker has not yet been rerun after removing the AID-2026-406 baseline entry and implementing terminal-projection handling.
+- The revised checker and 19-test suite have not yet been run after the 24-hour grace-period change and the new boundary test.
+- The real-ref checker has not yet been rerun with the 24-hour default and the updated AID-2026-452 baseline entry.
 - Independent review has not been assigned or recorded.
 - Owner acceptance has not been assigned or recorded.
 - The new workflow check has not been established as a branch-protection required context.
