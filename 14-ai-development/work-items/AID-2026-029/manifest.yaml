@@ -49,7 +49,7 @@ baseline:
   repository: oahcom/AiMemoryBrainArchitecture
   target_branch: main
   base_sha: 8215ec57260b5841df1b9f9aad5a7f26d3073bac
-  base_tree_sha: dd2089f0e818c2d246c5b26f497abd9dfef65ddc
+  baseline_tree_oid: dd2089f0e818c2d246c5b26f497abd9dfef65ddc
 
 date: "2026-11-20"
 implementation:
