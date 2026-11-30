@@ -152,10 +152,10 @@ The corrective session did not authorize or perform any of the following:
 - populating `reviewed_base_sha` or `reviewed_head_sha`;
 - changing `reviewer_identity`;
 - signing or activating the proposed post-merge disposition;
-- retroactively ratifying any of the five observed external merges;
+- retroactively ratifying any of the six observed external merges;
 - reconstructing, restoring, rebinding, or attributing either historical claim ref.
 
-The five external merges remain observed-only. The work-item status and review status remain `BLOCKED`. The proposed disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+At the time of the corrective archival work associated with PR #1754, six external merges in the AID-2026-415 governance history had been observed. These merges remain observed-only; this statement does not ratify or retroactively authorize any of them. The work-item status and review status remain `BLOCKED`. The proposed disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
 
 This section is a supplementary multi-session disclosure. It does not change the meaning of the singular `implementing_ai_session` field, which continues to identify the original implementation session.
 
