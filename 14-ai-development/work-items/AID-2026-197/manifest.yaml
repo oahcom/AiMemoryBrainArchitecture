@@ -141,3 +141,14 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/check_source_revision_pointers.py"
+    relationship: code
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: code
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: code
+  - path: "scripts/test_check_source_revision_pointers.py"
+    relationship: code

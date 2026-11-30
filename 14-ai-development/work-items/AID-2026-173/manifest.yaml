@@ -84,3 +84,8 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: "docs/en/14-ai-development/work-items/AID-2026-173/evidence.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-173/evidence.md"
+    relationship: evidence
