@@ -196,10 +196,6 @@ jobs:
       # python3 avoids the round-trip traps: `jq -r .body` appends a newline,
       # `jq -j .body` does not, and shell substitution strips trailing newlines
       # either way, so any jq-based version can digest different bytes.
-      #
-      #   curl -sS -f -H "Authorization: Bearer $TOKEN" \
-      #     "https://api.github.com/repos/OWNER/REPO/pulls/N" \
-      #   | python3 -c 'import hashlib,json,sys; print(hashlib.sha256((json.load(sys.stdin).get("body") or "").encode("utf-8")).hexdigest())'
       - name: Bind the verdict to the body it judged
         if: always()
         env:
@@ -222,22 +218,129 @@ jobs:
           fi
 
           if ! digest=$(
-            curl -fsSL \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
-            python3 -c '
+            python3 - \
+              "$GITHUB_API_URL" \
+              "$GITHUB_REPOSITORY" \
+              "$PR_NUMBER" \
+              "$GH_TOKEN" <<'PY'
           import hashlib
           import json
           import sys
+          import time
+          import urllib.error
+          import urllib.request
 
-          body = json.load(sys.stdin).get("body") or ""
-          if not isinstance(body, str):
-              raise SystemExit("PR body is not a string")
-          print(hashlib.sha256(body.encode("utf-8")).hexdigest())
-          '
+          api_root, repository, pr_number, token = sys.argv[1:]
+
+          url = (
+              api_root.rstrip("/")
+              + "/repos/"
+              + repository
+              + "/pulls/"
+              + pr_number
+          )
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "session-evidence-body-digest",
+          }
+
+          delays = (1, 2)
+          payload = None
+
+          for attempt in range(3):
+              request = urllib.request.Request(
+                  url,
+                  headers=headers,
+                  method="GET",
+              )
+
+              try:
+                  with urllib.request.urlopen(
+                      request,
+                      timeout=20,
+                  ) as response:
+                      raw = response.read()
+                  try:
+                      payload = json.loads(raw.decode("utf-8"))
+                  except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                      print(
+                          "PR body digest JSON error: "
+                          f"{type(exc).__name__}: {exc}",
+                          file=sys.stderr,
+                      )
+                      raise SystemExit(1)
+                  break
+
+              except urllib.error.HTTPError as exc:
+                  detail = exc.read(1000).decode(
+                      "utf-8",
+                      errors="replace",
+                  )
+                  request_id = exc.headers.get(
+                      "X-GitHub-Request-Id",
+                      "unavailable",
+                  )
+                  retryable = 500 <= exc.code <= 599
+
+                  print(
+                      "PR body digest API error: "
+                      f"HTTP {exc.code}; "
+                      f"request_id={request_id}; "
+                      f"attempt={attempt + 1}/3; "
+                      f"response={detail!r}",
+                      file=sys.stderr,
+                  )
+
+                  if not retryable or attempt == 2:
+                      raise SystemExit(1)
+
+              except (
+                  urllib.error.URLError,
+                  TimeoutError,
+                  ConnectionError,
+                  OSError,
+              ) as exc:
+                  print(
+                      "PR body digest transport error: "
+                      f"{type(exc).__name__}: {exc}; "
+                      f"attempt={attempt + 1}/3",
+                      file=sys.stderr,
+                  )
+                  if attempt == 2:
+                      raise SystemExit(1)
+
+              if attempt < 2:
+                  time.sleep(delays[attempt])
+
+          if not isinstance(payload, dict):
+              raise SystemExit(
+                  "PR body digest API response is not a JSON object"
+              )
+
+          if "body" not in payload:
+              raise SystemExit(
+                  "PR body digest API response has no body field"
+              )
+
+          body = payload["body"]
+          if body is None:
+              body = ""
+          elif not isinstance(body, str):
+              raise SystemExit(
+                  "PR body digest API body field is not a string"
+              )
+
+          print(
+              hashlib.sha256(
+                  body.encode("utf-8")
+              ).hexdigest()
+          )
+          PY
           ); then
-            echo "::error::could not compute the PR body digest"
+            echo "::error::PR body digest request failed; see diagnostic above"
             exit 1
           fi
 
