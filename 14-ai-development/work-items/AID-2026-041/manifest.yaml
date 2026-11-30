@@ -112,7 +112,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: implementation
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

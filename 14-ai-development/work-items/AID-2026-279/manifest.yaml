@@ -75,3 +75,12 @@ implementation:
   tests:
     - "python3 scripts/ci/test_work_item_uniqueness.py — invoked by GOV-DOC-002 on PR and main push."
     - "Execution output is emitted by the required GitHub Actions job; no local execution is claimed."
+documentation:
+  - path: "00-governance/schemas/work-item-registry.source-rules.md"
+    relationship: normative
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: code
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
