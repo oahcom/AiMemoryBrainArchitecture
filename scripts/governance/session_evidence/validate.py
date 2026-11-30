@@ -853,6 +853,11 @@ FIELD_ALIASES = {
     "ai-assisted work": "ai-assisted work",
     "session evidence reference(s)": "session evidence reference(s)",
     "session evidence references": "session evidence reference(s)",
+    # The short form names the same PR field, not a different evidence type.
+    # The alias only widens the *label*; the value requirements (YES needs a
+    # reference, NO needs N/A, every reference must resolve in the Head tree)
+    # are unchanged.
+    "session evidence": "session evidence reference(s)",
     "related issue(s)": "related issue(s)",
     "related issues": "related issue(s)",
     "owning issue": "related issue(s)",
@@ -880,10 +885,41 @@ FIELD_LABELS = frozenset(
 )
 
 
+# Aliases that name a field only in the inline "Label: value" form. A
+# Markdown heading is also how a document names a *section*, and "Session
+# evidence" is a natural section title. Treating that heading as the field
+# would capture the section's prose as the reference list.
+INLINE_ONLY_ALIASES = frozenset({"session evidence"})
+
+
+# Guidance appended to PR-scope field errors. It names the exact labels the
+# validator reads; it never supplies a value and never relaxes a check.
+PR_FIELD_GUIDANCE = (
+    "\nRequired PR fields:\n"
+    "- Related issue(s)\n"
+    "- AI-assisted work\n"
+    "- Session evidence reference(s)"
+)
+
+PR_MAPPING_TABLE_GUIDANCE = (
+    "\nRequired per-Issue mapping table:\n"
+    "| Related Issue | Issue AI-assisted work | Evidence refs for this Issue |\n"
+    "| --- | --- | --- |\n"
+    "| #NNN | YES or NO | path, or N/A |\n"
+    "Exactly one row is required for each Related Issue."
+)
+
+
 def _normalise_label(value: str) -> str:
     # A Markdown list marker is presentation, not part of the field name.
     # The repository's own PR template writes every field as "- Label: value".
     value = re.sub(r"^[-*+]\s+", "", value.strip())
+    # Markdown emphasis around a field label is presentation as well:
+    # "- **AI-assisted work:** YES" and "## **AI-assisted work**" name the
+    # same field as their plain forms. Only the outer emphasis pair is
+    # removed; nothing inside the label is rewritten.
+    value = re.sub(r"^(?:\*\*|__)", "", value)
+    value = re.sub(r"(?:\*\*|__)$", "", value)
     return re.sub(r"\s+", " ", value.lower())
 def _normalise_field_label(value: str) -> str | None:
     """Normalize a field label without accepting inline-code labels."""
@@ -1170,15 +1206,13 @@ def _extract_field(body: str, label: str) -> str | None:
         if not heading:
             continue
 
-        heading_raw = _normalise_field_label_before_colon(
-            heading.group(1)
-        )
-        heading_label = FIELD_ALIASES.get(
-            heading_raw,
-            heading_raw,
-        )
-
+        raw_label = _normalise_label(heading.group(1))
+        heading_label = FIELD_ALIASES.get(raw_label, raw_label)
         if heading_label != wanted:
+            continue
+
+        if raw_label in INLINE_ONLY_ALIASES:
+            # "## Session evidence" is a section title, not the field.
             continue
 
         return _field_value_from_lines(
@@ -1189,10 +1223,15 @@ def _extract_field(body: str, label: str) -> str | None:
     # Inline form: Label: value
     for index, line in enumerate(lines):
         scan_line = _mask_inline_code_spans(line)
-
+        # Emphasis markers around the label are presentation too. Replace
+        # each pair with two spaces so the offsets still index the original
+        # line, while "- **Label:** value" matches as "- Label: value". The
+        # value itself is read back from the original line, so emphasis
+        # never leaks into a path or into the YES/NO enumeration check.
+        match_line = re.sub(r"\*\*|__", "  ", scan_line)
         match = re.match(
             r"^\s*([^:]+?)\s*:\s*(.*?)\s*$",
-            scan_line,
+            match_line,
         )
         if not match:
             continue
@@ -1326,6 +1365,7 @@ def _parse_status(value: str | None, location: str) -> str:
     if value is None:
         raise ValidationError(
             f"{location}: missing AI-assisted work declaration"
+            + (PR_FIELD_GUIDANCE if location == "PR" else "")
         )
 
     result = value.strip().upper()
@@ -1343,6 +1383,7 @@ def _parse_reference_lines(
     if value is None:
         raise ValidationError(
             f"{location}: missing Session evidence reference(s)"
+            + (PR_FIELD_GUIDANCE if location == "PR" else "")
         )
 
     normalised = re.sub(
@@ -1691,6 +1732,7 @@ def parse_related_issues(
     if field is None:
         raise ValidationError(
             "PR description: missing Related issue(s)"
+            + PR_FIELD_GUIDANCE
         )
 
     values = re.findall(
@@ -1781,6 +1823,7 @@ def parse_pr_issue_table(
     if header_index is None:
         raise ValidationError(
             "PR description: missing per-Issue mapping table"
+            + PR_MAPPING_TABLE_GUIDANCE
         )
 
     result = {}
@@ -2024,8 +2067,8 @@ def parse_manifest_session_entries(
 
     entries = []
     current = None
-    issue_refs_indent = None
-    issue_refs_declared = False
+    in_issue_refs = False
+    issue_refs_seen = False
 
     for line in lines:
         if re.match(r"^session_evidence\s*:", line):
@@ -2043,36 +2086,41 @@ def parse_manifest_session_entries(
                 "role": _yaml_scalar(start.group(1)),
                 "issue_refs": [],
             }
-            issue_refs_indent = None
-            issue_refs_declared = False
+            in_issue_refs = False
+            issue_refs_seen = False
             continue
 
         if current is None:
             continue
 
-        issue_start = re.match(
-            r"^( *)(issue_refs)\s*:\s*(.*?)\s*$",
-            line,
-        )
-        if issue_start:
-            if len(issue_start.group(1)) != 4:
-                continue
-            if issue_refs_declared:
+        # `issue_refs` is a declared field, not a generic scalar. Both legal
+        # spellings must reach it: an empty inline list (`issue_refs: []`) and
+        # a block list (`issue_refs:` followed by `- "#N"` items). The key is
+        # pre-seeded on the entry, so the generic branch below used to report
+        # a spurious "duplicate field" for `issue_refs: []`. `issue_refs_seen`
+        # keeps duplicate declarations an error while making the empty list
+        # legal.
+        issue_decl = re.match(r"^\s{4}issue_refs\s*:(.*)$", line)
+        if issue_decl:
+            if issue_refs_seen:
                 raise ValidationError(
                     f"{manifest_path}: duplicate field issue_refs"
                 )
-            issue_refs_declared = True
-            scalar = issue_start.group(3)
-            if scalar:
-                if scalar != "[]":
-                    raise ValidationError(
-                        f"{manifest_path}: issue_refs must be [] or a block list"
-                    )
-                current["issue_refs"] = []
-                issue_refs_indent = None
-            else:
-                issue_refs_indent = 4
-            continue
+            issue_refs_seen = True
+            remainder = issue_decl.group(1).strip()
+
+            if remainder == "":
+                in_issue_refs = True
+                continue
+
+            if re.fullmatch(r"\[\s*\]", remainder):
+                in_issue_refs = False
+                continue
+
+            raise ValidationError(
+                f"{manifest_path}: unsupported inline issue_refs value; "
+                "declare issue_refs as a block list or as []"
+            )
 
         if issue_refs_indent is not None:
             issue_item = re.match(r"^( +)-\s*(.*?)\s*$", line)
