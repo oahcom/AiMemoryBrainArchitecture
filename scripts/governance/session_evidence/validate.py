@@ -199,6 +199,363 @@ def gh_api(path: str) -> dict:
 
     return {"items": items}
 
+def gh_graphql(query: str, variables: dict[str, Any]) -> dict:
+    """Execute a GitHub GraphQL query and return its data object.
+
+    GraphQL errors, HTTP failures, malformed responses, and missing data
+    are incomplete evidence. Partial GraphQL data is never accepted.
+    """
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise IncompleteValidationError("GITHUB_TOKEN is missing")
+
+    payload = json.dumps(
+        {
+            "query": query,
+            "variables": variables,
+        }
+    ).encode("utf-8")
+
+    request = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=payload,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": _API_VERSION,
+            "Content-Type": "application/json",
+            "User-Agent": "session-evidence-gate",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw = response.read()
+        decoded = raw.decode("utf-8")
+        result = json.loads(decoded)
+    except urllib.error.HTTPError as exc:
+        raise IncompleteValidationError(
+            f"GitHub GraphQL HTTP {exc.code}"
+        ) from exc
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        ValueError,
+        UnicodeDecodeError,
+    ) as exc:
+        raise IncompleteValidationError(
+            f"GitHub GraphQL request failed: {exc}"
+        ) from exc
+
+    if not isinstance(result, dict):
+        raise IncompleteValidationError(
+            "GitHub GraphQL response is not an object"
+        )
+
+    errors = result.get("errors")
+    if errors:
+        if not isinstance(errors, list):
+            raise IncompleteValidationError(
+                "GitHub GraphQL returned malformed errors"
+            )
+
+        messages = []
+        for error in errors:
+            if not isinstance(error, dict):
+                raise IncompleteValidationError(
+                    "GitHub GraphQL returned a malformed error entry"
+                )
+
+            message = error.get("message")
+            if not isinstance(message, str) or not message.strip():
+                raise IncompleteValidationError(
+                    "GitHub GraphQL returned an error without a message"
+                )
+
+            messages.append(message.strip())
+
+        raise IncompleteValidationError(
+            "GitHub GraphQL query failed: " + "; ".join(messages)
+        )
+
+    data = result.get("data")
+    if not isinstance(data, dict):
+        raise IncompleteValidationError(
+            "GitHub GraphQL response has no complete data object"
+        )
+
+    return data
+
+
+def _issue_first_cross_reference_at(
+    repo: str,
+    issue_number: int,
+    pr_number: int,
+) -> datetime:
+    """Return the first GitHub timeline cross-reference time for this PR."""
+    response = gh_api(
+        f"/repos/{repo}/issues/{issue_number}/timeline?per_page=100"
+    )
+
+    if isinstance(response, list):
+        events = response
+    elif isinstance(response, dict):
+        events = response.get("items")
+    else:
+        events = None
+
+    if not isinstance(events, list):
+        raise IncompleteValidationError(
+            f"Issue #{issue_number}: timeline response has no complete "
+            "events list"
+        )
+
+    reference_times = []
+
+    for event in events:
+        if not isinstance(event, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: malformed timeline event"
+            )
+
+        if event.get("event") != "cross-referenced":
+            continue
+
+        source = event.get("source")
+        source_issue = (
+            source.get("issue")
+            if isinstance(source, dict)
+            else None
+        )
+
+        if not isinstance(source_issue, dict):
+            continue
+
+        if source_issue.get("number") != pr_number:
+            continue
+
+        if not isinstance(source_issue.get("pull_request"), dict):
+            continue
+
+        reference_times.append(
+            _parse_api_timestamp(
+                event.get("created_at"),
+                (
+                    f"Issue #{issue_number} PR #{pr_number} "
+                    "cross-reference"
+                ),
+            )
+        )
+
+    if not reference_times:
+        raise IncompleteValidationError(
+            f"Issue #{issue_number}: no cross-reference event found "
+            f"for PR #{pr_number}"
+        )
+
+    return min(reference_times)
+
+
+def _issue_user_content_edit_times(
+    repo: str,
+    issue_number: int,
+) -> list[datetime]:
+    """Return every Issue user-content edit timestamp from GraphQL.
+
+    The userContentEdits connection is fully paginated. A missing connection,
+    malformed page, missing timestamp, pagination loop, GraphQL error, or
+    count mismatch is incomplete evidence.
+
+    The edit diff is intentionally not read or reversed.
+    """
+    if "/" not in repo:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    owner, name = repo.split("/", 1)
+    if not owner or not name:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    query = """
+    query IssueUserContentEdits(
+      $owner: String!,
+      $name: String!,
+      $number: Int!,
+      $after: String
+    ) {
+      repository(owner: $owner, name: $name) {
+        issue(number: $number) {
+          userContentEdits(first: 100, after: $after) {
+            totalCount
+            nodes {
+              editedAt
+            }
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+          }
+        }
+      }
+    }
+    """
+
+    after = None
+    seen_cursors = set()
+    edit_times = []
+    expected_total = None
+
+    while True:
+        data = gh_graphql(
+            query,
+            {
+                "owner": owner,
+                "name": name,
+                "number": issue_number,
+                "after": after,
+            },
+        )
+
+        repository = data.get("repository")
+        issue = (
+            repository.get("issue")
+            if isinstance(repository, dict)
+            else None
+        )
+
+        if not isinstance(issue, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL Issue lookup returned "
+                "no Issue object"
+            )
+
+        connection = issue.get("userContentEdits")
+        if not isinstance(connection, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL userContentEdits "
+                "connection is missing"
+            )
+
+        total_count = connection.get("totalCount")
+        if (
+            isinstance(total_count, bool)
+            or not isinstance(total_count, int)
+            or total_count < 0
+        ):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: invalid userContentEdits totalCount"
+            )
+
+        if expected_total is None:
+            expected_total = total_count
+        elif total_count != expected_total:
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: userContentEdits totalCount "
+                "changed during pagination"
+            )
+
+        nodes = connection.get("nodes")
+        if not isinstance(nodes, list):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: userContentEdits nodes "
+                "are missing or malformed"
+            )
+
+        for node in nodes:
+            if not isinstance(node, dict):
+                raise IncompleteValidationError(
+                    f"Issue #{issue_number}: malformed userContentEdits node"
+                )
+
+            edit_times.append(
+                _parse_api_timestamp(
+                    node.get("editedAt"),
+                    f"Issue #{issue_number} userContentEdits.editedAt",
+                )
+            )
+
+        page_info = connection.get("pageInfo")
+        if not isinstance(page_info, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: userContentEdits pageInfo "
+                "is missing"
+            )
+
+        has_next_page = page_info.get("hasNextPage")
+        if not isinstance(has_next_page, bool):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: invalid userContentEdits "
+                "hasNextPage"
+            )
+
+        if not has_next_page:
+            break
+
+        next_cursor = page_info.get("endCursor")
+        if not isinstance(next_cursor, str) or not next_cursor:
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: userContentEdits has another page "
+                "but no endCursor"
+            )
+
+        if next_cursor in seen_cursors:
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: userContentEdits pagination "
+                "cursor repeated"
+            )
+
+        seen_cursors.add(next_cursor)
+        after = next_cursor
+
+    if expected_total != len(edit_times):
+        raise IncompleteValidationError(
+            f"Issue #{issue_number}: userContentEdits is incomplete; "
+            f"expected {expected_total} nodes, received {len(edit_times)}"
+        )
+
+    return sorted(edit_times)
+
+
+def _load_issue_temporal_metadata(
+    repo: str,
+    issue_number: int,
+    pr_number: int,
+) -> tuple[datetime, datetime | None]:
+    """Return (first PR cross-reference time, first edit at/after it).
+
+    An edit at exactly the cross-reference timestamp is treated as
+    ambiguous and therefore unsafe, just like an edit after that timestamp.
+    """
+    reference_at = _issue_first_cross_reference_at(
+        repo,
+        issue_number,
+        pr_number,
+    )
+
+    edit_times = _issue_user_content_edit_times(
+        repo,
+        issue_number,
+    )
+
+    edits_at_or_after_reference = [
+        edited_at
+        for edited_at in edit_times
+        if edited_at >= reference_at
+    ]
+
+    first_post_reference_edit = (
+        min(edits_at_or_after_reference)
+        if edits_at_or_after_reference
+        else None
+    )
+
+    return reference_at, first_post_reference_edit
+
+
 def gh_pr_files_paths(
     repo: str,
     pr_number: int,
@@ -468,6 +825,10 @@ class IssueRecord:
     created_at: datetime
     body: str
     is_historical: bool
+    reference_at: datetime | None = None
+    post_reference_edit_at: datetime | None = None
+    temporal_check_complete: bool = False
+    temporal_check_source: str | None = None
 
 
 @dataclass
@@ -481,6 +842,7 @@ class ValidationContext:
     tree_by_path: dict[str, dict]
     effective_at: datetime
     issues: dict[int, IssueRecord]
+    pr_created_at: datetime
 
 
 # ---------------------------------------------------------------------------
@@ -1633,12 +1995,54 @@ def check_03_issue_policy_declarations(
     ctx: ValidationContext,
     mapping: dict[int, tuple[str, list[str]]],
 ) -> None:
+    is_new_pr = ctx.pr_created_at >= ctx.effective_at
+
     for number, issue in ctx.issues.items():
+        row = mapping.get(number)
+        if row is None:
+            raise ValidationError(
+                f"Issue #{number}: missing PR mapping row"
+            )
+
+        row_status, row_refs = row
+
+        if is_new_pr:
+            if not issue.temporal_check_complete:
+                raise IncompleteValidationError(
+                    f"Issue #{number}: PR #{ctx.pr_number} requires a "
+                    "complete Issue body-edit history check"
+                )
+
+            if not isinstance(issue.reference_at, datetime):
+                raise IncompleteValidationError(
+                    f"Issue #{number}: PR #{ctx.pr_number} has no verified "
+                    "cross-reference timestamp"
+                )
+
+            if (
+                issue.temporal_check_source
+                != "github_timeline_and_graphql_user_content_edits"
+            ):
+                raise IncompleteValidationError(
+                    f"Issue #{number}: unsupported temporal evidence source"
+                )
+
+            if issue.post_reference_edit_at is not None:
+                raise IncompleteValidationError(
+                    f"Issue #{number}: Issue body was edited at or after "
+                    "this PR's first cross-reference; declaration at "
+                    "reference time cannot be established "
+                    f"(PR=#{ctx.pr_number}, "
+                    f"reference_at={issue.reference_at.isoformat()}, "
+                    f"edited_at="
+                    f"{issue.post_reference_edit_at.isoformat()}, "
+                    f"source={issue.temporal_check_source})"
+                )
+
         declared = _parse_issue_declaration(
             issue.body,
             number,
         )
-        row_status, row_refs = mapping[number]
 
         if row_status == "LEGACY_UNDECLARED":
             if not issue.is_historical or row_refs:
@@ -1667,8 +2071,15 @@ def check_03_issue_policy_declarations(
         if row_status != actual_status:
             raise ValidationError(
                 f"Issue #{number}: PR mapping status differs "
-                "from Issue declaration"
+                "from Issue declaration "
+                f"(PR=#{ctx.pr_number}, "
+                f"reference_at="
+                f"{issue.reference_at.isoformat() if issue.reference_at else 'legacy'}, "
+                f"source="
+                f"{issue.temporal_check_source or 'legacy'})"
             )
+
+
 def check_04_head_tree_evidence_paths(
     ctx: ValidationContext,
     paths: list[str],
@@ -2296,6 +2707,11 @@ def _load_context(
             f"PR #{pr_number}: GitHub returned an invalid or mismatched Pull Request"
         )
 
+    pr_created_at = _parse_api_timestamp(
+        pr.get("created_at"),
+        f"PR #{pr_number}",
+    )
+
     if body_override is None:
         body = pr.get("body") or ""
     else:
@@ -2361,6 +2777,8 @@ def _load_context(
     numbers = parse_related_issues(body, repo)
     issues = {}
 
+    is_new_pr = pr_created_at >= effective_at
+
     for number in numbers:
         try:
             issue = gh_api(f"/repos/{repo}/issues/{number}")
@@ -2375,6 +2793,7 @@ def _load_context(
             raise IncompleteValidationError(
                 f"Issue #{number}: GitHub returned an invalid response"
             )
+
         if issue.get("pull_request"):
             raise ValidationError(
                 f"Issue #{number}: reference does not resolve to an Issue"
@@ -2385,6 +2804,34 @@ def _load_context(
             f"Issue #{number}",
         )
 
+        reference_at = None
+        post_reference_edit_at = None
+        temporal_check_complete = False
+        temporal_check_source = None
+
+        if is_new_pr:
+            (
+                reference_at,
+                post_reference_edit_at,
+            ) = _load_issue_temporal_metadata(
+                repo,
+                number,
+                pr_number,
+            )
+
+            temporal_check_complete = True
+            temporal_check_source = (
+                "github_timeline_and_graphql_user_content_edits"
+            )
+
+        body_value = issue.get("body")
+        if body_value is None:
+            body_value = ""
+        elif not isinstance(body_value, str):
+            raise IncompleteValidationError(
+                f"Issue #{number}: Issue body is not text"
+            )
+
         issues[number] = IssueRecord(
             number=number,
             url=issue.get(
@@ -2392,8 +2839,12 @@ def _load_context(
                 _canonical_issue_url(number, repo),
             ),
             created_at=created_at,
-            body=issue.get("body") or "",
+            body=body_value,
             is_historical=created_at < effective_at,
+            reference_at=reference_at,
+            post_reference_edit_at=post_reference_edit_at,
+            temporal_check_complete=temporal_check_complete,
+            temporal_check_source=temporal_check_source,
         )
 
     return ValidationContext(
@@ -2406,6 +2857,7 @@ def _load_context(
         tree_by_path=tree_index,
         effective_at=effective_at,
         issues=issues,
+        pr_created_at=pr_created_at,
     )
 
 def _validate_member_body_digest(

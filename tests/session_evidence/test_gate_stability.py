@@ -22,7 +22,14 @@ def make_issue(number, created_at, body):
 
 
 def make_context(issue):
-    return SimpleNamespace(issues={issue.number: issue})
+    return SimpleNamespace(
+        issues={issue.number: issue},
+        pr_number=1,
+        effective_at=EFFECTIVE_AT,
+        pr_created_at=validate.parse_utc_timestamp(
+            "2098-06-01T00:00:00Z"
+        ),
+    )
 
 
 class IssueDeclarationStabilityTests(unittest.TestCase):
