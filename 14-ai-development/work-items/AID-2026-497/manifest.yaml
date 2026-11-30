@@ -188,7 +188,7 @@ implementation:
     evidence. Fix A and the precheck_pr_body.py committed-tree gap remain
     deferred. No workflow change, baseline-entry change, merge, independent
     review, or Owner acceptance is claimed.
-  pull_request: PENDING
+  pull_request: 1829
   merge_commit: ""
   implementation_commit: "6051cc2ef4f69ef848e1543d1e3d1e671d861002"
   ci_status: NOT_RUN
