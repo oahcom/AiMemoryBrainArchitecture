@@ -28,20 +28,33 @@ class Finding:
     algorithm: str = ""
 
     def __post_init__(self) -> None:
-        if self.algorithm:
-            return
+        algorithm = self.algorithm
+        if not algorithm:
+            value = self.declared.strip().lower()
+            if len(value) == 64 and all(
+                c in "0123456789abcdef" for c in value
+            ):
+                algorithm = "sha256"
+            elif len(value) == 40 and all(
+                c in "0123456789abcdef" for c in value
+            ):
+                algorithm = "git"
+            elif value.isdecimal():
+                algorithm = "bytes"
+            else:
+                algorithm = "unknown"
+            object.__setattr__(self, "algorithm", algorithm)
 
-        value = self.declared.strip().lower()
-        if len(value) == 64 and all(c in "0123456789abcdef" for c in value):
-            inferred = "sha256"
-        elif len(value) == 40 and all(c in "0123456789abcdef" for c in value):
-            inferred = "git"
-        elif value.isdecimal():
-            inferred = "bytes"
-        else:
-            inferred = "unknown"
-
-        object.__setattr__(self, "algorithm", inferred)
+        if (
+            algorithm in {
+                "sha256",
+                "prompt-history-sha256",
+                "prompt-history-bytes",
+                "bytes",
+            }
+            and not self.object_type
+        ):
+            object.__setattr__(self, "object_type", "not_queried")
 
     def render_body(self) -> str:
         parts = [
@@ -52,6 +65,9 @@ class Finding:
             f"declared={self.declared}",
             f"actual={self.actual}",
         ]
+
+        if self.algorithm:
+            parts.append(f"algorithm={self.algorithm}")
 
         if self.path:
             parts.append(f"path={self.path}")
