@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-520
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1861
+  source_branch: fix/aid-claim-requires-binding-target
+  created_at: "2026-11-30T18:54:31Z"
+  expires_at: "2026-12-14T18:54:31Z"
+  nonce: "834716778863ee0ff5f783d5ee9000ef"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-520/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-520
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
