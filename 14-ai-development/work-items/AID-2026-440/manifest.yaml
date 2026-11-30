@@ -1,0 +1,185 @@
+work_item_id: AID-2026-440
+title: "Align README entry points on Brain runtime status and external Adapter boundary"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a narrowly scoped documentation correction recording an existing
+  attributable Owner decision about the distinction between the Brain product
+  runtime and the external ai-memory-adapter integration/consumer pilot.
+  It changes entry-point descriptions and status labels only. It does not
+  authorize or implement Brain Runtime, storage integration, deployment,
+  production reliability, Forget guarantees, or architecture-convergence
+  proposals. It does not reopen the canonical-source, mirror, or orphan-root
+  classification tracked separately by Issue #479.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+tracking_issue: "#1214"
+
+prompt_file: "14-ai-development/work-items/AID-2026-440/prompt-v1.md"
+prompt_sha256: "fa5b593a41e003b63f9a63841051778b25856b5c1938f443490591bedde1562a"
+prompt_file_blob_sha: "5b5a90fe05adf0d1dba73fac31f3abc09a910555"
+prompt_file_commit_sha: "PENDING"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Record the attributable Owner decision in Issue #1214 consistently across
+    the root README and docs/README entry points. Explicitly distinguish the
+    external ai-memory-adapter integration/consumer pilot from the Brain
+    product runtime; align English and Chinese project-status descriptions;
+    identify architecture-convergence and AI-development-governance material
+    as candidate/review or external governance material rather than
+    automatically approved Brain architecture; preserve the external boundary
+    established by Issue #1098; and link to Issue #479 for the separately
+    tracked source-hierarchy and mirror/orphan-root decision.
+  in_scope:
+    - "README.md"
+    - "docs/README.md"
+    - "14-ai-development/work-items/AID-2026-440/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-440/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-440/evidence.md"
+    - "14-ai-development/work-items/AID-2026-440/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any Brain Runtime implementation, integration, or production deployment."
+    - "Any storage integration, production reliability, or Forget guarantee implementation or completion claim."
+    - "Any authorization to begin or resume Brain product runtime implementation."
+    - "Any approval, ratification, or promotion of architecture-convergence candidate proposals."
+    - "Any modification to the external ai-memory-adapter pilot's implementation, schedule, or authorization."
+    - "Any modification to Session Ops, WorkItem, SessionLink, or the governance Agent Adapter as Brain modules or canonical domain objects."
+    - "Any modification to Issue #1098, Issue #1197, or Issue #479."
+    - "Any re-opening or duplication of the canonical-source, mirror, or orphan-root path inventory tracked by Issue #479."
+    - "Any modification to architecture specifications or ADR decisions outside the two README entry points."
+    - "Any modification to workflows, CI checks, branch protection, or required contexts."
+    - "Any code or test changes."
+    - "Any new product capability, implementation status, or deployment claim unsupported by an attributable Owner decision."
+  contract:
+    - "The root README and docs/README must describe the Brain product-runtime status consistently."
+    - "The Brain product-level runtime is not authorized or started; this status changes only through an attributable Owner decision."
+    - "The external ai-memory-adapter project must be explicitly labeled as an external integration/consumer pilot that uses or evaluates Brain contracts."
+    - "The external Adapter pilot is not a Brain internal module and does not constitute the Brain product runtime."
+    - "The external pilot's development activity must not be presented as authorization for Brain Runtime implementation, storage integration, or deployment."
+    - "Session Ops, WorkItem, SessionLink, and the AI-development-governance Agent Adapter remain external to Brain, preserving the boundary recorded by Issue #1098."
+    - "MVP architecture-convergence material and 14-ai-development AI-development-governance artifacts must be labeled candidate/review or external governance material, not automatically approved Brain architecture specifications."
+    - "Evidence that a candidate document or external governance artifact exists does not establish Owner approval or promotion."
+    - "The entry points must link to Issue #479 for the separate canonical-source, mirror, and orphan-root authority decision without duplicating its classification or path inventory."
+    - "English and Chinese entry-point statements must preserve the same project boundary and authorization status."
+    - "No statement may imply that the external pilot establishes completed Brain production implementation, deployment topology, reliability, or Forget guarantees."
+    - "Existing architecture descriptions may remain as descriptions of intended design, but must not be represented as evidence of an integrated runtime."
+    - "The documentation correction records the Owner decision in Issue #1214; it does not itself create additional authorization."
+    - "No file outside the declared in-scope list may be modified."
+
+evidence:
+  - "Issue #1214 reports that README.md Project Status says: 'Product-level runtime — Not started'."
+  - "Issue #1214 reports that README.md describes the repository as architecture specifications and system-contract design, with limited reference models, validators, and conformance tests that do not constitute an integrated product runtime."
+  - "Issue #1214 reports that docs/README.md says the ai-memory-adapter pilot has started MVP development and references MVP Architecture Decisions dated 2026-11-20."
+  - "Issue #1214 identifies that docs/README.md does not clearly label ai-memory-adapter as an external integration/consumer project rather than Brain's own product runtime."
+  - "Issue #1214 states that Issue #1098 establishes Session Ops and the AI-development-governance Agent Adapter as external to Brain."
+  - "Issue #1214 identifies Session Ops, WorkItem, SessionLink, and the governance Agent Adapter as external to Brain's canonical model and module map."
+  - "Issue #1214 states that Issue #1197 records the current Brain implementation binding as DEFERRED_TO_ENGINEERING_PHASE."
+  - "Issue #1214 states that historical bounded Phase 1 domain artifacts do not authorize a new production runtime."
+  - "Issue #1214 explicitly assigns canonical-source, mirror, and orphan-root classification to the separate Issue #479."
+  - "Issue #1214 acceptance criteria require consistent Brain runtime status, explicit external-pilot labeling, candidate/review treatment of MVP architecture-convergence artifacts, and equivalent EN/ZH-CN boundaries."
+  - "Issue #1214 requires that the external pilot cannot be cited as evidence of completed production implementation, deployment topology, reliability, or Forget guarantees."
+  - "Issue #1214 comment 7174536323 records the attributable Owner decision applying D-12 to the README entry points."
+  - "Issue #1214 comment 7174536323 explicitly states that ai-memory-adapter is an external integration/consumer pilot and does not constitute the Brain product runtime."
+  - "Issue #1214 comment 7174536323 explicitly records that no integrated Brain product runtime is authorized or started and that this changes only through an attributable Owner decision."
+  - "Issue #1214 comment 7174536323 states that MVP architecture-convergence and 14-ai-development artifacts are candidate/review or external development-governance material, not approved Brain architecture specifications."
+  - "Issue #1214 comment 7174536323 preserves the external boundary for Session Ops, WorkItem, SessionLink, and the governance Agent Adapter."
+  - "Issue #1214 comment 7183406000 identifies README.md and docs/README status labels as the recording target and records the recording accountability as NOT_ASSIGNED."
+  - "Issue #1214 comment 7183406000 states that the Owner decision is DECIDED in the Issue thread but UNRECORDED in the corpus until the documentation change lands."
+  - "The supplied base commit is 6016cef8bf7b600b8590457402f1c6a2dd7fb399."
+  - "The supplied main-tree inventory contains 217 AID-2026 work-item directories, with AID-2026-437 as the highest numbered directory."
+  - "The open-PR occupancy check returned 12 open pull requests and no body containing AID-2026-440 at the time checked."
+  - "Repository application, local validation, CI, independent review, merge, and Owner acceptance are not verified by this authoring record."
+
+documentation:
+  - path: "README.md"
+    relationship: reference
+  - path: "docs/README.md"
+    relationship: reference
+  - path: "docs/architecture-convergence/README.md"
+    relationship: reference
+  - path: "docs/architecture-convergence/STATUS-TRACKER.md"
+    relationship: reference
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-440/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-440/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-440/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-440/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1214"
+    implementing_ai_session: "6b0d1a09-0458-83e9-89f7-ba9e8f8037f0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-440/prompt-v1.md"
+    executed_prompt_sha256: "fa5b593a41e003b63f9a63841051778b25856b5c1938f443490591bedde1562a"
+    executed_prompt_bytes: 17785
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-440/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The proposed documentation change aligns README.md and docs/README.md
+    with the attributable Owner decision recorded in Issue #1214. It labels
+    ai-memory-adapter as an external integration/consumer pilot, explicitly
+    distinguishes that pilot from the Brain product runtime, preserves the
+    external AI-development-governance boundary, identifies architecture-
+    convergence and AI-development-governance artifacts as candidate/review
+    or external governance material, and links to Issue #479 without
+    duplicating its source-hierarchy decision. No implementation or runtime
+    authorization is included. Repository application and verification
+    remain pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "README.md"
+    - "docs/README.md"
+    - "14-ai-development/work-items/AID-2026-440/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-440/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-440/evidence.md"
+    - "14-ai-development/work-items/AID-2026-440/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: git diff --check"
+    - "NOT_RUN: python scripts/check_document_management.py --require-changed origin/main"
+    - "NOT_RUN: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD"
+    - "NOT_RUN: python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "NOT_RUN: python scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "NOT_RUN: python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+    - "NOT_RUN: python scripts/ci/check_test_reachability.py"
+    - "NOT_RUN: bilingual documentation validation"
+    - "NOT_RUN: PR body path-claim and session-evidence validation"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent review"
