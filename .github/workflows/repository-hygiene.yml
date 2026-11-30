@@ -221,6 +221,8 @@ jobs:
       - name: Self-check manifest blob pin verification
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_manifest_blob_pin_discovery.py
+          python3 scripts/ci/test_manifest_blob_pin_registration.py
           python3 scripts/ci/test_failure_set_diff.py
           python3 tests/test_manifest_pin_ledger.py
           python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
@@ -338,6 +340,8 @@ jobs:
       - name: Self-check manifest blob pin verification
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_manifest_blob_pin_discovery.py
+          python3 scripts/ci/test_manifest_blob_pin_registration.py
           python3 scripts/ci/test_failure_set_diff.py
           python3 tests/test_manifest_pin_ledger.py
 
