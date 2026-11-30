@@ -106,3 +106,21 @@ executed_prompt_sha256: 6b954228e482e2a84cdd881013ec4b8a786fa978427b40e998bc5e16
 executed_prompt_bytes: 4324
 
 本声明为机器可读身份声明，授权来源为「操作方 2026-11-30 指令，经协调方代行，非自然人签署」。
+
+## Actual AI input
+
+- Session: `6b0d0df0-1874-83ec-99e7-042b1fc62568`
+- Input source: four Chinese prompt segments delivered by the coordinator to this ChatGPT session:
+  1. Request for adjudication of the four gaps and the corresponding comment body.
+  2. Request for manifest review and session-evidence fragments.
+  3. Request for bilingual PR body and session declaration.
+  4. Request for the session role section and prompt-trace fields.
+- Input byte-level snapshot status: `NOT_RECORDED` — a byte-level export of the prompts from the platform was not performed. The original platform input bytes are therefore unavailable for exact reproduction or hash verification.
+- The four prompt segments are identified by their purposes above; this record does not claim that their complete original text or byte sequences were preserved.
+
+## AI-visible output
+
+- Output source: ChatGPT reply bodies from session `6b0d0df0-1874-83ec-99e7-042b1fc62568`.
+- Available output record: reply content was saved outside the repository in `reply-*.md` session-log files.
+- Output byte-level snapshot status: `NOT_RECORDED` — the reply bodies were not copied verbatim into the repository, and no platform-side byte-level export was performed. The external session-log files are not established as byte-exact platform exports.
+- Available evidence is limited to the existence of the external Markdown session-log files and their message content/length where recorded. No repository-local, byte-exact copy of the complete AI-visible output is asserted.
