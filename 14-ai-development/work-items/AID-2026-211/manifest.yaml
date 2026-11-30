@@ -81,8 +81,8 @@ merge_commit_sha: "21e473935109a0226f8c0da70cdb4ffec3d542df"
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
-  reviewer_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
   exception_ref: null

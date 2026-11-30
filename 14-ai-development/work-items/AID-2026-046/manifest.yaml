@@ -142,3 +142,7 @@ findings:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-046/prompt-v1.md"
     relationship: reference
+  - path: "08-bmcp-protocol/validators/applied_delivery_evidence_validator.py"
+    relationship: code
+  - path: "08-bmcp-protocol/tests/conformance/applied_delivery_evidence/test_applied_delivery_evidence.py"
+    relationship: code

@@ -69,7 +69,14 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-347/session-evidence-2.md"
     relationship: evidence
-
+  - path: "scripts/check_traceability.py"
+    relationship: implementation
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: implementation
+  - path: "scripts/test_check_traceability_sanitize.py"
+    relationship: code
+  - path: "scripts/test_check_bilingual_docs_outside_root.py"
+    relationship: code
 acceptance_criteria:
   - id: AC1
     description: >-

@@ -235,3 +235,24 @@ carrier:
   pull_request: PENDING
   merge_method: merge
   merge_sha: PENDING
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/assert_manifest_blob_pin_negative.py"
+    relationship: code
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: code
+  - path: "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    relationship: code
+  - path: "scripts/ci/manifest_blob_pin_findings.py"
+    relationship: code
+  - path: "scripts/ci/test_assert_manifest_blob_pin_negative.py"
+    relationship: code
+  - path: "scripts/ci/test_check_manifest_blob_pins.py"
+    relationship: code
+  - path: "scripts/ci/test_repository_hygiene_ratchet.py"
+    relationship: code
+  - path: "scripts/ci/baselines/dangling-markdown-refs.txt"
+    relationship: evidence
+  - path: "scripts/ci/baselines/manifest-blob-pins.txt"
+    relationship: evidence

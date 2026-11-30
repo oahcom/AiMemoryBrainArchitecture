@@ -119,3 +119,24 @@ post_merge_verification:
   blob_readback_match: 15
   issue_1212_comment_id: 7194114609
   cache_hit_rate: NOT_YET_MEASURED
+documentation:
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: ".github/workflows/branch-freshness.yml"
+    relationship: implementation
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: ".github/workflows/runner-admission-policy.yml"
+    relationship: implementation
+  - path: ".github/workflows/rust-phase1.yml"
+    relationship: implementation
+  - path: ".github/workflows/session-evidence.yml"
+    relationship: implementation
+  - path: "docs/en/14-ai-development/work-items/AID-2026-115/gate-performance-and-rust-cache-evidence.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-115/gate-performance-and-rust-cache-evidence.md"
+    relationship: evidence

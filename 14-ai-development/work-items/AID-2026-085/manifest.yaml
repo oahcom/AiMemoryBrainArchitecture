@@ -236,3 +236,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/ci/check_test_reachability.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_test_reachability.py"
+    relationship: code

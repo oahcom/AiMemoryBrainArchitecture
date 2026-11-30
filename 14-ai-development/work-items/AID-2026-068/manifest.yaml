@@ -112,3 +112,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-068/session-evidence-r44.md"
     relationship: reference
+  - path: "crates/memory-compiler/src/admission.rs"
+    relationship: implementation

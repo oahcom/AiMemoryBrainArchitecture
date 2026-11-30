@@ -119,3 +119,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "crates/memory-event-store-sqlite/tests/forget_fence.rs"
+    relationship: code

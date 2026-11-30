@@ -60,6 +60,16 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-250/session-evidence.md"
     relationship: evidence
+  - path: "08-bmcp-protocol/schema-nonempty-audit.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
+    relationship: normative
+  - path: "scripts/ci/check_req_assessment_signatures.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_req_assessment_signatures.py"
+    relationship: code
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

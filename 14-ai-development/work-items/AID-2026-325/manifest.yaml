@@ -60,8 +60,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-325/prompt-v1.md"
     relationship: reference
-
-
+  - path: "scripts/governance/status_migration/check_status_gates.py"
+    relationship: code
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
 acceptance_criteria:
   - id: AC1
     description: >-

@@ -124,7 +124,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/adr/OWNER-DECISION-BMCP-MCP-DISPATCH-001.md"
     relationship: reference
-  - path: "14-ai-development/work-items/GAP-32-DISPATCH-LANDED-TOOLS-ABSENT.md"
-    relationship: reference
+  - path: "08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md"
+    relationship: evidence
   - path: "08-bmcp-protocol/protocol-index.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
     relationship: reference

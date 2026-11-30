@@ -138,3 +138,13 @@ findings:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-045/prompt-v1.md"
     relationship: reference
+  - path: "crates/memory-context/src/delivery_lifecycle.rs"
+    relationship: code
+  - path: "crates/memory-context/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-context/tests/delivery_lifecycle.rs"
+    relationship: code
+  - path: "06-memory-context/context-implementation-coverage.md"
+    relationship: implementation
+  - path: "06-memory-context/context-implementation-coverage.zh-CN.md"
+    relationship: implementation

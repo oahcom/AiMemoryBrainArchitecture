@@ -128,3 +128,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-077/session-evidence-1064-1069.md"
     relationship: reference
+  - path: "scripts/check_traceability.py"
+    relationship: implementation
+  - path: "scripts/test_check_traceability.py"
+    relationship: code

@@ -84,7 +84,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "docs/en/02-domain-model/typed-reference-and-scope-semantics.md"
+    relationship: normative
+  - path: "docs/zh-CN/02-domain-model/typed-reference-and-scope-semantics.md"
+    relationship: normative
 dependency_refs:
   - "#1350"
   - "PROMPT-SNAPSHOT-REFERENCE-SEMANTICS-001"

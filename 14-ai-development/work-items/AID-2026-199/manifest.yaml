@@ -198,3 +198,8 @@ review:
   #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   gate: PENDING_CI
+documentation:
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: code

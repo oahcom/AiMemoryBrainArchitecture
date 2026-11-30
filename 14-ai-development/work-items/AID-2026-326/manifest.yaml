@@ -63,7 +63,14 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-326/session-evidence.md"
     relationship: evidence
-
+  - path: 14-ai-development/PR-GOVERNANCE-001.md
+    relationship: normative
+  - path: scripts/ci/check_required_context_execution.py
+    relationship: implementation
+  - path: scripts/ci/test_check_required_context_execution.py
+    relationship: code
+  - path: .github/workflows/required-context-execution.yml
+    relationship: implementation
 acceptance_criteria:
   - id: AC1
     description: >-

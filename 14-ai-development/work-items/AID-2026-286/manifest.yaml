@@ -151,15 +151,24 @@ evidence:
     - "Natural-person Owner signature or subsequent ratification is NOT_MEASURED."
 
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-286/exception-record-s5-3-contemporaneity.md
+  - path: "14-ai-development/work-items/AID-2026-286/exception-record-s5-3-contemporaneity.md"
     relationship: normative
-  - path: 14-ai-development/work-items/AID-2026-286/evidence.md
+  - path: "14-ai-development/work-items/AID-2026-286/evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-286/session-evidence.md
+  - path: "14-ai-development/work-items/AID-2026-286/session-evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-286/prompt-v1.md
+  - path: "14-ai-development/work-items/AID-2026-286/prompt-v1.md"
     relationship: reference
-
+  - path: "reviews/architecture/SYS-RISK-001.en.md"
+    relationship: evidence
+  - path: "reviews/architecture/SYS-RISK-001.zh-CN.md"
+    relationship: evidence
+  - path: "reviews/complexity/architecture-complexity-assessment.en.md"
+    relationship: evidence
+  - path: "reviews/complexity/architecture-complexity-assessment.zh-CN.md"
+    relationship: evidence
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
 session_evidence:
   - role: "Authoring session for the delegated §5(3) retrospective exception record"
     issue_refs:

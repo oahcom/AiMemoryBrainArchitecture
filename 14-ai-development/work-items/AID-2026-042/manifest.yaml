@@ -123,7 +123,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "scripts/test_check_work_item_documentation_links.py"
+    relationship: code
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

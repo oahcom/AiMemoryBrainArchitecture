@@ -150,3 +150,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "crates/memory-domain/src/authorization.rs"
+    relationship: code

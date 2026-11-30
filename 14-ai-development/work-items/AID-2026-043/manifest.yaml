@@ -129,11 +129,10 @@ documentation:
     relationship: reference
   - path: "02-domain-model/domain-model-overview.md"
     relationship: reference
-  - path: "14-ai-development/work-items/GAP-10-IMPLEMENTATION-FRONTIER.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/GAP-10-IMPLEMENTATION-FRONTIER.zh-CN.md"
-    relationship: reference
-
+  - path: "04-memory-compiler/phase-3.6-bih-identity-consumer-acceptance.md"
+    relationship: evidence
+  - path: "04-memory-compiler/phase-3.6-bih-identity-consumer-acceptance.zh-CN.md"
+    relationship: evidence
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

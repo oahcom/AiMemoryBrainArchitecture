@@ -73,7 +73,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: reference
 dependency_refs:
   - "#1350"
 

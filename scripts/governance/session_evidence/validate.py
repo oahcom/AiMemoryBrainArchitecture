@@ -828,7 +828,7 @@ class IssueRecord:
     reference_at: datetime | None = None
     post_reference_edit_at: datetime | None = None
     temporal_check_complete: bool = False
-    temporal_check_source: str | None = None
+    temporal_check_source: str | None = "pre_cutoff_current_body_only"
 
 
 @dataclass
@@ -2206,6 +2206,30 @@ def check_03_issue_policy_declarations(
                     f"{issue.post_reference_edit_at.isoformat()}, "
                     f"source={issue.temporal_check_source})"
                 )
+        else:
+            # Explicit pre-cutoff coverage: no historical timeline or
+            # GraphQL body-edit evidence is requested. This is the #1641
+            # retroactive-declaration exemption, not a missing check.
+            # Current Issue content cannot establish what was declared at
+            # the PR's first cross-reference. Preserve historical
+            # LEGACY_UNDECLARED mappings even if the Issue was filled later.
+            if (
+                issue.temporal_check_source
+                != "pre_cutoff_current_body_only"
+            ):
+                raise IncompleteValidationError(
+                    f"Issue #{number}: unsupported pre-cutoff temporal "
+                    "coverage source"
+                )
+            if (
+                issue.temporal_check_complete
+                or issue.reference_at is not None
+                or issue.post_reference_edit_at is not None
+            ):
+                raise IncompleteValidationError(
+                    f"Issue #{number}: inconsistent pre-cutoff temporal "
+                    "coverage metadata"
+                )
 
         declared = _parse_issue_declaration(
             issue.body,
@@ -2218,6 +2242,10 @@ def check_03_issue_policy_declarations(
                     f"Issue #{number}: LEGACY_UNDECLARED requires a "
                     "pre-policy Issue and N/A"
                 )
+            # #1641 contract: a historical Issue may acquire a declaration
+            # after the PR was opened. Without historical edit evidence,
+            # retain LEGACY_UNDECLARED; do not retroactively infer the
+            # declaration at the PR's first cross-reference from today's body.
             continue
 
         if declared is None:
@@ -2975,7 +3003,12 @@ def _load_context(
         reference_at = None
         post_reference_edit_at = None
         temporal_check_complete = False
-        temporal_check_source = None
+
+        # Pre-cutoff coverage is explicitly current-body-only. Do not
+        # request historical timeline or GraphQL edit evidence: #1641
+        # intentionally exempts historical Issues from retroactive
+        # declaration validation.
+        temporal_check_source = "pre_cutoff_current_body_only"
 
         if is_new_pr:
             (

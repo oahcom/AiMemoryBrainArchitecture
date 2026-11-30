@@ -50,6 +50,10 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-302/prompt-v1.md
     relationship: reference
+  - path: scripts/check_session_evidence_workflow_shape.py
+    relationship: implementation
+  - path: scripts/test_check_session_evidence_workflow_shape.py
+    relationship: code
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

@@ -648,6 +648,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-001/integration-review-prompt.md"
     relationship: reference
+  - path: "14-ai-development/chatgpt-native-execution-model.en.md"
+    relationship: design
+  - path: "14-ai-development/chatgpt-native-execution-model.zh-CN.md"
+    relationship: design
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

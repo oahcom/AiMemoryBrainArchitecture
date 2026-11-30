@@ -74,3 +74,12 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-186/session-evidence.md"
+documentation:
+  - path: "04-memory-compiler/phase-3.6.5-e-restore-reconciliation-consumer-acceptance.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6.5-e-restore-reconciliation-consumer-acceptance.zh-CN.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.zh-CN.md"
+    relationship: design

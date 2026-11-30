@@ -231,5 +231,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-092/prompt-v1.md"
+  - path: "14-ai-development/prompt-authoring-standard.md"
+    relationship: normative
+  - path: "14-ai-development/prompt-and-evidence-template.md"
     relationship: reference

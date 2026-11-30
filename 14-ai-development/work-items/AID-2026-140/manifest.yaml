@@ -119,3 +119,10 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-140/session-evidence.md"
+documentation:
+  - path: "reviews/architecture-authority/2026-11-18/CURRENT-SOURCE-RECONCILIATION-003.en.md"
+    relationship: evidence
+  - path: "reviews/architecture-authority/2026-11-18/CURRENT-SOURCE-RECONCILIATION-003.zh-CN.md"
+    relationship: evidence
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: design

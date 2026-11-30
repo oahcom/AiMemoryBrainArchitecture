@@ -166,3 +166,32 @@ notes:
     to 191 and merged forward. 191 was then claimed by PRs #1342, #1345 and #1347, so the
     second forward-merge conflicted again and the unit was renumbered to 193. No file of
     any other unit was edited, renamed or removed.
+documentation:
+  - path: "01-system-architecture/component-interactions.md"
+    relationship: normative
+  - path: "01-system-architecture/data-flows.md"
+    relationship: normative
+  - path: "01-system-architecture/system-quality-attributes.md"
+    relationship: normative
+  - path: "02-domain-model/core-entities.md"
+    relationship: normative
+  - path: "02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: normative
+  - path: "02-domain-model/lifecycle-model.md"
+    relationship: normative
+  - path: "02-domain-model/phase-1-memory-store.md"
+    relationship: design
+  - path: "02-domain-model/phase-1-sqlite-adapter-contract.md"
+    relationship: normative
+  - path: "02-domain-model/phase-1-storage-trait-contract.md"
+    relationship: normative
+  - path: "02-domain-model/relationships-and-provenance.md"
+    relationship: normative
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: normative
+  - path: "06-memory-context/README.md"
+    relationship: reference
+  - path: "06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md"
+    relationship: normative

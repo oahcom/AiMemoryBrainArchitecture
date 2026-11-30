@@ -158,3 +158,6 @@ review:
   #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   gate: PENDING
+documentation:
+  - path: "05-memory-runtime/README.md"
+    relationship: reference

@@ -123,9 +123,8 @@ documentation:
     relationship: reference
   - path: "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
     relationship: reference
-  - path: "14-ai-development/work-items/GAP-10-IMPLEMENTATION-FRONTIER.md"
-    relationship: reference
-
+  - path: "06-memory-context/context-architecture.md"
+    relationship: design
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

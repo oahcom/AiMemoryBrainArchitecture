@@ -74,15 +74,21 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-380/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-380/prompt-v1.md"
-    relationship: evidence
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-380/evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-380/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-380/prompt-v1-executed.md"
     relationship: evidence
-    path_must_exist_in_git_tree: true
-
+  - path: "06-memory-context/context-versioning.md"
+    relationship: normative
+  - path: "docs/en/06-memory-context/context-versioning.md"
+    relationship: normative
+  - path: "docs/zh-CN/06-memory-context/context-versioning.md"
+    relationship: normative
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
 implementation:
   status: IMPLEMENTED
   summary: >-

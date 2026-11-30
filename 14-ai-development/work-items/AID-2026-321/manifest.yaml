@@ -85,13 +85,20 @@ acceptance_criteria:
       the four AID-2026-321 records, and the AID work-item INDEX row.
 
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-321/prompt-v1.md
+  - path: "14-ai-development/work-items/AID-2026-321/prompt-v1.md"
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-321/evidence.md
+  - path: "14-ai-development/work-items/AID-2026-321/evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-321/session-evidence.md
+  - path: "14-ai-development/work-items/AID-2026-321/session-evidence.md"
     relationship: evidence
-
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: normative
+  - path: "00-governance/architecture-document-metadata.schema.yaml"
+    relationship: schema
+  - path: "scripts/check_document_management.py"
+    relationship: code
+  - path: "scripts/test_check_document_management.py"
+    relationship: code
 evidence: 14-ai-development/work-items/AID-2026-321/evidence.md
 
 implementation:

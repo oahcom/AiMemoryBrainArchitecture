@@ -51,13 +51,16 @@ scope:
 evidence: 14-ai-development/work-items/AID-2026-343/evidence.md
 
 documentation:
-  - path: 14-ai-development/work-items/AID-2026-343/evidence.md
+  - path: "14-ai-development/work-items/AID-2026-343/evidence.md"
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-343/prompt-v1.md
+  - path: "14-ai-development/work-items/AID-2026-343/prompt-v1.md"
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-343/session-evidence.md
+  - path: "14-ai-development/work-items/AID-2026-343/session-evidence.md"
     relationship: evidence
-
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
+  - path: "00-governance/bilingual-governance-migration-register.md"
+    relationship: evidence
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

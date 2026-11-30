@@ -89,3 +89,6 @@ review:
 acceptance:
   status: "NOT_GRANTED"
   note: "Canonical path designation and restoration only; all five Canonical docs remain Draft and Informative. The overview root's OWNER_REPLACEMENT is an explicit Owner hierarchy ruling, not a natural-person signature."
+documentation:
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: design

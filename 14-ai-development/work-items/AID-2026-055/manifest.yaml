@@ -309,10 +309,14 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-055/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/governance-register/GOV-NC-2026-11-20-MERGE-AFTER-RULING-003.md"
-    relationship: reference
+    relationship: evidence
   - path: "14-ai-development/governance-register/GOV-NC-2026-11-24-MERGE-FORM-DEVIATION-031.md"
-    relationship: reference
+    relationship: evidence
   - path: "14-ai-development/PR-GOVERNANCE-001.md"
-    relationship: reference
+    relationship: normative
   - path: "14-ai-development/adr/OWNER-DECISION-EVENT-TIMESTAMP-PROVENANCE-001.md"
     relationship: reference
+  - path: "14-ai-development/governance-register/GOV-NC-2026-11-20-MERGE-AFTER-RULING-003.en.md"
+    relationship: evidence
+  - path: "14-ai-development/governance-register/GOV-NC-2026-11-24-MERGE-FORM-DEVIATION-031.en.md"
+    relationship: evidence

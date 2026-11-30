@@ -129,3 +129,30 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-150/session-evidence.md"
+documentation:
+  - path: "00-governance/document-scope-registry.yaml"
+    relationship: reference
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: normative
+  - path: "docs/en/14-ai-development/work-items/AID-2026-150/restore-evidence.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-150/restore-evidence.md"
+    relationship: evidence
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: implementation

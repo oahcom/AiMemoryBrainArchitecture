@@ -57,8 +57,18 @@ evidence:
 documentation:
   - path: 14-ai-development/work-items/AID-2026-328/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-291/session-evidence.md
-    relationship: reference
+  - path: scripts/ci/gate_ratchet.py
+    relationship: implementation
+  - path: scripts/ci/test_gate_ratchet.py
+    relationship: code
+  - path: .github/workflows/repository-hygiene.yml
+    relationship: implementation
+  - path: .github/workflows/gates.yml
+    relationship: implementation
+  - path: scripts/ci/baselines/manifest-blob-pins.txt
+    relationship: implementation
+  - path: scripts/ci/baselines/bilingual-docs.txt
+    relationship: implementation
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

@@ -63,7 +63,12 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-348/session-evidence-2.md"
     relationship: evidence
-
+  - path: "14-ai-development/governance-register/GOV-NC-2026-11-21-GATE-DEADLOCK-006.md"
+    relationship: evidence
+  - path: "docs/en/14-ai-development/governance-register/GOV-NC-2026-11-21-GATE-DEADLOCK-006.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/governance-register/GOV-NC-2026-11-21-GATE-DEADLOCK-006.md"
+    relationship: evidence
 acceptance_criteria:
   - id: AC1
     description: >-
