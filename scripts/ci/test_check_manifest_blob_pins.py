@@ -310,6 +310,243 @@ class BlobPinsTest(unittest.TestCase):
         self.assertIn("PATH_MISSING", out)
         self.assertIn("prompt-v1.md", out)
 
+    def run_snapshot_case(
+        self,
+        snapshot_path,
+        *,
+        provenance=None,
+        reference_status=None,
+        include_snapshot=True,
+    ):
+        files = {}
+
+        if include_snapshot:
+            files[snapshot_path] = b"real prompt snapshot\n"
+
+        item = {
+            "executed_prompt_snapshot_file": snapshot_path,
+        }
+
+        if provenance is not None:
+            item["executed_prompt_provenance"] = provenance
+
+        if reference_status is not None:
+            item["session_reference_status"] = reference_status
+
+        document = {
+            "work_item_id": "AID-2026-900",
+            "session_evidence": [item],
+        }
+
+        files[
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml"
+        ] = yaml.safe_dump(document, sort_keys=False)
+
+        commit = commit_tree(self.root, files)
+        return self.run_gate(commit)
+
+    def test_declared_snapshot_without_digest_missing_path_fails(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("unbound=0", out)
+        self.assertIn(
+            f"PATH_MISSING path={path}",
+            out,
+        )
+        self.assertIn("path-exists", out)
+
+    def test_declared_snapshot_parent_traversal_fails(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/../../../outside-prompt.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn("noncanonical path segment", out)
+        self.assertIn("path-exists", out)
+
+    def test_declared_snapshot_windows_absolute_path_fails(self):
+        path = "C:/Windows/System32/drivers/etc/hosts"
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn("URL scheme forbidden", out)
+
+    def test_declared_snapshot_missing_outside_work_items_fails(self):
+        path = "docs/never-existed/prompt.md"
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn(
+            f"PATH_MISSING path={path}",
+            out,
+        )
+
+    def test_declared_snapshot_case_mismatch_fails(self):
+        actual_path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+        declared_path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/PROMPT-V1.MD"
+        )
+
+        files = {
+            actual_path: b"real prompt snapshot\n",
+            (
+                "14-ai-development/work-items/"
+                "AID-2026-900/manifest.yaml"
+            ): yaml.safe_dump(
+                {
+                    "work_item_id": "AID-2026-900",
+                    "session_evidence": [
+                        {
+                            "executed_prompt_snapshot_file": declared_path,
+                        }
+                    ],
+                },
+                sort_keys=False,
+            ),
+        }
+
+        commit = commit_tree(self.root, files)
+        code, out, err = self.run_gate(commit)
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn(
+            f"PATH_MISSING path={declared_path}",
+            out,
+        )
+
+    def test_existing_snapshot_without_digest_passes(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            provenance="NOT_VERIFIED",
+            reference_status="NOT_RECORDED",
+        )
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("unbound=0", out)
+        self.assertNotIn("PATH_MISSING", out)
+
+    def test_missing_snapshot_with_verified_provenance_fails(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            provenance="VERIFIED",
+            reference_status="NOT_RECORDED",
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn(f"PATH_MISSING path={path}", out)
+
+    def test_missing_snapshot_with_recorded_reference_fails(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            provenance="NOT_VERIFIED",
+            reference_status="RECORDED",
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn(f"PATH_MISSING path={path}", out)
+
+    def test_missing_snapshot_without_provenance_fails(self):
+        path = (
+            "14-ai-development/work-items/"
+            "AID-2026-900/prompt-v1.md"
+        )
+
+        code, out, err = self.run_snapshot_case(
+            path,
+            reference_status="NOT_RECORDED",
+            include_snapshot=False,
+        )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("path_missing=1", out)
+        self.assertIn(f"PATH_MISSING path={path}", out)
+
+    def test_aid_2026_261_unverified_unrecorded_missing_path_is_allowed(self):
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml": (
+                "work_item_id: AID-2026-261\n"
+                "session_evidence:\n"
+                "  - role: IMPLEMENTATION_SESSION\n"
+                "    executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-261/prompt-v1.md\n"
+                "    executed_prompt_provenance: NOT_VERIFIED\n"
+                "    session_reference_status: NOT_RECORDED\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=0", out)
+        self.assertIn("path_missing=0", out)
+        self.assertNotIn("PATH_MISSING", out)
+
     def test_deleted_path_is_rejected_and_named(self):
         commit_tree(self.root, {
             "14-ai-development/work-items/AID-2026-900/manifest.yaml":

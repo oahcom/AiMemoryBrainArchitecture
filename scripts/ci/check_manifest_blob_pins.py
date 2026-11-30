@@ -492,6 +492,47 @@ def discover_manifests(git: Git, commit: str) -> list[str]:
     )
 
 
+def validate_canonical_prompt_snapshot_path(path: Any) -> str:
+    """Reject noncanonical snapshot paths before consulting Git."""
+    if not isinstance(path, str) or not path:
+        raise Violation(
+            "PATH_MISSING path=<not-declared>: empty snapshot path"
+        )
+
+    if path != path.strip():
+        raise Violation(
+            f"PATH_MISSING path={path}: surrounding whitespace"
+        )
+
+    if "\\" in path or "%" in path:
+        raise Violation(
+            f"PATH_MISSING path={path}: forbidden path encoding"
+        )
+
+    if path.startswith("/") or PurePosixPath(path).is_absolute():
+        raise Violation(
+            f"PATH_MISSING path={path}: absolute path forbidden"
+        )
+
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", path):
+        raise Violation(
+            f"PATH_MISSING path={path}: URL scheme forbidden"
+        )
+
+    parts = path.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise Violation(
+            f"PATH_MISSING path={path}: noncanonical path segment"
+        )
+
+    if path != "/".join(parts):
+        raise Violation(
+            f"PATH_MISSING path={path}: noncanonical path"
+        )
+
+    return path
+
+
 def is_absent_prompt_snapshot_sentinel(
     manifest_path: str,
     container: Any,
@@ -1016,6 +1057,53 @@ def extract_manifest_pins(
             manifest_path, item, git, default_commit
         ):
             continue
+
+        has_prompt_digest = (
+            "executed_prompt_sha256" in item
+            or "executed_prompt_bytes" in item
+        )
+        if not has_prompt_digest:
+            raw_snapshot_path = item.get(path_key)
+
+            try:
+                snapshot_path = validate_canonical_prompt_snapshot_path(
+                    raw_snapshot_path
+                )
+            except Violation:
+                # Keep invalid declarations as path-only pins. verify()
+                # will turn the same validation failure into a Finding.
+                # Never let a malformed manifest abort failure-set scanning.
+                add(
+                    field,
+                    raw_snapshot_path,
+                    "PRESENT",
+                    algorithm="path-exists",
+                    reference_mode="current",
+                )
+                continue
+
+            provenance = item.get("executed_prompt_provenance")
+            reference_status = item.get("session_reference_status")
+            explicitly_unavailable = (
+                provenance in ("NOT_VERIFIED", "NOT_AVAILABLE")
+                and reference_status == "NOT_RECORDED"
+            )
+
+            if (
+                explicitly_unavailable
+                and not git.has_path(default_commit, snapshot_path)
+            ):
+                continue
+
+            add(
+                field,
+                snapshot_path,
+                "PRESENT",
+                algorithm="path-exists",
+                reference_mode="current",
+            )
+            continue
+
         if not allow_legacy_prompt_pairs:
             validate_current_prompt_pair(
                 item,
@@ -1953,6 +2041,67 @@ def verify(
         declared = pin.declared
         path = pin.path
         kind = pin.field
+
+        if pin.algorithm == "path-exists":
+            try:
+                canonical_path = validate_canonical_prompt_snapshot_path(
+                    path
+                )
+                git.object_bytes(pin.source_commit, canonical_path)
+            except Violation as exc:
+                missing += 1
+
+                reason = str(exc)
+                prefix = "PATH_MISSING "
+                if reason.startswith(prefix):
+                    reason = reason[len(prefix):]
+
+                # Git.object_bytes() reports "PATH_MISSING path=<path>".
+                # Keep the path only once in the evidence.
+                path_prefix = f"path={path or '<not-declared>'}"
+                if reason.startswith(path_prefix):
+                    reason = reason[len(path_prefix):].lstrip()
+
+                evidence = (
+                    f"algorithm=path-exists"
+                    + (f"; reason={reason}" if reason else "")
+                )
+                problems.append(
+                    f"PATH_MISSING {path_prefix} "
+                    f"algorithm=path-exists"
+                    + (f"; reason={reason}" if reason else "")
+                )
+                add_finding(
+                    findings,
+                    "PATH_MISSING",
+                    pin.manifest,
+                    pin.field,
+                    path or "<not-declared>",
+                    pin.algorithm,
+                    evidence,
+                )
+            except Incomplete as exc:
+                incomplete += 1
+                evidence = (
+                    f"path={path or '<not-declared>'} "
+                    f"algorithm=path-exists "
+                    f"reason={exc}"
+                )
+                problems.append(
+                    f"INCOMPLETE {kind} {evidence}"
+                )
+                add_finding(
+                    findings,
+                    "INCOMPLETE",
+                    pin.manifest,
+                    pin.field,
+                    path or "<not-declared>",
+                    pin.algorithm,
+                    str(exc),
+                )
+            else:
+                ok += 1
+            continue
 
         is_related_evidence = kind.startswith("related_evidence[")
 

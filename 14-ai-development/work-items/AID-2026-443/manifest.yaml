@@ -1,0 +1,106 @@
+work_item_id: AID-2026-443
+title: "Validate declared executed-prompt snapshot paths without digest pins"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Issue #1655 identifies a fail-open condition in which a declared
+  executed_prompt_snapshot_file is not checked when both optional digest
+  fields are absent. The checker must validate path existence independently
+  of digest metadata, while respecting the authoritative session-evidence
+  policy for explicitly unavailable, unverified prompt snapshots.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ef47699acf11782a677050aec3183234a44dc971"
+scope:
+  objective: >-
+    Ensure every declared session_evidence executed_prompt_snapshot_file
+    is validated independently of optional digest and byte-count metadata.
+    Existing paths must resolve as blobs in the audited commit. Missing
+    paths must fail unless the entry explicitly declares an allowed
+    unavailable state under the session-evidence policy. Preserve the
+    exact historical AID-2026-261 sentinel predicate.
+  issue: "#1655"
+  decisions:
+    - "A snapshot path is an independent existence declaration even when both digest fields are absent."
+    - "Use a path-exists pin for declarations without digest metadata."
+    - "An existing canonical snapshot path passes existence validation without requiring digest metadata."
+    - "A missing path is permitted only with executed_prompt_provenance NOT_VERIFIED or NOT_AVAILABLE and session_reference_status NOT_RECORDED."
+    - "A missing path with VERIFIED provenance, RECORDED status, missing provenance, missing status, or an otherwise unauthorized state fails closed."
+    - "Reject absolute paths, URL schemes, backslashes, percent encoding, empty segments, dot segments, and noncanonical paths."
+    - "Resolve paths with exact Git tree casing at the audited commit."
+    - "Preserve is_absent_prompt_snapshot_sentinel unchanged, including all four exact historical conditions."
+    - "Keep the AID-2026-261 manifest, baseline and ledger unchanged."
+    - "Represent path-only violations through Finding.as_failure and the existing failure_set_diff identity model."
+    - "Base-relative checking must tolerate the existing AID-2026-261 historical declaration without suppressing new candidate violations."
+  evidence: 14-ai-development/work-items/AID-2026-443/evidence.md
+  prompt_file: 14-ai-development/work-items/AID-2026-443/prompt-v1.md
+  prompt_sha256: "8e696594391da145901c1eeee80f43591859b8e791a6cfad4bbb1e0c040cc6a7"
+  prompt_file_blob_sha: "9640755a607d848e72a30f1b485d1e52d5f0574c"
+  prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/check_manifest_blob_pins.py
+    relationship: implementation
+  - path: scripts/ci/test_check_manifest_blob_pins.py
+    relationship: implementation
+  - path: scripts/governance/session_evidence/validate.py
+    relationship: reference
+  - path: 14-ai-development/prompt-and-evidence-template.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-443/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-443/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-443/prompt-v1.md
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1655"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-443/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-443/prompt-v1.md
+    executed_prompt_sha256: "8e696594391da145901c1eeee80f43591859b8e791a6cfad4bbb1e0c040cc6a7"
+    executed_prompt_bytes: 3605
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Introduces path-only snapshot validation for session-evidence entries
+    without digest metadata. Uses canonical path validation, audited Git
+    tree existence, and explicit unavailable-state semantics. Adds
+    regressions for traversal, absolute paths, missing files, case
+    mismatches, missing provenance, VERIFIED and RECORDED states, and
+    existing files without digest metadata.
+  files_changed:
+    - scripts/ci/check_manifest_blob_pins.py
+    - scripts/ci/test_check_manifest_blob_pins.py
+    - 14-ai-development/work-items/AID-2026-443/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-443/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-443/evidence.md
+    - 14-ai-development/work-items/AID-2026-443/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python scripts/ci/test_check_manifest_blob_pins.py"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/main"
+    - "python scripts/ci/check_document_management.py --require-changed origin/main"
+    - "python scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review and Owner acceptance have not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
