@@ -754,3 +754,59 @@ Comparison:
 - Head coordinate matches the expected r11 reviewed head: `YES`
 
 This observation records the live PR API response at the stated time only. It does not establish that the PR remained unchanged before or after that observation, does not replace the archived r11 exact-head report, and does not authorize merging PR #1722.
+
+## N53 — Third observed external merge: PR #1722
+
+This section records the third observed external merge affecting AID-2026-415. It is a post-event evidence entry and does not retroactively alter the independent exact-head review r11.
+
+### PR API observation
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- API state: `closed`
+- API `merged`: `true`
+- `merged_at`: `2026-11-30T05:20:09Z`
+- `closed_at`: `2026-11-30T05:20:09Z`
+- `merge_commit_sha`: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Merge event observation
+
+The pull request events contain the following sequence:
+
+- `2026-11-30T05:20:09Z` — `closed`
+- `2026-11-30T05:20:09Z` — `merged`, actor `oahcom`, commit `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+
+### Git observation
+
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- The merge commit is an ancestor of the observed `main` tip `6edb5f942` (`git merge-base --is-ancestor` exited 0).
+
+### Governance state at the merged head
+
+The merged head is exactly the head reviewed by independent exact-head review r11:
+
+- Review: r11
+- Reviewed base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Reviewed head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Review verdict: `BLOCKED`
+- Required contexts at that head: 23 success, 1 failure
+- Failing context: `Work item ID claim`
+- Failure: `CLAIM_TREE_MISMATCH` for AID-2026-415
+
+The merged content did not include the subsequent F-02 PR-body clarification or F-03 evidence clarification. The r11 review archive files were also not part of the merged PR #1722 content.
+
+### Classification and boundary
+
+PR #1722 was merged externally while its exact-head governance review was BLOCKED. This entry records that event; it does not convert the event into an authorized or compliant merge.
+
+The merge does not retroactively change the r11 verdict, does not resolve the AID-2026-415 claim-tree mismatch, and does not resolve the separate historical AID-2026-383 claim issue.
+
+The successful `Work-item claim uniqueness` context remains distinct from the failing `Work item ID claim` context. It does not cancel or resolve the claim-tree mismatch.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden. Neither PR #1617, PR #1673, nor PR #1722 is retroactively ratified by this evidence entry. No rollback or revert is authorized.
