@@ -22,6 +22,7 @@ review:
   blocker_reason: NOT_AVAILABLE
   exception_ref: null
   reviewed_base_sha: null
+  reviewed_head_sha: null
 repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
