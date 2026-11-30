@@ -1,0 +1,108 @@
+work_item_id: AID-2026-389
+title: "Enforce the historical-Issue mapping rule in offline Session Evidence PR-body preflight"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Extends the existing offline Session Evidence PR-body preflight to detect
+  historical-Issue mapping violations before CI. The implementation uses the
+  same effective-time boundary as the authoritative gate and performs no
+  network access or Issue-creation-date lookup. It does not change the
+  authoritative Session Evidence gate, GitHub workflows, branch protection,
+  required contexts, runtime authorization, or the historical-Issue policy.
+  The change is limited to the existing preflight and its regression tests.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "786e2af1d1c6e55f0250ccbf835e429aa578243f"
+scope:
+  objective: >-
+    Extend scripts/ci/precheck_pr_body.py so its offline Session Evidence
+    pull-request body validation enforces the historical-Issue mapping rule
+    using AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC, with the same default value
+    as the authoritative gate, 2026-12-01T00:00:00Z. Before that effective
+    instant, Issues are historical and must use LEGACY_UNDECLARED with N/A
+    evidence. Reject other mappings with ISSUE_MAPPING_HISTORICAL_RULE.
+    After the effective instant, report the historical-Issue determination
+    as missing input because the offline preflight cannot establish Issue
+    creation dates without network access. Preserve the existing CLI
+    contract and add regression coverage for both sides of the boundary.
+  issue: "#1716"
+  decisions:
+    - "The authoritative Session Evidence gate remains the source of truth."
+    - "The offline preflight uses AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC."
+    - "The default effective instant is 2026-12-01T00:00:00Z, matching the authoritative gate."
+    - "Before the effective instant, Issues are historical and must use LEGACY_UNDECLARED with N/A evidence."
+    - "A historical-Issue mapping violation emits ISSUE_MAPPING_HISTORICAL_RULE."
+    - "After the effective instant, the offline preflight reports missing historical-Issue determination input rather than accepting either mapping status."
+    - "The preflight performs no network access and does not retrieve Issue creation dates."
+    - "The change introduces one environment variable and no new required CLI argument."
+    - "Existing command-line arguments and exit-code semantics remain unchanged."
+    - "The implementation does not modify the authoritative Session Evidence gate or its historical-Issue policy."
+    - "The implementation is limited to the two existing Python files."
+  evidence: 14-ai-development/work-items/AID-2026-389/evidence.md
+  prompt_file: 14-ai-development/work-items/AID-2026-389/prompt-v1.md
+  prompt_sha256: "fb532445d5d0a5769a7ff7d2dfa7fecde26f73971f6c4f843fa41b9d18a3fb33"
+  prompt_file_blob_sha: "f3bdd9d207af8d8495b586b5211b02173459433a"
+  prompt_commit_trace_initial_registration: true
+documentation:
+  - path: scripts/ci/precheck_pr_body.py
+    relationship: implementation
+  - path: scripts/ci/test_precheck_pr_body.py
+    relationship: implementation
+  - path: 14-ai-development/work-items/AID-2026-389/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-389/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-389/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1716"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-389/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-389/prompt-v1.md
+    executed_prompt_sha256: "fb532445d5d0a5769a7ff7d2dfa7fecde26f73971f6c4f843fa41b9d18a3fb33"
+    executed_prompt_bytes: 6124
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Extends the offline Session Evidence PR-body preflight with historical-
+    Issue mapping validation. Before AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC,
+    the preflight requires LEGACY_UNDECLARED and N/A for historical Issues
+    and emits ISSUE_MAPPING_HISTORICAL_RULE for violations. After the
+    effective instant, it reports missing historical-Issue determination
+    input because it cannot retrieve Issue creation dates without network
+    access. Adds regression tests covering the historical mapping rule,
+    the effective-time behavior, and existing CLI compatibility.
+  files_changed:
+    - scripts/ci/precheck_pr_body.py
+    - scripts/ci/test_precheck_pr_body.py
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-389/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-389/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-389/evidence.md
+    - 14-ai-development/work-items/AID-2026-389/session-evidence.md
+  tests:
+    - "python -X utf8 -m unittest scripts.ci.test_precheck_pr_body"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review has been performed; implementing AI session identity and executed-prompt provenance are not recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
