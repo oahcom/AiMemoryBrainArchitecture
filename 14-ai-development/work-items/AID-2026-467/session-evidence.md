@@ -104,7 +104,7 @@ The round-specific inputs included the following executor-provided observations 
 
 The session was not supplied with repository access, a working tree, GitHub credentials, or authority to perform platform operations. It did not execute tests or verification commands, query GitHub, perform the Owner update, or obtain CI results. No CI results or credentials were supplied to the session. The session produced content only: implementation and test-change content in response to the first three rounds, and governance-record and PR-text content in the fourth round. Repository application, command execution, platform observations, and their outcomes are executor-reported facts, not actions performed by the session.
 
-## AI-visible output and repository scope
+## AI-visible output
 
 The work item records the following changed paths:
 
