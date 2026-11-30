@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-458/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -35,7 +35,7 @@ This record captures measured evidence for the Issue #1701 review-contract migra
 ## 2. Scope and pinned inputs
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Work item: `AID-2026-452`
+- Work item: `AID-2026-458`
 - Tracking issue: `#1701`
 - Initial inventory baseline commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
 - Initial measured base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
