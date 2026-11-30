@@ -1,4 +1,4 @@
-work_item_id: AID-2026-422
+work_item_id: AID-2026-437
 title: "Fix STAGE_0 work item registration identity resolution in claim checker"
 class: GATE/TEST
 risk: R1
@@ -19,9 +19,9 @@ base_branch: main
 base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
 tracking_issue: "#1521"
 
-prompt_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
-prompt_sha256: "d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c"
-prompt_file_blob_sha: "07c67f0f01f58faaee9e570a955fefa9ead66260"
+prompt_file: "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
+prompt_sha256: "df4ac0107afd510fc39cd559dac68db01f2291ed9eead37b51e3cb166a1d5f42"
+prompt_file_blob_sha: "79c4d6bd20810c9f3388e6bb5f2e4e411995fbaa"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -34,9 +34,9 @@ scope:
   in_scope:
     - "scripts/ci/check_work_item_claims.py"
     - "scripts/ci/test_claim_work_item_id.py"
-    - "14-ai-development/work-items/AID-2026-422/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-437/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-437/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Any manifest data migration or modification to AID-2026-025."
@@ -91,9 +91,9 @@ documentation:
     relationship: reference
   - path: "scripts/ci/check_work_item_registry.py"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-437/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -103,12 +103,12 @@ session_evidence:
     issue_refs:
       - "#1521"
     implementing_ai_session: 6b0ce35d-88f0-83ec-9dbb-570488fae3df
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
-    executed_prompt_sha256: "d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
+    executed_prompt_sha256: "df4ac0107afd510fc39cd559dac68db01f2291ed9eead37b51e3cb166a1d5f42"
     executed_prompt_bytes: 20523
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-437/session-evidence.md"
 
 review:
   required: true
@@ -138,9 +138,9 @@ implementation:
   files_changed:
     - "scripts/ci/check_work_item_claims.py"
     - "scripts/ci/test_claim_work_item_id.py"
-    - "14-ai-development/work-items/AID-2026-422/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-437/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-437/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "NOT_RUN: python -m pytest scripts/ci/test_claim_work_item_id.py -q"

@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-422"
+      - "AID-2026-437"
       - "Issue #1521"
       - "STAGE_0 work item registration identity"
     canonical_conflict_status: None
@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# 任务：按裁决 114 路径 E 修正 `check_work_item_claims.py` 的 STAGE_0 身份解析（Work Item AID-2026-422）
+# 任务：按裁决 114 路径 E 修正 `check_work_item_claims.py` 的 STAGE_0 身份解析（Work Item AID-2026-437）
 
 你是本 Work Item 的唯一代码作者。我是执行代理：我只会把你给出的文本原样落盘、跑测试、提交、开 PR。因此：
 
@@ -52,15 +52,15 @@ document_metadata:
 - 只允许改动下列文件，不得改动其它文件：
   - `scripts/ci/check_work_item_claims.py`
   - `scripts/ci/test_claim_work_item_id.py`
-  - `14-ai-development/work-items/AID-2026-422/manifest.yaml`（新建）
-  - `14-ai-development/work-items/AID-2026-422/prompt-v1.md`（新建）
-  - `14-ai-development/work-items/AID-2026-422/session-evidence.md`（新建）
+  - `14-ai-development/work-items/AID-2026-437/manifest.yaml`（新建）
+  - `14-ai-development/work-items/AID-2026-437/prompt-v1.md`（新建）
+  - `14-ai-development/work-items/AID-2026-437/session-evidence.md`（新建）
   - `14-ai-development/work-items/INDEX.md`（追加一行）
 
 ## 环境事实
 
 - 仓库 `oahcom/AiMemoryBrainArchitecture`，分支 `feat/2026-11-29-claim-resolver-stage0`，base `origin/main`，当前 main 头 `430cd6f73`。
-- Work Item ID：`AID-2026-422`，claim ref 已存在（`refs/heads/aid-claims/AID-2026-422`，claim commit `7906719f6ade8a1ad609da6194b20bd5c00afd5a`，expires 2026-12-14）。
+- Work Item ID：`AID-2026-437`，claim ref 已存在（`refs/heads/aid-claims/AID-2026-437`，claim commit `7906719f6ade8a1ad609da6194b20bd5c00afd5a`，expires 2026-12-14）。
 - 关联 Issue：`#1521`。相关数据 PR：`#1703`（AID-2026-413）。
 - 本 PR 只做工具修复，不含任何 manifest 数据迁移。
 
@@ -341,12 +341,12 @@ session_evidence:
   - role: authoring
     issue_refs:
     implementing_ai_session: "<uuid>"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-437/prompt-v1.md"
     executed_prompt_sha256: "..."
     executed_prompt_bytes: N
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-437/session-evidence.md"
 review:
   required: true
   status: PENDING
@@ -371,14 +371,14 @@ implementation:
 ```
 
 `document_metadata` front matter 的字段集与取值照 AID-2026-421 的 `prompt-v1.md` / `session-evidence.md` 原样复制，只替换：
-- `canonical_scope_keywords`：`AID-2026-422`、`Issue #1521`、`STAGE_0 work item registration identity`
-- `evidence_reference` 路径换成 AID-2026-422 对应文件
+- `canonical_scope_keywords`：`AID-2026-437`、`Issue #1521`、`STAGE_0 work item registration identity`
+- `evidence_reference` 路径换成 AID-2026-437 对应文件
 - `last_verification_note` 换成与本 Work Item 事实一致的说明
 
 INDEX.md 追加行格式（列顺序与现有行一致，制表符分隔的 Markdown 表格行）：
 
 ```text
-| [AID-2026-422](AID-2026-422/manifest.yaml) | <title> | USER-PRINCIPAL-DELEGATED | GATE/TEST / R1 | <status> | `prompt-v1.md`; SHA-256 `<sha>`; `<bytes>` bytes; provenance NOT_VERIFIED | <scope 摘要> | NOT_ASSIGNED — independent exact-Head review not recorded | NOT_ASSIGNED — no Owner acceptance asserted; tracking Issue #1521 |
+| [AID-2026-437](AID-2026-437/manifest.yaml) | <title> | USER-PRINCIPAL-DELEGATED | GATE/TEST / R1 | <status> | `prompt-v1.md`; SHA-256 `<sha>`; `<bytes>` bytes; provenance NOT_VERIFIED | <scope 摘要> | NOT_ASSIGNED — independent exact-Head review not recorded | NOT_ASSIGNED — no Owner acceptance asserted; tracking Issue #1521 |
 ```
 
 ## 请交付（编号对应，缺一不可）
@@ -404,9 +404,9 @@ INDEX.md 追加行格式（列顺序与现有行一致，制表符分隔的 Mark
 
 ### ③ Work Item 三份文件全文
 
-- `14-ai-development/work-items/AID-2026-422/manifest.yaml` 全文（YAML）。`prompt_sha256` / `prompt_file_blob_sha` / `executed_prompt_bytes` 三处写占位标记 `__PROMPT_SHA256__`、`__PROMPT_BLOB_SHA__`、`__PROMPT_BYTES__`，我实算后替换。
-- `14-ai-development/work-items/AID-2026-422/prompt-v1.md` 全文骨架（front matter + 正文），正文按本 prompt 的任务描述写，占位处用 `__PROMPT_BODY__` 标记即可，我会把本文件正文嵌入。
-- `14-ai-development/work-items/AID-2026-422/session-evidence.md` 全文，必须含：
+- `14-ai-development/work-items/AID-2026-437/manifest.yaml` 全文（YAML）。`prompt_sha256` / `prompt_file_blob_sha` / `executed_prompt_bytes` 三处写占位标记 `__PROMPT_SHA256__`、`__PROMPT_BLOB_SHA__`、`__PROMPT_BYTES__`，我实算后替换。
+- `14-ai-development/work-items/AID-2026-437/prompt-v1.md` 全文骨架（front matter + 正文），正文按本 prompt 的任务描述写，占位处用 `__PROMPT_BODY__` 标记即可，我会把本文件正文嵌入。
+- `14-ai-development/work-items/AID-2026-437/session-evidence.md` 全文，必须含：
   - `document_metadata` front matter
   - 精确行 `implementing_ai_session: __SESSION_UUID__`
   - 三个标题：`## Session role / use case`、`## Actual AI input`、`## AI-visible output`
@@ -415,7 +415,7 @@ INDEX.md 追加行格式（列顺序与现有行一致，制表符分隔的 Mark
 ### ④ PR 标题与 body 全文
 
 - 标题一行（conventional commit 风格，与仓库既有 PR 一致）。
-- body 全文必须包含：`Work Item ID: AID-2026-422`、`Related issue(s)` 含 `#1521`、`AI-assisted work`、`Session evidence reference(s)`、Per-Issue 表格（#1521）、`Disposition: MERGE`、`Merge method: merge`。
+- body 全文必须包含：`Work Item ID: AID-2026-437`、`Related issue(s)` 含 `#1521`、`AI-assisted work`、`Session evidence reference(s)`、Per-Issue 表格（#1521）、`Disposition: MERGE`、`Merge method: merge`。
 - 本 PR 不改双语规范性文件，不要加 `BILINGUAL-MANIFEST`。
 
 ## 输出格式

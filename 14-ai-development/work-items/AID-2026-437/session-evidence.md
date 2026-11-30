@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-437/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-422"
+      - "AID-2026-437"
       - "Issue #1521"
       - "STAGE_0 work item registration identity"
     canonical_conflict_status: None
@@ -44,7 +44,7 @@ document_metadata:
 
 # Session role / use case
 
-This document records the authoring session for AID-2026-422, a narrowly scoped claim-checker compatibility correction associated with Issue #1521.
+This document records the authoring session for AID-2026-437, a narrowly scoped claim-checker compatibility correction associated with Issue #1521.
 
 It records the supplied failure evidence, Decision 114 path E, the required implementation constraints, proposed regression tests, and the work-item deliverables. It does not claim that the coordinator has applied the changes or executed verification.
 
@@ -55,7 +55,7 @@ The task supplied:
 - Repository identity `oahcom/AiMemoryBrainArchitecture`.
 - Base commit `430cd6f73`.
 - Branch `feat/2026-11-29-claim-resolver-stage0`.
-- Work Item AID-2026-422 and its existing claim ref.
+- Work Item AID-2026-437 and its existing claim ref.
 - Related Issue #1521 and data PR #1703.
 - The exact existing `manifest_map_at()` implementation.
 - The actual AID-2026-025 STAGE_0 manifest representation.
@@ -73,7 +73,7 @@ The authored deliverables are:
 - A complete replacement for `manifest_map_at()` with a strictly gated STAGE_0 identity fallback.
 - Regression tests for valid, missing, invalid, conflicting, and ordinary-manifest identity representations.
 - A real AID-2026-025 date-only changed-mode regression test.
-- The AID-2026-422 manifest, prompt snapshot, and session-evidence document.
+- The AID-2026-437 manifest, prompt snapshot, and session-evidence document.
 - An INDEX insertion row.
 - A PR title and body recording Issue #1521, AI-assisted work, per-Issue evidence mapping, and the prescribed merge disposition.
 
@@ -86,12 +86,12 @@ implementing_ai_session: 6b0ce35d-88f0-83ec-9dbb-570488fae3df
 | `role` | `authoring` |
 | `issue_refs` | `#1521` |
 | `implementing_ai_session` | `6b0ce35d-88f0-83ec-9dbb-570488fae3df` |
-| `executed_prompt_snapshot_file` | `14-ai-development/work-items/AID-2026-422/prompt-v1.md` |
-| `executed_prompt_sha256` | `d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c` |
+| `executed_prompt_snapshot_file` | `14-ai-development/work-items/AID-2026-437/prompt-v1.md` |
+| `executed_prompt_sha256` | `df4ac0107afd510fc39cd559dac68db01f2291ed9eead37b51e3cb166a1d5f42` |
 | `executed_prompt_bytes` | `20523` |
 | `executed_prompt_provenance` | `NOT_VERIFIED` |
 | `session_reference_status` | `RECORDED` |
-| `session_evidence_ref` | `14-ai-development/work-items/AID-2026-422/session-evidence.md` |
+| `session_evidence_ref` | `14-ai-development/work-items/AID-2026-437/session-evidence.md` |
 
 The prompt digest, blob identity, and byte count must be calculated mechanically from the exact snapshot bytes. No unverified values are asserted.
 
