@@ -1,0 +1,131 @@
+work_item_id: AID-2026-448
+title: "Audit and repair invalid manifest base_commit_sha pointers"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work item repairs one manifest baseline pointer whose value was not
+  captured during registration and retires the corresponding INCOMPLETE
+  baseline finding. The pointer is derived from the parent of the single-parent
+  commit that first added the manifest to main. The seven original INVALID
+  findings have already been repaired by PRs #1744 and #1748 and are not
+  reimplemented here. The external-repository pointer is intentional and
+  remains classified as external. No checker, workflow, schema, branch
+  protection, or unrelated manifest is changed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+tracking_issue: "#1499"
+
+prompt_status: NORMALIZED_DISPATCH_SNAPSHOT
+prompt_file: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Repair the sole remaining INCOMPLETE manifest base pointer by deriving the
+    registration baseline from the first-add commit's parent, retire that
+    exact finding from the baseline, and register the work and evidence under
+    AID-2026-448.
+  issue: "#1499"
+  issue_refs:
+    - "#1499"
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-009/manifest.yaml"
+    - "scripts/ci/baselines/manifest-base-pointers.txt"
+    - "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any change to scripts/ci/check_manifest_base_pointers.py or its tests."
+    - "Any change to workflows, schemas, branch protection, rulesets, or required contexts."
+    - "Any change to manifests other than AID-2026-009/manifest.yaml."
+    - "Any change to the baseline file other than retiring the single supplied INCOMPLETE entry."
+    - "Any rework of the seven original INVALID findings already repaired by PRs #1744 and #1748."
+    - "Any change to the intentional external-repository pointer in AID-2026-313."
+    - "Any claim that CI passed, this work item merged, or Owner acceptance was granted."
+  change_boundary: >-
+    The permitted changes are limited to the AID-2026-009 baseline.base_sha
+    value and its explanatory base_sha_note, retirement of the one matching
+    INCOMPLETE baseline entry, creation of this work item's three records,
+    and one appended INDEX row. No executable implementation is included.
+
+evidence:
+  - "Measurement command: python scripts/ci/check_manifest_base_pointers.py --commit 58668e08f967b5a3190786e3840f5c9d3c1c5159 --baseline scripts/ci/baselines/manifest-base-pointers.txt."
+  - "Measured target: origin/main commit 58668e08f967b5a3190786e3840f5c9d3c1c5159, dated 2026-11-30."
+  - "Measured output: INCOMPLETE 14-ai-development/work-items/AID-2026-009/manifest.yaml :: /baseline/base_sha reason=unverified_pointer_value value=\"NOT_CAPTURED_IN_THIS_REGISTRATION_READ\"."
+  - "Measured output: EXTERNAL_REPOSITORY 14-ai-development/work-items/AID-2026-313/manifest.yaml :: /base_commit_sha repository=\"oahcom/chatgpt-session-ops\" sha=ea7bdd36607bcf99d8b68ccd647f4ee2ea7639e5."
+  - "Measured summary: BASE POINTERS: target=58668e08f967b5a3190786e3840f5c9d3c1c5159 manifests=224 recognized=221 declarations=221 excluded_note_source=5 valid=219 invalid=0 policy=0 incomplete=1 external=1."
+  - "The measurement exited with status 0 because the baseline contained exactly the one INCOMPLETE finding."
+  - "The seven original INVALID findings were repaired previously: PR #1744 commit b6b2b4751e762eecb81320a81e08d977d2341154 repaired four and retired four baseline entries; PR #1748 commit 2318be1c682ccf62c681bfe684313ba1aa121c0d repaired three and retired three baseline entries."
+  - "The first-add commit for 14-ai-development/work-items/AID-2026-009/manifest.yaml is cbe682ca3f2d2ae2a5c7f2fa2fb3edcf7f9fe91d, dated 2026-11-19 19:37:31 +0800."
+  - "git rev-list --parents -n 1 cbe682ca3f2d2ae2a5c7f2fa2fb3edcf7f9fe91d returned the first-add commit and its sole parent f16d04de67b8955b77e7f25d4685ef5e500a471d."
+  - "git merge-base --is-ancestor cbe682ca3f2d2ae2a5c7f2fa2fb3edcf7f9fe91d 58668e08f967b5a3190786e3840f5c9d3c1c5159 returned 0."
+  - "The single parent f16d04de67b8955b77e7f25d4685ef5e500a471d is the main HEAD immediately before the manifest was first added and is therefore the derived registration baseline."
+  - "The AID-2026-313 external-repository pointer is intentional for repository oahcom/chatgpt-session-ops and is not a finding to repair."
+  - "The repaired base_sha_note records the derivation source; the note field is excluded from the pointer declaration inventory."
+  - "No post-change checker execution, CI result, merge, independent review, or Owner acceptance is asserted."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-009/manifest.yaml"
+    relationship: implementation
+  - path: "scripts/ci/baselines/manifest-base-pointers.txt"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1499"
+    implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Documentation and manifest-record correction only. The remaining
+    AID-2026-009 baseline pointer is derived from the first-add commit parent,
+    and its matching INCOMPLETE baseline entry is retired. The seven original
+    INVALID findings and the intentional external-repository pointer are not
+    changed by this work item.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-009/manifest.yaml"
+    - "scripts/ci/baselines/manifest-base-pointers.txt"
+    - "14-ai-development/work-items/AID-2026-448/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-448/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN - post-change checker execution and repository validation are not recorded."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance is asserted; Issue #1499 remains open."
