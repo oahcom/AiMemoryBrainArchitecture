@@ -151,12 +151,116 @@ cannot be landed when the mirrors are already correct. It is recorded as its own
 - `check_session_identity.py`: the evidence file must contain the exact line
   `implementing_ai_session: 6b0b9da8-24a0-83ec-97f6-13b793e113db`.
 
-## E10 — four canonical link-only repairs (Issue #1613)
+## E10 — Issue #1600 Markdown reference reconciliation
+
+### Scope and disposition
+
+Issue: #1600
+Repository: oahcom/AiMemoryBrainArchitecture
+Reference baseline before PR #1603: 18 dangling-reference occurrences.
+Reference baseline after PR #1603: 8 dangling-reference occurrences.
+Unique file-and-target entries in the original issue scope: 15.
+
+PR #1603 was merged into main on 2026-11-29T06:16:38Z.
+
+Squash commit: `2f4f3d4af682d5e54ae0abbe354653cc4402f0aa`.
+
+Disposition:
+- 10 of the 15 unique file-and-target entries have been repaired.
+- 5 entries remain unresolved and are intentionally retained pending the independent governance decision in issue #1613.
+- 3 historical snapshot references remain outside the repair scope.
+- No new files were created to conceal dangling references.
+- No baseline entries were removed merely to make the checker pass.
+
+### E10.1 — Fifteen-entry reconciliation
+
+| # | File | Current line(s) | Reference target | Current resolution | Repair commit or retention reason |
+|---:|---|---:|---|---|---|
+| 1 | `01-system-architecture/forget-fence-and-completion-contract.md` | 204, 226 | `../03-memory-brain/forget-fence-operation-and-publication-gate.md` | RESOLVED | Repaired by PR #1603 |
+| 2 | `01-system-architecture/system-architecture-specification.md` | 40 | `../../docs/en/01-system-architecture/system-architecture-specification.md` | UNRESOLVED | Retained pending #1613 bilingual pairing decision |
+| 3 | `01-system-architecture/system-architecture-specification.md` | 41 | `../../docs/zh-CN/01-system-architecture/system-architecture-specification.md` | UNRESOLVED | Retained pending #1613 bilingual pairing decision |
+| 4 | `03-memory-brain/memory-brain-guide.md` | 41 | `../../docs/en/03-memory-brain/memory-brain-guide.md` | UNRESOLVED | Retained pending #1613 bilingual pairing decision |
+| 5 | `03-memory-brain/memory-brain-guide.md` | 42 | `../../docs/zh-CN/03-memory-brain/memory-brain-guide.md` | UNRESOLVED | Retained pending #1613 bilingual pairing decision |
+| 6 | `03-memory-brain/memory-brain-overview.md` | 208 | `../01-system-architecture/forget-fence-and-completion-contract.md` | RESOLVED | Repaired by PR #1603 |
+| 7 | `03-memory-brain/memory-lifecycle-manager.md` | 216 | `forget-fence-and-completion-contract.md` | UNRESOLVED | Retained pending independent resolution of the bilingual pairing constraint |
+| 8 | `docs/en/01-system-architecture/forget-fence-and-completion-contract.md` | 203, 225 | `../03-memory-brain/forget-fence-operation-and-publication-gate.md` | RESOLVED | Repaired by PR #1603 |
+| 9 | `docs/en/03-memory-brain/README.md` | 62 | `../01-system-architecture/forget-fence-and-completion-contract.md` | RESOLVED | Repaired by PR #1603 |
+| 10 | `docs/en/03-memory-brain/memory-brain-overview.md` | 209 | `../01-system-architecture/forget-fence-and-completion-contract.md` | RESOLVED | Repaired by PR #1603 |
+| 11 | `docs/en/09-security-governance/security-and-identity-overview.md` | 179 | `../../../14-ai-development/work-items/AID-2026-107/evidence.md` | RESOLVED | Repaired by PR #1603 |
+| 12 | `docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md` | 203, 225 | `../03-memory-brain/forget-fence-operation-and-publication-gate.md` | RESOLVED | Repaired by PR #1603 |
+| 13 | `docs/zh-CN/03-memory-brain/README.md` | 62 | `../01-system-architecture/forget-fence-and-completion-contract.md` | RESOLVED | Repaired by PR #1603 |
+| 14 | `docs/zh-CN/03-memory-brain/memory-brain-overview.md` | 211 | `../01-system-architecture/forget-fence-and-completion-contract.md` | RESOLVED | Repaired by PR #1603 |
+| 15 | `docs/zh-CN/09-security-governance/security-and-identity-overview.md` | 191 | `../../../14-ai-development/work-items/AID-2026-107/evidence.md` | RESOLVED | Repaired by PR #1603 |
+
+The ten resolved entries above are ten unique file-and-target entries. Repeated occurrences within one file are shown together in the line column.
+
+### E10.2 — Historical snapshot exclusions
+
+The following three references are explicitly excluded from this repair:
+
+| File | Line | Reference target | Disposition |
+|---|---:|---|---|
+| `14-ai-development/work-items/AID-2026-040/prompt-v1.md` | 147 | `AID-2026-040/manifest.yaml` | RETAINED — historical snapshot |
+| `14-ai-development/work-items/AID-2026-040/prompt-v1.md` | 147 | `AID-2026-040/prompt-v1.md` | RETAINED — historical snapshot |
+| `14-ai-development/work-items/AID-2026-330/prompt-v1.md` | 167 | `AID-2026-287/manifest.yaml` | RETAINED — historical snapshot |
+
+These three references are not among the five unresolved repair candidates.
+
+PR #1603 did not modify these three snapshot files, according to the previously collected PR file-scope evidence.
+
+Before claiming the unchanged-blob verification complete, record the actual Git blob IDs from the PR #1603 base and merge commit:
+
+| File | PR #1603 base blob | PR #1603 merge blob | Current main blob | Comparison |
+|---|---|---|---|---|
+| `14-ai-development/work-items/AID-2026-040/prompt-v1.md` | `6eb1a1fd0e1325891a0c6763ebb7d42d94bd3d96` | `6eb1a1fd0e1325891a0c6763ebb7d42d94bd3d96` | `6eb1a1fd0e1325891a0c6763ebb7d42d94bd3d96` | IDENTICAL |
+| `14-ai-development/work-items/AID-2026-330/prompt-v1.md` | `81022498aff0c3916ac60257cdd6b1fdadc98043` | `81022498aff0c3916ac60257cdd6b1fdadc98043` | `81022498aff0c3916ac60257cdd6b1fdadc98043` | IDENTICAL |
+
+### E10.3 — Baseline reconciliation
+
+The current main baseline contains eight entries:
+
+- Five unresolved repair candidates listed in E10.1.
+- Three historical snapshot references listed in E10.2.
+
+The baseline must remain unchanged in this evidence-only PR.
+
+The Markdown integrity checker currently reports:
+
+`PASS (8 pre-existing dangling references)`
+
+This is a measured result on the supplied current main HEAD, not a claim that all 15 original references have been repaired.
+
+### E10.4 — Governance dependency
+
+Issue #1613 remains OPEN.
+
+The current bilingual normative-pairing checker does not implement a LINK-ONLY declaration or exemption.
+
+This PR does not:
+- Modify the bilingual pairing checker.
+- Introduce `BILINGUAL-LINK-ONLY`.
+- Modify the five unresolved references.
+- Modify bilingual mirror documents to manufacture artificial changes.
+- Change normative document approval metadata.
+
+The five unresolved entries remain historical baseline debt until the Owner separately decides issue #1613.
+
+### E10.5 — Acceptance status
+
+Issue #1600 is NOT FULLY RESOLVED by this evidence-only delivery.
+
+The evidence reconciliation is complete only after the snapshot blob comparisons are recorded.
+
+The original repair objective remains partially outstanding: five unique references remain unresolved.
+
+No approval, acceptance, or issue-closure status is implied by this evidence update.
+
+## E11 — four canonical link-only repairs (Issue #1613)
 
 This follow-up repairs four of the five remaining wrong-root references
 identified in the original evidence.
 
-### E10.1 — exact replacements and destination resolution
+### E11.1 — exact replacements and destination resolution
 
 | Canonical source | Old target | New target | Resolved repository path |
 |---|---|---|---|
@@ -175,7 +279,7 @@ git cat-file -e <BASE_SHA>:docs/en/03-memory-brain/memory-brain-guide.md
 git cat-file -e <BASE_SHA>:docs/zh-CN/03-memory-brain/memory-brain-guide.md
 ```
 
-### E10.2 — unchanged mirror evidence
+### E11.2 — unchanged mirror evidence
 
 The English and Chinese mirrors of both repaired canonical documents are
 not modified.
@@ -193,7 +297,7 @@ and HEAD_SHA:
 The acceptance condition is identical BASE and HEAD blob IDs for all
 four paths. Both declarations must pass the gate's independent verification.
 
-### E10.3 — gate declarations
+### E11.3 — gate declarations
 
 The repair PR declares:
 
@@ -207,7 +311,7 @@ changed, both counterpart blobs remain identical, and the canonical
 source's normalized ordered line sequence is unchanged except for
 Markdown link targets.
 
-### E10.4 — explicit residual
+### E11.4 — explicit residual
 
 The following fifth reference is deliberately not repaired:
 
@@ -225,7 +329,7 @@ The residual is retained in
 `scripts/ci/baselines/dangling-markdown-refs.txt`. The three prompt-snapshot
 references also remain verbatim.
 
-### E10.5 — acceptance boundary
+### E11.5 — acceptance boundary
 
 The following checks remain required on the actual repair PR HEAD:
 
