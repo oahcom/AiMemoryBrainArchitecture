@@ -968,5 +968,409 @@ class GateRootsTest(unittest.TestCase):
         self.assertIn("requires all counterparts changed in this PR", output)
 
 
+    def make_link_repair_history(
+        self,
+        source,
+        base_text,
+        head_text,
+        counterpart_overrides=None,
+    ):
+        """Create a real BASE/HEAD Git history for link-repair tests."""
+        counterpart_overrides = counterpart_overrides or {}
+
+        self.git(self.root, "config", "user.email", "gate-test@example.com")
+        self.git(self.root, "config", "user.name", "Gate Test")
+
+        en = f"docs/en/{source}"
+        zh = f"docs/zh-CN/{source}"
+
+        self.write(source, base_text)
+        self.write(en, counterpart_overrides.get(en, "English mirror\n"))
+        self.write(zh, counterpart_overrides.get(zh, "Chinese mirror\n"))
+
+        self.git(self.root, "commit", "-m", "base")
+        base = self.git(self.root, "rev-parse", "HEAD").strip()
+
+        self.write(source, head_text)
+        self.git(self.root, "commit", "-m", "head")
+        head = self.git(self.root, "rev-parse", "HEAD").strip()
+
+        changed = {source}
+        statuses = {source: "M"}
+
+        return base, head, changed, statuses, [en, zh]
+
+    def assert_link_repair_result(
+        self,
+        source,
+        counterparts,
+        changed,
+        statuses,
+        expected_reason=None,
+    ):
+        reason = self.gate.check_link_only_repair(
+            source,
+            counterparts,
+            changed,
+            statuses,
+        )
+
+        if expected_reason is None:
+            self.assertIsNone(reason)
+        else:
+            self.assertIsNotNone(reason)
+            self.assertIn(expected_reason, reason)
+
+        return reason
+
+    def test_link_only_repair_passes_with_two_unchanged_mirrors(self):
+        source = (
+            "01-system-architecture/"
+            "system-architecture-specification.md"
+        )
+
+        base_text = (
+            "# Architecture\n\n"
+            "[English](../../docs/en/old.md)\n"
+            "[Chinese](../../docs/zh-CN/old.md)\n"
+        )
+
+        head_text = (
+            "# Architecture\n\n"
+            "[English](../docs/en/new.md)\n"
+            "[Chinese](../docs/zh-CN/new.md)\n"
+        )
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                base_text,
+                head_text,
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assertIsNone(
+                self.gate.check_link_only_repair(
+                    source,
+                    counterparts,
+                    changed,
+                    statuses,
+                )
+            )
+
+            errors = self.gate.check_normative_pairing(
+                [source],
+                changed,
+                statuses,
+                True,
+                False,
+                link_repair_declarations={
+                    source: counterparts,
+                },
+            )
+
+        self.assertEqual(errors, [])
+
+    def test_link_repair_rejects_text_change_on_same_line(self):
+        source = "01-system-architecture/example.md"
+
+        base_text = "[Architecture](../../old.md)\n"
+        head_text = "[Updated Architecture](../../new.md)\n"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                base_text,
+                head_text,
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "normalised line sequences differ",
+            )
+
+    def test_link_repair_rejects_added_line(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "# Title\n[Link](old.md)\n",
+                "# Title\n[Link](new.md)\nExtra line\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "line count changed",
+            )
+
+    def test_link_repair_rejects_removed_line(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "# Title\n[Link](old.md)\nExtra line\n",
+                "# Title\n[Link](new.md)\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "line count changed",
+            )
+
+    def test_link_repair_rejects_reordered_lines(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "# Title\nFirst paragraph\n[Link](old.md)\nLast paragraph\n",
+                "# Title\nLast paragraph\n[Link](new.md)\nFirst paragraph\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "normalised line sequences differ",
+            )
+
+    def test_link_repair_rejects_changed_counterpart_blob(self):
+        source = "01-system-architecture/example.md"
+        en = f"docs/en/{source}"
+
+        base_text = "[Link](old.md)\n"
+        head_text = "[Link](new.md)\n"
+
+        self.git(self.root, "config", "user.email", "gate-test@example.com")
+        self.git(self.root, "config", "user.name", "Gate Test")
+
+        self.write(source, base_text)
+        self.write(en, "English mirror\n")
+        self.write(f"docs/zh-CN/{source}", "Chinese mirror\n")
+        self.git(self.root, "commit", "-m", "base")
+        base = self.git(self.root, "rev-parse", "HEAD").strip()
+
+        self.write(source, head_text)
+        self.write(en, "Modified English mirror\n")
+        self.git(self.root, "commit", "-m", "head")
+        head = self.git(self.root, "rev-parse", "HEAD").strip()
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                [en, f"docs/zh-CN/{source}"],
+                {source},
+                {source: "M"},
+                "counterpart blob changed between PR base and HEAD",
+            )
+
+    def test_link_repair_rejects_unchanged_counterpart_listed_as_changed(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "[Link](old.md)\n",
+                "[Link](new.md)\n",
+            )
+        )
+
+        en = counterparts[0]
+        changed.add(en)
+        statuses[en] = "M"
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "counterpart is changed in this PR",
+            )
+
+    def test_link_repair_rejects_incomplete_counterpart_declaration(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "[Link](old.md)\n",
+                "[Link](new.md)\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts[:1],
+                changed,
+                statuses,
+                "do not exactly match",
+            )
+
+    def test_link_repair_rejects_source_not_changed(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "[Link](old.md)\n",
+                "[Link](new.md)\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                set(),
+                {},
+                "source is not changed",
+            )
+
+    def test_link_repair_rejects_non_required_counterpart(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "[Link](old.md)\n",
+                "[Link](new.md)\n",
+            )
+        )
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                [counterparts[0], "docs/en/unrelated.md"],
+                changed,
+                statuses,
+                "do not exactly match",
+            )
+
+    def test_link_repair_rejects_deleted_source(self):
+        source = "01-system-architecture/example.md"
+
+        base, head, changed, statuses, counterparts = (
+            self.make_link_repair_history(
+                source,
+                "[Link](old.md)\n",
+                "[Link](new.md)\n",
+            )
+        )
+
+        statuses[source] = "D"
+
+        with patch.dict(
+            os.environ,
+            {"BASE_SHA": base, "HEAD_SHA": head},
+        ):
+            self.assert_link_repair_result(
+                source,
+                counterparts,
+                changed,
+                statuses,
+                "source is deleted",
+            )
+
+    def test_link_repair_parser_rejects_malformed_declaration(self):
+        declarations, errors = (
+            self.gate.parse_link_repair_declarations(
+                "BILINGUAL-LINK-REPAIR: source=example.md\n"
+            )
+        )
+
+        self.assertEqual(declarations, {})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Malformed BILINGUAL-LINK-REPAIR", errors[0])
+
+    def test_link_repair_parser_rejects_duplicate_declaration(self):
+        body = (
+            "BILINGUAL-LINK-REPAIR: source=example.md "
+            "counterparts=docs/en/example.md,docs/zh-CN/example.md\n"
+            "BILINGUAL-LINK-REPAIR: source=example.md "
+            "counterparts=docs/en/example.md,docs/zh-CN/example.md\n"
+        )
+
+        declarations, errors = (
+            self.gate.parse_link_repair_declarations(body)
+        )
+
+        self.assertEqual(
+            declarations["example.md"],
+            ["docs/en/example.md", "docs/zh-CN/example.md"],
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Duplicate BILINGUAL-LINK-REPAIR", errors[0])
+
+    def test_plain_single_sided_normative_change_still_fails(self):
+        source = "01-system-architecture/example.md"
+
+        errors = self.gate.check_normative_pairing(
+            [source],
+            {source},
+            {source: "M"},
+            True,
+            False,
+        )
+
+        self.assertTrue(errors)
+        self.assertTrue(
+            any("requires all counterparts changed" in error
+                for error in errors)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

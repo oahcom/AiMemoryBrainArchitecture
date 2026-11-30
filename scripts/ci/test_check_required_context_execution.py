@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -569,6 +570,72 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertIn(
             "GitHub API returned a non-object payload", str(ctx.exception)
         )
+
+    def test_open_pull_requests_uses_real_http_array_response(self):
+        payload = [{"number": 1766}, {"number": 1767}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ) as urlopen:
+            numbers = checker.open_pull_requests(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                token="test-token",
+            )
+
+        self.assertEqual(numbers, [1766, 1767])
+        self.assertIn("page=1", urlopen.call_args.args[0].full_url)
+
+    def test_open_pull_requests_http_error_has_bounded_diagnostics(self):
+        path = (
+            "repos/oahcom/AiMemoryBrainArchitecture/"
+            "pulls?state=open&per_page=100&page=1"
+        )
+        body = ("permission denied " * 40).encode()
+        error = urllib.error.HTTPError(
+            "https://api.github.com/" + path,
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(body),
+        )
+
+        with patch.object(
+            checker.urllib.request, "urlopen", side_effect=error
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker.open_pull_requests(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    token="test-token",
+                )
+
+        message = str(ctx.exception)
+        self.assertIn("HTTP 403", message)
+        self.assertIn(path, message)
+        self.assertIn("page=1", message)
+        excerpt = message.split("body=", 1)[1].strip("'")
+        self.assertLessEqual(len(excerpt), 203)
+        self.assertNotIn("PASS", message)
+        self.assertNotIn("ABSENT", message)
+
+    def test_object_endpoint_array_error_has_path_status_and_excerpt(self):
+        path = "repos/oahcom/AiMemoryBrainArchitecture/pulls/1766"
+        payload = [{"number": 1766}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_object(path, "test-token")
+
+        message = str(ctx.exception)
+        self.assertIn("non-object payload", message)
+        self.assertIn(path, message)
+        self.assertIn("HTTP 200", message)
+        self.assertIn(json.dumps(payload), message)
 
 
 if __name__ == "__main__":
