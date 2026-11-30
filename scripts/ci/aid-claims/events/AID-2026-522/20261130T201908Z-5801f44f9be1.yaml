@@ -1,0 +1,11 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261130T201908Z-5801f44f9be1
+work_item_id: AID-2026-522
+actor: oahcom
+created_at: '2026-11-30T20:19:08Z'
+reason: 'PR #1864 is the carrier of the salvaged AID-2026-522 work item; bind the
+  create-only claim to its pull request.'
+related_pr: 1864
+claim_ref_sha: 7bd1040b5ff8d04423a646c3378e13cc65922243
+repository: oahcom/AiMemoryBrainArchitecture
