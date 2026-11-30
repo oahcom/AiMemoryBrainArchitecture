@@ -70,6 +70,45 @@ events:
   types: [RENEWED, PR_BOUND, ABANDONED, EXPIRED]
   append_only: true
 
+  # PR_BOUND v2 adds the two identity fields a binding must record, and the
+  # negative rules that read them. Both are checked by the writer against live
+  # GitHub state before publication and by the checker against the claim record.
+  pr_bound:
+    schema_version: 2
+    required_extra: [issue_number, source_branch]
+    # issue_number is always present in a v2 event. It may be null only when
+    # the claim record itself records null, which is the case for every claim
+    # created before --issue existed. A claim that carries an issue number must
+    # be matched by an event that carries the same number, and the writer
+    # verifies the number is a real closing reference of the target pull
+    # request. An event may never attach an issue the claim does not record.
+    issue_number:
+      must_equal_claim: true
+      allow_null_only_if_claim_null: true
+      writer_verifies: pull_request.closingIssuesReferences
+    # source_branch is the pull request head ref observed by the writer. A
+    # mismatch with claim.source_branch refuses the binding. Equality is a
+    # negative check only: it never authorizes on its own (protocol R4).
+    source_branch:
+      must_equal_claim: true
+      writer_verifies: pull_request.headRefName
+      equality_is_not_authorization: true
+
+  # Compatibility: schema_version 1 PR_BOUND events predate the v2 fields and
+  # remain valid and authorizing exactly as before. Two such events exist on
+  # main (AID-2026-448 -> #1795, AID-2026-465 -> #1844) and both bind claims
+  # whose issue_number is null; requiring the v2 fields unconditionally would
+  # silently revoke them. Version 2 is therefore required for new events only,
+  # and a v2 event that omits either field is malformed, not legacy.
+  compatibility:
+    v1_events_remain_authorizing: true
+    v2_required_for_new_events: true
+    rationale: >-
+      An append-only authorization that already decided a merge cannot be
+      retroactively invalidated by a later schema. Legacy events are read with
+      the contract that was in force when they were published; the stronger
+      contract applies to events published after it.
+
 checks:
   name: Work item ID claim
   fail_closed: true

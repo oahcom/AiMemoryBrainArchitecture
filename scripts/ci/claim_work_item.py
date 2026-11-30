@@ -118,6 +118,8 @@ def run_a_claim(args) -> tuple[int, dict]:
     ]
     if args.pull_request is not None:
         command.extend(["--pull-request", str(args.pull_request)])
+    if args.issue is not None:
+        command.extend(["--issue", str(args.issue)])
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
     try:
         report = json.loads(result.stdout)
@@ -367,6 +369,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True)
     parser.add_argument("--pull-request", type=int, default=None)
+    parser.add_argument(
+        "--issue", type=int, default=None,
+        help=(
+            "issue number the work is tracked by; recorded in the immutable A "
+            "claim so a later PR binding can verify the association"
+        ),
+    )
     parser.add_argument("--repository", default=None)
     parser.add_argument("--registry", default=REGISTRY)
     parser.add_argument("--ref", default=REF)

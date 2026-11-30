@@ -213,6 +213,27 @@ source_branch 与当前分支同名
 
 `source_branch` 只允许出现在审计记录和历史调查中，不得参与 `Owns()` 的 true 判定。
 
+## R4.1 — PR_BOUND 绑定的 Issue 关联与分支否定校验（事件 schema v2）
+
+`refs/heads/aid-claim-events/<AID>/<event_id>` 上的 `PR_BOUND` 事件是 PR 绑定的唯一凭据。`schema_version: 2` 的事件在 v1 的七个必填字段之外再记录两个身份字段，并服从两条否定校验：
+
+| 字段 | 写入侧 `bind_claim_to_pull_request.py` | 检查侧 `check_work_item_uniqueness.py` |
+|---|---|---|
+| `issue_number` | 从 claim 记录读出。claim 有号时必须与 `--issue` 相同，且必须是目标 PR 的真实 closing issue reference（GraphQL `closingIssuesReferences`）；claim 为 `null` 时禁止凭空补号 | 必须与 claim 记录的 `issue_number` 相等。claim 有号而事件无号 → 不授权；claim 无号而事件有号 → 不授权 |
+| `source_branch` | 必须等于 PR 实际 head ref（GraphQL `headRefName`）；不等 → `BRANCH_MISMATCH`，拒绝绑定 | 必须等于 claim 记录的 `source_branch`；不等 → 不授权 |
+
+两条都是**否定校验**：只能否决绑定，不能单独构成授权。授权仍要求恰好一个 `PR_BOUND` 事件同时匹配 `work_item_id`、`related_pr`、`claim_ref_sha`（见 R4：分支同名不是 PR 身份证明）。writer 在发布任何 blob / tree / commit / ref 之前完成全部校验，被拒绝时不产生任何写入。
+
+### R4.1.1 — 兼容规则
+
+`PR_BOUND` 是 append-only 的授权凭据：一旦某次合入依赖它，事后收紧 schema 不能把它追溯成未授权。因此：
+
+- `schema_version: 1` 事件（无 `issue_number`、无 `source_branch`）保持原契约，继续按 v1 规则授权。main 上现存两条属此类：`AID-2026-448 → #1795`、`AID-2026-465 → #1844`，二者 claim 的 `issue_number` 均为 `null`。
+- `schema_version: 2` 是新事件的契约；v2 事件缺任一字段属于 malformed（`CLAIM_EVENT_INVALID`），不按 legacy 处理。
+- 若把 `issue_number` 设为无条件必填，上述两条既有绑定会立即失效；按版本区分而不是一刀切，正是为了避免这种追溯性撤销。
+
+残留：`--issue` 之前创建的 claim 记录 `issue_number: null` 且不可改写，其绑定只能记录 `issue_number: null`，没有可验证的 Issue 关联；新建 claim 应带 `--issue`。
+
 ## R5 — `manifest_path` 不构成所有权证据
 
 系统 B 的：

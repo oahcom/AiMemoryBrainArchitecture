@@ -1,0 +1,135 @@
+work_item_id: AID-2026-544
+title: "Require issue association and branch negation for PR_BOUND claim bindings"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Risk classification has not been independently established from the supplied facts."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Implementing AI session produced the implementation, tests, schema and protocol text; the operator created the Issue and claim, and runs the gates"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: ae9931c70411f0506f8753f5825b8ff32e107b9b
+
+scope:
+  objective: >-
+    Strengthen the claim-to-pull-request binding mechanism merged in #1844 with
+    two negative checks: the binding must record an issue association that the
+    writer verifies against the target pull request, and a pull request head
+    branch that differs from the claim's source_branch must refuse the binding.
+    Neither check may widen authorization, and neither may invalidate the
+    PR_BOUND events already published on main.
+  in_scope:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/aid-claims/schema.yaml"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "scripts/ci/test_work_item_uniqueness_pr_bound.py"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    - "14-ai-development/work-items/AID-2026-544/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Reopening or reworking #1859"
+    - "Rewriting, deleting or releasing any existing A claim ref or claim record"
+    - "Hand-editing the B ledger outside the controlled claim writer"
+    - "Changing required CI contexts, protection settings or the required-context-audit scope"
+    - "The B-layer source-branch ownership exemption introduced by #1857"
+  contract:
+    - "A PR_BOUND event with schema_version 2 records issue_number and source_branch."
+    - "The writer refuses a binding whose issue is not a real closing issue reference of the target pull request."
+    - "The writer refuses a binding whose pull request head branch differs from the claim's source_branch."
+    - "The checker refuses a binding whose event issue_number or source_branch contradicts the claim record."
+    - "Branch equality alone never authorizes a binding; it can only veto one."
+    - "A claim that records no issue_number can never be given one by an event."
+    - "schema_version 1 PR_BOUND events already published keep authorizing under the v1 contract."
+
+evidence: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/bind_claim_to_pull_request.py"
+    relationship: implementation
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/claim_work_item.py"
+    relationship: implementation
+  - path: "scripts/ci/aid-claims/schema.yaml"
+    relationship: schema
+  - path: "scripts/ci/test_bind_claim_to_pull_request.py"
+    relationship: evidence
+  - path: "scripts/ci/test_work_item_uniqueness_pr_bound.py"
+    relationship: evidence
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    relationship: specification
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    relationship: specification
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1888"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
+    executed_prompt_sha256: "d15bbf6322d50cb0481afa2b93cfea12712de93777f3e8dfb5476737f445e2aa"
+    executed_prompt_bytes: 3605
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
+prompt_sha256: "d15bbf6322d50cb0481afa2b93cfea12712de93777f3e8dfb5476737f445e2aa"
+prompt_file_blob_sha: "f9d5fa33f7b6e0f02f94a45c7cfe3e87c48a2e6f"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Implementing AI session (subagent) produced the implementation, tests, schema and protocol text; the operator applies and verifies mechanically"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-544/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The PR_BOUND writer now reads the target pull request through GraphQL,
+    verifies its head branch and closing-issue references against the claim
+    record, and publishes a schema_version 2 event that records issue_number and
+    source_branch. The uniqueness checker validates v2 events and applies the
+    same two negative checks on the authorization path, while v1 events keep
+    their original contract. Offline tests cover same branch with the wrong
+    issue, correct issue with the wrong branch, an unlinked issue, a fabricated
+    issue, and both live v1 events. CI, independent review and acceptance are not
+    established by the supplied facts.
+  files_changed:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/aid-claims/schema.yaml"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "scripts/ci/test_work_item_uniqueness_pr_bound.py"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    - "14-ai-development/work-items/AID-2026-544/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-544/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_bind_claim_to_pull_request — Ran 17 tests, OK"
+    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_uniqueness_pr_bound — Ran 18 tests, OK"
+    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_uniqueness — Ran 34 tests, OK"
+    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_claims — OK"

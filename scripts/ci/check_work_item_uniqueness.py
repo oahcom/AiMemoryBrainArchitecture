@@ -682,8 +682,26 @@ def read_aid_claim_events(
 
             if "event_id" in data and data["event_id"] != event_id:
                 valid = False
-            if "schema_version" in data and data["schema_version"] != 1:
+            version = data.get("schema_version", 1)
+            if version not in (1, 2):
                 valid = False
+            elif version == 2:
+                # A v2 PR_BOUND records the two identity fields the binding
+                # rules below read. Absence is malformed, never "legacy": v1 is
+                # the only contract that omits them.
+                issue = data.get("issue_number")
+                if "issue_number" not in data or not (
+                    issue is None
+                    or (
+                        isinstance(issue, int)
+                        and not isinstance(issue, bool)
+                        and issue > 0
+                    )
+                ):
+                    valid = False
+                branch = data.get("source_branch")
+                if not isinstance(branch, str) or not branch.strip():
+                    valid = False
             if "repository" in data and (
                 not isinstance(data["repository"], str)
                 or not data["repository"].strip()
@@ -700,9 +718,36 @@ def read_aid_claim_events(
 
     return parsed, problems
 
+def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
+    """The negative identity checks a PR_BOUND event must survive.
+
+    A matching pull request number and claim-ref SHA are necessary but not
+    sufficient: the event may only confirm what the claim already records.
+
+    * ``issue_number`` must equal the claim's. A claim that records an issue
+      must be matched by an event that records it; a claim that records none
+      can never be given one by an event.
+    * ``source_branch``, when the event carries it, must equal the claim's.
+      Equality is a negative check only — protocol R4: a branch name is not
+      proof of pull request identity, so it can veto a binding but never
+      authorize one.
+
+    Absent fields are the schema_version 1 contract and are not invented here;
+    a v2 event missing either field is rejected by read_aid_claim_events.
+    """
+    claim = claim if isinstance(claim, dict) else {}
+    if event.get("issue_number") != claim.get("issue_number"):
+        return False
+    if "source_branch" in event:
+        claim_branch = claim.get("source_branch")
+        if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
+            return False
+    return True
+
+
 def event_binds_claim(
     events: dict[str, list[dict]], work_item_id: str, pull_request: int,
-    claim_ref_sha: str,
+    claim_ref_sha: str, claim: dict | None = None,
 ) -> bool:
     matching = [
         event
@@ -711,6 +756,7 @@ def event_binds_claim(
         and event.get("work_item_id") == work_item_id
         and event.get("related_pr") == pull_request
         and event.get("claim_ref_sha") == claim_ref_sha
+        and event_matches_claim_identity(event, claim)
     ]
     # Zero matches is not bound; two or more exact matches are ambiguous.
     return len(matching) == 1
@@ -735,7 +781,8 @@ def a_claim_authorises(
     return bool(
         events is not None and claim_ref_sha
         and event_binds_claim(events, record.get("work_item_id", ""),
-                              pull_request, claim_ref_sha)
+                              pull_request, claim_ref_sha,
+                              claim if isinstance(claim, dict) else None)
     )
 
 
