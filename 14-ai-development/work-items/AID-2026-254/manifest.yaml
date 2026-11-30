@@ -62,3 +62,14 @@ implementation:
   tests:
     - "API-side reproduction from Git Trees and ten manifest Contents blobs at a7a252eb670b31066a0ffea35dc28cbe6ef5b836: 10 items, 29 distinct root memberships, mean 2.90, maximum 5."
     - "The committed script's reproducible invocation is python3 scripts/measure_attention_context_cost.py --ref a7a252eb670b31066a0ffea35dc28cbe6ef5b836 --limit 10; direct shell execution was not performed in the API-only session."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

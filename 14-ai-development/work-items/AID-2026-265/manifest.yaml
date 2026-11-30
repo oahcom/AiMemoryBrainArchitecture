@@ -69,3 +69,14 @@ implementation:
     - "python scripts/ci/check_repository_hygiene.py --base <origin/main> --head <head> - exit 0, violations=0."
     - "python scripts/ci/check_work_item_uniqueness.py --base <origin/main> --head <head> - PASS, directory newly introduced and unoccupied on the base."
     - "BASE_SHA=<origin/main> HEAD_SHA=<head> python scripts/check_bilingual_docs.py - PASS."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
