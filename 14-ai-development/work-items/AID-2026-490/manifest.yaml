@@ -1,4 +1,4 @@
-work_item_id: AID-2026-480
+work_item_id: AID-2026-490
 title: "Record delegated R29 C3/C4 corrections, B-group C11 disposition, and AC6 retention status for Issue #262"
 class: DOC/GOVERNANCE
 risk: R1
@@ -78,11 +78,11 @@ documentation:
     relationship: evidence
   - path: 14-ai-development/reports/262-ac6-priority-and-exhaustiveness-status.zh-CN.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-480/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-490/prompt-v1.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-480/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-490/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-480/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-490/session-evidence.md
     relationship: evidence
   - path: 14-ai-development/work-items/INDEX.md
     relationship: reference
@@ -92,7 +92,7 @@ session_evidence:
     issue_refs:
       - "#262"
     implementing_ai_session: "6b0d0df0-1874-83ec-99e7-042b1fc62568"
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-480/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-490/session-evidence.md
 
 implementation:
   status: IN_PROGRESS
@@ -107,9 +107,9 @@ implementation:
     - 14-ai-development/reports/262-ac6-b-group-c11-disposition.zh-CN.md
     - 14-ai-development/reports/262-ac6-priority-and-exhaustiveness-status.en.md
     - 14-ai-development/reports/262-ac6-priority-and-exhaustiveness-status.zh-CN.md
-    - 14-ai-development/work-items/AID-2026-480/manifest.yaml
-    - 14-ai-development/work-items/AID-2026-480/prompt-v1.md
-    - 14-ai-development/work-items/AID-2026-480/evidence.md
-    - 14-ai-development/work-items/AID-2026-480/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-490/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-490/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-490/evidence.md
+    - 14-ai-development/work-items/AID-2026-490/session-evidence.md
     - 14-ai-development/work-items/INDEX.md
   tests: []
