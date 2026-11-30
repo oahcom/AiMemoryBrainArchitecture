@@ -500,10 +500,10 @@ class ReviewBaselineTreeTests(unittest.TestCase):
             violations,
         )
 
-    # The decisive counterexample: the base branch already carried a violation
-    # introduced after the freeze, but the head repaired it. Bootstrap must not
-    # punish the repair merely because the base tree was dirty.
-    def test_post_freeze_violation_repaired_in_head_passes(self):
+    # A post-freeze violation already on the base branch is not history, even
+    # when the head repairs it: F_base must stay inside the frozen snapshot, so
+    # the repair has to land on main first.
+    def test_post_freeze_violation_on_base_is_rejected_even_if_head_repairs_it(self):
         freeze = self.freeze(
             self.commit({MANIFEST: "work_item_id: AID-2026-001\n"}),
             1,
@@ -520,7 +520,42 @@ class ReviewBaselineTreeTests(unittest.TestCase):
             ),
         })
 
-        self.assertEqual(self.check(base, head), [])
+        violations = self.check(base, head)
+        self.assertTrue(
+            any(
+                "post-freeze violation on the base tree" in line
+                for line in violations
+            ),
+            violations,
+        )
+
+    # A head may not resurrect a frozen violation the base tree repaired.
+    def test_frozen_violation_cannot_reappear_in_head(self):
+        freeze = self.freeze(
+            self.commit({
+                MANIFEST: "work_item_id: AID-2026-001\n",
+                OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            }),
+            2,
+        )
+        base = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: VALID_REVIEW,
+        })
+        head = self.commit({
+            MANIFEST: "work_item_id: AID-2026-001\n",
+            OTHER_MANIFEST: "work_item_id: AID-2026-002\n",
+            hygiene.REVIEW_BASELINE_PATH: baseline_text([
+                (MANIFEST, "REVIEW_NODE_MISSING"),
+                (OTHER_MANIFEST, "REVIEW_NODE_MISSING"),
+            ]),
+        })
+
+        violations = self.check(base, head)
+        self.assertTrue(
+            any("cannot reappear" in line for line in violations),
+            violations,
+        )
 
     # The defect this anchor exists for: a violation that landed on main after
     # the freeze must never be absorbed just because it sits in the base tree.

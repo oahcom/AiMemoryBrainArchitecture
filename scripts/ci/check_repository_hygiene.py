@@ -1116,6 +1116,10 @@ REVIEW_CONTRACT_ENFORCED_BY = "Repository hygiene (hard gate)"
 # The debt boundary is a moment, not a moving branch. Bootstrap compares the
 # inventory with the findings of this immutable snapshot; a violation that
 # lands on main afterwards is a regression, not newly discovered history.
+# The snapshot is scanned with this checker's nine-key taxonomy, and the
+# recorded size is the drift sentinel: any taxonomy change that alters the
+# frozen count stops bootstrap as INCOMPLETE instead of silently redefining
+# history. Neither the count nor the baseline is ever updated automatically.
 REVIEW_CONTRACT_FREEZE_COMMIT = (
     "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
 )
@@ -1833,6 +1837,13 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         # reproduce its recorded size is INCOMPLETE (exit 2) -- there is no
         # fallback to base-tree findings. The AC4 schema grandfather report is
         # an independent gate input and neither helps nor blocks bootstrap.
+        #
+        # Four conditions, all required:
+        #   B_head == F_C            the file is exactly the frozen inventory
+        #   F_base subset of F_C     the base tree carries no post-freeze debt
+        #   F_head subset of B_head & F_base
+        #                            the head neither introduces a violation nor
+        #                            resurrects one the base tree repaired
         freeze_commit = resolve_commit(
             root,
             REVIEW_CONTRACT_FREEZE_COMMIT,
@@ -1860,10 +1871,26 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
                 f"review baseline bootstrap: '{path}': {code} is not in the "
                 "frozen debt snapshot"
             )
-        for path, code in sorted(findings_head - freeze_findings):
+        for path, code in sorted(findings_base - freeze_findings):
             violations.append(
-                f"review baseline bootstrap: '{path}': {code} appeared after "
-                "the freeze commit and is not historical debt"
+                f"review baseline bootstrap: '{path}': {code} is a "
+                "post-freeze violation on the base tree, not historical debt"
+            )
+        for path, code in sorted(
+            findings_head - (baseline_head & findings_base)
+        ):
+            if (path, code) in baseline_head:
+                reason = (
+                    "is absent from the base tree; a repaired violation "
+                    "cannot reappear"
+                )
+            else:
+                reason = (
+                    "appeared after the freeze commit and is not historical "
+                    "debt"
+                )
+            violations.append(
+                f"review baseline bootstrap: '{path}': {code} {reason}"
             )
 
         print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
