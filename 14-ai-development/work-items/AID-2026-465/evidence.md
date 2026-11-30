@@ -143,47 +143,56 @@ that the ledger row has been published, or that the PR has passed CI.
 
 ## Verification state
 
-The operator reported these pre-correction measurements:
+The initial implementation was tested before the event-contract corrections.
+Those tests exposed fixture and validation defects: the PR-bound event fixtures
+did not consistently satisfy the authoritative event schema, and the
+implementation's event validation was stricter than the schema contract in
+some respects while failing to enforce the required authenticated actor.
+Those were genuine pre-correction findings and are retained here as historical
+verification results, not as the status of the corrected implementation.
 
-- `python -m unittest test_work_item_uniqueness`: 28 tests passed.
-- `scripts/ci/bind_claim_to_pull_request.py` parsed and imported.
-- The bind CLI tests had two errors because the fake API omitted
-  `repository`.
-- The PR-bound uniqueness tests had five errors because the Git fixture
-  used `self.cwd` before assigning it.
+The corrections aligned event validation with the schema, scoped event
+validation problems to the relevant AID, and required the event actor. The bind
+tool now derives the actor from the authenticated GitHub identity endpoint
+rather than accepting caller-supplied actor text. The PR-bound fixtures were
+updated to include the actor, and regression coverage was added for a missing
+actor and authenticated-actor failure.
 
-The corrected test files above address those reported fixture defects.
-Their post-correction test results are not yet available.
+The corrected tests were subsequently run on final branch head
+`4face6f74`:
 
-The operator also reported that the original four work-item records did
-not conform to the repository's manifest, Session Evidence, and
-document-management requirements. The replacements above use the
-manifest key structure exemplified by AID-2026-434 and the Markdown
-front matter structure used by the repository's work-item records.
+- `test_bind_claim_to_pull_request`: 6 tests OK, including the
+  authenticated-actor failure case.
+- `test_work_item_uniqueness_pr_bound`: 6 tests OK, including the
+  missing-actor case.
+
+The broader `test_work_item_uniqueness` suite also passed on that head:
+28 tests OK.
+
+These are operator-run local test results on `4face6f74`, not CI results.
+Required CI contexts against the exact PR head remain pending.
 
 ## B-ledger projection
 
-The AID-2026-465 projection row must be appended to
-`14-ai-development/work-items/registry/work-item-claims.yaml` on
-`refs/heads/work-item-claims`.
+The AID-2026-465 B-ledger projection was published to the remote
+`refs/heads/work-item-claims` ref by append-only fast-forward. It was
+subsequently fast-forwarded a second time because the authoritative uniqueness
+check requires the ledger row's `pull_request` value to match the PR when
+recognizing the current PR's own claim. The second update set
+`pull_request: 1844` and advanced `updated_at`; it did not change the
+allocation identity, status, reservation, or evidence.
 
-The row's reservation reference and object SHA must identify the
-pre-existing A claim ref. Publication must be a normal fast-forward push.
-No force push, claim-ref update, or ledger-history rewrite is authorized.
+The second update is recorded as:
 
-The row has not been represented as published by this evidence record.
+- Commit: `8b84a0e4b7175e399e5f0f9a03dbd0d623d780fb`
+- Parent: `544be7b7a74e34662004ee8eebec807dda416e4e`
+- Claim ref SHA: `d31001493bc5064e2cdc2641d95e30cf0f19ab49`
+- Pull request: `1844`
 
-## Remaining verification
-
-The following remain pending:
-
-- Run both corrected test files.
-- Confirm the B-ledger row is present on the remote ledger ref.
-- Run both claim checkers with the ledger row and PR-bound event available.
-- Run the manifest, document-management, prompt-trace, and Session Evidence
-  gates.
-- Run all required CI contexts against the final exact PR head.
-- Obtain independent review and the applicable acceptance decision.
+The second fast-forward is a projection update to the existing allocation, not
+a new allocation. The row is present on the remote ledger ref. The separate
+one-time repair of the AID-2026-465 PR-bound event ref is documented in the
+following subsection.
 
 ### One-time repair of the AID-2026-465 PR-bound event ref
 
@@ -221,8 +230,64 @@ update was published as commit
 `544be7b7a74e34662004ee8eebec807dda416e4e`. This was a projection update to
 identify the owning PR, not a new allocation or claim.
 
+## Remaining verification
+
+The following implementation and verification work is complete:
+
+- Both corrected test files were run locally:
+  - `test_bind_claim_to_pull_request`: 6 tests OK.
+  - `test_work_item_uniqueness_pr_bound`: 6 tests OK.
+  - `test_work_item_uniqueness`: 28 tests OK.
+- The B-ledger row for AID-2026-465 is present on the remote
+  `refs/heads/work-item-claims` ref. Its second append-only fast-forward sets
+  `pull_request: 1844` and updates `updated_at`; it does not change the
+  allocation identity, status, reservation, or evidence.
+- Both claim checkers passed with the real remote ledger and the PR-bound event
+  available.
+- Operator-run local gates passed on final branch head `4face6f74`, with base
+  `main` at `2b308d158`:
+  - `check_work_item_uniqueness.py` with the base, head, remote ledger ref,
+    remote, PR number, and repository arguments: exit 0.
+  - `check_work_item_claims.py`: exit 0.
+  - `check_work_item_manifest_schema.py`: exit 0; zero new regressions.
+  - `check_work_item_documentation_links.py`: exit 0; zero violations.
+  - `check_document_management.py --require-changed`: exit 0.
+  - `check_manifest_base_pointers.py`: exit 0.
+  - `check_session_identity.py --preflight`: exit 0.
+  - Prompt-trace, line-ending, test-reachability, and the other previously
+    reported local gates: exit 0.
+
+The test and gate results above are operator-run local results for the stated
+head. The presence of the B-ledger row on the remote ledger ref, and the
+published claim/event refs described above, are remote-ref facts; they are not
+CI results.
+
+Still pending:
+
+- All required CI contexts completing successfully against the exact PR head
+  `4face6f74`.
+- Independent review.
+- The applicable acceptance decision.
+
+Do not treat the local gate results or remote-ref facts as substitutes for
+required CI, independent review, or acceptance.
+
 ## Conclusion
 
-This record documents the authored correction and the operator-reported
-pre-correction test results. It does not represent pending verification,
-ledger publication, CI, review, acceptance, or merge as complete.
+The AID-2026-465 PR-binding implementation and its recorded evidence have been
+updated to reflect the corrected event contract, authenticated actor derivation,
+the authorized one-time repair of the existing PR-bound event ref, and the
+B-ledger projection's PR association.
+
+The current branch head is `4face6f74`. Operator-run local verification on that
+head, using `main` at `2b308d158` as the base, passed the reported claim,
+manifest, documentation-link, document-management, base-pointer, prompt-trace,
+line-ending, test-reachability, and session-identity gates. The corrected test
+suites also passed. The B-ledger row and the repaired event ref are present on
+their respective remote refs.
+
+This establishes the reported local verification and remote-ref state; it does
+not establish CI completion or acceptance. Required CI contexts on the exact
+head `4face6f74`, independent review, and the applicable acceptance decision
+remain pending. The change must not be treated as accepted or ready to merge
+until those outstanding requirements are satisfied.
