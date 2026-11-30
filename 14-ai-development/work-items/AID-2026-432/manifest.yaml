@@ -1,0 +1,197 @@
+work_item_id: AID-2026-432
+title: "Make the historical prompt-to-commit ratchet regression assertion deterministic"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change corrects the historical regression reproduction in the GitHub
+  Actions workflow. The fixed historical sample is known to exit 1 and emit
+  exactly two existing digest mismatch findings. The workflow must assert
+  that exact result rather than treating the expected nonzero exit as a
+  current-code failure. A baseline self-comparison provides a successful
+  control path. The checker implementation, historical baseline, required
+  check identity, and branch protection are not changed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ebcb823d2a41a0f28a6aa9f2b06596f47fd76571"
+tracking_issue: "#1521"
+
+required_top_level_keys:
+  - work_item_id
+  - title
+  - class
+  - risk
+  - risk_rationale
+  - status
+  - id_status
+  - sponsor
+  - accountable_owner
+  - acceptance_authority
+  - attribution
+  - date
+  - repository
+  - base_branch
+  - base_commit_sha
+  - scope
+  - evidence
+  - documentation
+  - session_evidence
+  - implementation
+
+prompt_id: AID-2026-432-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-432/prompt-v1.md
+prompt_file_blob_sha: "6ec591470f95fa76b2abeec9ef672e5584a1cf0b"
+prompt_sha256: "7c2c10256dbc5dbbbca18c8c2d62eece909e9fe488edd9075885c441c730f7c7"
+prompt_bytes: 3681
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct the historical prompt-to-commit ratchet reproduction in
+    .github/workflows/gates.yml so that the known historical regression sample
+    is accepted only when it exits 1 and emits exactly the two measured
+    AID-2026-101 and AID-2026-102 digest mismatch findings, while a
+    baseline self-comparison exits 0 without NEW_FINDINGS.
+  issue: "#1521"
+  issue_refs:
+    - "#1521"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-432/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+  files_to_modify:
+    - ".github/workflows/gates.yml"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - "Replace the historical ratchet reproduction step with an exact-output assertion."
+    - "Require the fixed historical sample to exit with status 1."
+    - "Require exactly the two measured NEW_FINDINGS lines for AID-2026-101 and AID-2026-102."
+    - "Preserve the existing AID-2026-265 and AID-2026-291 NEW_NON_TRACEABLE absence assertions."
+    - "Add a baseline self-comparison control that must exit 0 and emit no NEW_FINDINGS lines."
+    - "Keep the historical regression assertion and successful control in separate workflow steps."
+    - "Register this Work Item in the Work Items index."
+  files_out_of_scope:
+    - "scripts/ci/check_prompt_commit_trace.py"
+    - "14-ai-development/work-items/AID-2026-291/baseline.json"
+    - "Any historical commit or Git history rewrite."
+    - "Branch protection, required context names, or required-check configuration."
+    - "Broad suppression of ratchet findings or acceptance of arbitrary nonzero exit codes."
+  change_boundary: >-
+    The only functional change is the historical ratchet assertion in
+    .github/workflows/gates.yml. The fixed historical inputs remain
+    REGRESSION_HEAD=bdb4b0d4 and REGRESSION_BASE=460f437e. The regression
+    assertion accepts only rc=1 and the exact two measured NEW_FINDINGS lines.
+    The control assertion uses REGRESSION_BASE as both commit and base and
+    accepts only rc=0 with no NEW_FINDINGS lines.
+
+evidence:
+  - "Owner ruling 117 approved correcting the workflow assertion rather than changing the generic checker or rewriting historical commits."
+  - "The historical regression workflow step uses REGRESSION_HEAD=bdb4b0d4 and REGRESSION_BASE=460f437e."
+  - "The fixed historical comparison was locally reproduced with exit code 1."
+  - "The measured output contains RATCHET NEW_FINDINGS:AID-2026-101:digest_head_mismatch,digest_pinned_mismatch."
+  - "The measured output contains RATCHET NEW_FINDINGS:AID-2026-102:digest_head_mismatch,digest_pinned_mismatch."
+  - "The checker source was unchanged between main commits 5da5425e4 and 2d06cfb1f."
+  - "The measured AID-2026-101 and AID-2026-102 prompt digest fields match the actual prompt file bytes at the later main head; the historical mismatch is not a current-head file-byte mismatch."
+  - "The control sample is the baseline self-comparison: commit 460f437e against base 460f437e, using the committed baseline and the generated base snapshot."
+  - "No workflow edit, CI result, merge, independent review, or Owner acceptance is asserted by this registration."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-432/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+    relationship: evidence
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_prompt_commit_trace.py"
+    relationship: reference
+  - path: "00-governance/registry-migration/policy.md"
+    relationship: normative
+  - path: "00-governance/registry-migration/policy.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+    relationship: reference
+  - path: "docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: "The historical regression sample exits with code 1."
+    measurement: "Run the fixed comparison with REGRESSION_HEAD=bdb4b0d4 and REGRESSION_BASE=460f437e."
+    expected_result: "Exit code is exactly 1."
+  - id: AC2
+    description: "The historical regression sample emits exactly the two measured NEW_FINDINGS lines."
+    measurement: "Extract all lines beginning with RATCHET NEW_FINDINGS: and compare the sorted output with the two expected complete lines."
+    expected_result: "AID-2026-101 and AID-2026-102 appear exactly once each; no other NEW_FINDINGS line appears."
+  - id: AC3
+    description: "The existing AID-2026-265 and AID-2026-291 guards remain active."
+    measurement: "Inspect the workflow step and execute the historical sample."
+    expected_result: "Neither guarded NEW_NON_TRACEABLE line is present."
+  - id: AC4
+    description: "The baseline self-comparison follows the successful path."
+    measurement: "Run the checker with commit 460f437e and base 460f437e, using the committed baseline and generated base snapshot."
+    expected_result: "Exit code 0 and no RATCHET NEW_FINDINGS line."
+  - id: AC5
+    description: "No generic checker, historical baseline, or branch-protection behavior is changed."
+    measurement: "Review the complete PR diff."
+    expected_result: "Only the authorized workflow assertion, Work Item records, and index registration change."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Implementation and independent exact-Head review have not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The authorized change is a workflow-only correction. It will assert the
+    exact known historical regression output and add a successful baseline
+    self-comparison control. No checker implementation or historical commit
+    is to be modified.
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - "14-ai-development/work-items/AID-2026-432/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-432/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Run the fixed historical regression comparison and assert rc=1 plus the exact two expected NEW_FINDINGS lines."
+    - "Run the baseline self-comparison and assert rc=0 with no NEW_FINDINGS lines."
+    - "Run the workflow on the PR head and verify all applicable required contexts."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: 6b0b9a72-ce68-83ec-bf2c-f7484a5bc0b8
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-432/prompt-v1.md"
+    executed_prompt_sha256: "7c2c10256dbc5dbbbca18c8c2d62eece909e9fe488edd9075885c441c730f7c7"
+    executed_prompt_bytes: 3681
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-432/session-evidence.md"
