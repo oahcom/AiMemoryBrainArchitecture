@@ -131,3 +131,21 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-189/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+documentation:
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    relationship: implementation
+  - path: ".github/workflows/publication-protocol-reference-model.yml"
+    relationship: implementation

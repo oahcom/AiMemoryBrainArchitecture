@@ -1,4 +1,5 @@
 work_item_id: AID-2026-029
+repository: oahcom/AiMemoryBrainArchitecture
 title: REQ-03 source revision pointer repair and bilingual dereference audit
 owner: Integration Owner (implementation role only)
 accountable_owner: NOT_ASSIGNED
