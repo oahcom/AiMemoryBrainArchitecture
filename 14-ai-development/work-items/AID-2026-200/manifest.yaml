@@ -114,3 +114,8 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: normative
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
