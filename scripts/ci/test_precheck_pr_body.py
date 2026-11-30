@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.ci.precheck_pr_body import CLAIM_LEDGER, CLAIM_REF, Preflight
+from scripts.ci.precheck_pr_body import (
+    AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV,
+    CLAIM_LEDGER,
+    CLAIM_REF,
+    Preflight,
+)
 
 
 REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
@@ -49,6 +57,9 @@ EVIDENCE_PATH = (
     "scripts/governance/session_evidence/session.md"
 )
 
+# The mapping row is historical because the test clock precedes the
+# effective instant. The PR itself can still be AI-assisted and provide
+# session evidence; those are separate requirements.
 VALID_BODY = f"""\
 ## Summary
 
@@ -60,7 +71,7 @@ A representative PR description for the local preflight.
 
 | Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
 | --- | --- | --- |
-| #1128 | YES | {EVIDENCE_PATH} |
+| #1128 | LEGACY_UNDECLARED | N/A |
 
 ## AI-assisted work
 
@@ -111,6 +122,16 @@ class PrecheckPRBodyTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
 
+        self.environment = patch.dict(
+            os.environ,
+            {
+                AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV:
+                    "2099-01-01T00:00:00Z"
+            },
+        )
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
     def tearDown(self) -> None:
         self.temp.cleanup()
 
@@ -119,15 +140,24 @@ class PrecheckPRBodyTests(unittest.TestCase):
         body: str = VALID_BODY,
         work_item: str = "AID-2026-385",
         pull_request: int | None = 1620,
+        now: datetime | None = None,
     ) -> Preflight:
         evidence = self.root / EVIDENCE_PATH
         evidence.parent.mkdir(parents=True, exist_ok=True)
         evidence.write_text("session evidence\n", encoding="utf-8")
+
+        clock = (
+            (lambda: now)
+            if now is not None
+            else (lambda: datetime(2026, 11, 29, tzinfo=timezone.utc))
+        )
+
         return Preflight(
             body,
             work_item,
             self.root,
             pull_request=pull_request,
+            clock=clock,
         )
 
     def test_conformant_body_passes(self) -> None:
@@ -141,7 +171,7 @@ class PrecheckPRBodyTests(unittest.TestCase):
                 "| Related Issue | Issue AI-assisted work | "
                 "Evidence refs for this Issue |\n"
                 "| --- | --- | --- |\n"
-                f"| #1128 | YES | {EVIDENCE_PATH} |\n"
+                f"| #1128 | LEGACY_UNDECLARED | N/A |\n"
             ),
             "",
         )
@@ -159,10 +189,10 @@ class PrecheckPRBodyTests(unittest.TestCase):
             "- #1128",
             "- #1128, #1139",
         ).replace(
-            f"| #1128 | YES | {EVIDENCE_PATH} |",
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
             (
-                f"| #1128 | YES | {EVIDENCE_PATH} |\n"
-                f"| #1128 | YES | {EVIDENCE_PATH} |"
+                "| #1128 | LEGACY_UNDECLARED | N/A |\n"
+                "| #1128 | LEGACY_UNDECLARED | N/A |"
             ),
         )
         preflight = self.make_preflight(body)
@@ -189,16 +219,15 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight = self.make_preflight(body)
         preflight.check_body()
         self.assertTrue(
-            any("SESSION_EVIDENCE_REQUIRED" in error
-                for error in preflight.errors),
+            any(
+                "SESSION_EVIDENCE_REQUIRED" in error
+                for error in preflight.errors
+            ),
             preflight.errors,
         )
 
     def test_legacy_undeclared_mapping_with_na_passes(self) -> None:
         body = VALID_BODY.replace(
-            f"| #1128 | YES | {EVIDENCE_PATH} |",
-            "| #1128 | LEGACY_UNDECLARED | N/A |",
-        ).replace(
             "\nYES\n",
             "\nNO\n",
             1,
@@ -213,6 +242,131 @@ class PrecheckPRBodyTests(unittest.TestCase):
             any(
                 "ISSUE_MAPPING" in error
                 or "SESSION_EVIDENCE" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_historical_issue_legacy_undeclared_with_na_passes(self) -> None:
+        preflight = self.make_preflight()
+        preflight.check_body()
+        self.assertFalse(
+            any(
+                "ISSUE_MAPPING_HISTORICAL_RULE" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_historical_issue_yes_fails_with_historical_rule_code(self) -> None:
+        body = VALID_BODY.replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            f"| #1128 | YES | {EVIDENCE_PATH} |",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_HISTORICAL_RULE" in error
+                and "Issue #1128" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_historical_issue_no_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            "| #1128 | NO | N/A |",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_HISTORICAL_RULE" in error
+                and "Issue #1128" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_historical_issue_with_multiple_evidence_paths_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            (
+                f"| #1128 | LEGACY_UNDECLARED | "
+                f"{EVIDENCE_PATH}; {EVIDENCE_PATH} |"
+            ),
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING: Issue #1128: LEGACY_UNDECLARED requires N/A" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_effective_instant_is_read_from_environment(self) -> None:
+        os.environ[AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV] = (
+            "2026-11-28T00:00:00Z"
+        )
+        preflight = self.make_preflight()
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_CREATION_DATE_REQUIRED" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_unparseable_effective_instant_is_a_violation(self) -> None:
+        os.environ[AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV] = (
+            "not-a-timestamp"
+        )
+        preflight = self.make_preflight()
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_EFFECTIVE_AT" in error
+                and AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_effective_instant_in_future_applies_historical_rule(self) -> None:
+        os.environ[AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV] = (
+            "2026-12-01T00:00:00Z"
+        )
+        preflight = self.make_preflight()
+        body = VALID_BODY.replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            f"| #1128 | YES | {EVIDENCE_PATH} |",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_HISTORICAL_RULE" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_effective_instant_at_now_requires_creation_date(self) -> None:
+        os.environ[AI_SESSION_EVIDENCE_EFFECTIVE_AT_ENV] = (
+            "2026-11-29T00:00:00Z"
+        )
+        preflight = self.make_preflight(
+            now=datetime(2026, 11, 29, tzinfo=timezone.utc)
+        )
+        preflight.check_body()
+        self.assertTrue(
+            any(
+                "ISSUE_MAPPING_CREATION_DATE_REQUIRED" in error
                 for error in preflight.errors
             ),
             preflight.errors,
@@ -239,8 +393,10 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight = self.make_preflight(body)
         preflight.check_body()
         self.assertTrue(
-            any("SESSION_EVIDENCE_PATH" in error
-                for error in preflight.errors),
+            any(
+                "SESSION_EVIDENCE_PATH" in error
+                for error in preflight.errors
+            ),
             preflight.errors,
         )
 
@@ -259,18 +415,24 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight = self.make_preflight()
         preflight.check_local_claim()
         self.assertTrue(
-            any("WORK_ITEM_ID_CLAIM_EXPIRED" in error
-                for error in preflight.errors),
+            any(
+                "WORK_ITEM_ID_CLAIM_EXPIRED" in error
+                for error in preflight.errors
+            ),
             preflight.errors,
         )
         self.assertTrue(
-            any("2000-12-13T06:56:55Z" in error
-                for error in preflight.errors),
+            any(
+                "2000-12-13T06:56:55Z" in error
+                for error in preflight.errors
+            ),
             preflight.errors,
         )
         self.assertFalse(
-            any("WORK_ITEM_ID_UNREGISTERED" in error
-                for error in preflight.errors),
+            any(
+                "WORK_ITEM_ID_UNREGISTERED" in error
+                for error in preflight.errors
+            ),
             preflight.errors,
         )
 
@@ -279,8 +441,88 @@ class PrecheckPRBodyTests(unittest.TestCase):
         preflight = self.make_preflight(work_item="AID-2026-999")
         preflight.check_local_claim()
         self.assertTrue(
-            any("WORK_ITEM_ID_UNREGISTERED" in error
-                for error in preflight.errors),
+            any(
+                "WORK_ITEM_ID_UNREGISTERED" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_none_with_empty_mapping_table_passes_body_checks(self) -> None:
+        body = VALID_BODY.replace(
+            "- #1128",
+            "NONE",
+        ).replace(
+            "| #1128 | LEGACY_UNDECLARED | N/A |",
+            "",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertFalse(
+            any(
+                "RELATED_ISSUES:" in error
+                or "ISSUE_MAPPING:" in error
+                for error in preflight.errors
+            ),
+            preflight.errors,
+        )
+
+    def test_empty_related_issue_field_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_malformed_none_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "NONE, #1128")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_owning_issue_none_alias_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "## Related issue(s)\n\n- #1128",
+            "## Owning Issue\n\nNONE",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("RELATED_ISSUES:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_none_with_mapping_row_fails(self) -> None:
+        body = VALID_BODY.replace("- #1128", "NONE")
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("ISSUE_MAPPING:" in error for error in preflight.errors),
+            preflight.errors,
+        )
+
+    def test_none_without_mapping_table_fails(self) -> None:
+        body = VALID_BODY.replace(
+            "- #1128",
+            "NONE",
+        ).replace(
+            (
+                "| Related Issue | Issue AI-assisted work | "
+                "Evidence refs for this Issue |\n"
+                "| --- | --- | --- |\n"
+                f"| #1128 | YES | {EVIDENCE_PATH} |\n"
+            ),
+            "",
+        )
+        preflight = self.make_preflight(body)
+        preflight.check_body()
+        self.assertTrue(
+            any("ISSUE_MAPPING:" in error for error in preflight.errors),
             preflight.errors,
         )
 

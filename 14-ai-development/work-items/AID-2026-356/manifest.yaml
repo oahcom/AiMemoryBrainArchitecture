@@ -1,0 +1,172 @@
+work_item_id: AID-2026-356
+title: "Establish the Work Item ID Claim Consistency Protocol and Historical Session Evidence Policy"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a documentation-only governance integration containing two
+  previously accepted Chinese normative documents and their English
+  counterparts. It defines claim ownership, consistency, historical
+  Session Evidence handling, and authorization boundaries. It does not
+  modify executable checkers, writers, workflows, branch protection,
+  existing claim records, or the governance objects referenced by PR #1661.
+status: PROPOSED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  AI-assisted governance documentation authored under explicit human
+  project-owner authorization H1-H5. Exact platform session identity
+  and serialized executed prompt payload are NOT_AVAILABLE;
+  prompt provenance is NOT_VERIFIED.
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+
+scope:
+  summary: >-
+    Integrate the accepted Work Item ID Dual-Claim System Ownership
+    and Consistency Protocol v1 and Session Evidence Historical Issue
+    Policy v1, including their accepted English mirrors, as one
+    documentation-only governance work item.
+  in_scope:
+    - "Add the accepted Chinese Work Item ID claim consistency protocol."
+    - "Add the accepted Chinese historical Session Evidence issue policy."
+    - "Add the accepted English mirror of the claim consistency protocol."
+    - "Add the accepted English mirror of the historical issue policy."
+    - "Register the governance work item through the authorized System A claim."
+    - "Record session evidence without inventing an unavailable session ID or prompt digest."
+    - "Verify the exact PR Head using repository-required checks."
+  files_out_of_scope:
+    - "scripts/ci/claim_work_item.py"
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/governance/session_evidence/validate.py"
+    - ".github/workflows/"
+    - "refs/heads/aid-claims/*"
+    - "Existing claims other than the newly authorized AID-2026-356 claim"
+    - "PR #1661 lifecycle or contents"
+  change_boundary: >-
+    Documentation and one newly authorized System A claim only.
+    No checker, writer, workflow, branch-protection, historical claim,
+    or unrelated governance object is modified.
+
+evidence:
+  - "Human project-owner authorization H1-H5 supplied on 2026-11-29."
+  - "Previous MIRROR_RULING: ACCEPTED for all four governance documents."
+  - "A: 39034 bytes; SHA-256 3218B8169BC95CCEB3E29620E092E93D797A0EF77B0D83EE71D7042E32DA4889."
+  - "B: 23246 bytes; SHA-256 E6943AD835E10321D6EAA1C901BE414BA69C370B05B4A7F93CEB1CE6A804A08E."
+  - "A-en: 51276 bytes; SHA-256 D456F6EC6BB0E65A600F7F7EFA36A21006DE63478100D4F5DC1AEAD159E16F4D."
+  - "B-en: 31641 bytes; SHA-256 EB6966313028168A231B0375535A89FA0A8843103CA92C4F93EC00AFB626DFE7."
+  - "GOV-DOC-002 incremental PASS: 1079 classified / 365 unclassified."
+  - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
+  - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
+  - "Current main baseline observed as cecf692f59c4525b5ba59fa90fe2c5bb137d972f."
+  - "PR #1661 remains Draft / UNRESOLVED and is historical context only."
+
+documentation:
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    relationship: normative
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    relationship: normative
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    relationship: normative
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    relationship: evidence
+
+independent_reviewer: NOT_ASSIGNED
+integration_reviewer: NOT_ASSIGNED
+
+prompt_id: NOT_RECORDED
+prompt_version: NOT_RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
+prompt_sha256: "7ffece47afda293bc5cb6f9d52be4ea736d62841a6b9f2b4e9bd1a7134145e5c"
+prompt_file_blob_sha: "d184f54db7583771c3d6b28dbe5584da29555909"
+prompt_commit_trace_initial_registration: true
+
+created_at: "2026-11-29"
+updated_at: "2026-11-29"
+
+implementation_branch: "gov/2026-11-29-aid356-governance-documents"
+implementation_commits: []
+
+changed_paths:
+  - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+  - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+  - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+  - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+  - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
+  - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+  - "14-ai-development/work-items/INDEX.md"
+
+verification:
+  status: NOT_RUN
+  commit_sha: ""
+  commands:
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "GitHub required checks on the exact PR Head SHA"
+  evidence_refs: []
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: PENDING
+  record_ref: ""
+
+merge:
+  target_branch: main
+  merge_commit_sha: ""
+  status: NOT_MERGED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Authorized documentation-only integration package. The two accepted
+    Chinese governance documents and their English mirrors are integrated
+    as side-by-side `.en.md` pairs inside a governed root; their front
+    matter lost the invalid `bilingual_counterpart` values, which is the
+    only byte-level change. System A claim, Draft PR creation, repository
+    writes, CI verification, independent review, Owner acceptance, and
+    merge remain pending execution.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+    - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+session_evidence:
+  - role: DOCUMENTATION
+    issue_refs:
+      - "#264"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
+    executed_prompt_sha256: "7ffece47afda293bc5cb6f9d52be4ea736d62841a6b9f2b4e9bd1a7134145e5c"
+    executed_prompt_bytes: 8645
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-356/session-evidence.md"

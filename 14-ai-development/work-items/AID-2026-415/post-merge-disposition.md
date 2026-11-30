@@ -192,3 +192,118 @@ This proposal becomes effective only after the authorized signer completes
 the fields in section 6 and the resulting signature and authority evidence
 are preserved. Until then, the repository must describe this document as
 a proposal, not as a signed disposition or effective decision.
+
+## Third observed external merge: PR #1722
+
+The repository records the following third observed external merge while the AID-2026-415 governance review state was BLOCKED.
+
+- Pull request: #1722
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1722
+- Observed state after the event: `closed`
+- Pull request API `merged`: `true`
+- Merged at (UTC): `2026-11-30T05:20:09Z`
+- Closed at (UTC): `2026-11-30T05:20:09Z`
+- Merge commit: `040e474bcae9875b3f02566c00cd923de6c9d5a5`
+- Merged head: `d817bfd873de163b2ec933f0698d3787d3a0d620`
+- Merged base: `ebcb823d2a41a0f28a6aa9f2b06596f47fd76571`
+- Observed merge event actor: `oahcom`
+- Event timestamp (UTC): `2026-11-30T05:20:09Z`
+
+At the time of this merge, the independent exact-head review r11 had returned `BLOCKED` for the exact base and head recorded above. Its required-check observation was 23 successful contexts and one failing context. The failing context was `Work item ID claim`, reporting `CLAIM_TREE_MISMATCH` for AID-2026-415.
+
+The r11 findings F-02 and F-03 had also not yet been corrected in the merged pull request content. The merge therefore occurred before those review findings were addressed and without a subsequent review authorizing the merged head.
+
+This entry records an observed external merge as a repository event only. It does not ratify, approve, authorize, or otherwise validate the merge. It does not change the historical r11 verdict, resolve the claim-tree mismatch, or make any proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this record. No rollback, revert, or retroactive ratification of PR #1722 is authorized by this entry.
+
+## Fourth observed external merge: PR #1740
+
+The repository records the following fourth observed external merge affecting AID-2026-415. The merge occurred while the independent exact-head review r12 was in progress and before its final BLOCKED conclusion was available.
+
+- Pull request: #1740
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1740
+- Observed state after the event: `closed`
+- Pull request API `merged`: `true`
+- Merged at (UTC): `2026-11-30T05:57:36Z`
+- Merge commit: `733d7ab72518d62026a7f310b45260f23819a5ad`
+- Merged head: `ce73eba3737446ee55cff91afd9f2448ef20d9b7`
+- Merged base: `ef47699acf11782a677050aec3183234a44dc971`
+- Observed main tip after the merge: `733d7ab72518d62026a7f310b45260f23819a5ad`
+
+The merged head is the exact head reviewed by independent exact-head review r12. Review r12 subsequently returned `BLOCKED`. Its report records the merge as an observed event, not an approved action.
+
+This entry records the external merge as a repository event only. It does not ratify, approve, authorize, or otherwise validate the merge. It does not retroactively change the r12 verdict or make any proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this record. No attempt to reconstruct or restore an unavailable historical claim ref is authorized. No rollback, revert, or retroactive ratification of PR #1740 is authorized by this entry.
+```
+
+## Fifth observed external merge: PR #1749
+
+PR #1749 was externally merged while AID-2026-415 remained BLOCKED.
+
+- Pull request: #1749
+- URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1749
+- State after merge: closed
+- Merged: true
+- Merged at: `2026-11-30T06:43:31Z`
+- Merge commit: `cecf692f59c4525b5ba59fa90fe2c5bb137d972f`
+- Merged PR head: `53a09e9de65068b5aa273544c58648ab08d9d03d`
+- Merged PR base: `e8878cee1eed055aaca591ebd0f31a72ebf2cd1a`
+- Merge event actor: `oahcom`
+- Main tip observed after the merge: `cb342829e` (abbreviated observation; full object identity is not asserted here)
+
+This is an observed external merge event, not an Owner-authorized governance disposition. The merge is not retroactively ratified by this record or by the subsequent corrective work. No rollback or revert is authorized.
+
+The merged PR #1749 head contained the N55 claim-ref section Markdown-fence and heading-encoding defects and the unresolved `review-r12-prompt.md` evidence reference. The corrective commit `600c71f2ca0538dab53fd0935717a0a45f2a223c` was created and pushed after the merge and is not part of the PR #1749 merge commit.
+
+This record does not sign or activate the proposed post-merge disposition. The disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+
+## Sixth observed external merge: PR #1754
+
+PR #1754 was externally merged at `2026-11-30T07:33:13Z`.
+
+- PR: #1754
+- URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1754
+- State: `closed`
+- Merged: `true`
+- Merged at: `2026-11-30T07:33:13Z`
+- Merge commit: `ed489c7ff47b4e3f445d934fd7132ced00776492`
+- Merged head: `414d8ea55eed49368d4dcd2163c429abbad44f2f`
+
+The merged head was the two-file version of PR #1754. It contained the N55 Markdown fence and heading corrections in `evidence.md` and the dangling r12 prompt-reference correction in `review-r12-exact-head.md`.
+
+It did not contain the subsequent `Corrective archival session (PR #1754)` disclosure in `session-evidence.md`. That disclosure existed only on the unmerged follow-up branch at the time of this observation.
+
+This event is recorded as an observed external merge only. It does not retroactively ratify PR #1754, its changes, or its merge. No merge authorization is inferred from the merge event.
+
+This record does not authorize rollback, revert, or rewriting of the merged historical content.
+
+The proposed disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`. No disposition signature or effective authorization is created by this entry.
+
+## Seventh observed external merge: PR #1762
+
+**Classification:** OBSERVED EXTERNAL MERGE — NOT RATIFIED
+
+- PR: [#1762](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1762)
+- Title: `docs(governance): disclose AID-2026-415 corrective archival session`
+- State: `closed`
+- Merged: `true`
+- Merged at: `2026-11-30T07:58:46Z`
+- Merge commit: `10caf9276ed5dd8d7fef8a4496aaf06d36b94f27`
+- Merged head: `0752bd5736b9cc6277b5d2a5bd782ca2612ff56b`
+- Merged base: `0085ca713abccea73ca4088c1d8193548a9028f9`
+
+This record documents the observed external merge of PR #1762. The merged head is the exact head reviewed by r13-bis, whose verdict was `BLOCKED`.
+
+The merge is recorded for historical completeness only. This entry does not ratify, authorize retroactively, or validate the merge. It does not change the r13-bis verdict, the AID-2026-415 work-item status, the review status, reviewer identity, reviewed SHA fields, or the proposed disposition.
+
+The seven external merges remain observed-only. No inference is made here about the actor, authorization, or cause of any external merge beyond the independently recorded PR metadata.

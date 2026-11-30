@@ -24,8 +24,6 @@ SUMMARY_RE = re.compile(
     r"(?:\s+excluded=\d+\s+invalid=\d+\s+pins_checked=\d+)?$"
 )
 
-# The checker prints a second summary line when a ledger is present:
-#   ledger_records=<n>
 LEDGER_SUMMARY_RE = re.compile(r"^ledger_records=\d+$")
 
 # These are the blob field-family labels emitted by the checker in the
@@ -39,6 +37,18 @@ BLOB_MISSING_KINDS = frozenset(
         "prompt_snapshot",
     }
 )
+SIXCLASS_SUMMARY_RE = re.compile(r"^sixclass:\s+candidate_instances=\d+")
+CONSERVATION_SUMMARY_RE = re.compile(
+    r"^conservation_classifications=\d+=\d+\+\d+\+\d+\+\d+\+\d+\+\d+$"
+)
+OCCURRENCE_SUMMARY_RE = re.compile(
+    r"^conservation_occurrences=NOT_APPLICABLE_PHASE_ONE$"
+)
+INTEGRITY_SUMMARY_RE = re.compile(
+    r"^integrity:\s+silent=\d+\s+unclassified=\d+\s+"
+    r"duplicate_classifications=\d+\s+duplicate_occurrence_ids=\d+$"
+)
+LEDGER_VIOLATIONS_SUMMARY_RE = re.compile(r"^ledger_violations=\d+$")
 
 # Reference-policy diagnostics emitted by check_manifest_blob_pins.py.
 # These diagnostics belong to the blob scope.
@@ -54,6 +64,20 @@ def is_summary(line: str) -> bool:
     return bool(
         SUMMARY_RE.fullmatch(value)
         or LEDGER_SUMMARY_RE.fullmatch(value)
+        or SIXCLASS_SUMMARY_RE.fullmatch(value)
+        or CONSERVATION_SUMMARY_RE.fullmatch(value)
+        or OCCURRENCE_SUMMARY_RE.fullmatch(value)
+        or INTEGRITY_SUMMARY_RE.fullmatch(value)
+        or LEDGER_VIOLATIONS_SUMMARY_RE.fullmatch(value)
+    ) or value.startswith(
+        (
+            "sixclass: ",
+            "conservation_classifications=",
+            "conservation_occurrences=",
+            "integrity: ",
+            "ledger_violations=",
+            "ledger_records=",
+        )
     )
 
 
@@ -61,17 +85,10 @@ def classify(line: str) -> str | None:
     """Return 'blob', 'unresolved', 'other', or None."""
     value = line.strip()
 
-    if not value or is_summary(value):
-        return "other"
+    if value.startswith("MISMATCH "):
+        return "blob"
 
-    if value.startswith(
-        (
-            "MISMATCH ",
-            "INCOMPLETE ",
-            "UNBOUND_BLOB_SHA256 ",
-            "NON_BLOB ",
-        )
-    ):
+    if value.startswith("UNBOUND_BLOB_SHA256 "):
         return "blob"
 
     if value.startswith("PATH_MISSING "):
@@ -87,13 +104,44 @@ def classify(line: str) -> str | None:
         if len(fields) >= 2 and fields[1].startswith("path="):
             return "other"
 
+        if "manifest=" in value and "classification=PATH_MISSING" in value:
+            return "blob"
+
+        return None
+
+    if value.startswith("INCOMPLETE UNRESOLVED("):
+        return "unresolved"
+
+    # #1350: bare INCOMPLETE means the check did not complete; fail closed.
+    if value.startswith("INCOMPLETE "):
         return None
 
     if value.startswith("VIOLATION ledger"):
-        return "unresolved"
+        return None
 
     if value.startswith(POLICY_PREFIXES):
         return "blob"
+
+    if value.startswith("NON_BLOB "):
+        return "other"
+
+    if value.startswith(
+        (
+            "sixclass: ",
+            "conservation_classifications=",
+            "conservation_occurrences=",
+            "integrity: ",
+            "ledger_violations=",
+            "ledger_records=",
+        )
+    ):
+        return "other"
+
+    if is_summary(value):
+        return "other"
+
+    if not value:
+        return "other"
 
     return None
 

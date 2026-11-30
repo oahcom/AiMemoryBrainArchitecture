@@ -6,11 +6,13 @@ Verdicts:
     ABSENT      a required context has no run after the freshness window
     STALE       GitHub reports mergeable_state=dirty
     FAILED      a latest completed run has a non-success conclusion
+    MERGE_REF_STALE         refs/pull/N/merge does not witness the current head
+    MERGE_REF_UNAVAILABLE   refs/pull/N/merge cannot be read
     INCOMPLETE  execution is not yet established or evidence is unavailable
 
 Exit codes:
     0 EXECUTED
-    1 ABSENT / STALE / FAILED
+    1 ABSENT / STALE / FAILED / MERGE_REF_STALE / MERGE_REF_UNAVAILABLE
     2 INCOMPLETE
 """
 
@@ -42,8 +44,18 @@ EXIT_CODES = {
     "ABSENT": 1,
     "STALE": 1,
     "FAILED": 1,
+    "MERGE_REF_STALE": 1,
+    "MERGE_REF_UNAVAILABLE": 1,
     "INCOMPLETE": 2,
 }
+
+# Check runs attach to the pull request head SHA in this repository: a measured
+# head carried 28 check runs while its `refs/pull/N/merge` commit carried 0.
+# The merge ref is therefore not an audit target; it is a freshness witness. A
+# merge ref whose second parent is not the current head means the platform
+# could not build the test merge, which is exactly the state in which
+# `pull_request` workflows are suppressed.
+CHECK_RUNS_PAGE_LIMIT = 10
 
 
 class IncompleteError(Exception):
@@ -105,8 +117,8 @@ def declared_contexts(doc_text: str) -> list[str]:
     return contexts
 
 
-def _api_get(path: str, token: str) -> dict[str, Any]:
-    """GET a GitHub REST API endpoint. Injectable for offline tests."""
+def _api_get(path: str, token: str) -> Any:
+    """GET a GitHub REST API endpoint and decode its JSON payload."""
     request = urllib.request.Request(
         f"{os.environ.get('GITHUB_API_URL', DEFAULT_API).rstrip('/')}/{path.lstrip('/')}",
         headers={
@@ -120,11 +132,28 @@ def _api_get(path: str, token: str) -> dict[str, Any]:
     with urllib.request.urlopen(
         request, timeout=TIMEOUT_SECONDS
     ) as response:
-        payload = json.load(response)
+        return json.load(response)
+
+
+def _api_get_object(path: str, token: str) -> dict[str, Any]:
+    """GET a GitHub REST endpoint that must return a JSON object."""
+    payload = _api_get(path, token)
 
     if not isinstance(payload, dict):
         raise IncompleteError(
             "GitHub API returned a non-object payload"
+        )
+
+    return payload
+
+
+def _api_get_list(path: str, token: str) -> list[Any]:
+    """GET a GitHub REST endpoint that must return a JSON array."""
+    payload = _api_get(path, token)
+
+    if not isinstance(payload, list):
+        raise IncompleteError(
+            "GitHub API returned a non-list payload"
         )
 
     return payload
@@ -210,11 +239,17 @@ def _result(
     head_age_seconds: float | None = None,
     head_age_source: str | None = None,
     reason: str | None = None,
+    merge_sha: str | None = None,
+    merge_ref_head_sha: str | None = None,
+    merge_ref_fresh: bool | None = None,
 ) -> dict[str, Any]:
     return {
         "verdict": verdict,
         "head_sha": head_sha,
         "mergeable_state": mergeable_state,
+        "merge_sha": merge_sha,
+        "merge_ref_head_sha": merge_ref_head_sha,
+        "merge_ref_fresh": merge_ref_fresh,
         "missing": missing or [],
         "failed": failed or [],
         "pending": pending or [],
@@ -239,9 +274,10 @@ def evaluate(
     api_get: Callable[[str, str], dict[str, Any]] | None = None,
     sleep: Callable[[float], None] | None = None,
     now: Callable[[], datetime] | None = None,
+    expected_app_id: int | None = None,
 ) -> dict[str, Any]:
     """Evaluate one PR with injectable API, clock and sleep dependencies."""
-    api_get = api_get or _api_get
+    api_get = api_get or _api_get_object
     sleep = sleep or time.sleep
     now = now or (lambda: datetime.now(timezone.utc))
 
@@ -351,17 +387,28 @@ def evaluate(
                 retries_used=retries_used,
             )
 
-        response = api_get(
-            f"repos/{repo}/commits/{head_sha}/check-runs?per_page=100",
-            token,
-        )
+        runs: list[Any] = []
 
-        runs = response.get("check_runs")
-
-        if not isinstance(runs, list):
-            raise IncompleteError(
-                "check-runs response has no valid check_runs list"
+        # Follow pagination: a full page means there may be another one, and
+        # truncating at 100 silently hides the newest run of a context.
+        for page in range(1, CHECK_RUNS_PAGE_LIMIT + 1):
+            response = api_get(
+                f"repos/{repo}/commits/{head_sha}/check-runs"
+                f"?per_page=100&page={page}",
+                token,
             )
+
+            page_runs = response.get("check_runs")
+
+            if not isinstance(page_runs, list):
+                raise IncompleteError(
+                    "check-runs response has no valid check_runs list"
+                )
+
+            runs.extend(page_runs)
+
+            if len(page_runs) < 100:
+                break
 
         latest_by_name: dict[str, dict[str, Any]] = {}
 
@@ -377,6 +424,17 @@ def evaluate(
                 raise IncompleteError(
                     "check run has no valid name"
                 )
+
+            # A required context is bound to the App that produces it. A
+            # same-named run from another App is not evidence of execution.
+            if expected_app_id is not None:
+                app = run.get("app")
+
+                if (
+                    not isinstance(app, dict)
+                    or app.get("id") != expected_app_id
+                ):
+                    continue
 
             started_at = run.get("started_at")
 
@@ -532,6 +590,113 @@ def evaluate(
         )
 
 
+def merge_ref_freshness(
+    pr: int,
+    head_sha: str,
+    repo: str = DEFAULT_REPO,
+    token: str | None = None,
+    api_get: Callable[[str, str], dict[str, Any]] | None = None,
+) -> tuple[str | None, str | None, bool | None, str | None]:
+    """Resolve `refs/pull/N/merge` and report whether it witnesses `head_sha`.
+
+    Returns (merge_sha, merge_ref_head_sha, fresh, error). `fresh` is None when
+    the merge ref could not be read at all.
+    """
+    api_get = api_get or _api_get_object
+
+    try:
+        ref = api_get(f"repos/{repo}/git/ref/pull/{pr}/merge", token)
+    except Exception as exc:
+        return None, None, None, f"merge ref unavailable: {exc}"
+
+    obj = ref.get("object") if isinstance(ref, dict) else None
+
+    if not isinstance(obj, dict) or not isinstance(obj.get("sha"), str):
+        return None, None, None, "merge ref response has no object.sha"
+
+    merge_sha = obj["sha"]
+
+    try:
+        commit = api_get(f"repos/{repo}/commits/{merge_sha}", token)
+    except Exception as exc:
+        return merge_sha, None, None, f"merge commit unreadable: {exc}"
+
+    parents = commit.get("parents") if isinstance(commit, dict) else None
+
+    if not isinstance(parents, list) or len(parents) < 2:
+        return merge_sha, None, False, "merge commit has fewer than two parents"
+
+    second = parents[1].get("sha") if isinstance(parents[1], dict) else None
+
+    if not isinstance(second, str):
+        return merge_sha, None, None, "merge commit has no readable second parent"
+
+    return merge_sha, second, second == head_sha, None
+
+
+def evaluate_pr(
+    pr: int,
+    repo: str = DEFAULT_REPO,
+    token: str | None = None,
+    require_test_merge: bool = False,
+    expected_app_id: int | None = None,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """`evaluate` plus the merge-ref freshness witness.
+
+    A pull request whose merge ref is missing or whose second parent is not the
+    current head cannot be audited as healthy: `pull_request` workflows are
+    suppressed in exactly that state, so a head full of successes is not
+    evidence that the current merge result was tested.
+    """
+    result = evaluate(
+        pr=pr,
+        repo=repo,
+        token=token,
+        expected_app_id=expected_app_id,
+        **kwargs,
+    )
+
+    if not require_test_merge or not result["head_sha"]:
+        return result
+
+    api_get = kwargs.get("api_get") or _api_get_object
+
+    merge_sha, ref_head, fresh, error = merge_ref_freshness(
+        pr=pr,
+        head_sha=result["head_sha"],
+        repo=repo,
+        token=token,
+        api_get=api_get,
+    )
+
+    result["merge_sha"] = merge_sha
+    result["merge_ref_head_sha"] = ref_head
+    result["merge_ref_fresh"] = fresh
+
+    if fresh is True:
+        return result
+
+    if result["verdict"] != "EXECUTED":
+        # Already blocking; the merge-ref witness is diagnosis, not the verdict.
+        return result
+
+    if fresh is None:
+        result["verdict"] = "MERGE_REF_UNAVAILABLE"
+        result["reason"] = "merge-ref-unavailable"
+        result["error"] = error
+        return result
+
+    result["verdict"] = "MERGE_REF_STALE"
+    result["reason"] = (
+        "merge-conflict"
+        if result["mergeable_state"] == "dirty"
+        else "merge-ref-unsynchronised"
+    )
+    result["stale"] = [check["name"] for check in result["checks"]]
+    return result
+
+
 def print_human(result: dict[str, Any]) -> None:
     print(f"Verdict: {result['verdict']}")
     print(f"Head SHA: {result['head_sha'] or 'UNAVAILABLE'}")
@@ -539,6 +704,15 @@ def print_human(result: dict[str, Any]) -> None:
         "Mergeable state: "
         f"{result['mergeable_state'] or 'UNAVAILABLE'}"
     )
+
+    if result.get("merge_ref_fresh") is not None or result.get("merge_sha"):
+        print(f"Merge SHA: {result.get('merge_sha') or 'UNAVAILABLE'}")
+        print(
+            "Merge ref head SHA: "
+            f"{result.get('merge_ref_head_sha') or 'UNAVAILABLE'}"
+        )
+        print(f"Merge ref fresh: {result.get('merge_ref_fresh')}")
+
     print(f"Retries used: {result['retries_used']}")
 
     if result["head_age_seconds"] is not None:
@@ -570,6 +744,39 @@ def print_human(result: dict[str, Any]) -> None:
         print(f"Error: {result['error']}", file=sys.stderr)
 
 
+def open_pull_requests(
+    repo: str = DEFAULT_REPO,
+    token: str | None = None,
+    api_get: Callable[[str, str], dict[str, Any]] | None = None,
+) -> list[int]:
+    """List every open pull request number, following pagination."""
+    api_get = api_get or _api_get_list
+
+    numbers: list[int] = []
+
+    for page in range(1, CHECK_RUNS_PAGE_LIMIT + 1):
+        batch = api_get(
+            f"repos/{repo}/pulls?state=open&per_page=100&page={page}",
+            token,
+        )
+
+        if not isinstance(batch, list):
+            raise IncompleteError(
+                "open pull request listing is not a list"
+            )
+
+        for item in batch:
+            if isinstance(item, dict) and isinstance(
+                item.get("number"), int
+            ):
+                numbers.append(item["number"])
+
+        if len(batch) < 100:
+            break
+
+    return numbers
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -577,7 +784,26 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
 
-    parser.add_argument("--pr", type=int, required=True)
+    parser.add_argument("--pr", type=int)
+    parser.add_argument(
+        "--all-open",
+        action="store_true",
+        help="Audit every open pull request instead of a single --pr",
+    )
+    parser.add_argument(
+        "--require-test-merge",
+        action="store_true",
+        help=(
+            "Also require refs/pull/N/merge to witness the current head "
+            "(MERGE_REF_STALE / MERGE_REF_UNAVAILABLE otherwise)"
+        ),
+    )
+    parser.add_argument(
+        "--expected-app-id",
+        type=int,
+        default=None,
+        help="Ignore check runs produced by any other App id",
+    )
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--retries", type=int, default=5)
@@ -591,7 +817,13 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
 
-    if args.pr <= 0:
+    if args.all_open and args.pr is not None:
+        parser.error("--all-open and --pr are mutually exclusive")
+
+    if not args.all_open and args.pr is None:
+        parser.error("one of --pr or --all-open is required")
+
+    if args.pr is not None and args.pr <= 0:
         parser.error("--pr must be a positive integer")
 
     if (
@@ -609,14 +841,52 @@ def main(argv: list[str] | None = None) -> int:
         or os.environ.get("GH_TOKEN")
     )
 
-    result = evaluate(
-        pr=args.pr,
+    options = dict(
         repo=args.repo,
         token=token,
+        require_test_merge=args.require_test_merge,
+        expected_app_id=args.expected_app_id,
         retries=args.retries,
         retry_delay=args.retry_delay,
         min_age_seconds=args.min_age_seconds,
     )
+
+    if args.all_open:
+        try:
+            numbers = open_pull_requests(repo=args.repo, token=token)
+        except Exception as exc:
+            print(
+                f"INCOMPLETE: cannot list open pull requests: {exc}",
+                file=sys.stderr,
+            )
+            return 2
+
+        worst = 0
+        results = []
+
+        for number in numbers:
+            result = evaluate_pr(pr=number, **options)
+            results.append({"pr": number, **result})
+            worst = max(worst, EXIT_CODES[result["verdict"]])
+
+            if not args.json:
+                print(
+                    f"#{number} {result['verdict']} "
+                    f"head={result['head_sha'] or 'UNAVAILABLE'} "
+                    f"mergeable={result['mergeable_state'] or 'UNAVAILABLE'}"
+                    + (
+                        f" merge_ref_fresh={result['merge_ref_fresh']}"
+                        if args.require_test_merge
+                        else ""
+                    )
+                )
+
+        if args.json:
+            print(json.dumps(results, ensure_ascii=False, indent=2))
+
+        return worst
+
+    result = evaluate_pr(pr=args.pr, **options)
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
