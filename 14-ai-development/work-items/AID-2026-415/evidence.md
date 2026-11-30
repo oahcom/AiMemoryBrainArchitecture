@@ -810,3 +810,124 @@ The existing disposition remains:
 `PROPOSED — NOT SIGNED — NOT EFFECTIVE`
 
 No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden. Neither PR #1617, PR #1673, nor PR #1722 is retroactively ratified by this evidence entry. No rollback or revert is authorized.
+
+## N55 — Fourth observed external merge: PR #1740
+
+This section records the fourth observed external merge affecting AID-2026-415. It is a post-event evidence entry and does not retroactively alter the independent exact-head review r12.
+
+### PR API observation
+
+- Pull request: #1740
+- Pull request URL: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1740
+- API state after merge: `closed`
+- API `merged`: `true`
+- `merged_at`: `2026-11-30T05:57:36Z`
+- `merge_commit_sha`: `733d7ab72518d62026a7f310b45260f23819a5ad`
+- Merged head: `ce73eba3737446ee55cff91afd9f2448ef20d9b7`
+- Merged base: `ef47699acf11782a677050aec3183234a44dc971`
+
+### Git observation
+
+- Merge commit: `733d7ab72518d62026a7f310b45260f23819a5ad`
+- Observed `main` tip: `733d7ab72518d62026a7f310b45260f23819a5ad`
+
+The merge commit was observed as the `main` tip after the merge. This Git observation is recorded separately from the PR API merge metadata.
+
+### Relationship to independent review r12
+
+The merged head is exactly the head designated for independent exact-head review r12:
+
+- Review: r12
+- Session: `6b0d10cb-1498-83ec-a693-1a9bb01c39ce`
+- Recorded base: `ef47699acf11782a677050aec3183234a44dc971`
+- Reviewed head: `ce73eba3737446ee55cff91afd9f2448ef20d9b7`
+- Review verdict: `BLOCKED`
+
+Review r12 independently identified that PR #1740 had been merged before the review was complete. It recorded the merge as an observed event, not an approved action.
+
+The subsequent r12 verdict remains `BLOCKED` for the exact coordinates stated above. The external merge does not change that historical verdict.
+
+### Classification and boundary
+
+PR #1740 was externally merged while its independent exact-head review was in progress and before the final r12 `BLOCKED` conclusion was available.
+
+This entry records that event only. It does not ratify or approve PR #1740, does not convert the merge into an authorized action, and does not make the AID-2026-415 proposed disposition effective.
+
+The existing disposition remains:
+
+`PROPOSED — NOT SIGNED — NOT EFFECTIVE`
+
+No historical claim is deleted, rewritten, expired, rebound, replaced, or hidden by this evidence entry. No attempt to reconstruct or restore an unavailable historical claim ref is authorized. No rollback or revert is authorized.
+```
+
+## N55 鈥?Historical claim-ref availability observations
+
+This section records observations that the two historical claim refs were not available from the remote repository at the time of the checks described below.
+
+It does not establish when, why, or by whom either ref became unavailable. It does not establish that a particular actor deleted, rewrote, expired, rebound, or replaced either historical claim. No causal relationship to PR #1722, PR #1740, or any other pull request is asserted.
+
+### AID-2026-383
+
+Historical claim record:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-383`
+- Historical claim commit recorded in the available evidence: `8539298179a1263793b2f8c19a3f414855b5976b`
+- Recorded commit creation time: `2026-11-29T06:34:58Z`
+
+Current remote availability observations:
+
+- `git ls-remote origin refs/heads/aid-claims/AID-2026-383`: no output.
+- GitHub ref lookup: HTTP 404, as reported by the independent r12 review.
+- The ref was not present in the matching-refs results examined by that review.
+- Observation timestamp(s) (UTC): `2026-11-30T06:10:57Z` (git ls-remote returned no output; GitHub ref lookup HTTP 404)
+
+The historical commit record is retained as historical evidence. The current remote ref was not independently retrievable at the observation time.
+
+The available observations do not establish the last time the ref was present, the time or mechanism by which it became unavailable, the responsible actor, or whether the commit remains reachable through another ref or object-retention mechanism.
+
+### AID-2026-415
+
+Historical claim record:
+
+- Claim ref: `refs/heads/aid-claims/AID-2026-415`
+- Previously observed claim commit: `f78b6d9cb90ae9535f881d0d93d302fcb31ef3e4`
+- Previously recorded claim binding: PR #1673
+- Previously observed as present during the r11 period.
+
+Current remote availability observations:
+
+- `git ls-remote origin refs/heads/aid-claims/AID-2026-415`: no output.
+- GitHub ref lookup: HTTP 404, as reported by the independent r12 review.
+- The ref was not present in the matching-refs results examined by that review.
+- Observation timestamp(s) (UTC): `2026-11-30T06:10:58Z` (git ls-remote returned no output; GitHub ref lookup HTTP 404)
+
+The earlier observation that the ref existed and the current observation that it is unavailable are distinct time-bounded observations. The available evidence does not establish when the ref became unavailable, the mechanism, or the responsible actor.
+
+### Related claim-ref namespace observations
+
+At the time of the reported inspection:
+
+- 20 other refs under `refs/heads/aid-claims/` were observed.
+- `refs/heads/aid-claims/AID-2026-383` and `refs/heads/aid-claims/AID-2026-415` were not among the observed refs.
+- `refs/heads/work-item-claims` was observed at `a16ec29e48e825c597e563719da995bd71f63cb1`.
+- Its previously observed value was `df8050340c453ac827402a075e79e70602d0db54`.
+
+These namespace observations are recorded as separate remote-state facts. They do not establish that the `work-item-claims` ref update caused either historical claim ref to become unavailable.
+
+### Attribution and governance boundary
+
+The current evidence supports the statement that both historical claim refs were unavailable from the remote at the observation time.
+
+The current evidence does not support attributing the unavailability to:
+- PR #1722;
+- PR #1740;
+- the author or merger of either pull request;
+- the repository Owner;
+- any particular automation, person, or maintenance operation.
+
+The historical claim records and their previously recorded commit identities remain part of the audit history. The absence of a currently advertised remote ref does not authorize deletion, rewriting, expiration, rebinding, replacement, or concealment of historical claim evidence.
+
+No attempt to recreate or restore either ref is authorized by this observation.
+
+This section does not resolve the historical AID-2026-383 or AID-2026-415 claim-governance issues and does not change AID-2026-415 from `BLOCKED`.
+```
