@@ -30,7 +30,14 @@ CONSERVATION_SUMMARY_RE = re.compile(
     r"^conservation_classifications=\d+=\d+\+\d+\+\d+\+\d+\+\d+\+\d+$"
 )
 OCCURRENCE_SUMMARY_RE = re.compile(
-    r"^conservation_occurrences=NOT_APPLICABLE_PHASE_ONE$"
+    r"^conservation_occurrences="
+    r"(?:NOT_APPLICABLE_PHASE_ONE|"
+    r"candidate_instances=\d+ "
+    r"discovered_occurrences=\d+ "
+    r"mapping_hex_instances=\d+ "
+    r"list_scalar_hex_instances=\d+ "
+    r"sentinel_instances=\d+ "
+    r"malformed_registration_instances=\d+)$"
 )
 INTEGRITY_SUMMARY_RE = re.compile(
     r"^integrity:\s+silent=\d+\s+unclassified=\d+\s+"

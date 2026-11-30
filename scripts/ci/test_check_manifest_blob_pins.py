@@ -2542,6 +2542,170 @@ class FindingObjectTypeTests(unittest.TestCase):
         self.assertNotIn("object_type=", git_digest.render_body())
 
 
+class ShapeDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_gate(self, commit="HEAD", *extra_args):
+        p = subprocess.run(
+            [
+                sys.executable,
+                str(GATE),
+                "--root",
+                str(self.root),
+                "--commit",
+                commit,
+                *extra_args,
+            ],
+            text=True,
+            capture_output=True,
+        )
+        return p.returncode, p.stdout, p.stderr
+
+    def test_default_discovery_remains_phase_one(self):
+        commit_tree(
+            self.root,
+            {
+                "14-ai-development/work-items/AID-2026-910/manifest.yaml": (
+                    "work_item_id: AID-2026-910\n"
+                ),
+            },
+        )
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(
+            "conservation_occurrences=NOT_APPLICABLE_PHASE_ONE",
+            out,
+        )
+        self.assertNotIn("discovered_occurrences=", out)
+
+    def test_shape_discovery_requires_shape_base(self):
+        commit_tree(
+            self.root,
+            {
+                "14-ai-development/work-items/AID-2026-911/manifest.yaml": (
+                    "work_item_id: AID-2026-911\n"
+                ),
+            },
+        )
+
+        code, out, err = self.run_gate(
+            "HEAD",
+            "--discovery=shape",
+        )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "--discovery=shape requires --shape-base",
+            err,
+        )
+
+    def test_shape_base_requires_shape_discovery(self):
+        commit_tree(
+            self.root,
+            {
+                "14-ai-development/work-items/AID-2026-912/manifest.yaml": (
+                    "work_item_id: AID-2026-912\n"
+                ),
+            },
+        )
+
+        code, out, err = self.run_gate(
+            "HEAD",
+            "--shape-base=HEAD",
+        )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "--shape-base requires --discovery=shape",
+            err,
+        )
+
+    def test_shape_discovery_summary_is_self_consistent(self):
+        first_manifest = (
+            "14-ai-development/work-items/AID-2026-913/manifest.yaml"
+        )
+        second_manifest = (
+            "14-ai-development/work-items/AID-2026-914/manifest.yaml"
+        )
+
+        base_commit = commit_tree(
+            self.root,
+            {
+                first_manifest: (
+                    "work_item_id: AID-2026-913\n"
+                    f"shape_probe: {'a' * 40}\n"
+                ),
+            },
+        )
+
+        commit_tree(
+            self.root,
+            {
+                first_manifest: (
+                    "work_item_id: AID-2026-913\n"
+                    "shape_probe: NOT_VERIFIED\n"
+                ),
+                second_manifest: (
+                    "work_item_id: AID-2026-914\n"
+                    f"mapping_probe: {'b' * 64}\n"
+                    "list_probe:\n"
+                    f"  - {'c' * 40}\n"
+                ),
+            },
+        )
+
+        code, out, err = self.run_gate(
+            "HEAD",
+            "--discovery=shape",
+            f"--shape-base={base_commit}",
+        )
+
+        self.assertEqual(code, 0, out + err)
+
+        match = re.search(
+            r"^conservation_occurrences="
+            r"candidate_instances=(\d+) "
+            r"discovered_occurrences=(\d+) "
+            r"mapping_hex_instances=(\d+) "
+            r"list_scalar_hex_instances=(\d+) "
+            r"sentinel_instances=(\d+) "
+            r"malformed_registration_instances=(\d+)$",
+            out,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(match, out)
+
+        (
+            candidate_instances,
+            discovered_occurrences,
+            mapping_hex_instances,
+            list_scalar_hex_instances,
+            sentinel_instances,
+            malformed_registration_instances,
+        ) = map(int, match.groups())
+
+        self.assertEqual(
+            discovered_occurrences,
+            mapping_hex_instances
+            + list_scalar_hex_instances
+            + sentinel_instances,
+        )
+        self.assertGreaterEqual(sentinel_instances, 1)
+        self.assertEqual(malformed_registration_instances, 0)
+        self.assertGreaterEqual(
+            candidate_instances,
+            discovered_occurrences,
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

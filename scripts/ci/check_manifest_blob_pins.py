@@ -35,6 +35,11 @@ from manifest_blob_pin_findings import (
     Tally,
     check_occurrence_identity,
 )
+from manifest_blob_pin_discovery import (
+    discover_candidates,
+    iter_document_scalars,
+)
+from manifest_blob_pin_registration import validate_registrations
 
 
 MANIFEST_ROOT = "14-ai-development/work-items"
@@ -2139,6 +2144,93 @@ def verify_reference_modes(
 
     return ok, mismatch, incomplete, problems
 
+def measure_shape_discovery(
+    git: Git,
+    commit: str,
+    base_commit: str,
+    manifests: list[str],
+) -> dict[str, int]:
+    counts = {
+        "candidate_instances": 0,
+        "discovered_occurrences": 0,
+        "mapping_hex_instances": 0,
+        "list_scalar_hex_instances": 0,
+        "sentinel_instances": 0,
+        "malformed_registration_instances": 0,
+    }
+
+    for manifest_path in manifests:
+        try:
+            candidate_bytes = git.object_bytes(commit, manifest_path)
+        except (Violation, Incomplete):
+            raise
+
+        try:
+            text = candidate_bytes.decode("utf-8")
+            # Force complete scalar traversal so malformed YAML cannot be
+            # silently ignored by discovery.
+            list(iter_document_scalars(text))
+            document = yaml.safe_load(text)
+        except (UnicodeDecodeError, yaml.YAMLError) as exc:
+            raise Incomplete(
+                f"cannot decode or parse candidate manifest "
+                f"{manifest_path}: {exc}"
+            ) from exc
+
+        base_text = None
+        try:
+            base_bytes = git.object_bytes(base_commit, manifest_path)
+        except (Violation, Incomplete):
+            base_bytes = None
+
+        if base_bytes is not None:
+            try:
+                base_text = base_bytes.decode("utf-8")
+                list(iter_document_scalars(base_text))
+                yaml.safe_load(base_text)
+            except (UnicodeDecodeError, yaml.YAMLError):
+                base_text = None
+
+        # The discovery module's current interface accepts base_document,
+        # rather than base_raw_text. Parse the base text and pass that
+        # document so sentinel matching uses the same structural paths.
+        base_document = None
+        if base_text is not None:
+            try:
+                base_document = yaml.safe_load(base_text)
+            except yaml.YAMLError:
+                base_document = None
+
+        candidates = discover_candidates(
+            document,
+            manifest_path,
+            base_document=base_document,
+            raw_text=text,
+        )
+
+        for candidate in candidates:
+            if candidate.category == "mapping_hex":
+                counts["mapping_hex_instances"] += 1
+            elif candidate.category == "list_scalar_hex":
+                counts["list_scalar_hex_instances"] += 1
+            elif candidate.category == "sentinel":
+                counts["sentinel_instances"] += 1
+
+        issues = validate_registrations(
+            document,
+            manifest_path,
+            candidates,
+        )
+        counts["malformed_registration_instances"] += len(issues)
+
+    counts["discovered_occurrences"] = (
+        counts["mapping_hex_instances"]
+        + counts["list_scalar_hex_instances"]
+        + counts["sentinel_instances"]
+    )
+    return counts
+
+
 def verify(
     root: Path,
     commit: str,
@@ -2147,6 +2239,9 @@ def verify(
     allow_missing_reference_mode: bool = False,
     allow_legacy_prompt_pairs: bool = False,
     findings: list[Finding] | None = None,
+    *,
+    discovery: str = "off",
+    shape_base: str | None = None,
 ) -> int:
     import json
 
@@ -2674,6 +2769,19 @@ def verify(
         )
     integrity.unclassified = tally.unclassified
 
+    shape_counts = None
+    if discovery == "shape":
+        if not shape_base:
+            raise Incomplete(
+                "--discovery=shape requires a trusted --shape-base commit"
+            )
+        shape_counts = measure_shape_discovery(
+            git, resolved, shape_base, manifests
+        )
+        shape_counts["candidate_instances"] = (
+            pins_checked + shape_counts["discovered_occurrences"]
+        )
+
     duplicate_messages = check_occurrence_identity(classified)
     integrity.duplicate_classifications = len(duplicate_messages)
 
@@ -2697,7 +2805,18 @@ def verify(
             f"candidate_instances_equals_pins_checked="
             f"{tally.candidate_instances == pins_checked}"
         )
-        print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
+        if discovery == "shape":
+            print(
+                "conservation_occurrences="
+                f"candidate_instances={shape_counts['candidate_instances']} "
+                f"discovered_occurrences={shape_counts['discovered_occurrences']} "
+                f"mapping_hex_instances={shape_counts['mapping_hex_instances']} "
+                f"list_scalar_hex_instances={shape_counts['list_scalar_hex_instances']} "
+                f"sentinel_instances={shape_counts['sentinel_instances']} "
+                f"malformed_registration_instances={shape_counts['malformed_registration_instances']}"
+            )
+        else:
+            print("conservation_occurrences=NOT_APPLICABLE_PHASE_ONE")
         print("integrity: " + " ".join(integrity.summary_fields()))
         print(f"ledger_violations={ledger_violations_count}")
         for finding in classified:
@@ -2822,7 +2941,22 @@ def main(argv: list[str] | None = None) -> int:
              "measures its base side in legacy mode and its candidate side "
              "strictly.",
     )
+    parser.add_argument(
+        "--discovery",
+        choices=("off", "shape"),
+        default="off",
+    )
+    parser.add_argument(
+        "--shape-base",
+        help="Trusted PR base commit used for sentinel comparison in --discovery=shape.",
+    )
     args = parser.parse_args(argv)
+
+    if args.discovery == "shape" and not args.shape_base:
+        parser.error("--discovery=shape requires --shape-base")
+
+    if args.discovery == "off" and args.shape_base:
+        parser.error("--shape-base requires --discovery=shape")
 
     if args.diff_base and args.allow_missing_ledger:
         parser.error(
@@ -2847,6 +2981,8 @@ def main(argv: list[str] | None = None) -> int:
             allow_missing_ledger=args.allow_missing_ledger,
             allow_missing_reference_mode=args.allow_missing_reference_mode,
             allow_legacy_prompt_pairs=args.allow_legacy_prompt_pairs,
+            discovery=args.discovery,
+            shape_base=args.shape_base,
         )
     except (Incomplete, FailureSetError) as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
