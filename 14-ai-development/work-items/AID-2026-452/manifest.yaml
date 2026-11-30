@@ -1,0 +1,201 @@
+work_item_id: AID-2026-452
+title: "Migrate the 1,137 frozen review-contract legacy findings"
+class: CI/QUALITY
+risk: R2
+risk_rationale: >-
+  This change mechanically repairs malformed review-contract records across
+  177 existing work-item manifests and retires the corresponding frozen
+  baseline identities. The migration must not imply independent review,
+  approval, accepted risk, or implementation verification. The principal
+  risks are loss of historical review-node text, accidental modification
+  of already-compliant manifests, and an incorrect baseline reduction.
+  The generator therefore preserves legacy node content as comments,
+  validates every transformed manifest using the authoritative repository
+  scanner, and refuses incomplete transformations.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+tracking_issue: "#1701"
+
+prompt_id: AID-2026-452-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+prompt_file_blob_sha: "a660818fa0619829ea3c78e77c900de3b8a45d4f"
+prompt_sha256: "0eb2398b6f14f34a3a71ec8d98f3a52d2a1c6418cbc4bd01506ae568e8c15267"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Migrate all 1,137 frozen review-contract violation identities from
+    177 work-item manifests into structurally compliant nine-key review
+    nodes, preserve historical review-node content as comments, and
+    regenerate the review-contract baseline with zero identity lines.
+    Every migrated item without recorded independent review must remain
+    required and PENDING.
+  issue: "#1701"
+  issue_refs:
+    - "#1701"
+  in_scope:
+    - "scripts/ci/migrate_review_contract.py"
+    - "scripts/ci/tests/test_migrate_review_contract.py"
+    - "scripts/ci/baselines/review-contract.txt"
+    - "scripts/ci/check_repository_hygiene.py: existing authoritative scanner; unchanged"
+    - "177 affected work-item manifest.yaml files"
+    - "14-ai-development/reports/review-contract-migration-report.md"
+    - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-452/evidence.md"
+    - "14-ai-development/work-items/AID-2026-452/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing check_repository_hygiene.py or its required context."
+    - "Changing the nine-field review-contract taxonomy or its statuses."
+    - "Introducing a new YAML parser or manifest schema."
+    - "Claiming independent review for any migrated work item."
+    - "Changing review status to PASSED, NOT_REQUIRED, or BLOCKED without independently established evidence."
+    - "Changing implementation, acceptance, or issue-closure status of the 177 historical work items."
+    - "Changing branch protection, rulesets, or required contexts."
+    - "Rewriting unrelated manifest fields or historical evidence."
+  change_boundary: >-
+    One mechanical migration batch. The generator uses the existing
+    hygiene scanner as the compliance oracle, preserves legacy review
+    block content in comments, and writes only after all selected
+    candidates have passed post-transformation validation. The two
+    manifests AID-2026-287 and AID-2026-293 additionally receive a
+    single trailing LF because they lack a final newline. The baseline
+    is reduced to its six existing header lines. The hygiene checker
+    itself remains unchanged.
+
+evidence:
+  - "The frozen inventory is scripts/ci/baselines/review-contract.txt: six header lines and 1,137 identity lines."
+  - "The frozen review-contract commit is 9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5."
+  - "The measured migration base is 58668e08f967b5a3190786e3840f5c9d3c1c5159."
+  - "The measured work-item manifest count is 223."
+  - "The measured frozen identity count is 1,137."
+  - "The measured current identity count is 1,137."
+  - "The measured stale identity count is zero."
+  - "The measured unrecorded new finding count is zero."
+  - "The measured affected manifest count is 177."
+  - "The measured already-compliant manifest count is 46."
+  - "The measured initial migration completion is 0/1,137."
+  - "The measured M0 cohort is 66 REVIEW_NODE_MISSING manifests."
+  - "The measured M1 cohort is six bare scalar review: PENDING manifests."
+  - "The measured M2 cohort is 28 REVIEW_STRUCTURE_INVALID manifests."
+  - "The measured M3 cohort is 77 partial nine-key manifests with associated invalid fields."
+  - "The measured M4 cohort is 46 already-compliant manifests."
+  - "The measured 177 affected paths are available in the executor-provided paths.txt."
+  - "No affected manifest contains more than one review declaration."
+  - "No affected manifest contains a tab character inside its review block."
+  - "AID-2026-287 and AID-2026-293 are the only measured affected manifests without a final newline."
+  - "The canonical compliant nine-key block is defined in scripts/ci/tests/test_review_contract_baseline.py:27-38."
+  - "The authoritative review scanner is scripts/ci/check_repository_hygiene.py:1308."
+  - "The nine required review fields are defined in scripts/ci/check_repository_hygiene.py:1127-1137."
+  - "The permitted review statuses are defined in scripts/ci/check_repository_hygiene.py:1138-1143."
+  - "The review state invariants are defined in scripts/ci/check_repository_hygiene.py:1525-1549."
+  - "The baseline ratchet is defined in scripts/ci/check_repository_hygiene.py:1732-1754."
+  - "The baseline bootstrap writer is defined in scripts/ci/check_repository_hygiene.py:1964-2004."
+  - "The existing autofill proposal tool does not implement review-node migration."
+  - "The generator's dry-run command is python scripts/ci/migrate_review_contract.py --paths-file <paths-file>."
+  - "The generator's apply command is python scripts/ci/migrate_review_contract.py --paths-file <paths-file> --apply."
+  - "The generator's tree-derived selection option is --all-work-items."
+  - "The generator's postcondition uses hygiene._review_violation_codes on each candidate manifest."
+  - "The generator refuses surviving findings with exit code 3."
+  - "The generator reports per-path before and after finding counts and a final REPAIRED/REMAINING summary."
+  - "NOT_VERIFIED: generator execution."
+  - "NOT_VERIFIED: migration application."
+  - "NOT_VERIFIED: post-migration inventory and finding counts."
+  - "NOT_VERIFIED: second-application byte identity."
+  - "NOT_VERIFIED: regression test execution."
+  - "NOT_VERIFIED: repository hygiene hard-gate result."
+  - "NOT_VERIFIED: CI result."
+  - "NOT_VERIFIED: independent review."
+  - "NOT_VERIFIED: Owner acceptance."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-452/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-452/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: evidence
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/ci/migrate_review_contract.py"
+    relationship: implementation
+  - path: "scripts/ci/tests/test_migrate_review_contract.py"
+    relationship: code
+  - path: "scripts/ci/baselines/review-contract.txt"
+    relationship: schema
+  - path: "scripts/ci/tests/test_review_contract_baseline.py"
+    relationship: code
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1701"
+    implementing_ai_session: "6b0d3425-6aec-83ec-8dfe-e76f029d7e7b"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-452/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+    executed_prompt_sha256: "0eb2398b6f14f34a3a71ec8d98f3a52d2a1c6418cbc4bd01506ae568e8c15267"
+    executed_prompt_bytes: 25610
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Implement a deterministic standard-library migration generator,
+    regression tests, a migration report, and the AID-2026-452 evidence
+    record. The generator performs a dry run by default and writes only
+    under --apply. Every transformed manifest is checked with the
+    repository hygiene scanner before any files are written. Historical
+    review content is retained as comments. Review status remains
+    PENDING for every migrated item without recorded independent review.
+  files_changed:
+    - "scripts/ci/migrate_review_contract.py"
+    - "scripts/ci/tests/test_migrate_review_contract.py"
+    - "scripts/ci/baselines/review-contract.txt"
+    - "14-ai-development/reports/review-contract-migration-report.md"
+    - "14-ai-development/work-items/AID-2026-452/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-452/evidence.md"
+    - "14-ai-development/work-items/AID-2026-452/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-452/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/migrate_review_contract.py --paths-file <paths-file>"
+    - "python scripts/ci/migrate_review_contract.py --paths-file <paths-file> --apply"
+    - "python scripts/ci/migrate_review_contract.py --all-work-items"
+    - "python scripts/ci/tests/test_migrate_review_contract.py"
+    - "python scripts/ci/tests/test_review_contract_baseline.py"
+    - "python scripts/ci/check_repository_hygiene.py --base <base> --head <head>"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_RECORDED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No independent review or Owner acceptance is asserted. Issue #1701 remains open pending verification and authorized disposition."
