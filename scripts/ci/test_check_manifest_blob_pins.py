@@ -1601,7 +1601,7 @@ class PromptDigestShapeTests(unittest.TestCase):
                         f"{manifest_path}: session_evidence[{index}] is not a mapping"
                     )
 
-                if checker.is_absent_prompt_snapshot_sentinel(item):
+                if checker.is_absent_prompt_snapshot_sentinel(manifest_path, item):
                     continue
 
                 has_digest, _ = pair_state(
