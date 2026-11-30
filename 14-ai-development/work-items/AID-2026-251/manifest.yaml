@@ -23,8 +23,6 @@ scope:
     - "14-ai-development/work-items/AID-2026-251/"
 evidence: "14-ai-development/work-items/AID-2026-251/evidence.md"
 documentation:
-  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
-    relationship: normative
   - path: "scripts/ci/check_work_item_manifest_schema.py"
     relationship: implementation
   - path: "14-ai-development/work-items/AID-2026-251/evidence.md"

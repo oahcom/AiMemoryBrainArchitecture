@@ -33,6 +33,12 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-254/prompt-v1.md"
     relationship: reference
+  - path: "01-system-architecture/ATTENTION-COST-001.en.md"
+    relationship: design
+  - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
+    relationship: design
+  - path: "scripts/measure_attention_context_cost.py"
+    relationship: implementation
 session_evidence:
   - role: "IMPLEMENTATION_AND_MEASUREMENT_SESSION"
     issue_refs:
