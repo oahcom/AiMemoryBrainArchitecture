@@ -47,5 +47,8 @@ Four implementation/revision rounds are relevant to the final artifact state:
 
 The AI supplied the migration generator, migration tests, work-item manifest and records, and migration report text. The executor transcribed the artifacts, ran the generator and local gates, and pushed the branch.
 
-The generator's executed output was:
+## Session identity declaration
 
+```text
+implementing_ai_session: 6b0d3425-6aec-83ec-8dfe-e76f029d7e7b
+```

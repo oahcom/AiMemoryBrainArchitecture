@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: ai-development
-  role: prompt-snapshot
+  role: work-record
   steward: AI Development Governance Steward
   lifecycle:
     approval:
