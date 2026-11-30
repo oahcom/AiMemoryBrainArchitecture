@@ -1,0 +1,129 @@
+work_item_id: AID-2026-422
+title: "Fix STAGE_0 work item registration identity resolution in claim checker"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  A narrowly scoped compatibility correction to the existing work-item claim
+  checker. It recognizes the established STAGE_0 registration identity field
+  without changing ordinary manifest identity rules, claim uniqueness,
+  candidate ID semantics, claim refs, or changed-mode behavior.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "430cd6f73"
+tracking_issue: "#1521"
+
+prompt_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+prompt_sha256: "d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c"
+prompt_file_blob_sha: "07c67f0f01f58faaee9e570a955fefa9ead66260"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct manifest identity resolution in scripts/ci/check_work_item_claims.py
+    so that an established STAGE_0_WORK_ITEM_REGISTRATION record without
+    top-level work_item_id or aid is identified through work_item.proposed_id,
+    while preserving all existing identity validation and claim semantics.
+  in_scope:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-422/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any manifest data migration or modification to AID-2026-025."
+    - "Any modification to the 71 approved /date migrations."
+    - "Any modification to PR #1703 or its manifest migration scope."
+    - "Any change to claim uniqueness, candidate ID, claim refs, or changed-mode semantics."
+    - "Any unconditional fallback to work_item.proposed_id."
+    - "Any new ledger disposition, including OUT_OF_SCOPE."
+    - "Any modification to workflows, branch protection, or required contexts."
+    - "Any bilingual normative document modification."
+  contract:
+    - "Only STAGE_0_WORK_ITEM_REGISTRATION may use work_item.proposed_id as a fallback identity."
+    - "The nested fallback applies only when both top-level work_item_id and aid are absent."
+    - "The nested proposed_id must be a string and pass the existing AID_RE validation."
+    - "A STAGE_0 record with a top-level work_item_id conflicting with work_item.proposed_id is rejected as an identity conflict."
+    - "A STAGE_0 record without a mapping work_item block or without proposed_id remains invalid when no top-level identity exists."
+    - "Ordinary manifests continue to use only top-level work_item_id and aid."
+    - "Existing top-level work_item_id and aid precedence and conflict behavior remain unchanged."
+    - "The AID-2026-025 date-only changed-mode regression must pass."
+    - "No manifest migration is included in this tool-only pull request."
+
+evidence:
+  - "Issue #1521 tracks the STAGE_0 work-item registration identity compatibility defect."
+  - "PR #1703 exposed CLAIM_TREE_MISMATCH for the existing AID-2026-025 registration record."
+  - "The reported manifest declares record_type STAGE_0_WORK_ITEM_REGISTRATION and work_item.proposed_id AID-2026-025, without top-level work_item_id or aid."
+  - "The reported PR #1703 change to AID-2026-025 only inserts the top-level date field."
+  - "The defect is in check_work_item_claims.py identity extraction, not in date insertion or the manifest schema."
+  - "Decision 114 selected path E: preserve the 71 approved migrations and fix the checker in an independent tool PR."
+  - "AID-2026-025 remains an approved migration; AID-2026-047 and AID-2026-092 remain OPEN."
+  - "No existing manifest data, claim ledger disposition, or PR #1703 content is migrated by this work item."
+  - "The supplied job 141329919157 output is the reported failure evidence; independent reproduction remains pending."
+
+documentation:
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1521"
+    implementing_ai_session: "6b0ce35d-88f0-83ec-9dbb-570488fae3df"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+    executed_prompt_sha256: "d6b41d5848e9d993b97656c3fdf61d02efa2a7a9e166ccf8bc879a01b7e0c44c"
+    executed_prompt_bytes: 20523
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The proposed correction adds a strictly gated STAGE_0 registration identity
+    fallback and regression coverage for valid, missing, invalid, conflicting,
+    and ordinary-manifest identity cases, including the real AID-2026-025
+    date-only changed-mode regression. Application and verification remain
+    pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-422/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-422/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-422/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: python -m pytest scripts/ci/test_claim_work_item_id.py -q"
+    - "NOT_RUN: python -m unittest scripts/ci/test_claim_work_item_id.py"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent review"

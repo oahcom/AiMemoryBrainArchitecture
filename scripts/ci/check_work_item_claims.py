@@ -228,6 +228,11 @@ def manifest_map_at(
     The canonical work_item_id field takes precedence; legacy manifests may use
     aid as an alias when work_item_id is absent. If both fields are present,
     they must declare the same identity.
+
+    The sole nested-identity exception is a STAGE_0_WORK_ITEM_REGISTRATION
+    record with neither top-level work_item_id nor aid: its identity is read
+    from work_item.proposed_id and subjected to the same AID_RE validation.
+    Ordinary manifests never fall back to the nested proposed_id field.
     """
     listing = try_git(
         "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", MANIFEST_ROOT
@@ -246,9 +251,34 @@ def manifest_map_at(
             data = yaml.safe_load(result.stdout)
         except yaml.YAMLError as exc:
             raise Incomplete(f"{path} on {tree} is not valid YAML: {exc}") from exc
-        work_item_id = data.get("work_item_id") if isinstance(data, dict) else None
-        legacy_aid = data.get("aid") if isinstance(data, dict) else None
+
+        is_mapping = isinstance(data, dict)
+        work_item_id = data.get("work_item_id") if is_mapping else None
+        legacy_aid = data.get("aid") if is_mapping else None
+        record_type = data.get("record_type") if is_mapping else None
         directory_id = MANIFEST_RE.match(path).group("dir")
+
+        stage0_proposed_id = None
+        if record_type == "STAGE_0_WORK_ITEM_REGISTRATION":
+            work_item = data.get("work_item")
+            if isinstance(work_item, dict):
+                stage0_proposed_id = work_item.get("proposed_id")
+
+            if (
+                work_item_id is not None
+                and isinstance(work_item, dict)
+                and "proposed_id" in work_item
+                and work_item_id != stage0_proposed_id
+            ):
+                mismatches.append(
+                    (
+                        path,
+                        f"identity conflict: work_item_id={work_item_id!r}, "
+                        f"work_item.proposed_id={stage0_proposed_id!r}",
+                        directory_id,
+                    )
+                )
+                continue
 
         if work_item_id is not None and legacy_aid is not None:
             if work_item_id != legacy_aid:
@@ -263,6 +293,12 @@ def manifest_map_at(
                 continue
 
         declared_id = work_item_id if work_item_id is not None else legacy_aid
+
+        if (
+            declared_id is None
+            and record_type == "STAGE_0_WORK_ITEM_REGISTRATION"
+        ):
+            declared_id = stage0_proposed_id
 
         if (
             not isinstance(declared_id, str)
