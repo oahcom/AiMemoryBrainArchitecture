@@ -259,3 +259,58 @@ review SHA. A new independent review must inspect the exact integrated
 acceptance revision.
 
 This record does not close AID-2026-386 or Issue #1350.
+
+## Corrective implementation detail — BF-01 candidate-tree absence
+
+### Predicate conditions
+
+The corrective implementation's absent-prompt sentinel predicate requires all of the following declaration conditions:
+
+1. Exact manifest path: `14-ai-development/work-items/AID-2026-261/manifest.yaml`.
+2. Exact snapshot path: `14-ai-development/work-items/AID-2026-261/prompt-v1.md`.
+3. Exact SHA-256 sentinel: 64 zero characters.
+4. Exact byte-count sentinel: a Python integer equal to zero, checked with `type(value) is int` and `value == 0`.
+
+The implementation also requires BF-01: the exact snapshot path must be absent from the candidate commit tree.
+
+### Git context and target-commit semantics
+
+The predicate receives the manifest path, declaration container, Git context, and target commit. It checks candidate-tree presence using:
+
+```python
+git.has_path(commit, snapshot_path)
+```
+
+The predicate returns the sentinel exception result only when this check reports that the exact snapshot path is absent:
+
+```python
+return not git.has_path(commit, snapshot_path)
+```
+
+This is a committed-tree check against the supplied target commit. It is not a filesystem existence check against the current checkout or working directory.
+
+A present path fails BF-01 even if the file is empty. A local deletion, untracked-file state, or absence from a different commit does not establish that the path is absent from the target commit under review.
+
+### Relationship between BF-01 and the four declaration conditions
+
+BF-01 is an additional necessary condition, not a replacement for any of the four declaration conditions.
+
+The complete predicate is:
+
+```text
+exact manifest path
+AND exact snapshot path
+AND exact 64-zero SHA-256
+AND actual integer-zero byte count
+AND snapshot path absent from the supplied target commit tree
+```
+
+If any one condition is false, the declaration does not qualify for the exception and remains subject to ordinary blob-pin validation.
+
+### Evidence and review boundary
+
+This section records the semantics of the corrective implementation merged by PR #1678. It does not claim that the original path-independent implementation session implemented BF-01, and it does not authenticate a new AI session identity or executed-prompt provenance.
+
+The independent post-merge review bound to `ef47699acf11782a677050aec3183234a44dc971` returned `FAIL` with findings F-01 through F-10. This documentation addition does not supersede that review, mark its findings resolved, or assert Owner acceptance.
+
+No claim is made here that a post-merge review passed, that Owner acceptance occurred, or that AID-2026-386 or Issue #1350 is closed.

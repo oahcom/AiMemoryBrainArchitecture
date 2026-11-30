@@ -29,6 +29,12 @@ POLICY_DIAGNOSTICS = (
     "REFERENCE_MODE_MISSING_OR_INVALID ref=abc",
 )
 
+PROMPT_SNAPSHOT_DIAGNOSTIC = (
+    "PATH_MISSING prompt_snapshot "
+    "path=14-ai-development/work-items/AID-2026-429/prompt.md "
+    "field=executed_prompt_snapshot_file"
+)
+
 
 class ClassifyTests(unittest.TestCase):
 
@@ -49,11 +55,18 @@ class ClassifyTests(unittest.TestCase):
             "PATH_MISSING blob_sha256 path=x",
             "PATH_MISSING blob_bytes path=x",
             "PATH_MISSING bytes path=x",
+            PROMPT_SNAPSHOT_DIAGNOSTIC,
         )
 
         for line in cases:
             with self.subTest(line=line):
                 self.assertEqual(target.classify(line), "blob")
+
+    def test_prompt_snapshot_path_missing_is_blob_diagnostic(self):
+        self.assertEqual(
+            target.classify(PROMPT_SNAPSHOT_DIAGNOSTIC),
+            "blob",
+        )
 
     def test_bare_incomplete_fails_closed_not_ledger_debt(self):
         """#1350: bare INCOMPLETE means an unfinished check, not ratchet debt."""
@@ -174,6 +187,31 @@ class MainTests(unittest.TestCase):
         rc, output, errors = self.run_filter(
             "unresolved",
             stdout="\n".join(POLICY_DIAGNOSTICS) + "\n",
+            returncode=1,
+        )
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(output, "")
+        self.assertEqual(errors, "")
+
+    def test_prompt_snapshot_diagnostic_is_selected_by_blob_scope(self):
+        rc, output, errors = self.run_filter(
+            "blob",
+            stdout=PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
+            returncode=1,
+        )
+
+        self.assertEqual(rc, 1)
+        self.assertEqual(
+            output,
+            PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
+        )
+        self.assertEqual(errors, "")
+
+    def test_prompt_snapshot_diagnostic_does_not_leak_into_unresolved(self):
+        rc, output, errors = self.run_filter(
+            "unresolved",
+            stdout=PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
             returncode=1,
         )
 

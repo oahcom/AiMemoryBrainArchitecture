@@ -2,23 +2,41 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: AI Development Governance Steward
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
-      approver: null
+      approver: NOT_ASSIGNED
       decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-444/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
+      revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Placeholder for the verbatim original user prompt. The executor will insert the original prompt and recompute all prompt pins at landing."
+      last_verification_note: "Prompt snapshot authored from the supplied Issue #407 facts; repository implementation, path inventory, local tests and CI are not independently verified."
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
   authority:
     canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-444"
+      - "Issue #407"
+      - "GOV-DOC-001"
+      - "unpaired normative paths"
+      - "bilingual document disposition"
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
     source: null
@@ -26,301 +44,228 @@ document_metadata:
     zh-CN: null
 ---
 
-You are the author of all content for one change to the repository `oahcom/AiMemoryBrainArchitecture`. I am the executor: I only land, run and verify what you write. Everything below is measured on `origin/main` at `58668e08f967b5a3190786e3840f5c9d3c1c5159` (2026-11-30). You may not contradict these measurements; if a requirement is impossible given them, say so explicitly and give the smallest honest alternative.
+# 任务：审计并处置 77 条既有未配对规范文档路径（Work Item AID-2026-444）
 
-# TASK
+你是本 Work Item 的唯一实现作者。我是执行代理：我只会将交付文本原样落盘、运行校验、提交、开 PR，并回报实测结果。你必须给出可直接应用的完整文件内容或精确 diff，不得用省略号、伪代码、未定义占位内容或“其余不变”。
 
-Deliver Issue #1701 "Migrate the 1,137 frozen review-contract legacy findings": the migration plan AND every artifact needed to land it in one pull request.
+## 一、仓库与任务身份
 
-# MEASURED FACTS (do not re-derive, do not dispute)
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Base branch: `main`
+- Base commit: `cb342829e6edffd1441178e3cc7da1edc1f02b46`
+- Work Item: `AID-2026-444`
+- Related issue: `#407`
+- Issue title: `[GOVERNANCE] Audit and disposition 83 existing unpaired normative paths`
+- Dispatch date: `2026-11-30`
 
-1. The frozen inventory is `scripts/ci/baselines/review-contract.txt`: 6 header lines + 1,137 identity lines `<manifest-path>\t<violation-code>`.
-2. The only consumer is `scripts/ci/check_repository_hygiene.py` (enforced by required context `Repository hygiene (hard gate)`). No other checker, workflow or schema validates a manifest's `review:` node — I grepped `check_work_item_manifest_schema.py` and `scripts/check_document_management.py` and neither reads it.
-3. Its contract, verbatim from the file:
-   - `:1106` `REVIEW_BASELINE_PATH`, `:1107` `REVIEW_BASELINE_VERSION = 1`
-   - `:1123-1125` `REVIEW_CONTRACT_FREEZE_COMMIT = "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"`
-   - `:1126` `REVIEW_CONTRACT_FROZEN_FINDING_COUNT = 1137`
-   - `:1127-1137` the nine required fields: `required, status, implementation_identity, reviewer_identity, evidence_refs, blocker_reason, exception_ref, reviewed_base_sha, reviewed_head_sha`
-   - `:1138-1143` statuses: `NOT_REQUIRED | PENDING | BLOCKED | PASSED`
-   - `:1151-1166` the 21 violation codes
-   - `:1308` `_review_violation_codes(text)` — a line-based scanner, not a YAML parser
-   - `:1525-1549` state invariants: `status: PENDING` requires `required: true`; `BLOCKED` requires non-empty `blocker_reason` **and** `exception_ref`; `PASSED` requires two distinct identities, non-empty `evidence_refs` and both 40-hex shas; `NOT_REQUIRED` requires `required: false`.
-   - `:1732-1754` `evaluate_review_ratchet` — `effective_baseline = baseline_base & findings_base`; fails only on `new_findings` (findings_head − effective_baseline) or `baseline_growth` (baseline_head − baseline_base). A shrink to zero is legal.
-   - `:1964-2004` `write_review_baseline` — bootstrap only; it **refuses** when the baseline already exists at that commit and when it exists in the working tree. There is no regeneration path in the repository today.
-4. The repository already defines the canonical compliant node. `scripts/ci/tests/test_review_contract_baseline.py:27-38`:
-   ```
-   review:
-     required: true
-     status: PENDING
-     implementation_identity: NOT_AVAILABLE
-     reviewer_identity: NOT_AVAILABLE
-     evidence_refs: []
-     blocker_reason: null
-     exception_ref: null
-     reviewed_base_sha: null
-     reviewed_head_sha: null
-   ```
-   I verified this exact block yields `frozenset()` from `_review_violation_codes`, and that a `#` comment line inside the block is tolerated, but any tenth key yields `REVIEW_FIELD_UNKNOWN`.
-5. Current state, measured by me with the checker's own functions against `origin/main`:
-   - work-item manifests: **223**
-   - identities in baseline: **1,137**; identities still real today: **1,137**; stale (already repaired): **0**; unrecorded new findings: **0**
-   - manifests carrying at least one identity: **177** (so 46 manifests are already compliant, including all 27 added after the freeze)
-   - cohort shape: `REVIEW_NODE_MISSING` only = **66**; `review: PENDING` bare scalar only = **6**; `REVIEW_STRUCTURE_INVALID` present = **28**; partial nine-key nodes (10× `REVIEW_FIELD_MISSING_*` + often `REVIEW_FIELD_UNKNOWN`) = **77**
-   - code distribution: `REVIEW_FIELD_MISSING_BLOCKER_REASON/REVIEWER_IDENTITY/EVIDENCE_REFS/REVIEWED_BASE_SHA/EXCEPTION_REF/IMPLEMENTATION_IDENTITY/REQUIRED` = 105 each, `REVIEWED_HEAD_SHA` = 104, `REVIEW_STATUS_INVALID` = 104, `REVIEW_FIELD_UNKNOWN` = 94, `REVIEW_NODE_MISSING` = 66, `REVIEW_STRUCTURE_INVALID` = 28, `REVIEW_NODE_NOT_MAPPING` = 6
-   - representative shapes: `AID-2026-349` has `status: NOT_ASSIGNED` + a `note: >-` block; `AID-2026-331` has `status: NOT_STARTED`, `report_ref: ""`, `findings: []`; `AID-2026-381` has `review: PENDING`; `AID-2026-328` has no `review:` line at all.
-   - the full 177-path list is at `C:\Users\Administrator\AppData\Local\Temp\opencode\paths.txt`.
-6. **Conclusion you must work from: migration is 0/1,137 complete, and it is mechanical, not analytic.** No violation in the frozen set says "a reviewer did not review this". Every one of the 1,137 is a *shape* defect of the `review:` node. Repairing the shape neither asserts nor implies that review happened, provided the migrated values keep saying so.
-7. No generator exists. `scripts/ci/autofill_work_item_manifests.py` is a manifest-finding proposal tool and never touches `review:` (its only occurrence of the word is prose at line 362).
+这是审计、逐项处置和扫描器一致性修复任务，不是“把所有未配对文件翻译一遍”的任务。不得将历史 baseline 名单直接解释为豁免决定。
 
-# WHAT THE PULL REQUEST MUST CONTAIN
+## 二、已知事实与证据口径
 
-One batch (the issue permits an adjusted batch size provided inventory and reproducible before/after findings exist). Required files:
+以下事实来自 Issue #407 正文及其评论摘要，是本任务当前允许使用的事实来源：
 
-1. `scripts/ci/migrate_review_contract.py` — the generator. Requirements:
-   - stdlib only, line-based, deterministic; it must reuse the *same* block-detection rule as `_review_violation_codes` so the two cannot disagree (import from `check_repository_hygiene` rather than re-implementing the scan).
-   - default mode is a **dry run** that prints, per path, the codes before and after; `--apply` writes.
-   - idempotent: a second `--apply` produces zero byte changes.
-   - must not modify a manifest whose findings are already empty.
-   - when the old block carried free text (a `note:`, a `report_ref`, a `findings:` list, a non-contract status word), that text must be preserved verbatim as `#` comment lines inside the new block, so no historical statement is destroyed. State in your plan precisely which old values are preserved and which sentinel replaces them.
-   - must refuse to run when `--apply` would produce any code the migration did not repair; print the surviving codes and exit non-zero.
-2. `scripts/ci/tests/test_migrate_review_contract.py` — tests that would fail if the generator stopped preserving, stopped being idempotent, or started touching compliant manifests. Follow the repository convention (`sys.path.insert(0, str(Path(__file__).resolve().parents[1]))`, `import check_repository_hygiene as hygiene`). It will be wired into `.github/workflows/repository-hygiene.yml` by stem, so the module name matters.
-3. `14-ai-development/reports/review-contract-migration-report.md` — the migration report required by acceptance criteria 4, 7 and 8. It must state: freeze commit, baseline commit, head commit (written as `HEAD_AT_MERGE` placeholder is NOT acceptable — use the literal pre-merge head sha you are told to record, or an explicit `TO_BE_FILLED_AT_LANDING` line that I will fill with the final push sha), checker version (the nine-key taxonomy version and the validator sha256 field name the gate prints), initial 1,137, repaired 1,137, remaining 0, and the per-cohort M0–M4 inventory (counts above) with the exact command that reproduces each number. It must carry complete `document_metadata` front matter in the shape used by `14-ai-development/reports/265-ac6-prompt-trace-debt.en.md` (I will paste that front matter below is unnecessary — copy its structure from the repository, but you must emit the block fully, with `role: review-report`, `canonical_status: Non-Canonical`, `normative_status: Informative`, `canonical_scope_id` unique, and `evidence_reference` pointing at the work item).
-4. `scripts/ci/baselines/review-contract.txt` — regenerated to the six header lines and **zero** identity lines, LF, final newline. Give the exact bytes.
-5. The 177 manifest edits. Do **not** enumerate them in prose. Give the generator; I run it and commit its output. In your plan state the exact command line I run.
-6. Work-item records for **AID-2026-444** (reserved by me): `14-ai-development/work-items/AID-2026-444/` with `manifest.yaml`, `evidence.md`, `session-evidence.md`, `prompt-v1.md`, plus one `14-ai-development/work-items/INDEX.md` row.
+1. `scripts/check_bilingual_docs.py` 通过 `changed_paths()` 判断 GOV-DOC-001。它检查 diff，不扫描整个 repository tree。因此，已经存在于 main、但未在当前 diff 中变化的未配对规范源文件，不会因增量门禁通过而自动得到全树合规结论。
+2. 在 pinned baseline `8dc92c3debde36929d34808bead0a62ffc4f64fa`，full scanner 测量为：
+   - 409 个 in-scope Markdown 文件；
+   - 107 个 exempt 文件；
+   - 83 个 violations。
+3. 后续不同提交、不同 scanner 定义下出现过 88、207、85、81、77 等数字。这些是不同测量问题，不构成单调变化序列。不得把它们写成“83 逐步下降到 77”的连续治理进度，除非重新建立同一规则、同一提交口径下的可比测量。
+4. 两个 GOV-DOC-001 scanner 曾经使用不同的 `NORMATIVE_ROOTS`：
+   - incremental gate 使用 9 个 roots；
+   - full scanner 使用 15 个 roots；
+   - 后者有 7 个不存在的 roots，并漏掉真实存在的 `08-bmcp-protocol`。
+5. Issue #910 将 full scanner 中重复维护的定义替换为从 authority 导入。必须在实际 base 上重新检查这一修复是否完整生效，不得仅凭历史描述声称当前代码已经正确。
+6. Owner ruling 位于 Issue #407 comment `710235`：
+   - 61 条属于 research/evidence records；
+   - 涉及 `13-engineering-decisions/domain-model-research/`、`technology-research/`、`14-ai-development/research/phase-0`；
+   - 这 61 条按 class 豁免，不翻译；
+   - 另有 16 份 normative documents，需要逐份 disposition；
+   - issue 应 retitle 为 77；
+   - 不得为 61 条 evidence files 人工制造翻译。
+7. Measurement comment `7123193132` 报告：81 条 unpaired paths 中，0 条带有 `bilingual: exempt`、`exemption:` 或 `authoritative_language:` 声明。这些文件仅因出现在 `scripts/bilingual-baseline.txt` 而被冻结。baseline 是清单，不是 decision。
+8. Accountability comment `7183517462` 指出：
+   - 修复目标为 `scripts/check_bilingual_docs_full.py`；
+   - `AID-2026-056` 持有该脚本唯一 write grant；
+   - 没有已登记 Work Item 授权本任务所描述的修复。
+9. Issue #407 当前为 OPEN。Issue body 没有 AID-2026-NNN 引用；本任务创建之前没有 Work Item 跟踪该 issue。
 
-# HARD LANDING CONTRACTS (each of these has already cost a CI round in this repository)
+以上数据必须保留各自的 commit、scanner 定义和测量上下文。缺少精确路径或原始命令时，明确标记未验证，不得补造。
 
-- `manifest.yaml`: `base_branch` and `base_commit_sha` are top-level. `evidence`, `prompt_file`, `prompt_sha256`, `prompt_file_blob_sha`, `prompt_commit_trace_initial_registration` are top-level. `session_evidence[].issue_refs` is a **block list** (`issue_refs:` then `      - "#1701"`); `issue_refs: []` parses as `duplicate field issue_refs`. `archival` is a sibling of `supersession` under `lifecycle`.
-- `documentation[]` needs at least one path outside `14-ai-development/work-items/` with `relationship` in `normative|design|implementation|evidence|reference|code|schema`.
-- Every `.md` under the work item needs `document_metadata` front matter, **including `evidence.md` and `prompt-v1.md`**.
-- `INDEX.md` row must be `| [AID-2026-444](AID-2026-444/manifest.yaml) | … |` — a bare `| AID-2026-444 |` row fails `index membership violation`.
-- The work item's own `review:` node must be the compliant nine-key block (this PR is the migration; its own record must not be grandfathered).
-- PR body: exactly one `## Related issue(s)` section, `- #1701` one per line; `## AI-assisted work` = bare `YES`; `## Session evidence reference(s)` = bare path; a three-column table whose header cells contain `Related Issue` / `Issue AI-assisted work` / `Evidence refs for this Issue`, row set exactly equal to the Related set, status `LEGACY_UNDECLARED` with `N/A` refs because #1701 predates `AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=2026-12-01T00:00:00Z`.
+## 三、核心目标
 
-# HONESTY CONSTRAINT (this is the whole point of the issue)
+完成以下三个相互关联但不得混淆的工作：
 
-The issue forbids representing baseline membership as compliance, approval or accepted risk. Therefore:
-- the migrated node must be `status: PENDING` with `required: true` for every item that has no recorded independent review — never `PASSED`, never `NOT_REQUIRED`, never `BLOCKED` unless the original record already said blocked and carries a reason;
-- `implementation_identity` / `reviewer_identity` must be sentinels that state absence, not names;
-- no statement anywhere in the report may read as "these 177 work items are now reviewed";
-- the report must say explicitly that the migration repaired record *shape* only, and that review status for all 177 remains PENDING.
+### A. 建立完整且可复核的 77 条处置账目
 
-# OUTPUT FORMAT
+1. 从 Issue #407 的原始证据、repository 文件和对应 commit 中恢复完整路径集合。
+2. 将 61 条 research/evidence records 按 Owner ruling 作为 class-exempt 组记录。
+3. 不为这 61 条创建翻译或 bilingual counterparts。
+4. 对 16 条 normative documents 逐项建立 disposition：
+   - 源文件路径；
+   - 文件类别及其判定依据；
+   - 当前 counterpart 状态；
+   - 是否存在明确的 authoritative-language 声明；
+   - 是否存在明确的 exemption 声明；
+   - 所需 Owner/authority 决策；
+   - 允许采取的动作；
+   - 验证证据和结果。
+5. 不得因某路径在 baseline 文件中而将其判为 exempt。
+6. 不得把“缺少 counterpart”自动推导成“必须翻译”。每个规范文档的处置应根据其权威性、用途、既有政策和明确授权决定。
+7. 最终账目必须能解释 77 个目标路径的集合成员关系，不得重复计数或遗漏。
 
-Return, in this order:
+### B. 修复 full-tree scanner 与 incremental gate 的权威定义关系
 
-1. **Plan** — ≤40 lines. Say what "migrate" concretely means here, the sentinel policy, why a single batch is honest, and what the batch does NOT claim.
-2. **Artifacts** — one fenced block per file, each preceded by a line of exactly this form:
-   `=== FILE: <repo-relative path> ===`
-   Emit complete file contents, never elided, never `...`.
-3. **Executor commands** — the exact PowerShell command sequence I run (generator dry run, apply, re-check, the local gate list is mine but name any repo-specific step I must add).
-4. **What still cannot be claimed** — the residual truth, ≤8 lines.
+1. 首先阅读并核对：
+   - `scripts/check_bilingual_docs.py`
+   - `scripts/check_bilingual_docs_full.py`
+   - `scripts/bilingual-baseline.txt`
+   - Issue #910 引入的 authority/import 结构；
+   - 相关 scanner tests 和当前权威的 normative-root/exemption 定义。
+2. 明确两类 scanner 的不同职责：
+   - incremental gate：检查当前 diff 中受影响的路径；
+   - full scanner：检查整个 repository tree 中符合范围的文件。
+3. 两者必须从同一权威来源取得：
+   - `NORMATIVE_ROOTS`；
+   - exemption definitions；
+   - 路径分类规则；
+   - 其他影响扫描集合的规范配置。
+4. 不得在 full scanner 中复制一份独立的 root 或 exemption 清单。
+5. 不得因为全树 scanner 的结果与历史 baseline 不一致就直接修改 baseline 来消除差异。
+6. 必须保留真实存在的 `08-bmcp-protocol` root，不能让无效路径或遗漏路径静默缩小扫描范围。
+7. full scanner 应明确报告：
+   - 扫描目标 commit；
+   - in-scope 文件数；
+   - exempt 文件数；
+   - violation 数；
+   - 实际扫描 roots；
+   - exemption 的判定依据；
+   - 无法读取或无法分类的条目。
+8. scanner 不得将无法解析、缺少权威配置或不完整扫描静默当成 PASS。
+9. 不得将 incremental gate PASS 描述成 full-tree audit PASS。
+10. 必须添加或更新回归测试，证明两个入口引用同一权威定义，并证明全树扫描不会因 root 缺失而静默漏检。
 
-Do not ask me questions. If one of my measurements blocks a step, state the block and the smallest alternative in the plan.
+### C. 明确解决脚本写授权冲突
 
+这是实施前置条件，不是可忽略的行政步骤。
 
-# REFERENCE MATERIAL (verbatim from origin/main; copy the SHAPE, not the content)
+1. Issue #407 comment `7183517462` 指明 `AID-2026-056` 持有 `scripts/check_bilingual_docs_full.py` 的唯一 write grant。
+2. 本 Work Item 的登记本身不自动覆盖既有 grant，也不自动转移代码写权限。
+3. 实施者必须先检查：
+   - AID-2026-056 的 manifest；
+   - 该 work item 的 scope 和 write grant；
+   - 是否有明确的撤销、转移、扩展或 Owner 授权记录；
+   - 当前 main 与 open PR 中是否有并行变更。
+4. 如果未找到明确授权：
+   - 不得编辑 `scripts/check_bilingual_docs_full.py`；
+   - 不得通过重命名、复制、替换 import 或修改其他文件绕过 write grant；
+   - 将阻塞事实和所需决策写入 evidence；
+   - 停止对该脚本的实现。
+5. 只有获得明确授权并将授权依据记录下来之后，才能修改该脚本。
+6. 任何授权冲突都必须 fail closed，不得由实现者自行推断“新 Work Item 覆盖旧 Work Item”。
 
-## A. `14-ai-development/work-items/AID-2026-439/manifest.yaml` — manifest shape that passes every gate
+## 四、精确改动边界
 
-The keys and ordering below are known-good. Replace every value. Note that
-`evidence:` is a top-level list of measured facts, `prompt_*` are top-level
-scalars, `documentation[]` includes implementation paths outside the work item,
-and the `review:` node is the compliant form.
+允许的目标仅限：
 
-```
-work_item_id: AID-2026-439
-title: "Register the DUAL-AUTHORITY A-to-B projection work item for PR #1733"
-class: GATE/TEST
-risk: R2
-risk_rationale: >-
-  This work item exists so that PR #1733 can declare AI-assisted work with a
-  canonical Session Evidence entry instead of borrowing another work item's
-  evidence. It adds documentation only: no claim ref is reissued, no ledger row
-  is rewritten, no validator, workflow, branch protection or required context is
-  changed. The risk is limited to attribution: a wrong issue_refs or a fabricated
-  session record would misattribute evidence, so every field that could not be
-  verified is recorded as NOT_RECORDED rather than filled in.
-status: IN_PROGRESS
-id_status: PROVISIONAL
-sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: NOT_ASSIGNED
-attribution: "user-authorized operator (delegated by account owner)"
-date: "2026-11-30"
-repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "7a3d3ecff2203c07ed4a7b94ae826578696012eb"
-tracking_issue: "#1702"
+- 本 Work Item 的 manifest、prompt、evidence、session evidence；
+- `14-ai-development/work-items/INDEX.md` 的本 Work Item 新增行；
+- 与 GOV-DOC-001 scanner 一致性直接相关的代码及其直接测试；
+- 经明确授权逐项处置的 16 份 normative documents；
+- 为 77 条处置账目提供必要的直接证据文件。
 
-prompt_id: AID-2026-439-PROMPT
-prompt_version: v1
-prompt_status: RECONSTRUCTED_NOT_FROZEN
-prompt_file: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
-prompt_file_blob_sha: "c42a3382056d8bf2b14a0e999c9b64e2da5237d8"
-prompt_sha256: "ed24fead2b184b4afafc864a8d817fdd12c9355c33176491f6bb915b53ab61e2"
-prompt_commit_trace_initial_registration: true
+禁止：
 
-scope:
-  objective: >-
-    Give PR #1733 (DUAL-AUTHORITY: link the A claim ref to the B ledger
-    projection) a dedicated work item and Session Evidence entry, so the
-    required Session Evidence context can be satisfied by a real, attributable
-    record instead of an unrelated work item or a false NO declaration.
-  issue: "#1702"
-  issue_refs:
-    - "#1702"
-  in_scope:
-    - "14-ai-development/work-items/AID-2026-439/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-439/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-439/evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
-  out_of_scope:
-    - "Any change to scripts/ci/claim_work_item.py, claim_work_item_id.py, check_work_item_uniqueness.py or check_work_item_claims.py."
-    - "Any change to scripts/governance/session_evidence/validate.py or its tests."
-    - "Any change to .github/workflows, branch protection, rulesets or required contexts."
-    - "Any reissue of AID-2026-428, which was refused because an A ref already held it."
-    - "Any rewrite of an existing claim ref, ledger row or historical SHA."
-    - "Any claim of CI pass, merge, independent review or Owner acceptance."
-  change_boundary: >-
-    Documentation-only registration on the PR #1733 branch. The only executable
-    artifact created is the claim ref produced by the controlled writer; nothing
-    under scripts/ or .github/ is modified by this work item.
+- 修改 61 条 research/evidence records；
+- 制造这 61 条文件的翻译；
+- 修改无关的规范文档或其镜像；
+- 通过扩大 exemption 来消除 violations；
+- 通过删除 baseline 行伪造处置完成；
+- 通过缩小 NORMATIVE_ROOTS 来消除扫描结果；
+- 修改无关 workflow、branch protection 或 required contexts；
+- 修改 AID-2026-056 的记录以自行取得写权限；
+- 未经逐项授权批量修改 16 份 normative documents；
+- 在没有证据的情况下把任何路径标记为 Owner-approved；
+- 关闭 Issue #407。
 
-evidence:
-  - "PR #1733 head at registration: d88fd250ca41c41197d7a7713b00bfe74fa91780."
-  - "Required context Session Evidence failed on PR #1733 with: MISSING: Issue #1685: reference does not resolve to an Issue."
-  - "GET /repos/oahcom/AiMemoryBrainArchitecture/issues/1685 returns a pull_request object, so #1685 is a pull request, not an Issue."
-  - "With the reference corrected, the validator proceeds to: PR: missing AI-assisted work declaration, because AI-assisted work YES requires a Work Item ID and a manifest with a canonical session_evidence entry."
-  - "AID-2026-428 was requested first and refused: CLAIM REFUSED: AID-2026-428 is already held by A (A ref object cd56c1caf29f1e17dfa178cc67f0a787076de867, created 2026-11-30T03:37:10Z)."
-  - "AID-2026-439 was allocated by the controlled writer: CLAIMED AID-2026-439; A authority; B projection updated (exit 0); A ref refs/heads/aid-claims/AID-2026-439 = 5ae9671416ea4596c903b46ff8112208d15af75f."
-  - "No work item in 14-ai-development/work-items referenced PR #1733 or the DUAL-AUTHORITY change before this registration."
-  - "Reusing AID-2026-387 was rejected: its manifest entry #1 declares issue_refs Issue #1532, which this pull request does not link."
-  - "Local result: python scripts/ci/test_work_item_claims.py -> Ran 24 tests ... OK."
-  - "Local result: python scripts/ci/test_work_item_uniqueness.py -> OK."
-  - "Local result: python scripts/ci/test_claim_work_item_id.py -> exit 0 (VIOLATION lines are fixture expectations)."
-  - "The recorded test results are local measurements on the registered head, not a GitHub Actions result."
-  - "The original implementing prompt was not retrievable; prompt-v1.md is labelled RECONSTRUCTED SNAPSHOT with provenance NOT_VERIFIED."
+如果 repository inspection 证明必须扩大范围，先提供完整的文件清单、每个文件的必要性和授权依据，等待明确授权，不得自行扩展。
 
-documentation:
-  - path: "14-ai-development/work-items/AID-2026-439/manifest.yaml"
-    relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-439/session-evidence.md"
-    relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-439/evidence.md"
-    relationship: evidence
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: reference
-  - path: "scripts/ci/claim_work_item.py"
-    relationship: implementation
-  - path: "scripts/ci/claim_work_item_id.py"
-    relationship: implementation
-  - path: "scripts/ci/check_work_item_uniqueness.py"
-    relationship: implementation
-  - path: "scripts/ci/check_work_item_claims.py"
-    relationship: implementation
-  - path: "scripts/ci/test_work_item_claims.py"
-    relationship: code
-  - path: "scripts/ci/test_work_item_uniqueness.py"
-    relationship: code
-  - path: ".github/workflows/document-management.yml"
-    relationship: implementation
+## 五、验收标准
 
-session_evidence:
-  - role: IMPLEMENTATION_SESSION
-    issue_refs:
-      - "#1702"
-    implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-439/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
-    executed_prompt_sha256: "ed24fead2b184b4afafc864a8d817fdd12c9355c33176491f6bb915b53ab61e2"
-    executed_prompt_bytes: 4364
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
+### AC-01：77 条目标账目完整
 
-implementation:
-  status: IN_PROGRESS
-  summary: >-
-    Documentation-only registration that gives PR #1733 a dedicated work item,
-    a canonical session_evidence entry and a reconstructed prompt snapshot.
-    The DUAL-AUTHORITY implementation itself is delivered by PR #1733 and is
-    not re-implemented here.
-  files_changed:
-    - "14-ai-development/work-items/AID-2026-439/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-439/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-439/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-439/evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
-  tests:
-    - "python scripts/ci/test_work_item_claims.py -> Ran 24 tests ... OK"
-    - "python scripts/ci/test_work_item_uniqueness.py -> OK"
-    - "python scripts/ci/test_claim_work_item_id.py -> exit 0"
+- 61 条 class-exempt research/evidence records 有可复核的成员清单。
+- 16 条 normative documents 有逐项 disposition。
+- 77 条目标路径无重复、无遗漏。
+- 每项 disposition 都有证据或明确的待决状态。
+- baseline membership 不被误当成 exemption。
 
-review:
-  required: true
-  status: PENDING
-  implementation_identity: "user-authorized operator (delegated by account owner)"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: NOT_AVAILABLE
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+### AC-02：Owner ruling 被准确执行
 
-acceptance:
-  status: NOT_ASSIGNED
-  note: "No Owner acceptance is asserted; Issue #1702 remains open."
-```
+- 61 条 evidence records 不产生翻译。
+- 不将 class exemption 改写为逐文件 Owner approval。
+- 16 条 normative documents 不被自动豁免或自动翻译。
+- 需要 Owner 决策的项目保持明确待决状态。
 
-## B. Tail of `14-ai-development/work-items/INDEX.md` — row format
+### AC-03：scanner 使用一致的权威定义
 
-```
-| [AID-2026-415](AID-2026-415/manifest.yaml) | Record the post-merge governance disposition for PR #1617 | USER-PRINCIPAL-DELEGATED | DOC/GOVERNANCE / R1 | IN_PROGRESS — records the external squash merge, preserves r8/r9 review history, corrects AID-2026-383 evidence and prepares a post-merge disposition; no retroactive ratification or rollback | `AID-2026-415` prompt snapshot in `prompt-v1.md`; digest and byte count to be pinned from the committed file; provenance NOT_VERIFIED | AID-2026-383 status/evidence correction; AID-2026-415 post-merge disposition proposal; r9 review archive; INDEX refresh; no code, validator, workflow, required-context, or branch-protection change | NOT_ASSIGNED — independent exact-head review of the post-merge correction PR not recorded | NOT_RECORDED — proposed disposition is not effective until signed by an authorized decision-maker; no Owner acceptance asserted |
-| [AID-2026-431](AID-2026-431/manifest.yaml) | Freeze and ratchet the review-contract violation inventory for PR #1685 — Issue #1701 | USER-PRINCIPAL-DELEGATED | CI/QUALITY / R2 | IN_PROGRESS — PR #1685 open at supplied head `2c2fc9e8f7e9cc709e1fa0bacd7e822b4dac82e7`; governance records authored; final pins and verification pending | `prompt-v1.md`; 7189 bytes; SHA-256 `c0b971e3443e448e781a0f0f2a4da70edfaadeffe4a0f0b5888284f206a0b1ff`; Git blob `88d1c094028b08e540288ba46cf1ce9fcf12642f`; provenance `NOT_VERIFIED` | 1,137 frozen review-contract identities; monotonic baseline ratchet; post-freeze AID-2026-034 review-node repair; Session Evidence digest diagnostics; no baseline expansion or retroactive approval | NOT_ASSIGNED — independent exact-Head review not recorded | PENDING — final pinning, CI and Owner acceptance not recorded; PR #1685 remains open |
-| [AID-2026-433](AID-2026-433/manifest.yaml) | Repin the 71 `/date` ledger resolutions to the squash commit that actually landed | USER-PRINCIPAL-DELEGATED | GATE/TEST / R1 | IMPLEMENTED — ledger regenerated with the repository builder; 71 `/date` records now cite `2d06cfb1f`; counts unchanged at MIGRATED=315 / OPEN=777; CI in progress | `prompt-v1.md`; SHA-256 `d787b22ad4a1f832b970bb90ca3165eb14e5367187d18430fb2c61e01b7c17c3`; 1231 bytes; provenance NOT_VERIFIED | `14-ai-development/reports/work-item-legacy-disposition.json` only; no schema field added | NOT_ASSIGNED — independent exact-Head review not recorded | NOT_ASSIGNED — no Owner acceptance asserted |
-| [AID-2026-439](AID-2026-439/manifest.yaml) | Register the DUAL-AUTHORITY A-to-B projection work item for PR #1733 | USER-PRINCIPAL-DELEGATED | GATE/TEST / R2 | IN_PROGRESS — dedicated evidence registration for PR #1733; documentation only | `prompt-v1.md` (RECONSTRUCTED SNAPSHOT, original prompt NOT_RETRIEVED); SHA-256 `ed24fead2b184b4afafc864a8d817fdd12c9355c33176491f6bb915b53ab61e2`; 4364 bytes; provenance NOT_VERIFIED | Issue #1702; PR #1733 DUAL-AUTHORITY A→B projection; A ref `5ae9671416ea4596c903b46ff8112208d15af75f`; no validator, workflow, branch-protection or required-context change | NOT_ASSIGNED — no independent review recorded | NOT_ASSIGNED — no Owner acceptance asserted; #1702 remains open |
-| [AID-2026-356](AID-2026-356/manifest.yaml) | Establish the Work Item ID Claim Consistency Protocol and Historical Session Evidence Policy | USER-PRINCIPAL-DELEGATED | DOC/GOVERNANCE / R1 | PROPOSED — four accepted governance documents integrated with side-by-side English mirrors; Draft PR #1710 open; no review, acceptance or merge claimed | `prompt-v1.md` — SHA-256 `7ffece47afda293bc5cb6f9d52be4ea736d62841a6b9f2b4e9bd1a7134145e5c`, `8645` bytes; provenance NOT_VERIFIED | Two Chinese normative documents, two `.en.md` side-by-side mirrors, the manifest and the Session Evidence record; no checker, writer, workflow, claim or branch-protection change | NOT_ASSIGNED — independent exact-Head review not recorded | PENDING — no Owner acceptance asserted; #264 |
+- incremental 与 full-tree scanner 使用同一权威 roots 和 exemption definitions。
+- `08-bmcp-protocol` 不被遗漏。
+- 不存在的 roots 不会静默产生虚假的扫描覆盖。
+- full-tree scanner 明确输出实际扫描范围和结果。
+- incremental PASS 不会被描述为全树合规。
 
-```
+### AC-04：授权边界得到遵守
 
-## C. `14-ai-development/reports/265-ac6-prompt-trace-debt.en.md` — governed-report front matter shape
+- AID-2026-056 的 write grant 已经由有权主体明确处置，或本任务明确停在授权阻塞状态。
+- 未授权时不修改 `scripts/check_bilingual_docs_full.py`。
+- 不通过间接改动规避既有 grant。
 
-```
----
-document_metadata:
-  domain: ai-development
-  role: review-report
-  steward: AI Development Governance Steward
-  lifecycle:
-    approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      evidence_reference: []
-    evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: This report records the delegated Owner disposition of Issue #265 AC6 as [x], qualified as Operationally usable; universal coverage not established. The coordinator original [ ] dissent and its later withdrawal are both kept verbatim in section 8. The authorization source is the operator instruction issued on 2026-11-29, not a natural-person signature.
-    usage_status: Active
-    modification_status: Modified
-  authority:
-    canonical_status: Non-Canonical
-    canonical_conflict_status: None
-    normative_status: Informative
-  bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
----
-```
+### AC-05：回归验证
 
-# BRANCH AND PINS
+- 覆盖共同 roots 和 exemption definitions 的权威来源。
+- 覆盖 `08-bmcp-protocol`。
+- 覆盖不存在的 roots。
+- 覆盖无法解析或不完整扫描时的 fail-closed 行为。
+- 覆盖 incremental 与 full-tree 的职责差异。
+- 覆盖 class-exempt research/evidence records 不进入翻译要求。
+- 覆盖 baseline membership 不等于 exemption decision。
+- 所有测试记录精确命令、exit status 和执行结果。
 
-Branch: `fix/1701-review-contract-migration`. Base: `origin/main` = `58668e08f967b5a3190786e3840f5c9d3c1c5159`.
-Write `prompt_sha256`, `prompt_file_blob_sha`, `executed_prompt_sha256` and
-`executed_prompt_bytes` as the literal string `RECOMPUTE_AT_LANDING`; I compute
-them from the final `prompt-v1.md` after your last edit. Do not invent hashes.
+### AC-06：最终证据与状态
+
+- 所有交付文件有明确路径。
+- 所有事实与结论能追溯到 commit、Issue comment、文件或测试结果。
+- 未执行的测试明确标为 NOT_RUN。
+- 未获得的 Owner 决策明确标为 NOT_ASSIGNED 或 PENDING。
+- 未验证的历史事实明确标为 NOT_VERIFIED。
+- 不声称未发生的翻译、豁免、验收、CI PASS 或 merge。
+- Issue #407 在正式完成条件未满足前保持 OPEN。
+
+## 六、禁止事项
+
+1. 不得编造 77 条路径中的具体成员。
+2. 不得编造 Owner decision、grant transfer、reviewer identity 或 acceptance authority。
+3. 不得把历史测量数字拼成趋势。
+4. 不得把 baseline 解释成 exemption registry。
+5. 不得为 61 条 evidence records 制造翻译。
+6. 不得无条件修改 AID-2026-056 持有的脚本。
+7. 不得用增量 gate 的 PASS 代替 full-tree scan。
+8. 不得为了使 CI 变绿而缩小扫描范围或增加未经授权的 exemption。
+9. 不得关闭 Issue #407。
+10. 不得把 DISPATCHED、PR opened、CI success、review approval 和 Owner acceptance 混为一谈。
+
+## 七、交付格式
+
+实施时提供：
+
+1. 77 条路径的可复核 disposition inventory。
+2. 16 条 normative documents 的逐项 disposition 记录。
+3. scanner 权威来源核对和必要的精确代码改动。
+4. 完整回归测试。
+5. 更新后的证据文件和 session-evidence.md。
+6. 更新后的 manifest 和 INDEX 状态。
+7. PR body，包含 Issue #407 的 Related Issue mapping。
+8. 精确 base/head SHA、测试命令、退出码和测试输出。
+9. 对 AID-2026-056 write grant 的明确处置依据。
+
+本任务当前处于 DISPATCHED / PROVISIONAL。以上工作尚未由本次 authoring session 实施或验证。不得将本提示词本身视为实现授权或 Owner 验收。
