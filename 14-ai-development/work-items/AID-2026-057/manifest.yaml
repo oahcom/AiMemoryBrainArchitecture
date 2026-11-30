@@ -312,10 +312,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-057/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/governance-register/GOV-NC-2026-11-24-MERGE-FORM-DEVIATION-031.md"
-    relationship: reference
+    relationship: evidence
   - path: "00-governance/architecture-document-management-policy.md"
-    relationship: reference
-
+    relationship: normative
+  - path: "14-ai-development/governance-register/GOV-NC-2026-11-24-MERGE-FORM-DEVIATION-031.en.md"
+    relationship: evidence
 review:
   required: true
   status: PENDING

@@ -246,3 +246,15 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-059/session-evidence-1015.md"
     relationship: reference
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
+    relationship: normative
+  - path: "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
+    relationship: normative
+  - path: ".github/ISSUE_TEMPLATE/session-evidence.md"
+    relationship: reference
+  - path: ".github/workflows/session-evidence.yml"
+    relationship: implementation
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code

@@ -173,7 +173,14 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-082/session-evidence.md"
     relationship: reference
-
+  - path: "scripts/check_owner_namespace_references.py"
+    relationship: implementation
+  - path: "scripts/check_governance_operation_traceability.py"
+    relationship: implementation
+  - path: "tests/test_check_owner_namespace_references.py"
+    relationship: code
+  - path: "tests/test_check_governance_operation_traceability.py"
+    relationship: code
 post_merge_correction:
   date: "2026-11-27"
   basis: "GitHub API GET /pulls/1265 returned merged=true; the merge commit is reachable from origin/main. This block records the correction so the original value stays auditable."
