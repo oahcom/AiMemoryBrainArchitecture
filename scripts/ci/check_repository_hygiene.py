@@ -145,6 +145,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2026-382: the claim policy file. Exact path, not a scripts/**/*.yaml
     # allowance.
     "scripts/ci/aid-claims/schema.yaml",
+    # CLAIM-REF-DESTRUCTION: the append-only A_ever snapshot of claim refs. Exact
+    # path: a deleted ref must stay recorded after the ref itself is gone.
+    "scripts/ci/aid-claims/ever-seen.json",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.

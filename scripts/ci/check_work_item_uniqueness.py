@@ -48,6 +48,7 @@ Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -62,6 +63,9 @@ RECORD_RE = re.compile(
 BLOCKING_STATUSES = frozenset({"CLAIMED", "MERGED"})
 RELEASED_STATUSES = frozenset({"ABANDONED", "EXPIRED"})
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
+# Append-only history of every claim ref ever observed. A deleted ref is gone
+# from origin, so the live refs alone cannot prove an id was already allocated.
+CLAIM_SNAPSHOT = "scripts/ci/aid-claims/ever-seen.json"
 TIMEOUT = 60
 
 
@@ -390,6 +394,31 @@ class DuplicateClaims(Incomplete):
     """Two current claims for one id: a violation, not an unreadable input."""
 
 
+def load_claim_ref_history(base: str, path: str = CLAIM_SNAPSHOT) -> set[str]:
+    """Ids the append-only snapshot says were already allocated.
+
+    Read from the base tree, never the candidate tree: a candidate must not be
+    able to release an id by editing the snapshot. A base tree without the file
+    predates the snapshot and contributes nothing.
+    """
+    text = blob_at(base, path)
+    if text is None:
+        return set()
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise Incomplete(f"{path} on {base} is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        raise Incomplete(f"{path} on {base} is not a schema_version 1 snapshot")
+    ids: set[str] = set()
+    for group in ("refs", "historical_missing"):
+        entries = data.get(group) or {}
+        if not isinstance(entries, dict):
+            raise Incomplete(f"{path} on {base} has no {group} object")
+        ids.update(entries)
+    return ids
+
+
 def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
     """Only a CLAIMED record owned by this exact pull request is exempt.
 
@@ -423,6 +452,7 @@ def check(
 
         base = resolve_commit(base_ref, "base")
         head = resolve_commit(head_ref, "candidate")
+        claim_history = load_claim_ref_history(base)
 
         git("cat-file", "-e", f"{base}^{{commit}}")
         git("cat-file", "-e", f"{head}^{{commit}}")
@@ -458,7 +488,8 @@ def check(
         f"base={base} head={head} candidate_ids={len(head_map)} "
         f"target_ids={len(base_map)} introduced={len(introduced)} "
         f"shared={len(shared)} "
-        f"duplicate_declarations={len(duplicates)} registry={registry_source}"
+        f"duplicate_declarations={len(duplicates)} "
+        f"claim_ref_history={len(claim_history)} registry={registry_source}"
     )
 
     # Duplicate declarations and identity constraints are independent checks;
@@ -504,6 +535,16 @@ def check(
                 f"ledger by pull request {claim.get('pull_request')} "
                 f"({claim.get('repository')})"
             )
+
+    # A deleted claim ref is gone from origin, so the live refs cannot prove the
+    # id was allocated. The append-only snapshot is the durable A_ever record;
+    # its presence blocks the reallocation a deletion would otherwise enable.
+    for work_item_id in sorted(introduced & claim_history):
+        violations.append(
+            f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} appears in "
+            f"{CLAIM_SNAPSHOT} ({registry_source}); a claim ref that no longer "
+            "exists on origin does not release the id"
+        )
 
     if registry_ref:
         registered = {claim["work_item_id"]: claim for claim in claims}
