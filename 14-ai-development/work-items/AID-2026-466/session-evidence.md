@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-458/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
