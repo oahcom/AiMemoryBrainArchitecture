@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-457/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-471/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session evidence for AID-2026-457: checker-level post-merge ownership repair."
+    canonical_scope: "Session evidence for AID-2026-471: checker-level post-merge ownership repair."
     canonical_scope_id: "ai-development/aid-2026-450-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-457"
+      - "AID-2026-471"
       - "implementation session"
       - "post-merge ownership"
       - "regression verification"
@@ -47,15 +47,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# Session evidence — AID-2026-457
+# Session evidence — AID-2026-471
 
 ## 1. Work-item identity
 
-Work item: `AID-2026-457`
+Work item: `AID-2026-471`
 
 Tracking issue: `#1796`
 
-Implementation pull request: `NOT_YET_OPENED`
+Implementation pull request: `#1809`
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
@@ -81,7 +81,7 @@ or committed the changes.
 
 File:
 
-`14-ai-development/work-items/AID-2026-457/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-471/prompt-v1.md`
 
 SHA-256:
 
@@ -107,7 +107,7 @@ Tracking issue:
 
 Implementation PR:
 
-`NOT_YET_OPENED`
+`#1809`
 
 The tracking issue predates `AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC`
 only if its creation timestamp is earlier than:
@@ -136,34 +136,26 @@ No fabricated session UUID or platform reference is asserted.
 
 ## 6. Execution evidence
 
-Pre-patch regression:
+## Verification record
 
-`<RED_TEST_RUN_ID>`
+The uniqueness regression suite completed successfully:
 
-Post-patch regression:
+```text
+Ran 29 tests in 48.201s
 
-`<GREEN_TEST_RUN_ID>`
+OK
+```
 
-Full CI:
+The post-patch authoritative-ledger regression passed for an identity-free post-merge push and for the exact owning PR/repository; it returned VIOLATION for the same PR number in a foreign repository.
 
-`<FULL_CI_RUN_ID>`
+The patched checker also passed the real-history reproduction using base `58668e08f` and head `9546e86ae`, with the authoritative `refs/remotes/origin/work-item-claims` registry and `--remote origin`. The same command and commits produced a recorded VIOLATION before the patch and PASS with the patch.
 
-Implementation base:
+The existing base-tree tests `test_abandoned_claim_blocks_forever` and `test_id_claimed_by_another_pull_request_is_rejected` remain green. Their invocations omit `registry_ref`, so the post-merge authoritative-registry exemption does not apply.
 
-`267733e311cff37c1c852d49343bdabfa1c1b0b0`
+PR #1809 exact-head CI: PENDING; the result has not yet been read.
 
-Implementation head:
+Implementation base commit: `17c23f562ccbb65dcf66aca6cf447316d6f9181e`
 
-`NOT_YET_RECORDED`
+Implementation head: `NOT_YET_RECORDED`
 
-## 7. Verification status
-
-The session record is an attribution and execution-evidence record.
-
-It does not constitute:
-
-- Independent review;
-- Owner acceptance;
-- A verified platform session identity;
-- A claim that the implementation has passed CI;
-- A claim that the implementation has been merged.
+Verification timestamp (UTC): `NOT_YET_RECORDED`

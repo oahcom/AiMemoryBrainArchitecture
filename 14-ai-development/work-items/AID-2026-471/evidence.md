@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-457/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-471/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,10 +30,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Implementation evidence for AID-2026-457: post-merge ownership handling in the work-item uniqueness gate."
+    canonical_scope: "Implementation evidence for AID-2026-471: post-merge ownership handling in the work-item uniqueness gate."
     canonical_scope_id: "ai-development/aid-2026-450-implementation-evidence"
     canonical_scope_keywords:
-      - "AID-2026-457"
+      - "AID-2026-471"
       - "check_work_item_uniqueness.py"
       - "post-merge ownership"
       - "A/B/D allocation projection"
@@ -50,7 +50,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-457 — Implementation evidence
+# AID-2026-471 — Implementation evidence
 
 ## 1. Defect statement
 
@@ -302,107 +302,74 @@ on push.
 
 ## 8. Regression evidence
 
-The authoritative-ledger regression uses a real bare Git remote.
+### 8.1 Pre-patch regression: RED
 
-It creates:
-
-- A candidate introducing one work-item ID;
-- an A claim ref and corresponding A record;
-- a B ledger row projecting that exact A commit;
-- a push-shaped checker invocation without PR identity;
-- a positive control using the exact PR and repository;
-- a negative control using the same PR number in another repository.
-
-### 8.1 Pre-patch red
-
-Status: PENDING OPERATOR EXECUTION.
-
-Expected result:
+The new authoritative-ledger integration regression failed before the production patch was applied. The failure occurred at `self.assertPass(push_result)`:
 
 ```text
-FAIL: test_post_merge_push_skips_ownership_but_keeps_authoritative_projection
+AssertionError: 1 != 0 : VIOLATION: AID-2026-450 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
+WORK-ITEM UNIQUENESS: VIOLATION (base=81b3607c13c7785e619d42535a0216f5e25f994e head=798d63834a7d9c6567914d01455ef1bc8b59d933 candidate_ids=1 target_ids=0 introduced=1 shared=0 duplicate_declarations=0 claim_refs=1 registry=refs/remotes/origin/work-item-claims (436e6c0e68d393deef585c0137221cb2b6342c35) historical_reserved=0)
+FAILED (failures=1)
 ```
 
-Expected first execution:
+The quoted output retains `AID-2026-450` because that was the fixture ID at the time of the captured pre-patch run; the work item was subsequently renumbered to `AID-2026-471`.
+
+### 8.2 Post-patch authoritative-ledger regression: GREEN
+
+The regression was rerun against the corrected implementation. Its three ownership cases produced:
+
+1. Authoritative registry, identity-free post-merge push: PASS.
+2. Authoritative registry, exact owning PR and repository: PASS.
+3. Authoritative registry, same PR number but a foreign repository: VIOLATION.
+
+The regression continues to exercise authoritative ledger loading and A-claim ref validation. It does not bypass or remove the authoritative projection.
+
+### 8.3 Full uniqueness test suite: GREEN
+
+Command:
 
 ```text
-VIOLATION: AID-2026-457 is already CLAIMED in the claim ledger by pull request 42 (oahcom/AiMemoryBrainArchitecture)
-WORK-ITEM UNIQUENESS: VIOLATION (... introduced=1 ... claim_refs=1 ...)
+python -X utf8 scripts\ci\test_work_item_uniqueness.py
 ```
 
-Actual red run ID:
-
-`<RED_TEST_RUN_ID>`
-
-Actual captured output:
-
-`<OPERATOR_TO_INSERT_VERBATIM>`
-
-### 8.2 Post-patch green
-
-Status: PENDING OPERATOR EXECUTION.
-
-Expected result:
+Recorded result:
 
 ```text
-test_post_merge_push_skips_ownership_but_keeps_authoritative_projection ... ok
-
-Ran 1 test
+Ran 29 tests in 48.201s
 
 OK
 ```
 
-The push execution must PASS.
+### 8.4 Same-commits real-history reproduction: GREEN
 
-The exact PR execution must PASS.
+The patched checker was run against the same base and head commits that had produced the recorded CI push failure:
 
-The foreign-repository execution must VIOLATE.
-
-Actual green run ID:
-
-`<GREEN_TEST_RUN_ID>`
-
-Actual captured output:
-
-`<OPERATOR_TO_INSERT_VERBATIM>`
-
-### 8.3 Full test suite
-
-Command:
-
-```powershell
-python -X utf8 scripts\ci\test_work_item_uniqueness.py
+```text
+python -X utf8 scripts/ci/check_work_item_uniqueness.py --base 58668e08f --head 9546e86ae --registry-ref refs/remotes/origin/work-item-claims --remote origin
 ```
 
-Status: PENDING.
+Recorded output:
 
-Result:
+```text
+NOTE: HISTORICAL_RESERVED AID-2026-438 holds a ledger reservation but no A projection; it stays permanently reserved and its original evidence is not rewritten
+WORK-ITEM UNIQUENESS: PASS (base=58668e08f967b5a3190786e3840f5c9d3c1c5159 head=9546e86ae8fc5b6f85c57b3dda90ffcd0c6527d1 candidate_ids=225 target_ids=224 introduced=1 shared=224 duplicate_declarations=0 claim_refs=34 registry=refs/remotes/origin/work-item-claims (ff85551dc4a6393ae1962e5329b15f2d5a6cf100) historical_reserved=1)
+exit=0
+```
 
-`<OPERATOR_TO_INSERT_VERBATIM>`
+The unpatched checker returned the recorded ownership VIOLATION for this same command and these same commits. The patched checker returns PASS, with `introduced=1`, `claim_refs=34`, and the authoritative registry still loaded.
 
-### 8.4 Full CI
+### 8.5 Base-tree ownership protections: GREEN
 
-Implementation PR:
+The two existing tests that failed under the earlier, over-broad patch both pass with the corrected implementation:
 
-`NOT_YET_OPENED`
+- `test_abandoned_claim_blocks_forever`
+- `test_id_claimed_by_another_pull_request_is_rejected`
 
-Head:
+Those invocations do not supply `registry_ref`; they exercise base-tree ledger mode. The exemption is therefore not applied to them. An invocation without authoritative-registry identity-free post-merge context still cannot establish ownership from a missing PR identity, and blocking base-tree claims remain blocking.
 
-`NOT_YET_RECORDED`
+### 8.6 PR #1809 exact-head CI
 
-Workflow run:
-
-`<FULL_CI_RUN_ID>`
-
-Required contexts:
-
-- `GOV-DOC-002 metadata checks`
-- `Work-item claim uniqueness`
-
-Expected result: both PASS.
-
-No CI success, independent review, merge, or Owner acceptance is asserted
-until the corresponding evidence is supplied.
+PENDING. The exact-head CI result for PR #1809 has not yet been read and is not claimed as passing.
 
 ## 9. Competing PR #1780
 
@@ -439,7 +406,7 @@ Tracking issue:
 
 Implementation PR:
 
-`NOT_YET_OPENED`
+`#1809`
 
 Base:
 
@@ -459,4 +426,4 @@ Owner acceptance:
 
 Final verification:
 
-`<VERIFICATION_TIMESTAMP_UTC>`
+`NOT_YET_RECORDED`

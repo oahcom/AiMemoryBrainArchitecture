@@ -1,4 +1,4 @@
-work_item_id: AID-2026-457
+work_item_id: AID-2026-471
 title: "Correct post-merge ownership handling in the work-item uniqueness gate"
 class: GATE/TEST
 risk: R2
@@ -36,10 +36,10 @@ scope:
     - "Keep A-claim authorization and all A/B/D allocation checks unchanged."
     - "Preserve MERGED, ABANDONED and EXPIRED as permanent reservations."
     - "Reject an identical pull-request number presented by another repository."
-evidence: 14-ai-development/work-items/AID-2026-457/evidence.md
-prompt_file: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
-prompt_sha256: "bb1c5e067c26b8c1ddcfb52b38cff59d8c2c171e91b0cf9685662e8aae86cb29"
-prompt_file_blob_sha: "073fc91365d4dc1ea6eed7e7eb2536addb42d633"
+evidence: 14-ai-development/work-items/AID-2026-471/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-471/prompt-v1.md
+prompt_sha256: "2c3c3fd4a2929e4ae841eef9387b3a655ea95049f7049dec1c7717d302835712"
+prompt_file_blob_sha: "32e6b35d4d5859680e245da242bcf48662540cc9"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: "00-governance/architecture-invariants.md"
@@ -50,34 +50,34 @@ documentation:
     relationship: code
   - path: .github/workflows/document-management.yml
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2026-457/evidence.md
+  - path: 14-ai-development/work-items/AID-2026-471/evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-457/session-evidence.md
+  - path: 14-ai-development/work-items/AID-2026-471/session-evidence.md
     relationship: evidence
-  - path: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
+  - path: 14-ai-development/work-items/AID-2026-471/prompt-v1.md
     relationship: evidence
 session_evidence:
   - role: implementation
     issue_refs:
       - "#1796"
     implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-457/session-evidence.md
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-457/prompt-v1.md
-    executed_prompt_sha256: "bb1c5e067c26b8c1ddcfb52b38cff59d8c2c171e91b0cf9685662e8aae86cb29"
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-471/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-471/prompt-v1.md
+    executed_prompt_sha256: "2c3c3fd4a2929e4ae841eef9387b3a655ea95049f7049dec1c7717d302835712"
     executed_prompt_bytes: 5198
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 implementation:
   status: IMPLEMENTED
-  summary: >-
-    The intended implementation is a narrowly scoped conditional around
-    construction of the B-ledger ownership-conflict map. The conditional
-    prevents identity-free post-merge pushes from re-evaluating ownership.
-    Authoritative registry loading, A-claim enumeration, projection
-    validation and all identified pull-request ownership checks remain active.
+  summary: "Implemented the post-merge authoritative-registry ownership-conflict exemption for identity-free push invocations while preserving base-tree occupancy enforcement, PR-time ownership checks, and authoritative A∪B∪D projection validation."
   files_changed:
     - scripts/ci/check_work_item_uniqueness.py
     - scripts/ci/test_work_item_uniqueness.py
+    - 14-ai-development/work-items/AID-2026-471/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-471/evidence.md
+    - 14-ai-development/work-items/AID-2026-471/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-471/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
   tests:
     - "Authoritative-ledger post-merge push regression"
     - "Exact owning pull-request positive control"
@@ -90,7 +90,7 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
-  blocker_reason: "Implementation, exact-HEAD CI and independent review are not yet recorded."
+  blocker_reason: "PR #1809 exact-head CI has not yet been read, and independent exact-HEAD review and owner acceptance remain pending."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
