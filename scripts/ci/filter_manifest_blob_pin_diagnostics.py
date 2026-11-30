@@ -101,8 +101,9 @@ def classify(line: str) -> str | None:
     if value.startswith("INCOMPLETE UNRESOLVED("):
         return "unresolved"
 
+    # #1350: bare INCOMPLETE means the check did not complete; fail closed.
     if value.startswith("INCOMPLETE "):
-        return "other"
+        return None
 
     if value.startswith("VIOLATION ledger"):
         return None
