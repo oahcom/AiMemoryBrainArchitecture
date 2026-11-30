@@ -109,3 +109,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-066/session-evidence-r44.md"
     relationship: reference
+  - path: "06-memory-context/context-version-immutability-decision.md"
+    relationship: normative
+  - path: "06-memory-context/context-versioning.md"
+    relationship: design
+  - path: "06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md"
+    relationship: normative

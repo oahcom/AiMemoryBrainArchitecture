@@ -72,10 +72,11 @@ lifecycle:
 
 documentation:
   - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md"
-    relationship: reference
+    relationship: design
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md"
+    relationship: design
 review:
   required: true
   status: PENDING

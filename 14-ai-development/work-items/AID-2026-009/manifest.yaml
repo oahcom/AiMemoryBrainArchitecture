@@ -209,7 +209,8 @@ lifecycle:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "reviews/architecture-breakthrough/integration/evidence-source-ledger.md"
+    relationship: evidence
 review:
   required: true
   status: PENDING

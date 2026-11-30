@@ -179,7 +179,8 @@ lifecycle:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-A/mature-project-research.md"
+    relationship: evidence
 review:
   required: true
   status: PENDING

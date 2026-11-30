@@ -94,3 +94,5 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-067/session-evidence-r44.md"
     relationship: reference
+  - path: "crates/memory-compiler/src/publication_authority.rs"
+    relationship: implementation
