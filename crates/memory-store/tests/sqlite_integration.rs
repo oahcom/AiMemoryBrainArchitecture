@@ -1,5 +1,4 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
-use memory_storage::StorageError;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, MemoryStoreError, RevisionWrite};
 
@@ -87,10 +86,7 @@ fn sqlite_is_a_minimal_runnable_memory_store_path() {
     assert_eq!(replay, first);
 
     let other = scope("s2");
-    assert_eq!(
-        store.read_current(&id("m1"), &[other]),
-        Err(MemoryStoreError::Storage(StorageError::ScopeMismatch))
-    );
+    assert_eq!(store.read_current(&id("m1"), &[other]), Ok(None));
 }
 
 #[test]
