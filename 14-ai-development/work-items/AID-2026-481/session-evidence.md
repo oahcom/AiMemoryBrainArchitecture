@@ -3,7 +3,7 @@
 ## Work item
 
 - Work Item ID: `AID-2026-481`
-- Related issue: [#1741](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1741)
+- Related issue: NONE
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Session UUID: `NOT_AVAILABLE`
 - Session reference: `NOT_RECORDED`
