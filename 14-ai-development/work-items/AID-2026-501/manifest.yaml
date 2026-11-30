@@ -1,7 +1,7 @@
 work_item_id: AID-2026-501
-prompt_sha256: "b92c26a72b6f7a02966093f8cb59be5d3aeb7560b6b0f12d8e0b24c66e471813"
+prompt_sha256: "f0ece0dfbd1804f2f004e1d0e1101055f95adb1d83f5047753818285a6c5a674"
 prompt_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
-prompt_file_blob_sha: "40ece763cdf1c01a7bca11aeab328e5dbd05e4c0"
+prompt_file_blob_sha: "f1d8a57669efe9895f3ee1b44f71376b37900d3a"
 prompt_commit_trace_initial_registration: true
 
 title: "Record the observed 2026-11-30 branch-protection strict transition on main"
@@ -109,8 +109,8 @@ session_evidence:
     implementing_ai_session: "NOT_AVAILABLE"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-501/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-501/prompt-v1.md"
-    executed_prompt_sha256: "b92c26a72b6f7a02966093f8cb59be5d3aeb7560b6b0f12d8e0b24c66e471813"
-    executed_prompt_bytes: 8092
+    executed_prompt_sha256: "f0ece0dfbd1804f2f004e1d0e1101055f95adb1d83f5047753818285a6c5a674"
+    executed_prompt_bytes: 8087
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_provenance: NOT_VERIFIED
