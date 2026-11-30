@@ -729,7 +729,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 2)
+        self.assertEqual(exit_code, 1)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -820,15 +820,94 @@ class ApiTransportRetryTests(unittest.TestCase):
 
 
 class AllOpenAggregationTests(unittest.TestCase):
-    """`--all-open` is a repository-level evidence audit, not a PR health gate.
+    """`--all-open` treats incomplete evidence differently from violations.
 
-    A single pull request may be ABSENT, STALE, FAILED or INCOMPLETE for reasons
-    the repository cannot fix from here (a conflicting head, a queued run, a
-    draft). Those verdicts are reported and never fail the audit; only
-    unavailable global evidence -- the open-pull-request list itself -- exits 2.
+    EXECUTED and INCOMPLETE are non-failing audit outcomes. ABSENT, STALE,
+    FAILED, MERGE_REF_STALE and MERGE_REF_UNAVAILABLE are confirmed violations
+    and fail the aggregate audit. Unavailable global evidence -- the
+    open-pull-request list itself -- exits 2.
     """
 
-    def test_per_pull_request_verdicts_are_reported_not_fatal(self):
+    def _run_all_open(self, verdicts):
+        numbers = list(range(100, 100 + len(verdicts)))
+        results = [
+            checker._result(
+                verdict,
+                head_sha=(str(number) * 40)[:40],
+                mergeable_state="clean",
+            )
+            for number, verdict in zip(numbers, verdicts)
+        ]
+
+        with (
+            patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}),
+            patch.object(
+                checker,
+                "open_pull_requests",
+                return_value=numbers,
+            ),
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=results,
+            ),
+            patch("sys.stdout", new_callable=io.StringIO),
+            patch("sys.stderr", new_callable=io.StringIO),
+        ):
+            return checker.main(["--all-open"])
+
+    def test_all_open_all_compliant_exits_zero(self):
+        self.assertEqual(
+            self._run_all_open(["EXECUTED", "EXECUTED"]),
+            0,
+        )
+
+    def test_all_open_incomplete_only_or_mixed_with_executed_exits_zero(self):
+        scenarios = [
+            ["INCOMPLETE"],
+            ["EXECUTED", "INCOMPLETE"],
+        ]
+
+        for verdicts in scenarios:
+            with self.subTest(verdicts=verdicts):
+                self.assertEqual(self._run_all_open(verdicts), 0)
+
+    def test_all_open_absent_exits_one(self):
+        self.assertEqual(self._run_all_open(["ABSENT"]), 1)
+
+    def test_all_open_stale_exits_one(self):
+        self.assertEqual(self._run_all_open(["STALE"]), 1)
+
+    def test_all_open_failed_exits_one(self):
+        self.assertEqual(self._run_all_open(["FAILED"]), 1)
+
+    def test_all_open_merge_ref_stale_exits_one(self):
+        self.assertEqual(self._run_all_open(["MERGE_REF_STALE"]), 1)
+
+    def test_all_open_merge_ref_unavailable_exits_one(self):
+        self.assertEqual(
+            self._run_all_open(["MERGE_REF_UNAVAILABLE"]),
+            1,
+        )
+
+    def test_single_pr_incomplete_still_exits_two(self):
+        result = checker._result(
+            "INCOMPLETE",
+            head_sha="a" * 40,
+            mergeable_state="clean",
+        )
+
+        with (
+            patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}),
+            patch.object(checker, "evaluate_pr", return_value=result),
+            patch("sys.stdout", new_callable=io.StringIO),
+            patch("sys.stderr", new_callable=io.StringIO),
+        ):
+            status = checker.main(["--pr", "1469"])
+
+        self.assertEqual(status, 2)
+
+    def test_all_open_failed_and_absent_exits_one(self):
         verdicts = [
             {
                 "verdict": "FAILED",
@@ -851,7 +930,7 @@ class AllOpenAggregationTests(unittest.TestCase):
         ):
             status = checker.main(["--all-open"])
 
-        self.assertEqual(status, 0)
+        self.assertEqual(status, 1)
 
     def test_unlistable_open_pull_requests_is_incomplete(self):
         with patch.object(

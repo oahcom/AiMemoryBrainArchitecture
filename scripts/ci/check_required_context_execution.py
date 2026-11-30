@@ -11,9 +11,16 @@ Verdicts:
     INCOMPLETE  execution is not yet established or evidence is unavailable
 
 Exit codes:
-    0 EXECUTED
-    1 ABSENT / STALE / FAILED / MERGE_REF_STALE / MERGE_REF_UNAVAILABLE
-    2 INCOMPLETE
+    --pr:
+        0 EXECUTED
+        1 ABSENT / STALE / FAILED / MERGE_REF_STALE / MERGE_REF_UNAVAILABLE
+        2 INCOMPLETE
+    --all-open:
+        0 all PRs are EXECUTED or INCOMPLETE
+        1 at least one PR is ABSENT / STALE / FAILED /
+          MERGE_REF_STALE / MERGE_REF_UNAVAILABLE
+        2 the open-pull-request listing cannot be read
+        Confirmed violations (exit 1) take precedence over INCOMPLETE (exit 2).
 """
 
 from __future__ import annotations
@@ -951,12 +958,21 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         worst = 0
+        violation_count = 0
+        incomplete_count = 0
         results = []
 
         for number in numbers:
             result = evaluate_pr(pr=number, **options)
             results.append({"pr": number, **result})
-            worst = max(worst, EXIT_CODES[result["verdict"]])
+
+            exit_code = EXIT_CODES[result["verdict"]]
+            worst = max(worst, exit_code)
+
+            if exit_code == 1:
+                violation_count += 1
+            elif exit_code == 2:
+                incomplete_count += 1
 
             if not args.json:
                 print(
@@ -973,20 +989,24 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(results, ensure_ascii=False, indent=2))
 
-        # Repository-level evidence audit, not a per-pull-request health gate.
-        # An individual pull request may legitimately lack runs, carry a stale
-        # head or sit behind a merge conflict; reporting that is the point. Only
-        # unavailable global evidence -- the open-pull-request list above, or
-        # the declared context inventory inside evaluate_pr -- is a failure, and
-        # both of those paths return 2 before reaching this line.
+        # INCOMPLETE is provisional evidence and does not fail the repository-
+        # wide audit. Only established per-PR violations produce exit 1.
+        # Violations take precedence over INCOMPLETE when both are present.
+        # Failure to read the global open-PR listing remains exit 2 above.
+        aggregate_exit = 1 if violation_count else 0
+        aggregate_verdict = "FAILED" if violation_count else "REPORTED"
+
         print(
             "ALL-OPEN SUMMARY: "
             f"pull_requests={len(results)} "
             f"worst_per_pull_request={worst} "
-            "verdict=REPORTED",
+            f"violations={violation_count} "
+            f"incomplete={incomplete_count} "
+            f"verdict={aggregate_verdict}",
             file=sys.stderr,
         )
-        return 0
+
+        return aggregate_exit
 
     result = evaluate_pr(pr=args.pr, **options)
 
