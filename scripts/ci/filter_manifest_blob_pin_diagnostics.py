@@ -32,6 +32,18 @@ CONSERVATION_SUMMARY_RE = re.compile(
 OCCURRENCE_SUMMARY_RE = re.compile(
     r"^conservation_occurrences=NOT_APPLICABLE_PHASE_ONE$"
 )
+
+# These are the blob field-family labels emitted by the checker in the
+# PATH_MISSING <kind> path=<not-declared> diagnostic form.
+BLOB_MISSING_KINDS = frozenset(
+    {
+        "blob_sha",
+        "blob_sha256",
+        "blob_bytes",
+        "bytes",
+        "prompt_snapshot",
+    }
+)
 INTEGRITY_SUMMARY_RE = re.compile(
     r"^integrity:\s+silent=\d+\s+unclassified=\d+\s+"
     r"duplicate_classifications=\d+\s+duplicate_occurrence_ids=\d+$"
@@ -82,13 +94,11 @@ def classify(line: str) -> str | None:
     if value.startswith("PATH_MISSING "):
         fields = value.split()
 
-        if len(fields) >= 2 and fields[1] in {
-            "blob_sha",
-            "blob_sha256",
-            "blob_bytes",
-            "bytes",
-            "prompt_snapshot",
-        }:
+        # Blob-field diagnostics use:
+        # PATH_MISSING <field-kind> path=<not-declared> ...
+        # Prompt-snapshot diagnostics use:
+        # PATH_MISSING prompt_snapshot path=<path> field=<field>
+        if len(fields) >= 2 and fields[1] in BLOB_MISSING_KINDS:
             return "blob"
 
         if len(fields) >= 2 and fields[1].startswith("path="):

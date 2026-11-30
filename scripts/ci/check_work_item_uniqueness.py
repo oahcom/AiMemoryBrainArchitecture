@@ -813,15 +813,21 @@ def check(
         assert len(head_map[work_item_id]) == 1
 
     blocked: dict[str, dict] = {}
-    if not registry_ref:
-        # Legacy mode: the base-tree ledger is the only claim source, so
-        # retain its original blocking behavior.
-        for claim in claims:
-            if claim["status"] not in BLOCKING_STATUSES:
-                continue
-            if is_own_claim(claim, pull_request, repository):
-                continue
-            blocked.setdefault(claim["work_item_id"], claim)
+    for claim in claims:
+        if claim["status"] not in BLOCKING_STATUSES:
+            continue
+        if registry_ref and pull_request is None:
+            # A push to main is post-merge: the authoritative claim already
+            # decided ownership before the merge, and a push carries no pull
+            # request identity to attribute ownership to. Re-evaluating
+            # ownership here would let the merged pull request's own claim
+            # block its own merge commit. The base-tree ledger mode is not
+            # post-merge and is unchanged: an unidentified candidate can
+            # never prove it owns a base-tree row.
+            continue
+        if is_own_claim(claim, pull_request, repository):
+            continue
+        blocked.setdefault(claim["work_item_id"], claim)
 
     violations: list[str] = []
     for work_item_id in sorted(introduced):
