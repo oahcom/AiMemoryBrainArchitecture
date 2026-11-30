@@ -134,26 +134,26 @@ Claim record:
 
 - Work item: AID-2026-540
 - Claim ref: refs/heads/aid-claims/AID-2026-540
-- Claim commit: NOT_RECORDED
+- Claim commit: 2ecd75505a740a61c558cff558ffff0831555b0f
 - Claim record pull_request_number: null
 
 Binding mechanism:
 
 - Event type: PR_BOUND
 - Tool: scripts/ci/bind_claim_to_pull_request.py
-- Pull request number: NOT_RECORDED
-- Authenticated actor: NOT_RECORDED
-- Event ID: NOT_RECORDED
-- Event ref: NOT_RECORDED
-- Event commit SHA: NOT_RECORDED
-- Event file: NOT_RECORDED
+- Pull request number: 1882
+- Authenticated actor: oahcom
+- Event ID: 20261130T204808Z-cf7b256aea1a
+- Event ref: refs/heads/aid-claim-events/AID-2026-540/20261130T204808Z-cf7b256aea1a
+- Event commit SHA: 6a95399f2ed3608b20737c6529a79ed2a98ebb42
+- Event file: scripts/ci/aid-claims/events/AID-2026-540/20261130T204808Z-cf7b256aea1a.yaml
 
 Acceptance:
 
-- Event ref creation HTTP result: NOT_RECORDED
-- Event read-back: NOT_RECORDED
-- Event claim_ref_sha matches claim ref object SHA: NOT_VERIFIED
-- Event related_pr matches the actual pull request: NOT_VERIFIED
+- Event ref creation HTTP result: 201 (create-only POST /git/refs)
+- Event read-back: refs/heads/aid-claim-events/AID-2026-540/20261130T204808Z-cf7b256aea1a = 6a95399f2ed3608b20737c6529a79ed2a98ebb42 (git ls-remote)
+- Event claim_ref_sha matches claim ref object SHA: VERIFIED (2ecd75505a740a61c558cff558ffff0831555b0f)
+- Event related_pr matches the actual pull request: VERIFIED (1882)
 
 Immutability:
 
