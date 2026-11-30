@@ -9,7 +9,7 @@ risk_rationale: >-
   helper and tests, and the required-merge auditor. It preserves the required
   job/context identity, existing gate checks, ruleset and branch-protection
   configuration, and the frozen RED_REQUIRED_MERGE baseline.
-status: DISPATCHED
+status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -24,7 +24,7 @@ tracking_issue: "#1753"
 prompt_file: "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
 prompt_file_blob_sha: "0a88465417ac1e5eac463fae7aac7d22e1430a14"
 prompt_sha256: "4c2e8e19fba28740cfc8e1751dd20171581e39e5d8737fb167a47d7b9deb124d"
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 
 scope:
   objective: >-
@@ -132,18 +132,26 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     The P2 auditor emits independent REQUIRED_CONTEXT_SUPERSESSION events for
     pre-merge failure-to-later-success pairs without changing the failure
     ratchet or baseline. The P1 workflow binds GOV-DOC-001 input identity to
     the job's Check Run summary and revalidates PR-body or merge-queue input
-    before successful finalization. Repository application and local tests are
-    reported passing; CI, independent review, and merge remain pending.
-  pull_request: PENDING
-  merge_commit: ""
-  implementation_commit: ""
-  ci_status: NOT_RUN
+    before successful finalization. Repository application and local tests
+    were reported passing.
+    Delivered as pull request #1778 and squash-merged as
+    3f32aafa56763e349276cffdb17897d22971a6cc on
+    2026-11-30T10:10:18Z. The final PR head was
+    df84937d885b8eafeb62038b24dd934fdf9e5f0b, with all 25
+    check runs successful. The earlier pending CI and merge statements
+    describe the pre-merge registration snapshot and are superseded by
+    this delivery record. Independent review and Owner acceptance remain
+    pending.
+  pull_request: 1778
+  merge_commit_sha: "3f32aafa56763e349276cffdb17897d22971a6cc"
+  implementation_commit_sha: "3f32aafa56763e349276cffdb17897d22971a6cc"
+  ci_status: SUCCESS
   files_changed:
     - "scripts/ci/check_red_required_merges.py"
     - "scripts/ci/test_check_red_required_merges.py"
@@ -159,5 +167,5 @@ implementation:
     - "REPORTED_PASS: python -m unittest test_check_red_required_merges.py - Ran 75 tests ... OK"
     - "REPORTED_PASS: python -m unittest test_bind_gov_doc_001_input.py - Ran 14 tests ... OK"
     - "REPORTED_PASS: python -m unittest test_failure_set_diff.py - Ran 10 tests ... OK"
-    - "NOT_RUN: exact-Head CI verification"
+    - "PASS: PR #1778 exact-head CI verification; head df84937d885b8eafeb62038b24dd934fdf9e5f0b; all 25 check runs successful"
     - "NOT_RUN: independent review"
