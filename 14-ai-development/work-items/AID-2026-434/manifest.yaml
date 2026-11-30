@@ -1,0 +1,207 @@
+work_item_id: AID-2026-434
+title: Fail closed when branch protection fingerprint fields are unverifiable
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Corrects a fail-open verification path in the branch-protection fingerprint
+  checker. When the complete branch-protection API response cannot be
+  retrieved, summary-only information must not be treated as proof of full
+  compliance. The change makes incomplete verification explicitly
+  non-successful, identifies every unverifiable fingerprint field, and
+  preserves the existing recorded fingerprint baseline. Regression tests
+  cover HTTP 401, 403, 404, and 200 responses, including strict-mode drift
+  and removal or weakening of review requirements. The workflow must
+  preserve the checker's non-successful result and must not claim full
+  protection verification when the required API permission is unavailable.
+status: IMPLEMENTATION_IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: user-authorized operator (delegated by account owner)
+date: 2026-11-29
+repository:
+  name: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+approval_scope:
+  type: Full-document
+evidence: 14-ai-development/work-items/AID-2026-434/evidence.md
+evidence_reference:
+  record: 14-ai-development/work-items/AID-2026-434/evidence.md
+  session: 14-ai-development/work-items/AID-2026-434/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-434/prompt-v1.md
+prompt_sha256: "60d1a90ebb5b14f5c5753965f46e664998915dec52442b2e89fde38a4a2a4ce7"
+prompt_file_blob_sha: "dc1da45959dedcedd7dd46b7c32270a3f52a850a"
+prompt_commit_trace_initial_registration: true
+supersession:
+  status: NONE
+archival:
+  status: ACTIVE
+canonical_scope_keywords:
+  - branch protection
+  - protection fingerprint
+  - fail closed
+  - unverifiable fields
+  - API permission
+  - CI gate
+scope:
+  objective: >-
+    Make the protection fingerprint checker fail closed whenever the full
+    branch-protection fingerprint cannot be retrieved and verified. A
+    branch-summary fallback may provide diagnostic information but must
+    never produce a successful full-compliance result while protected
+    fields such as strict, required_pull_request_reviews, and the other
+    full-fingerprint fields remain unverifiable. Use an explicitly
+    authorized credential with the minimum required read access when
+    available; otherwise report the result as incomplete and non-successful.
+  issue: "#1555"
+  files_to_change:
+    - scripts/ci/check_protection_fingerprint.py
+    - scripts/ci/test_check_protection_fingerprint.py
+    - .github/workflows/protection-fingerprint.yml
+    - 14-ai-development/work-items/AID-2026-434/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-434/evidence.md
+    - 14-ai-development/work-items/AID-2026-434/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-434/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  live_protection_observation: >-
+    Live strict=false differs from recorded strict=true and is classified
+    as LOOSENED. This work item does not eliminate that discrepancy by
+    changing the recorded baseline.
+  decisions:
+    - >-
+      Treat a full branch-protection fingerprint as verifiable only when
+      the complete /protection endpoint response is successfully retrieved
+      and every recorded fingerprint field can be evaluated.
+    - >-
+      Treat HTTP 401, 403, and 404 responses from the full /protection
+      endpoint as incomplete, non-successful verification. A branch-summary
+      response may be retained for diagnostic purposes but cannot establish
+      full compliance.
+    - >-
+      Explicitly identify every fingerprint field that remains unverifiable
+      when the full /protection response is unavailable. Do not silently
+      substitute summary fields, null values, defaults, or assumed values.
+    - >-
+      Use an explicitly authorized credential with the minimum required
+      read permission for full branch-protection retrieval when available.
+      Do not claim that the permission exists or that full verification
+      succeeded when the API denies access.
+    - >-
+      When a complete HTTP 200 /protection response is received, validate
+      every field in the recorded fingerprint, including strict and
+      required_pull_request_reviews.
+    - >-
+      Detect strict true-to-false drift and removal or weakening of
+      required pull-request review requirements as verification failures.
+    - >-
+      Preserve incomplete and degraded verification outcomes through the
+      GitHub Actions workflow. Do not convert an incomplete result,
+      diagnostic fallback, or checker failure into successful CI.
+    - >-
+      Preserve the existing protection fingerprint baseline. Do not modify
+      recorded expected values, remove protected fields, or repin the
+      baseline merely to suppress an unverifiable result.
+    - >-
+      Limit implementation changes to the protection fingerprint checker,
+      its regression tests, and the GitHub Actions workflow that invokes
+      the checker, together with the required work-item records.
+      Identify the invoking workflow from the repository before modifying
+      it; do not assume or invent a workflow path.
+    - >-
+      Record the exact tested commit SHA, GitHub Actions workflow run ID,
+      complete result, and process exit status for the final exact-head run.
+documentation:
+  - path: scripts/ci/check_protection_fingerprint.py
+    relationship: implementation
+  - path: scripts/ci/test_check_protection_fingerprint.py
+    relationship: implementation
+  - path: .github/workflows/protection-fingerprint.yml
+    relationship: implementation
+  - path: scripts/ci/baselines/protection-fingerprint.json
+    relationship: reference
+  - path: 14-ai-development/design/protection-fingerprint-ratchet.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-434/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-434/evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-434/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-434/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1555"
+    implementing_ai_session: 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-434/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-434/prompt-v1.md
+    executed_prompt_sha256: "60d1a90ebb5b14f5c5753965f46e664998915dec52442b2e89fde38a4a2a4ce7"
+    executed_prompt_bytes: 30067
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+acceptance:
+  required:
+    - HTTP 401, 403, and 404 responses from the full /protection endpoint produce a non-successful incomplete result and explicitly identify every field that remains unverifiable. Summary-only comparison must not return full-compliance success.
+    - A complete HTTP 200 /protection response validates every field in the recorded fingerprint, including strict and required_pull_request_reviews.
+    - Regression tests cover HTTP 401, 403, 404, and 200, including strict true-to-false drift and removal or weakening of review requirements.
+    - The workflow does not convert an incomplete or degraded result into success, and does not claim full protection verification when the required API permission is unavailable.
+    - The existing protection fingerprint baseline is not changed merely to suppress an unverifiable result.
+    - The final exact-head workflow run records the tested commit SHA, run ID, complete result, and exit status.
+  status: PENDING_CI
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0a1b3c-4eb8-83ec-b8db-3edd54c94988; coordinator performs file application"
+  reviewer_identity: "NOT_ASSIGNED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-434/evidence.md"
+    - "14-ai-development/work-items/AID-2026-434/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Implements fail-closed branch-protection fingerprint verification.
+    The checker must distinguish complete verification from incomplete
+    retrieval, retain summary-only information exclusively for diagnostics,
+    identify all unverifiable fingerprint fields, and return a non-successful
+    result when full verification is unavailable. Complete HTTP 200 responses
+    must validate every recorded field, including strict and
+    required_pull_request_reviews. Regression coverage must exercise
+    HTTP 401, 403, 404, and 200, including strict-mode drift and weakened
+    review requirements. The invoking GitHub Actions workflow must preserve
+    unsuccessful outcomes and must not claim full verification without the
+    required API permission. The existing fingerprint baseline is preserved.
+  files_changed:
+    - scripts/ci/check_protection_fingerprint.py
+    - scripts/ci/test_check_protection_fingerprint.py
+    - .github/workflows/protection-fingerprint.yml
+    - 14-ai-development/work-items/AID-2026-434/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-434/evidence.md
+    - 14-ai-development/work-items/AID-2026-434/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-434/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "cd scripts/ci && python3 -m unittest -v test_check_protection_fingerprint"
+    - "Verify HTTP 401, 403, and 404 produce incomplete non-successful results and identify every unverifiable field"
+    - "Verify summary-only diagnostic fallback cannot produce full-compliance success"
+    - "Verify complete HTTP 200 responses validate every recorded fingerprint field"
+    - "Verify strict true-to-false drift is detected"
+    - "Verify removal and weakening of required pull-request review requirements are detected"
+    - "Verify the existing degraded-result regression expectation is changed from exit 0 to non-success"
+    - "Verify the workflow preserves incomplete and degraded checker outcomes"
+    - "Verify unavailable API permission does not produce a full-verification claim"
+    - "Verify the existing protection fingerprint baseline remains unchanged"
+    - "Verify final exact-head workflow run records tested commit SHA, run ID, complete result, and exit status"
+carrier:
+  branch: fix/2026-11-29-aid433-protection-fingerprint-fail-closed
+  pull_request: 1698
+  merge_method: squash
+  merge_sha: PENDING
