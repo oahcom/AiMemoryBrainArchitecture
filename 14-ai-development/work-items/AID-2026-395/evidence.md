@@ -257,6 +257,8 @@ No approval, acceptance, or issue-closure status is implied by this evidence upd
 
 ## E11 — four canonical link-only repairs (Issue #1613)
 
+Rows 2–5 of E10 refer to the same four canonical references repaired in E11, and E11's measured result supersedes the UNRESOLVED statuses recorded in those rows.
+
 This follow-up repairs four of the five remaining wrong-root references
 identified in the original evidence.
 
