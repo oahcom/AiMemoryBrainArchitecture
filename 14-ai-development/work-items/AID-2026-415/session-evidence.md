@@ -79,6 +79,7 @@ implementing_ai_session: 6b093317-85b8-83ec-9aa9-91b47ca5f770
 
 ```yaml
 role: MAIN_DECISION_AND_COORDINATION
+implementing_ai_session: 6b093317-85b8-83ec-9aa9-91b47ca5f770
 session_reference_status: RECORDED
 executed_prompt_provenance: NOT_VERIFIED
 issue_refs:
