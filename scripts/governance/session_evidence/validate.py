@@ -1095,6 +1095,85 @@ def _extract_field(body: str, label: str) -> str | None:
 
     return None
 
+
+def _related_issue_field_counts(
+    body: str,
+) -> tuple[int, int, bool]:
+    """Count canonical and aliased Related Issue fields and detect NONE.
+
+    Scan every field instead of relying on _extract_field(), which returns
+    only the first matching field. This prevents a second or aliased field
+    from turning an ambiguous declaration into an accepted NONE.
+    """
+    canonical_count = 0
+    total_count = 0
+    contains_none = False
+    lines = _field_lines_without_fenced_code(body.splitlines())
+
+    for index, line in enumerate(lines):
+        scan_line = _mask_inline_code_spans(line)
+        heading = re.fullmatch(
+            r"#{1,6}\s+(.+?)\s*#*\s*",
+            scan_line.strip(),
+        )
+
+        if heading:
+            label = _normalise_label(heading.group(1))
+            inline_value = None
+        else:
+            match = re.match(
+                r"^\s*([^:]+?)\s*:\s*(.*?)\s*$",
+                scan_line,
+            )
+            if not match:
+                continue
+
+            label = _normalise_label(match.group(1))
+            inline_value = line[match.start(2):match.end(2)]
+
+        if FIELD_ALIASES.get(label, label) != "related issue(s)":
+            continue
+
+        total_count += 1
+        if label == "related issue(s)":
+            canonical_count += 1
+
+        value = _field_value_from_lines(
+            lines,
+            index,
+            inline_value,
+        )
+        if re.search(r"\bNONE\b", value, flags=re.IGNORECASE):
+            contains_none = True
+
+    return canonical_count, total_count, contains_none
+
+
+def _explicit_no_related_issue_declaration(body: str) -> bool:
+    """Accept only one canonical Related issue(s): NONE declaration."""
+    canonical_count, total_count, contains_none = (
+        _related_issue_field_counts(body)
+    )
+
+    if not contains_none:
+        return False
+
+    field = _extract_field(body, "Related issue(s)")
+    if field is None or field.strip() != "NONE":
+        raise ValidationError(
+            "PR description: malformed no-related-Issue declaration; "
+            "use the exact value NONE"
+        )
+
+    if canonical_count != 1 or total_count != 1:
+        raise ValidationError(
+            "PR description: NONE requires exactly one canonical "
+            "Related issue(s) field and no aliases or duplicates"
+        )
+
+    return True
+
+
 def _parse_status(value: str | None, location: str) -> str:
     if value is None:
         raise ValidationError(
@@ -1406,6 +1485,9 @@ def parse_related_issues(
     body: str,
     repo: str,
 ) -> list[int]:
+    if _explicit_no_related_issue_declaration(body):
+        return []
+
     field = _extract_field(body, "Related issue(s)")
 
     if field is None:
@@ -1511,6 +1593,7 @@ def parse_pr_issue_table(
 
     result = {}
     index = header_index + 1
+    separator_seen = False
 
     while index < len(lines):
         stripped = lines[index].strip()
@@ -1555,6 +1638,11 @@ def parse_pr_issue_table(
             re.fullmatch(r":?-{3,}:?", cell)
             for cell in cells
         ):
+            if separator_seen:
+                raise ValidationError(
+                    "PR mapping table: duplicate separator row"
+                )
+            separator_seen = True
             index += 1
             continue
 
@@ -1605,9 +1693,18 @@ def parse_pr_issue_table(
         result[number] = (status, row_refs)
         index += 1
 
+    no_related_issues = _explicit_no_related_issue_declaration(body)
+
     if not result:
+        if no_related_issues and separator_seen:
+            return {}
         raise ValidationError(
             "PR mapping table has no Issue rows"
+        )
+
+    if no_related_issues:
+        raise ValidationError(
+            "PR mapping table: NONE cannot be combined with Issue rows"
         )
 
     return result
@@ -3329,7 +3426,7 @@ def _run_checks(ctx: ValidationContext) -> str:
     # a declaration error rather than a resolution error.
     related_field = _extract_field(ctx.body, "Related issue(s)")
 
-    if related_field and related_field.strip() and not ctx.issues:
+    if related_field and related_field.strip() and not ctx.issues and not _explicit_no_related_issue_declaration(ctx.body):
         raise ValidationError(
             "Internal error: declared Related issue(s) were not "
             "resolved before validation"
