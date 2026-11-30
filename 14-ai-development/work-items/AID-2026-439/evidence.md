@@ -1,3 +1,47 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-439/evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Authoring record; repository application, local tests, CI, independent review and Owner acceptance are not verified."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-439"
+      - "Issue #1702"
+      - "DUAL-AUTHORITY A-to-B projection registration"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Evidence — AID-2026-439
 
 Work item: AID-2026-439
@@ -65,9 +109,9 @@ required-context list is modified by this registration.
 `prompt-v1.md` is a RECONSTRUCTED SNAPSHOT (original execution prompt
 NOT_RETRIEVED, provenance NOT_VERIFIED). Its pins:
 
-- bytes: 3051
-- SHA-256: 427724561009b7830bce8b3cc7bb7b802566635465d05f27c252316f4c814ab4
-- git blob SHA: d1bde75d302ceed6faea771b7a8eac523526615d
+- bytes: 4364
+- SHA-256: ed24fead2b184b4afafc864a8d817fdd12c9355c33176491f6bb915b53ab61e2
+- git blob SHA: c42a3382056d8bf2b14a0e999c9b64e2da5237d8
 
 ## Local verification at registration time
 
