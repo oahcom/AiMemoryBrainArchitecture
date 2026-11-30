@@ -6,7 +6,7 @@ risk_rationale: >-
   Bookkeeping only. This work item exists because the Session Evidence gate
   requires every pull request that declares AI-assisted work to name a work
   item whose manifest carries a canonical session-evidence entry. It records
-  the authoring session behind PR #1685 and asserts nothing about that pull
+  the authoring context behind PR #1685 and asserts nothing about that pull
   request's behaviour: it changes no checker, no baseline, no workflow, no
   branch protection and no review-contract rule.
 status: DISPATCHED
@@ -27,8 +27,8 @@ prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
-    Supply the PR-level Session Evidence entry that PR #1685 must declare,
-    without changing that pull request's implementation scope.
+    Supply a PR-level Session Evidence work-item record for PR #1685 without
+    changing that pull request's implementation scope.
   in_scope:
     - "14-ai-development/work-items/AID-2026-427/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
@@ -36,8 +36,8 @@ scope:
   out_of_scope:
     - "Redefining the implementation scope of PR #1685."
     - "Changing any review-contract rule, baseline or violation taxonomy."
-    - "Repairing the independent AID-2026-034 finding on main."
     - "Changing workflows, branch protection or required contexts."
+    - "Claiming implementation, review, approval or acceptance not evidenced by this work item."
   contract:
     - "The PR-level declaration stays AI-assisted work: YES."
     - "The PR-level evidence reference points at this work item's session-evidence.md."
@@ -45,17 +45,22 @@ scope:
     - "No session UUID, review verdict or Owner acceptance is fabricated."
 
 evidence:
-  - "The Session Evidence gate rejected PR #1685 with: MISSING: Issue #1500: reference does not resolve to an Issue."
-  - "After the reference was corrected to #1701, the gate rejected the body with: PR description: missing per-Issue mapping table."
-  - "With the table present, the gate rejected Work Item ID NONE under AI-assisted work YES."
+  - "The Session Evidence gate previously rejected PR #1685 with: MISSING: Issue #1500: reference does not resolve to an Issue."
+  - "After the reference was corrected to #1701, the gate reported that the PR description lacked a per-Issue mapping table."
+  - "A subsequent validation reported that Work Item ID NONE was incompatible with AI-assisted work YES."
   - "The gate requires a named work item whose manifest carries a canonical session-evidence entry."
-  - "All observations are operator-supplied from local runs of scripts/governance/session_evidence/validate.py; no independent reproduction is claimed."
+  - "The observations above are operator-supplied results from local runs of scripts/governance/session_evidence/validate.py; no independent reproduction is claimed."
+  - "The current PR-level session record is maintained separately under AID-2026-431; this record does not claim an unavailable platform session UUID."
 
 documentation:
+  - path: "14-ai-development/work-items/AID-2026-427/manifest.yaml"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-427/session-evidence.md"
     relationship: evidence
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: reference
 
 session_evidence:
   - role: authoring
@@ -82,9 +87,9 @@ review:
 implementation:
   status: NOT_STARTED
   summary: >-
-    This record supplies Session Evidence only. No implementation commit is
-    claimed for this work item; the review-contract change it documents lives
-    in PR #1685 under its own history.
+    This record supplies Session Evidence bookkeeping only. No implementation
+    commit is claimed for this work item; the review-contract change it
+    documents lives in PR #1685 under its own history.
   pull_request: "#1685"
   merge_commit: ""
   implementation_commit: ""
