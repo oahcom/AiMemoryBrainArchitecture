@@ -31,7 +31,10 @@ scope:
     Synchronize the protection fingerprint baseline with the observed
     19-context branch protection configuration and restore authorized full-mode
     workflow reads with explicit diagnostics for HTTP 401, 403, and 404
-    responses, without changing the checker or existing tests.
+    responses. A narrowly bounded follow-up also corrects the existing
+    required-context execution self-test so that its --all-open expectations
+    match the report-only contract implemented by the checker. The follow-up
+    does not change checker behavior, exit policy, or required check contexts.
   issue: "NOT_ASSIGNED"
   issue_refs: []
   in_scope:
@@ -42,9 +45,11 @@ scope:
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
     - ".github/workflows/protection-fingerprint.yml"
+    - "scripts/ci/test_check_required_context_execution.py"
   out_of_scope:
     - "Do not modify the protection fingerprint checker."
-    - "Do not modify existing tests."
+    - "Do not modify the protection fingerprint checker tests."
+    - "Do not modify unrelated existing tests."
     - "Do not modify branch protection settings."
     - "Do not modify repository rulesets."
     - "Do not modify required check contexts."
@@ -53,12 +58,19 @@ scope:
       17 required contexts and strict:false is an existing documentation
       discrepancy to be handled separately.
   change_boundary: >-
-    Changes are limited to the work-item records and index, the protection
-    fingerprint baseline, and the protection-fingerprint workflow. The
-    implementation does not claim to change repository protection policy,
-    required contexts, rulesets, or checker behavior. The baseline records
-    the measured live strict=true configuration. No live branch-protection
-    write operation is included in this PR.
+    Changes are limited to the original work-item records and index, the
+    protection fingerprint baseline, and the protection-fingerprint workflow,
+    together with the narrowly scoped follow-up correction to
+    scripts/ci/test_check_required_context_execution.py and the corresponding
+    work-item records. The follow-up changes only the stale self-test
+    expectations for the existing --all-open report-only behavior. It does not
+    change scripts/ci/check_required_context_execution.py, the checker's
+    report-only behavior, per-PR exit aggregation, CLI argument constraints,
+    or required check contexts. The original implementation does not claim to
+    change repository protection policy, required contexts, rulesets, or
+    checker behavior. The baseline records the measured live strict=true
+    configuration. No live branch-protection write operation is included in
+    the original implementation PR or this follow-up.
 
 evidence:
   - >-

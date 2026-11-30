@@ -700,7 +700,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(kwargs["require_test_merge"], True)
         self.assertEqual(evaluated_prs, [1469])
 
-    def test_cli_all_open_preserves_full_audit_and_exit_aggregation(self):
+    def test_cli_all_open_reports_full_audit_without_per_pr_exit_aggregation(self):
         verdicts = {
             10: "EXECUTED",
             11: "ABSENT",
@@ -726,10 +726,11 @@ class RequiredContextExecutionTests(unittest.TestCase):
                 "evaluate_pr",
                 side_effect=evaluate_pr,
             ) as evaluate_many,
+            patch("sys.stderr", new_callable=io.StringIO) as stderr,
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 2)
+        self.assertEqual(exit_code, 0)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -743,6 +744,11 @@ class RequiredContextExecutionTests(unittest.TestCase):
                 call.kwargs["require_test_merge"] is False
                 for call in evaluate_many.call_args_list
             )
+        )
+        self.assertIn(
+            "ALL-OPEN SUMMARY: pull_requests=3 "
+            "worst_per_pull_request=2 verdict=REPORTED",
+            stderr.getvalue(),
         )
 
     def test_cli_all_open_audits_each_listed_pr(self):
@@ -776,8 +782,9 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(audited, numbers)
 
     def test_cli_rejects_mutually_exclusive_scope_arguments(self):
-        with self.assertRaises(SystemExit) as ctx:
-            checker.main(["--pr", "1469", "--all-open"])
+        with patch("sys.stderr", new_callable=io.StringIO):
+            with self.assertRaises(SystemExit) as ctx:
+                checker.main(["--pr", "1469", "--all-open"])
 
         self.assertEqual(ctx.exception.code, 2)
 

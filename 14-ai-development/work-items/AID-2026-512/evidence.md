@@ -185,3 +185,83 @@ The replacement credential was independently measured to be able to read:
 with HTTP 200.
 
 The live protection baseline is recorded according to the measured value `strict: true` and 19 contexts. This PR contains no branch-protection write operation.
+
+## 7. Follow-up correction to the required-context execution self-test
+
+This follow-up corrects a stale test expectation introduced by the original
+AID-2026-512 implementation commit. It does not change the implementation
+contract established by that commit.
+
+The original implementation commit is:
+
+- Commit: `6e8264672`
+- Original pull request: [#1795](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1795)
+- Original pull request status: merged
+- Original implementation commit is present in the subsequent history of
+  `main`.
+
+The `--all-open` behavior implemented by
+`scripts/ci/check_required_context_execution.py` is report-only with respect
+to individual pull-request execution deficiencies. It reports those
+deficiencies and produces an aggregate summary; it does not convert an
+individual pull request's missing, stale, or incomplete runs into a
+repository-level nonzero exit code. The repository-level audit fails when
+the global evidence needed to perform the audit is unavailable.
+
+The self-test had retained the previous exit-code expectation and therefore
+asserted exit code 2 for an all-open audit that correctly returned exit code
+0. The test was corrected to assert the report-only result and its aggregate
+summary. The mutually exclusive `--all-open` and `--pr` argument test was
+also adjusted to capture the expected argparse diagnostic rather than emit
+it as uncontrolled test output.
+
+The follow-up changes exactly:
+
+- `scripts/ci/test_check_required_context_execution.py`
+
+The follow-up does not change:
+
+- `scripts/ci/check_required_context_execution.py`;
+- the checker's `--all-open` behavior;
+- the checker's report-only treatment of individual pull-request results;
+- the checker's global-evidence failure conditions;
+- the `--all-open` / `--pr` mutual-exclusion rule;
+- branch protection, repository rulesets, or required check contexts.
+
+The follow-up branch is
+`fix/aid-2026-512-required-context-audit-selftest`, based on `main` at:
+
+`3d39fdedb59f06a4d7568d8849ee3bcc98b0317f`
+
+Local verification after the test correction:
+
+```text
+Command:
+python scripts/ci/test_check_required_context_execution.py
+
+Exit code: 0
+Result: PASS
+```
+
+The same command failed before the correction with exit code 1 and:
+
+```text
+AssertionError: 0 != 2
+```
+
+This before/after result establishes that the test expectation was stale and
+that the corrected test accepts the existing report-only implementation
+contract. It does not establish that CI passed on the follow-up branch.
+No follow-up PR number, follow-up commit SHA, platform-required check result,
+independent review, or Owner acceptance is asserted by this evidence entry.
+
+The follow-up prompt was authored by the operator and delivered to an external
+model session. Its transmission provenance is not cryptographically bound
+and remains `NOT_VERIFIED`. The operator's records identify the ChatGPT
+conversation used for the follow-up as
+`6b0d3b1f-8248-83ec-9946-02b1435f9842` under account `acct2`. This is an
+operator-recorded conversation reference, not a platform-authenticated
+implementing-session identity.
+
+The original AID-2026-512 prompt snapshot remains the original task prompt.
+This follow-up does not replace or retroactively alter that snapshot.

@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Authoring-session record; original platform session identity and transmission provenance have not been independently verified."
+      last_verification_note: "Authoring-session record; original platform session identity and transmission provenance have not been independently verified. Follow-up local self-test verification is recorded in the follow-up section; platform session identity remains NOT_RECORDED and follow-up prompt provenance remains NOT_VERIFIED."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -182,6 +182,120 @@ The following items could not be obtained for this record:
 - Original prompt transmission provenance: the prompt snapshot was
   reconstructed from the operator's instruction, so its authenticity is not
   cryptographically bound to the platform.
+
+# Follow-up self-test correction
+
+This is a follow-up implementation session for AID-2026-512. It corrects
+the stale `--all-open` self-test expectation introduced by the original
+AID-2026-512 implementation commit. It does not replace the original
+protection-fingerprint implementation session or its prompt snapshot.
+
+- Work item: `AID-2026-512`
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Follow-up branch: `fix/aid-2026-512-required-context-audit-selftest`
+- Follow-up base branch: `main`
+- Follow-up base commit:
+  `3d39fdedb59f06a4d7568d8849ee3bcc98b0317f`
+- Original implementation commit: `6e8264672`
+- Original implementation PR: #1795
+- Original implementation PR status: merged
+
+## Actual AI input and session reference
+
+The operator-authored follow-up instruction requested a correction limited
+to `scripts/ci/test_check_required_context_execution.py`, with the existing
+report-only `--all-open` checker behavior treated as authoritative.
+
+The instruction specified these observed facts:
+
+- The original implementation commit introduced the stale self-test
+  expectation.
+- The checker returns exit code 0 for the report-only `--all-open` audit.
+- The old test expected exit code 2 and failed with
+  `AssertionError: 0 != 2`.
+- The corrected test must assert exit code 0 and the aggregate
+  `ALL-OPEN SUMMARY` output.
+- The checker implementation and its report-only contract must remain
+  unchanged.
+- The `--all-open` and `--pr` mutual-exclusion behavior must remain tested.
+
+The operator's records identify the ChatGPT conversation used for this
+follow-up as:
+
+- Conversation reference: `6b0d3b1f-8248-83ec-9946-02b1435f9842`
+- Account reference: `acct2`
+- Operator-recorded reply artifact for the ruling:
+  `reply-6b0d3b1f-042309.md`
+- Operator-recorded reply artifact for this PR's prose:
+  `reply-6b0d3b1f-044902.md`
+
+These are operator-recorded references. They are not a platform-authenticated
+session identity and do not establish cryptographic prompt transmission
+provenance. The implementing platform session identity therefore remains
+`NOT_RECORDED`; follow-up prompt provenance remains `NOT_VERIFIED`.
+
+The original `prompt-v1.md` remains the snapshot of the original
+AID-2026-512 task. This follow-up instruction is not appended to or
+substituted for that original prompt snapshot.
+
+## AI-visible output
+
+The follow-up correction changes only:
+
+`scripts/ci/test_check_required_context_execution.py`
+
+The test changes align the all-open test with the existing report-only
+checker contract:
+
+- The all-open test now expects exit code 0.
+- It asserts the aggregate summary:
+  `ALL-OPEN SUMMARY: pull_requests=3 worst_per_pull_request=2 verdict=REPORTED`.
+- The expected argparse diagnostic for mutually exclusive `--all-open`
+  and `--pr` arguments is captured during the negative test.
+
+The checker implementation
+`scripts/ci/check_required_context_execution.py` is unchanged.
+
+No branch-protection setting, ruleset, required check context, or
+protection-fingerprint implementation is changed by this follow-up.
+
+## Verification record
+
+The following local command was run after the follow-up test correction:
+
+```text
+python scripts/ci/test_check_required_context_execution.py
+```
+
+- Exit code: `0`
+- Result: PASS
+
+Before the correction, the same test command exited with code `1` because
+the stale test expected exit code 2 while the checker correctly returned
+exit code 0:
+
+```text
+AssertionError: 0 != 2
+```
+
+This is local verification only. It is not evidence of a successful
+follow-up PR workflow run or of all platform-required contexts passing.
+
+No follow-up PR number, follow-up commit SHA, independent review, merge
+decision, or Owner acceptance is recorded in this session entry.
+
+## Unavailable / not recorded
+
+The following remain unavailable or unverified for this follow-up:
+
+- Platform-authenticated implementing session identity:
+  `NOT_RECORDED`.
+- Cryptographically verified follow-up prompt transmission provenance:
+  `NOT_VERIFIED`.
+- Follow-up PR workflow results and required-context completion:
+  `NOT_RECORDED`.
+- Independent review and Owner acceptance:
+  `NOT_RECORDED`.
 
 # Current disposition
 
