@@ -188,6 +188,46 @@ def record_for(work_item_id: str, **overrides) -> str:
 def manifest(work_item_id: str) -> str:
     return f"work_item_id: {work_item_id}\ntitle: t\n"
 
+def stage0_manifest(
+    proposed_id: str,
+    identifier_status: str | None = (
+        "coordinator_verified_unique_see_identifier_evidence"
+    ),
+) -> str:
+    identifier_status_line = (
+        f'  identifier_status: "{identifier_status}"\n'
+        if identifier_status is not None
+        else ""
+    )
+    return (
+        'manifest_version: "1.0"\n'
+        'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+        'registration_stage: "STAGE_0"\n'
+        'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+        '\n'
+        'work_item:\n'
+        f'  proposed_id: "{proposed_id}"\n'
+        f'{identifier_status_line}'
+        '  title: "Stage 0 registration fixture"\n'
+        '  requirement_id: "REQ-08"\n'
+        '  requirement_issue: '
+        '"https://github.com/oahcom/AiMemoryBrainArchitecture/issues/348"\n'
+        '  coordination_issue: '
+        '"https://github.com/oahcom/AiMemoryBrainArchitecture/issues/345"\n'
+        '  work_class: "ARCHITECTURE_DESIGN"\n'
+        '  risk_level: "R3_SECURITY_AND_PROTOCOL"\n'
+        '  priority: "PENDING_AUTHORITY_DECISION"\n'
+        '\n'
+        'repository:\n'
+        '  name: "oahcom/AiMemoryBrainArchitecture"\n'
+        '  url: "https://github.com/oahcom/AiMemoryBrainArchitecture"\n'
+        '  baseline_branch: "main"\n'
+        '  baseline_commit: '
+        '"c970c4a61b623c1f127624f60666b0a27e7e0594"\n'
+        '  known_architecture_invariants: '
+        '"33b037318e459ebb73bea33b3186f31a41d5dcfe"\n'
+    )
+
 
 class ClaimToolTests(unittest.TestCase):
     def claim(self, api, **overrides):
@@ -735,6 +775,261 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertIn("UNCLAIMED_ID", output)
 
 
+    def test_stage0_proposed_id_is_accepted_without_tree_mismatch(self):
+        path = "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        self.fixture.write(path, stage0_manifest("AID-2026-381"))
+        self.base = self.fixture.commit("stage0 registration base")
+
+        self.fixture.write(
+            path,
+            stage0_manifest("AID-2026-381").replace(
+                'registration_status: "PENDING_COORDINATOR_REGISTRATION"',
+                'registration_status: "UPDATED_REGISTRATION"',
+            ),
+        )
+        head = self.fixture.commit("update stage0 registration")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_stage0_missing_proposed_id_is_rejected(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            """manifest_version: "1.0"
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+registration_stage: "STAGE_0"
+registration_status: "PENDING_COORDINATOR_REGISTRATION"
+work_item:
+  title: "Missing proposed identity"
+""",
+        )
+        head = self.fixture.commit("stage0 registration without proposed id")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("None", output)
+
+    def test_stage0_invalid_proposed_id_is_rejected(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            stage0_manifest("NOT-A-VALID-AID"),
+        )
+        head = self.fixture.commit("stage0 registration with invalid proposed id")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("NOT-A-VALID-AID", output)
+
+    def test_ordinary_manifest_does_not_fall_back_to_nested_proposed_id(self):
+        path = "14-ai-development/work-items/AID-2026-381/manifest.yaml"
+        self.fixture.write(
+            path,
+            """work_item_id: AID-2026-381
+aid: AID-2026-381
+title: Ordinary manifest
+work_item:
+  proposed_id: AID-2026-382
+""",
+        )
+        self.base = self.fixture.commit("ordinary flat identity base")
+
+        self.fixture.write(
+            path,
+            """work_item_id: AID-2026-381
+aid: AID-2026-381
+title: Updated ordinary manifest
+work_item:
+  proposed_id: AID-2026-382
+""",
+        )
+        head = self.fixture.commit("update ordinary flat identity")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_stage0_top_level_identity_ignores_unapproved_nested_identity(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            """work_item_id: AID-2026-381
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+work_item:
+  proposed_id: AID-2026-382
+  title: Unapproved nested identity candidate
+""",
+        )
+        head = self.fixture.commit("stage0 unapproved nested identity")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+        self.assertNotIn("INCOMPLETE", output)
+
+    def test_stage0_approved_proposed_id_conflicting_with_top_level_is_rejected(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+            """work_item_id: AID-2026-381
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+work_item:
+  proposed_id: AID-2026-382
+  identifier_status: coordinator_verified_unique_see_identifier_evidence
+  title: Approved but conflicting nested identity
+""",
+        )
+        head = self.fixture.commit("stage0 approved conflicting identity fields")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("AID-2026-381", output)
+        self.assertIn("AID-2026-382", output)
+
+    def test_stage0_aid_2026_025_date_only_change_has_no_tree_mismatch(self):
+        path = (
+            "14-ai-development/work-items/AID-2026-025/manifest.yaml"
+        )
+        original = """manifest_version: "1.0"
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+registration_stage: "STAGE_0"
+registration_status: "PENDING_COORDINATOR_REGISTRATION"
+
+work_item:
+  proposed_id: "AID-2026-025"
+  identifier_status: "coordinator_verified_unique_see_identifier_evidence"
+  title: "REQ-08 Identity and Security Contract Before Portable Memory Exchange"
+  requirement_id: "REQ-08"
+  requirement_issue: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/348"
+  related_requirements:
+    - id: "REQ-07"
+      issue: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/347"
+    - id: "REQ-09"
+      issue: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/349"
+  coordination_issue: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/345"
+  work_class: "ARCHITECTURE_DESIGN"
+  risk_level: "R3_SECURITY_AND_PROTOCOL"
+  priority: "PENDING_AUTHORITY_DECISION"
+
+repository:
+  name: "oahcom/AiMemoryBrainArchitecture"
+  url: "https://github.com/oahcom/AiMemoryBrainArchitecture"
+  baseline_branch: "main"
+  baseline_commit: "c970c4a61b623c1f127624f60666b0a27e7e0594"
+  known_architecture_invariants: "33b037318e459ebb73bea33b3186f31a41d5dcfe"
+"""
+        self.fixture.write(path, original)
+        self.base = self.fixture.commit("AID-2026-025 Stage 0 base")
+
+        updated = original.replace(
+            '\nrepository:\n',
+            '\ndate: "2026-11-20"\nrepository:\n',
+            1,
+        )
+        self.fixture.write(path, updated)
+        head = self.fixture.commit("insert date into AID-2026-025")
+
+        code, output = self.check(head)
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_stage0_missing_identifier_status_fails_incomplete(self):
+        work_item_id = "AID-2026-422"
+        path = (
+            "14-ai-development/work-items/"
+            f"{work_item_id}/manifest.yaml"
+        )
+        self.fixture.write(
+            path,
+            stage0_manifest(work_item_id, identifier_status=None),
+        )
+        head = self.fixture.commit("stage0 without identifier status")
+
+        code, output = self.check(head)
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("WORK ITEM ID CLAIM: INCOMPLETE", output)
+        self.assertIn("identifier_status", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_stage0_wrong_identifier_status_fails_incomplete(self):
+        work_item_id = "AID-2026-422"
+        path = (
+            "14-ai-development/work-items/"
+            f"{work_item_id}/manifest.yaml"
+        )
+        self.fixture.write(
+            path,
+            stage0_manifest(
+                work_item_id,
+                identifier_status="unverified",
+            ),
+        )
+        head = self.fixture.commit("stage0 with unverified identifier status")
+
+        code, output = self.check(head)
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("WORK ITEM ID CLAIM: INCOMPLETE", output)
+        self.assertIn("identifier_status", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_stage0_top_level_identity_ignores_unapproved_nested_identity(self):
+        work_item_id = "AID-2026-422"
+        path = (
+            "14-ai-development/work-items/"
+            f"{work_item_id}/manifest.yaml"
+        )
+        content = (
+            f"work_item_id: {work_item_id}\n"
+            + stage0_manifest(
+                "AID-2026-999",
+                identifier_status="unverified",
+            )
+        )
+        self.fixture.claim(work_item_id, record_for(work_item_id))
+        self.fixture.write(path, content)
+        head = self.fixture.commit(
+            "stage0 top-level identity with unapproved nested declaration"
+        )
+
+        code, output = self.check(head)
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+        self.assertNotIn("INCOMPLETE", output)
+
+    def test_stage0_approved_nested_invalid_id_is_rejected(self):
+        work_item_id = "AID-2026-422"
+        path = (
+            "14-ai-development/work-items/"
+            f"{work_item_id}/manifest.yaml"
+        )
+        self.fixture.write(
+            path,
+            stage0_manifest(
+                "NOT-AN-AID",
+                identifier_status=(
+                    "coordinator_verified_unique_see_identifier_evidence"
+                ),
+            ),
+        )
+        head = self.fixture.commit(
+            "stage0 with approved but invalid proposed identity"
+        )
+
+        code, output = self.check(head)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("NOT-AN-AID", output)
+        self.assertNotIn("WORK ITEM ID CLAIM: INCOMPLETE", output)
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         with open(WORKFLOW, encoding="utf-8") as handle:
