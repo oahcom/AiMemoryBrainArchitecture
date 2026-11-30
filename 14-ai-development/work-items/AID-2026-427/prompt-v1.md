@@ -1,3 +1,47 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-427/prompt-v1.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Authored from the supplied task input; provenance remains NOT_VERIFIED."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-427"
+      - "Issue #1701"
+      - "PR #1685 Session Evidence record"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # 第 7 轮：Session Evidence 换了新校验器（main 合入），`Work Item ID: NONE` 不再被接受，需要你定
 
 ## 背景

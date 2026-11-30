@@ -1,3 +1,47 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-427/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Authored from the supplied task input; provenance remains NOT_VERIFIED."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-427"
+      - "Issue #1701"
+      - "PR #1685 Session Evidence record"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Session role / use case
 
 This is the authoring session record for Work Item `AID-2026-427`. Its only
@@ -105,8 +149,8 @@ implementing_ai_session: NOT_AVAILABLE
 | `issue_refs` | Empty list; evidence is declared at PR scope |
 | `implementing_ai_session` | `NOT_AVAILABLE` |
 | `executed_prompt_snapshot_file` | `14-ai-development/work-items/AID-2026-427/prompt-v1.md` |
-| `executed_prompt_sha256` | `1a6d98ea3b073e656500f63ac840d416b7b7faa29dd9a00a149b42a07a09bdd8` |
-| `executed_prompt_bytes` | `3488` |
+| `executed_prompt_sha256` | `142f618396693c02bcfd36ef5edcd292232da0ddb03baeefa81a825ea31f8775` |
+| `executed_prompt_bytes` | `4743` |
 | `executed_prompt_provenance` | `NOT_VERIFIED` |
 | `session_reference_status` | `NOT_AVAILABLE` |
 | `session_evidence_ref` | `14-ai-development/work-items/AID-2026-427/session-evidence.md` |
