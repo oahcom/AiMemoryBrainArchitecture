@@ -29,6 +29,12 @@ POLICY_DIAGNOSTICS = (
     "REFERENCE_MODE_MISSING_OR_INVALID ref=abc",
 )
 
+PROMPT_SNAPSHOT_DIAGNOSTIC = (
+    "PATH_MISSING prompt_snapshot "
+    "path=14-ai-development/work-items/AID-2026-429/prompt.md "
+    "field=executed_prompt_snapshot_file"
+)
+
 
 class ClassifyTests(unittest.TestCase):
 
@@ -41,30 +47,57 @@ class ClassifyTests(unittest.TestCase):
         )
 
     def test_blob_diagnostics(self):
+        """#1350: retain only the declared blob diagnostic families."""
         cases = (
             "MISMATCH manifest=x",
-            "INCOMPLETE manifest=x",
             "UNBOUND_BLOB_SHA256 manifest=x",
-            "NON_BLOB manifest=x",
             "PATH_MISSING blob_sha path=x",
             "PATH_MISSING blob_sha256 path=x",
             "PATH_MISSING blob_bytes path=x",
             "PATH_MISSING bytes path=x",
+            PROMPT_SNAPSHOT_DIAGNOSTIC,
         )
 
         for line in cases:
             with self.subTest(line=line):
                 self.assertEqual(target.classify(line), "blob")
 
+    def test_prompt_snapshot_path_missing_is_blob_diagnostic(self):
+        self.assertEqual(
+            target.classify(PROMPT_SNAPSHOT_DIAGNOSTIC),
+            "blob",
+        )
+
+    def test_bare_incomplete_fails_closed_not_ledger_debt(self):
+        """#1350: bare INCOMPLETE means an unfinished check, not ratchet debt."""
+        self.assertIsNone(
+            target.classify("INCOMPLETE manifest=x"),
+        )
+
+    def test_incomplete_unresolved_is_unresolved_ratchet_debt(self):
+        self.assertEqual(
+            target.classify(
+                "INCOMPLETE UNRESOLVED(manifest=x field=y classification=UNRESOLVED reason=LOCATOR_MISSING)"
+            ),
+            "unresolved",
+        )
+
+    def test_non_blob_is_other_per_1350_not_in_failure_ledger(self):
+        """#1350: NON_BLOB is counted independently, not in the failure ledger."""
+        self.assertEqual(
+            target.classify("NON_BLOB manifest=x"),
+            "other",
+        )
+
     def test_policy_diagnostics_are_blob_diagnostics(self):
         for line in POLICY_DIAGNOSTICS:
             with self.subTest(line=line):
                 self.assertEqual(target.classify(line), "blob")
 
-    def test_unresolved_diagnostics(self):
-        self.assertEqual(
+    def test_ledger_violation_fails_closed_not_ratchet_debt(self):
+        """A ledger violation must fail closed, never become ratchet debt."""
+        self.assertIsNone(
             target.classify("VIOLATION ledger record=x"),
-            "unresolved",
         )
 
     def test_non_blob_path_missing_is_other(self):
@@ -161,6 +194,31 @@ class MainTests(unittest.TestCase):
         self.assertEqual(output, "")
         self.assertEqual(errors, "")
 
+    def test_prompt_snapshot_diagnostic_is_selected_by_blob_scope(self):
+        rc, output, errors = self.run_filter(
+            "blob",
+            stdout=PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
+            returncode=1,
+        )
+
+        self.assertEqual(rc, 1)
+        self.assertEqual(
+            output,
+            PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
+        )
+        self.assertEqual(errors, "")
+
+    def test_prompt_snapshot_diagnostic_does_not_leak_into_unresolved(self):
+        rc, output, errors = self.run_filter(
+            "unresolved",
+            stdout=PROMPT_SNAPSHOT_DIAGNOSTIC + "\n",
+            returncode=1,
+        )
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(output, "")
+        self.assertEqual(errors, "")
+
     def test_selected_blob_diagnostic_returns_one(self):
         rc, output, errors = self.run_filter(
             "blob",
@@ -172,19 +230,24 @@ class MainTests(unittest.TestCase):
         self.assertEqual(output, "MISMATCH manifest=x\n")
         self.assertEqual(errors, "")
 
-    def test_selected_unresolved_diagnostic_returns_one(self):
+    def test_ledger_violation_fails_closed_with_exit_two(self):
+        """A ledger violation is unclassified and must fail closed."""
         rc, output, errors = self.run_filter(
             "unresolved",
             stdout="VIOLATION ledger record=x\n",
             returncode=1,
         )
 
-        self.assertEqual(rc, 1)
-        self.assertEqual(
-            output,
-            "VIOLATION ledger record=x\n",
+        self.assertEqual(rc, 2)
+        self.assertEqual(output, "")
+        self.assertIn(
+            "VIOLATION ledger record=x",
+            errors,
         )
-        self.assertEqual(errors, "")
+        self.assertIn(
+            "INCOMPLETE: checker emitted unclassified output",
+            errors,
+        )
 
     def test_unknown_output_returns_two(self):
         rc, output, errors = self.run_filter(

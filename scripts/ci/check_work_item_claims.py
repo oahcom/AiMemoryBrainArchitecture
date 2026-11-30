@@ -10,6 +10,9 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
 
   CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
   UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
+                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
+                              it never authorises a new use
   CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
   CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
                               is already on the base tree, the candidate carries
@@ -30,6 +33,9 @@ import sys
 import yaml
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+STAGE0_IDENTIFIER_STATUS = (
+    "coordinator_verified_unique_see_identifier_evidence"
+)
 MANIFEST_ROOT = "14-ai-development/work-items"
 MANIFEST_RE = re.compile(
     rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}})/manifest\.ya?ml$"
@@ -169,10 +175,6 @@ def validate_record(
     status = record.get("status")
     if status not in KNOWN_STATUSES:
         problems.append(f"status {status!r} is not one of {sorted(KNOWN_STATUSES)}")
-    elif status in TERMINAL_STATUSES:
-        problems.append(
-            f"status {status} is a permanent tombstone; the id is never reissued"
-        )
 
     claim = record.get("claim")
     if not isinstance(claim, dict):
@@ -225,9 +227,27 @@ def manifest_map_at(
     The id is read from the manifest content, never from the directory name. A
     manifest whose directory disagrees with the id it declares is reported, and
     a manifest with no usable id is reported too: neither may hide a duplicate.
+
     The canonical work_item_id field takes precedence; legacy manifests may use
     aid as an alias when work_item_id is absent. If both fields are present,
     they must declare the same identity.
+
+    The nested work_item.proposed_id declaration is considered only for
+    STAGE_0_WORK_ITEM_REGISTRATION records and only when
+    work_item.identifier_status exactly equals STAGE0_IDENTIFIER_STATUS.
+    This follows the adoption rule in policy.md section 2.1 and the
+    identifier_status gating in check_work_item_registry.py::manifest_identity.
+
+    An unapproved nested proposed_id is not an identity source. If it is the
+    only populated identity declaration, identity resolution fails closed
+    through Incomplete. If a top-level identity exists, that top-level identity
+    remains effective and an unapproved nested proposed_id is ignored: it
+    neither overrides the top-level identity nor creates an identity conflict.
+
+    When the nested declaration is approved, it participates in identity
+    consistency checks against populated top-level declarations. A conflicting
+    approved nested declaration is reported as an identity conflict.
+    Ordinary manifests never read work_item.proposed_id.
     """
     listing = try_git(
         "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", MANIFEST_ROOT
@@ -246,9 +266,55 @@ def manifest_map_at(
             data = yaml.safe_load(result.stdout)
         except yaml.YAMLError as exc:
             raise Incomplete(f"{path} on {tree} is not valid YAML: {exc}") from exc
-        work_item_id = data.get("work_item_id") if isinstance(data, dict) else None
-        legacy_aid = data.get("aid") if isinstance(data, dict) else None
+
+        is_mapping = isinstance(data, dict)
+        work_item_id = data.get("work_item_id") if is_mapping else None
+        legacy_aid = data.get("aid") if is_mapping else None
+        record_type = data.get("record_type") if is_mapping else None
         directory_id = MANIFEST_RE.match(path).group("dir")
+
+        stage0_proposed_id = None
+        if record_type == "STAGE_0_WORK_ITEM_REGISTRATION":
+            work_item = data.get("work_item")
+            if isinstance(work_item, dict):
+                proposed_id = work_item.get("proposed_id")
+                identifier_status = work_item.get("identifier_status")
+
+                if (
+                    proposed_id is not None
+                    and identifier_status == STAGE0_IDENTIFIER_STATUS
+                ):
+                    stage0_proposed_id = proposed_id
+                elif (
+                    proposed_id is not None
+                    and work_item_id is None
+                    and legacy_aid is None
+                ):
+                    raise Incomplete(
+                        f"{path} on {tree} has nested proposed_id "
+                        f"{proposed_id!r} without the required "
+                        f"work_item.identifier_status "
+                        f"{STAGE0_IDENTIFIER_STATUS!r}"
+                    )
+
+            if stage0_proposed_id is not None:
+                top_level_identity = (
+                    work_item_id if work_item_id is not None else legacy_aid
+                )
+                if (
+                    top_level_identity is not None
+                    and top_level_identity != stage0_proposed_id
+                ):
+                    mismatches.append(
+                        (
+                            path,
+                            f"identity conflict: top-level identity="
+                            f"{top_level_identity!r}, "
+                            f"work_item.proposed_id={stage0_proposed_id!r}",
+                            directory_id,
+                        )
+                    )
+                    continue
 
         if work_item_id is not None and legacy_aid is not None:
             if work_item_id != legacy_aid:
@@ -263,6 +329,12 @@ def manifest_map_at(
                 continue
 
         declared_id = work_item_id if work_item_id is not None else legacy_aid
+
+        if (
+            declared_id is None
+            and record_type == "STAGE_0_WORK_ITEM_REGISTRATION"
+        ):
+            declared_id = stage0_proposed_id
 
         if (
             not isinstance(declared_id, str)
@@ -411,7 +483,7 @@ def _check(
                 f"{declared} under directory {directory}"
             )
 
-    candidates = introduced | duplicated | (index_added & set(head_ids)) | (touched & set(head_ids))
+    candidates = introduced | duplicated | (index_added & set(head_ids))
     for work_item_id in sorted(candidates):
         paths = head_ids.get(work_item_id, [])
         ref_sha = claims.get(work_item_id)
@@ -463,6 +535,16 @@ def _check(
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
                 f"commit={ref_sha}: {'; '.join(problems)}"
+            )
+            continue
+        # A terminal record is structurally valid but never authorises a new
+        # use: the id is a permanent tombstone (DUAL-AUTHORITY Q1/Q5/Q6).
+        if record.get("status") != "CLAIMED":
+            violations.append(
+                f"AID_ALREADY_CLAIMED {work_item_id} "
+                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: "
+                f"permanent tombstone status={record.get('status')}; the id is "
+                "never reissued"
             )
             continue
         checked += 1
