@@ -43,7 +43,9 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session evidence — AID-2026-435
+# Session role / use case
+
+This work item records corrections to six branch-protection facts in `docs/en` and `docs/zh-CN` copies of `PR-GOVERNANCE-001-ENFORCEMENT.md`: 16 to 19 required contexts, `strict: true` to `false`, and the read-back date from 2026-11-25 to 2026-11-30. It also records the accompanying update to the steward census baseline. The work is documentation-only and includes no implementation code, workflow changes, or branch-protection configuration changes.
 
 implementing_ai_session: 6b0bebd1-35b8-83ec-8aac-71bd6c9c13f7
 
