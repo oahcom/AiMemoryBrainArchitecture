@@ -1,0 +1,119 @@
+work_item_id: AID-2026-485
+title: "Align offline PR-body preflight with base-tree claim ownership"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Changes only the offline PR-body preflight and its regression tests. The authoritative work-item claim checker, claim writer, workflow definitions, branch protection and required checks remain unchanged. The preflight fails closed when its base tree or an existing claim record cannot be read."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 203d3dec0ff983251c13e54fa0b7867fb6679420
+
+scope:
+  objective: >-
+    Align the offline PR-body preflight's work-item registration decision with
+    the authoritative claim checker's ownership model. Resolve ownership from
+    the selected base tree, use the local A claim ref as the only offline claim
+    snapshot, and ensure the rebuildable B cache never independently grants
+    authorization.
+  in_scope:
+    - "scripts/ci/precheck_pr_body.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "14-ai-development/work-items/AID-2026-485/"
+  out_of_scope:
+    - "Changing scripts/ci/check_work_item_claims.py"
+    - "Changing scripts/ci/claim_work_item_id.py"
+    - "Changing the remote claim-ref protocol"
+    - "Changing GitHub Actions workflows"
+    - "Changing branch protection or required checks"
+    - "Adding network access to the offline preflight"
+    - "Treating the B cache as an authorization source"
+    - "Relaxing authoritative claim-record validation"
+    - "Changing PR-body parsing or historical Issue mapping semantics"
+  contract:
+    - "The default base ref is origin/main and callers may override it with --base-ref."
+    - "Base-tree ownership is derived from manifest identity mappings in the selected base tree."
+    - "An unresolved or unreadable base ref produces WORK_ITEM_ID_BASE_INCOMPLETE and exit code 2."
+    - "The local A snapshot is refs/remotes/origin/aid-claims/<AID>."
+    - "An absent A ref means only that the local snapshot has no corresponding ref; it does not establish current remote absence."
+    - "The B ref refs/aid-claims-check/<AID> is a rebuildable cache and never independently authorizes an ID."
+    - "A base-owned ID with no A claim is accepted without requiring a claim."
+    - "A base-owned ID with an A claim produces CLAIM_TREE_MISMATCH."
+    - "An ID absent from the base tree and from the A snapshot produces WORK_ITEM_ID_UNREGISTERED."
+    - "An ID absent from the base tree with an A ref is checked using the authoritative read_record() and validate_record() functions."
+    - "An unreadable A record produces WORK_ITEM_ID_CLAIM_INCOMPLETE and exit code 2."
+    - "Invalid claim records and terminal claim states retain the authoritative CLAIM_INVALID and AID_ALREADY_CLAIMED outcomes."
+    - "The optional --pull-request value is passed to validate_record() so PR binding follows the authoritative checker."
+    - "The checker module's _GIT_CWD is set to the resolved repo_root before invoking its pure functions."
+    - "Existing PR-body parsing, evidence-path checks and historical Issue mapping behavior remain unchanged."
+    - "Regression tests prove B-only non-authorization, A-over-B precedence, and the D+A+B conflict outcome."
+
+evidence: "14-ai-development/work-items/AID-2026-485/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-485/manifest.yaml"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-485/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-485/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/precheck_pr_body.py"
+    relationship: implementation
+  - path: "scripts/ci/test_precheck_pr_body.py"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1772"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-485/prompt-v1.md"
+    executed_prompt_sha256: "270bb4b68e9f48f7604991906836e995f54b01b0ab052a1330e0477852c3c129"
+    executed_prompt_bytes: 4839
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-485/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-485/prompt-v1.md"
+prompt_sha256: "270bb4b68e9f48f7604991906836e995f54b01b0ab052a1330e0477852c3c129"
+prompt_file_blob_sha: "3905bcdab359ae9968e912a4bf3d8302c2e17248"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-authored proposed implementation; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented offline PR-body work-item ownership checks using the selected
+    base-tree manifest identity and the local A claim snapshot. The B projection
+    cache is non-authoritative. Base-ref and A-record read failures fail closed;
+    authoritative claim validation and pull-request binding semantics are
+    preserved. The authoritative check_work_item_claims.py file was not modified.
+  files_changed:
+    - path: scripts/ci/precheck_pr_body.py
+      relationship: implementation
+    - path: scripts/ci/test_precheck_pr_body.py
+      relationship: evidence
+  tests:
+    - "python -X utf8 -m scripts.ci.test_precheck_pr_body: 33 tests passed."
+    - "python -X utf8 -m scripts.ci.test_work_item_claims: 24 tests passed."
+    - "Real-repository preflight: base-owned AID-2026-395 passed with exit 0."
+    - "Real-repository preflight: unregistered AID-2026-999 rejected with exit 1."
+    - "Real-repository preflight: unresolved base ref rejected fail-closed with exit 2."
+    - "scripts/ci/check_manifest_blob_pins.py --commit HEAD: 692/692 pins passed; mismatch=0, path_missing=0, incomplete=0, unbound=0."
