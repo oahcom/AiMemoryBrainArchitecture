@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-463/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-495/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -45,7 +45,7 @@ document_metadata:
 
 # Session role / use case
 
-- Work item: AID-2026-463
+- Work item: AID-2026-495
 - Role: IMPLEMENTER
 - Date: 2026-11-30
 - Repository: `oahcom/AiMemoryBrainArchitecture`
@@ -61,7 +61,7 @@ not independently establish that the implementation ran or passed.
 
 The executed task input is the complete content of:
 
-`14-ai-development/work-items/AID-2026-463/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-495/prompt-v1.md`
 
 - Prompt SHA-256: `80316d1e297d623fc1a0463c4aec54bafcee33cf575a1fd1aa3ade03988f934f`
 - Prompt bytes: `9735`
@@ -77,7 +77,7 @@ The authored implementation deliverables are:
 - `tests/session_evidence/test_migrate_legacy_findings.py`
 - Ten explicitly listed manifest replacements.
 - Matching updates to the legacy disposition ledger.
-- AID-2026-463 registration records and INDEX append.
+- AID-2026-495 registration records and INDEX append.
 
 The execution agent is responsible only for exact-byte persistence, mechanical
 validation, command execution, commit/PR operations, and reporting observed
@@ -88,13 +88,13 @@ evidence.
 
 | Field | Value |
 |---|---|
-| Work item | AID-2026-463 |
+| Work item | AID-2026-495 |
 | Role | IMPLEMENTER |
 | Date | 2026-11-30 |
 | Repository | oahcom/AiMemoryBrainArchitecture |
 | Branch | feat/2026-11-30-legacy-findings-migration-pilot |
 | Base commit | 4e6e90c8fb028c8669f1f425d442bf65b96a4f10 |
-| Prompt file | 14-ai-development/work-items/AID-2026-463/prompt-v1.md |
+| Prompt file | 14-ai-development/work-items/AID-2026-495/prompt-v1.md |
 | Prompt SHA-256 | 80316d1e297d623fc1a0463c4aec54bafcee33cf575a1fd1aa3ade03988f934f |
 | Session identifier | 6b0d41bf-1afc-83e9-8493-e465452a2d76 |
 

@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-495/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-463"
+      - "AID-2026-495"
       - "Issue #1521"
       - "Issue #1529"
       - "legacy finding disposition migration pilot"
@@ -42,9 +42,9 @@ document_metadata:
     en: null
     zh-CN: null
 ---
-# AID-2026-463 — Legacy manifest findings migration pilot
+# AID-2026-495 — Legacy manifest findings migration pilot
 
-You are implementing AID-2026-463 in `oahcom/AiMemoryBrainArchitecture`.
+You are implementing AID-2026-495 in `oahcom/AiMemoryBrainArchitecture`.
 
 ## Authority and baseline
 
@@ -92,7 +92,7 @@ Modify only the ten manifest files listed above and their matching entries in:
 
 - `14-ai-development/reports/work-item-legacy-disposition.json`
 
-The carrier may also add the AID-2026-463 registration files and append one row to `14-ai-development/work-items/INDEX.md`.
+The carrier may also add the AID-2026-495 registration files and append one row to `14-ai-development/work-items/INDEX.md`.
 
 Do not modify any other legacy manifest, report, schema, checker, workflow, or documentation file.
 
