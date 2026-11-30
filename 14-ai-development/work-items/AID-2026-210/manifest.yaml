@@ -120,10 +120,12 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-210/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: "07-agent-integration/inference-boundary-model.md"
+    relationship: design
+  - path: "07-agent-integration/telemetry-model.md"
+    relationship: design
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
 review:
   required: true
   status: PENDING

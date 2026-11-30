@@ -99,6 +99,12 @@ session_evidence:
         self.git("commit", "-m", "target branch baseline fixture")
         return self.git("rev-parse", "HEAD").stdout.strip()
 
+    def commit_head_tree(self):
+        """Commit the candidate tree so preflight reads real Git objects."""
+        self.git("add", "14-ai-development/work-items")
+        self.git("commit", "-m", "candidate session identity fixture")
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
     def test_uuid_v8_platform_session_is_parseable(self):
         self.write_session("AID-001", UUID_V8_REAL)
         self.write_baseline()
@@ -755,6 +761,252 @@ session_evidence:
         self.assertEqual(
             original,
             self.baseline.read_bytes(),
+        )
+
+    def test_preflight_revalidates_changed_evidence_reference(self):
+        self.write_recorded_session(
+            "AID-PF-REF",
+            UUID_V4,
+            evidence_text=f"implementing_ai_session: {UUID_V4}\n",
+        )
+        base_ref = self.commit_base_tree()
+
+        evidence_ref = (
+            "14-ai-development/work-items/"
+            "AID-PF-REF/alternate-session-evidence.md"
+        )
+        evidence_path = self.root / evidence_ref
+        evidence_path.write_text(
+            "No identity declaration here.\n",
+            encoding="utf-8",
+        )
+
+        self.write_manifest(
+            "AID-PF-REF",
+            f"""
+session_evidence:
+  - implementing_ai_session: "{UUID_V4}"
+    session_reference_status: RECORDED
+    session_evidence_ref: "{evidence_ref}"
+""",
+        )
+        self.commit_head_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("SESSION_EVIDENCE_ID_MISSING", result.stdout)
+        self.assertIn("1 changed entries, 1 violations", result.stdout)
+
+    def test_preflight_detects_removed_session_evidence_entry(self):
+        self.write_session(
+            "AID-PF-REMOVED",
+            UUID_V4,
+        )
+        base_ref = self.commit_base_tree()
+
+        self.write_manifest(
+            "AID-PF-REMOVED",
+            """
+title: Removed session evidence entry
+session_evidence: []
+""",
+        )
+        self.commit_head_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "SESSION_EVIDENCE_ENTRY_REMOVED",
+            result.stdout,
+        )
+        self.assertIn(
+            "work_item=AID-PF-REMOVED entry_index=1",
+            result.stdout,
+        )
+
+    def test_preflight_detects_deleted_entire_manifest(self):
+        self.write_manifest(
+            "AID-PF-MANIFEST-REMOVED",
+            """
+title: Manifest without session evidence
+status: completed
+""",
+        )
+        base_ref = self.commit_base_tree()
+
+        manifest = (
+            self.work_items
+            / "AID-PF-MANIFEST-REMOVED"
+            / "manifest.yaml"
+        )
+        manifest.unlink()
+        self.commit_head_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "SESSION_EVIDENCE_ENTRY_REMOVED",
+            result.stdout,
+        )
+        self.assertIn(
+            "manifest deletion prevents session evidence verification",
+            result.stdout,
+        )
+
+    def test_preflight_revalidates_modified_evidence_content(self):
+        manifest = self.write_recorded_session(
+            "AID-PF-EVIDENCE-CHANGED",
+            UUID_V4,
+            evidence_text=(
+                f"implementing_ai_session: {UUID_V4}\n"
+                "additional evidence\n"
+            ),
+        )
+        base_ref = self.commit_base_tree()
+
+        evidence = (
+            self.work_items
+            / "AID-PF-EVIDENCE-CHANGED"
+            / "session-evidence.md"
+        )
+        evidence.write_text(
+            "additional evidence\n",
+            encoding="utf-8",
+        )
+        self.commit_head_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("SESSION_EVIDENCE_ID_MISSING", result.stdout)
+        self.assertIn("1 changed entries, 1 violations", result.stdout)
+
+    def test_preflight_accepts_evidence_line_ending_only_change(self):
+        self.write_recorded_session(
+            "AID-PF-EVIDENCE-CRLF",
+            UUID_V4,
+            evidence_text=(
+                f"implementing_ai_session: {UUID_V4}\n"
+                "\n"
+                "## 1. 会话\n"
+                "仅用于验证 evidence 文件换行表示变化。\n"
+                "\n"
+                "## 2. 证据\n"
+                "测试夹具提供的会话证据。\n"
+                "\n"
+                "## 3. 结论\n"
+                "证据内容有效。\n"
+            ),
+        )
+
+        evidence_path = (
+            self.work_items
+            / "AID-PF-EVIDENCE-CRLF"
+            / "session-evidence.md"
+        )
+        relative_evidence_path = (
+            "14-ai-development/work-items/"
+            "AID-PF-EVIDENCE-CRLF/session-evidence.md"
+        )
+
+        # Create the repository and its initial commit first.
+        base_ref = self.commit_base_tree()
+
+        # Disable autocrlf for subsequent index operations. Re-stage an
+        # explicitly LF-encoded evidence file and amend the base commit so
+        # the base blob is LF regardless of the machine-wide setting.
+        self.git("config", "--local", "core.autocrlf", "false")
+
+        lf_bytes = evidence_path.read_bytes().replace(b"\r\n", b"\n")
+        self.assertIn(b"\n", lf_bytes)
+        self.assertNotIn(b"\r\n", lf_bytes)
+
+        evidence_path.write_bytes(lf_bytes)
+        self.git("add", "--", relative_evidence_path)
+        self.git("commit", "--amend", "--no-edit")
+        base_ref = self.git("rev-parse", "HEAD").stdout.strip()
+
+        base_blob = self.git(
+            "rev-parse",
+            f"{base_ref}:{relative_evidence_path}",
+        ).stdout.strip()
+
+        # Change only the on-disk line-ending representation. With the
+        # repository-local autocrlf=false setting, git add preserves CRLF.
+        crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+        evidence_path.write_bytes(crlf_bytes)
+        head_ref = self.commit_head_tree()
+
+        head_blob = self.git(
+            "rev-parse",
+            f"{head_ref}:{relative_evidence_path}",
+        ).stdout.strip()
+
+        self.assertNotEqual(base_ref, head_ref)
+        self.assertNotEqual(base_blob, head_blob)
+
+        result = self.run_preflight(base_ref)
+        output = result.stdout + result.stderr
+
+        self.assertEqual(result.returncode, 0, output)
+        self.assertNotIn("SESSION_EVIDENCE_ID_MISSING", output)
+        self.assertIn("1 changed entries, 0 violations", output)
+        self.assertIn("SESSION IDENTITY PREFLIGHT RESULT: PASS", output)
+
+    def test_preflight_revalidates_new_evidence_file(self):
+        evidence_ref = (
+            "14-ai-development/work-items/"
+            "AID-PF-EVIDENCE-NEW/session-evidence.md"
+        )
+
+        self.write_manifest(
+            "AID-PF-EVIDENCE-NEW",
+            f"""
+session_evidence:
+  - implementing_ai_session: "{UUID_V4}"
+    session_reference_status: RECORDED
+    session_evidence_ref: "{evidence_ref}"
+""",
+        )
+
+        base_ref = self.commit_base_tree()
+
+        evidence = self.root / evidence_ref
+        evidence.parent.mkdir(parents=True, exist_ok=True)
+        evidence.write_text(
+            f"implementing_ai_session: {UUID_V4}\n",
+            encoding="utf-8",
+        )
+        self.commit_head_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("1 changed entries, 0 violations", result.stdout)
+        self.assertIn(
+            "SESSION IDENTITY PREFLIGHT RESULT: PASS",
+            result.stdout,
+        )
+
+    def test_preflight_reports_zero_changes_for_identical_base_and_head(self):
+        self.write_recorded_session(
+            "AID-PF-IDENTICAL",
+            UUID_V4,
+            evidence_text=f"implementing_ai_session: {UUID_V4}\n",
+        )
+
+        base_ref = self.commit_base_tree()
+
+        result = self.run_preflight(base_ref)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 changed entries, 0 violations", result.stdout)
+        self.assertIn(
+            "SESSION IDENTITY PREFLIGHT RESULT: PASS",
+            result.stdout,
         )
 
 

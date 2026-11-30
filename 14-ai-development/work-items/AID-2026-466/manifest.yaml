@@ -133,7 +133,7 @@ documentation:
   - path: "14-ai-development/reports/review-contract-migration-report.md"
     relationship: evidence
   - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+    relationship: evidence
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: implementation
   - path: "scripts/ci/migrate_review_contract.py"
@@ -174,14 +174,11 @@ implementation:
     - "scripts/ci/tests/test_migrate_review_contract.py"
     - "scripts/ci/baselines/review-contract.txt"
     - "14-ai-development/reports/review-contract-migration-report.md"
-    - "14-ai-development/reports/review-contract-migration-report.en.md"
     - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-466/evidence.md"
     - "14-ai-development/work-items/AID-2026-466/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-466/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
-    - "scripts/ci/tests/test_review_contract_baseline.py"
-    - ".github/workflows/repository-hygiene.yml"
   tests:
     - "python scripts/ci/migrate_review_contract.py --paths-file <paths-file>"
     - "python scripts/ci/migrate_review_contract.py --paths-file <paths-file> --apply"

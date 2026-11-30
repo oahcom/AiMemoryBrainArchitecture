@@ -77,10 +77,14 @@ implementation:
     - "Execution output is emitted by the required GitHub Actions job; no local execution is claimed."
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: "00-governance/schemas/work-item-registry.source-rules.md"
+    relationship: normative
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    relationship: code
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
 review:
   required: true
   status: PENDING

@@ -133,10 +133,12 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-189/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    relationship: implementation
+  - path: ".github/workflows/publication-protocol-reference-model.yml"
+    relationship: implementation
 review:
   required: true
   status: PENDING

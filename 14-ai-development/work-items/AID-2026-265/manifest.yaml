@@ -37,11 +37,13 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-265/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-265/prompt-v1.md"
-    relationship: evidence
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
     relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: "14-ai-development/design/session-identity-ratchet.md"
+    relationship: design
+  - path: "14-ai-development/design/session-identity-ratchet.en.md"
+    relationship: design
+  - path: "14-ai-development/design/session-identity-ratchet.zh-CN.md"
+    relationship: design
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:

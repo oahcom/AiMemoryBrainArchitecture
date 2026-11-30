@@ -105,10 +105,10 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-200/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: normative
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
 review:
   required: true
   status: PENDING

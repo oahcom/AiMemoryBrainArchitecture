@@ -132,10 +132,16 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-197/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/check_source_revision_pointers.py"
+    relationship: code
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: code
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: code
+  - path: "scripts/test_check_source_revision_pointers.py"
+    relationship: code
 review:
   required: true
   status: PENDING

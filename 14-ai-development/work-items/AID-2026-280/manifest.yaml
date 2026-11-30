@@ -72,10 +72,12 @@ implementation:
     - "No local test or shell command executed."
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
-    relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
-    relationship: reference
+  - path: "scripts/test_check_document_management.py"
+    relationship: code
+  - path: "01-system-architecture/ATTENTION-COST-001.en.md"
+    relationship: design
+  - path: "01-system-architecture/ATTENTION-COST-001.zh-CN.md"
+    relationship: design
 review:
   required: true
   status: PENDING

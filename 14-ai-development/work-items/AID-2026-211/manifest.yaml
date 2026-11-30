@@ -79,9 +79,11 @@ implementation_commit_sha: "21e473935109a0226f8c0da70cdb4ffec3d542df"
 merge_commit_sha: "21e473935109a0226f8c0da70cdb4ffec3d542df"
 
 documentation:
-  - path: "14-ai-development/reports/review-contract-migration-report.md"
+  - path: "09-security-governance/README.md"
     relationship: reference
-  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
+  - path: "docs/en/09-security-governance/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: reference
 review:
   required: true
