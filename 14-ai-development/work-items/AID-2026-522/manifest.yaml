@@ -1,0 +1,116 @@
+work_item_id: AID-2026-522
+title: "Add bounded retries and rate-limit classification for GitHub API reads"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Changes only the retry and error-classification behavior of two existing GitHub API read paths and adds regression tests. It does not change merge-group coverage判定条件, baselines, workflows, or the Session Evidence validation rules."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 6e82646728e5d2e65c4fa92666fc431954878b35
+
+scope:
+  objective: >-
+    Rebuild the salvaged API resilience implementation on the current main
+    baseline. Make the Session Evidence validator's GitHub API reads resilient
+    to transient incomplete reads, network failures and retryable HTTP responses
+    through a bounded four-attempt policy. Classify exhausted merge-group
+    protection rate limits as INCOMPLETE RATE_LIMITED while preserving the
+    existing retry schedule and fail-closed behavior.
+  in_scope:
+    - "scripts/governance/session_evidence/validate.py"
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "tests/session_evidence/test_validate_api_retry.py"
+    - "14-ai-development/work-items/AID-2026-522/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing Session Evidence validation rules or finding classifications"
+    - "Changing merge-group coverage判定条件"
+    - "Expanding or changing any baseline"
+    - "Changing GitHub Actions workflows"
+    - "Retrying permanent HTTP client errors"
+    - "Treating exhausted API reads as successful or complete"
+  contract:
+    - "The Session Evidence validator API read path makes at most four attempts."
+    - "The Session Evidence validator uses three exponential-backoff retries with jitter, API_MAX_ATTEMPTS=4, API_RETRY_BASE_SECONDS=0.5 and API_RETRY_JITTER_RATIO=0.25."
+    - "Transient IncompleteRead, HTTPException, OSError, TimeoutError and URLError failures are retried within the attempt bound."
+    - "HTTP 429 and 5xx responses are retried within the attempt bound."
+    - "Other HTTP 4xx responses fail immediately without retry."
+    - "Exhausted Session Evidence API reads raise IncompleteValidationError and fail closed."
+    - "Retry diagnostics identify the endpoint, HTTP status when present, attempt count and an exception summary bounded to 300 characters."
+    - "Merge-group protection HTTP 403 responses identified as rate-limit exhaustion are classified separately as INCOMPLETE RATE_LIMITED."
+    - "The existing merge-group retry schedule remains [5, 15, 45], with four total fetch attempts."
+    - "Merge-group HTTP 429 and 5xx responses retain bounded retries; other 4xx responses are not retried."
+    - "No coverage判定条件, baseline, or workflow behavior is changed."
+
+evidence: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "scripts/ci/check_merge_group_coverage.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_coverage.py"
+    relationship: evidence
+  - path: "tests/session_evidence/test_validate_api_retry.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+    executed_prompt_sha256: "bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc"
+    executed_prompt_bytes: 56449
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+prompt_sha256: "bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc"
+prompt_file_blob_sha: "0a3d3c0a1bf3e6610b0c03ace65e7977862bbbb2"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The salvaged bounded retry and rate-limit classification changes and
+    their regression tests are recorded as implemented and locally tested
+    on the new main baseline. This work item carries the implementation
+    forward independently of closed PR #1858. Independent exact-Head review,
+    corrected-head CI verification and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "tests/session_evidence/test_validate_api_retry.py"
+    - "14-ai-development/work-items/AID-2026-522/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-522/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-522/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest tests.session_evidence.test_validate: Ran 158 tests in 0.261s | OK"
+    - "python -m unittest tests.session_evidence.test_validate_api_retry: Ran 4 tests in 0.005s | OK"
+    - "python -m unittest discover -s scripts/ci -p \"test_check_merge_group_coverage.py\": Ran 24 tests in 0.086s | OK"
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\": Ran 253 tests in 1.590s | OK"
