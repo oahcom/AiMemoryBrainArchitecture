@@ -56,37 +56,39 @@ evidence:
   - "The supplied census baseline is governed=1479, classified=1114, present=593, missing=521."
 
 documentation:
-  - path: "00-governance/bilingual-documentation-policy.md"
+  - path: 00-governance/bilingual-documentation-policy.md
     relationship: normative
-  - path: "00-governance/architecture-document-management-policy.md"
+  - path: 00-governance/architecture-document-management-policy.md
     relationship: reference
-  - path: "00-governance/architecture-document-metadata.schema.yaml"
+  - path: 00-governance/architecture-document-metadata.schema.yaml
     relationship: schema
-  - path: "00-governance/templates/document-metadata-template.md"
+  - path: 00-governance/templates/document-metadata-template.md
     relationship: reference
-  - path: "02-domain-model/phase-2-domain-extension.md"
+  - path: 02-domain-model/phase-2-domain-extension.md
     relationship: design
-  - path: "06-memory-context/context-architecture.md"
+  - path: 02-domain-model/phase-2-domain-extension.zh-CN.md
     relationship: design
-  - path: "06-memory-context/context-budget-and-sufficiency.md"
+  - path: 06-memory-context/context-architecture.md
     relationship: design
-  - path: "06-memory-context/context-edit-operations.md"
+  - path: 06-memory-context/context-budget-and-sufficiency.md
     relationship: design
-  - path: "06-memory-context/context-manager.md"
+  - path: 06-memory-context/context-edit-operations.md
     relationship: design
-  - path: "06-memory-context/context-reconciliation.md"
+  - path: 06-memory-context/context-manager.md
     relationship: design
-  - path: "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
+  - path: 06-memory-context/context-reconciliation.md
     relationship: design
-  - path: "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
+  - path: 06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md
+    relationship: design
+  - path: 06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md
     relationship: evidence
-  - path: "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
+  - path: 06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md
     relationship: evidence
-  - path: "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
+  - path: 06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-437/manifest.yaml"
-    relationship: reference
-  - path: "scripts/governance/session_evidence/validate.py"
+  - path: scripts/governance/session_evidence/validate.py
+    relationship: implementation
+  - path: scripts/check_document_management.py
     relationship: implementation
 
 session_evidence:
@@ -115,3 +117,14 @@ implementation:
     - "NOT_RUN: check_bilingual_docs.py"
     - "NOT_RUN: document metadata schema and governance checks"
     - "NOT_RUN: bilingual parity validation"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
