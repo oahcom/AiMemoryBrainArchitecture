@@ -1,4 +1,4 @@
-work_item_id: AID-2026-446
+work_item_id: AID-2026-454
 title: "Correct issue_refs parsing and field-label presentation in the Session Evidence validator"
 class: GATE/CI/TEST
 risk: R1
@@ -23,7 +23,7 @@ scope:
   in_scope:
     - "scripts/governance/session_evidence/validate.py"
     - "tests/session_evidence/test_validate.py"
-    - "14-ai-development/work-items/AID-2026-446/"
+    - "14-ai-development/work-items/AID-2026-454/"
   out_of_scope:
     - "Changing AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC or the NOT_APPLICABLE policy"
     - "Treating a pull-request number as an Issue number"
@@ -51,12 +51,12 @@ scope:
     - "Evidence documents still require the exact headings Session role, Actual AI input and AI-visible output."
     - "The four explicitly excluded parser weaknesses remain outside this work item's scope."
 
-evidence: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-454/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-454/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-454/prompt-v1.md"
     relationship: reference
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
@@ -68,14 +68,14 @@ session_evidence:
     issue_refs:
       - "#264"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-454/prompt-v1.md"
     executed_prompt_sha256: "85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4"
     executed_prompt_bytes: 2544
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-446/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-454/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-446/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-454/prompt-v1.md"
 prompt_sha256: "85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4"
 prompt_file_blob_sha: "2d08a07c015f0c9986de34f467d8ccbc7649cd10"
 prompt_commit_trace_initial_registration: true
@@ -100,7 +100,7 @@ implementation:
   files_changed:
     - "scripts/governance/session_evidence/validate.py"
     - "tests/session_evidence/test_validate.py"
-    - "14-ai-development/work-items/AID-2026-446/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-446/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-454/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-454/session-evidence.md"
   tests:
     - "Previously reported: python -m unittest discover -s tests/session_evidence -p test_*.py (182 tests); corrected-head rerun pending"

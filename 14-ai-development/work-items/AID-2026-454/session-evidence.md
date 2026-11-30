@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-446 Session Evidence
+# AID-2026-454 Session Evidence
 
 ## Session role / use case
 
@@ -29,7 +29,7 @@ relaxing any rule the gate enforces.
 ## Actual AI input
 
 The executed prompt is committed unchanged at
-`14-ai-development/work-items/AID-2026-446/prompt-v1.md` (2544 bytes,
+`14-ai-development/work-items/AID-2026-454/prompt-v1.md` (2544 bytes,
 SHA-256 `85ba5573e9faeaa27be7562b82aaaf67be461ec5810cce8ff0cbad24584e87f4`,
 Git blob `2d08a07c015f0c9986de34f467d8ccbc7649cd10`).
 
