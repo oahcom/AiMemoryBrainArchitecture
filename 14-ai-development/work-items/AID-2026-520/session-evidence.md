@@ -136,9 +136,11 @@ The change explicitly preserves:
 - issue-origin claim creation and authorization behavior;
 - existing work-item uniqueness enforcement.
 
-The implementation does not provide an update or deletion mechanism
-for historical orphan claims. Such claims remain permanently
-unrepairable and require a different AID for subsequent work.
+The implementation does not provide an update or deletion mechanism for
+historical claim records. A claim with no PR binding may be authorised
+for a pull request by exactly one matching create-only PR_BOUND event,
+without modifying the claim record; otherwise, subsequent work requires
+a different AID.
 
 The executor environment is Windows PowerShell with Python 3.12.3.
 WSL and `bash -lc` are outside the execution boundary.
