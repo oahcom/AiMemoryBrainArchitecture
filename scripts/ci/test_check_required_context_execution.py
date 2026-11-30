@@ -638,5 +638,132 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertIn(json.dumps(payload), message)
 
 
+
+    def test_single_pr_mode_evaluates_only_requested_pr(self):
+        requested_pr = 1825
+        expected = {
+            "verdict": "EXECUTED",
+            "head_sha": "a" * 40,
+            "mergeable_state": "clean",
+            "merge_ref_fresh": True,
+        }
+
+        with (
+            patch.object(
+                checker,
+                "open_pull_requests",
+                side_effect=AssertionError(
+                    "single-PR mode must not list open pull requests"
+                ),
+            ) as list_open,
+            patch.object(
+                checker,
+                "evaluate_pr",
+                return_value=expected,
+            ) as evaluate_one,
+            patch.dict("os.environ", {"GH_TOKEN": "test-token"}),
+            patch.object(checker, "print_human"),
+        ):
+            exit_code = checker.main([
+                "--pr",
+                str(requested_pr),
+                "--require-test-merge",
+            ])
+
+        self.assertEqual(exit_code, 0)
+        list_open.assert_not_called()
+        evaluate_one.assert_called_once()
+        self.assertEqual(
+            evaluate_one.call_args.kwargs["pr"],
+            requested_pr,
+        )
+        self.assertTrue(
+            evaluate_one.call_args.kwargs["require_test_merge"]
+        )
+
+    def test_single_pr_evaluation_uses_only_requested_pr_endpoints(self):
+        requested_pr = 1825
+
+        result = self.evaluate(pr=requested_pr)
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertTrue(self.calls)
+        self.assertIn(
+            f"repos/oahcom/AiMemoryBrainArchitecture/pulls/{requested_pr}",
+            self.calls,
+        )
+        self.assertTrue(
+            all(
+                "/pulls?" not in path
+                for path in self.calls
+            ),
+            self.calls,
+        )
+        self.assertTrue(
+            all(
+                f"/pulls/{requested_pr}" in path
+                or "/commits/" in path
+                for path in self.calls
+            ),
+            self.calls,
+        )
+
+    def test_all_open_mode_evaluates_every_listed_pr_and_returns_worst_code(
+        self,
+    ):
+        requested_numbers = [1801, 1825, 1826]
+        results = {
+            1801: {
+                "verdict": "EXECUTED",
+                "head_sha": "a" * 40,
+                "mergeable_state": "clean",
+                "merge_ref_fresh": True,
+            },
+            1825: {
+                "verdict": "FAILED",
+                "head_sha": "b" * 40,
+                "mergeable_state": "clean",
+                "merge_ref_fresh": True,
+            },
+            1826: {
+                "verdict": "EXECUTED",
+                "head_sha": "c" * 40,
+                "mergeable_state": "clean",
+                "merge_ref_fresh": True,
+            },
+        }
+
+        with (
+            patch.object(
+                checker,
+                "open_pull_requests",
+                return_value=requested_numbers,
+            ) as list_open,
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=lambda pr, **kwargs: results[pr],
+            ) as evaluate_each,
+            patch.dict("os.environ", {"GH_TOKEN": "test-token"}),
+            patch("builtins.print"),
+        ):
+            exit_code = checker.main([
+                "--all-open",
+                "--require-test-merge",
+            ])
+
+        list_open.assert_called_once()
+        self.assertEqual(
+            [call.kwargs["pr"] for call in evaluate_each.call_args_list],
+            requested_numbers,
+        )
+        self.assertTrue(
+            all(
+                call.kwargs["require_test_merge"]
+                for call in evaluate_each.call_args_list
+            )
+        )
+        self.assertEqual(exit_code, checker.EXIT_CODES["FAILED"])
+
 if __name__ == "__main__":
     unittest.main()

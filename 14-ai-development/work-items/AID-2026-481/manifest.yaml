@@ -1,0 +1,111 @@
+﻿work_item_id: AID-2026-481
+title: "Scope required-context audits by triggering event and preserve full-corpus auditing"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Changes only the dispatch scope of an existing read-only required-context audit and adds offline regression tests. The required-context set, verdict semantics, merge-ref freshness requirement, permissions, branch protection and blocking behavior are unchanged."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: b3a8e7f625872bdfb26882aa9596db202183d53a
+
+scope:
+  objective: >-
+    Change the Required Context Audit workflow so pull_request events audit
+    only the triggering pull request, while push to main, schedule and
+    workflow_dispatch retain full open-pull-request auditing. Preserve the
+    merge-ref freshness requirement in every execution mode and add offline
+    regression coverage proving scope isolation and full-corpus behavior.
+  in_scope:
+    - ".github/workflows/required-context-audit.yml"
+    - "scripts/ci/test_check_required_context_execution.py"
+    - "14-ai-development/work-items/AID-2026-481/"
+  out_of_scope:
+    - "Changing scripts/ci/check_required_context_execution.py unless implementation evidence establishes an actual defect in its existing CLI behavior."
+    - "Changing the nineteen required-context declarations or their names."
+    - "Changing the verdict classification or exit-code mapping."
+    - "Removing or weakening --require-test-merge in any execution mode."
+    - "Changing workflow permissions, branch protection or required-context configuration."
+    - "Making the Required Context Audit workflow a required context."
+    - "Changing the pagination behavior of --all-open."
+    - "Changing another pull request's branch, body or workflow."
+    - "Claiming local or GitHub Actions verification before measured results exist."
+  contract:
+    - "pull_request events invoke the checker with --pr and github.event.pull_request.number."
+    - "pull_request events do not invoke --all-open or enumerate unrelated open pull requests."
+    - "push events targeting main invoke the checker with --all-open."
+    - "schedule events invoke the checker with --all-open."
+    - "workflow_dispatch events invoke the checker with --all-open."
+    - "Every invocation retains --require-test-merge."
+    - "The workflow remains read-only and does not become a required context."
+    - "The existing checker implementation remains unchanged if its existing CLI behavior satisfies the scope requirements."
+    - "Offline regression tests prove that single-PR mode evaluates exactly the requested PR without listing open PRs."
+    - "Offline regression tests prove that all-open mode evaluates every PR returned by pagination and returns the worst exit code."
+    - "Existing pagination and merge-ref freshness behavior remains intact."
+    - "No network access is required by the new regression tests."
+    - "Implementation, execution, independent review and Owner acceptance are recorded separately and are not inferred from authored output."
+
+evidence: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+    relationship: reference
+  - path: ".github/workflows/required-context-audit.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_execution.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+    executed_prompt_sha256: "dd756ef682944289dfd6642da42193ab7796efff02e3bbbc2a4f2e35db57e057"
+    executed_prompt_bytes: 3010
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+prompt_sha256: "dd756ef682944289dfd6642da42193ab7796efff02e3bbbc2a4f2e35db57e057"
+prompt_file_blob_sha: "255b2d113727b6d9130bdac2c0c315af692dd0bb"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Workflow scope selection and offline regression tests are authored.
+    The existing checker already supports mutually exclusive --pr and
+    --all-open modes, so no checker implementation change is proposed.
+    Coordinator application, corrected-head CI execution, independent
+    review and Owner acceptance are not verified by this record.
+  files_changed:
+    - ".github/workflows/required-context-audit.yml"
+    - "scripts/ci/test_check_required_context_execution.py"
+    - "14-ai-development/work-items/AID-2026-481/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-481/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-481/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Offline regression tests authored for single-PR scope isolation."
+    - "Offline regression tests authored for all-open enumeration and worst exit-code propagation."
+    - "Local execution pending; no test result asserted."
+    - "Corrected-head CI execution pending."

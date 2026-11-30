@@ -1,17 +1,21 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts. It audits the check runs
-# that GitHub actually attached to each open pull request's head SHA and, when
-# `--require-test-merge` is set, also refuses a head whose
-# `refs/pull/N/merge` does not witness it. That second condition is what makes
-# a merge conflict visible: `pull_request` workflows are not scheduled for a
-# conflicting pull request, so the head carries no runs at all and the required
-# contexts stay ABSENT instead of silently passing.
+# Read-only drift alarm for the 19 required contexts. On pull_request
+# events, it audits only the PR that triggered the workflow. On push to main,
+# schedule, and workflow_dispatch, it audits every open pull request.
 #
-# This workflow is not a required context and does not replace any of them. It
-# only reports; blocking still comes from the existing required checks.
+# The audit checks the check runs that GitHub actually attached to each
+# audited PR's head SHA and, when `--require-test-merge` is set, also refuses
+# a head whose `refs/pull/N/merge` does not witness it. That second condition
+# makes a merge conflict visible: pull_request workflows are not scheduled
+# for a conflicting pull request, so the head carries no runs at all and
+# required contexts stay ABSENT instead of silently passing.
+#
+# This workflow is not a required context and does not replace any of them.
+# It only reports; blocking still comes from the existing required checks.
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -31,9 +35,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Self-check the audit
         run: python3 scripts/ci/test_check_required_context_execution.py
+
+      - name: Audit triggering pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          python3 scripts/ci/check_required_context_execution.py \
+            --pr "${{ github.event.pull_request.number }}" \
+            --require-test-merge
+
       - name: Audit every open pull request
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
         run: |
