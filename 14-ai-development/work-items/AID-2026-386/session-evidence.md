@@ -30,13 +30,14 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation session."
-    canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
+    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation and subsequent exact-scope corrective work."
+    canonical_scope_id: "ai-development/aid-2026-386-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-386"
       - "implementation session"
       - "session input and output"
-      - "prompt sentinel"
+      - "exact-scope sentinel correction"
+      - "four-argument predicate"
       - "execution evidence boundary"
     canonical_conflict_status: None
     canonical_conflict_resolution: null

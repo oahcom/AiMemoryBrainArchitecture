@@ -48,6 +48,12 @@ session_evidence:
     executed_prompt_provenance: "NOT_VERIFIED"
     session_reference_status: "RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-265/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-265/prompt-v1.md"
+prompt_sha256: "a93f0420bed23486c503256d86af7867b9c3c73b1f3f639e07385af5cdc40766"
+prompt_file_blob_sha: "cf0f3d3a49dcd40a534aeddb284d352824c4df42"
+prompt_file_commit_sha: "0bf70a2d705872c84cedf88d9948ff173d76b4b6"
+implementation_commit_sha: "0bf70a2d705872c84cedf88d9948ff173d76b4b6"
+merge_commit_sha: "0bf70a2d705872c84cedf88d9948ff173d76b4b6"
 implementation:
   status: IMPLEMENTED
   summary: "Joined the two physical lines of the AID-2026-190 row and restored the missing 'v' of verification_status. Measured on origin/main 5e30d497 against the final tree: pipe separators 7+3 to 10, lines beginning with 'erification' 1 to 0, control characters none to none, table lines 206 to 207 (this work item's row; the joined continuation was never a table line), file bytes 218375 to 219128, LF count 326 to 326. The original commit 6c511ad2 was replayed onto cbdaf783 by cherry-pick; the automatic three-way merge duplicated three neighbouring rows instead of joining the pair, so the repair was redone by hand on the new base and the duplicate rows were discarded."
