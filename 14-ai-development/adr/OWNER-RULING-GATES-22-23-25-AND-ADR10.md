@@ -39,7 +39,7 @@ document_metadata:
 
 # OWNER-RULING-GATES-22-23-25-AND-ADR10
 
-**Date:** 2026-11-30  
+**Date:** 2026-11-30
 **Baseline:** `58668e08f967b5a3190786e3840f5c9d3c1c5159` (PR #1733 merged)
 
 ## Controlling authority
