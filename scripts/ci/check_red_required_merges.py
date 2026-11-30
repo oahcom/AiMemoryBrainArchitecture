@@ -61,9 +61,17 @@ REQUIRED_CONTEXTS = (
     "Session Evidence self-test (base)",
     "Session Evidence self-test (head)",
     "rust-workspace-test",
+    "Session identity ratchet",
+    "Work-item claim uniqueness",
+    "Session identity preflight",
 )
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+SUPERSESSION_TYPE = "REQUIRED_CONTEXT_SUPERSESSION"
+INPUT_IDENTITY_MARKER = "AI-GATE-INPUT-SHA256:"
+INPUT_IDENTITY_RE = re.compile(
+    r"^AI-GATE-INPUT-SHA256: ([0-9a-f]{64})$"
+)
 
 
 class Incomplete(Exception):
@@ -124,6 +132,7 @@ class CheckRun:
     conclusion: str | None
     started_at: str | None
     completed_at: str | None
+    output_summary: str | None = None
 
     @classmethod
     def from_api(cls, item: dict[str, Any]) -> "CheckRun":
@@ -144,6 +153,17 @@ class CheckRun:
         conclusion = item.get("conclusion")
         started_at = item.get("started_at")
         completed_at = item.get("completed_at")
+        output = item.get("output")
+        if output is None:
+            output_summary = None
+        elif isinstance(output, dict):
+            output_summary = output.get("summary")
+            if output_summary is not None and not isinstance(output_summary, str):
+                raise Incomplete(
+                    f"check run has invalid output.summary: {item!r}"
+                )
+        else:
+            raise Incomplete(f"check run has invalid output: {item!r}")
 
         if conclusion is not None and not isinstance(conclusion, str):
             raise Incomplete(f"check run has invalid conclusion: {item!r}")
@@ -159,6 +179,7 @@ class CheckRun:
             conclusion=conclusion,
             started_at=started_at,
             completed_at=completed_at,
+            output_summary=output_summary,
         )
 
 
@@ -201,6 +222,66 @@ class Finding:
             "context": self.context,
             "conclusion": self.conclusion,
             "completed_at": self.completed_at,
+            "merged_at": self.merged_at,
+        }
+
+
+@dataclass(frozen=True)
+class SupersessionFinding:
+    merge_sha: str
+    head_sha: str
+    context: str
+    earlier_run_id: int
+    earlier_conclusion: str
+    earlier_completed_at: str
+    later_run_id: int
+    later_conclusion: str
+    later_completed_at: str
+    earlier_input_identity: str
+    later_input_identity: str
+    merged_at: str
+
+    @property
+    def same_verified_input(self) -> bool:
+        return (
+            self.earlier_input_identity != "UNAVAILABLE"
+            and self.later_input_identity != "UNAVAILABLE"
+            and self.earlier_input_identity == self.later_input_identity
+        )
+
+    def render(self) -> str:
+        return (
+            f"{SUPERSESSION_TYPE} "
+            f"merge_sha={self.merge_sha} "
+            f"head_sha={self.head_sha} "
+            f"context={json.dumps(self.context, ensure_ascii=False)} "
+            f"earlier_run_id={self.earlier_run_id} "
+            f"earlier_conclusion={self.earlier_conclusion} "
+            f"earlier_completed_at={self.earlier_completed_at} "
+            f"later_run_id={self.later_run_id} "
+            f"later_conclusion={self.later_conclusion} "
+            f"later_completed_at={self.later_completed_at} "
+            f"earlier_input_identity={self.earlier_input_identity} "
+            f"later_input_identity={self.later_input_identity} "
+            f"same_verified_input={str(self.same_verified_input).lower()} "
+            f"merged_at={self.merged_at}"
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "type": SUPERSESSION_TYPE,
+            "merge_sha": self.merge_sha,
+            "head_sha": self.head_sha,
+            "context": self.context,
+            "earlier_run_id": self.earlier_run_id,
+            "earlier_conclusion": self.earlier_conclusion,
+            "earlier_completed_at": self.earlier_completed_at,
+            "later_run_id": self.later_run_id,
+            "later_conclusion": self.later_conclusion,
+            "later_completed_at": self.later_completed_at,
+            "earlier_input_identity": self.earlier_input_identity,
+            "later_input_identity": self.later_input_identity,
+            "same_verified_input": self.same_verified_input,
             "merged_at": self.merged_at,
         }
 
@@ -612,7 +693,9 @@ def select_latest_runs(
         if run.status != "completed":
             continue
         if run.completed_at is None:
-            continue
+            raise Incomplete(
+                f"completed run has no completed_at for context {run.name!r}"
+            )
 
         completed_at = parse_timestamp(run.completed_at)
         if completed_at > merged_at:
@@ -649,6 +732,103 @@ def select_latest_runs(
         selected[context] = max(latest_runs, key=lambda item: item.run_id)
 
     return selected
+
+
+def input_identity(run: CheckRun) -> str:
+    """Extract the unique, strictly formatted gate input identity."""
+    summary = run.output_summary
+    if summary is None:
+        return "UNAVAILABLE"
+
+    matching_lines = [
+        line.strip()
+        for line in summary.splitlines()
+        if INPUT_IDENTITY_MARKER in line
+    ]
+    if not matching_lines:
+        return "UNAVAILABLE"
+    if len(matching_lines) != 1:
+        raise Incomplete(
+            f"check run {run.run_id} has duplicate input identity markers"
+        )
+
+    match = INPUT_IDENTITY_RE.fullmatch(matching_lines[0])
+    if match is None:
+        raise Incomplete(
+            f"check run {run.run_id} has a malformed input identity marker"
+        )
+    return match.group(1)
+
+
+def supersession_findings_for_pull(
+    pull: dict[str, Any],
+    raw_runs: Iterable[dict[str, Any]],
+    required_contexts: Iterable[str],
+) -> list[SupersessionFinding]:
+    """Report every pre-merge failure followed by its first later success."""
+    _, merge_sha, head_sha, merged_at = _pr_fields(pull)
+    runs = [CheckRun.from_api(item) for item in raw_runs]
+    required = set(required_contexts)
+    candidates: dict[str, list[tuple[dt.datetime, CheckRun]]] = {}
+
+    for run in runs:
+        if run.name not in required or run.status != "completed":
+            continue
+        if run.completed_at is None:
+            raise Incomplete(
+                f"completed run has no completed_at for context {run.name!r}"
+            )
+        if run.conclusion is None:
+            raise Incomplete(
+                f"completed run has no conclusion for context {run.name!r}"
+            )
+
+        completed_at = parse_timestamp(run.completed_at)
+        if completed_at > merged_at:
+            continue
+        input_identity(run)
+        candidates.setdefault(run.name, []).append((completed_at, run))
+
+    events: list[SupersessionFinding] = []
+    for context, entries in candidates.items():
+        ordered = sorted(
+            entries,
+            key=lambda entry: (entry[0], entry[1].run_id),
+        )
+        for index, (earlier_at, earlier_run) in enumerate(ordered):
+            if earlier_run.conclusion == "success":
+                continue
+
+            later = next(
+                (
+                    (later_at, later_run)
+                    for later_at, later_run in ordered[index + 1:]
+                    if later_run.conclusion == "success"
+                ),
+                None,
+            )
+            if later is None:
+                continue
+
+            later_at, later_run = later
+            events.append(
+                SupersessionFinding(
+                    merge_sha=merge_sha,
+                    head_sha=head_sha,
+                    context=context,
+                    earlier_run_id=earlier_run.run_id,
+                    earlier_conclusion=earlier_run.conclusion,
+                    earlier_completed_at=isoformat_z(earlier_at),
+                    later_run_id=later_run.run_id,
+                    later_conclusion=later_run.conclusion,
+                    later_completed_at=isoformat_z(later_at),
+                    earlier_input_identity=input_identity(earlier_run),
+                    later_input_identity=input_identity(later_run),
+                    merged_at=isoformat_z(merged_at),
+                )
+            )
+
+    return events
 
 
 def findings_for_pull(
@@ -800,6 +980,7 @@ def _schema_output(
     repository: str,
     limit: int,
     findings: list[Finding],
+    supersessions: list[SupersessionFinding],
     new_failures: list[Failure],
     filtered_out_of_window: int,
     baselined_count: int,
@@ -830,6 +1011,8 @@ def _schema_output(
         "filtered_out_of_window": filtered_out_of_window,
         "findings": [finding.to_dict() for finding in findings],
         "new_findings": [finding.to_dict() for finding in new_findings],
+        "supersession_count": len(supersessions),
+        "supersessions": [event.to_dict() for event in supersessions],
     }
 
 
@@ -865,6 +1048,7 @@ def main(argv: list[str] | None = None) -> int:
         pulls = api.merged_pull_requests(since, until, limit=args.limit)
 
         observed: list[Finding] = []
+        supersessions: list[SupersessionFinding] = []
         for pull_item in pulls:
             number, _, head_sha, merged_at = _pr_fields(pull_item)
             try:
@@ -873,10 +1057,16 @@ def main(argv: list[str] | None = None) -> int:
                 observed.extend(
                     findings_for_pull(pull_item, check_runs, contexts)
                 )
+                supersessions.extend(
+                    supersession_findings_for_pull(
+                        pull_item, check_runs, contexts
+                    )
+                )
             except Incomplete as exc:
                 raise Incomplete(f"PR #{number}: {exc}") from exc
 
         # MISSING remains observable but is deliberately outside the ratchet.
+        # Supersession events are observational and never enter the ratchet.
         red_observed = _red_findings(observed)
         red_baseline = [
             failure
@@ -899,6 +1089,7 @@ def main(argv: list[str] | None = None) -> int:
                         args.repository,
                         args.limit,
                         observed,
+                        supersessions,
                         new_failures,
                         api.filtered_out_of_window,
                         baselined_count,
@@ -912,6 +1103,8 @@ def main(argv: list[str] | None = None) -> int:
             # already-baselined red conclusions.
             for finding in observed:
                 print(finding.render())
+            for event in supersessions:
+                print(event.render())
             print(
                 "RED_REQUIRED_MERGES_SUMMARY "
                 f"total={len(observed)} "
@@ -919,6 +1112,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"missing={missing_count} "
                 f"baselined={baselined_count} "
                 f"new={len(new_failures)} "
+                f"supersessions={len(supersessions)} "
                 f"filtered_out_of_window={api.filtered_out_of_window}"
             )
 
