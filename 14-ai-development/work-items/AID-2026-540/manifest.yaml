@@ -1,0 +1,156 @@
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Work item authored from operator-supplied live GitHub observations. Ruleset creation, merge-group execution, PR merge, and post-change verification remain pending."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+
+work_item_id: AID-2026-540
+title: "Enable a merge queue for main without weakening strict freshness protection"
+class: CI/GOVERNANCE
+risk: R2
+risk_rationale: >-
+  This work changes repository-level merge enforcement on main. The
+  change is isolated in a dedicated repository ruleset and is reversible
+  by deleting that ruleset. Existing legacy branch protection, all
+  twenty-two required status contexts, administrator enforcement, and
+  existing CI thresholds must remain intact. A failed merge-group
+  semantic check can block queued merges and therefore requires
+  post-activation verification before the work is accepted.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "3d39fdedb59f06a4d7568d8849ee3bcc98b0317f"
+
+scope:
+  objective: >-
+    Eliminate the strict-status-check merge treadmill on main by enabling
+    a dedicated repository merge-queue ruleset for refs/heads/main.
+    Preserve the existing legacy branch-protection configuration and
+    all twenty-two live required status contexts. Require all twenty-two
+    contexts to be declared for merge-group evaluation. Do not weaken
+    freshness: the queue must construct and test merge-group commits
+    against the latest target branch. Establish a reversible activation
+    and rollback procedure, and record actual merge-group evidence.
+  in_scope:
+    - "Create the AID-2026-540 claim ref using create-only push."
+    - "Synchronize scripts/ci/config/main-required-contexts.json to the twenty-two observed contexts."
+    - "Register this Work Item in 14-ai-development/work-items/INDEX.md."
+    - "Add a dedicated repository ruleset named iota-main-merge-queue."
+    - "Target exactly refs/heads/main."
+    - "Enable merge_queue with a single-entry MERGE strategy."
+    - "Declare exactly the twenty-two observed required status contexts in the ruleset required_status_checks rule."
+    - "Keep the existing legacy branch protection strict=true."
+    - "Verify the actual merge-group runs for all twenty-two required contexts."
+    - "Record the ruleset ID, activation response, merge-group run URLs, PR merge commit, and post-activation protection read-back."
+    - "Provide a rollback procedure that deletes only the newly created ruleset."
+    - "If GitHub rejects the merge-queue configuration, record the exact API response and use the separately authorized strict=false fallback only after a new explicit decision."
+  out_of_scope:
+    - "Changing any existing workflow implementation or workflow trigger."
+    - "Changing the names, thresholds, or requiredness of the twenty-two required status contexts."
+    - "Changing scripts/ci/check_protection_fingerprint.py or its twelve-field comparison semantics."
+    - "Changing scripts/ci/baselines/protection-fingerprint.json."
+    - "Changing scripts/ci/check_branch_freshness.py or its guarded-path predicate."
+    - "Changing scripts/ci/check_merge_group_coverage.py."
+    - "Changing #1838, #1848, #1844, #1799, #1704, or #1769."
+    - "Changing the code or branch of #1840."
+    - "Changing or deleting ruleset 28372909."
+    - "Changing legacy branch protection or administrator enforcement as part of B."
+    - "Adding Protection fingerprint as a required status check."
+    - "Using an administrator bypass to merge around the queue."
+    - "Rebasing or force-pushing any branch."
+  contract:
+    - "The authoritative base is origin/main 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f."
+    - "The target branch is exactly main; the ruleset ref include is refs/heads/main."
+    - "The existing legacy branch protection strict value remains true."
+    - "The existing live required status context set contains exactly twenty-two names as recorded in the prompt snapshot."
+    - "The merge-group coverage checker reports MERGE GROUP COVERAGE: PASS 22 context(s) for the twenty-two live contexts."
+    - "The twenty-two required contexts are declared in the merge-queue ruleset."
+    - "Protection fingerprint is not a required status context and is not required to run on merge_group."
+    - "The merge queue must use the latest target branch and must not require PR authors to repeatedly update their branches."
+    - "All twenty-two required checks must report successful conclusions on the actual merge-group commit before the queued PR merges."
+    - "A structural coverage PASS is not sufficient evidence of runtime semantic correctness."
+    - "Any merge-group check that fails, is skipped, is not reported, or exceeds the response timeout blocks acceptance."
+    - "The dedicated ruleset is the only protection object created by this work item."
+    - "The rollback operation deletes only the ruleset ID created by this work item."
+    - "No protection API mutation is allowed until this PR's own required checks are all successful."
+    - "No PR merge may use a bypass actor or direct administrator merge."
+    - "The implementing AI session identifier remains NOT_RECORDED until coordinator backfill."
+    - "Prompt SHA-256, Git blob SHA, and byte count remain PENDING_COMPUTED until calculated from the final prompt bytes."
+
+evidence: "14-ai-development/work-items/AID-2026-540/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-540/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-540/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: registration
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: reference
+
+session_evidence:
+  - role: SPECIFICATION_AND_GOVERNANCE
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-540/prompt-v1.md"
+    executed_prompt_sha256: "6a34285bb9faa99799a0df80ec0b43ba8fdfc921d0ac39853f5f123298a477a6"
+    executed_prompt_bytes: 12372
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-540/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-540/prompt-v1.md"
+prompt_sha256: "6a34285bb9faa99799a0df80ec0b43ba8fdfc921d0ac39853f5f123298a477a6"
+prompt_file_blob_sha: "7740f29fe5b17a914987eb4218d911a88d75ede9"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side specification; local coordinator execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    A dedicated main-branch merge-queue ruleset is specified. No GitHub
+    protection mutation, merge-queue activation, merge-group execution,
+    or PR merge is claimed by this manifest. These remain coordinator
+    execution and evidence-collection steps.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-540/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-540/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-540/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/config/main-required-contexts.json"
+  tests:
+    - "python scripts/ci/check_protection_fingerprint.py"
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/check_traceability.py --index-only"
+    - "python scripts/ci/check_work_item_claims.py --base-ref origin/main --head-ref HEAD --remote origin --pull-request PR_NUMBER --repository oahcom/AiMemoryBrainArchitecture"
+    - "python scripts/ci/check_merge_group_coverage.py --offline --contexts-file ctx22.txt"
+    - "Actual merge-group run: all twenty-two required contexts must report successful conclusions."
