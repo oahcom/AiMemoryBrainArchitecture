@@ -40,6 +40,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-260/prompt-v1.md"
     relationship: reference
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: normative
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
 session_evidence:
   - role: "DELEGATED_SCOPE_DETERMINATION_SESSION"
     issue_refs:
