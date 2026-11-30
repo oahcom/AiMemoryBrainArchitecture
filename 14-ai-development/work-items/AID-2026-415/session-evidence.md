@@ -79,7 +79,6 @@ implementing_ai_session: 6b093317-85b8-83ec-9aa9-91b47ca5f770
 
 ```yaml
 role: MAIN_DECISION_AND_COORDINATION
-implementing_ai_session: 6b093317-85b8-83ec-9aa9-91b47ca5f770
 session_reference_status: RECORDED
 executed_prompt_provenance: NOT_VERIFIED
 issue_refs:
@@ -95,6 +94,69 @@ The normalized task input is preserved at `prompt-v1.md`. The original
 platform prompt ID, version, and byte-identical payload are
 `NOT_RECORDED`. The prompt snapshot is a normalized reconstruction,
 not a claim that the original platform prompt has been recovered.
+
+## Corrective archival session (PR #1754)
+
+### Session identity and relationship
+
+This section records the separate AI-assisted governance decision and corrective archival work for PR #1754. It supplements, and does not replace, the original implementation-session declaration.
+
+- Original implementing session: `6b093317-85b8-83ec-9aa9-91b47ca5f770`
+- Owner decision session: `6b0c1e9c-2724-83ec-a29d-9488439f76d0`
+- Independent r13 review session: `6b0d21e8-1d04-83ec-8bd7-4a784ea29b22`
+- Corrective execution method: controlled execution agent acting under the Owner decision and the explicitly bounded corrective instructions.
+- Corrective execution-agent session identifier: NOT RECORDED.
+
+The Owner decision session supplied the governance ruling and bounded corrective instructions. The execution agent performed the mechanical repository changes under that direction. The r13 session independently reviewed the resulting PR head; it was not the implementation or execution session.
+
+These session identities are distinct and must not be conflated.
+
+### Actual AI input
+
+The corrective work was directed to address the specific archival defects identified in the review of PR #1749:
+
+1. Remove the two stray Markdown code-fence delimiters disrupting the N55 historical claim-ref availability section in `evidence.md`.
+2. Restore the N55 heading to the correctly encoded text:
+   `## N55 — Historical claim-ref availability observations`.
+3. Remove the dangling `review-r12-prompt.md` reference from the r12 report's `document_metadata.evidence_reference`.
+4. Preserve the actual historical claim-ref observation timestamps and the underlying historical evidence.
+5. Preserve the historical r12 report findings, verdict, review coordinates, and reviewer attribution.
+6. Keep the corrective PR limited to the specifically authorized archival repair.
+
+The Owner decision explicitly distinguished these corrective archival changes from any revision of historical review conclusions or governance status.
+
+### AI-visible output
+
+The corrective execution produced the two-file repair represented by PR #1754:
+
+- `14-ai-development/work-items/AID-2026-415/evidence.md`
+- `14-ai-development/work-items/AID-2026-415/review-r12-exact-head.md`
+
+The intended changes were limited to:
+- removal of the two stray code fences;
+- restoration of the N55 heading encoding and Markdown structure;
+- removal of the dangling r12 prompt evidence reference.
+
+The reported corrective head was `414d8ea55eed49368d4dcd2163c429abbad44f2f`, reviewed independently in r13.
+
+The r13 review returned `BLOCKED` because the semantic relationship between the existing Session Evidence record and this corrective work had not been documented sufficiently at that time. This additional section records that relationship; it does not alter or overwrite the historical r13 result.
+
+### Governance and historical-integrity boundary
+
+The corrective session did not authorize or perform any of the following:
+
+- changing or deleting historical r12 findings;
+- changing the r12 verdict or its reviewed coordinates;
+- changing AID-2026-415 from `BLOCKED` to an approved status;
+- populating `reviewed_base_sha` or `reviewed_head_sha`;
+- changing `reviewer_identity`;
+- signing or activating the proposed post-merge disposition;
+- retroactively ratifying any of the five observed external merges;
+- reconstructing, restoring, rebinding, or attributing either historical claim ref.
+
+The five external merges remain observed-only. The work-item status and review status remain `BLOCKED`. The proposed disposition remains `PROPOSED — NOT SIGNED — NOT EFFECTIVE`.
+
+This section is a supplementary multi-session disclosure. It does not change the meaning of the singular `implementing_ai_session` field, which continues to identify the original implementation session.
 
 ## Independent exact-head review session
 
