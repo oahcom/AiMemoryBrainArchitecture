@@ -1,0 +1,324 @@
+work_item_id: AID-2026-426
+title: "Restore Temporal Issue Declaration Semantics and Record #1341 Evidence"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This work repairs the temporal semantics of Session Evidence Issue
+  declaration validation. GitHub REST Issue timelines do not reliably expose
+  body-edit events, while GraphQL userContentEdits provides edit timestamps
+  and diffs but not complete historical body snapshots. The implementation
+  therefore uses a timestamp-based, fail-closed validation gate instead of
+  attempting to reconstruct historical Issue bodies. The change preserves
+  the existing path for historical PRs and does not alter workflow topology,
+  branch protection, required contexts, or blob-pin semantics.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "430cd6f730f2c92f1afc5ccfa794f13992f27a54"
+tracking_issue: "#1626"
+
+prompt_id: AID-2026-426-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-426/prompt-v1.md
+prompt_file_blob_sha: "b4c2e8422b33cf8ee68e6733334f492d5b9f462f"
+prompt_sha256: "0cd1bfc61003e72eb08303f9d4c79a3447c8c7eea81c701aa3fa5143abf0f646"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Repair Session Evidence Issue declaration temporal validation for new
+    pull requests. Determine each related Issue's first cross-reference time
+    for the PR using the REST timeline, retrieve the complete GraphQL
+    userContentEdits timestamp history, and fail closed when the temporal
+    history is unavailable or an Issue edit occurred at or after the
+    reference time. Preserve the existing validation path for historical
+    PRs. Record the #1341 Work-item claim uniqueness evidence, including the
+    environment limitation that no real merge_group run is available.
+  issue: "#1626"
+  issue_refs:
+    - "#1626"
+    - "#1341"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-426/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+  files_to_modify:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/support.py"
+    - "tests/session_evidence/test_validate.py"
+    - "tests/session_evidence/test_gate_stability.py"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - >-
+      Determine the earliest matching cross-referenced event for each
+      related Issue and PR using the Issue REST timeline.
+    - >-
+      Retrieve GraphQL Issue userContentEdits timestamps with complete
+      pagination and verify the returned node count against totalCount.
+    - >-
+      Use edit timestamps to determine whether an Issue was edited at or
+      after the PR's first cross-reference time; do not reconstruct
+      historical Issue bodies from GraphQL diffs.
+    - >-
+      Fail closed with INCOMPLETE when the required timeline or GraphQL
+      temporal evidence is missing, malformed, incomplete, or inconsistent.
+    - >-
+      Preserve the existing declaration status validation after the temporal
+      gate passes.
+    - >-
+      Preserve the existing validation path for PRs whose created_at is
+      earlier than the configured effective boundary.
+    - >-
+      Record #1341 evidence using workflow wiring, a real PR-event check-run,
+      and local test results, while explicitly recording the absence of a
+      real merge_group check-run in the current environment.
+  files_out_of_scope:
+    - >-
+      Changes to check_09 behavior or unrelated behavior within
+      check_03_issue_policy_declarations.
+    - "Blob-pin validation logic, baselines, and semantics."
+    - "GitHub Actions workflow topology, triggers, and job structure."
+    - "Branch protection, rulesets, and required contexts."
+    - >-
+      Retrospective reclassification or revalidation of historical PRs
+      created before the effective boundary.
+    - >-
+      Reconstruction of historical Issue body contents by reversing
+      GraphQL userContentEdits diffs.
+    - >-
+      Changes to the Work-item claim uniqueness implementation.
+    - >-
+      Fabrication of merge_group events, candidate SHAs, workflow runs,
+      or check-runs.
+  change_boundary: >-
+    The implementation is limited to Issue cross-reference timestamp
+    discovery, GraphQL userContentEdits timestamp retrieval and pagination
+    verification, the fail-closed temporal gate for new PRs, and associated
+    test fixtures. A post-reference edit, including one at exactly the
+    reference timestamp, makes the temporal declaration result INCOMPLETE.
+    An edit before the reference timestamp does not block validation; after
+    complete temporal history is established, the existing current Issue
+    body declaration and status comparison are used. PRs created before the
+    effective boundary retain the previous validation path and are not
+    retroactively reclassified. The #1341 portion records evidence only and
+    does not modify workflow topology or the uniqueness gate.
+
+evidence:
+  - >-
+    REST Issue timeline evidence demonstrates that body edits cannot be
+    reliably discovered through timeline edited events. For Issue #1595,
+    the timeline contained zero edited events while GraphQL
+    userContentEdits reported two edits.
+  - >-
+    For Issue #1341, the REST timeline contained zero edited events and
+    GraphQL userContentEdits reported zero edits.
+  - >-
+    GraphQL userContentEdits exposes editedAt timestamps and diffs, but
+    does not provide complete historical Issue body snapshots.
+  - >-
+    Historical Issue bodies therefore cannot be reliably reconstructed
+    from the available GraphQL edit data. This implementation uses edit
+    timestamps only and does not reverse diffs to synthesize prior bodies.
+  - >-
+    For a new PR, the first matching cross-referenced event establishes
+    the temporal boundary for each related Issue.
+  - >-
+    Any Issue edit at or after that reference timestamp causes an
+    INCOMPLETE validation result.
+  - >-
+    An Issue edit before the reference timestamp does not block validation;
+    after complete temporal history is established, the existing current
+    Issue body declaration and status comparison are used.
+  - >-
+    The operator reports that the local tests/session_evidence suite
+    completed with 158 tests passing.
+  - >-
+    The operator reports that the local tests/merge_group suite completed
+    with 43 tests passing.
+  - >-
+    The operator reports that the repository has zero merge_group workflow
+    runs and merge queue is not enabled.
+  - >-
+    No real merge_group candidate or merge_group check-run is claimed.
+    The merge_group check-run disposition is NOT_APPLICABLE_ENVIRONMENT.
+  - >-
+    The #1341 evidence is to be represented by workflow wiring, a real
+    PR-event check-run, and local results of 28 tests in
+    test_work_item_uniqueness.py and 13 tests in test_work_item_claims.py.
+    These are evidence requirements and must not be represented as a
+    fabricated merge_group execution.
+  - >-
+    Test results and repository environment observations are operator-
+    reported. This manifest does not claim independent reproduction,
+    GitHub Actions CI success, merge, independent review, or Owner
+    acceptance.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-426/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/support.py"
+    relationship: code
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
+  - path: "tests/session_evidence/test_gate_stability.py"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+acceptance_criteria:
+  - id: AC1
+    description: >-
+      New PR Issue declaration validation uses the first matching
+      cross-reference timestamp as the temporal boundary.
+    measurement: >-
+      Inspect the REST timeline lookup and temporal metadata loading for
+      each related Issue and PR.
+    expected_result: >-
+      The earliest matching cross-referenced event for the PR is selected
+      as reference_at, and the complete Issue edit timestamp history is
+      checked relative to that timestamp before declaration validation.
+  - id: AC2
+    description: >-
+      An Issue edit at or after the first cross-reference timestamp causes
+      INCOMPLETE validation.
+    measurement: >-
+      Exercise the temporal validation path with an Issue edit later than
+      reference_at and with an Issue edit exactly equal to reference_at.
+    expected_result: >-
+      Both cases fail closed with INCOMPLETE; the current Issue body is
+      not accepted as proof of the declaration state at reference time.
+  - id: AC3
+    description: >-
+      An Issue edit before the first cross-reference timestamp does not
+      block validation.
+    measurement: >-
+      Exercise the temporal validation path with complete edit history
+      containing only edits earlier than reference_at.
+    expected_result: >-
+      The temporal gate passes and the existing current Issue body
+      declaration and status comparison are used.
+  - id: AC4
+    description: >-
+      Historical PRs created before the effective boundary retain the
+      existing validation path.
+    measurement: >-
+      Exercise _load_context and declaration validation with a PR whose
+      created_at is earlier than effective_at.
+    expected_result: >-
+      The historical PR does not require the new timeline and GraphQL
+      temporal metadata lookup and is not retroactively reclassified.
+  - id: AC5
+    description: >-
+      Missing timeline or GraphQL evidence, incomplete pagination, and
+      totalCount mismatches fail closed.
+    measurement: >-
+      Exercise missing or malformed cross-reference evidence, GraphQL
+      errors, pagination failures, and returned-node count mismatches.
+    expected_result: >-
+      The validator returns INCOMPLETE and does not continue as though
+      the temporal history had been established.
+  - id: AC6
+    description: >-
+      The local Session Evidence and merge-group regression suites pass.
+    measurement: >-
+      Run the Session Evidence and merge-group test suites on the
+      implementation working tree.
+    expected_result: >-
+      The operator-reported local results are 158 tests passing in
+      tests/session_evidence and 43 tests passing in tests/merge_group.
+      These local results do not assert GitHub Actions CI success.
+  - id: AC7
+    description: >-
+      The #1341 merge_group check-run is classified
+      NOT_APPLICABLE_ENVIRONMENT when no merge_group execution environment
+      is available, with the available evidence recorded accurately.
+    measurement: >-
+      Inspect workflow wiring, the real PR-event check-run, local results
+      from test_work_item_uniqueness.py and test_work_item_claims.py, and
+      the repository's merge_group workflow-run availability.
+    expected_result: >-
+      The real PR-event check-run and local results of 28 and 13 tests are
+      recorded as evidence. Because merge_group workflow runs equal zero
+      and merge queue is not enabled, the merge_group check-run is marked
+      NOT_APPLICABLE_ENVIRONMENT. No merge_group run or check-run is
+      fabricated or claimed.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review has not been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: NOT_ASSIGNED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The operator reports that the temporal Issue declaration repair has
+    been implemented. The validator determines the earliest matching
+    cross-referenced event from the Issue REST timeline, retrieves GraphQL
+    userContentEdits timestamps with complete pagination and totalCount
+    verification, and fails closed when an edit occurred at or after the
+    reference timestamp or when temporal evidence is incomplete. Historical
+    PRs retain the previous validation path. The operator reports local
+    results of 158 tests passing in tests/session_evidence and 43 tests
+    passing in tests/merge_group. For #1341, the evidence carrier records
+    workflow wiring, a real PR-event check-run, and local results of 28
+    uniqueness tests and 13 claim tests. The repository has zero
+    merge_group workflow runs and merge queue is not enabled, so the
+    merge_group check-run is NOT_APPLICABLE_ENVIRONMENT. These results
+    do not assert GitHub Actions CI success, merge, independent review,
+    or Owner acceptance.
+  pull_request: "PENDING"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/support.py"
+    - "tests/session_evidence/test_validate.py"
+    - "tests/session_evidence/test_gate_stability.py"
+    - "14-ai-development/work-items/AID-2026-426/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest discover -s tests/session_evidence -p 'test_*.py'  # operator-reported: 158 tests OK"
+    - "python -m unittest discover -s tests/merge_group -p 'test_*.py'  # operator-reported: 43 tests OK"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1626"
+      - "#1341"
+    implementing_ai_session: "6b0a1fba-10a4-83ec-af85-8b199b214178"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-426/prompt-v1.md"
+    executed_prompt_sha256: "0cd1bfc61003e72eb08303f9d4c79a3447c8c7eea81c701aa3fa5143abf0f646"
+    executed_prompt_bytes: 12040
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+
+findings:
+  - commit_absent

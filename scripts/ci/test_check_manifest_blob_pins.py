@@ -21,6 +21,13 @@ from failure_set_diff import Failure, FailureSetError, make_failure_key
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_manifest_blob_pins.py"
 
+SESSION_EVIDENCE = (
+    HERE.parent / "governance" / "session_evidence"
+)
+sys.path.insert(0, str(SESSION_EVIDENCE))
+
+import blob_pins as session_blob_pins
+
 
 def git(root, *args, data=None):
     return subprocess.run(
@@ -120,9 +127,25 @@ class BlobPinsTest(unittest.TestCase):
         })
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("MISMATCH authored_indexes[0].en_mirror", out)
-        self.assertIn(f"declared={wrong}", out)
-        self.assertIn("actual=not-found-in-reachable-history", out)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=1", out)
+        self.assertIn(
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[0].en_mirror" '
+            'scope="reachable-history" '
+            'locator="docs/en/05-memory-runtime/README.md" '
+            f'declared="{wrong}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
+            out,
+        )
 
     def test_changed_byte_is_rejected_with_declared_and_actual_digest(self):
         data = b"committed bytes\n"
@@ -152,21 +175,124 @@ class BlobPinsTest(unittest.TestCase):
         self.assertNotIn("PATH_MISSING", out)
         self.assertNotIn("prompt-v1.md", out)
 
-    def test_different_aid_absent_prompt_sentinel_is_not_a_pin(self):
+    def test_absent_prompt_sentinel_requires_integer_zero_and_missing_path(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml"
+        )
+        snapshot_path = (
+            "14-ai-development/work-items/AID-2026-261/prompt-v1.md"
+        )
+        digest = "0" * 64
+
+        def manifest(byte_literal):
+            return (
+                "session_evidence:\n"
+                f"  - executed_prompt_snapshot_file: {snapshot_path}\n"
+                f'    executed_prompt_sha256: "{digest}"\n'
+                f"    executed_prompt_bytes: {byte_literal}\n"
+            )
+
+        invalid_counts = (
+            ("boolean_false", "false"),
+            ("string_zero", '"0"'),
+            ("float_zero", "0.0"),
+        )
+
+        for case_name, byte_literal in invalid_counts:
+            with self.subTest(byte_count=case_name):
+                commit = commit_tree(
+                    self.root,
+                    {
+                        manifest_path: manifest(byte_literal),
+                    },
+                )
+
+                git_repo = checker.Git(self.root)
+                document = yaml.safe_load(
+                    (self.root / manifest_path).read_text(encoding="utf-8")
+                )
+                item = document["session_evidence"][0]
+
+                self.assertFalse(
+                    checker.is_absent_prompt_snapshot_sentinel(
+                        manifest_path, item, git_repo, commit
+                    ),
+                    f"{case_name} must not qualify as integer-zero sentinel",
+                )
+
+                code, out, err = self.run_gate(commit)
+                self.assertNotEqual(
+                    code,
+                    0,
+                    f"{case_name} unexpectedly passed:\n{out}\n{err}",
+                )
+
+        with self.subTest(byte_count="integer_zero_but_real_empty_file"):
+            commit = commit_tree(
+                self.root,
+                {
+                    manifest_path: manifest("0"),
+                    snapshot_path: b"",
+                },
+            )
+
+            git_repo = checker.Git(self.root)
+            document = yaml.safe_load(
+                (self.root / manifest_path).read_text(encoding="utf-8")
+            )
+            item = document["session_evidence"][0]
+
+            self.assertFalse(
+                checker.is_absent_prompt_snapshot_sentinel(
+                    manifest_path, item, git_repo, commit
+                ),
+                "an existing zero-byte file must not qualify as absent",
+            )
+
+            code, out, err = self.run_gate(commit)
+
+            self.assertNotEqual(
+                code,
+                0,
+                f"real zero-byte snapshot unexpectedly passed:\n{out}\n{err}",
+            )
+            self.assertIn("MISMATCH", out + err)
+
+    def test_different_aid_absent_prompt_sentinel_is_path_missing(self):
+        digest = "0" * 64
         commit_tree(self.root, {
             "14-ai-development/work-items/AID-2026-901/manifest.yaml": (
                 "session_evidence:\n"
                 "  - executed_prompt_snapshot_file: "
                 "14-ai-development/work-items/AID-2026-901/prompt-v1.md\n"
-                f"    executed_prompt_sha256: \"{'0' * 64}\"\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
                 "    executed_prompt_bytes: 0\n"
             ),
         })
+
         code, out, err = self.run_gate()
-        self.assertEqual(code, 0, out + err)
-        self.assertNotIn("PATH_MISSING", out)
-        self.assertNotIn("UNBOUND_BLOB_SHA256", out)
-        self.assertNotIn("prompt-v1.md", out)
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("AID-2026-901/prompt-v1.md", out)
+
+    def test_aid_2026_261_sentinel_with_different_snapshot_path_is_path_missing(
+        self,
+    ):
+        digest = "0" * 64
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-261/manifest.yaml": (
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: "
+                "14-ai-development/work-items/AID-2026-261/other-prompt.md\n"
+                f"    executed_prompt_sha256: \"{digest}\"\n"
+                "    executed_prompt_bytes: 0\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("PATH_MISSING", out)
+        self.assertIn("other-prompt.md", out)
 
     def test_absent_prompt_path_with_nonzero_digest_still_fails(self):
         digest = "1" * 64
@@ -266,15 +392,34 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=0 mismatch=2 path_missing=0 incomplete=0", out)
+        self.assertIn("pins=2", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=2", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=2", out)
         self.assertIn(
-            f"MISMATCH authored_indexes[0].root path=pair-a.md "
-            f"declared={wrong} actual=not-found-in-reachable-history",
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[0].root" '
+            'scope="reachable-history" '
+            'locator="pair-a.md" '
+            f'declared="{wrong}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
             out,
         )
         self.assertIn(
-            f"MISMATCH authored_indexes[0].en_mirror path=pair-b.md "
-            f"declared={digest_a} actual=not-found-in-reachable-history",
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[0].en_mirror" '
+            'scope="reachable-history" '
+            'locator="pair-b.md" '
+            f'declared="{digest_a}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
             out,
         )
 
@@ -300,14 +445,33 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("pins=2", out)
+        self.assertIn("ok=1", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=2", out)
         self.assertIn(
-            f"MISMATCH authored_indexes[0].en_mirror path=file-en.md "
-            f"declared={digest_root} actual=not-found-in-reachable-history",
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[0].en_mirror" '
+            'scope="reachable-history" '
+            'locator="file-en.md" '
+            f'declared="{digest_root}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
             out,
         )
-        self.assertNotIn("MISMATCH authored_indexes[0].root", out)
-        self.assertNotIn("path=file-root.md declared=", out)
+        self.assertNotIn(
+            'field="authored_indexes[0].root"',
+            out,
+        )
+        self.assertNotIn(
+            'locator="file-root.md"',
+            out,
+        )
 
     def test_cross_identity_isolation_reports_only_the_wrong_pin(self):
         """Kills a resolver that reuses one identity's digest while checking another."""
@@ -332,13 +496,29 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("pins=2", out)
+        self.assertIn("ok=1", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=2", out)
         self.assertIn(
-            f"MISMATCH authored_indexes[1].root path=identity-b.md "
-            f"declared={wrong} actual=not-found-in-reachable-history",
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[1].root" '
+            'scope="reachable-history" '
+            'locator="identity-b.md" '
+            f'declared="{wrong}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
             out,
         )
-        self.assertNotIn("MISMATCH authored_indexes[0].root", out)
+        self.assertNotIn(
+            'field="authored_indexes[0].root"',
+            out,
+        )
 
     def test_every_enumerated_path_digest_pair_is_validated(self):
         """Kills omissions or path/digest mis-associations in the checker's enumerated families."""
@@ -468,15 +648,32 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=2 ok=1 mismatch=1 path_missing=0 incomplete=0", out)
+        self.assertIn("pins=2", out)
+        self.assertIn("ok=1", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=2", out)
         self.assertIn(
-            f"MISMATCH related_evidence[0].en_mirror path=related-en.md "
-            f"declared={digest_zh} actual={digest_en}",
+            'CURRENT_REFERENCE_MISMATCH '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].en_mirror" '
+            'scope="candidate-tree" '
+            'locator="related-en.md" '
+            f'declared="{digest_zh}" '
+            f'actual="{digest_en}" '
+            'reason="current reference does not match candidate bytes" '
+            'classification="current"',
             out,
         )
-        self.assertNotIn("MISMATCH related_evidence[0].zh_cn_mirror", out)
         self.assertNotIn(
-            "MISMATCH related_evidence[0].en_mirror path=related-zh.md",
+            'field="related_evidence[0].zh_cn_mirror"',
+            out,
+        )
+        self.assertNotIn(
+            'locator="related-zh.md"',
             out,
         )
 
@@ -555,8 +752,25 @@ class BlobPinsTest(unittest.TestCase):
 
         code, out, err = self.run_gate()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=1 ok=0 mismatch=1 path_missing=0 incomplete=0", out)
-        self.assertIn("actual=not-found-in-reachable-history", out)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=1", out)
+        self.assertIn(
+            'HISTORICAL_REFERENCE_NOT_FOUND '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="authored_indexes[0].root" '
+            'scope="reachable-history" '
+            'locator="authored.md" '
+            f'declared="{wrong}" actual="" '
+            'reason="declared blob is not present at the declared path in reachable history" '
+            'classification="historical"',
+            out,
+        )
 
     def test_related_evidence_current_mode_checks_candidate_bytes(self):
         original = b"related evidence current bytes\n"
@@ -649,9 +863,27 @@ class BlobPinsTest(unittest.TestCase):
         })
 
         code, out, err = self.run_gate()
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=1", out)
-        self.assertIn("INCOMPLETE", out)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=1", out)
+        self.assertIn("pins_checked=0", out)
+        self.assertIn(
+            'REFERENCE_MODE_MISSING_OR_INVALID '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].reference_mode" '
+            'scope="policy" '
+            'locator="related_evidence[0].reference_mode" '
+            'declared="" actual="" '
+            'reason="missing reference_mode" '
+            'classification="policy"',
+            out,
+        )
+        self.assertNotIn("INCOMPLETE", out)
 
     def test_related_evidence_invalid_mode_is_incomplete(self):
         data = b"related evidence bytes\n"
@@ -672,9 +904,27 @@ class BlobPinsTest(unittest.TestCase):
         })
 
         code, out, err = self.run_gate()
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=1", out)
-        self.assertIn("INCOMPLETE", out)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=1", out)
+        self.assertIn("pins_checked=0", out)
+        self.assertIn(
+            'REFERENCE_MODE_MISSING_OR_INVALID '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].reference_mode" '
+            'scope="policy" '
+            'locator="related_evidence[0].reference_mode" '
+            'declared="" actual="" '
+            'reason="invalid reference_mode \'sometimes\'" '
+            'classification="policy"',
+            out,
+        )
+        self.assertNotIn("INCOMPLETE", out)
 
     def test_related_evidence_explicit_current_mode_is_required_and_passes(self):
         data = b"explicit current evidence\n"
@@ -736,8 +986,26 @@ class BlobPinsTest(unittest.TestCase):
             "HEAD", "--allow-missing-reference-mode"
         )
         self.assertEqual(code, 1, out + err)
-        self.assertIn("pins=1 ok=0 mismatch=1 path_missing=0 incomplete=0", out)
-        self.assertIn(f"declared={wrong}", out)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=0", out)
+        self.assertIn("pins_checked=1", out)
+        self.assertIn(
+            'CURRENT_REFERENCE_MISMATCH '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].path" '
+            'scope="candidate-tree" '
+            'locator="related.md" '
+            f'declared="{wrong}" '
+            f'actual="{self.blob_sha(data)}" '
+            'reason="current reference does not match candidate bytes" '
+            'classification="current"',
+            out,
+        )
 
     def test_base_flag_does_not_allow_invalid_mode(self):
         data = b"invalid mode evidence\n"
@@ -760,9 +1028,27 @@ class BlobPinsTest(unittest.TestCase):
         code, out, err = self.run_gate(
             "HEAD", "--allow-missing-reference-mode"
         )
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=1", out)
-        self.assertIn("INCOMPLETE", out)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=1", out)
+        self.assertIn("pins_checked=0", out)
+        self.assertIn(
+            'REFERENCE_MODE_MISSING_OR_INVALID '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].reference_mode" '
+            'scope="policy" '
+            'locator="related_evidence[0].reference_mode" '
+            'declared="" actual="" '
+            'reason="invalid reference_mode \'unknown\'" '
+            'classification="policy"',
+            out,
+        )
+        self.assertNotIn("INCOMPLETE", out)
 
     def test_missing_mode_without_base_flag_is_incomplete(self):
         data = b"missing mode evidence\n"
@@ -779,8 +1065,26 @@ class BlobPinsTest(unittest.TestCase):
         })
 
         code, out, err = self.run_gate()
-        self.assertEqual(code, 2, out + err)
-        self.assertIn("pins=1 ok=1 mismatch=0 path_missing=0 incomplete=1", out)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=1", out)
+        self.assertIn("ok=0", out)
+        self.assertIn("mismatch=1", out)
+        self.assertIn("path_missing=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("excluded=0", out)
+        self.assertIn("invalid=1", out)
+        self.assertIn("pins_checked=0", out)
+        self.assertIn(
+            'REFERENCE_MODE_MISSING_OR_INVALID '
+            'manifest="14-ai-development/work-items/AID-2026-900/manifest.yaml" '
+            'field="related_evidence[0].reference_mode" '
+            'scope="policy" '
+            'locator="related_evidence[0].reference_mode" '
+            'declared="" actual="" '
+            'reason="missing reference_mode" '
+            'classification="policy"',
+            out,
+        )
 
     def test_historical_lookup_includes_reachable_merge_side_branch(self):
         git(
@@ -850,6 +1154,112 @@ class BlobPinsTest(unittest.TestCase):
         code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
         self.assertIn("pins=2 ok=2 mismatch=0 path_missing=0 incomplete=0", out)
+
+    def test_explicit_sentinels_are_not_blob_pins(self):
+        sentinels = (
+            "NOT_VERIFIED",
+            "NOT_CAPTURED_IN_THIS_REGISTRATION_READ",
+            "NOT_RECORDED",
+            "NOT_AVAILABLE",
+            "NOT_APPLICABLE",
+        )
+
+        for sentinel in sentinels:
+            with self.subTest(sentinel=sentinel):
+                records, errors = (
+                    session_blob_pins._collect_pin_records(
+                        {"prompt_sha256": sentinel}
+                    )
+                )
+
+                self.assertEqual(records, [])
+                self.assertEqual(errors, [])
+
+    def test_sentinel_does_not_require_provenance_or_note(self):
+        records, errors = (
+            session_blob_pins._collect_pin_records(
+                {"instruction_sha256": "NOT_VERIFIED"}
+            )
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_check_mapping_is_not_a_blob_pin(self):
+        document = {
+            "verification": {
+                "checks": {
+                    "t2_source_identity_and_blob": {
+                        "status": "PASS",
+                        "evidence": (
+                            "PR comment 7000485649; "
+                            "source blob "
+                            "a274aa761074683b0fd6a7aadcfe917b140fc227."
+                        ),
+                    }
+                }
+            }
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_digest_with_sibling_path_is_invalid(self):
+        document = {
+            "t2_source_identity_and": "source.md",
+            "t2_source_identity_and_blob": {
+                "status": "PASS",
+                "evidence": "structured check evidence",
+            },
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_malformed_digest_is_not_silently_ignored(self):
+        document = {
+            "prompt_file": "prompt.md",
+            "prompt_sha256": "NOT_A_REAL_DIGEST",
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_digest_without_sibling_path_still_fails(self):
+        document = {
+            "prompt_sha256": "a" * 64,
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.MISSING_SIBLING_PATH,
+        )
 
 
 class UnboundBlobSha256Test(unittest.TestCase):
@@ -976,7 +1386,7 @@ class PromptDigestShapeTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_gate(self, commit="HEAD"):
+    def run_gate(self, commit="HEAD", *extra_args):
         result = subprocess.run(
             [
                 sys.executable,
@@ -985,6 +1395,7 @@ class PromptDigestShapeTests(unittest.TestCase):
                 str(self.root),
                 "--commit",
                 commit,
+                *extra_args,
             ],
             text=True,
             capture_output=True,
@@ -1209,6 +1620,135 @@ class PromptDigestShapeTests(unittest.TestCase):
         self.assertEqual(code, 2, out + err)
         self.assertIn("INCOMPLETE", out + err)
         self.assertIn("prompt_file and prompt_version are both absent", out + err)
+
+    # Runtime fail-closed enforcement of current prompt declarations. These
+    # exercise the real checker entry point, not the coverage assertion.
+
+    def test_top_level_digest_only_is_valid_and_verified(self):
+        data = b"digest-only top-level prompt\n"
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-901/manifest.yaml"
+        )
+        header = (
+            "work_item_id: AID-2026-901\n"
+            "prompt_version: v1\n"
+            "prompt_file: prompt-v1.md\n"
+        )
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            manifest_path: header + "prompt_sha256: " + "a" * 64 + "\n",
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("MISMATCH", out + err)
+
+        commit_tree(self.root, {
+            manifest_path: header + f"prompt_sha256: {self.sha256(data)}\n",
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=1 ok=1 mismatch=0", out)
+
+    def test_top_level_bytes_without_digest_is_incomplete(self):
+        data = b"byte count without digest\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-902/manifest.yaml": (
+                "work_item_id: AID-2026-902\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "declares prompt_bytes without prompt_sha256", out + err
+        )
+
+    def test_top_level_mixed_not_verified_pair_is_incomplete(self):
+        data = b"mixed verified state\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-903/manifest.yaml": (
+                "work_item_id: AID-2026-903\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_VERIFIED\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("mixed verified/NOT_VERIFIED prompt pair", out + err)
+
+    def test_nested_current_mixed_pair_is_incomplete(self):
+        data = b"nested current prompt\n"
+        commit_tree(self.root, {
+            "prompt-v2.md": data,
+            "14-ai-development/work-items/AID-2026-904/manifest.yaml": (
+                "work_item_id: AID-2026-904\n"
+                "prompt:\n"
+                "  prompt_file: prompt-v2.md\n"
+                "  prompt_sha256: NOT_VERIFIED\n"
+                f"  prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("nested current prompt", out + err)
+        self.assertIn("mixed verified/NOT_VERIFIED prompt pair", out + err)
+
+    def test_session_evidence_single_sided_pair_is_incomplete(self):
+        data = b"executed prompt snapshot\n"
+        commit_tree(self.root, {
+            "14-ai-development/work-items/AID-2026-905/session-evidence.md":
+                b"evidence\n",
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-905/manifest.yaml": (
+                "work_item_id: AID-2026-905\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                f"prompt_sha256: {self.sha256(data)}\n"
+                f"prompt_bytes: {len(data)}\n"
+                "session_evidence:\n"
+                "  - session_role: authoring\n"
+                "    executed_prompt_snapshot_file: session-evidence.md\n"
+                f"    executed_prompt_sha256: {self.sha256(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(
+            "declares executed_prompt_sha256 without executed_prompt_bytes",
+            out + err,
+        )
+
+    def test_base_legacy_mode_allows_historical_mixed_pair(self):
+        data = b"legacy mixed state base\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            "14-ai-development/work-items/AID-2026-906/manifest.yaml": (
+                "work_item_id: AID-2026-906\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_VERIFIED\n"
+                f"prompt_bytes: {len(data)}\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+
+        code, out, err = self.run_gate("HEAD", "--allow-legacy-prompt-pairs")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("mismatch=0", out)
 
 
     def test_target_tree_prompt_digest_declaration_coverage_is_exact(self):
@@ -1451,7 +1991,9 @@ class PromptDigestShapeTests(unittest.TestCase):
                         f"{manifest_path}: session_evidence[{index}] is not a mapping"
                     )
 
-                if checker.is_absent_prompt_snapshot_sentinel(item):
+                if checker.is_absent_prompt_snapshot_sentinel(
+                    manifest_path, item, git_repo, target
+                ):
                     continue
 
                 has_digest, _ = pair_state(
@@ -1479,6 +2021,7 @@ class PromptDigestShapeTests(unittest.TestCase):
                 manifest_path,
                 document,
                 target,
+                git=git_repo,
             )
             actual = [
                 (pin.field, pin.algorithm)
@@ -1703,3 +2246,6 @@ class DifferentialCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+

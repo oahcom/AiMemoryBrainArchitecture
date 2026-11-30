@@ -31,6 +31,7 @@ authorization:
   workflow_change: "NOT_IN_SCOPE - no workflow is modified; the failing check is produced by an existing workflow"
   probe_merge: "PROHIBITED - pull request #1038 is evidence, not a change; it was closed unmerged and the branch is kept so the failing run remains reachable"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-063/manifest.yaml

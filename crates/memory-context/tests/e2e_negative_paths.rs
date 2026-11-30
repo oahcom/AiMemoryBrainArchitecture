@@ -178,10 +178,11 @@ fn foreign_scope_cannot_read_or_populate_context() {
     let denied = store.read_current(&id("memory-scope-a"), std::slice::from_ref(&scope_b));
     assert_eq!(
         denied,
-        Err(MemoryStoreError::Storage(StorageError::ScopeMismatch))
+        Ok(None),
+        "a foreign scope must not distinguish an invisible record from an absent one"
     );
 
-    // A denied Store read supplies no candidate; Context must remain empty.
+    // An invisible Store read supplies no candidate; Context must remain empty.
     let snapshot = build_context(
         identity(scope_b, "foreign-scope"),
         1,
