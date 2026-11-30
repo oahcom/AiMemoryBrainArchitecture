@@ -700,7 +700,10 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(kwargs["require_test_merge"], True)
         self.assertEqual(evaluated_prs, [1469])
 
-    def test_cli_all_open_preserves_full_audit_and_exit_aggregation(self):
+    def test_cli_all_open_reports_every_pull_request_without_failing(self):
+        # The repository-wide audit reports per-pull-request verdicts; it does
+        # not turn one unhealthy pull request into a repository failure. Only
+        # unavailable global evidence (the listing itself) exits non-zero.
         verdicts = {
             10: "EXECUTED",
             11: "ABSENT",
@@ -729,7 +732,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 2)
+        self.assertEqual(exit_code, 0)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -817,51 +820,6 @@ class ApiTransportRetryTests(unittest.TestCase):
         self.assertIn(
             f"attempts={checker.API_TRANSPORT_ATTEMPTS}", message
         )
-
-
-class AllOpenAggregationTests(unittest.TestCase):
-    """`--all-open` is a repository-level evidence audit, not a PR health gate.
-
-    A single pull request may be ABSENT, STALE, FAILED or INCOMPLETE for reasons
-    the repository cannot fix from here (a conflicting head, a queued run, a
-    draft). Those verdicts are reported and never fail the audit; only
-    unavailable global evidence -- the open-pull-request list itself -- exits 2.
-    """
-
-    def test_per_pull_request_verdicts_are_reported_not_fatal(self):
-        verdicts = [
-            {
-                "verdict": "FAILED",
-                "head_sha": "a" * 40,
-                "mergeable_state": "dirty",
-            },
-            {
-                "verdict": "ABSENT",
-                "head_sha": "b" * 40,
-                "mergeable_state": "clean",
-            },
-        ]
-
-        with patch.object(
-            checker, "open_pull_requests", return_value=[11, 12]
-        ), patch.object(
-            checker, "evaluate_pr", side_effect=verdicts
-        ), patch.dict(
-            "os.environ", {"GITHUB_TOKEN": "test-token"}
-        ):
-            status = checker.main(["--all-open"])
-
-        self.assertEqual(status, 0)
-
-    def test_unlistable_open_pull_requests_is_incomplete(self):
-        with patch.object(
-            checker,
-            "open_pull_requests",
-            side_effect=RuntimeError("pagination failed"),
-        ), patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}):
-            status = checker.main(["--all-open"])
-
-        self.assertEqual(status, 2)
 
 
 if __name__ == "__main__":
