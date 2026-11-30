@@ -1327,3 +1327,104 @@ Implementation:
 ```
 
 **本规范的决定性原则：Work Item ID 只有一个权威所有者记录；任何其他系统只能提供历史证据或消费权威判定，不能再独立授予所有权。**
+
+---
+
+# 第十章：PR binding（v1.1 追加补充）
+
+## R36 — 认领后追加的 PR 授权（append-only PR binding）
+
+本章是对 v1.0 的追加补充（v1.1）。它以附录形式写在文末：上文 R1–R35 与 SESSION_OWNER 裁定记录一行不改，原裁定记录仍是 v1.0 的记录，不被重写。
+
+### R36.1 — 被修复的死锁
+
+R3 规定 `pull_request: null` 不授权任何 PR，而 A ref（`refs/heads/aid-claims/<AID>`）是 create-only、受保护、不可更新。于是「先认领 AID、后开 PR」这一正常开发顺序永久不可授权：认领时 `pull_request_number` 必然是 `null`，PR 诞生后无法补写（Issue #1845；实例 AID-2026-502 / PR #1848、AID-2026-500）。
+
+### R36.2 — 允许的两种顺序，进入同一状态
+
+```text
+路径 1（PR 尚不存在）：Issue → AID claim → branch → implementation → PR → binding
+路径 2（PR 已存在）：  Issue → AID claim --pull-request N → branch → implementation → PR
+```
+
+两条路径的终态相同：该 claim 对该 PR 成立；差别只在于授权证据写在 claim 记录里（路径 2）还是写在 binding 记录里（路径 1）。
+
+### R36.3 — A 记录不变
+
+`pull_request_number: null` 是「认领时尚无 PR」的历史事实，必须原样保留：
+
+- 不得原地改写、补写、删除 A ref；
+- 不得 force-push 或删除 claim ref；
+- 不得把 B ledger 行当作改写 A 的手段；
+- R3 对 claim 记录本身的语义完全不变：只读该记录时，`null` 仍然不授权任何 PR。
+
+binding 不是对 A 记录的修改，而是一份新的、独立的、只能追加的授权证据。
+
+### R36.4 — 存储布局
+
+```text
+refs/heads/aid-claim-bindings/<AID>                      一个 claim 一个 ref，创建一次
+└─ commit                                                parent 唯一 = A ref 的 object SHA
+   └─ scripts/ci/aid-claim-bindings/<AID>.yaml            绑定记录本身
+```
+
+绑定记录字段（全部必填）：
+
+```yaml
+schema_version: 1
+kind: pr_binding
+work_item_id: AID-YYYY-NNN
+claim_ref: refs/heads/aid-claims/AID-YYYY-NNN
+claim_record_sha: <A ref 的 object SHA>
+pull_request_number: N
+repository: owner/name
+source_branch: <claim 记录的 source_branch>
+bound_at: "YYYY-MM-DDTHH:MM:SSZ"
+actor: <写入者>
+issue_number: N
+```
+
+选 ref 而不是「在 claim commit 里加文件」或「在 ledger 里加行」的理由：
+
+1. claim commit 已发布且不可变，无法追加文件；
+2. B ledger 只是 A 的投影，不得变成授权来源；
+3. ref 名本身就是服务器端的 compare-and-swap：创建是一次原子操作。
+
+### R36.5 — 不可变、单向、并发安全
+
+- **只能从未绑定到已绑定。** 所有 binding commit 的 parent 恒为同一个 claim SHA，因此对同一 claim 的第二次绑定必然是与第一次互不包含的兄弟提交；非快进推送被服务器拒绝。
+- **writer 从不 `--force`、从不删除 binding ref**，因此不存在改绑、解绑、覆盖。
+- **并发**：两个 writer 争同一 claim 时，服务器只接受其中一次 ref 更新；失败方重新读取——同一 PR 且同一 `claim_record_sha` 则幂等返回既有 binding，否则拒绝。
+- **幂等**：同一 claim + 同一 PR 返回既有 binding，不产生第二条记录。
+
+### R36.6 — 受控写入的前置校验
+
+binding 只能由受控 writer（`scripts/ci/claim_pr_binding.py`）生成，写入前必须验证：
+
+1. A ref 存在，记录 `status: CLAIMED`，`work_item_id` 一致；
+2. claim 未过期（`expires_at` 晚于当前时间）；
+3. claim 没有记录另一个 PR；
+4. 尚无有效 binding（或已有 binding 与本请求完全一致 → 幂等）；
+5. 目标 PR 存在、属于本仓库、状态为 OPEN；
+6. 目标 PR 的 head 仓库就是本仓库、head 分支等于 claim 的 `source_branch`（fork 的 head 不接受）；
+7. 目标 PR 通过 `closingIssuesReferences` 真实关闭 claim 记录的 `issue_number`。
+
+调用者传入的 PR 号不是任何一条的证据。校验不通过则拒绝，且服务端不留任何对象。
+
+### R36.7 — checker 的授权判定
+
+`scripts/ci/check_work_item_uniqueness.py` 只在 binding **完整有效** 时把它视为该 claim 的 PR 授权，即同时满足：记录可读且字段齐全；`work_item_id`/`claim_ref` 与本次判定的 claim 一致；`claim_record_sha` 等于当前 A ref 的 object SHA；binding commit 的唯一 parent 等于该 SHA；`repository` 等于本次判定的仓库；`pull_request_number` 等于本次 PR；`source_branch`、`issue_number` 与 claim 记录一致；`bound_at` 为 UTC RFC 3339；claim 未过期。
+
+任一条件不满足 → 输出 `CLAIM_BINDING_INVALID`，并继续按 R3 以 `AID_ALREADY_CLAIMED` 拒绝；不会被降级为 PASS。**没有 binding 时，判定顺序、输出文本与退出码与 v1.0 逐字一致。**
+
+### R36.8 — 明确不构成授权的情形
+
+- `source_branch` 名字相同（分支可复用、可重命名，不是 PR 身份）；
+- `manifest_path` 相同；
+- 手工构造的 binding ref：缺字段、parent 不是 claim commit、`claim_record_sha` 与当前 A ref 不符、仓库或 PR 号不符；
+- 已过期的 claim 上的 binding。
+
+### R36.9 — 与 R13 的关系
+
+R36 不解除 R13 的任何禁令：仍不得删除、覆盖或改写既有 A 记录，不得手工修改 B ledger，不得 force-push claim ref，不得把 `source_branch` 改成当前分支以制造归属。binding 是新增证据，不是补偿性修改。
+

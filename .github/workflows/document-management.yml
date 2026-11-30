@@ -41,6 +41,9 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Self-test the append-only PR binding protocol
+        run: python3 scripts/ci/test_claim_pr_binding.py
+
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 

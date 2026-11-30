@@ -1326,6 +1326,106 @@ Implementation:
 
 **The decisive principle of this protocol: A Work Item ID has only one authoritative ownership record; any other system may only provide historical evidence or consume the authoritative determination, and may no longer independently grant ownership.**
 
+---
+
+# Chapter 10: Pull-Request Binding (v1.1 Addendum)
+
+## R36 — Append-Only PR Authorisation After the Claim
+
+This chapter is an append-only addendum to v1.0 (v1.1). It is written at the end of the document: R1–R35 and the SESSION_OWNER ruling record above are not edited, and that record remains the record of v1.0.
+
+### R36.1 — The Deadlock This Repairs
+
+R3 states that `pull_request: null` authorises no pull request, while the A ref (`refs/heads/aid-claims/<AID>`) is create-only, protected and not updatable. The normal order "claim the AID first, open the pull request later" is therefore permanently unauthorised: `pull_request_number` is necessarily `null` at claim time, and it cannot be written afterwards (Issue #1845; instances AID-2026-502 / PR #1848 and AID-2026-500).
+
+### R36.2 — Two Permitted Orders, One End State
+
+```text
+Path 1 (no PR yet):  Issue -> AID claim -> branch -> implementation -> PR -> binding
+Path 2 (PR exists):  Issue -> AID claim --pull-request N -> branch -> implementation -> PR
+```
+
+Both paths end in the same state: the claim holds for that pull request. They differ only in where the authorisation evidence lives — inside the claim record (path 2) or in the binding record (path 1).
+
+### R36.3 — The A Record Is Unchanged
+
+`pull_request_number: null` is the historical fact "no pull request existed at claim time" and must be preserved verbatim:
+
+- the A ref is never rewritten, back-filled or deleted;
+- the claim ref is never force-pushed or deleted;
+- the B ledger row is never used as a way to edit A;
+- R3's semantics for the claim record itself are untouched: read alone, `null` still authorises no pull request.
+
+A binding is not a modification of the A record. It is a new, separate, append-only piece of authorisation evidence.
+
+### R36.4 — Storage Layout
+
+```text
+refs/heads/aid-claim-bindings/<AID>                      one ref per claim, created once
+└─ commit                                                single parent = the A ref object SHA
+   └─ scripts/ci/aid-claim-bindings/<AID>.yaml            the binding record itself
+```
+
+Binding record fields (all required):
+
+```yaml
+schema_version: 1
+kind: pr_binding
+work_item_id: AID-YYYY-NNN
+claim_ref: refs/heads/aid-claims/AID-YYYY-NNN
+claim_record_sha: <A ref object SHA>
+pull_request_number: N
+repository: owner/name
+source_branch: <the claim record's source_branch>
+bound_at: "YYYY-MM-DDTHH:MM:SSZ"
+actor: <writer identity>
+issue_number: N
+```
+
+Why a ref, rather than a file added to the claim commit or a row added to the ledger:
+
+1. the claim commit is published and immutable, so no file can be appended to it;
+2. the B ledger is only a projection of A and must not become a source of authorisation;
+3. a ref name is itself a server-side compare-and-swap: creating it is one atomic operation.
+
+### R36.5 — Immutable, One-Way, Concurrency-Safe
+
+- **Unbound to bound only.** Every binding commit has the same claim SHA as its parent, so a second binding for the same claim is necessarily a sibling commit; the server rejects the non-fast-forward push.
+- **The writer never `--force`s and never deletes a binding ref**, so rebinding, unbinding and overwriting do not exist.
+- **Concurrency**: when two writers race for one claim, the server accepts exactly one ref update; the loser re-reads — same pull request and same `claim_record_sha` means an idempotent return of the existing binding, anything else is refused.
+- **Idempotency**: the same claim plus the same pull request returns the existing binding and never produces a second record.
+
+### R36.6 — Preconditions of the Controlled Writer
+
+A binding may only be produced by the controlled writer (`scripts/ci/claim_pr_binding.py`), which validates before writing:
+
+1. the A ref exists, the record is `status: CLAIMED`, and `work_item_id` matches;
+2. the claim is not expired (`expires_at` is later than now);
+3. the claim records no other pull request;
+4. no valid binding exists yet (an identical existing binding is an idempotent return);
+5. the target pull request exists, belongs to this repository and is OPEN;
+6. the target pull request's head repository is this repository and its head branch equals the claim's `source_branch` (a fork head is not accepted);
+7. the target pull request really closes the claim's `issue_number` through `closingIssuesReferences`.
+
+A pull request number supplied by the caller is evidence of none of these. A failed precondition refuses the binding and leaves no object on the server.
+
+### R36.7 — The Checker's Authorisation Decision
+
+`scripts/ci/check_work_item_uniqueness.py` treats a binding as that claim's pull-request authorisation only when the binding is **complete and valid**, that is, all of: the record is readable and carries every field; `work_item_id`/`claim_ref` match the claim under evaluation; `claim_record_sha` equals the current A ref object SHA; the binding commit's single parent equals that SHA; `repository` equals the repository under evaluation; `pull_request_number` equals this pull request; `source_branch` and `issue_number` match the claim record; `bound_at` is UTC RFC 3339; and the claim has not expired.
+
+If any condition fails, the checker prints `CLAIM_BINDING_INVALID` and still refuses with `AID_ALREADY_CLAIMED` under R3; it is never downgraded to PASS. **With no binding, the decision order, the output text and the exit codes are byte-for-byte identical to v1.0.**
+
+### R36.8 — What Explicitly Does Not Authorise
+
+- the same `source_branch` name (branches are reused, renamed and deleted; a branch name is not a pull-request identity);
+- the same `manifest_path`;
+- a hand-built binding ref: missing fields, a parent that is not the claim commit, a `claim_record_sha` that does not match the current A ref, or a repository / pull-request number that does not match;
+- a binding on an expired claim.
+
+### R36.9 — Relationship to R13
+
+R36 lifts none of R13's prohibitions: existing A records are still never deleted, overwritten or rewritten; the B ledger is still never edited by hand; the claim ref is still never force-pushed; `source_branch` is still never changed to the current branch to manufacture ownership. A binding is new evidence, not a compensating modification.
+
 ### Chinese–English Section Correspondence
 
 | Chinese section title | English section title | Source line range (approx.) |

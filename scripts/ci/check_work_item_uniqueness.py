@@ -64,11 +64,26 @@ a claim that was released (``ABANDONED``/``EXPIRED``) is reported separately
 from an id that was never registered. Without the flag the base-tree rule
 above is unchanged.
 
+Append-only PR binding (``refs/heads/aid-claim-bindings/<AID>``): a claim whose
+record carries ``pull_request_number: null`` was created before its pull request
+existed, and the claim record is never rewritten. Its pull-request
+authorisation is a second, immutable record written once by
+``scripts/ci/claim_pr_binding.py``: one ref per claim, holding a commit whose
+single parent is the claim ref object SHA. A binding is consulted only after the
+existing claim record has been read, and it authorises only when it is complete
+and valid — same claim ref and ``claim_record_sha``, same parent, same
+repository, same pull request number, a ``source_branch`` and ``issue_number``
+that match the claim, an RFC 3339 ``bound_at``, and an unexpired claim. A
+binding that fails any of these prints ``CLAIM_BINDING_INVALID`` and still
+refuses with ``AID_ALREADY_CLAIMED``; it is never a PASS. With no binding the
+verdict and the output are byte-for-byte the pre-binding ones.
+
 Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import re
 import subprocess
 import sys
@@ -90,6 +105,14 @@ RELEASED_STATUSES = frozenset()
 TIMEOUT = 60
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
+# Append-only pull-request authorisation: one ref per claim, created once.
+BINDING_REF_PREFIX = "refs/heads/aid-claim-bindings/"
+BINDING_RECORD_TEMPLATE = "scripts/ci/aid-claim-bindings/{work_item_id}.yaml"
+CLAIM_GATE_PREFIX = "refs/aid-claims-gate/*"
+BINDING_GATE_PREFIX = "refs/aid-claim-bindings-gate/*"
+BINDING_SCHEMA_VERSION = 1
+BINDING_KIND = "pr_binding"
+RFC3339_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
 def valid_work_item_id(value: object) -> bool:
@@ -449,11 +472,16 @@ def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str
     return claims
 
 
-def fetch_aid_claim_refs(remote: str, claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX) -> None:
+def fetch_aid_claim_refs(
+    remote: str,
+    claims: dict[str, str],
+    prefix: str = CLAIM_REF_PREFIX,
+    gate_prefix: str = CLAIM_GATE_PREFIX,
+) -> None:
     if not claims:
         return
     result = run_git(
-        "fetch", "--no-tags", "--quiet", remote, f"+{prefix}*:refs/aid-claims-gate/*"
+        "fetch", "--no-tags", "--quiet", remote, f"+{prefix}*:{gate_prefix}"
     )
     if result.returncode:
         raise SourceUnavailable(
@@ -509,11 +537,17 @@ def read_aid_claim_records(
     return records, problems
 
 
-def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
+def a_claim_authorises(
+    record: dict, pull_request: int | None, binding: bool = False
+) -> bool:
     """Only a live CLAIMED record bound to this exact pull request authorises.
 
     A record without a pull request binding never defaults to the current pull
     request; terminal tombstones never authorise anything.
+
+    ``binding`` is not a fact the caller may assert: it is the verdict of
+    :func:`binding_authorises` for the append-only binding ref of this claim.
+    When it is False the decision is byte-for-byte the pre-binding rule.
     """
     if record.get("status") != "CLAIMED":
         return False
@@ -521,7 +555,141 @@ def a_claim_authorises(record: dict, pull_request: int | None) -> bool:
         # A push event is post-merge: ownership was decided before the merge.
         return True
     claim = record.get("claim")
-    return isinstance(claim, dict) and claim.get("pull_request_number") == pull_request
+    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
+        return True
+    return binding
+
+
+def binding_authorises(
+    work_item_id: str,
+    binding_sha: str | None,
+    *,
+    claim_ref: str,
+    claim_record_sha: str,
+    claim_record: dict,
+    pull_request: int | None,
+    repository: str | None,
+    now: dt.datetime | None = None,
+) -> tuple[bool, list[str]]:
+    """Decide whether one binding ref is a complete, valid authorisation.
+
+    Returns ``(authorised, problems)``. No binding ref is ``(False, [])``: the
+    absence of a binding is not a defect, it is the pre-binding state. A binding
+    that exists but is incomplete, unreadable, mis-addressed, mis-parented,
+    stale or addressed to another pull request is ``(False, [problems])`` and
+    never authorises anything.
+    """
+    if binding_sha is None:
+        return False, []
+
+    if pull_request is None:
+        # A push is post-merge; the binding adds nothing there and cannot be
+        # checked against a pull request identity the event does not carry.
+        return False, []
+
+    path = BINDING_RECORD_TEMPLATE.format(work_item_id=work_item_id)
+    label = f"ref={BINDING_REF_PREFIX}{work_item_id} commit={binding_sha}"
+    result = run_git("show", f"{binding_sha}:{path}")
+    if result.returncode:
+        return False, [
+            f"CLAIM_BINDING_INVALID {work_item_id} {label}: no readable {path}"
+        ]
+    try:
+        binding = load_yaml(result.stdout)
+    except Exception as exc:  # noqa: BLE001 - an unreadable binding is a violation
+        return False, [
+            f"CLAIM_BINDING_INVALID {work_item_id} {label}: {path} is not valid "
+            f"YAML: {exc}"
+        ]
+    if not isinstance(binding, dict):
+        return False, [
+            f"CLAIM_BINDING_INVALID {work_item_id} {label}: {path} is not a mapping"
+        ]
+
+    problems: list[str] = []
+    claim = claim_record.get("claim")
+    claim = claim if isinstance(claim, dict) else {}
+
+    def require(name: str, expected: object) -> None:
+        actual = binding.get(name)
+        if actual != expected:
+            problems.append(f"{name} is {actual!r}, expected {expected!r}")
+
+    require("schema_version", BINDING_SCHEMA_VERSION)
+    require("kind", BINDING_KIND)
+    require("work_item_id", work_item_id)
+    require("claim_ref", claim_ref)
+    require("claim_record_sha", claim_record_sha)
+    require("source_branch", claim.get("source_branch"))
+    require("issue_number", claim.get("issue_number"))
+    bound_pr = binding.get("pull_request_number")
+    if not isinstance(bound_pr, int) or bound_pr <= 0:
+        problems.append(f"pull_request_number is {bound_pr!r}, expected a PR number")
+    elif bound_pr != pull_request:
+        problems.append(
+            f"pull_request_number is {bound_pr}, this change is {pull_request}"
+        )
+    bound_repository = binding.get("repository")
+    if not isinstance(bound_repository, str) or not bound_repository:
+        problems.append("repository is missing")
+    elif repository is None or bound_repository.casefold() != repository.casefold():
+        problems.append(
+            f"repository is {bound_repository!r}, this change is {repository!r}"
+        )
+    actor = binding.get("actor")
+    if not isinstance(actor, str) or not actor.strip():
+        problems.append("actor is missing")
+    bound_at = binding.get("bound_at")
+    if not isinstance(bound_at, str) or not RFC3339_RE.match(bound_at):
+        problems.append(f"bound_at {bound_at!r} is not UTC RFC 3339")
+
+    # The binding commit must hang off the exact claim commit it cites: a
+    # hand-built ref with a matching file but a different parent is not the
+    # writer's output.
+    parents = run_git("rev-list", "--parents", "-n", "1", binding_sha)
+    if parents.returncode:
+        problems.append(f"cannot read the parents of {binding_sha}")
+    else:
+        fields = parents.stdout.decode("utf-8", "replace").split()
+        if len(fields) != 2 or fields[1] != claim_record_sha:
+            problems.append(
+                "binding commit parents are "
+                f"{fields[1:]!r}, expected exactly [{claim_record_sha!r}]"
+            )
+
+    expires_at = claim.get("expires_at")
+    moment = now or dt.datetime.now(dt.timezone.utc)
+    if not isinstance(expires_at, str) or not RFC3339_RE.match(expires_at):
+        problems.append(f"claim expires_at {expires_at!r} is not UTC RFC 3339")
+    else:
+        try:
+            expiry = dt.datetime.strptime(
+                expires_at, "%Y-%m-%dT%H:%M:%SZ"
+            ).replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            problems.append(f"claim expires_at {expires_at!r} is not a usable time")
+        else:
+            if expiry <= moment:
+                problems.append(f"the claim expired at {expires_at}")
+
+    if problems:
+        return False, [
+            f"CLAIM_BINDING_INVALID {work_item_id} {label}: " + "; ".join(problems)
+        ]
+    return True, []
+
+
+def projects_claim(
+    row: dict, a_claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX
+) -> bool:
+    """True when this ledger row projects exactly the A ref it names."""
+    reservation = row.get("reservation")
+    reservation = reservation if isinstance(reservation, dict) else {}
+    work_item_id = row.get("work_item_id")
+    return (
+        reservation.get("ref") == f"{prefix}{work_item_id}"
+        and reservation.get("ref_commit_sha") == a_claims.get(work_item_id)
+    )
 
 
 def is_own_claim(claim: dict, pull_request: int | None, repository: str | None) -> bool:
@@ -549,6 +717,7 @@ def check(
     registry_ref: str | None = None,
     remote: str | None = None,
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
+    aid_bindings_prefix: str = BINDING_REF_PREFIX,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -568,6 +737,7 @@ def check(
         a_claims: dict[str, str] = {}
         a_records: dict[str, dict] = {}
         a_problems: list[str] = []
+        bindings: dict[str, str] = {}
         if registry_ref:
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
@@ -583,6 +753,12 @@ def check(
             fetch_aid_claim_refs(remote, a_claims, aid_claims_prefix)
             a_records, a_problems = read_aid_claim_records(
                 a_claims, aid_claims_prefix
+            )
+            # The binding namespace is a second, independent census. A listing
+            # failure is INCOMPLETE: "no binding" must never be assumed.
+            bindings = list_aid_claim_refs(remote, aid_bindings_prefix)
+            fetch_aid_claim_refs(
+                remote, bindings, aid_bindings_prefix, BINDING_GATE_PREFIX
             )
         else:
             claims, registry_source = load_claims(base, head, registry)
@@ -604,6 +780,28 @@ def check(
         for work_item_id, paths in head_map.items()
         if len(paths) > 1
     }
+
+    # The append-only binding channel, evaluated once per binding ref. A binding
+    # is either complete and valid for this pull request and repository, or it
+    # authorises nothing; it never relaxes the rules below.
+    binding_ok: dict[str, bool] = {}
+    binding_problems: dict[str, list[str]] = {}
+    for work_item_id in sorted(bindings):
+        record = a_records.get(work_item_id)
+        if record is None:
+            continue  # already reported as CLAIM_INVALID; nothing to authorise
+        ok, problems = binding_authorises(
+            work_item_id,
+            bindings[work_item_id],
+            claim_ref=f"{aid_claims_prefix}{work_item_id}",
+            claim_record_sha=a_claims[work_item_id],
+            claim_record=record,
+            pull_request=pull_request,
+            repository=repository,
+        )
+        binding_ok[work_item_id] = ok
+        if problems:
+            binding_problems[work_item_id] = problems
 
     # 2. Ids the candidate introduces, and ids both trees declare.
     introduced = set(head_map) - set(base_map)
@@ -657,6 +855,13 @@ def check(
             # never prove it owns a base-tree row.
             continue
         if is_own_claim(claim, pull_request, repository):
+            continue
+        # A complete, valid binding is the append-only authorisation for this
+        # pull request. It exempts only the row that projects exactly the A
+        # claim it cites: a historical reservation has no A ref to bind.
+        if binding_ok.get(claim["work_item_id"]) and projects_claim(
+            claim, a_claims, aid_claims_prefix
+        ):
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
@@ -735,13 +940,25 @@ def check(
                         f"match A (status={record.get('status')!r} "
                         f"sha={a_claims[work_item_id]})"
                     )
-                elif not a_claim_authorises(record, pull_request):
-                    owner = (record.get("claim") or {}).get("pull_request_number")
-                    violations.append(
-                        f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
-                        f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
-                        "only the claiming pull request may introduce the record"
+                else:
+                    bound, binding_problems = binding_authorises(
+                        work_item_id,
+                        bindings.get(work_item_id),
+                        claim_ref=f"{aid_claims_prefix}{work_item_id}",
+                        claim_record_sha=a_claims[work_item_id],
+                        claim_record=record,
+                        pull_request=pull_request,
+                        repository=repository,
                     )
+                    violations.extend(binding_problems)
+                    if not a_claim_authorises(record, pull_request, bound):
+                        owner = (record.get("claim") or {}).get("pull_request_number")
+                        violations.append(
+                            f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
+                            f"{aid_claims_prefix}{work_item_id} (pull request "
+                            f"{owner}); only the claiming pull request may introduce "
+                            "the record"
+                        )
             else:
                 violations.append(
                     f"WORK_ITEM_ID_UNALLOCATED {work_item_id} is introduced by the "
@@ -751,6 +968,7 @@ def check(
 
     if registry_ref:
         summary += f" historical_reserved={len(historical)}"
+        summary += f" bindings={len(bindings)}"
         for work_item_id in historical:
             print(
                 f"NOTE: HISTORICAL_RESERVED {work_item_id} holds a ledger "
@@ -798,6 +1016,11 @@ def main(argv: list[str] | None = None) -> int:
         help="claim ref prefix (tests point it at a fixture prefix)",
     )
     parser.add_argument(
+        "--aid-bindings-prefix",
+        default=BINDING_REF_PREFIX,
+        help="append-only pull-request binding ref prefix",
+    )
+    parser.add_argument(
         "--pull-request",
         type=int,
         default=None,
@@ -834,6 +1057,7 @@ def main(argv: list[str] | None = None) -> int:
         args.registry_ref,
         args.remote,
         args.aid_claims_prefix,
+        args.aid_bindings_prefix,
     )
 
 
