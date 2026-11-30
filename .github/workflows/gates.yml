@@ -584,42 +584,75 @@ jobs:
           print(f"BASE_SHA: {os.environ.get('BASE_SHA', 'see workflow env')}")
           PY
 
-      - name: Reproduce the historical #1453 false-new-manifest failure
+      - name: Verify historical #1453 false-new-manifest behavior and nested-prompt findings
         shell: bash
         run: |
           set -euo pipefail
           REGRESSION_HEAD=bdb4b0d4
           REGRESSION_BASE=460f437e
+
           git cat-file -e "$REGRESSION_HEAD^{commit}"
           git cat-file -e "$REGRESSION_BASE^{commit}"
-          git show "$REGRESSION_BASE:14-ai-development/work-items/AID-2026-291/baseline.json" > "$RUNNER_TEMP/historical-committed-baseline.json"
+
+          git show "$REGRESSION_BASE:14-ai-development/work-items/AID-2026-291/baseline.json" \
+            > "$RUNNER_TEMP/historical-committed-baseline.json"
+
           python scripts/ci/check_prompt_commit_trace.py \
-            --commit "$REGRESSION_BASE" --base "$REGRESSION_BASE" \
+            --commit "$REGRESSION_BASE" \
+            --base "$REGRESSION_BASE" \
             --emit-baseline "$RUNNER_TEMP/historical-base-snapshot.json" \
             > "$RUNNER_TEMP/historical-base-snapshot.stdout.json"
+
           set +e
           python scripts/ci/check_prompt_commit_trace.py \
-            --commit "$REGRESSION_HEAD" --base "$REGRESSION_BASE" \
+            --commit "$REGRESSION_HEAD" \
+            --base "$REGRESSION_BASE" \
             --baseline "$RUNNER_TEMP/historical-committed-baseline.json" \
             --base-snapshot "$RUNNER_TEMP/historical-base-snapshot.json" \
             > "$RUNNER_TEMP/historical-ratchet.stdout.txt" 2>&1
           rc=$?
           set -e
+
           cat "$RUNNER_TEMP/historical-ratchet.stdout.txt"
-          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-265" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+
+          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-265" \
+            "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
             echo "::error::AID-2026-265 was incorrectly classified as new"
             exit 1
           fi
-          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-291" "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
+
+          if grep -Fq "RATCHET NEW_NON_TRACEABLE AID-2026-291" \
+            "$RUNNER_TEMP/historical-ratchet.stdout.txt"; then
             echo "::error::base-existing AID-2026-291 NO_TRACE was incorrectly classified as new"
             exit 1
           fi
-          if [ "$rc" -ne 0 ]; then
-            echo "::error::historical ratchet invocation exited $rc"
-            exit "$rc"
+
+          expected_ratchets="$(printf '%s\n' \
+            'RATCHET NEW_FINDINGS:AID-2026-101:digest_head_mismatch,digest_pinned_mismatch' \
+            'RATCHET NEW_FINDINGS:AID-2026-102:digest_head_mismatch,digest_pinned_mismatch')"
+
+          actual_ratchets="$(grep '^RATCHET ' \
+            "$RUNNER_TEMP/historical-ratchet.stdout.txt" || true)"
+
+          if [ "$rc" -ne 1 ]; then
+            echo "::error::historical ratchet expected exit 1 for the two recorded nested-prompt mismatches; got $rc"
+            exit 1
           fi
+
+          if [ "$actual_ratchets" != "$expected_ratchets" ]; then
+            echo "::error::historical ratchet findings differ from the exact expected fixture"
+            echo "::error::expected:"
+            printf '%s\n' "$expected_ratchets"
+            echo "::error::actual:"
+            printf '%s\n' "$actual_ratchets"
+            exit 1
+          fi
+
           echo "RATCHET ASSERT NEW_NON_TRACEABLE AID-2026-265=ABSENT"
-          echo "RATCHET ASSERT NEW_NON_TRACEABLE AID-2026-291=ABSENT (base-present NO_TRACE retained)"
+          echo "RATCHET ASSERT NEW_NON_TRACEABLE AID-2026-291=ABSENT"
+          echo "RATCHET ASSERT AID-2026-101 nested digest mismatch=PRESENT"
+          echo "RATCHET ASSERT AID-2026-102 nested digest mismatch=PRESENT"
+          echo "RATCHET ASSERT unexpected historical findings=ABSENT"
           echo "HISTORICAL_RATCHET_REGRESSION: PASS"
       - name: Upload immutable snapshot artifacts
         uses: actions/upload-artifact@v4

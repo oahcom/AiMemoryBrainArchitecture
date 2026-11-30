@@ -1,0 +1,136 @@
+work_item_id: AID-2026-435
+title: "Correct Historical Nested-Prompt Findings in the Prompt-to-Commit Trace Ratchet Fixture"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Updates only the expected output of a fixed historical CI regression
+  fixture. The production prompt-to-commit trace checker, ratchet
+  implementation, committed baseline, and enforcement policy remain
+  unchanged. The fixture will fail closed if either expected finding
+  disappears, changes, or is accompanied by any additional RATCHET
+  finding.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ebcb823d2a41a0f28a6aa9f2b06596f47fd76571"
+
+scope:
+  objective: >-
+    Correct the historical Prompt-to-commit trace ratchet self-test so
+    it expects the two nested-prompt digest findings that the checker
+    correctly reports for the fixed historical regression head.
+    Preserve the historical assertions that AID-2026-265 and
+    AID-2026-291 are not newly classified as non-traceable. Do not
+    modify production checker behavior or ratchet policy.
+  in_scope:
+    - ".github/workflows/gates.yml: historical Prompt-to-commit trace ratchet self-test only"
+    - "14-ai-development/work-items/AID-2026-435/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/check_prompt_commit_trace.py"
+    - "Production ratchet implementation and finding classification"
+    - "Committed prompt-to-commit trace baselines"
+    - "Session Evidence validation policy"
+    - "AID-2026-101/manifest.yaml"
+    - "AID-2026-102/manifest.yaml"
+    - "Unrelated workflow steps or CI contexts"
+    - "Branch protection and merge-queue configuration"
+  contract:
+    - "Keep REGRESSION_HEAD=bdb4b0d4 and REGRESSION_BASE=460f437e."
+    - "Require the historical checker invocation to return exit code 1."
+    - "Require exactly RATCHET NEW_FINDINGS:AID-2026-101:digest_head_mismatch,digest_pinned_mismatch."
+    - "Require exactly RATCHET NEW_FINDINGS:AID-2026-102:digest_head_mismatch,digest_pinned_mismatch."
+    - "Reject any missing, changed, or additional RATCHET output line."
+    - "Continue asserting that AID-2026-265 produces no NEW_NON_TRACEABLE finding."
+    - "Continue asserting that AID-2026-291 produces no NEW_NON_TRACEABLE finding."
+    - "Do not suppress the expected non-zero historical checker exit."
+    - "Do not modify the production checker, ratchet implementation, or committed baseline."
+
+evidence: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    relationship: reference
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#265"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    executed_prompt_sha256: "fe9fb27c7c7a84be00f285aa8e88f3b5e3a430c1bcccf1d48ae5295e71a2f7ac"
+    executed_prompt_bytes: 3593
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+
+prompt_id: AID-2026-435-PROMPT
+prompt_version: "v1"
+prompt_sha256: "fe9fb27c7c7a84be00f285aa8e88f3b5e3a430c1bcccf1d48ae5295e71a2f7ac"
+prompt_file: "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+prompt_file_blob_sha: "e36b17c050a8b28c1746cfcdb4a9f956f54904cd"
+prompt_commit_trace_initial_registration: true
+
+created_at: "2026-11-30"
+updated_at: "2026-11-30"
+implementation_branch: "fix/prompt-trace-historical-ratchet-fixture"
+implementation_commits: []
+changed_paths:
+  - ".github/workflows/gates.yml"
+  - "14-ai-development/work-items/AID-2026-435/manifest.yaml"
+  - "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+  - "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+  - "14-ai-development/work-items/INDEX.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Implementing session identity is NOT_RECORDED; independent exact-Head review has not been performed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The proposed change updates only the historical Prompt-to-commit
+    trace ratchet self-test in gates.yml. The test requires exactly
+    the two known nested-prompt digest findings for AID-2026-101 and
+    AID-2026-102, requires the historical checker exit code 1, and
+    preserves the absence assertions for AID-2026-265 and AID-2026-291.
+    Production checker behavior, ratchet semantics, and committed
+    baselines remain unchanged. The work item is admitted as an initial
+    registration using a verified immutable prompt blob pin; this does
+    not claim implementation traceability or an implementation commit.
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - "14-ai-development/work-items/AID-2026-435/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-435/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-435/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  pull_request: "#1724"
+  ci_status: "RED — Work item ID claim, Session Evidence, and Prompt-to-commit trace ratchet require correction"
+  tests:
+    - "PASS: local historical fixture returned rc=1 and emitted exactly the two expected RATCHET lines (as reported for the pre-migration tree)"
+    - "NOT_RUN: python -m unittest scripts.ci.test_check_prompt_commit_trace -v on the corrected AID-2026-435 tree"
+    - "NOT_RUN: Prompt-to-commit trace initial-registration eligibility on the corrected AID-2026-435 tree"
+    - "NOT_RUN: Session Evidence on the corrected AID-2026-435 tree"
+    - "NOT_RUN: Work Item ID claim on the corrected AID-2026-435 tree"
+    - "NOT_RUN: full PR #1724 CI rerun"
