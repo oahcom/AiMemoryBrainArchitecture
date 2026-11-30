@@ -1,0 +1,174 @@
+work_item_id: AID-2026-400
+title: "Reconcile manifest blob-pin baseline historical diagnostics"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Historical adjudication and audit-record changes only. The work preserves the historical baseline disposition, records unresolved diagnostics and checker defects, and does not modify checker behavior, manifests, workflows, or active finding semantics."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_AVAILABLE
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+attribution: user-authorized operator (delegated by account owner)
+date: "2026-11-27"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: daa935f7a7ecc808f1775be8cf153cf715961b08
+prompt_file: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
+prompt_sha256: "5fc35907ea5e8dd1096cc28ef744b293c35de9e565f2eb2124557e09a96c0539"
+prompt_file_blob_sha: "711f8854cd10b2b9289da7ccf2b7ffd487ed5e47"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "scripts/ci/baselines/manifest-blob-pins.txt"
+    - "14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md"
+    - "14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md"
+    - "14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md"
+    - "14-ai-development/work-items/AID-2026-400/"
+    - "One registration row in 14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing scripts/ci/check_manifest_blob_pins.py"
+    - "Changing manifest declarations"
+    - "Resolving the 18 pending historical diagnostics"
+    - "Closing either open defect record"
+    - "Changing the historical discovery anchor daa935f7a7ecc808f1775be8cf153cf715961b08"
+    - "Changing the current main baseline beyond the previously adjudicated entries"
+    - "Claiming CI success, independent review, or Owner acceptance"
+  contract:
+    - "Historical adjudication facts remain pinned to the commit at which they were established."
+    - "Historical discovery counts must not be rewritten to describe a later main state."
+    - "The pending historical ledger remains distinct from current checker output."
+    - "Open defect records remain open until their specific contracts are resolved and verified."
+    - "The active ratchet baseline must not gain entries as a side effect of historical documentation."
+
+evidence:
+  verification_status: Unverified
+  coordinator_execution:
+    status: EXECUTED_BY_COORDINATOR_NOT_IN_CI
+    environment: "Windows, CPython 3.12, PYTHONUTF8=1"
+    historical_anchor: "daa935f7a7ecc808f1775be8cf153cf715961b08"
+    original_commit: "4de0e74e5bcf3d0696353236295de37d86f9c721"
+    original_commit_parent: "daa935f7a7ecc808f1775be8cf153cf715961b08"
+    historical_pr_1531_head_note: "71fc753843c2b7684fd6cf50323ff04cd20f1ca0"
+    historical_scratch_rebase:
+      commit_sha: "43bde81a60bfe86e96e2f4b9d00c323cee6c5ca1"
+      base_commit_sha: "f0843a8f38a420883921cfda96b515204967f885"
+      branch: "scratch/rebase-1531"
+      worktree: "D:\\code\\wt-scratch-1531"
+      pushed_as_pr_head: false
+      status: "historical evidence only; not the current candidate"
+    changed_paths:
+      - "14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md"
+      - "14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md"
+      - "14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md"
+    scratch_validation:
+      baseline_commit: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+      ratchet:
+        baseline_ref: "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+        base: 2
+        candidate: 2
+        added: 0
+        removed: 0
+        current: 0
+        regressions: 0
+        remaining_fixed: 0
+        result: "PASS — failure set matches the authorized baseline."
+      repository_new_file_admission:
+        new_paths_checked: 7
+        result: "PASS"
+      line_endings:
+        result: "PASS — no line-ending violations reported"
+    remote_pr_state:
+      pr_number: 1531
+      state: "CLOSED"
+      merged: false
+      closed_at: "2026-11-28T05:58:16Z"
+      closed_by: "oahcom"
+      pr_head_ref: "refs/pull/1531/head"
+      pr_head: "71fc753843c2b7684fd6cf50323ff04cd20f1ca0"
+      remote_branch_ref: "refs/heads/ci/reconcile-manifest-blob-pin-diagnostics"
+      remote_branch_head: "78264048012f5d1dc6cdb17990cb756f44a60440"
+      pr_head_and_branch_head_are_ancestor_related: false
+      remote_rebase_pushed: false
+      body_updated: false
+      frozen_by_owner_disposition: true
+      new_candidate_branch: "ci/reconcile-manifest-blob-pin-diagnostics-aid-400"
+      new_candidate_pushed: false
+      new_pr_created: false
+  tests:
+    status: EXECUTED_BY_COORDINATOR_NOT_IN_CI
+    note: "The rebuilt candidate on 9d60851c passes the local ratchet with base=2 candidate=2 added=0 removed=0 current=2 regressions=0. The upstream ledger INCOMPLETE finding is no longer present. The two existing AID-2026-261 PATH_MISSING findings remain in the authorized baseline. Exact counts for other local gates are retained in the coordinator-reported raw validation output. Local validation does not assert GitHub CI success."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-400/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-400/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md"
+    relationship: evidence
+  - path: "scripts/ci/check_manifest_blob_pins.py"
+    relationship: code
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1349"
+    implementing_ai_session: "6b0a1b64-6df8-83ec-8431-04f6ca874252"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
+    executed_prompt_sha256: "5fc35907ea5e8dd1096cc28ef744b293c35de9e565f2eb2124557e09a96c0539"
+    executed_prompt_bytes: 19964
+    executed_prompt_provenance: "NOT_VERIFIED"
+    session_reference_status: "RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-400/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: "This is an audit-documentation-only candidate rebuilt directly on main 9d60851c. It preserves the historical manifest blob-pin diagnostics and two open defect records without changing the checker, manifests, ledger, or workflows. The candidate passes the local ratchet with no added findings or regressions. The upstream ledger INCOMPLETE finding has been corrected by the landed ledger repairs. PR #1531 is closed without merge and frozen; this candidate is intended for a separate new PR."
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-400/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-400/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-400/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-400/evidence.md"
+    - "14-ai-development/work-items/AID-2026-400/pending-historical-diagnostics.md"
+    - "14-ai-development/work-items/AID-2026-400/DEFECT-1-frontmatter-blob-sha.md"
+    - "14-ai-development/work-items/AID-2026-400/DEFECT-2-nested-gate-a-reconstruction.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "result: PASS — all seven local validation gates exited 0"
+    - "ratchet: base=2 candidate=2 added=0 removed=0 current=2 regressions=0"
+    - "repository_new_file_admission: PASS"
+    - "uniqueness: PASS — one work-item ID introduced; no duplicate declarations"
+    - "line_endings: PASS — no violations reported"
+    - "manifest_parse: PASS — all discovered manifests parsed; no failures"
+    - "schema: PASS — read-only legacy ratchet/schema check"
+    - "traceability: PASS — no errors; warnings retained in raw validation output"
+    - "ci_status: No new PR CI result is asserted"
+  pull_request:
+    previous_pr: 1531
+    previous_pr_state: "CLOSED"
+    previous_pr_merged: false
+    previous_pr_frozen: true
+    new_pr_title: "ci: preserve manifest blob-pin historical audit findings"
+    related_issue: 1349
+    new_pr_created: false
+    new_pr_ci: "NOT_RUN — no new PR has been created"
+    independent_review: "NOT_RECORDED"
+    owner_acceptance: "NOT_RECORDED"
+    merge: "NOT_MERGED"
+# No CI success, merge SHA, or Owner acceptance is asserted.
