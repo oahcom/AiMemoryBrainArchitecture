@@ -248,8 +248,11 @@ def _request_json(url: str, token: str, label: str) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=30) as response:
             body = response.read()
     except urllib.error.HTTPError as exc:
+        status = exc.code
+        reason = exc.reason
+        exc.close()
         raise ApiError(
-            f"GitHub {label} API HTTP {exc.code}: {exc.reason}", exc.code
+            f"GitHub {label} API HTTP {status}: {reason}", status
         ) from exc
     except urllib.error.URLError as exc:
         raise ApiError(f"GitHub {label} API transport error: {exc.reason}") from exc
@@ -325,8 +328,11 @@ query($owner: String!, $name: String!, $branch: String!) {
         with urllib.request.urlopen(request, timeout=30) as response:
             raw = response.read()
     except urllib.error.HTTPError as exc:
+        status = exc.code
+        reason = exc.reason
+        exc.close()
         raise ApiError(
-            f"GitHub GraphQL API HTTP {exc.code}: {exc.reason}", exc.code
+            f"GitHub GraphQL API HTTP {status}: {reason}", status
         ) from exc
     except urllib.error.URLError as exc:
         raise ApiError(

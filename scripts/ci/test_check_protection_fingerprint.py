@@ -3,7 +3,9 @@ import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest.mock import patch
 
 import check_protection_fingerprint as checker
 
@@ -92,6 +94,49 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.live_summary = checker.extract_summary_fingerprint(
             self.live_summary_payload
         )
+
+    def test_http_error_response_bodies_are_closed_for_rest_and_graphql(self):
+        cases = (
+            (
+                "REST",
+                lambda: checker._request_json(
+                    "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/"
+                    "branches/main/protection",
+                    "test-token",
+                    "protection",
+                ),
+            ),
+            (
+                "GraphQL",
+                lambda: checker.fetch_graphql_payload(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    "main",
+                    "test-token",
+                ),
+            ),
+        )
+
+        for label, invoke in cases:
+            with self.subTest(endpoint=label):
+                response_body = io.BytesIO(b'{"message":"forbidden"}')
+                http_error = urllib.error.HTTPError(
+                    "https://api.github.com/test",
+                    403,
+                    "Forbidden",
+                    {},
+                    response_body,
+                )
+
+                with patch.object(
+                    checker.urllib.request,
+                    "urlopen",
+                    side_effect=http_error,
+                ):
+                    with self.assertRaises(checker.ApiError) as raised:
+                        invoke()
+
+                self.assertEqual(raised.exception.status, 403)
+                self.assertTrue(response_body.closed)
 
     def make_baseline(self, path):
         Path(path).write_text(
