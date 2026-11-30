@@ -2122,48 +2122,23 @@ def parse_manifest_session_entries(
                 "declare issue_refs as a block list or as []"
             )
 
-        if issue_refs_indent is not None:
-            issue_item = re.match(r"^( +)-\s*(.*?)\s*$", line)
-            if issue_item:
-                indent = len(issue_item.group(1))
-                if indent <= issue_refs_indent:
-                    raise ValidationError(
-                        f"{manifest_path}: invalid issue_refs indentation"
-                    )
-                if not issue_item.group(2):
-                    raise ValidationError(
-                        f"{manifest_path}: empty issue_refs item"
-                    )
-                current["issue_refs"].append(
-                    _yaml_scalar(issue_item.group(2))
-                )
-                continue
-
-            if line.strip():
-                indent = len(line) - len(line.lstrip(" "))
-                if indent > issue_refs_indent:
-                    raise ValidationError(
-                        f"{manifest_path}: malformed issue_refs block"
-                    )
-                issue_refs_indent = None
+        issue_item = re.match(
+            r"^\s{6,}-\s*(.*?)\s*$",
+            line,
+        )
+        if issue_item and in_issue_refs:
+            current["issue_refs"].append(
+                _yaml_scalar(issue_item.group(1))
+            )
+            continue
 
         field = re.match(
             r"^\s{4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
             line,
         )
         if field:
+            in_issue_refs = False
             key = field.group(1)
-            if key == "issue_refs":
-                if issue_refs_declared:
-                    raise ValidationError(
-                        f"{manifest_path}: duplicate field issue_refs"
-                    )
-                if field.group(2) != "[]":
-                    raise ValidationError(
-                        f"{manifest_path}: issue_refs must be [] or a block list"
-                    )
-                issue_refs_declared = True
-                continue
 
             if key in current:
                 raise ValidationError(
