@@ -169,6 +169,148 @@ def invoke(
     return run_checker(SCRIPT, repo, base, head, extra=extra)
 
 
+
+
+def authoritative_push_fixture(
+    root: Path,
+    *,
+    a_status: str = "CLAIMED",
+    a_pull_request: int | None = 42,
+    ledger_pull_request: int = 42,
+    include_a_ref: bool = True,
+) -> tuple[Path, str, str, list[str]]:
+    """Build an offline A/B authoritative-ledger push fixture.
+
+    A is refs/heads/aid-claims/<ID>, containing the same schema_version: 1
+    record written by claim_work_item_id.py. B is refs/heads/work-item-claims,
+    containing a schema_version: 2 projection with the A commit SHA.
+
+    When include_a_ref is false, B instead contains a historical reservation.
+    """
+    work_item_id = "AID-2026-279"
+    claim_path = (
+        f"scripts/ci/aid-claims/records/{work_item_id}.yaml"
+    )
+    claim_ref = f"refs/heads/aid-claims/{work_item_id}"
+
+    repo, base = init_repo(root)
+
+    bare = root / "remote.git"
+    subprocess.run(
+        ["git", "init", "--bare", "-q", str(bare)],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    git(repo, "remote", "add", "origin", str(bare))
+
+    if include_a_ref:
+        a_record = (
+            "schema_version: 1\n"
+            f"work_item_id: {work_item_id}\n"
+            f"status: {a_status}\n"
+            "\n"
+            "claim:\n"
+            "  pull_request_number: "
+            f"{'null' if a_pull_request is None else a_pull_request}\n"
+        )
+        a_commit = commit_file(
+            repo,
+            claim_path,
+            a_record,
+            "create A claim",
+        )
+        git(repo, "update-ref", claim_ref, a_commit)
+
+        reservation_ref = claim_ref
+        reservation_sha = a_commit
+    else:
+        reservation_ref = "refs/heads/work-item-claims"
+        reservation_sha = "historical"
+
+    ledger_status = a_status if include_a_ref else "CLAIMED"
+
+    ledger_v2 = (
+        "schema_version: 2\n"
+        "registry:\n"
+        f"  repository: {REPOSITORY}\n"
+        "  canonical_branch: work-item-claims\n"
+        f"  canonical_path: {LEDGER}\n"
+        "  policy: a-authority-b-projection\n"
+        "claims:\n"
+        f"  - work_item_id: {work_item_id}\n"
+        f"    status: {ledger_status}\n"
+        f"    repository: {REPOSITORY}\n"
+        f"    pull_request: {ledger_pull_request}\n"
+        f"    owner_work_item: {work_item_id}\n"
+        '    claimed_at: "2026-11-30T00:00:00Z"\n'
+        '    updated_at: "2026-11-30T00:00:00Z"\n'
+        "    head_sha: null\n"
+        "    merge_commit_sha: null\n"
+        "    reservation:\n"
+        "      method: migration\n"
+        f"      ref: {reservation_ref}\n"
+        f"      ref_commit_sha: {reservation_sha}\n"
+        "    evidence:\n"
+        "      - type: aid-claim-ref\n"
+        f"        reference: {reservation_ref}\n"
+        '        description: "offline test projection"\n'
+    )
+
+    b_commit = commit_file(
+        repo,
+        LEDGER,
+        ledger_v2,
+        "create B projection",
+    )
+    git(
+        repo,
+        "update-ref",
+        "refs/heads/work-item-claims",
+        b_commit,
+    )
+
+    head = commit_file(
+        repo,
+        RECORD,
+        record(work_item_id),
+        "introduce candidate work item",
+    )
+
+    git(
+        repo,
+        "push",
+        "origin",
+        "refs/heads/work-item-claims",
+    )
+
+    if include_a_ref:
+        git(
+            repo,
+            "push",
+            "origin",
+            claim_ref,
+        )
+
+    git(
+        repo,
+        "fetch",
+        "origin",
+        "+refs/heads/work-item-claims:"
+        "refs/remotes/origin/work-item-claims",
+    )
+
+    extra = [
+        "--registry-ref",
+        "refs/remotes/origin/work-item-claims",
+        "--remote",
+        "origin",
+    ]
+
+    return repo, base, head, extra
+
+
 class WorkItemUniquenessTests(unittest.TestCase):
 
     def assertPass(self, result: subprocess.CompletedProcess[str]) -> None:
@@ -556,6 +698,158 @@ class WorkItemUniquenessTests(unittest.TestCase):
 
             self.assertPass(result)
 
+    def test_post_merge_push_accepts_matching_authoritative_claim_projection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base, head, extra = authoritative_push_fixture(
+                Path(temp),
+                a_status="CLAIMED",
+                a_pull_request=42,
+                ledger_pull_request=42,
+            )
+
+            result = invoke(repo, base, head, extra=extra)
+
+            self.assertPass(result)
+            self.assertIn("historical_reserved=0", result.stdout)
+
+    def test_post_merge_push_rejects_a_claim_bound_to_another_pr(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base, head, extra = authoritative_push_fixture(
+                Path(temp),
+                a_status="CLAIMED",
+                a_pull_request=9999,
+                ledger_pull_request=42,
+            )
+
+            result = invoke(repo, base, head, extra=extra)
+
+            self.assertViolation(result)
+            self.assertIn(
+                "is already CLAIMED in the claim ledger",
+                result.stdout,
+            )
+
+    def test_post_merge_push_rejects_terminal_a_claim(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base, head, extra = authoritative_push_fixture(
+                Path(temp),
+                a_status="MERGED",
+                a_pull_request=42,
+                ledger_pull_request=42,
+            )
+
+            result = invoke(repo, base, head, extra=extra)
+
+            self.assertViolation(result)
+            self.assertIn("is already MERGED in the claim ledger", result.stdout)
+            self.assertIn("AID_ALREADY_CLAIMED", result.stdout)
+
+    def test_post_merge_push_rejects_historical_b_row_without_a_ref(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base, head, extra = authoritative_push_fixture(
+                Path(temp),
+                include_a_ref=False,
+                ledger_pull_request=42,
+            )
+
+            result = invoke(repo, base, head, extra=extra)
+
+            self.assertViolation(result)
+            self.assertIn(
+                "WORK_ITEM_ID_ALREADY_RESERVED",
+                result.stdout,
+            )
+            self.assertIn(
+                "is already CLAIMED in the claim ledger",
+                result.stdout,
+            )
+
+    def test_pull_request_identity_still_rejects_another_prs_a_claim(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, base, head, extra = authoritative_push_fixture(
+                Path(temp),
+                a_status="CLAIMED",
+                a_pull_request=9999,
+                ledger_pull_request=9999,
+            )
+
+            result = invoke(
+                repo,
+                base,
+                head,
+                extra=[
+                    *extra,
+                    "--pull-request",
+                    "42",
+                    "--repository",
+                    REPOSITORY,
+                ],
+            )
+
+            self.assertViolation(result)
+            self.assertIn("AID_ALREADY_CLAIMED", result.stdout)
+
+    def test_push_accepts_issue_origin_a_claim_with_null_pr(self):
+        """A CLAIMED issue-origin A record authorises its B projection."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo, base, head, extra = authoritative_push_fixture(
+                root,
+                a_status="CLAIMED",
+                a_pull_request=None,
+                ledger_pull_request=1756,
+                include_a_ref=True,
+            )
+
+            result = invoke(
+                repo,
+                base,
+                head,
+                extra=extra,
+            )
+
+            self.assertEqual(
+                result.returncode,
+                0,
+                msg=result.stdout + result.stderr,
+            )
+            self.assertIn(
+                "WORK-ITEM UNIQUENESS: PASS",
+                result.stdout,
+            )
+
+    def test_push_rejects_a_claim_bound_to_another_pr(self):
+        """A PR-bound A record cannot authorise a different B PR."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo, base, head, extra = authoritative_push_fixture(
+                root,
+                a_status="CLAIMED",
+                a_pull_request=1733,
+                ledger_pull_request=1756,
+                include_a_ref=True,
+            )
+
+            result = invoke(
+                repo,
+                base,
+                head,
+                extra=extra,
+            )
+
+            self.assertNotEqual(
+                result.returncode,
+                0,
+                msg=result.stdout + result.stderr,
+            )
+            self.assertIn(
+                "VIOLATION",
+                result.stdout + result.stderr,
+            )
+            self.assertIn(
+                "pull request 1756",
+                result.stdout + result.stderr,
+            )
     def test_same_pull_request_number_in_another_repository_is_not_exempt(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, _ = init_repo(Path(temp))

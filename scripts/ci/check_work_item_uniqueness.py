@@ -649,6 +649,28 @@ def check(
             continue
         if is_own_claim(claim, pull_request, repository):
             continue
+        if registry_ref:
+            a_record = a_records.get(claim["work_item_id"])
+            a_claim = a_record.get("claim") if isinstance(a_record, dict) else None
+            a_pull_request = (
+                a_claim.get("pull_request_number")
+                if isinstance(a_claim, dict)
+                else None
+            )
+            if (
+                a_record is not None
+                and a_claim_authorises(a_record, pull_request)
+                and (
+                    a_pull_request is None
+                    or claim.get("pull_request") == a_pull_request
+                )
+            ):
+                # A post-merge push has no PR identity. The matching A claim
+                # and B projection preserve the ownership decision made
+                # before merge. An issue-origin A claim may have no PR
+                # binding; when A is PR-bound, its PR must match B. Terminal
+                # A claims cannot exempt the blocking B row.
+                continue
         blocked.setdefault(claim["work_item_id"], claim)
 
     violations: list[str] = []
