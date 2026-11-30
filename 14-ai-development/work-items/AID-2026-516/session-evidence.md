@@ -47,8 +47,8 @@ to the repository as
 Executor-reported committed snapshot measurements, after LF
 normalization under the repository's `.gitattributes` rules:
 
-- Size: 55190 bytes
-- SHA-256: `b6455e7fa2c28848490b59da16d9c92aa456bab094a39c526512b27146cbbdea`
+- Size: 55858 bytes
+- SHA-256: `7b70d4c5f2ab004eb97d551775bcdda5517f4bbeb02f3e2feee62fe0c1ef8635`
 
 The prompt snapshot and its measurements were supplied by the executor.
 The prompt itself is included in the repository at the path stated above.

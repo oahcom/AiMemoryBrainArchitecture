@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Prompt text as transmitted to the implementing ChatGPT session. Bytes and digest are measured from the committed blob; the platform-side transmission record is not independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # 任务：收敛 required-context-audit 的审计范围（PR A）
 
 你是本仓库（oahcom/AiMemoryBrainArchitecture）的治理工程师。仓库所有进入 PR 的文字必须由你产出；执行方只做机械落地与复验。
