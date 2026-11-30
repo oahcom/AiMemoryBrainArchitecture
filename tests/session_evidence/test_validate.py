@@ -2821,5 +2821,94 @@ class SessionEvidenceBlockerRegressionTests(unittest.TestCase):
         self.assertIn("path does not exist in PR Head Git tree", output)
 
 
+class NoRelatedIssueDeclarationTests(unittest.TestCase):
+    def test_exact_none_is_accepted(self):
+        body = (
+            "## Related issue(s)\n"
+            "NONE\n"
+        )
+        self.assertEqual(
+            validate.parse_related_issues(body, REPOSITORY),
+            [],
+        )
+
+    def test_empty_related_issue_field_is_rejected(self):
+        body = "## Related issue(s)\n\n"
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no parseable Related Issues",
+        ):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_malformed_none_values_are_rejected(self):
+        for value in (
+            "none",
+            "NONE.",
+            "NONE, #101",
+            "NONE —no related Issue",
+            "NONE #101",
+        ):
+            with self.subTest(value=value):
+                body = f"Related issue(s): {value}\n"
+                with self.assertRaises(validate.ValidationError):
+                    validate.parse_related_issues(body, REPOSITORY)
+
+    def test_owning_issue_alias_cannot_declare_none(self):
+        body = "Owning Issue: NONE\n"
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "canonical Related issue",
+        ):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_none_and_a_second_heading_field_are_ambiguous(self):
+        body = (
+            "Related issue(s): NONE\n"
+            "## Related issue(s)\n"
+            "#101\n"
+        )
+        with self.assertRaises(validate.ValidationError):
+            validate.parse_related_issues(body, REPOSITORY)
+
+    def test_empty_mapping_table_is_accepted_only_with_none(self):
+        body = (
+            "Related issue(s): NONE\n\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+        )
+        self.assertEqual(
+            validate.parse_pr_issue_table(body, REPOSITORY),
+            {},
+        )
+
+    def test_empty_mapping_table_without_none_is_rejected(self):
+        body = (
+            "Related issue(s): #101\n\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+        )
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "no Issue rows",
+        ):
+            validate.parse_pr_issue_table(body, REPOSITORY)
+
+    def test_none_with_mapping_data_row_is_rejected(self):
+        body = (
+            "Related issue(s): NONE\n\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "| #101 | LEGACY_UNDECLARED | N/A |\n"
+        )
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "cannot be combined",
+        ):
+            validate.parse_pr_issue_table(body, REPOSITORY)
+
+
 if __name__ == "__main__":
     unittest.main()
