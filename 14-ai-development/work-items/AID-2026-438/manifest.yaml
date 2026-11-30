@@ -1,0 +1,171 @@
+work_item_id: AID-2026-438
+title: "Allow an explicit no-related-Issue declaration in Session Evidence PR body validation"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change adds one explicit representation for a PR with no related
+  Issues. The validator must continue to reject missing, malformed,
+  ambiguous, aliased, or contradictory declarations and must not weaken
+  Issue-to-mapping consistency for ordinary Issue-bearing PRs. The change
+  is limited to the Related issue(s) parser, empty mapping-table semantics,
+  template guidance, and regression tests. It does not alter workflow
+  topology, branch protection, required contexts, baselines, or suppression
+  lists.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "68ea15d87f83712bf723af41c6efff4aeb6b7d49"
+tracking_issue: "#1716"
+
+prompt_id: AID-2026-438-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-438/prompt-v1.md
+prompt_file_blob_sha: "3649fa74e307e3d1079b8cb06229ebb7a395f9a2"
+prompt_sha256: "dbc9b491ffc6f2aa8d02dba7c2cce5583f8359658554b61bc315bd4eb80914fa"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Add a fail-closed explicit no-related-Issue declaration to the Session
+    Evidence PR body validator. Accept only the exact canonical
+    Related issue(s) value NONE and require the existing three-column
+    per-Issue mapping table to be present with its separator and no data
+    rows. Preserve all existing Issue-bearing PR behavior.
+  issue: "#1716"
+  issue_refs:
+    - "#1716"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-438/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-438/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-438/session-evidence.md"
+  files_to_modify:
+    - "scripts/governance/session_evidence/validate.py"
+    - ".github/PULL_REQUEST_TEMPLATE.md"
+    - "tests/session_evidence/test_validate.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "14-ai-development/work-items/INDEX.md"
+  in_scope:
+    - >-
+      Recognize exactly one canonical Related issue(s) field with the
+      complete case-sensitive value NONE as an explicit empty Issue list.
+    - >-
+      Reject empty, malformed, duplicate, ambiguous, or aliased
+      no-related-Issue declarations.
+    - >-
+      Require the per-Issue mapping table header and separator while
+      allowing no data rows only for the explicit NONE declaration.
+    - >-
+      Preserve existing Issue reference parsing, Issue mapping validation,
+      and Session Evidence behavior for Issue-bearing PRs.
+    - >-
+      Add focused validator and offline precheck regression tests.
+    - >-
+      Document the exact token and empty mapping-table contract in the
+      pull-request template.
+  files_out_of_scope:
+    - "GitHub Actions workflow topology, triggers, and job structure."
+    - "Branch protection, rulesets, required contexts, and merge queue settings."
+    - "Baseline files, suppression lists, and gate ratchets."
+    - "Work Item claim-ledger implementation or claim authority."
+    - "Issue declaration temporal policy and Issue body history validation."
+    - "Unrelated Session Evidence manifest, prompt, or blob-pin semantics."
+  change_boundary: >-
+    The implementation changes only Related issue(s) field interpretation
+    and the empty per-Issue mapping-table case. NONE is valid only as the
+    complete value of exactly one canonical Related issue(s) field. The
+    empty mapping table must retain its three-column header and separator.
+    Any Issue row, alias, duplicate field, malformed token, missing table,
+    or missing separator is rejected. Ordinary Issue-bearing PRs retain
+    their existing parsing and validation behavior.
+
+documentation:
+  - path: ".github/PULL_REQUEST_TEMPLATE.md"
+    relationship: normative
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
+  - path: "scripts/ci/test_precheck_pr_body.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-438/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-438/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The implementation recognizes NONE only as the complete value of exactly
+    one canonical Related issue(s) field. It permits an empty per-Issue
+    mapping table only when the required three-column header and separator
+    are present and there are no Issue rows. Issue-bearing PRs retain their
+    existing parsing and validation behavior. The branch has been rebased;
+    post-rebase verification remains pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/PULL_REQUEST_TEMPLATE.md"
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "scripts/ci/test_precheck_pr_body.py"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-438/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-438/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-438/session-evidence.md"
+  tests:
+    - "FAILED (pre-correction): python -m unittest scripts.ci.test_precheck_pr_body — test_none_with_empty_mapping_table_passes_body_checks"
+    - "NOT_RUN (after correction): python -m unittest scripts.ci.test_precheck_pr_body"
+    - "NOT_RUN (after rebase): Session Evidence validator regression suite"
+    - "NOT_RUN (after rebase): repository hygiene gate"
+    - "NOT_RUN: independent review"
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1716"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-438/prompt-v1.md
+    executed_prompt_sha256: "dbc9b491ffc6f2aa8d02dba7c2cce5583f8359658554b61bc315bd4eb80914fa"
+    executed_prompt_bytes: 7707
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-438/session-evidence.md
+
+evidence:
+  - >-
+    The supplied baseline is commit cc2ddcea5c25c940359b20078c0fcd94d17a801a.
+    The baseline validator suite was reported as 109 tests passing. This
+    is a supplied measurement, not a result for this proposed change.
+  - >-
+    Tracking Issue #1716 predates the effective declaration policy and has
+    no AI-assisted declaration. Its PR mapping disposition is
+    LEGACY_UNDECLARED with N/A references.
+  - >-
+    Prompt provenance is NOT_VERIFIED. The prompt snapshot is a
+    reconstructed representation, not an original platform-transmitted
+    prompt or independently verified transcript.
+  - >-
+    No implementation test result, CI success, merge, independent review,
+    or Owner acceptance is asserted by this manifest.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not yet been performed."
+  exception_ref: NOT_APPLICABLE
+  reviewed_base_sha: null
+  reviewed_head_sha: null
