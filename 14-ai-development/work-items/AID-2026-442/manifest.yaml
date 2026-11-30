@@ -1,0 +1,163 @@
+work_item_id: AID-2026-442
+title: "Bind GOV-DOC-001 inputs and audit required-context supersession"
+class: GATE/TEST
+risk: R2
+risk_rationale: >-
+  This work changes a required CI gate's evidence binding and adds an
+  observational audit event for required-context failure supersession.
+  The change is constrained to the GOV-DOC-001 workflow, its input-binding
+  helper and tests, and the required-merge auditor. It preserves the required
+  job/context identity, existing gate checks, ruleset and branch-protection
+  configuration, and the frozen RED_REQUIRED_MERGE baseline.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+tracking_issue: "#1753"
+
+prompt_file: "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
+prompt_file_blob_sha: "0a88465417ac1e5eac463fae7aac7d22e1430a14"
+prompt_sha256: "4c2e8e19fba28740cfc8e1751dd20171581e39e5d8737fb167a47d7b9deb124d"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Prevent a required-context failure from disappearing from the historical
+    audit merely because a later successful run superseded it, while binding
+    GOV-DOC-001's verdict to the exact PR-body or merge-queue member-body input
+    evaluated by that job. Preserve existing gate semantics and the existing
+    RED_REQUIRED_MERGE failure ratchet.
+  in_scope:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/bind_gov_doc_001_input.py"
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - "14-ai-development/work-items/AID-2026-442/*"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify rulesets, branch protection, or enforce_admins."
+    - "Do not rename GOV-DOC-001 structural checks or any other required context."
+    - "Do not append any entry to scripts/ci/baselines/red-required-merges.txt."
+    - "Do not change the legacy RED_REQUIRED_MERGE line format."
+    - "Do not rebuild, rewrite, or otherwise modify any A or B record belonging to AID-2026-439."
+    - "Do not change the existing merge_group gate semantics; add input binding only."
+    - "Do not weaken, skip, or convert any existing GOV-DOC-001 failure condition into success."
+    - "Do not change the existing required-context inventory outside the three specified additions."
+    - "Do not treat missing input identity as verified identity."
+  contract:
+    - "The required-context inventory advances from 16 to 19 contexts, adding Session identity ratchet, Work-item claim uniqueness, and Session identity preflight in the order recorded in config/main-required-contexts.json."
+    - "The inventory records the 16-context observation as ending at 2026-11-30T06:58:20Z and the 19-context observation as beginning at that instant."
+    - "The inventory source is explicitly described as an observation via GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection with HTTP Date 2026-11-30T06:58:20Z, not as authoritative branch-protection or ruleset state."
+    - "REQUIRED_CONTEXT_SUPERSESSION is an independent observational event and never enters compare_failure_sets or the RED_REQUIRED_MERGE baseline."
+    - "For the same PR head SHA and required context, each pre-merge failure pairs with the first later success in chronological order."
+    - "Success followed by success creates no supersession event; success followed by failure creates no supersession event and the existing latest Finding remains red."
+    - "Post-merge runs are excluded from supersession events."
+    - "A unique, strictly formatted AI-GATE-INPUT-SHA256 marker in Check Run output.summary is the only verified input identity."
+    - "Missing input identity is UNAVAILABLE; duplicate or malformed markers and incomplete run evidence fail closed."
+    - "same_verified_input is true only when both input identities are available and equal."
+    - "GOV-DOC-001 binds the digest of the exact PR body supplied to the gate to the output.summary of that workflow job's own Check Run."
+    - "The workflow locates the current Check Run using the workflow run and attempt job identity, the head SHA, and the unchanged GOV-DOC-001 structural checks name."
+    - "The workflow writes the input marker using the Checks API and reads it back before declaring binding successful."
+    - "The workflow rereads the PR body before successful finalization; read failure or digest mismatch is nonzero."
+    - "For merge_group, the input digest is computed from the complete resolved queue candidate, including every member's body digest, and finalize re-resolves the queue and compares it with both the captured snapshot and the snapshot used by the gate."
+    - "Queue resolution, queue evidence, Check Run lookup, summary write/readback, or final input comparison failure is nonzero."
+    - "The merge_group path continues to execute candidate.py --exec python3 scripts/check_bilingual_docs.py; input binding does not replace or skip that gate."
+    - "The job name GOV-DOC-001 structural checks remains unchanged."
+    - "The existing baseline and legacy RED_REQUIRED_MERGE records remain unchanged."
+
+evidence:
+  - "Issue #1753 tracks the required-context supersession audit defect."
+  - "The auditor previously selected only the latest Check Run for a context, allowing an earlier failure to disappear when a later success existed for the same PR head SHA and context."
+  - "The required-context inventory was observed changing from 16 to 19 contexts; the three additions are Session identity ratchet, Work-item claim uniqueness, and Session identity preflight."
+  - "The 19-context inventory observation begins at 2026-11-30T06:58:20Z."
+  - "The inventory observation source was GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection, HTTP Date 2026-11-30T06:58:20Z; it is not asserted to be authoritative branch-protection or ruleset state."
+  - "PR #1728 merged at 2026-11-30T06:23:12Z with head SHA 10ac45d8751ac6e5107afbd7557d3e35f6fb0402."
+  - "PR #1728 GOV-DOC-001 Check Run 141669727043 concluded failure at 2026-11-30T06:18:58Z; Check Run 141670018348 concluded success at 2026-11-30T06:19:20Z."
+  - "PR #1728 Session Evidence Check Runs 141669727305 and 141670036518 both concluded success, at 2026-11-30T06:18:55Z and 2026-11-30T06:19:17Z respectively."
+  - "All four PR #1728 Check Runs had empty output.title, output.summary, and output.text; historical input identity is therefore UNAVAILABLE."
+  - "P2 local test report supplied by the operator: Ran 75 tests ... OK."
+  - "P1 local test report supplied by the operator after the fixture correction: Ran 14 tests ... OK."
+  - "No claim is made here that CI has passed or that a PR has merged."
+
+documentation:
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_red_required_merges.py"
+    relationship: evidence
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: reference
+  - path: "scripts/ci/bind_gov_doc_001_input.py"
+    relationship: implementation
+  - path: "scripts/ci/test_bind_gov_doc_001_input.py"
+    relationship: evidence
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-442/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1753"
+    implementing_ai_session: "6b0d1de8-a24c-83ec-a742-969871ed1ba6"
+    account_reference: "acct1"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
+    executed_prompt_sha256: "4c2e8e19fba28740cfc8e1751dd20171581e39e5d8737fb167a47d7b9deb124d"
+    executed_prompt_bytes: 5794
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-442/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The P2 auditor emits independent REQUIRED_CONTEXT_SUPERSESSION events for
+    pre-merge failure-to-later-success pairs without changing the failure
+    ratchet or baseline. The P1 workflow binds GOV-DOC-001 input identity to
+    the job's Check Run summary and revalidates PR-body or merge-queue input
+    before successful finalization. Repository application and local tests are
+    reported passing; CI, independent review, and merge remain pending.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/bind_gov_doc_001_input.py"
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - "14-ai-development/work-items/AID-2026-442/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-442/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-442/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "REPORTED_PASS: python -m unittest test_check_red_required_merges.py - Ran 75 tests ... OK"
+    - "REPORTED_PASS: python -m unittest test_bind_gov_doc_001_input.py - Ran 14 tests ... OK"
+    - "REPORTED_PASS: python -m unittest test_failure_set_diff.py - Ran 10 tests ... OK"
+    - "NOT_RUN: exact-Head CI verification"
+    - "NOT_RUN: independent review"
