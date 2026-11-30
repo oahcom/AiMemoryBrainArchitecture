@@ -48,8 +48,8 @@ scope:
     - "The generalized behavior introduced by PR #1645 is not treated as Owner-accepted policy."
 evidence: 14-ai-development/work-items/AID-2026-386/evidence.md
 prompt_file: 14-ai-development/work-items/AID-2026-386/prompt-v1.md
-prompt_sha256: "f162d65fb88663886ee358821aca47011f100150f5d91375a95c604d1bd1c1bb"
-prompt_file_blob_sha: "7d25b15e84dbcd16694a2dd4ef09101862c61e3a"
+prompt_sha256: "ef5b7f6cb1ce874cc59fa2b96cb54d533f3ec765a0bb9fb9902f131caadcca3c"
+prompt_file_blob_sha: "30a6c4a2760d0678789c1210e2b340c50f296317"
 prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/ci/check_manifest_blob_pins.py
@@ -69,17 +69,19 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-386/session-evidence.md
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-386/prompt-v1.md
-    executed_prompt_sha256: "f162d65fb88663886ee358821aca47011f100150f5d91375a95c604d1bd1c1bb"
-    executed_prompt_bytes: 5636
+    executed_prompt_sha256: "ef5b7f6cb1ce874cc59fa2b96cb54d533f3ec765a0bb9fb9902f131caadcca3c"
+    executed_prompt_bytes: 5713
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Applies a manifest-aware absent-prompt-snapshot predicate at both checker
-    call sites, walk_declarations and extract_manifest_pins, and updates the
-    corresponding test call site to pass manifest_path and the session item
-    according to the predicate's two-argument signature.
+    Applies the exact-path, manifest-aware absent-prompt-snapshot predicate
+    with Git context and target commit at both checker paths,
+    walk_declarations and extract_manifest_pins, and updates the
+    corresponding test call site to pass manifest_path, the session item,
+    Git context, and the target commit according to the four-argument
+    predicate signature.
   files_changed:
     - scripts/ci/check_manifest_blob_pins.py
     - scripts/ci/test_check_manifest_blob_pins.py

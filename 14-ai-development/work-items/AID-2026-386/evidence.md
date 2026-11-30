@@ -30,12 +30,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Execution evidence for the path-independent absent-prompt sentinel predicate, its two checker call sites, regression tests, and measured validation results for AID-2026-386."
-    canonical_scope_id: "ai-development/aid-2026-383-execution-evidence"
+    canonical_scope: "Execution evidence for the exact-path AID-2026-261 absent-prompt sentinel predicate, its checker call sites, regression tests, and measured validation results for AID-2026-386."
+    canonical_scope_id: "ai-development/aid-2026-386-execution-evidence"
     canonical_scope_keywords:
       - "AID-2026-386"
       - "manifest blob pins"
-      - "path-independent sentinel predicate"
+      - "exact-path absent-prompt sentinel"
+      - "AID-2026-261 historical sentinel"
       - "sentinel regression tests"
       - "checker validation"
     canonical_conflict_status: None

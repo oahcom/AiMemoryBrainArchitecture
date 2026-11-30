@@ -30,12 +30,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Task input for AID-2026-386: fail-closed recognition of explicitly unrecorded prompt snapshots."
-    canonical_scope_id: "ai-development/aid-2026-383-prompt-snapshot"
+    canonical_scope: "Task input for AID-2026-386: exact-path recognition of the historical AID-2026-261 absent-prompt snapshot sentinel."
+    canonical_scope_id: "ai-development/aid-2026-386-prompt-snapshot"
     canonical_scope_keywords:
       - "AID-2026-386"
       - "manifest blob pins"
-      - "unrecorded prompt snapshot"
+      - "exact-path absent-prompt sentinel"
+      - "AID-2026-261 historical prompt snapshot"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative

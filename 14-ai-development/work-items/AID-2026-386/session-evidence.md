@@ -30,13 +30,13 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation session."
-    canonical_scope_id: "ai-development/aid-2026-383-session-evidence"
+    canonical_scope: "Session input/output record and evidence boundary for the AID-2026-386 implementation of exact-path absent-prompt sentinel recognition."
+    canonical_scope_id: "ai-development/aid-2026-386-session-evidence"
     canonical_scope_keywords:
       - "AID-2026-386"
       - "implementation session"
       - "session input and output"
-      - "prompt sentinel"
+      - "exact-path prompt sentinel"
       - "execution evidence boundary"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
@@ -64,7 +64,7 @@ supplied for AID-2026-386. The supplied material described:
   the merged checker.
 - The defect whereby an equivalent absent-prompt record in another
   work item remains a `PATH_MISSING` result.
-- The required path-independent sentinel predicate and its two
+- The required exact-path sentinel predicate and its manifest-aware checker call sites.
   checker call sites.
 - The requirement to remove the `manifest_path` parameter.
 - The required cross-work-item positive regression and nonzero-digest
