@@ -46,11 +46,11 @@ scope:
     - "Existing command-line arguments and exit-code semantics remain unchanged."
     - "The implementation does not modify the authoritative Session Evidence gate or its historical-Issue policy."
     - "The implementation is limited to the two existing Python files."
-  evidence: 14-ai-development/work-items/AID-2026-389/evidence.md
-  prompt_file: 14-ai-development/work-items/AID-2026-389/prompt-v1.md
-  prompt_sha256: "fb532445d5d0a5769a7ff7d2dfa7fecde26f73971f6c4f843fa41b9d18a3fb33"
-  prompt_file_blob_sha: "f3bdd9d207af8d8495b586b5211b02173459433a"
-  prompt_commit_trace_initial_registration: true
+evidence: 14-ai-development/work-items/AID-2026-389/evidence.md
+prompt_file: 14-ai-development/work-items/AID-2026-389/prompt-v1.md
+prompt_sha256: "fb532445d5d0a5769a7ff7d2dfa7fecde26f73971f6c4f843fa41b9d18a3fb33"
+prompt_file_blob_sha: "f3bdd9d207af8d8495b586b5211b02173459433a"
+prompt_commit_trace_initial_registration: true
 documentation:
   - path: scripts/ci/precheck_pr_body.py
     relationship: implementation
