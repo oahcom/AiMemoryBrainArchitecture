@@ -93,20 +93,18 @@ query($owner: String!, $name: String!, $cursor: String) {
 }
 """
 
-# One request per PR page: head identity, mergeability, the merge witness and
-# the first page of check runs all come back bound to the same PR number.
+# One request per PR page: head identity, mergeability, the merge-ref witness
+# and the first page of check runs all come back bound to the same PR number.
+# `PullRequest.mergeCommit` is null for an open pull request, so the witness is
+# the real `refs/pull/N/merge` object, read through a rev-parse expression.
 PR_QUERY = """
-query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+query($owner: String!, $name: String!, $number: Int!, $mergeRef: String!, $cursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       number
       headRefOid
       mergeable
       updatedAt
-      mergeCommit {
-        oid
-        parents(first: 2) { nodes { oid } }
-      }
       headRef { target { ... on Commit { committedDate } } }
       commits(last: 1) {
         nodes {
@@ -131,6 +129,12 @@ query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
             }
           }
         }
+      }
+    }
+    mergeRef: object(expression: $mergeRef) {
+      oid
+      ... on Commit {
+        parents(first: 2) { nodes { oid } }
       }
     }
   }
@@ -526,12 +530,21 @@ def _pull_page(
     owner, name = _split_repo(repo)
     return graphql(
         PR_QUERY,
-        {"owner": owner, "name": name, "number": number, "cursor": cursor},
+        {
+            "owner": owner,
+            "name": name,
+            "number": number,
+            "mergeRef": f"refs/pull/{number}/merge",
+            "cursor": cursor,
+        },
     )
 
 
-def _pull_node(page: dict[str, Any], number: int) -> dict[str, Any]:
-    repository = _object(page.get("repository"), "GraphQL data.repository")
+def _repository(page: dict[str, Any]) -> dict[str, Any]:
+    return _object(page.get("repository"), "GraphQL data.repository")
+
+
+def _pull_node(repository: dict[str, Any], number: int) -> dict[str, Any]:
     pull = repository.get("pullRequest")
 
     if pull is None:
@@ -574,25 +587,23 @@ def _mergeable_state(node: dict[str, Any]) -> str:
 
 
 def _merge_witness(
-    node: dict[str, Any],
+    merge_ref: Any,
     head_sha: str,
 ) -> tuple[str | None, str | None, bool | None, str | None]:
-    """Report whether the PR merge commit witnesses `head_sha`.
+    """Report whether `refs/pull/N/merge` witnesses `head_sha`.
 
     Returns (merge_sha, merge_ref_head_sha, fresh, error). `fresh` is None when
-    the merge commit could not be read at all.
+    the merge ref could not be read at all.
     """
-    merge = node.get("mergeCommit")
-
-    if not isinstance(merge, dict):
+    if not isinstance(merge_ref, dict):
         return None, None, None, "merge ref unavailable: no merge commit"
 
-    merge_sha = merge.get("oid")
+    merge_sha = merge_ref.get("oid")
 
     if not isinstance(merge_sha, str) or not merge_sha:
         return None, None, None, "merge ref response has no object.sha"
 
-    parents = merge.get("parents")
+    parents = merge_ref.get("parents")
     nodes = parents.get("nodes") if isinstance(parents, dict) else None
 
     if not isinstance(nodes, list) or len(nodes) < 2:
@@ -687,7 +698,7 @@ def _collect_runs(
             )
 
         page = _pull_page(graphql, repo, number, cursor)
-        node = _pull_node(page, number)
+        node = _pull_node(_repository(page), number)
         container = _contexts_page(node, head_sha)
 
 
@@ -858,7 +869,8 @@ def evaluate(
 
     try:
         page = _pull_page(graphql, repo, pr, None)
-        node = _pull_node(page, pr)
+        repository = _repository(page)
+        node = _pull_node(repository, pr)
         head_sha = _head_sha(node)
         mergeable_state = _mergeable_state(node)
 
@@ -869,7 +881,8 @@ def evaluate(
             retries_used += 1
 
             page = _pull_page(graphql, repo, pr, None)
-            node = _pull_node(page, pr)
+            repository = _repository(page)
+            node = _pull_node(repository, pr)
 
             if _head_sha(node) != head_sha:
                 raise IncompleteError(
@@ -879,7 +892,7 @@ def evaluate(
             mergeable_state = _mergeable_state(node)
 
         merge_sha, merge_ref_head, merge_fresh, merge_error = (
-            _merge_witness(node, head_sha)
+            _merge_witness(repository.get("mergeRef"), head_sha)
         )
 
         if mergeable_state == "unknown":

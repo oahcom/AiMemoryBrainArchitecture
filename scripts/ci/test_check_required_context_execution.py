@@ -157,16 +157,6 @@ class PR:
         else:
             commits = []
 
-        merge_commit = None
-
-        if self.merge:
-            merge_commit = {
-                "oid": self.merge_oid,
-                "parents": {
-                    "nodes": [{"oid": parent} for parent in self.merge_parents]
-                },
-            }
-
         return {
             "number": self.number,
             "headRefOid": self.head,
@@ -174,7 +164,6 @@ class PR:
             "updatedAt": iso(
                 self.now - timedelta(seconds=self.updated_age)
             ),
-            "mergeCommit": merge_commit,
             "headRef": {
                 "target": {
                     "committedDate": (
@@ -188,6 +177,17 @@ class PR:
                 }
             },
             "commits": {"nodes": commits},
+        }
+
+    def merge_ref(self):
+        if not self.merge:
+            return None
+
+        return {
+            "oid": self.merge_oid,
+            "parents": {
+                "nodes": [{"oid": parent} for parent in self.merge_parents]
+            },
         }
 
 
@@ -225,17 +225,27 @@ class FakeGraphQL:
         if number in self.raw_prs:
             return {"repository": {"pullRequest": self.raw_prs[number]}}
 
+        spec = self.prs.get(number)
+        merge_ref = spec.merge_ref() if spec is not None else None
         queue = self.sequence.get(number)
 
         if queue:
             item = queue.pop(0)
-            if isinstance(item, dict) and "repository" in item:
-                return item
-            return {"repository": {"pullRequest": item}}
+            node = (
+                item["repository"]["pullRequest"]
+                if isinstance(item, dict) and "repository" in item
+                else item
+            )
+            return {
+                "repository": {"pullRequest": node, "mergeRef": merge_ref}
+            }
 
-        return {"repository": {"pullRequest": self.prs[number].page(
-            variables.get("cursor")
-        )}}
+        return {
+            "repository": {
+                "pullRequest": spec.page(variables.get("cursor")),
+                "mergeRef": merge_ref,
+            }
+        }
 
 
 class FakeResponse:
@@ -336,6 +346,9 @@ class EvaluationTests(AuditTestCase):
         self.assertEqual(result["pending"], [])
         self.assertEqual(result["merge_ref_fresh"], True)
         self.assertEqual(self.fake.queries, 1)
+        self.assertEqual(
+            self.fake.calls[0][1]["mergeRef"], "refs/pull/1469/merge"
+        )
 
     def test_latest_run_is_selected_by_started_at_not_list_order(self):
         name = self.contexts[0]
