@@ -12,7 +12,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-457/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-480/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -43,7 +43,7 @@ document_metadata:
   steward: R29 Authority Maintainer (delegated)
 ---
 
-# AID-2026-457 — Execution Prompt Snapshot
+# AID-2026-480 — Execution Prompt Snapshot
 
 ## Authorization
 
@@ -66,7 +66,7 @@ Repository base:
 1. Two bilingual C3/C4 correction reports.
 2. Two bilingual B-group C11 disposition reports.
 3. Two bilingual priority and exhaustiveness status reports.
-4. AID-2026-457 registration files and INDEX row.
+4. AID-2026-480 registration files and INDEX row.
 5. PR body and Issue comment/update text.
 
 ## Binding evidence findings
