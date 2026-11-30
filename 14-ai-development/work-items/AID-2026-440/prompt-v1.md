@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-440/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Records the reconciliation task input supplied for AID-2026-440; it is not a byte-for-byte export of the complete chat input."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Recorded task input for AID-2026-440 required-context API diagnostics"
+    canonical_scope_id: "ai-development/aid-2026-440-prompt-snapshot"
+    canonical_scope_keywords:
+      - "prompt"
+      - "required-context-audit"
+      - "API diagnostics"
+      - "bounded response excerpt"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # Reconciliation: main moved under us — re-scope to the part that is still missing
 
 Between our base (`e7ecf40dc`) and now, `main` gained commits that already implement part of what you designed. Your branch now conflicts with `origin/main` in three files, and I will not resolve them by guessing which side wins. Decide it, and emit the reconciled files.
