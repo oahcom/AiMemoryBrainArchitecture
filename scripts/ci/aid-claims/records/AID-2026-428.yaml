@@ -1,0 +1,21 @@
+schema_version: 1
+work_item_id: AID-2026-428
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1655
+  pull_request_number: null
+  source_branch: ci/laneC-manifest-blob-pin-fail-closed
+  created_at: "2026-11-30T03:36:34Z"
+  expires_at: "2026-12-14T03:36:34Z"
+  nonce: "1f68c8d7eabf32f2547668e1fa7849d4"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-428/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
