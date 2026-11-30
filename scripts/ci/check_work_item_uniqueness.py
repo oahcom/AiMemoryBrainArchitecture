@@ -1027,11 +1027,15 @@ def check(
                     violations.append(
                         f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
                         f"{aid_claims_prefix}{work_item_id} (pull request {owner}); "
-                        "only the claiming pull request may introduce the record. "
-                        "This claim record has no PR binding; the record itself is "
-                        "immutable, so binding must be recorded with "
-                        "scripts/ci/bind_claim_to_pull_request.py or the work "
-                        "re-registered under a new AID"
+                        "only the claiming pull request may introduce the record."
+                        + (
+                            " This claim record has no PR binding; the record itself "
+                            "is immutable, so binding must be recorded with "
+                            "scripts/ci/bind_claim_to_pull_request.py or the work "
+                            "re-registered under a new AID"
+                            if owner is None
+                            else ""
+                        )
                     )
             else:
                 violations.append(
