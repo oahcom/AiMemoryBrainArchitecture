@@ -1,0 +1,88 @@
+manifest_version: "1.0"
+record_type: "STAGE_0_WORK_ITEM_REGISTRATION"
+registration_stage: "STAGE_0"
+registration_status: "PROVISIONAL_STAGE_0_PENDING_OFFICIAL_A_CLAIM_AND_B_PROJECTION"
+work_item:
+  proposed_id: "AID-2026-1200"
+  title: "AI Development Loop — Control Plane and Governance Foundation"
+  tracking_issue: 1709
+  identifier_status: "PROPOSED_NOT_ALLOCATED"
+  allocation_authority: "refs/heads/aid-claims/AID-2026-1200"
+  projection_ref: "refs/heads/work-item-claims"
+  projection_path: "14-ai-development/work-items/registry/work-item-claims.yaml"
+
+date: "2026-11-30"
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+
+repository:
+  name: "oahcom/AiMemoryBrainArchitecture"
+  url: "https://github.com/oahcom/AiMemoryBrainArchitecture"
+  baseline_branch: "main"
+  baseline_commit: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+  implementation_branch: "l2/amba-owner-impl-20261130"
+  carrier: "PENDING_PR_CREATION"
+
+authority:
+  authority_basis: "User-directed Stage-0 preparation for GitHub Issue #1709; ID allocation is not asserted."
+  implementing_operator: "USER-AUTHORIZED DELEGATED OPERATOR (ChatGPT)"
+  accountable_owner: "NOT_ASSIGNED"
+  acceptance_authority: "NOT_ASSIGNED"
+  independent_reviewer: "NOT_ASSIGNED"
+  implementation_authorization: "NOT_GRANTED"
+  merge_authorization: "PENDING_REQUIRED_CHECKS_AND_BRANCH_PROTECTION"
+  deployment_authorization: "NOT_GRANTED"
+  issue_closure_authorization: "NOT_GRANTED"
+
+scope:
+  objective: "Prepare a Stage-0 registration snapshot for Issue #1709, Control Plane allocation range AID-2026-1200..1299."
+  scope_status: "PROVISIONAL_PENDING_FORMAL_CLAIM"
+  in_scope:
+    - "Stage-0 scope and evidence record for Issue #1709."
+    - "Official create-only A claim followed by B projection and readback, after a PR number is available."
+  out_of_scope:
+    - "No implementation, workflow, schema, branch-protection or claim-ledger mutation in this Stage-0 snapshot."
+    - "No assertion that AID-2026-1200 is formally allocated before the official claim writer reports CLAIMED."
+    - "No alteration or deletion of historical HISTORICAL_RESERVED ledger entries."
+  change_boundary: "Provisional Stage-0 registration snapshot only."
+
+source_records:
+  tracking_issue: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1709"
+  allocation_tool: "scripts/ci/claim_work_item.py"
+  allocation_command: "python3 scripts/ci/claim_work_item.py --id AID-2026-1200 --pull-request <PR_NUMBER>"
+  authoritative_ref: "refs/heads/aid-claims/AID-2026-1200"
+  projection_ref: "refs/heads/work-item-claims"
+  projection_path: "14-ai-development/work-items/registry/work-item-claims.yaml"
+
+verification:
+  stage_0:
+    status: "PENDING"
+    reason: "A create-only POST and B projection/readback require authenticated GitHub access and the actual PR number."
+  dual_authority:
+    authority_A: "NOT_CREATED"
+    projection_B: "NOT_PROJECTED"
+    readback_A: "NOT_VERIFIED"
+    readback_B: "NOT_VERIFIED"
+    result: "NOT_READY"
+  historical_reservations:
+    policy: "Preserve HISTORICAL_RESERVED records; B-only and D-only history remains reserved and cannot be reclaimed."
+    modifications: "NONE"
+  implementation:
+    status: "NOT_STARTED"
+    authorization: "NOT_GRANTED"
+
+acceptance:
+  status: "NOT_ACCEPTED"
+  owner_acceptance_count: 0
+  criteria:
+    - "Official claim writer returns CLAIMED (exit 0) after create-only A returns HTTP 201."
+    - "B projection is committed using the writer's compare-and-swap path."
+    - "A and B are both read back and verified before READY is recorded."
+    - "No historical HISTORICAL_RESERVED entry is removed or rewritten."
+
+lifecycle:
+  current_stage: "STAGE_0_EVIDENCE_AND_REVIEW"
+  stage_0: "PROVISIONAL_PENDING_A_AND_B"
+  owner_acceptance: "PENDING"
+  implementation: "NOT_AUTHORIZED"
+  merge: "PENDING"
+  deployment: "NOT_AUTHORIZED"

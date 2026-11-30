@@ -150,3 +150,14 @@ The record does not authorize implementation before the corresponding decisions.
 - Tracking Issue: `NOT_RECORDED`.
 
 No merge, review, acceptance, or completed repository write is claimed.
+
+## Owner ruling and ADR-10 — 2026-11-30
+
+The controlling dispositions are recorded in:
+
+- `14-ai-development/adr/OWNER-RULING-GATES-22-23-25-AND-ADR10.md`
+- `14-ai-development/adr/ADR-010-DUAL-AUTHORITY-WORK-ITEM-CLAIMS.md`
+
+DEF-gates-22 follows PR #1733 DUAL-AUTHORITY: A (`aid-claims/<AID>`) is the sole create-only allocation source; B (`work-item-claims.yaml`) is a read-only projection and historical ledger. Historical `HISTORICAL_RESERVED` entries remain preserved. DEF-gates-23 retains historical `NO_TRACE` visibility independently of the PR-delta ratchet. DEF-gates-25 distinguishes measured protection state from desired target state and requires exact payload readback before claiming an API setting is effective.
+
+This local documentation change does not create a GitHub A claim ref, does not project B, does not mutate branch protection, and does not claim remote CI, independent review, or acceptance.

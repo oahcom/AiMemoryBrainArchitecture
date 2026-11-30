@@ -57,7 +57,7 @@ document_metadata:
 
 **事实来源：** 操作者提供的仓库检查结果、PR #1640 检查输出、合并后 trace ratchet 输出及 GitHub branch protection API 实测记录。
 
-**文件效力：** 本文件仅陈述提供的事实、提出每项缺陷唯一的裁决问题、列明选项及其后果，并声明裁决前冻结。本文件不构成规范，不新增或修改任何规范性约束，不代表 Owner 已批准、选择或裁决任何选项。
+**文件效力：** 本文件原始部分保留 2026-11-29 的事实、问题与备选项，作为历史决策请求快照；2026-11-30 的正式裁决见文末 §5 及其引用的规范性 Owner ruling / ADR-10。原始选项不得再解释为当前未决事项。
 
 ## §1. DEF-gates-22 —— 双 claim 账本具有互不相认的认领权威
 
@@ -246,3 +246,16 @@ DEF-gates-22、DEF-gates-23 和 DEF-gates-25 分别存在尚待 Owner 明确的�
 本文件不构成对现有规范、治理声明、工作项认领机制、CI 门禁或 branch protection 配置的修改、豁免、替代或补充。
 
 本文件不授权任何实现变更。相关规范及既有治理约束的效力不因本文件的创建而改变。
+
+## §5. Owner ruling disposition — 2026-11-30
+
+The three questions above have been adjudicated. The controlling normative records are:
+
+- `14-ai-development/adr/OWNER-RULING-GATES-22-23-25-AND-ADR10.md`
+- `14-ai-development/adr/ADR-010-DUAL-AUTHORITY-WORK-ITEM-CLAIMS.md`
+
+1. **DEF-gates-22:** adopt PR #1733 DUAL-AUTHORITY. `aid-claims/<AID>` is the sole create-only allocation authority (A); `work-item-claims.yaml` is a read-only projection and historical ledger (B). Preserve every `HISTORICAL_RESERVED` record. A-only is projection-incomplete; B-only/D-only remains reserved.
+2. **DEF-gates-23:** retain the PR-delta ratchet, but do not represent it as a complete historical-debt inventory. Historical `NO_TRACE` remains visible in full audit output until explicitly resolved; base advancement is not resolution.
+3. **DEF-gates-25:** distinguish measured protection state from target state. Do not claim an API setting is effective without exact payload readback. No branch-protection mutation is included in this change.
+
+The original measurements and alternatives above remain preserved as historical evidence; they are not fresh measurements or unresolved decision choices. This disposition does not assert remote claim creation, B projection, branch-protection mutation, CI success, independent review, or acceptance.

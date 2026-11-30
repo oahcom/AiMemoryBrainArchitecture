@@ -1,15 +1,15 @@
 
 work_item_id: AID-2026-417
-title: "Record Owner decision requests for three governance gate defects"
+title: "Record and apply Owner rulings for governance gate defects 22, 23 and 25"
 class: DOC/GOVERNANCE
 risk: R1
 risk_rationale: >-
   Documentation-only. The change records three measured governance defects,
   names exactly one Owner decision question for each, and lists the consequences
-  of the available options. It makes no decision, changes no implementation,
-  changes no gate, and asserts no approval. All three governance changes remain
-  frozen pending explicit Owner decisions.
-status: DISPATCHED
+  of the available options. The explicit dispositions are now recorded in the
+  Owner ruling and ADR-10. No remote claim or branch-protection mutation is
+  asserted; independent review and acceptance remain pending.
+status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -32,12 +32,15 @@ scope:
     governance inconsistencies whose resolution depends on an explicit Owner
     decision about authority, historical debt visibility, or intended branch
     protection state. This work records those facts and decision questions
-    in-tree as one Informative decision request, rather than leaving the
-    blocking rationale only in an out-of-tree conversation.
+    in-tree as an Informative decision request and a separate normative Owner
+    ruling/ADR. The original request and its supplied measurements remain
+    preserved as historical evidence.
   in_scope:
     - "14-ai-development/work-items/AID-2026-417/decision-request.md: the Informative decision request."
     - "14-ai-development/work-items/AID-2026-417/manifest.yaml: work-item metadata and evidence references."
     - "14-ai-development/work-items/AID-2026-417/session-evidence.md: implementing session record."
+    - "14-ai-development/adr/OWNER-RULING-GATES-22-23-25-AND-ADR10.md: controlling Owner ruling."
+    - "14-ai-development/adr/ADR-010-DUAL-AUTHORITY-WORK-ITEM-CLAIMS.md: accepted claim protocol."
     - "14-ai-development/work-items/INDEX.md: one work-item registration/existence row."
   files_out_of_scope:
     - "Any change to scripts/, workflows, branch protection, or claim refs."
@@ -46,10 +49,9 @@ scope:
     - "Any modification of historical NO_TRACE records or baselines."
     - "Any claim that an Owner decision, approval, review, or acceptance has been made."
   change_boundary: >-
-    One Informative decision-request document, its work-item manifest,
-    its session-evidence record, and one INDEX row. No normative requirement,
-    no gate change, no branch-protection write, no claim-ledger mutation,
-    and no implementation change.
+    Owner ruling and ADR-10 documentation, updated work-item records, and a
+    provisional AID-2026-1200 Stage-0 snapshot. No branch-protection write or
+    remote A/B claim mutation is included.
 
 evidence:
   - "Operator-reported base: main at b6196c47da929d137e751671787484e489d7d23b."
@@ -144,9 +146,9 @@ acceptance:
 implementation:
   status: NOT_STARTED
   summary: >-
-    The Informative decision request and associated work-item records are
-    authored for operator application. No repository write, commit, PR,
-    CI execution, independent review, or Owner acceptance is claimed here.
+    Owner dispositions for DEF-gates-22/23/25 and ADR-10 are recorded in-tree.
+    Remote A/B claim operations and branch-protection changes are not claimed;
+    independent review and final acceptance remain pending.
   pull_request: PENDING
   merge_commit: ""
   implementation_commit: ""
@@ -157,7 +159,7 @@ implementation:
     - "14-ai-development/work-items/AID-2026-417/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "Not run; operator application and repository CI remain pending."
+    - "Local governance validation pending; remote A/B claim and protection operations are not performed."
 
 session_evidence:
   - role: IMPLEMENTER

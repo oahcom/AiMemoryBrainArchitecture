@@ -1,0 +1,54 @@
+record_type: "PROVISIONAL_STAGE_0_REGISTRATION"
+registration_stage: "STAGE_0"
+registration_status: "PROVISIONAL_PENDING_OFFICIAL_A_CLAIM_AND_B_PROJECTION"
+proposed_id: "AID-2026-1200"
+tracking_issue: 1709
+title: "AI Development Loop — Control Plane and Governance Foundation"
+date: "2026-11-30"
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+repository: "oahcom/AiMemoryBrainArchitecture"
+implementation_branch: "l2/amba-owner-impl-20261130"
+allocation_authority: "refs/heads/aid-claims/AID-2026-1200"
+projection_ref: "refs/heads/work-item-claims"
+projection_path: "14-ai-development/work-items/registry/work-item-claims.yaml"
+authority:
+  allocation_status: "PROPOSED_NOT_ALLOCATED"
+  accountable_owner: "NOT_ASSIGNED"
+  independent_reviewer: "NOT_ASSIGNED"
+  implementation_authorization: "NOT_GRANTED"
+  merge_authorization: "PENDING_REQUIRED_CHECKS_AND_BRANCH_PROTECTION"
+  deployment_authorization: "NOT_GRANTED"
+  issue_closure_authorization: "NOT_GRANTED"
+scope:
+  objective: "Prepare Stage-0 evidence for Issue #1709 in Control Plane range AID-2026-1200..1299."
+  in_scope:
+    - "Stage-0 scope and evidence snapshot."
+    - "Official create-only A claim, then B projection and readback, after a PR number exists."
+  out_of_scope:
+    - "No implementation, branch-protection change, or claim-ledger mutation in this snapshot."
+    - "No claim that the proposed ID has been formally allocated."
+verification:
+  stage_0: "PENDING"
+  authority_A: "NOT_CREATED"
+  projection_B: "NOT_PROJECTED"
+  readback_A: "NOT_VERIFIED"
+  readback_B: "NOT_VERIFIED"
+  result: "NOT_READY"
+  historical_reservations: "Preserve all HISTORICAL_RESERVED records; B-only and D-only remain reserved."
+official_command: "python3 scripts/ci/claim_work_item.py --id AID-2026-1200 --pull-request <PR_NUMBER>"
+claim_protocol:
+  writer: "scripts/ci/claim_work_item.py"
+  sequence:
+    - "Validate A, B and D."
+    - "Create A with exactly one create-only POST /git/refs; HTTP 201 only."
+    - "Only after A succeeds, project B using compare-and-swap."
+    - "Read back A and B; READY requires both verified."
+  failure_semantics:
+    A_only: "WORK_ITEM_PROJECTION_INCOMPLETE; retain A and repair B, never roll back A."
+    B_only_or_D_only: "WORK_ITEM_ID_ALREADY_RESERVED; preserve historical reservation."
+acceptance:
+  status: "NOT_ACCEPTED"
+  criteria:
+    - "Official writer reports CLAIMED."
+    - "A and B readback both verify."
+    - "No HISTORICAL_RESERVED record is deleted or rewritten."
