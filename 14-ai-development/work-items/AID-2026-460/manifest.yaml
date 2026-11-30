@@ -62,11 +62,15 @@ documentation:
     relationship: reference
 
 session_evidence:
-  - role: implementing
+  - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1237"
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-460/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-460/prompt-v1.md
+    executed_prompt_sha256: b845a344c6a8d8737078bae457ea9054ecf961155e103e31c0d357944cff199e
+    executed_prompt_bytes: 3649
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 
 implementation:
