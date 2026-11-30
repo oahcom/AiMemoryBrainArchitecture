@@ -55,6 +55,8 @@ The AI session itself did not independently inspect the repository, access the r
 
 The implementation follows the already-established reference-semantics contract in AID-2026-331. It does not create a new normative contract.
 
+implementing_ai_session: 6b0c094f-4a6c-83ec-aa67-ca0000d2ec7e
+
 ## Actual AI input
 
 The implementing session's input is recorded by the repository work-item prompt snapshot:
@@ -71,7 +73,11 @@ The snapshot is the repository record of the supplied implementation prompt. Its
 
 Implementing-session provenance:
 
-`implementing_ai_session: NOT_VERIFIED`
+The implementing session identity is recorded by the work-item manifest and declared explicitly here:
+
+implementing_ai_session: 6b0c094f-4a6c-83ec-aa67-ca0000d2ec7e
+
+The recorded identity is a declaration, not independent verification of the session's execution history or of the correspondence between every intermediate model response and the final committed files.
 
 This document does not claim that the snapshot independently proves the identity of the executing AI session, the complete execution history, or the exact correspondence between every intermediate model response and the final committed files.
 
@@ -120,7 +126,7 @@ No repository-wide CI success is asserted.
 
 ## Provenance and review status
 
-The implementing AI session provenance remains `NOT_VERIFIED`.
+The implementing AI session identity is recorded as `6b0c094f-4a6c-83ec-aa67-ca0000d2ec7e`. Its provenance and execution history remain `NOT_VERIFIED`.
 
 The prompt snapshot digest and byte count are recorded as supplied. This document does not claim independent recomputation or verification.
 
