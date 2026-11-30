@@ -416,7 +416,8 @@ final_registration_disposition:
 documentation:
   - path: "14-ai-development/work-items/AID-2026-024/prompt-v2.md"
     relationship: reference
-
+  - path: "reviews/architecture-breakthrough/memory-ir-compiler/compiler-architecture-proposal.md"
+    relationship: design
 review:
   required: true
   status: PENDING

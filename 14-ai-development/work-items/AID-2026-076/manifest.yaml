@@ -113,3 +113,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: ".github/workflows/session-evidence.yml"
+    relationship: implementation
+  - path: "scripts/test_check_session_evidence_workflow_shape.py"
+    relationship: code
