@@ -1,9 +1,59 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: security-governance
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: oahcom
+      decision_date: "2026-11-25"
+      approved_version:
+        scheme: git
+        value: "c33a1bcd36f767c96f641d2a154f34d102ce2645"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1216#issuecomment-7174537237"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Owner decision evidence is recorded at issue comment 7174537237. Current body has changed after the approved version; the historical approval is preserved and is not applicable to the current version."
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Repository-wide bilingual architecture documentation governance"
+    canonical_scope_id: "security-governance/bilingual-documentation-policy"
+    canonical_scope_keywords:
+      - bilingual-documentation
+      - architecture-governance
+      - documentation-parity
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+---
+
 # Bilingual Architecture Documentation Policy / 架构双语文档规范
 
 - Policy ID: GOV-DOC-001
 - Version: 1.1
 - Status: **NORMATIVE — REQUIRED FOR ALL ARCHITECTURE WORK**
 - Owner: A — Principal Integration / Architecture Governance
+
+The authority recorded by this policy derives from the repository owner's decision in [Issue #1216](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1216#issuecomment-7174537237), dated 2026-11-25. The decision was made by `oahcom`. The person recording and applying this change is a user-authorized operator delegated by the account owner; that operator is not the natural-person approver and this record does not represent the operator as having independently granted the approval.
+
+本规范所记录的权威性源自仓库所有者于 2026-11-25 在 [Issue #1216](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1216#issuecomment-7174537237) 作出的决定，决策主体为 `oahcom`。记录并执行本次变更的是经账户所有者授权委派的操作员；该操作员并非自然人审批者，本记录也不表示操作员独立授予了该项批准。
 - Applies to: All Owners (A–I), contributors, architecture reviews, ADRs, specifications, and implementation-facing contract changes
 
 ## 1. Policy statement / 规范声明

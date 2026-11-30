@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "No formal approval record, approver identity or decision date exists in this repository; recorded as NOT_RECORDED rather than inferred."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Governance: architecture document management"
     canonical_scope_id: "security-governance/document-management-policy"
     canonical_scope_keywords:
@@ -39,14 +39,18 @@ document_metadata:
       - canonical-authority
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
 ---
 
 # Architecture Document Management Policy / 架构文档管理条例
 
 - Policy ID: GOV-DOC-002
 - Version: 1.25
-- Status: **NORMATIVE — PARTIALLY MACHINE-CHECKED** (see §9.1 for exactly which rules a machine can prove)
+- Status: **ADVISORY — CANDIDATE; NON-NORMATIVE**. This document records proposed document-management guidance and does not itself bind implementation or override the approved requirements of GOV-DOC-001.
+
+This document is a Candidate and Informative record. Its contents are advisory only and MUST NOT be cited as a requirement source or used to impose implementation obligations. It does not amend, supersede, weaken or waive GOV-DOC-001. Any proposed change to repository-wide bilingual documentation requirements remains subject to the authority and approval process applicable to GOV-DOC-001.
+
+本文件属于 Candidate / Informative 记录，内容仅供参考，不得作为需求来源引用，也不得据此施加实现义务。本文件不修改、不替代、不削弱或豁免 GOV-DOC-001。任何拟议的全仓库双语文档要求变更，仍须遵循 GOV-DOC-001 适用的权威与审批流程。
 - Owner: A — Principal Integration / Architecture Governance
 - Relation to GOV-DOC-001: **SUPPLEMENTARY — does not weaken, replace or waive GOV-DOC-001**
 - Enforced by: `scripts/check_document_management.py`, `.github/workflows/document-management.yml`
