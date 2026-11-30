@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-470/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-448"
+      - "AID-2026-470"
       - "Issue #1499"
       - "Manifest base pointer audit and repair"
     canonical_conflict_status: None
@@ -44,7 +44,7 @@ document_metadata:
 
 # NORMALIZED DISPATCH SNAPSHOT
 
-- Work item: AID-2026-448
+- Work item: AID-2026-470
 - Tracking Issue: #1499
 - Repository: oahcom/AiMemoryBrainArchitecture
 - Base branch: `main`
@@ -124,13 +124,13 @@ The supplied current `scripts/ci/baselines/manifest-base-pointers.txt` consists 
 
 ## AID allocation and work-item records
 
-Use AID-2026-448. The supplied allocation rule is registry maximum declared number 443 and directory maximum 439; take the larger plus five.
+Use AID-2026-470. At allocation time the registry maximum declared number is 464, the directory maximum is 451, and the claim-ref maximum is 460; AID-2026-448 is already held by another route, so the next free id above the registry maximum is AID-2026-470.
 
 Create exactly these three files:
 
-- `14-ai-development/work-items/AID-2026-448/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-448/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-470/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-470/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-470/prompt-v1.md`
 
 The manifest must follow the AID-2026-439 structure and include these top-level fields in the corresponding order:
 
@@ -138,7 +138,7 @@ The manifest must follow the AID-2026-439 structure and include these top-level 
 
 Manifest values and constraints:
 
-- `work_item_id: AID-2026-448`
+- `work_item_id: AID-2026-470`
 - `date: "2026-11-30"`
 - `base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"`
 - `tracking_issue: "#1499"`
@@ -165,7 +165,7 @@ The prompt snapshot must be labelled `NORMALIZED DISPATCH SNAPSHOT`, with proven
 
 Append exactly one Markdown table row to `14-ai-development/work-items/INDEX.md`, using the same column count and order as existing rows:
 
-`| [AID-2026-448](AID-2026-448/manifest.yaml) | title | owner | class / risk | status | prompt state | change scope | review | acceptance |`
+`| [AID-2026-470](AID-2026-470/manifest.yaml) | title | owner | class / risk | status | prompt state | change scope | review | acceptance |`
 
 Use owner `USER-PRINCIPAL-DELEGATED`. Use only ASCII ` - ` separators, not em dashes. Do not invent prompt digest or byte-count values. State that the prompt is a normalized dispatch snapshot, provenance is NOT_VERIFIED, and digest/bytes are NOT_RECORDED.
 
@@ -175,7 +175,7 @@ Produce the PR body between `<<<BODY>>>` and `<<<END>>>`. It must contain:
 
 - `Related issue(s): #1499`
 - `AI-assisted work: YES`
-- A single line with the inline-code path: `Session evidence reference(s): `14-ai-development/work-items/AID-2026-448/session-evidence.md``
+- A single line with the inline-code path: `Session evidence reference(s): `14-ai-development/work-items/AID-2026-470/session-evidence.md``
 - Mapping table header `| Issue | Status | Evidence references |`
 - Mapping table row `| #1499 | LEGACY_UNDECLARED | N/A |`
 - Explain that this work repairs one INCOMPLETE finding; the seven INVALID findings were already repaired by PRs #1744 and #1748; the external-repository pointer is intentional; and the single baseline entry is retired.
@@ -186,7 +186,7 @@ Produce the PR body between `<<<BODY>>>` and `<<<END>>>`. It must contain:
 Return only:
 - The AID-2026-009 manifest replacement block.
 - The baseline file replacement block.
-- The three AID-2026-448 CREATE blocks.
+- The three AID-2026-470 CREATE blocks.
 - One INDEX APPEND block containing a single row.
 - The PR body between `<<<BODY>>>` and `<<<END>>>`.
 
