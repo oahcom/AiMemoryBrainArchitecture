@@ -48,8 +48,10 @@ document_metadata:
 - Base commit: 6edb5f942ce57e3284a0a1057a0e9dbe802eefb8
 - Date: 2026-11-29
 - Related Issues: #264 (LEGACY_UNDECLARED)
-- Related PR: #1710 (Draft)
-- Historical PR: #1661 — Draft / UNRESOLVED
+- Related PR: #1710 — externally squash-merged as `cb342829e6edffd1441178e3cc7da1edc1f02b46` at `2026-11-30T06:58:17Z`
+- Historical PR: #1661 — externally merged as `2cae0b8eceaa230fbe541bef2d8aaeef867c5954` at `2026-11-30T05:41:08Z`
+- PR #1710 historical independent review: REQUEST_CHANGES; BF-01, BF-02, BF-03 remain historical findings
+- Owner acceptance: NOT_RECORDED
 - Session reference status: NOT_RECORDED
 - Prompt provenance: NOT_VERIFIED
 
@@ -121,9 +123,29 @@ writer or workflow, or allocating another AID.
 
 ## Verification status
 
-NOT_RUN
+Reported exact-Head verification for PR #1710:
 
-No local command execution, GitHub Actions result, independent
-review, Owner acceptance, or merge is claimed by this record.
+- Head: `01ad6ce1f0eae39a42573babdad36682d2d4af06`
+- GitHub checks: 23 success, 1 non-required legacy System B failure.
+- `Work-item claim uniqueness`: success.
+- `Work item ID claim`: legacy System B checker failure, non-required under FIX7.
+- Local reproduction results are recorded in the AID-2026-450 post-merge evidence record.
 
-Verification must be attached to the exact final PR Head SHA.
+The check matrix is coordinator-reported evidence. The acct3 independent
+review session did not independently retrieve the GitHub check-run
+payloads.
+
+PR #1710 was externally squash-merged as
+`cb342829e6edffd1441178e3cc7da1edc1f02b46` at
+`2026-11-30T06:58:17Z`.
+
+The historical independent review disposition remains REQUEST_CHANGES.
+No GitHub review submission or Owner acceptance is recorded.
+
+PR #1661 was externally merged as
+`2cae0b8eceaa230fbe541bef2d8aaeef867c5954` at
+`2026-11-30T05:41:08Z`.
+
+These merge events do not establish independent review approval or
+Owner acceptance. The AID-2026-356 post-merge correction is tracked
+separately under AID-2026-450.

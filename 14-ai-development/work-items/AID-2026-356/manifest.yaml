@@ -65,7 +65,11 @@ evidence:
   - "Bilingual documentation gap: 76, equal to baseline 76; no new gaps."
   - "AID-2026-356 was absent from the current System A ledger, current System B claim refs, INDEX, and its manifest path at allocation time."
   - "Current main baseline observed as cecf692f59c4525b5ba59fa90fe2c5bb137d972f."
-  - "PR #1661 remains Draft / UNRESOLVED and is historical context only."
+  - >-
+    PR #1661 was externally merged as commit
+    2cae0b8eceaa230fbe541bef2d8aaeef867c5954 at
+    2026-11-30T05:41:08Z. This is an observed repository event,
+    not evidence of independent review approval or Owner acceptance.
 
 documentation:
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
@@ -78,7 +82,8 @@ documentation:
     relationship: normative
   - path: "14-ai-development/work-items/AID-2026-356/session-evidence.md"
     relationship: evidence
-
+  - path: "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
+    relationship: evidence
 independent_reviewer: NOT_ASSIGNED
 integration_reviewer: NOT_ASSIGNED
 
@@ -102,51 +107,59 @@ changed_paths:
   - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
   - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
   - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
   - "14-ai-development/work-items/INDEX.md"
-
 verification:
-  status: NOT_RUN
-  commit_sha: ""
+  status: REPORTED
+  commit_sha: "01ad6ce1f0eae39a42573babdad36682d2d4af06"
   commands:
     - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
     - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
-    - "GitHub required checks on the exact PR Head SHA"
-  evidence_refs: []
-
+    - "python scripts/ci/check_prompt_commit_trace.py"
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/check_bilingual_docs.py"
+    - "python scripts/ci/check_repository_hygiene.py --base 3c948e2d4 --head 01ad6ce1f0eae39a42573babdad36682d2d4af06"
+    - "python scripts/check_traceability.py --index-only"
+    - "scripts.governance.session_evidence.validate against PR #1710 Head tree"
+    - "GitHub required checks on exact PR #1710 Head"
+  evidence_refs:
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1710"
+    - "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-450/post-merge-evidence.md"
 review:
   required: true
-  status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: null
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
-
+  status: BLOCKED
+  implementation_identity: "PR #1710 Head 01ad6ce1f0eae39a42573babdad36682d2d4af06"
+  reviewer_identity: "ChatGPT independent review session 6b0c0b85-4ab4-83ec-ae7b-8266f33b0d68; GitHub login NOT_RECORDED"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+  blocker_reason: "The historical independent review of PR #1710 at exact Head 01ad6ce1f0eae39a42573babdad36682d2d4af06 returned REQUEST_CHANGES. BF-01: prompt-v1.md was omitted from manifest changed_paths, implementation.files_changed, and documentation; prompt-v1.md and INDEX.md were omitted from the PR body's Changed paths list. BF-02: implementation.status, implementation.pull_request, implementation.ci_status, and verification fields did not describe the existing PR and reported exact-Head verification. BF-03: the PR body stated prompt SHA-256 NOT_RECORDED despite the current complete prompt snapshot having a recorded SHA-256, byte count, and Git blob. The original report is preserved verbatim. PR #1710 was subsequently externally squash-merged. The merge does not resolve the historical findings or convert REQUEST_CHANGES into approval. AID-2026-356 requires post-merge correction and a new independent review of the correction PR."
+  exception_ref: "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+  reviewed_base_sha: "cecf692f59c4525b5ba59fa90fe2c5bb137d972f"
+  reviewed_head_sha: "01ad6ce1f0eae39a42573babdad36682d2d4af06"
 acceptance:
   status: PENDING
   record_ref: ""
 
 merge:
   target_branch: main
-  merge_commit_sha: ""
-  status: NOT_MERGED
-
+  merge_commit_sha: "cb342829e6edffd1441178e3cc7da1edc1f02b46"
+  status: MERGED
 implementation:
-  status: NOT_STARTED
+  status: IMPLEMENTED
   summary: >-
-    Authorized documentation-only integration package. The two accepted
-    Chinese governance documents and their English mirrors are integrated
-    as side-by-side `.en.md` pairs inside a governed root; their front
-    matter lost the invalid `bilingual_counterpart` values, which is the
-    only byte-level change. System A claim, Draft PR creation, repository
-    writes, CI verification, independent review, Owner acceptance, and
-    merge remain pending execution.
-  pull_request: PENDING
-  merge_commit: ""
+    The documentation integration was externally squash-merged through
+    PR #1710 as commit cb342829e6edffd1441178e3cc7da1edc1f02b46 at
+    2026-11-30T06:58:17Z. This records implementation integration only.
+    The historical independent review remains REQUEST_CHANGES with
+    BF-01, BF-02, and BF-03. No independent review approval, retroactive
+    ratification, or Owner acceptance is inferred from the external
+    merge. The exact-Head CI matrix was coordinator-reported as
+    23 successful checks and one non-required legacy System B failure.
+  pull_request: 1710
+  merge_commit: "cb342829e6edffd1441178e3cc7da1edc1f02b46"
   implementation_commit: ""
-  ci_status: NOT_CLAIMED
+  ci_status: "REPORTED_23_SUCCESS_1_NON_REQUIRED_FAILURE"
   files_changed:
     - "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.md"
@@ -154,11 +167,16 @@ implementation:
     - "14-ai-development/governance/SESSION-EVIDENCE-HISTORICAL-ISSUE-POLICY-v1.en.md"
     - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-356/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
     - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
-
+    - "python scripts/ci/check_prompt_commit_trace.py"
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/check_bilingual_docs.py"
+    - "python scripts/ci/check_repository_hygiene.py --base 3c948e2d4 --head 01ad6ce1f0eae39a42573babdad36682d2d4af06"
+    - "python scripts/check_traceability.py --index-only"
 session_evidence:
   - role: DOCUMENTATION
     issue_refs:

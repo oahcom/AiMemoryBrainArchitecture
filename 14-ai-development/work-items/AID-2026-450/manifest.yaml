@@ -1,0 +1,216 @@
+work_item_id: AID-2026-450
+title: "Record PR #1710 post-merge governance disposition and correct AID-2026-356 records"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work item corrects post-merge governance records after PR #1710
+  was externally squash-merged while its historical independent review
+  disposition was REQUEST_CHANGES and Owner acceptance remained pending.
+  It preserves the original review report verbatim, corrects the
+  AID-2026-356 manifest and Session Evidence record, and records the
+  observed merge facts for PR #1710 and PR #1661. It does not rewrite
+  either historical PR, manufacture pre-merge approval, grant retroactive
+  acceptance, modify checkers, writers, workflows, branch protection,
+  or claim records.
+status: PROPOSED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: >-
+  AI-assisted governance correction authored under the explicit
+  project-owner delegation in this conversation. The original acct3
+  review report is preserved verbatim. The current work-item prompt
+  snapshot is a repository record; platform prompt serialization and
+  session identity are NOT_AVAILABLE and provenance is NOT_VERIFIED.
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+
+scope:
+  summary: >-
+    Preserve the historical independent REQUEST_CHANGES review of PR #1710,
+    record its subsequent external squash merge without retroactive
+    ratification, correct the AID-2026-356 manifest and Session Evidence
+    records for BF-01 through BF-03 and subsequent merge facts, and obtain
+    a new independent exact-Head review followed by a separate Owner
+    acceptance decision.
+  issue: "#264"
+  issue_refs:
+    - "#264"
+  in_scope:
+    - "Archive the complete acct3 review report for PR #1710 at exact Head 01ad6ce1f0eae39a42573babdad36682d2d4af06 without rewriting its findings or conclusions."
+    - "Correct AID-2026-356 changed_paths, implementation.files_changed, and documentation inventories to include prompt-v1.md."
+    - "Correct the AID-2026-356 implementation, pull request, CI, merge, review, and verification fields to reflect observed facts without asserting approval or acceptance."
+    - "Correct the PR #1710 prompt identity record to distinguish unavailable platform identifiers from the available current-file SHA-256, byte count, and Git blob."
+    - "Record the complete eight-path PR #1710 base-to-Head comparison, including prompt-v1.md and INDEX.md."
+    - "Record the external squash merge of PR #1710 as merge commit cb342829e6edffd1441178e3cc7da1edc1f02b46 at 2026-11-30T06:58:17Z."
+    - "Record the external merge of PR #1661 as merge commit 2cae0b8eceaa230fbe541bef2d8aaeef867c5954 at 2026-11-30T05:41:08Z, correcting stale Draft / UNRESOLVED references in current governance records."
+    - "Preserve the historical acct3 REQUEST_CHANGES disposition and BF-01, BF-02, and BF-03 as findings against the original PR #1710 Head."
+    - "Preserve the reported 23-success / 1-non-required-failure check matrix with its coordinator-reported evidence limitation."
+    - "Run applicable checks on the correction PR's exact final Head."
+    - "Obtain a new independent exact-Head review of the correction PR."
+    - "Record Owner acceptance only after the independent review has passed and the Owner has made an explicit acceptance decision."
+  files_out_of_scope:
+    - "PR #1710, its original PR body, commits, merge commit, and historical review state"
+    - "PR #1661, its original PR body, commits, and merge commit"
+    - "The original acct3 review report content"
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/ci/check_manifest_blob_pins.py"
+    - "scripts/governance/session_evidence/validate.py"
+    - ".github/workflows/"
+    - "Branch protection and repository rulesets"
+    - "Existing claim refs and claim records other than the newly authorized AID-2026-450 claim"
+    - "Any rollback or revert of PR #1710 or PR #1661"
+  change_boundary: >-
+    Documentation and governance-record correction only. Preserve the
+    historical PRs and the acct3 review report byte-for-byte as source
+    evidence. Correct only the current AID-2026-356 governance records
+    and add the AID-2026-450 work-item records. Do not convert external
+    merge facts into review approval or Owner acceptance. Do not modify
+    checkers, writers, workflows, branch protection, historical claim
+    records, or the original PRs.
+
+evidence:
+  - "Current main baseline: 58668e08f967b5a3190786e3840f5c9d3c1c5159."
+  - "PR #1710 exact reviewed Head: 01ad6ce1f0eae39a42573babdad36682d2d4af06."
+  - "PR #1710 reported base / merge-base: cecf692f59c4525b5ba59fa90fe2c5bb137d972f."
+  - "PR #1710 external squash merge commit: cb342829e6edffd1441178e3cc7da1edc1f02b46."
+  - "PR #1710 external merge time: 2026-11-30T06:58:17Z."
+  - "PR #1661 external merge commit: 2cae0b8eceaa230fbe541bef2d8aaeef867c5954."
+  - "PR #1661 external merge time: 2026-11-30T05:41:08Z."
+  - "The coordinator reports 23 successful and 1 failed check at the exact PR #1710 Head; the sole failure is the non-required legacy System B Work item ID claim check under FIX7."
+  - "The successful Work-item claim uniqueness check is the reported authoritative uniqueness result for the original PR #1710 Head."
+  - "The exact PR #1710 comparison reviewed by acct3 contains eight paths, including prompt-v1.md and INDEX.md."
+  - "acct3 review session: 6b0c0b85-4ab4-83ec-ae7b-8266f33b0d68."
+  - "acct3 historical review disposition: REQUEST_CHANGES."
+  - "Blocking findings: BF-01 incomplete changed-path inventories; BF-02 stale implementation and verification state; BF-03 contradictory prompt identity line."
+  - "acct3 did not independently retrieve the GitHub check-run payloads or merge-event API data; the CI matrix and merge facts are coordinator-supplied evidence."
+  - "OVERRIDE-1 authorizes the four governance document byte/SHA identities for PR #1710 only."
+  - "OVERRIDE-2 authorizes only the AID-2026-356 INDEX append and the specified AID-2026-415 duplicate deletion; acct3's actual diff found only the AID-2026-356 addition and no deletion."
+  - "OVERRIDE-3 is an Owner provenance attestation for the prompt body; it does not verify platform serialization or session identity."
+  - "The prompt snapshot pin identifies the current complete prompt-v1.md file, including document_metadata front matter."
+  - "AID-2026-450 was checked against the current System A claim refs, System B work-item-claims registry, current main manifest path, and current INDEX; no occupancy was found at the stated baseline. Formal claim status remains pending the controlled writer result."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-450/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-450/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-450/post-merge-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-356/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+prompt_id: NOT_RECORDED
+prompt_version: NOT_RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-450/prompt-v1.md"
+prompt_sha256: "7d496873fea20e1af63b6cca2458b91d1639d73d09230087f1124f18550b3672"
+prompt_file_blob_sha: "2663be528e319f63750f9ca1670d525f75820fa1"
+prompt_commit_trace_initial_registration: true
+
+created_at: "2026-11-30"
+updated_at: "2026-11-30"
+
+implementation_branch: "gov/2026-11-30-aid450-pr1710-post-merge-correction"
+implementation_commits: []
+
+changed_paths:
+  - "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+  - "14-ai-development/work-items/AID-2026-450/prompt-v1.md"
+  - "14-ai-development/work-items/AID-2026-450/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+  - "14-ai-development/work-items/AID-2026-450/post-merge-evidence.md"
+  - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
+  - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+  - "14-ai-development/work-items/INDEX.md"
+
+verification:
+  status: NOT_RUN
+  commit_sha: ""
+  commands:
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python scripts/check_traceability.py --index-only"
+    - "python scripts/ci/check_repository_hygiene.py --base <BASE_SHA> --head <HEAD_SHA>"
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/ci/check_bilingual_docs.py"
+    - "GitHub required checks on the exact correction PR Head SHA"
+  evidence_refs: []
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: PENDING
+  record_ref: ""
+
+merge:
+  target_branch: main
+  merge_commit_sha: ""
+  status: NOT_MERGED
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    The correction work item is specified but no correction PR has yet
+    been created. The original PR #1710 and PR #1661 are already merged
+    by external automation; this work item does not alter either PR.
+    The historical acct3 REQUEST_CHANGES report is to be archived
+    verbatim. The AID-2026-356 manifest and Session Evidence corrections,
+    exact-path inventory repair, and post-merge fact record remain
+    unimplemented. No CI result, independent review, Owner acceptance,
+    or merge is claimed for this correction work item.
+  pull_request: null
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-450/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-450/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-450/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-450/review-report-pr-1710-exact-head.md"
+    - "14-ai-development/work-items/AID-2026-450/post-merge-evidence.md"
+    - "14-ai-development/work-items/AID-2026-356/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-356/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/check_work_item_manifest_schema.py --all-manifests"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python scripts/check_traceability.py --index-only"
+    - "python scripts/ci/check_repository_hygiene.py --base <BASE_SHA> --head <HEAD_SHA>"
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/ci/check_bilingual_docs.py"
+
+session_evidence:
+  - role: GOVERNANCE_CORRECTION
+    issue_refs:
+      - "#264"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-450/prompt-v1.md"
+    executed_prompt_sha256: "7d496873fea20e1af63b6cca2458b91d1639d73d09230087f1124f18550b3672"
+    executed_prompt_bytes: 3045
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-450/session-evidence.md"
