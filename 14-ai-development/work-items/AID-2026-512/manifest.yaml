@@ -1,4 +1,4 @@
-work_item_id: AID-2026-502
+work_item_id: AID-2026-512
 title: "Synchronize the protection fingerprint baseline and restore authorized full-mode workflow reads"
 class: GATE/CI/TEST
 risk: R1
@@ -18,12 +18,12 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "f21a82040d7162fa4acf20d4343ce0565a41c7cd"
 tracking_issue: "NOT_ASSIGNED"
-prompt_id: AID-2026-502-PROMPT
+prompt_id: AID-2026-512-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
-prompt_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
-prompt_file_blob_sha: "88ff9300ff1779e029065729c908312ad2ac7159"
-prompt_sha256: "73dc3e7126b781cb6824896602c5f7af58ae8126820dec986ea57b6d7ec5978c"
+prompt_file: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+prompt_file_blob_sha: "65c93f3bc93f21035c113808604a117f2f519a53"
+prompt_sha256: "809804b8849cf676647e8dd86da6b20a77dc2a0e09b5ad805ba26bc1e44092db"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -35,10 +35,10 @@ scope:
   issue: "NOT_ASSIGNED"
   issue_refs: []
   in_scope:
-    - "14-ai-development/work-items/AID-2026-502/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-502/evidence.md"
-    - "14-ai-development/work-items/AID-2026-502/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-512/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-512/evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
     - ".github/workflows/protection-fingerprint.yml"
@@ -62,13 +62,13 @@ scope:
 
 evidence:
   - >-
-    AID-2026-502 was claimed on 2026-11-30T08:52:59Z through POST /git/refs,
-    which returned HTTP 201. Claim commit: 529edb051489a1263b390f4034d9e7c12983f1d1.
+    AID-2026-512 was claimed on 2026-11-30T16:46:51Z through POST /git/refs,
+    which returned HTTP 201. Claim commit: 53c4c732daf69374ef75f52ce4e464253789ab12.
   - >-
     The claim principal and actor were both oahcom. The claim expires at
-    2026-12-14T08:52:59Z.
+    2026-12-14T16:46:51Z.
   - >-
-    Claim nonce: 1105f0b2d8e0ff38077b7b565fbe7dc2.
+    Claim nonce: 12c6a498ab66a02033ba5148809ab192.
   - >-
     AID-2026-444 through AID-2026-447 were already occupied by concurrent
     sessions when this work item was claimed.
@@ -134,13 +134,13 @@ evidence:
     No independent review, merge, or final implementation acceptance is asserted.
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-502/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-512/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-502/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-512/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-512/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -161,9 +161,9 @@ session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-502/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
-    executed_prompt_sha256: "73dc3e7126b781cb6824896602c5f7af58ae8126820dec986ea57b6d7ec5978c"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
+    executed_prompt_sha256: "809804b8849cf676647e8dd86da6b20a77dc2a0e09b5ad805ba26bc1e44092db"
     executed_prompt_bytes: 9157
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
@@ -195,10 +195,10 @@ implementation:
     基线按 live 实测值 strict: true、19 contexts 记录，PR 不含任何分支保护写入。
 
   files_changed:
-    - "14-ai-development/work-items/AID-2026-502/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-502/evidence.md"
-    - "14-ai-development/work-items/AID-2026-502/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-512/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-512/evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-512/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
     - ".github/workflows/protection-fingerprint.yml"
