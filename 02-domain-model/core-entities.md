@@ -39,7 +39,6 @@ document_metadata:
     zh-CN: "docs/zh-CN/02-domain-model/core-entities.md"
 ---
 # Core Domain Entities
-
 **Status:** DECIDED semantics unless marked otherwise.  
 **Owner:** Memory Domain Model (MB-01).  
 **Purpose:** Logical schema and field constraints, not database DDL or wire-format specification.
