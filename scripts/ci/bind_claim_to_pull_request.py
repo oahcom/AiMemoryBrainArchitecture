@@ -110,6 +110,19 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
     if not isinstance(record, dict) or record.get("work_item_id") != work_item_id:
         raise ApiError("claim record work_item_id does not match requested ID")
 
+    # Actor is derived from the API-authenticated identity, never caller input.
+    status, identity = api.call("GET", "/user")
+    if (
+        status != 200
+        or not isinstance(identity, dict)
+        or not isinstance(identity.get("login"), str)
+        or not identity["login"].strip()
+    ):
+        raise ApiError(
+            f"cannot establish authenticated GitHub actor: HTTP {status}"
+        )
+    actor = identity["login"]
+
     event_id = event_id or (
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         + "-" + secrets.token_hex(6)
@@ -123,10 +136,11 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         "event_type": "PR_BOUND",
         "event_id": event_id,
         "work_item_id": work_item_id,
+        "actor": actor,
+        "created_at": now or utc_now(),
+        "reason": reason,
         "related_pr": pull_request,
         "claim_ref_sha": claim_sha,
-        "reason": reason,
-        "created_at": now or utc_now(),
         "repository": api.repository,
     }
     event_text = yaml.safe_dump(event, sort_keys=False)

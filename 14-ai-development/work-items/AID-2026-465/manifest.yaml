@@ -49,8 +49,10 @@ scope:
     Provide a verifiable, append-only association between an existing immutable
     AID claim ref and the pull request authorized to use that claim, without
     modifying the claim ref or claim record. The association must identify the
-    exact claim ref object SHA. Both the work-item uniqueness checker and the
-    work-item claim checker must validate event evidence consistently. The
+    exact claim ref object SHA. The work-item uniqueness checker validates event
+    evidence and authorizes only an exact PR_BOUND match. The work-item claim
+    checker retains its separate responsibility for claim-ref identity, record
+    structure, and status validation; it does not authorize PR-bound events. The
     work-item claims ledger must contain the corresponding projection row so
     that the uniqueness checker reaches the claim authorization check.
   issue: "#1750"
@@ -139,7 +141,13 @@ acceptance:
   required:
     - The bind CLI reads the immutable claim ref and record and rejects a work_item_id mismatch before publishing any event.
     - The event ref is create-only and its event ID matches the UTC timestamp plus twelve-hex nonce format.
-    - Both claim checkers enumerate and fetch event refs, validate event records, and authorize only an exact PR_BOUND match for the work-item ID, PR number, and claim ref object SHA.
+    - >-
+      check_work_item_uniqueness.py enumerates and fetches event refs, validates
+      event records against the event schema, and authorizes only one exact
+      PR_BOUND match for the work-item ID, PR number, and current claim ref
+      object SHA. check_work_item_claims.py continues to validate claim-ref
+      identity, record structure, and claim status; PR-bound event authorization
+      is outside that checker's scope.
     - Malformed, unreadable, unsupported, stale, mismatched, and ambiguous event evidence cannot authorize a claim.
     - The B-ledger projection row for AID-2026-465 is present on refs/heads/work-item-claims and is published by append-only fast-forward.
     - Offline regression tests cover the bind CLI and PR-bound event validation.

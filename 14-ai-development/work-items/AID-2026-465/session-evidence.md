@@ -57,7 +57,7 @@ working tree or claim to have executed the operator's commands.
 
 Implementing session identity:
 
-`6b0d3b1f-8248-83ec-9946-02b1435f9842`
+implementing_ai_session: 6b0d3b1f-8248-83ec-9946-02b1435f9842
 
 ## Actual AI input
 

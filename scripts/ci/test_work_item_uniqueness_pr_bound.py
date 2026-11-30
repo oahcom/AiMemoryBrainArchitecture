@@ -111,6 +111,7 @@ class EventValidationTests(unittest.TestCase):
             "event_type": "PR_BOUND",
             "event_id": EVENT_ID,
             "work_item_id": AID,
+            "actor": "oahcom",
             "related_pr": 77,
             "claim_ref_sha": self.claim_sha,
             "reason": "legacy claim was created before PR number was known",
@@ -157,6 +158,29 @@ class EventValidationTests(unittest.TestCase):
             checker.event_binds_claim(events, AID, 77, self.claim_sha)
         )
 
+    def test_missing_actor_is_reported(self):
+        event = {
+            "schema_version": 1,
+            "event_type": "PR_BOUND",
+            "event_id": EVENT_ID,
+            "work_item_id": AID,
+            "related_pr": 77,
+            "claim_ref_sha": self.claim_sha,
+            "reason": "no actor",
+            "created_at": "2026-11-30T13:30:45Z",
+        }
+        path = f"scripts/ci/aid-claims/events/{AID}/{EVENT_ID}.yaml"
+        self.remote.write(path, yaml_text(event))
+        sha = self.remote.commit("event without actor")
+        self.remote.publish(f"refs/heads/aid-claim-events/{AID}/{EVENT_ID}", sha)
+
+        events, problems = self.read_events()
+
+        self.assertTrue(problems)
+        self.assertFalse(
+            checker.event_binds_claim(events, AID, 77, self.claim_sha)
+        )
+
     def test_malformed_event_is_reported(self):
         self.make_event(event_type="UNKNOWN")
         _, problems = self.read_events()
@@ -172,6 +196,7 @@ class EventValidationTests(unittest.TestCase):
             "event_type": "PR_BOUND",
             "event_id": second_id,
             "work_item_id": AID,
+            "actor": "oahcom",
             "related_pr": 77,
             "claim_ref_sha": self.claim_sha,
             "reason": "duplicate",

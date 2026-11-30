@@ -28,6 +28,9 @@ class FakeApi:
     def call(self, method, path, body=None):
         self.calls.append((method, path, body))
 
+        if method == "GET" and path == "/user":
+            return 200, {"login": "oahcom"}
+
         if method == "GET" and path.endswith(
             "/git/ref/heads/aid-claims/AID-2026-465"
         ):
@@ -108,7 +111,29 @@ class BindTests(unittest.TestCase):
             result["event"]["repository"],
             "oahcom/AiMemoryBrainArchitecture",
         )
+        self.assertEqual(result["event"]["actor"], "oahcom")
+        self.assertEqual(result["event"]["event_type"], "PR_BOUND")
         self.assertIn(result["event_ref"], self.api.refs)
+
+    def test_rejects_missing_authenticated_actor_before_writes(self):
+        old_call = self.api.call
+
+        def no_identity(method, path, body=None):
+            if method == "GET" and path == "/user":
+                return 403, {"message": "Forbidden"}
+            return old_call(method, path, body)
+
+        self.api.call = no_identity
+
+        with self.assertRaises(tool.ApiError):
+            tool.bind(
+                self.api,
+                work_item_id="AID-2026-465",
+                pull_request=123,
+                reason="claim record predates PR",
+            )
+
+        self.assertFalse(any(call[0] == "POST" for call in self.api.calls))
 
     def test_rejects_record_identity_mismatch_before_writes(self):
         self.api.record["work_item_id"] = "AID-2026-999"

@@ -551,64 +551,113 @@ def fetch_aid_event_refs(remote: str, events: dict[str, dict[str, str]],
 def read_aid_claim_events(
     events: dict[str, dict[str, str]], claim_refs: dict[str, str],
 ) -> tuple[dict[str, list[dict]], list[str]]:
-    """Validate every event, including non-binding event types.
+    """Validate event records against schema.yaml, including non-binding types.
 
-    Event refs must point to commits whose canonical event file agrees with the
-    ref suffix. A malformed or unreadable event makes the source incomplete;
-    unknown event types are rejected rather than silently ignored.
+    The schema's seven required fields are authoritative. Optional extension
+    fields are accepted; when event_id is supplied it must agree with the ref.
+    Problems are returned with their AID so callers can fail closed only when
+    that AID's event evidence is needed for authorization.
     """
+    required = {
+        "work_item_id",
+        "event_type",
+        "actor",
+        "created_at",
+        "reason",
+        "related_pr",
+        "claim_ref_sha",
+    }
+    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+
     parsed: dict[str, list[dict]] = {}
     problems: list[str] = []
+
     for work_item_id in sorted(events):
         for event_id, sha in sorted(events[work_item_id].items()):
             path = EVENT_RECORD_TEMPLATE.format(
-                work_item_id=work_item_id, event_id=event_id)
+                work_item_id=work_item_id, event_id=event_id
+            )
+
+            def invalid(detail: str) -> None:
+                problems.append(
+                    f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: {detail}"
+                )
+
             result = run_git("show", f"{sha}:{path}")
             if result.returncode:
-                problems.append(f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: unreadable {path}")
+                invalid(f"unreadable {path}")
                 continue
+
             try:
                 data = load_yaml(result.stdout)
-            except Exception as exc:
-                problems.append(f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: invalid YAML: {exc}")
+            except Exception as exc:  # noqa: BLE001
+                invalid(f"invalid YAML: {exc}")
                 continue
+
             if not isinstance(data, dict):
-                problems.append(f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: not a mapping")
+                invalid("not a mapping")
                 continue
+
+            missing = sorted(required - data.keys())
+            if missing:
+                invalid(f"missing required fields: {', '.join(missing)}")
+                continue
+
             valid = (
-                data.get("schema_version") == 1
-                and data.get("event_id") == event_id
-                and data.get("work_item_id") == work_item_id
-                and data.get("event_type") in {"PR_BOUND"}
+                data.get("work_item_id") == work_item_id
+                and data.get("event_type") in allowed_types
+                and isinstance(data.get("actor"), str)
+                and bool(data["actor"].strip())
+                and isinstance(data.get("created_at"), str)
+                and re.fullmatch(
+                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ",
+                    data["created_at"],
+                ) is not None
+                and isinstance(data.get("reason"), str)
+                and bool(data["reason"].strip())
                 and isinstance(data.get("related_pr"), int)
                 and not isinstance(data.get("related_pr"), bool)
-                and data.get("related_pr") > 0
+                and data["related_pr"] > 0
                 and isinstance(data.get("claim_ref_sha"), str)
-                and re.fullmatch(r"[0-9a-f]{40}", data.get("claim_ref_sha", "")) is not None
-                and isinstance(data.get("reason"), str) and bool(data["reason"].strip())
-                and isinstance(data.get("created_at"), str)
-                and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", data["created_at"]) is not None
-                and isinstance(data.get("repository"), str) and bool(data["repository"].strip())
+                and re.fullmatch(
+                    r"[0-9a-f]{40}", data["claim_ref_sha"]
+                ) is not None
             )
-            if not valid:
-                problems.append(f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: malformed or unsupported event")
-                continue
-            parsed.setdefault(work_item_id, []).append(data)
-    return parsed, problems
 
+            if "event_id" in data and data["event_id"] != event_id:
+                valid = False
+            if "schema_version" in data and data["schema_version"] != 1:
+                valid = False
+            if "repository" in data and (
+                not isinstance(data["repository"], str)
+                or not data["repository"].strip()
+            ):
+                valid = False
+
+            if not valid:
+                invalid("field value or optional extension does not match the event contract")
+                continue
+
+            # Valid non-PR_BOUND events remain parsed and validated, but the
+            # binding predicate below deliberately ignores them.
+            parsed.setdefault(work_item_id, []).append(data)
+
+    return parsed, problems
 
 def event_binds_claim(
     events: dict[str, list[dict]], work_item_id: str, pull_request: int,
     claim_ref_sha: str,
 ) -> bool:
     matching = [
-        event for event in events.get(work_item_id, [])
+        event
+        for event in events.get(work_item_id, [])
         if event.get("event_type") == "PR_BOUND"
+        and event.get("work_item_id") == work_item_id
         and event.get("related_pr") == pull_request
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
+    # Zero matches is not bound; two or more exact matches are ambiguous.
     return len(matching) == 1
-
 
 def a_claim_authorises(
     record: dict, pull_request: int | None,
@@ -697,7 +746,13 @@ def check(
             a_records, a_problems = read_aid_claim_records(
                 a_claims, aid_claims_prefix
             )
-            a_problems.extend(event_problems)
+            # Event problems are scoped to the AID whose binding evidence is needed.
+            # A malformed event for an unrelated AID must not red this candidate.
+            event_problems_by_id: dict[str, list[str]] = {}
+            for problem in event_problems:
+                match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3})/", problem)
+                if match:
+                    event_problems_by_id.setdefault(match.group(1), []).append(problem)
         else:
             claims, registry_source = load_claims(base, head, registry)
     except DuplicateClaims as exc:
@@ -842,6 +897,13 @@ def check(
                         f"sha={reservation.get('ref_commit_sha')!r}) does not "
                         f"match A (status={record.get('status')!r} "
                         f"sha={a_claims[work_item_id]})"
+                    )
+                elif pull_request is not None and event_problems_by_id.get(work_item_id):
+                    violations.extend(event_problems_by_id[work_item_id])
+                    violations.append(
+                        f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
+                        "this AID's event evidence is malformed; no event can "
+                        "authorize the requested pull request"
                     )
                 elif not a_claim_authorises(
                     record, pull_request, event_records,
