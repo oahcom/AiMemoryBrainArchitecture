@@ -1,23 +1,46 @@
 ---
-work_item_id: AID-2026-426
-title: "Session evidence — branch-protection fact synchronization"
-steward: "user-authorized operator (delegated by account owner)"
-approval:
-  decision_status: Draft
-  approver: NOT_ASSIGNED
-  decision_date: null
-  approval_scope:
-    type: Full-document
-  approval_applicability: Not-Applicable-To-Current-Version
-  evidence_reference: "14-ai-development/work-items/AID-2026-426/session-evidence.md"
-  revocation: null
-evidence:
-  verification_status: Unverified
-  last_verified_date: null
-usage_status: Active
-modification_status: Modified
-supersession:
-  supersedes: []
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-426/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Session evidence authored from the supplied task; repository application and execution are not verified."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-426"
+      - "PR-GOVERNANCE-001-ENFORCEMENT"
+      - "Branch-protection fact synchronization"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # Session evidence — AID-2026-426
