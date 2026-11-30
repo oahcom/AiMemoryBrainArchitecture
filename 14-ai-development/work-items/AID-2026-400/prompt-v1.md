@@ -2,7 +2,7 @@
 document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
-  role: prompt-record
+  role: work-record
   lifecycle:
     approval:
       decision_status: Draft

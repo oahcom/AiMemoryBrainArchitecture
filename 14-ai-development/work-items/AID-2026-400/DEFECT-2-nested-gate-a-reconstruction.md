@@ -2,7 +2,7 @@
 document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
-  role: analysis
+  role: research
   lifecycle:
     approval:
       decision_status: Draft
