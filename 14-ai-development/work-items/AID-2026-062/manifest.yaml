@@ -1,4 +1,5 @@
 work_item_id: AID-2026-062
+repository: oahcom/AiMemoryBrainArchitecture
 title: Declare the required-context set the platform actually enforces, as a dated measurement
 class: GATE/DOC/TEST
 risk: R1

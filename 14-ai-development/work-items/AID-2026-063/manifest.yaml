@@ -1,4 +1,5 @@
 work_item_id: AID-2026-063
+repository: oahcom/AiMemoryBrainArchitecture
 title: Run the deliberately-failing-head experiment and record the dated result in section 7
 class: GATE/TEST/EVIDENCE
 risk: R1

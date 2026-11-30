@@ -1,4 +1,5 @@
 work_item_id: AID-2026-066
+repository: oahcom/AiMemoryBrainArchitecture
 title: Advance the context version from authoritative persisted state and deliver a forget as a tombstone in a successor snapshot
 class: GATE/CODE/TEST
 risk: R3
