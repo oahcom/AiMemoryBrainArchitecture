@@ -11,7 +11,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 from pathlib import Path
 
-from check_pr_body_path_claims import main
+from check_pr_body_path_claims import extract_claims, main
 
 
 class CheckPRBodyPathClaimsTests(unittest.TestCase):
@@ -285,6 +285,84 @@ class CheckPRBodyPathClaimsTests(unittest.TestCase):
             output,
         )
         self.assertNotIn("CLAIM_PATH_MISSING", output)
+
+    def test_fullwidth_semicolon_separated_backticked_paths_are_independent(
+        self,
+    ) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md`；"
+            "`scripts/ci/thing.py`"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("2/2 claims verified", output)
+        self.assertIn(
+            "(2 bare path, 0 path:line, 0 section)",
+            output,
+        )
+
+    def test_single_backticked_path_counts_as_one_claim(self) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md`"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("1/1 claims verified", output)
+        self.assertIn(
+            "(1 bare path, 0 path:line, 0 section)",
+            output,
+        )
+
+    def test_path_line_and_section_suffixes_survive_separators(
+        self,
+    ) -> None:
+        code, output = self.run_gate(
+            "`reviews/x/REVIEW.md:3`；"
+            "`reviews/x/REVIEW.md` §A"
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("2/2 claims verified", output)
+        self.assertIn(
+            "(0 bare path, 1 path:line, 1 section)",
+            output,
+        )
+
+    def test_existing_supported_path_characters_are_preserved(
+        self,
+    ) -> None:
+        path = (
+            "reviews/x/"
+            "name-with_under.score~tilde@at+plus"
+            "(round)[square]{curly}.md"
+        )
+
+        claims = extract_claims(path)
+
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(claims[0].path, path)
+        self.assertIsNone(claims[0].line)
+        self.assertIsNone(claims[0].section)
+
+    def test_markdown_punctuation_is_not_part_of_path(self) -> None:
+        body = (
+            "reviews/x/REVIEW.md；"
+            "scripts/ci/thing.py，"
+            "reviews/x/REVIEW.md、"
+            "scripts/ci/thing.py"
+        )
+
+        claims = extract_claims(body)
+
+        self.assertEqual(
+            [claim.path for claim in claims],
+            [
+                "reviews/x/REVIEW.md",
+                "scripts/ci/thing.py",
+                "reviews/x/REVIEW.md",
+                "scripts/ci/thing.py",
+            ],
+        )
 
 
 if __name__ == "__main__":

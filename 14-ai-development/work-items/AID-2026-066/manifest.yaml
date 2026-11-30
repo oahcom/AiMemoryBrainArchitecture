@@ -40,6 +40,7 @@ authorization:
   design_decision: "NOT_MADE - B-4 (forget during a pending version) is stated as a question the implementer must answer, not decided here"
   architecture_spec_change: "NOT_GRANTED - no ADR, no BMCP specification and no canonical architecture document is modified"
 
+date: "2026-11-25"
 scope:
   files_to_create:
     - 14-ai-development/work-items/AID-2026-066/manifest.yaml
