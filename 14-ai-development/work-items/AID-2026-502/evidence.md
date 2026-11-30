@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-448/evidence.md"
+        - "14-ai-development/work-items/AID-2026-502/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-448"
+      - "AID-2026-502"
       - "Protection fingerprint"
       - "Branch protection baseline synchronization"
       - "Authorized full-mode workflow verification"
@@ -43,11 +43,11 @@ document_metadata:
     zh-CN: null
 ---
 
-# Evidence — AID-2026-448
+# Evidence — AID-2026-502
 
 ## 1. Work item and change identity
 
-- Work item: `AID-2026-448`
+- Work item: `AID-2026-502`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
 - Base commit: `f21a82040d7162fa4acf20d4343ce0565a41c7cd`
@@ -67,10 +67,10 @@ The PR changes exactly these paths:
 1. `.github/workflows/protection-fingerprint.yml`
 2. `scripts/ci/baselines/protection-fingerprint.json`
 3. `14-ai-development/work-items/INDEX.md`
-4. `14-ai-development/work-items/AID-2026-448/manifest.yaml`
-5. `14-ai-development/work-items/AID-2026-448/evidence.md`
-6. `14-ai-development/work-items/AID-2026-448/session-evidence.md`
-7. `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
+4. `14-ai-development/work-items/AID-2026-502/manifest.yaml`
+5. `14-ai-development/work-items/AID-2026-502/evidence.md`
+6. `14-ai-development/work-items/AID-2026-502/session-evidence.md`
+7. `14-ai-development/work-items/AID-2026-502/prompt-v1.md`
 
 No checker implementation or checker test file was changed.
 

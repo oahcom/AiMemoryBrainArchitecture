@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-448/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-502/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-448"
+      - "AID-2026-502"
       - "Protection fingerprint"
       - "Branch protection baseline synchronization"
     canonical_conflict_status: None
@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-448 — Protection fingerprint baseline synchronization
+# AID-2026-502 — Protection fingerprint baseline synchronization
 
 ## Task
 
@@ -65,7 +65,7 @@ Work branch:
 
 Work Item:
 
-`AID-2026-448`
+`AID-2026-502`
 
 Date:
 
@@ -238,10 +238,10 @@ Document the new 2026-11-30 measurement in evidence.md.
 
 Create:
 
-- `14-ai-development/work-items/AID-2026-448/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-448/evidence.md`
-- `14-ai-development/work-items/AID-2026-448/session-evidence.md`
-- `14-ai-development/work-items/AID-2026-448/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-502/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-502/evidence.md`
+- `14-ai-development/work-items/AID-2026-502/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-502/prompt-v1.md`
 
 Append one registration row to:
 
