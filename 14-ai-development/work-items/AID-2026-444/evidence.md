@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: ai-development
-  role: work-item-evidence
+  role: work-record
   steward: AI Development Governance Steward
   lifecycle:
     approval:
@@ -13,7 +13,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Contains supplied pre-migration measurements and reproducible execution commands. Migration and verification have not yet been executed by the delegated operator."
+      last_verification_note: "The migration was executed by the delegated operator and the local gates were run; CI, independent review and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -26,95 +26,90 @@ document_metadata:
     zh-CN: null
 ---
 
-# Evidence — AID-2026-444
+# Review-contract migration execution evidence
 
-## 1. Repository and source pins
+## 1. Purpose
 
-Repository: `oahcom/AiMemoryBrainArchitecture`
+This record captures measured evidence for the Issue #1701 review-contract migration. It distinguishes the frozen pre-migration inventory from the post-migration tree and records the commands, outputs, and gates actually executed.
 
-Base branch: `main`
+## 2. Scope and pinned inputs
 
-Measured base:
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Work item: `AID-2026-444`
+- Tracking issue: `#1701`
+- Initial inventory baseline commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
+- Initial measured base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
+- Post-merge base incorporated into the branch: `f21a82040`
+- Hygiene checker: `scripts/ci/check_repository_hygiene.py`
+- Migration generator: `scripts/ci/migrate_review_contract.py`
+- Migration tests: `scripts/ci/tests/test_migrate_review_contract.py`
 
-`58668e08f967b5a3190786e3840f5c9d3c1c5159`
+## 3. Frozen pre-migration inventory
 
-Review-contract freeze commit:
+The frozen review-contract baseline contained 1,137 identity lines across 177 affected manifests. The initial work-item tree contained 223 manifests; 46 were already compliant and were required to remain byte-identical.
 
-`9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
-
-Issue: #1701
-
-## 2. Measured inventory
-
-The following are supplied measurements against the measured base, not
-claims of post-migration execution.
-
-| Measurement | Count |
+| Measure | Pre-migration value |
 |---|---:|
 | Work-item manifests | 223 |
-| Frozen review-contract identities | 1,137 |
-| Identities still real | 1,137 |
-| Stale identities | 0 |
-| Unrecorded new findings | 0 |
+| Frozen violation identities | 1,137 |
 | Affected manifests | 177 |
-| Already-compliant manifests | 46 |
-| Initial migration completion | 0/1,137 |
+| Previously compliant manifests | 46 |
+| Stale baseline identities | 0 |
+| New findings outside the frozen inventory | 0 |
 
-## 3. Cohort measurements
+The baseline contained six header lines followed by 1,137 identity lines. The inventory was frozen at `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`.
 
-| Cohort | Finding shape | Count |
+### 3.1 Cohort inventory
+
+| Cohort | Description | Manifests |
 |---|---|---:|
-| M0 | REVIEW_NODE_MISSING | 66 |
+| M0 | Missing review node | 66 |
 | M1 | Bare scalar `review: PENDING` | 6 |
-| M2 | REVIEW_STRUCTURE_INVALID | 28 |
-| M3 | Partial nine-key nodes and associated invalid fields | 77 |
+| M2 | Invalid review structure | 28 |
+| M3 | Partial nine-key review node | 77 |
 | M4 | Already compliant | 46 |
-| Total | All work-item manifests | 223 |
+| **Total** | | **223** |
 
-The 177 affected manifests comprise M0 through M3.
+### 3.2 Frozen violation-code distribution
 
-## 4. Violation distribution
-
-| Violation | Count |
+| Violation code | Identity count |
 |---|---:|
-| REVIEW_FIELD_MISSING_BLOCKER_REASON | 105 |
-| REVIEW_FIELD_MISSING_REVIEWER_IDENTITY | 105 |
-| REVIEW_FIELD_MISSING_EVIDENCE_REFS | 105 |
-| REVIEW_FIELD_MISSING_REVIEWED_BASE_SHA | 105 |
-| REVIEW_FIELD_MISSING_EXCEPTION_REF | 105 |
-| REVIEW_FIELD_MISSING_IMPLEMENTATION_IDENTITY | 105 |
-| REVIEW_FIELD_MISSING_REQUIRED | 105 |
-| REVIEW_FIELD_MISSING_REVIEWED_HEAD_SHA | 104 |
-| REVIEW_STATUS_INVALID | 104 |
-| REVIEW_FIELD_UNKNOWN | 94 |
-| REVIEW_NODE_MISSING | 66 |
-| REVIEW_STRUCTURE_INVALID | 28 |
-| REVIEW_NODE_NOT_MAPPING | 6 |
-| Total | 1,137 |
+| `REVIEW_FIELD_MISSING:blocker_reason` | 105 |
+| `REVIEW_FIELD_MISSING:reviewer_identity` | 105 |
+| `REVIEW_FIELD_MISSING:evidence_refs` | 105 |
+| `REVIEW_FIELD_MISSING:reviewed_base_sha` | 105 |
+| `REVIEW_FIELD_MISSING:exception_ref` | 105 |
+| `REVIEW_FIELD_MISSING:implementation_identity` | 105 |
+| `REVIEW_FIELD_MISSING:required` | 105 |
+| `REVIEW_FIELD_MISSING:reviewed_head_sha` | 104 |
+| `REVIEW_STATUS_INVALID` | 104 |
+| `REVIEW_FIELD_UNKNOWN` | 94 |
+| `REVIEW_NODE_MISSING` | 66 |
+| `REVIEW_STRUCTURE_INVALID` | 28 |
+| `REVIEW_NODE_NOT_MAPPING` | 6 |
+| **Total** | **1,137** |
 
-## 5. Source locations
+## 4. Migration semantics
 
-- `scripts/ci/check_repository_hygiene.py:1106-1107` — baseline path and taxonomy version.
-- `scripts/ci/check_repository_hygiene.py:1123-1126` — freeze commit and frozen finding count.
-- `scripts/ci/check_repository_hygiene.py:1127-1137` — nine required fields.
-- `scripts/ci/check_repository_hygiene.py:1138-1143` — permitted statuses.
-- `scripts/ci/check_repository_hygiene.py:1308` — review violation scanner.
-- `scripts/ci/check_repository_hygiene.py:1525-1549` — review state invariants.
-- `scripts/ci/check_repository_hygiene.py:1732-1754` — review baseline ratchet.
-- `scripts/ci/check_repository_hygiene.py:1964-2004` — baseline bootstrap writer.
-- `scripts/ci/tests/test_review_contract_baseline.py:27-38` — canonical compliant node.
-- `scripts/ci/autofill_work_item_manifests.py:362` — review appears only in proposal-tool prose, not as a migration implementation.
+The migration changes review-node shape only. It does not assert that an independent review occurred, does not manufacture reviewer or implementation identities, and does not convert historical records into approvals.
 
-## 6. Additional measured facts
+Every migrated item without recorded independent review has the nine-key review mapping with `required: true`, `status: PENDING`, `implementation_identity: NOT_RECORDED`, `reviewer_identity: NOT_RECORDED`, empty `evidence_refs`, and null blocker, exception, and reviewed-SHA fields. Historical review-node content is retained as comments. All 177 migrated items remain `PENDING`.
 
-- No affected manifest has multiple `review:` declarations.
-- No affected manifest has a tab character inside its review block.
-- `AID-2026-287` has no final newline.
-- `AID-2026-293` has no final newline.
-- These two manifests require final-LF normalization in addition to review-node repair.
-- No other affected manifest requires a change outside the review-node block according to the supplied measurement.
-- The 177-path inventory is supplied separately by the executor in `paths.txt`.
+The 46 manifests already compliant before migration were preserved byte-identically. The only files whose changes outside review-node content were permitted were `AID-2026-287/manifest.yaml` and `AID-2026-293/manifest.yaml`, each normalized to a final LF.
 
-## 7. Reproducible execution commands
+## 5. Baseline and checker contract
 
-From the repository root, with the executor-provided path list:
+The checker remains authoritative: `scripts/ci/check_repository_hygiene.py`. Its nine required review keys are `required`, `status`, `implementation_identity`, `reviewer_identity`, `evidence_refs`, `blocker_reason`, `exception_ref`, `reviewed_base_sha`, and `reviewed_head_sha`.
+
+The migration regenerated `scripts/ci/baselines/review-contract.txt` from the frozen six-line header and zero identity lines. The resulting file is 410 bytes, contains six LF-terminated lines, has zero identity lines, and ends with a newline. The baseline diff reports 1,137 deletions and no additions.
+
+## 6. Migration tests
+
+The migration test module is `scripts/ci/tests/test_migrate_review_contract.py`. It exercises migration behavior, preservation of legacy content, idempotency, byte-identical handling of already-compliant input, and repository-level review-node invariants.
+
+The executed test command and result are recorded in Section 7. The final run completed 11 tests successfully.
+
+## 7. Executed migration and gate results
+
+The following commands were executed on the branch:
+

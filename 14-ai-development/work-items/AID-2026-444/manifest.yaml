@@ -149,7 +149,7 @@ session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1701"
-    implementing_ai_session: "chatgpt-session-ops account acct3, conversation 6b0d3425-6aec-83ec-8dfe-e76f029d7e7b"
+    implementing_ai_session: "6b0d3425-6aec-83ec-8dfe-e76f029d7e7b"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-444/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-444/prompt-v1.md"
     executed_prompt_sha256: "46c1b3f2e38d3f656f64eb119d806251c777a3bd5f05b44e9040dc5ba42259d5"

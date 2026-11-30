@@ -13,7 +13,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Records the proposed migration and supplied pre-migration measurements. Final application, post-migration measurements, CI, independent review and Owner acceptance remain unverified until landing."
+      last_verification_note: "The migration was executed by the delegated operator and the local gates were run; CI, independent review and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -32,45 +32,29 @@ document_metadata:
     zh-CN: null
 ---
 
-# Issue #1701 — Review-contract migration report
+# Issue #1701 review-contract migration report
 
-## 1. Scope and authority
+## 1. Purpose and scope
 
-Repository: `oahcom/AiMemoryBrainArchitecture`
+This report records the migration of the frozen review-contract findings in `oahcom/AiMemoryBrainArchitecture`. The migration repairs the shape of review metadata in work-item manifests and removes the corresponding frozen identity lines from the baseline after validation.
 
-Work item: `AID-2026-444`
+It does not perform or attest to independent review. Every migrated item without recorded independent review remains `PENDING`.
 
-Branch: `fix/1701-review-contract-migration`
+## 2. Repository and revision pins
 
-Migration base commit:
+- Tracking issue: `#1701`
+- Work item: `AID-2026-444`
+- Frozen inventory commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
+- Initial measured base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
+- Base merged into the migration branch: `f21a82040`
+- Migration branch: `fix/1701-review-contract-migration`
+- Landing head: `LANDING_HEAD_SHA`
 
-`58668e08f967b5a3190786e3840f5c9d3c1c5159`
+`LANDING_HEAD_SHA` is a literal substitution token to be replaced with the final pushed head at push time; it is not a CI-verified revision value.
 
-Freeze commit:
+## 3. Checker contract
 
-`9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
-
-Baseline commit: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
-
-Pre-merge head:
-
-`TO_BE_FILLED_AT_LANDING`
-
-## 2. Checker contract
-
-Checker: `scripts/ci/check_repository_hygiene.py`
-
-Checker version: `2026-11-29.4`
-
-Review baseline/taxonomy version: `1`
-
-Required context: `Repository hygiene (hard gate)`
-
-Validator digest output field:
-
-`review_validator_sha256`
-
-Nine required fields:
+The authoritative validator is `scripts/ci/check_repository_hygiene.py`. Its nine required review keys are:
 
 - `required`
 - `status`
@@ -82,140 +66,66 @@ Nine required fields:
 - `reviewed_base_sha`
 - `reviewed_head_sha`
 
-## 3. Migration semantics
+The accepted statuses are `NOT_REQUIRED`, `PENDING`, `BLOCKED`, and `PASSED`, subject to the checker's status-specific invariants. The migration does not change the checker or weaken those invariants.
 
-The migration repairs the serialized shape of the `review:` node.
+The validator SHA-256 reported by the executed hygiene gate was:
 
-It does not perform independent review, establish reviewer identity,
-validate implementation correctness, or grant acceptance.
+`6c1075114570f4f852408b0de595b668c5fc81b1afd15479e628b19d8564ea6c`
 
-Every migrated item without recorded independent review remains:
+## 4. Migration semantics
 
-- `required: true`
-- `status: PENDING`
-- `implementation_identity: NOT_RECORDED`
-- `reviewer_identity: NOT_RECORDED`
-- `evidence_refs: []`
-- `blocker_reason: null`
-- `exception_ref: null`
-- `reviewed_base_sha: null`
-- `reviewed_head_sha: null`
+The migration is a mechanical shape repair. It preserves historical review-node content as comments and supplies the required nine-key mapping. For items without recorded independent review, the mapping uses `required: true`, `status: PENDING`, `implementation_identity: NOT_RECORDED`, `reviewer_identity: NOT_RECORDED`, empty `evidence_refs`, and null blocker, exception, and reviewed-SHA fields.
 
-Historical free text is retained as YAML comments within the node.
-Invalid machine-readable status values are not promoted into valid
-review statuses.
+No migrated item is represented as reviewed, approved, or `PASSED`. The migration does not infer that review occurred from historical notes or malformed legacy fields.
 
-## 4. Initial inventory
+## 5. Frozen inventory
 
-| Measurement | Initial |
+The initial inventory contained 1,137 violation identities across 177 affected manifests. The initial work-item tree contained 223 manifests, of which 46 were already compliant.
+
+| Measure | Initial value |
 |---|---:|
 | Work-item manifests | 223 |
-| Frozen finding identities | 1,137 |
-| Still-real identities | 1,137 |
-| Stale identities | 0 |
-| Unrecorded new findings | 0 |
-| Manifests carrying findings | 177 |
-| Already-compliant manifests | 46 |
+| Frozen violation identities | 1,137 |
+| Affected manifests | 177 |
+| Previously compliant manifests | 46 |
+| Stale baseline identities | 0 |
+| New findings outside the frozen inventory | 0 |
 
-Migration completion is initially 0/1,137.
+The baseline at the frozen inventory commit contained six header lines followed by 1,137 identity lines.
 
-## 5. M0–M4 cohort inventory
+## 6. Cohorts and violation distribution
 
-The following cohorts partition the 223 manifests.
+### 6.1 Manifest cohorts
 
-| Cohort | Definition | Count |
+| Cohort | Description | Manifests |
 |---|---|---:|
-| M0 | Missing `review:` node | 66 |
+| M0 | Missing review node | 66 |
 | M1 | Bare scalar `review: PENDING` | 6 |
-| M2 | Structurally invalid review node | 28 |
-| M3 | Partial nine-key nodes and associated invalid fields | 77 |
+| M2 | Invalid review structure | 28 |
+| M3 | Partial nine-key review node | 77 |
 | M4 | Already compliant | 46 |
-| Total | All work-item manifests | 223 |
+| **Total** | | **223** |
 
-The 177 affected manifests are M0 through M3.
+### 6.2 Violation-code distribution
 
-## 6. Violation distribution
-
-| Violation | Count |
+| Violation code | Identity count |
 |---|---:|
-| REVIEW_FIELD_MISSING_BLOCKER_REASON | 105 |
-| REVIEW_FIELD_MISSING_REVIEWER_IDENTITY | 105 |
-| REVIEW_FIELD_MISSING_EVIDENCE_REFS | 105 |
-| REVIEW_FIELD_MISSING_REVIEWED_BASE_SHA | 105 |
-| REVIEW_FIELD_MISSING_EXCEPTION_REF | 105 |
-| REVIEW_FIELD_MISSING_IMPLEMENTATION_IDENTITY | 105 |
-| REVIEW_FIELD_MISSING_REQUIRED | 105 |
-| REVIEW_FIELD_MISSING_REVIEWED_HEAD_SHA | 104 |
-| REVIEW_STATUS_INVALID | 104 |
-| REVIEW_FIELD_UNKNOWN | 94 |
-| REVIEW_NODE_MISSING | 66 |
-| REVIEW_STRUCTURE_INVALID | 28 |
-| REVIEW_NODE_NOT_MAPPING | 6 |
-| Total | 1,137 |
+| `REVIEW_FIELD_MISSING:blocker_reason` | 105 |
+| `REVIEW_FIELD_MISSING:reviewer_identity` | 105 |
+| `REVIEW_FIELD_MISSING:evidence_refs` | 105 |
+| `REVIEW_FIELD_MISSING:reviewed_base_sha` | 105 |
+| `REVIEW_FIELD_MISSING:exception_ref` | 105 |
+| `REVIEW_FIELD_MISSING:implementation_identity` | 105 |
+| `REVIEW_FIELD_MISSING:required` | 105 |
+| `REVIEW_FIELD_MISSING:reviewed_head_sha` | 104 |
+| `REVIEW_STATUS_INVALID` | 104 |
+| `REVIEW_FIELD_UNKNOWN` | 94 |
+| `REVIEW_NODE_MISSING` | 66 |
+| `REVIEW_STRUCTURE_INVALID` | 28 |
+| `REVIEW_NODE_NOT_MAPPING` | 6 |
+| **Total** | **1,137** |
 
-## 7. Reproducibility
+## 7. Executed migration transcript
 
-All commands are to be run from the repository root.
+The executor ran:
 
-Initial manifest count:
-
-`python scripts/ci/check_repository_hygiene.py --help`
-
-The authoritative inventory is:
-
-`scripts/ci/baselines/review-contract.txt`
-
-The authoritative finding scanner is:
-
-`_review_violation_codes()` in `scripts/ci/check_repository_hygiene.py`.
-
-The initial measurement is recorded against:
-
-`58668e08f967b5a3190786e3840f5c9d3c1c5159`
-
-The migration generator must print the per-path before/after findings and
-the M0–M4 counts.
-
-Post-migration acceptance requires:
-
-- 223 manifests measured.
-- 1,137 initial findings.
-- 1,137 repaired findings.
-- Zero remaining findings.
-- Zero new findings.
-- 46 previously compliant manifests unchanged.
-- Zero baseline identity lines.
-
-The final exact command and output transcript must be appended here
-when the migration is executed. A proposed command is not evidence
-that execution occurred.
-
-## 8. Final measurements
-
-| Measurement | Required result |
-|---|---:|
-| Initial frozen findings | 1,137 |
-| Repaired findings | 1,137 |
-| Remaining findings | 0 |
-| Migrated manifests | 177 |
-| Unmodified compliant manifests | 46 |
-| Final baseline identities | 0 |
-
-Status: `TO_BE_VERIFIED_AT_LANDING`
-
-## 9. Review and acceptance disposition
-
-The migration repairs record shape only.
-
-Review status for all 177 migrated work items remains `PENDING`.
-
-No independent review is asserted by this report.
-
-No `PASSED` or `NOT_REQUIRED` disposition is inferred from baseline
-membership.
-
-No Owner acceptance, implementation approval, or retrospective
-ratification is asserted.
-
-The migration report is informative evidence of the migration process,
-not a substitute for independent review.
