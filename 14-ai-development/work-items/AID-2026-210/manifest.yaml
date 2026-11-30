@@ -129,3 +129,10 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+documentation:
+  - path: "07-agent-integration/inference-boundary-model.md"
+    relationship: design
+  - path: "07-agent-integration/telemetry-model.md"
+    relationship: design
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
