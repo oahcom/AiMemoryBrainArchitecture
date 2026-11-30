@@ -34,6 +34,7 @@ jobs:
           cd scripts/ci
           python3 -m unittest -v test_check_red_required_merges.py
           python3 -m unittest -v test_failure_set_diff.py
+          python3 -m unittest -v test_bind_gov_doc_001_input.py
 
       - name: Audit required-check state at merge time
         env:
