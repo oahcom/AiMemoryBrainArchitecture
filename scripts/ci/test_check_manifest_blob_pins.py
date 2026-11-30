@@ -21,6 +21,13 @@ from failure_set_diff import Failure, FailureSetError, make_failure_key
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_manifest_blob_pins.py"
 
+SESSION_EVIDENCE = (
+    HERE.parent / "governance" / "session_evidence"
+)
+sys.path.insert(0, str(SESSION_EVIDENCE))
+
+import blob_pins as session_blob_pins
+
 
 def git(root, *args, data=None):
     return subprocess.run(
@@ -850,6 +857,112 @@ class BlobPinsTest(unittest.TestCase):
         code, out, err = self.run_gate()
         self.assertEqual(code, 0, out + err)
         self.assertIn("pins=2 ok=2 mismatch=0 path_missing=0 incomplete=0", out)
+
+    def test_explicit_sentinels_are_not_blob_pins(self):
+        sentinels = (
+            "NOT_VERIFIED",
+            "NOT_CAPTURED_IN_THIS_REGISTRATION_READ",
+            "NOT_RECORDED",
+            "NOT_AVAILABLE",
+            "NOT_APPLICABLE",
+        )
+
+        for sentinel in sentinels:
+            with self.subTest(sentinel=sentinel):
+                records, errors = (
+                    session_blob_pins._collect_pin_records(
+                        {"prompt_sha256": sentinel}
+                    )
+                )
+
+                self.assertEqual(records, [])
+                self.assertEqual(errors, [])
+
+    def test_sentinel_does_not_require_provenance_or_note(self):
+        records, errors = (
+            session_blob_pins._collect_pin_records(
+                {"instruction_sha256": "NOT_VERIFIED"}
+            )
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_check_mapping_is_not_a_blob_pin(self):
+        document = {
+            "verification": {
+                "checks": {
+                    "t2_source_identity_and_blob": {
+                        "status": "PASS",
+                        "evidence": (
+                            "PR comment 7000485649; "
+                            "source blob "
+                            "a274aa761074683b0fd6a7aadcfe917b140fc227."
+                        ),
+                    }
+                }
+            }
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(errors, [])
+
+    def test_non_scalar_digest_with_sibling_path_is_invalid(self):
+        document = {
+            "t2_source_identity_and": "source.md",
+            "t2_source_identity_and_blob": {
+                "status": "PASS",
+                "evidence": "structured check evidence",
+            },
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_malformed_digest_is_not_silently_ignored(self):
+        document = {
+            "prompt_file": "prompt.md",
+            "prompt_sha256": "NOT_A_REAL_DIGEST",
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.INVALID_DIGEST,
+        )
+
+    def test_real_digest_without_sibling_path_still_fails(self):
+        document = {
+            "prompt_sha256": "a" * 64,
+        }
+
+        records, errors = (
+            session_blob_pins._collect_pin_records(document)
+        )
+
+        self.assertEqual(records, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(
+            errors[0].reason,
+            session_blob_pins.BlobPinErrorReason.MISSING_SIBLING_PATH,
+        )
 
 
 class UnboundBlobSha256Test(unittest.TestCase):
