@@ -1170,8 +1170,8 @@ REVIEW_EVIDENCE_URL_RE = re.compile(
     r"(?:pull|issues|commit)/[A-Za-z0-9._-]+"
     r"(?:#issuecomment-[0-9]+)?\Z"
 )
-# Exit status of `git cat-file --batch-check` for a missing object, and the
-# token it prints in place of the object type.
+# `git cat-file --batch-check` prints this token instead of an object type when
+# the object does not exist.
 REVIEW_MISSING_OBJECT = "missing"
 
 # The violation-code taxonomy is part of the baseline identity protocol. A code
@@ -1523,7 +1523,10 @@ def _review_node(text):
             continue
         if value in REVIEW_RETIRED_IDENTITY_LITERALS:
             codes.add("REVIEW_IDENTITY_INVALID")
-        elif value in REVIEW_IDENTITY_SENTINELS.values() and value != own_sentinel:
+        elif (
+            value in REVIEW_IDENTITY_SENTINELS.values()
+            and value != own_sentinel
+        ):
             codes.add("REVIEW_IDENTITY_INVALID")
 
     if "evidence_refs" in values and not isinstance(evidence_refs, list):
