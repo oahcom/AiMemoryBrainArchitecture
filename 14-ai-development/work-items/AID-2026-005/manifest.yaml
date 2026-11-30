@@ -1,4 +1,5 @@
 work_item_id: AID-2026-005
+repository: oahcom/AiMemoryBrainArchitecture
 title: Independent-review and platform-identity independence ruling
 owner: Integration Owner
 accountable_owner: Project Owner adoption authority; not inferred from this session
@@ -71,6 +72,18 @@ lifecycle:
 
 documentation:
   - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md"
-    relationship: reference
+    relationship: design
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md"
+    relationship: design
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

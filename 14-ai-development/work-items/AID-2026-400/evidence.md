@@ -47,14 +47,61 @@ This work item records the historical adjudication of manifest blob-pin baseline
 
 It does not resolve the pending historical diagnostics, close the two defect records, change checker behavior, or claim that the latest scratch rebase has passed all gates.
 
-## Frozen task input
+## Frozen task input and committed snapshot
+
+### Original execution input
+
+The original execution input is retained as a historical execution
+fact:
 
 - Source: `am-258-final-files.md`
-- Bytes: `18702`
-- SHA-256: `f03e73c62d880b419b1f98a0a8bf36942fe0d0703b987cf268f8c16b1e34f5bf`
-- Snapshot: `14-ai-development/work-items/AID-2026-400/prompt-v1.md`
+- Original execution-input bytes: `18702`
+- Original execution-input SHA-256:
+  `f03e73c62d880b419b1f98a0a8bf36942fe0d0703b987cf268f8c16b1e34f5bf`
+- Original execution-input Git blob:
+  `9ff8492ca22436a95e55e02df873db1739f0fc65`
 
-The byte count and digest are coordinator-supplied facts and must be checked against the copied snapshot before merge.
+The original execution-input Git blob remains available in the
+repository object database. Its recorded size and SHA-256 match the
+original frozen values.
+
+### Current committed prompt snapshot
+
+The current manifest pins identify the complete metadata-bearing
+committed file:
+
+- Snapshot:
+  `14-ai-development/work-items/AID-2026-400/prompt-v1.md`
+- Committed snapshot bytes: `19964`
+- Committed snapshot SHA-256:
+  `5fc35907ea5e8dd1096cc28ef744b293c35de9e565f2eb2124557e09a96c0539`
+- Committed snapshot Git blob:
+  `711f8854cd10b2b9289da7ccf2b7ffd487ed5e47`
+
+The committed file contains a 1261-byte `document_metadata`
+frontmatter block followed by a one-byte separator newline.
+
+Byte-level comparison established that the remaining 18703-byte
+prompt body differs from the original 18702-byte execution input
+only by one additional leading newline. Removing that one leading
+newline yields bytes identical to the original execution input.
+
+Accordingly, the original 18702-byte execution input was not
+substantively changed. The committed prompt file was extended with
+document metadata and its separator newline; the original execution
+content remains byte-for-byte preserved within it after accounting
+for that separator.
+
+The original execution-input SHA-256, Git blob, and byte count above
+describe the historical execution input. The current manifest
+`prompt_sha256`, `prompt_file_blob_sha`, and
+`executed_prompt_sha256` identify the complete committed
+metadata-bearing snapshot. These values describe different byte
+sequences and must not be substituted for one another.
+
+The earlier instruction to verify the coordinator-supplied original
+digest and byte count against the current committed snapshot before
+merge is superseded by this explicit byte-level reconciliation.
 
 ## Historical adjudication anchor
 

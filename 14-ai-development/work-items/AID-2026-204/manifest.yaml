@@ -97,6 +97,26 @@ post_merge_correction:
     - "status: DISPATCHED"
   corrected_values:
     - "PR #1354 merged; see implementation/carrier above"
+documentation:
+  - path: "docs/en/14-ai-development/work-items/AID-2026-204/evidence.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/work-items/AID-2026-204/evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/check_work_item_documentation_links.py"
+    relationship: code
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: code
+  - path: "scripts/ci/check_markdown_link_integrity.py"
+    relationship: code
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: code
+  - path: "scripts/check_document_management.py"
+    relationship: code
+  - path: "scripts/ci/check_pr_body_path_claims.py"
+    relationship: code
+
 prompt_file: "14-ai-development/work-items/AID-2026-204/prompt-v1.md"
 prompt_sha256: ffe0ea46ce8d9dde130f5276e705b022c95e95c6681ed341f59b61f35946839a
 prompt_file_blob_sha: 3a8b3751ad1df9c9df7acf42e04314aa0d8dbdab

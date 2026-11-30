@@ -339,3 +339,8 @@ post_merge_correction:
     - "status: PR_OPEN"
   corrected_values:
     - "PR #1321 merged; see implementation/carrier above"
+documentation:
+  - path: "14-ai-development/prompt-authoring-standard.md"
+    relationship: normative
+  - path: "14-ai-development/prompt-and-evidence-template.md"
+    relationship: reference

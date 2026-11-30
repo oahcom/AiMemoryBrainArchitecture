@@ -96,3 +96,6 @@ prohibitions:
   - "No claim of Owner acceptance."
   - "No change to checker semantics, required contexts or branch protection."
   - "No merge of this PR until a real session evidence reference is recorded."
+documentation:
+  - path: "scripts/check_document_management.py"
+    relationship: code

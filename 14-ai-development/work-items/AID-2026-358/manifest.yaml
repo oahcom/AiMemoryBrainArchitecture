@@ -15,7 +15,16 @@ id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
-review: PENDING
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-27"
 repository:
@@ -62,6 +71,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/baselines/manifest-blob-pins.txt"
+    relationship: evidence
 evidence:
   record: "14-ai-development/work-items/AID-2026-358/evidence.md"
   session: "14-ai-development/work-items/AID-2026-358/session-evidence.md"
