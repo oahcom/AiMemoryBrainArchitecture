@@ -94,7 +94,14 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2026-324/session-evidence.md
     relationship: evidence
-
+  - path: scripts/test_check_document_management.py
+    relationship: code
+  - path: verify_skip_registry.py
+    relationship: implementation
+  - path: verify_symlink_unavailable.py
+    relationship: implementation
+  - path: verify_full_suite_symlink_unavailable.py
+    relationship: implementation
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:

@@ -64,7 +64,18 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-351/session-evidence-2.md"
     relationship: evidence
-
+  - path: "scripts/ci/check_markdown_link_integrity.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_markdown_link_integrity.py"
+    relationship: code
+  - path: "scripts/ci/baselines/dangling-markdown-refs.txt"
+    relationship: evidence
+  - path: ".github/workflows/markdown-link-integrity.yml"
+    relationship: implementation
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
 acceptance_criteria:
   - id: AC1
     description: >-

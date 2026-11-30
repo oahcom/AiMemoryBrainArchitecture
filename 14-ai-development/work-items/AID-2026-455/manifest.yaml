@@ -1,0 +1,155 @@
+work_item_id: AID-2026-455
+title: "Define explicit temporal coverage for pre-cutoff Session Evidence PRs while preserving historical declaration exemptions"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  This change makes the existing historical declaration exemption explicit
+  without changing its behavior. Issue #1641 and its regression test establish
+  that a historical Issue filled with YES after a PR was opened retains its
+  LEGACY_UNDECLARED mapping. The previous implementation attempt violated
+  that contract and produced one failure in the 180-test run. This revision
+  restores the exemption, introduces an explicit pre-cutoff coverage source,
+  and retains fail-closed temporal evidence requirements for PRs at or after
+  the effective instant. No third-party dependencies, workflow changes,
+  baseline changes, or claim/ledger changes are included.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "444c9c5df47738165711f1243301436998828c85"
+tracking_issue: "#1736"
+
+prompt_id: AID-2026-455-PROMPT
+prompt_version: v1
+prompt_status: FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+prompt_file_blob_sha: "2ae110b03f288c7cbdff65fccc96447cdabc9ebc"
+prompt_sha256: "dad86580fa7c80817a2cdba41f6c9f65642ca212ec1a65bd45455717b6fabe0a"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Define explicit temporal validation coverage for pre-cutoff and
+    post-cutoff Session Evidence pull requests while preserving the
+    historical Issue retroactive-declaration exemption established by
+    Issue #1641. Pre-cutoff PRs receive an explicit current-body-only
+    coverage source and no historical timeline or GraphQL requests.
+    Post-cutoff PRs continue to require complete trusted temporal evidence.
+    Exercise both sides and the exact cutoff through validate.main([]).
+  issue: "#1736"
+  issue_refs:
+    - "#1736"
+    - "#1735"
+  in_scope:
+    - "scripts/governance/session_evidence/validate.py: IssueRecord temporal coverage source"
+    - "scripts/governance/session_evidence/validate.py: _load_context pre-cutoff source assignment"
+    - "scripts/governance/session_evidence/validate.py: check_03 temporal source validation"
+    - "tests/session_evidence/test_temporal_declaration_entry.py: five real-entry temporal tests"
+    - "tests/session_evidence/test_validate.py: correct stale production-message assertion"
+    - "Preservation of Issue #1641 historical retroactive-declaration exemption"
+    - "Exact effective-time boundary and post-cutoff fail-closed behavior"
+  out_of_scope:
+    - "Issue #1641 product-contract reversal"
+    - "Issue reference parsing and related-Issue syntax"
+    - "tests/session_evidence/support.py default EFFECTIVE_AT"
+    - "YAML fixture migration"
+    - "Claim and ledger implementation"
+    - "INDEX parity mechanisms"
+    - ".github/workflows/*"
+    - "Session Evidence baselines"
+    - "Additional historical timeline or GraphQL requests for pre-cutoff PRs"
+    - "Third-party dependencies and pytest"
+  change_boundary: >-
+    The implementation explicitly distinguishes pre-cutoff current-body-only
+    coverage from post-cutoff historical temporal evidence. The former
+    preserves the #1641 exemption: a historical Issue may have been filled
+    with a declaration after the PR was opened while its legacy mapping
+    remains valid. The latter requires complete trusted temporal evidence
+    and rejects edits at or after the first cross-reference. No change to
+    the #1641 regression assertion is permitted.
+
+evidence:
+  - "14-ai-development/work-items/AID-2026-455/evidence.md"
+  - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+  - "Operator-reported 180-test run: one error and one failure before this revision"
+  - "Issue #1641 regression test: test_historical_issue_later_filled_yes_keeps_legacy_mapping"
+  - "Issue #1725 restored temporal test: stale PR #101 message assertion"
+
+documentation:
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_gate_stability.py"
+    relationship: reference
+  - path: "tests/session_evidence/test_temporal_declaration_entry.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-455/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1736"
+      - "#1735"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    executed_prompt_sha256: "dad86580fa7c80817a2cdba41f6c9f65642ca212ec1a65bd45455717b6fabe0a"
+    executed_prompt_bytes: 6306
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The revised implementation preserves the #1641 retroactive-declaration
+    exemption and explicitly marks pre-cutoff coverage as
+    pre_cutoff_current_body_only. The production gate checks this source
+    for pre-cutoff PRs and continues to require the trusted GitHub timeline
+    and GraphQL source for post-cutoff PRs. Five real-entry tests cover
+    historical YES with LEGACY_UNDECLARED, pre-cutoff NO versus YES
+    mapping, the exact cutoff with a post-reference edit, missing
+    post-cutoff temporal metadata, and a valid post-cutoff declaration
+    with all edits preceding the reference. Post-revision test results
+    remain pending.
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
+    - "tests/session_evidence/test_temporal_declaration_entry.py"
+    - "14-ai-development/work-items/AID-2026-455/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-455/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-455/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-455/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\""
+    - "Five real-entry temporal declaration tests"
+    - "Five restored TemporalDeclarationTests cases"
+    - "Existing IssueDeclarationStabilityTests retained unchanged"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "Post-revision full-suite execution, governance gates, independent exact-head review and Owner acceptance have not been recorded."
