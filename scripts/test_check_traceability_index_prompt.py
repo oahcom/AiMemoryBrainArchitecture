@@ -141,18 +141,32 @@ class IndexPromptParityTests(unittest.TestCase):
 
         self.assert_t09(*self.check(), "T-09 {} CONFLICT".format(AID))
 
-    def test_index_byte_count_without_manifest_prompt_bytes_passes(
-        self,
-    ) -> None:
+    def test_sha_only_manifest_is_not_comparable(self) -> None:
         self.write_manifest("prompt_sha256: {}\n".format(SHA_A))
         self.write_index(
-            "`prompt-v1.md`; {} bytes; SHA-256 `{}`".format(BYTES_B, SHA_A)
+            "`prompt-v1.md`; {} bytes; SHA-256 `{}`".format(BYTES_A, SHA_A)
         )
 
         code, text = self.check()
 
         self.assertEqual(code, 0, text)
+        self.assertIn("1 not comparable", text)
         self.assertNotIn("T-09 " + AID, text)
+
+    def test_bytes_only_manifest_prompt_pair_fails(self) -> None:
+        self.write_manifest("prompt_bytes: {}\n".format(BYTES_A))
+        self.write_index(
+            "`prompt-v1.md`; {} bytes; SHA-256 `{}`".format(BYTES_A, SHA_A)
+        )
+
+        code, text = self.check()
+
+        self.assert_t09(
+            code,
+            text,
+            "T-09 {} INCOMPLETE".format(AID),
+        )
+        self.assertIn("manifest declares only prompt_bytes", text)
 
     def test_manifest_placeholder_and_index_placeholder_are_not_comparable(
         self,
