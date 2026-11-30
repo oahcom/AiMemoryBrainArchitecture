@@ -1,0 +1,181 @@
+work_item_id: AID-2026-451
+prompt_sha256: "57fb4092fdf30f5146f5c07c1024d793eca3f1b6fa64a73bc6d0cbf6ecc8aa2a"
+prompt_file: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+prompt_file_blob_sha: "eb2010bfee7d1b630e7bddb9a66716f9aafef0f4"
+prompt_commit_trace_initial_registration: true
+
+title: "Detect drift between the platform required-context set, its repository snapshot and the declared context block"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work adds an independent CI detector comparing the platform-observed
+  main-branch required status contexts with the repository's effective
+  required-context snapshot and governance declaration. Incorrect API response
+  parsing, fallback behavior, snapshot selection, or declaration parsing could
+  conceal required-context drift or produce false violations. The implementation
+  is constrained to a standard-library Python checker, offline regression tests,
+  a dedicated workflow, and an observational inventory update. It does not
+  modify branch protection, add a required context, or change existing
+  workflow definitions.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "58668e08f967b5a3190786e3840f5c9d3c1c5159"
+tracking_issue: "#1782"
+
+scope:
+  summary: >-
+    Add a fail-closed required-context drift detector that compares the
+    GitHub platform's main-branch required status context set against the
+    effective repository JSON snapshot using strict set equality, and checks
+    that the snapshot is covered by the declared context block in
+    PR-GOVERNANCE-001. Support an offline mode for snapshot-to-declaration
+    validation, distinguish incomplete evidence from actual violations, and
+    schedule the independent check on both pull_request and merge_group events.
+  in_scope:
+    - "Add scripts/ci/check_required_context_drift.py using only Python standard-library modules."
+    - "Read platform required contexts from GET /repos/{repo}/branches/{branch}/protection, accepting the top-level required_status_checks.contexts response shape."
+    - "Fall back to GET /repos/{repo}/branches/{branch} when the protection endpoint returns HTTP 401, 403, or 404; parse protection.required_status_checks.contexts and report source=branch-summary-fallback."
+    - "Fail closed with INCOMPLETE when both API paths fail, responses are invalid, required contexts are missing or malformed, or the effective snapshot or declaration cannot be safely parsed."
+    - "Select exactly one inventory entry whose effective_until is null; reject zero or multiple matching entries."
+    - "Compare platform required contexts and the effective JSON snapshot using strict set equality, reporting missing_from_snapshot and extra_in_snapshot separately."
+    - "Require snapshot contexts to be a subset of the declared context block; report missing_from_declaration as a violation."
+    - "Report declaration-only contexts as declared_only notices without changing the exit status; allow the documented Protection fingerprint registration."
+    - "Reject duplicate entries inside the declaration block."
+    - "Provide --offline mode that performs snapshot-to-declaration validation without invoking the GitHub API."
+    - "Preserve the exit-code contract: 0 PASS, 1 VIOLATION, and 2 INCOMPLETE; write diagnostics to stderr and annotate violations with ::error::."
+    - "Add scripts/ci/test_check_required_context_drift.py with 12 standard-library unittest cases and injected API responses."
+    - "Add .github/workflows/required-context-drift.yml with pull_request and merge_group triggers, a self-test step, and the independent Required context drift job."
+    - "Update scripts/ci/config/main-required-contexts.json to the observed 19-context main-branch inventory effective from 2026-11-30."
+    - "Keep the existing declared-check-contexts checker responsible for workflow production and inclusion validation."
+  files_out_of_scope:
+    - "Adding or changing a GitHub required status context."
+    - "Changing GitHub branch protection or repository rulesets."
+    - "Changing PR-GOVERNANCE-001.md or its declared-check-contexts block."
+    - "Changing scripts/check_declared_check_contexts.py or scripts/ci/check_repository_hygiene.py."
+    - "Changing any existing workflow."
+    - "Reimplementing workflow job-name parsing or the existing GitHub API client."
+    - "Claiming GitHub Actions CI success, independent review, or Owner acceptance."
+  change_boundary: >-
+    The implementation adds a separate required-context drift checker, its
+    offline regression suite, and a dedicated pull-request and merge-queue
+    workflow. It updates only the observational main-required-context
+    inventory and adds the corresponding work-item records. The existing
+    declared-check-contexts checker remains responsible for
+    required-to-declared-to-produced inclusion validation. This work does
+    not change platform protection settings or register a new required
+    context.
+
+evidence:
+  - "Issue #1782: Detect drift between the platform required-context set, its repository snapshot and the declared context block (AID-2026-451)."
+  - "Implementation branch: feat/2026-11-30-aid444-required-context-drift."
+  - "Branch starting commit: 58668e08f967b5a3190786e3840f5c9d3c1c5159."
+  - "Platform observation: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection returned HTTP 200 at approximately 2026-11-30T08:39:00Z."
+  - "The platform required-context response contained 19 contexts."
+  - "The pre-update repository snapshot contained 16 contexts and was missing Session identity ratchet, Work-item claim uniqueness, and Session identity preflight."
+  - "The governance declaration contained 20 contexts; Protection fingerprint was an additional documented registration, not a platform-required context."
+  - "The previous drift condition was reproduced: the old 16-context snapshot compared with the observed 19-context platform set produced three missing_from_snapshot findings and VIOLATION."
+  - "The initial protection-endpoint parser incorrectly expected protection.required_status_checks.contexts; the actual protection endpoint returns required_status_checks.contexts at the top level."
+  - "D1 correction: the parser accepts both top-level protection-endpoint and nested branch-summary response shapes, with two regression tests."
+  - "D2 correction: the effective snapshot was updated to the observed 19-context platform inventory, excluding Protection fingerprint."
+  - "Local test result: python scripts/ci/test_check_required_context_drift.py — Ran 12 tests in 0.026s; OK."
+  - "Offline verification: python scripts/ci/check_required_context_drift.py --offline — REQUIRED CONTEXT DRIFT: PASS; exit 0; declared_only=Protection fingerprint."
+  - "Online verification with PAT: source=protection; REQUIRED CONTEXT DRIFT: PASS; exit 0."
+  - "Online verification without token: protection endpoint returned HTTP 403; source=branch-summary-fallback; REQUIRED CONTEXT DRIFT: PASS."
+  - "The detector distinguishes VIOLATION from INCOMPLETE and fails closed when platform or repository evidence cannot be safely obtained."
+  - "The existing scripts/check_declared_check_contexts.py performs required ⊆ declared ⊆ produced inclusion validation; it does not read the JSON snapshot, has no offline mode, and runs only in Repository hygiene."
+  - "The new checker adds required ↔ snapshot strict set equality, snapshot ⊆ declared validation, offline operation, and an independent workflow with merge_group support."
+  - "GitHub Actions CI has not been run; independent review and Owner acceptance have not been obtained."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-451/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-451/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-451/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    relationship: evidence
+  - path: "scripts/ci/check_required_context_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_drift.py"
+    relationship: code
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: schema
+  - path: ".github/workflows/required-context-drift.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the required-context drift checker, its 12-case offline
+    regression suite, and the independent workflow supporting pull_request
+    and merge_group events. Corrected protection-endpoint response parsing
+    to accept top-level required_status_checks and retained the nested
+    branch-summary fallback. Updated the observational snapshot to the
+    19-context platform set observed on 2026-11-30, excluding the
+    declaration-only Protection fingerprint entry. Local tests, offline
+    validation, PAT-backed protection-endpoint validation, and
+    no-token branch-summary fallback validation all passed. GitHub Actions
+    CI, independent review, and Owner acceptance remain uncompleted.
+  pull_request: "#PR_PLACEHOLDER"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/required-context-drift.yml"
+    - "scripts/ci/check_required_context_drift.py"
+    - "scripts/ci/test_check_required_context_drift.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/work-items/AID-2026-451/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-451/evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_check_required_context_drift.py — Ran 12 tests in 0.026s; OK."
+    - "python scripts/ci/check_required_context_drift.py --offline — exit 0; REQUIRED CONTEXT DRIFT: PASS; declared_only=Protection fingerprint."
+    - "Online PAT-backed API verification — protection endpoint HTTP 200; source=protection; REQUIRED CONTEXT DRIFT: PASS; exit 0."
+    - "Online no-token API verification — protection endpoint HTTP 403; automatic branch-summary fallback; source=branch-summary-fallback; REQUIRED CONTEXT DRIFT: PASS."
+    - "D1 — the protection endpoint returns required_status_checks.contexts at the top level rather than protection.required_status_checks.contexts; corrected parser and added top-level payload regression coverage."
+    - "D1 regression — a null top-level required_status_checks and null nested fallback required_status_checks both produce INCOMPLETE."
+    - "D2 — the old 16-context snapshot did not match the observed 19-context platform set; the detector reported the three missing_from_snapshot entries and VIOLATION."
+    - "Snapshot update — effective_from 2026-11-30T00:00:00Z; 19 observed contexts in platform-returned order; Protection fingerprint excluded."
+    - "Offline mode — does not invoke api_get and validates snapshot-to-declaration coverage."
+    - "Failure handling — distinguishes VIOLATION from INCOMPLETE and does not treat inaccessible or malformed evidence as an empty context set."
+    - "Workflow scheduling — pull_request and merge_group are both declared; no paths filter is used."
+    - "GitHub Actions CI — NOT RUN."
+    - "Independent review — NOT ASSIGNED."
+    - "Owner acceptance — NOT OBTAINED."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1782"
+    implementing_ai_session: "6b0d35ca-6d78-83ec-8a15-ff01d12a868b"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-451/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-451/prompt-v1.md"
+    executed_prompt_sha256: "57fb4092fdf30f5146f5c07c1024d793eca3f1b6fa64a73bc6d0cbf6ecc8aa2a"
+    executed_prompt_bytes: 54833
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0d35ca-6d78-83ec-8a15-ff01d12a868b"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
