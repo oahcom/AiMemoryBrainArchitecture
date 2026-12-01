@@ -337,23 +337,29 @@ Commit `1de64cdcab` adds an approval table at `08-bmcp-protocol/protocol-index.m
 
 ### 6.4 External File and Chronology
 
-The referenced external file exists locally, has a size of 4,938 bytes, and has `LastWriteTime = 2026-12-01 23:19:45`; its own status text says `OWNER DECIDED（权威裁决，立即生效）`, and line 18 states that the only Phase 1 `DECIDED` protocol baseline is `BMCP 1.2.17`, corresponding to `#2062` and `#1999` (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md:18`).
+The referenced external file exists locally and has a size of 4,938 bytes. Its own status text says `OWNER DECIDED（权威裁决，立即生效）`, and line 18 states that the only Phase 1 `DECIDED` protocol baseline is `BMCP 1.2.17`, corresponding to `#2062` and `#1999` (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md:18`).
 
-The file is not in the repository, has no signature or source fields, and contains no reference to an in-repository decision record (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md`).
+The file's `CreationTime` is `2026-12-01 22:25:41.051`, before the earliest citing commit `779d3b51b1` at `22:54:26`. Its `LastWriteTime` is `2026-12-01 23:19:45.802`, after all four citing commits, the latest of which is `1de64cdcab` at `23:13:52`. The file is 4,938 bytes and has SHA-256 `bd7088117a20aa76dbfc3f24de197d7e722de2c9c5464710509ec51b72e607e6` (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md`; `commit 779d3b51b1`; `commit cc3c44b1a5`; `commit b4dfbfbbad`; `commit 5ce776eaad`; `commit 1de64cdcab`).
 
-Its `23:19:45` modification time is later than the `22:54:26` time of the earliest citing commit `779d3b51b1` and later than the `23:13:52` time of the last citing commit `1de64cdcab`; it therefore cannot have served as the basis for either commit at the recorded times (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md`; `commit 779d3b51b1`; `commit 1de64cdcab`).
+The file is not in the repository: `git log --all --diff-filter=A -- "*OWNER_RULING*"` returns no additions. Its lack of a signature, source fields, and an in-repository decision-record reference is documented in the fixed evidence file `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md` (`D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md`).
 
-The external file may be recorded as an external reference cited by `1de64cdcab`, but it cannot serve as an in-repository decision record or establish repository-level support for the earlier DECIDED claim (`commit 1de64cdcab`; `D:\code\opencode-supervisor\OWNER_RULING_20261201.md:18`).
+The chronology establishes that the file was created before the earliest citing commit but last modified after all four citing commits. Therefore, the text relied upon at commit time and the text currently on disk cannot be proven to be the same version. The current on-disk contents do not establish what text, if any, those commits relied upon (`D:\code\opencode-supervisor\OWNER_RULING_20261201.md`; `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md`; `commit 779d3b51b1`; `commit cc3c44b1a5`; `commit b4dfbfbbad`; `commit 5ce776eaad`; `commit 1de64cdcab`).
+
+The external file may be recorded as an external reference cited by `1de64cdcab`, but it cannot serve as an in-repository decision record or establish repository-level support for the earlier `DECIDED` claim (`commit 1de64cdcab`; `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md`).
 
 ### 6.5 Candidate-Lane Text Verification
 
-The four files `14-ai-development/work-items/AID-2026-903/recount-report.md`, `08-bmcp-protocol/schema-nonempty-audit.md`, `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md`, and `08-bmcp-protocol/protocol-index.zh-CN.md` each have zero matches for `DECIDED`, `APPROVED`, and `ACCEPTED`; the lane's convergence ledger and audit retain CANDIDATE wording (`14-ai-development/work-items/AID-2026-903/recount-report.md`; `08-bmcp-protocol/schema-nonempty-audit.md`; `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md`; `08-bmcp-protocol/protocol-index.zh-CN.md`).
+No file authored by this lane asserts that `BMCP 1.2.17` is `DECIDED`. The only `DECIDED` occurrence in a status position among the checked protocol and audit files is at `08-bmcp-protocol/protocol-index.zh-CN.md:221`: `| BMCP 1.2.17 | DECIDED | Phase 1 | Architecture Owner 裁决，2026-12-01 |`. It is within the 15-line segment at `08-bmcp-protocol/protocol-index.zh-CN.md:217-231`, introduced by another contributor in `commit 779d3b51b1` and copied verbatim by this lane for bilingual pairing (`08-bmcp-protocol/protocol-index.zh-CN.md:217-231`; `commit 779d3b51b1`).
 
-The only DECIDED-bearing Phase 1 segment identified in this check is the segment introduced by `779d3b51b1`, which is an external-to-main commit rather than lane-authored candidate text (`commit 779d3b51b1`; `commit 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec`).
+The two audit files contain zero occurrences of `DECIDED`: `08-bmcp-protocol/schema-nonempty-audit.md` and `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md`. The report itself contains nine occurrences of `DECIDED`, all in this section's analytical discussion of the claim rather than as status assertions (`08-bmcp-protocol/schema-nonempty-audit.md`; `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md`; `14-ai-development/work-items/AID-2026-903/recount-report.md`).
+
+Accordingly, the `DECIDED` label in the root Chinese index is attributable to the segment introduced by `779d3b51b1`; its presence in the paired copy does not make it a status assertion by this lane (`commit 779d3b51b1`; `08-bmcp-protocol/protocol-index.zh-CN.md:217-231`).
 
 ### 6.6 Bilingual Pairing Completion
 
-The root Chinese index `08-bmcp-protocol/protocol-index.zh-CN.md` was completed by inserting 15 lines immediately before `## Unified 1.2.17 候选基线收敛台账（CANDIDATE）`; the inserted text is taken from the existing Chinese mirror at `docs/zh-CN/08-bmcp-protocol/protocol-index.md:219-233` (`blob c6fdaf62a1dad55b4db19dadaf2da7270a5a3897`; `08-bmcp-protocol/protocol-index.zh-CN.md`).
+The root Chinese index `08-bmcp-protocol/protocol-index.zh-CN.md` was completed by inserting 15 lines immediately before `## Unified 1.2.17 候选基线收敛台账（CANDIDATE）`; the inserted text is taken verbatim from the existing Chinese mirror at `docs/zh-CN/08-bmcp-protocol/protocol-index.md:219-233` (`blob c6fdaf62a1dad55b4db19dadaf2da7270a5a3897`; `08-bmcp-protocol/protocol-index.zh-CN.md`).
+
+The inserted 15 lines include the word `DECIDED`. They are a verbatim copy of another contributor's text, copied for EN/ZH pairing; that copied wording does not constitute this lane's status position or endorsement of the `DECIDED` label (`08-bmcp-protocol/protocol-index.zh-CN.md:217-231`; `docs/zh-CN/08-bmcp-protocol/protocol-index.md:219-233`; `commit 779d3b51b1`).
 
 The corresponding English source is `08-bmcp-protocol/protocol-index.md:221-235`, whose blob at the introducing commit is `7dd245bcbd5ed786c76035ea4643bae04dda7d81` (`blob 7dd245bcbd5ed786c76035ea4643bae04dda7d81`; `08-bmcp-protocol/protocol-index.md:221-235`).
 
@@ -363,7 +369,9 @@ After completion, the root Chinese file and the `docs/zh-CN` mirror have identic
 
 ### 6.7 Disposition
 
-The Phase 1 DECIDED segment has no supporting in-repository decision record in the examined `origin/main` evidence, while the same baseline contains an explicit candidate description and a statement that Owner approval was not obtained (`commit 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec`; `ARCHITECTURE_ROADMAP.md:11`; `04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md:22`).
+The `UNSUPPORTED IN-REPOSITORY` conclusion is supported by two contrary statements on `origin/main`: `ARCHITECTURE_ROADMAP.md:11` describes the work as being “into the `1.2.17` candidate baseline”; `04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md:22` states `Owner approval not obtained; implementation not verified.` (`commit 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec`; `ARCHITECTURE_ROADMAP.md:11`; `04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md:22`).
+
+This conclusion concerns whether an in-repository decision record supports the claim. It is independent of the external-file chronology: the chronology affects whether the current on-disk text can establish what the citing commits relied upon, not whether `origin/main` contains an in-repository decision record (`D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md`; `commit 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec`; `ARCHITECTURE_ROADMAP.md:11`; `04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md:22`).
 
 The disposition is registration only: the Phase 1 segment must either be supported by an in-repository decision record or be returned to CANDIDATE wording; this lane records the evidence and does not alter another contributor's text (`commit 779d3b51b1`; `commit 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec`).
 
