@@ -217,6 +217,31 @@ The reason is that branches can be reused, renamed, deleted, or referenced by ot
 
 `source_branch` is allowed to appear only in audit records and historical investigations; it must not participate in the true determination of `Owns()`.
 
+## R4.1 — Issue Association and Branch Negation for PR_BOUND (Event Schema v2)
+
+A `PR_BOUND` event at `refs/heads/aid-claim-events/<AID>/<event_id>` is the only evidence a pull request binding has. An event with `schema_version: 2` records two identity fields on top of the seven v1 required fields, and obeys two negative checks:
+
+| Field | Writer `bind_claim_to_pull_request.py` | Checker `check_work_item_uniqueness.py` |
+|---|---|---|
+| `issue_number` | Read from the claim record. When the claim records a number, `--issue` must equal it and it must be a real closing issue reference of the target pull request (GraphQL `closingIssuesReferences`); when the claim records `null`, no number may be supplied | Must equal the claim's `issue_number`. A claim that records a number is not bound by an event without one; a claim that records none is not bound by an event that carries one |
+| `source_branch` | Must equal the pull request's real head ref (GraphQL `headRefName`); a mismatch is `BRANCH_MISMATCH` and refuses the binding | Must equal the claim's `source_branch`; a mismatch does not bind |
+
+Both are **negative checks**: they can veto a binding but never establish one. Authorization still requires exactly one `PR_BOUND` event matching `work_item_id`, `related_pr` and `claim_ref_sha` (see R4: an equal branch name is not proof of pull request identity). The writer completes every check before publishing any blob, tree, commit or ref, so a refused binding leaves no write behind.
+
+### R4.1.1 — Compatibility Rule
+
+`PR_BOUND` is an append-only authorization: once a merge relied on it, a later tightening of the schema cannot retroactively make it unauthorized. Therefore:
+
+- `schema_version: 1` events **assert nothing** about `issue_number` or `source_branch`, so there is no contradiction to compare. They stay authorizing under the v1 contract, and both negative checks apply to v2 events only. The dispatch is by version, never by guessing from a missing field.
+- `schema_version: 2` is the contract for new events; a v2 event missing either field is malformed (`CLAIM_EVENT_INVALID`), not legacy.
+- The writer publishes v2 events only, so there is no legitimate path that creates a new v1 event.
+
+The 2026-12-01 inventory of main (`refs/heads/aid-claim-events/*`) found twelve `PR_BOUND` events, all v1: `AID-2026-448 → #1795`, `AID-2026-465 → #1844`, `AID-2026-466 → #1881`, `AID-2026-477 → #1895`, `AID-2026-478 → #1896`, `AID-2026-488 → #1907`, `AID-2026-489 → #1902`, `AID-2026-493 → #1908`, `AID-2026-494 → #1912`, `AID-2026-522 → #1864`, `AID-2026-540 → #1882`, `AID-2026-546 → #1893`.
+
+`AID-2026-466` is the case that decides the rule: its claim records `issue_number: 1701`, while the v1 event binding it carries no `issue_number` at all. Applying "a claim that records a number must be matched by an event that records it" unconditionally to v1 events would retroactively revoke a binding that already decided the merge of #1881. The rule is therefore: **"a claim that records an issue must be matched by a v2 event that records the same issue"**. For v1 events an absent field means "not asserted" and is never compared with the claim.
+
+Residual: a claim created before `--issue` recorded `issue_number: null` and is immutable, so its binding can only record `issue_number: null` and carries no verifiable issue association. New claims should pass `--issue`.
+
 ## R5 — `manifest_path` Does Not Constitute Ownership Evidence
 
 System B's:
