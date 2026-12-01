@@ -52,7 +52,7 @@ document_metadata:
 
 Architecture is the single source of truth. Implementation, CI gates, migration plans, and evidence must conform to accepted architecture contracts. Code completion or green CI does not independently establish architectural acceptance.
 
-## 2. Three Strategic Pillars
+## 2. Four Logical Architecture Pillars
 
 ### Pillar A — Specification Baseline Convergence
 
@@ -74,7 +74,15 @@ The authoritative mapping from four logical pillars to thirteen physical crates 
 
 The thirteen physical crates remain in `Cargo.toml`. The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized.
 
+The four logical pillars must not be interpreted as four physical crates: the mapping above groups thirteen physical crates into four logical pillars, and no physical crate is merged, removed, or re-created by that grouping.
+
 Ruling date 2026-12-01, OWNER DECIDED, zero code rework.
+
+**Decision provenance and status:**
+
+- Source: `OWNER_RULING_20261201.md`, Ruling 1.
+- Status: `DECIDED` — authoritative owner decision of 2026-12-01.
+- Decision date: `2026-12-01`.
 
 Prove an executable end-to-end path through `crates/brain-cli`. D remains the sole logical Fence/Cursor issuer (`DECIDED`); local SQLite auto-increment sequence divergence is prohibited. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` under the storage admission and automatic promotion conditions defined in `10-storage-consistency/`.
 
@@ -112,7 +120,7 @@ The physical crate count MUST remain thirteen; merging logical pillars MUST NOT 
 
 **Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
 
-## 2.1 Crate Topology (Owner Ruling 2026-12-01)
+## 2.2 Crate Topology — Physical Crate Inventory (Owner Ruling 2026-12-01)
 
 The owner-approved topology distinguishes four logical pillars from the thirteen physical Cargo crates. The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
 
