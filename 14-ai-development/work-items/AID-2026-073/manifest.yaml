@@ -69,15 +69,26 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. A same-session review of a self-authored test cannot supply independence, so none is claimed. The reverse-verification is the evidence that the tests bind the behaviour, and it is reproducible by anyone reading the record."
-
-# ---------------------------------------------------------------------------
-# #1045 is closed and #1058 is open. This entry names both; it does not claim
-# that either Issue's acceptance is met, and it does not claim the second hole
-# in #1058 -- REQUIRED_JOB_IDS membership is still bound by no test.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. A same-session review of a self-authored test cannot supply independence, so none is claimed. The reverse-verification is the evidence that the tests bind the behaviour, and it is reproducible by anyone reading the record."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # #1045 is closed and #1058 is open. This entry names both; it does not claim
+  # # that either Issue's acceptance is met, and it does not claim the second hole
+  # # in #1058 -- REQUIRED_JOB_IDS membership is still bound by no test.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

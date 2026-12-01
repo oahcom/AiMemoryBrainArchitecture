@@ -1,0 +1,97 @@
+work_item_id: AID-2026-563
+title: "Remove the AID-2026-518 title residue from the AID-2026-543 executed prompt snapshot"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "Changes one title line of an existing non-canonical executed prompt snapshot and re-pins its recorded identity. It does not change any validator, gate script, baseline, workflow, claim rule or implementation content."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "038d9ea500e5f45279acf9e01d2335eedbecba82"
+
+scope:
+  objective: >-
+    Land on main the correction that removes the pre-renumber work-item title
+    residue from the AID-2026-543 executed prompt snapshot, and keep the
+    recorded prompt identity (sha256, byte length, git blob) in sync with the
+    corrected bytes.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-543/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-543/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-563/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the prompt snapshot body beyond the title line"
+    - "Changing AID-2026-543 implementation content, tests or review status"
+    - "Changing any validator, gate script, baseline, workflow, ruleset or required context"
+    - "Updating, deleting or re-pointing any existing aid-claims ref"
+  contract:
+    - "The AID-2026-543 executed prompt snapshot title names AID-2026-543."
+    - "No other byte of the AID-2026-543 executed prompt snapshot changes."
+    - "prompt_sha256, executed_prompt_sha256, executed_prompt_bytes and prompt_file_blob_sha in the AID-2026-543 manifest equal the committed snapshot bytes."
+    - "The AID-2026-543 session-evidence recorded identity equals the committed snapshot bytes."
+
+evidence: "14-ai-development/work-items/AID-2026-563/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-563/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-563/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-543/manifest.yaml"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-563/prompt-v1.md"
+    executed_prompt_sha256: "f5be5176ff736692e790e1b97a3793a676401a6e3b588c4eafe9a2ce9f0b4f8d"
+    executed_prompt_bytes: 4271
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-563/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-563/prompt-v1.md"
+prompt_sha256: "f5be5176ff736692e790e1b97a3793a676401a6e3b588c4eafe9a2ce9f0b4f8d"
+prompt_file_blob_sha: "cdb1f5c1ace8b4d0a3b296a989ce28cbe730246a"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The AID-2026-543 prompt snapshot title is corrected to AID-2026-543 and the
+    prompt identity pins are re-synchronized in the AID-2026-543 manifest and
+    session-evidence. Independent exact-Head review and Owner acceptance are
+    not asserted.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-543/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-543/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-563/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-563/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-563/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/check_document_management.py --require-changed 038d9ea500e5f45279acf9e01d2335eedbecba82: exit 0"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit Head: exit 0"
+    - "python scripts/ci/check_repository_hygiene.py --base 038d9ea500e5f45279acf9e01d2335eedbecba82 --head Head: exit 0"

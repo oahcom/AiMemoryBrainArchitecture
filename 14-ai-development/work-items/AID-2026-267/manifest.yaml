@@ -100,3 +100,14 @@ implementation:
     - "Standalone probes record raw rc/stderr for required-only, exception and None payloads."
     - "Two source mutations are detected by targeted tests; original raw_rc=0 and mutated raw_rc=1."
     - "All 16 branch-required contexts have completed SUCCESS check runs on the refreshed exact head."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -60,9 +60,20 @@ independent_reviewer: NOT_ASSIGNED
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: NOT_ASSIGNED
-  report_ref: ""
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   report_ref: ""
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

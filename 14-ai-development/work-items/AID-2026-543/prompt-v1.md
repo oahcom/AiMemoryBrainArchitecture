@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Executed prompt snapshot - AID-2026-518
+# Executed prompt snapshot - AID-2026-543
 
 本文件是本次 AI 会话实际投递的 prompt 原文拼接：第一段为初始材料，第二段为同一会话的后续交付格式收紧材料。两段均为逐字副本。
 
