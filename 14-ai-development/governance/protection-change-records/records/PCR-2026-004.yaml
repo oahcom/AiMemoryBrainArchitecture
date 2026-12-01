@@ -1,0 +1,85 @@
+schema_version: 1
+record_id: PCR-2026-004
+recorded_at: "2026-12-01T05:49:23Z"
+change_type: observed_drift
+
+detection:
+  detected_at: "2026-12-01T05:20:19Z"
+  detected_by: "PROTECTION-RECORD package, live GET /branches/main/protection"
+  detection_method: "github branch protection API, full endpoint, HTTP 200, 23 contexts, all checks app_id 15368"
+
+attribution:
+  status: unattributable
+  actor: null
+  actor_identity: null
+  source: "GitHub audit log unavailable (GET /orgs/oahcom/audit-log -> HTTP 404, personal account)"
+  explanation: >-
+    Merge group payload dependencies appeared as a required context without a
+    protection-change record. AID-2026-504 later recorded the platform as
+    already requiring 23 contexts; that observation postdates the write.
+
+change:
+  changed_at: null
+  changed_at_status: unknown
+  observed_interval:
+    from: "2026-12-01T04:52:23Z"
+    to: "2026-12-01T05:20:19Z"
+  before:
+    contexts_count: 22
+    fingerprint: null
+    completeness: partial
+  after:
+    contexts_count: 23
+    fingerprint:
+      allow_deletions: false
+      allow_force_pushes: false
+      allow_fork_syncing: false
+      block_creations: false
+      contexts:
+        - "BMCP conformance suite (hard gate)"
+        - "BMCP protocol index (hard gate)"
+        - "Bilingual docs coverage (ratchet)"
+        - "Branch freshness vs base"
+        - "Claim authority drift"
+        - "GOV-DOC-001 structural checks"
+        - "GOV-DOC-002 metadata checks"
+        - "Merge group coverage"
+        - "Merge group payload dependencies"
+        - "Repository hygiene (hard gate)"
+        - "Required context drift"
+        - "Rust clippy (hard gate)"
+        - "Rust doctests (hard gate)"
+        - "Rust format (hard gate)"
+        - "Schema non-empty audit (hard gate)"
+        - "Session Evidence"
+        - "Session Evidence self-test (base)"
+        - "Session Evidence self-test (head)"
+        - "Session identity preflight"
+        - "Session identity ratchet"
+        - "Work-item claim uniqueness"
+        - "audit"
+        - "rust-workspace-test"
+      enforce_admins: true
+      lock_branch: false
+      required_conversation_resolution: false
+      required_linear_history: false
+      required_pull_request_reviews: null
+      required_signatures: false
+      strict: true
+    completeness: full
+  diff:
+    only_base: []
+    only_live:
+      - "Merge group payload dependencies"
+    changed: []
+
+governance:
+  aid: AID-2026-552
+  pr: null
+  authorization_status: retrospective_unattributed
+
+evidence:
+  - "Live GET headers Date: Tue, 01 Dec 2026 05:20:19 GMT; raw payload stored as prot-rec-live.json."
+  - "23 checks, all app_id 15368 (GitHub Actions App)."
+  - "Baseline reconciled 22 -> 23 by #1916 (AID-2026-504) after this observation."
+  - "AID-2026-504/session-evidence.md: 'Verified platform state: 23 required contexts on main'."

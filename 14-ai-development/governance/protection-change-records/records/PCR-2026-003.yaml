@@ -1,0 +1,53 @@
+schema_version: 1
+record_id: PCR-2026-003
+recorded_at: "2026-12-01T05:49:23Z"
+change_type: observed_drift
+
+detection:
+  detected_at: "2026-12-01T05:40:00Z"
+  detected_by: "AID-2026-477 required-context snapshot observation"
+  detection_method: >-
+    Live GET /branches/main/protection captured while reconciling
+    scripts/ci/config/main-required-contexts.json
+
+attribution:
+  status: unattributable
+  actor: null
+  actor_identity: null
+  source: "GitHub audit log unavailable (GET /orgs/oahcom/audit-log -> HTTP 404, personal account)"
+  explanation: >-
+    The three contexts were added to the live protection payload by an
+    unattributed API write. #1863 later reconciled the fingerprint baseline,
+    but that merge time is not the mutation time and is not treated as one.
+
+change:
+  changed_at: null
+  changed_at_status: unknown
+  observed_interval:
+    from: "2026-11-30T19:03:30Z"
+    to: "2026-12-01T05:40:00Z"
+  before:
+    contexts_count: 19
+    fingerprint: null
+    completeness: partial
+  after:
+    contexts_count: 22
+    fingerprint: null
+    completeness: partial
+  diff:
+    only_base: []
+    only_live:
+      - "Required context drift"
+      - "Claim authority drift"
+      - "Merge group coverage"
+    changed: []
+
+governance:
+  aid: AID-2026-552
+  pr: null
+  authorization_status: retrospective_unattributed
+
+evidence:
+  - "scripts/ci/config/main-required-contexts.json inventory source string: 'observed at 2026-12-01T05:40:00Z for AID-2026-477'."
+  - "Baseline reconciled 19 -> 22 by 07b7ddba4 (#1863, committed 2026-12-01T04:52:23+0800); that time is the reconciliation time, not the mutation time."
+  - "Effect: Repository hygiene (hard gate) went red on every PR because the declaration block and the platform disagreed."

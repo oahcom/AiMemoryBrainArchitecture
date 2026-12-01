@@ -1,0 +1,180 @@
+work_item_id: AID-2026-552
+title: "Make branch-protection changes provably recorded"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change tightens an existing CI exit criterion, adds a new repository-local
+  governance checker with tests and a workflow, and adds append-only historical
+  records. It does not write branch protection or rulesets, does not add or
+  remove required contexts, does not modify the declared-context block, and
+  does not turn the 403 credential path into a pass.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "224630c34c334beae3882bd6ff9f2ee85c3e0fda"
+prompt_id: AID-2026-552-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+prompt_file_blob_sha: "3f0b68244d1acaf2711c2cbe615d51991f9f0157"
+prompt_sha256: "a06d3a4c881bfe78a44af96aa751bccbe1b73aa1a0135389bf9260443332ec26"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close the gap in which branch protection was changed with no record: fail
+    the fingerprint checker on any change instead of only on a loosening, and
+    require every accepted baseline update to carry an append-only record that
+    states what changed, what was observed, and that the actor is unknowable.
+  issue_refs: []
+  in_scope:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "scripts/ci/check_protection_change_records.py"
+    - "scripts/ci/test_check_protection_change_records.py"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/schema.json"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-001.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-002.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-003.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-004.yaml"
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not PATCH branch protection or write rulesets."
+    - "Do not add or remove required status contexts."
+    - "Do not change the declared-check-contexts block or its prose."
+    - "Do not change 403 handling to a pass or warning."
+    - "Do not exclude a tightening from drift detection."
+    - "Do not fabricate an AID, actor, timestamp or review verdict."
+  change_boundary: >-
+    Only the fingerprint exit criterion, the new record checker, its records and
+    workflow, and the corresponding tests change. Live protection, the required
+    context set, the declaration block and the credential handling are untouched.
+
+evidence:
+  - >-
+    GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection on
+    2026-12-01T05:20:19Z returned HTTP 200 with strict=true and 23 required
+    contexts, all checks app_id 15368.
+  - >-
+    GET /orgs/oahcom/audit-log returns HTTP 404, so no actor-level attribution
+    for any protection mutation is obtainable.
+  - >-
+    git log -S "return 1 if loosened else 0" origin/main -- scripts/ci/check_protection_fingerprint.py
+    matched only 2dc3d17e1, the commit that introduced the line: the criterion
+    had never been tightened on main.
+  - >-
+    PR #1840 (CHANGED>0 -> exit 1) is CLOSED, merged=false, closedAt
+    2026-11-30T19:10:01Z; its implementation is absent from main.
+  - >-
+    PR #1794 (protection-change-records) is CLOSED, merged=false, closedAt
+    2026-11-30T19:09:07Z.
+  - >-
+    The fingerprint baseline was reconciled after the fact three times:
+    #1795 (16 -> 19), #1863 (19 -> 22), #1916 (22 -> 23), each with no record
+    of the corresponding protection write.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/governance/protection-change-records/README.md"
+    relationship: normative
+  - path: "14-ai-development/governance/protection-change-records/schema.json"
+    relationship: schema
+  - path: "scripts/ci/check_protection_change_records.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_change_records.py"
+    relationship: implementation
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: implementation
+  - path: ".github/workflows/protection-change-records.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: "NOT_AVAILABLE"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+    executed_prompt_sha256: "a06d3a4c881bfe78a44af96aa751bccbe1b73aa1a0135389bf9260443332ec26"
+    executed_prompt_bytes: 3146
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    adjudication_conversation: "6b0e5cdf-922c-83ec-ba05-8a602b0230a2"
+    adjudication_reply: "D:/code/chatgpt-session-ops/scripts/replies/reply-6b0e5cdf-133816.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Restored the tightened exit criterion lost with #1840: the full comparison
+    path (REST and GraphQL) now returns 1 whenever any field changed and 0 only
+    when the live payload equals the approved baseline. Added report_context_drift
+    so ONLY_BASE / ONLY_LIVE / BASE_COUNT / LIVE_COUNT / RESULT are printed for
+    both data paths. compare() classification and the summary branch's fail-closed
+    return 2 are unchanged.
+
+    Added an append-only change-record mechanism: a schema, a checker that
+    enforces schema validity, unique ids, immutability of records already on the
+    base ref, an existing work-item manifest for every new record, honesty rules
+    for unattributable changes, and the rule that a fingerprint baseline edit
+    requires a matching new record. Four retrospective records backfill the drift
+    that was never recorded: strict true -> false -> true, 16 -> 19, 19 -> 22,
+    22 -> 23. Every one is marked retrospective_unattributed with a null actor
+    and a null changed_at.
+
+    Added a workflow that runs the checker on pull_request, merge_group,
+    push: main and workflow_dispatch. It is not added as a required context.
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "scripts/ci/check_protection_change_records.py"
+    - "scripts/ci/test_check_protection_change_records.py"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/schema.json"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-001.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-002.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-003.yaml"
+    - "14-ai-development/governance/protection-change-records/records/PCR-2026-004.yaml"
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest test_check_protection_change_records test_check_protection_fingerprint -> 84 tests, OK"
+    - "Unapproved context addition on the REST path -> exit 1, ONLY_LIVE (1), RESULT: FAIL"
+    - "Unapproved context addition on the GraphQL path -> exit 1, RESULT: FAIL"
+    - "Unchanged live payload -> exit 0, ONLY_BASE (0), ONLY_LIVE (0), RESULT: PASS"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."

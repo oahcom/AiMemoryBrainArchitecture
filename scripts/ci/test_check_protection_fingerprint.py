@@ -922,6 +922,115 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(calls, ["full"])
 
+    def test_unapproved_context_addition_fails_full_comparison(self):
+        live = payload()
+        live["required_status_checks"]["contexts"] = list(CONTEXTS) + [
+            "Injected extra context"
+        ]
+        live["required_status_checks"]["checks"] = [
+            {"context": name, "app_id": 15368}
+            for name in live["required_status_checks"]["contexts"]
+        ]
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("DIRECTION=TIGHTENED", out)
+        self.assertIn("ONLY_LIVE (1):", out)
+        self.assertIn("  Injected extra context", out)
+        self.assertIn("BASE_COUNT: 16", out)
+        self.assertIn("LIVE_COUNT: 17", out)
+        self.assertIn("RESULT: FAIL", out)
+
+    def test_unchanged_live_protection_exits_zero_with_empty_diff(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)]
+            )
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("ONLY_BASE (0):", out)
+        self.assertIn("ONLY_LIVE (0):", out)
+        self.assertIn("RESULT: PASS", out)
+
+    def test_baseline_context_missing_live_still_fails(self):
+        recorded = baseline_document()
+        recorded["fingerprint"]["contexts"] = sorted(
+            list(CONTEXTS) + ["Merge group coverage"]
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            Path(path).write_text(
+                json.dumps(recorded, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = self.run_main(
+                ["--endpoint", "full", "--fingerprint", str(path)]
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("ONLY_BASE (1):", out)
+        self.assertIn("  Merge group coverage", out)
+        self.assertIn("RESULT: FAIL", out)
+
+    def test_graphql_path_applies_the_same_any_change_rule(self):
+        live = payload()
+        live["required_status_checks"]["contexts"] = list(CONTEXTS) + [
+            "Injected extra context"
+        ]
+        live["required_status_checks"]["checks"] = [
+            {"context": name, "app_id": 15368}
+            for name in live["required_status_checks"]["contexts"]
+        ]
+        node = {
+            "requiresStatusChecks": True,
+            "requiresStrictStatusChecks": True,
+            "requiresApprovingReviews": False,
+            "requiredApprovingReviewCount": 0,
+            "requiresCodeOwnerReviews": False,
+            "dismissesStaleReviews": False,
+            "isAdminEnforced": True,
+            "requiresCommitSignatures": False,
+            "requiresLinearHistory": False,
+            "allowsForcePushes": False,
+            "allowsDeletions": False,
+            "blocksCreations": False,
+            "requiresConversationResolution": False,
+            "lockBranch": False,
+            "isPolicyOverrideAllowed": False,
+            "requiredStatusCheckContexts": list(CONTEXTS) + [
+                "Injected extra context"
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: (_ for _ in ()).throw(
+                    checker.ApiError("GitHub protection API HTTP 401", 401)
+                ),
+                graphql_fetcher=lambda repo, branch, token: node,
+            )
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("PROTECTION SOURCE: GraphQL branchProtectionRules", out)
+        self.assertIn("ONLY_LIVE (1):", out)
+        self.assertIn("RESULT: FAIL", out)
+
 
 if __name__ == "__main__":
     unittest.main()

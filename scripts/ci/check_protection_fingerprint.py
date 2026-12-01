@@ -596,6 +596,25 @@ def compare(
     return changed, loosened, tightened
 
 
+def report_context_drift(recorded: list[str], live: list[str]) -> bool:
+    """Print the required-context set diff; return True when the sets differ."""
+    base = set(recorded)
+    live_set = set(live)
+    only_base = sorted(base - live_set)
+    only_live = sorted(live_set - base)
+    print(f"ONLY_BASE ({len(only_base)}):")
+    for context in only_base or ["(none)"]:
+        print(f"  {context}")
+    print(f"ONLY_LIVE ({len(only_live)}):")
+    for context in only_live or ["(none)"]:
+        print(f"  {context}")
+    print(f"BASE_COUNT: {len(recorded)}")
+    print(f"LIVE_COUNT: {len(live)}")
+    drifted = bool(only_base or only_live)
+    print(f"RESULT: {'FAIL' if drifted else 'PASS'}")
+    return drifted
+
+
 def report_unverifiable_fields(
     fields: tuple[str, ...] = UNVERIFIABLE_FIELDS,
 ) -> None:
@@ -846,12 +865,19 @@ def main(
                 unverifiable = frozenset(
                     set(FINGERPRINT_FIELDS) - set(GRAPHQL_VERIFIABLE_FIELDS)
                 )
-                _, loosened, _ = compare(
+                changed, loosened, tightened = compare(
                     baseline["fingerprint"], live_full, unverifiable
                 )
             else:
-                _, loosened, _ = compare(baseline["fingerprint"], live_full)
-            return 1 if loosened else 0
+                changed, loosened, tightened = compare(
+                    baseline["fingerprint"], live_full
+                )
+            report_context_drift(
+                baseline["fingerprint"]["contexts"], live_full["contexts"]
+            )
+            # Any change, including a tightening, must fail: an unrecorded
+            # protection change is a governance defect, not an improvement.
+            return 1 if changed else 0
 
         assert live_summary is not None
         compare_summary(

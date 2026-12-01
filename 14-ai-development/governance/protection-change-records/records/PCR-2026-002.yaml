@@ -1,0 +1,52 @@
+schema_version: 1
+record_id: PCR-2026-002
+recorded_at: "2026-12-01T05:49:23Z"
+change_type: observed_drift
+
+detection:
+  detected_at: "2026-11-30T08:45:00Z"
+  detected_by: "STRICT-LIVELOCK package, live GET /branches/main/protection"
+  detection_method: "github branch protection API, full endpoint, HTTP 200"
+
+attribution:
+  status: unattributable
+  actor: null
+  actor_identity: null
+  source: "GitHub audit log unavailable (GET /orgs/oahcom/audit-log -> HTTP 404, personal account)"
+  explanation: >-
+    No repository commit declares this protection write. The three contexts
+    were declared required by #1663 and #1664 after they already appeared in
+    the live protection payload, so the write itself has no owner on record.
+
+change:
+  changed_at: null
+  changed_at_status: unknown
+  observed_interval:
+    from: "2026-11-28T00:00:00Z"
+    to: "2026-11-30T08:45:00Z"
+  before:
+    contexts_count: 16
+    fingerprint: null
+    completeness: partial
+  after:
+    contexts_count: 19
+    fingerprint: null
+    completeness: partial
+  diff:
+    only_base: []
+    only_live:
+      - "Session identity ratchet"
+      - "Work-item claim uniqueness"
+      - "Session identity preflight"
+    changed: []
+
+governance:
+  aid: AID-2026-552
+  pr: null
+  authorization_status: retrospective_unattributed
+
+evidence:
+  - "FINGERPRINT-DRIFT.md section 1: live payload measured 19 contexts, baseline still 16; ONLY_BASE empty, ONLY_LIVE the three contexts above."
+  - "FINGERPRINT-DRIFT.md section 8.6: AID-2026-007/evidence.md line 159 states 'Session identity ratchet' is not configured as required and 'The required check contexts remain 16'."
+  - "STRICT-LIVELOCK.md line 35: live GET on 2026-11-30 reported 19 required contexts, all with app_id 15368."
+  - "Baseline was reconciled 16 -> 19 only later, by #1795 merged 2026-11-30T19:03:30Z."
