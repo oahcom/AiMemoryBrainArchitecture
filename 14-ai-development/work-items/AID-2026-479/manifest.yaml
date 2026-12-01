@@ -120,7 +120,8 @@ scope:
     - "A context-resolution failure is INCOMPLETE and returns exit 2; it must not silently pass with empty PR data."
     - "The existing branch-freshness self-check remains wired, and the PR-context resolver has its own focused self-check."
     - "The work item does not assert that the modified workflows have executed in GitHub Actions."
-  evidence:
+
+evidence:
     - "Repository: oahcom/AiMemoryBrainArchitecture."
     - "Base branch: main."
     - "Base commit: e4f1ce748707a165a93a76fb2b987229061e4cd1."
