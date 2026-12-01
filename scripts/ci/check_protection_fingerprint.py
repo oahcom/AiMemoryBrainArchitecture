@@ -593,7 +593,27 @@ def compare(
         f"PROTECTION FINGERPRINT: {changed} field(s) changed, "
         f"{loosened} loosened, {tightened} tightened"
     )
+    report_context_drift(recorded["contexts"], live["contexts"])
     return changed, loosened, tightened
+
+
+def report_context_drift(recorded: list[str], live: list[str]) -> None:
+    """Print the full per-context diff; counts alone hide which check moved."""
+    base, observed = set(recorded), set(live)
+    if base == observed:
+        return
+    only_base = sorted(base - observed)
+    only_live = sorted(observed - base)
+    print("PROTECTION_CONTEXT_DRIFT")
+    print("ONLY_BASE:")
+    for context in only_base or ["(none)"]:
+        print(f"  - {context}")
+    print("ONLY_LIVE:")
+    for context in only_live or ["(none)"]:
+        print(f"  - {context}")
+    print(f"BASE_COUNT: {len(base)}")
+    print(f"LIVE_COUNT: {len(observed)}")
+    print("RESULT: FAIL")
 
 
 def report_unverifiable_fields(
@@ -846,12 +866,14 @@ def main(
                 unverifiable = frozenset(
                     set(FINGERPRINT_FIELDS) - set(GRAPHQL_VERIFIABLE_FIELDS)
                 )
-                _, loosened, _ = compare(
+                changed, _, _ = compare(
                     baseline["fingerprint"], live_full, unverifiable
                 )
             else:
-                _, loosened, _ = compare(baseline["fingerprint"], live_full)
-            return 1 if loosened else 0
+                changed, _, _ = compare(baseline["fingerprint"], live_full)
+            # Any difference from the recorded baseline is unauthorized here:
+            # authorization means the baseline was updated in the same merged PR.
+            return 1 if changed else 0
 
         assert live_summary is not None
         compare_summary(
