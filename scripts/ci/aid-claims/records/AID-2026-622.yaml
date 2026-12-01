@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-622
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1992
+  pull_request_number: null
+  source_branch: feat/2026-12-01-authz-reason-codes
+  created_at: "2026-12-01T12:10:49Z"
+  expires_at: "2026-12-15T12:10:49Z"
+  nonce: "17d54b75d3e571d67c5aa1064f28bd57"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-622/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-622
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
