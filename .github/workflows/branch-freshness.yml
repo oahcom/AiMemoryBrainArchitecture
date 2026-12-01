@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   freshness:
@@ -39,10 +40,15 @@ jobs:
       - name: Self-check the branch freshness gate
         run: python3 scripts/ci/test_check_branch_freshness.py
 
-      - name: Check the branch contains its base
+      - name: Self-check PR context resolution
+        run: python3 scripts/ci/test_pr_context.py
+
+      - name: Resolve current PR context
         env:
-          # A queue candidate is fresh against the queue's base, never against
-          # the PR's recorded base, so merge_group must use base_sha.
-          BASE_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
+      - name: Check the branch contains its base
         run: python3 scripts/ci/check_branch_freshness.py
