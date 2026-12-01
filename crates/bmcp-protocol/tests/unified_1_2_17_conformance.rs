@@ -120,6 +120,18 @@ fn common_properties(schema: &Value) -> &Map<String, Value> {
         .unwrap_or_else(|| panic!("commonEnvelope.properties is not an object"))
 }
 
+fn schema_envelope_consts(schema: &Value) -> BTreeMap<String, String> {
+    common_properties(schema)
+        .iter()
+        .filter_map(|(field, property)| {
+            property
+                .get("const")
+                .and_then(Value::as_str)
+                .map(|value| (field.clone(), value.to_owned()))
+        })
+        .collect()
+}
+
 fn properties_for<'a>(schema: &'a Value, branch: &'a Value) -> BTreeMap<String, &'a Value> {
     let mut result = BTreeMap::new();
     for (name, value) in common_properties(schema) {
@@ -519,6 +531,66 @@ fn error_for_missing(
 }
 
 #[test]
+fn common_envelope_consts_are_enforced() {
+    let schema = schema();
+    let expected = schema_envelope_consts(&schema);
+
+    assert_eq!(expected.len(), 5);
+
+    assert_eq!(
+        expected.get("schema_artifact_revision").map(String::as_str),
+        Some(bmcp_protocol::BMCP_SCHEMA_ARTIFACT_REVISION)
+    );
+    assert_eq!(
+        expected.get("schema_version").map(String::as_str),
+        Some(bmcp_protocol::BMCP_WIRE_SCHEMA_VERSION)
+    );
+
+    for (field, expected_value) in &expected {
+        for spec in specs::BRANCHES {
+            let actual = spec
+                .envelope_consts
+                .iter()
+                .find(|(name, _)| *name == field)
+                .map(|(_, value)| (*value).to_owned());
+
+            assert_eq!(
+                actual.as_deref(),
+                Some(expected_value.as_str()),
+                "{}: generated envelope const differs for {}",
+                spec.message_type,
+                field
+            );
+
+            let mut message = minimal_object(
+                &schema,
+                branches(&schema)
+                    .iter()
+                    .find(|branch| schema_message_type(branch) == spec.message_type)
+                    .expect("schema branch exists"),
+            );
+
+            message[field] = json!("deliberately-wrong-envelope-const");
+
+            assert!(
+                matches!(
+                    validate_unified_1_2_17_envelope(&message),
+                    Err(Unified1217Error::ConstMismatch {
+                        field: actual_field,
+                        expected: actual_expected,
+                        ..
+                    }) if actual_field == field.as_str()
+                        && actual_expected == expected_value.as_str()
+                ),
+                "{}: validator accepted wrong envelope const {}",
+                spec.message_type,
+                field
+            );
+        }
+    }
+}
+
+#[test]
 fn generated_table_matches_schema_for_all_branches() {
     let schema = schema();
     let schema_types: BTreeSet<String> =
@@ -599,6 +671,18 @@ fn generated_table_matches_schema_for_all_branches() {
             sorted(schema_declared),
             sorted(table_declared),
             "{message_type}: declared differs"
+        );
+
+        let expected_envelope_consts = schema_envelope_consts(&schema);
+        let actual_envelope_consts: BTreeMap<String, String> = spec
+            .envelope_consts
+            .iter()
+            .map(|(field, value)| ((*field).to_owned(), (*value).to_owned()))
+            .collect();
+
+        assert_eq!(
+            expected_envelope_consts, actual_envelope_consts,
+            "{message_type}: envelope_consts differ"
         );
 
         let expected_enums = schema_enums(branch);

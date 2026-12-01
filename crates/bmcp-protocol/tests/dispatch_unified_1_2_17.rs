@@ -34,6 +34,10 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
 
     set_string(&mut object, "message_type", spec.message_type);
 
+    for (field, expected) in spec.envelope_consts {
+        set_string(&mut object, field, expected);
+    }
+
     for (field, allowed) in spec.enums {
         set_string(&mut object, field, allowed[0]);
     }
