@@ -33,22 +33,19 @@ Related tracking issue: NONE.
 
 ## Actual AI input
 
-- `conv_id`: `6b0eaf18-0828-83ec-9345-279f2e251204`
-- Account: `acct1`
-- Channel: direct session connection, PoW channel
+- `conv_id`: `6b0eaf18-0828-83ec-9345-279f2e251204`, account `acct1`, direct
+  session connection over the PoW channel.
 
 implementing_ai_session: 6b0eaf18-0828-83ec-9345-279f2e251204
 
-The implementing_ai_session value is the platform conversation ID. Its
-platform-side provenance is not independently verified.
-
-The adjudication prompt is `M03-C-prompt-1.md` (19364 bytes, SHA-256
-`de60fc9e0cdef4d9e7e0a2ab9f24067b758962db68c0e64d4c6d8f18e1f1df1f`), held in
-the operating session's round directory rather than in this repository, so its
-provenance is NOT_VERIFIED. The reply that carries the ruling is
-`reply-6b0eaf18-192907.md` (SHA-256
-`9ee7ce3def3b7b4202f09437fc54b88009c6269a4051ad0349eed33a3344d9c4`), also
-outside the repository.
+The value is the platform conversation ID; its platform-side provenance is not
+independently verified. The adjudication prompt (`M03-C-prompt-1.md`, 19364
+bytes, SHA-256
+`de60fc9e0cdef4d9e7e0a2ab9f24067b758962db68c0e64d4c6d8f18e1f1df1f`) and the
+reply that carries the ruling (`reply-6b0eaf18-192907.md`, SHA-256
+`9ee7ce3def3b7b4202f09437fc54b88009c6269a4051ad0349eed33a3344d9c4`) are held in
+the operating session's stores, not in this repository, so their provenance is
+NOT_VERIFIED.
 
 ## AI-visible output
 

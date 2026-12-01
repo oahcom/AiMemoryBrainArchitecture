@@ -15,6 +15,17 @@ base_branch: main
 base_commit_sha: "017cc3a90c3139d7347fcb5eb06af7aa3924e57b"
 tracking_issue: "NONE"
 
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
 scope:
   objective: "Close the memory-compiler evidence and recovery divergences a specification readback found, within the M03-C file ownership boundary (src/evidence.rs, src/lib.rs, tests/evidence.rs)."
   in_scope:
