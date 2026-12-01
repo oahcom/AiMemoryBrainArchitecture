@@ -28,6 +28,11 @@ Measured on: `f28e23cbcd3530118bc39b9c91bab6cc9bf1e139`
 (`test(storage): close SC-17 cross-store authority and SC-10 multi-replica convergence`),
 base `origin/main` = `d448fd6f657c70e6748870745848e81989e65983`.
 
+Scope caveat: these three gate results correspond to head `f28e23cbcd`. Every later commit on this
+branch is documentation only (`9355fb56e4`, `36dbe78b8e` and successors under
+`14-ai-development/work-items/AID-2026-905/`), so the code tree is unchanged and these results still
+apply to it; they do **not** apply to any later commit that touches `crates/`.
+
 ## Build environment (required on this machine)
 
 ```
