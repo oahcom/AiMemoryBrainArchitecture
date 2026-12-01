@@ -1,0 +1,73 @@
+work_item_id: AID-2026-602
+title: "Scope the compiler publication dependency closure to the producer work item and bind lease fencing to the staging record"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Changes how the production publication authority decides dependency completeness and lease staleness. Both were computed from artifact-wide and caller-supplied values; a wrong answer either publishes on another producer's dependency edges or lets a superseded worker through. Rust only: no storage, schema, workflow, gate or governance behaviour is changed."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#25"
+prompt_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+prompt_sha256: "f1f512e25bfbc0cb8a14ce7b79702fb050053dc6eb75f609806a513c454491d1"
+prompt_file_blob_sha: "170ced3118439885ddbd4519cc53627f159c29f3"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Make the production publication authority report dependency completeness and lease staleness from durable records bound to this producer work item, and keep the two fields with no authoritative issuer fail-closed."
+  in_scope:
+    - "Read dependency edges through the producer work item instead of an artifact-wide count."
+    - "Compare the registered edge set, scope and lineage with the staged closure and the admitted request."
+    - "Reject a lease whose operation or generation disagrees with the staging record."
+    - "Correct the stale comment on the two proof fields that remain false."
+    - "Add six regression tests, each red on the previous implementation."
+  out_of_scope:
+    - "ForgetFence revalidation at the gate; the opaque cursor has no defined mapping to the observed generation."
+    - "Durable work-state reading; it needs a read-only getter in admission.rs."
+    - "I authorization wiring; the decision subject binding is OPEN."
+    - "Storage preparation generation binding; the storage trait exposes no generation accessor."
+  constraints:
+    - "One production file: crates/memory-compiler/src/publication_authority.rs."
+    - "No change to admission.rs, evidence.rs, lib.rs, Cargo.toml or any other crate."
+
+evidence:
+  - type: divergence_table
+    description: "Five divergences were measured with a throwaway probe before the change: foreign work item edges complete the closure; a divergent source set completes it; a divergent scope completes it; the proof echoes the caller's lease generation; an advanced fence leaves the proof byte-identical. The first three are fixed here, the last two are recorded."
+    verification_status: VERIFIED
+  - type: test_red_then_green
+    description: "Six new tests fail against the unmodified production code (10 passed, 6 failed) and pass after it (126 passed, 0 failed in the lib target; 160 across the crate). cargo clippy -D warnings and cargo fmt --check are clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-602/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/publication_authority.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#25"
+    implementing_ai_session: 6b0eae44-6618-83ec-a445-f5a18cc23530
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: "PR #1994 carries the change; it is open, not merged. The registration carrier (this manifest, the prompt snapshot and the INDEX row) is authored in a separate carrier pull request so the code review stays free of bookkeeping."
+  files_changed:
+    - "crates/memory-compiler/src/publication_authority.rs"
+  tests:
+    - "cargo test -p memory-compiler: 160 passed, 0 failed after the change; the six new tests failed on the previous implementation."
+    - "cargo clippy -p memory-compiler --all-targets -- -D warnings: clean."
+    - "cargo fmt -p memory-compiler -- --check: clean."
