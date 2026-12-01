@@ -1,0 +1,108 @@
+work_item_id: AID-2026-600
+title: "Pillar C: reduce required CI contexts to three gates and generate the work-item index"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Twenty of twenty-three required contexts leave main branch protection. No
+  validation rule is relaxed: every removed predicate already runs inside one
+  of the three Pillar C gates or is moved into it unchanged in this change.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "017cc3a90c3139d7347fcb5eb06af7aa3924e57b"
+prompt_status: RECORDED_NOT_FROZEN
+prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
+prompt_file: "14-ai-development/work-items/AID-2026-600/prompt-v1.md"
+prompt_sha256: "96fc4705281d7b38ff63416b44d4144c4c5c5ad5fd02da1166073fcbd22a0d82"
+prompt_file_blob_sha: "38d21a6f23982b5871b25b6c6eee63f8d648b4e2"
+prompt_commit_trace_initial_registration: true
+scope:
+  summary: >-
+    Reduce the main-branch required context set from 23 checks to the three
+    Pillar C gates by reusing existing predicates, and make the work-item index
+    generated instead of hand-edited.
+  in_scope:
+    - "Move the protocol-index command into the BMCP conformance job; delete the duplicated format, doctest and clippy jobs."
+    - "Synchronize the required-context configuration, the protection fingerprint and the governance declaration to the three contexts."
+    - "Render INDEX.md from the manifests and check the rendered result in the architecture-consistency job."
+    - "Update main branch protection after this PR is green, then remeasure main."
+  files_out_of_scope:
+    - "ARCHITECTURE_ROADMAP.md, ADRs, validators, checkers and schemas."
+    - "Strict branch protection and every non-required protection setting."
+  change_boundary: >-
+    Workflow consolidation, required-context records, the index renderer and the
+    matching governance declaration only. No new gate, no rule redefinition.
+contract:
+  - "Architecture consistency = GOV-DOC-002 metadata checks: governed architecture documents' id, owner, version, status, approval and supersession dimensions, plus work-item claim-ledger exclusivity, in one job."
+  - "Protocol consistency = BMCP conformance suite (hard gate): protocol index against schema message types, then the full 08-bmcp-protocol conformance suite."
+  - "Code and regression tests = rust-workspace-test: workspace targets, doctests, formatting and clippy -D warnings in one job."
+  - "The protocol-index command moves unchanged into the conformance job; formatting and doctests already run inside rust-workspace-test, so the three duplicated jobs are deleted rather than kept as second contexts."
+  - "main-required-contexts.json, both protection-fingerprint context collections and the PR-GOVERNANCE-001 declaration carry exactly the same three contexts; strict protection and Protection fingerprint are untouched."
+  - "INDEX.md is rendered from the manifests and only the rendered result is checked; the union merge driver is removed because a conflict is now resolved by re-rendering."
+evidence: >-
+  Manifest fields, prompt record and session evidence authored by the ChatGPT
+  session; coordinator executed the mechanical git and CI operations. Exact-head
+  CI, independent review and Owner acceptance are not established here.
+documentation:
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/rust-phase1.yml"
+    relationship: implementation
+  - path: ".github/workflows/document-management.yml"
+    relationship: implementation
+  - path: "scripts/render_work_item_index.py"
+    relationship: implementation
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: normative
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-600/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "ChatGPT session 6b0ea2fa-b4f8-83ec-82ac-0dc3aa692572 (acct2)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-600/prompt-v1.md"
+    executed_prompt_sha256: "96fc4705281d7b38ff63416b44d4144c4c5c5ad5fd02da1166073fcbd22a0d82"
+    executed_prompt_bytes: 1836
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-600/session-evidence.md"
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Three-gate consolidation and index rendering authored; exact-head CI,
+    protection update, independent review and acceptance are not established.
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - ".github/workflows/rust-phase1.yml"
+    - ".github/workflows/document-management.yml"
+    - "scripts/render_work_item_index.py"
+    - "scripts/test_render_work_item_index.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".gitattributes"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cd scripts && python3 -m unittest test_render_work_item_index - 7 tests OK; render --check reports the tree up to date."
+    - "scripts/ci/test_check_required_context_drift.py 41 tests OK; scripts/ci/test_check_merge_group_coverage.py 24 tests OK."
+    - "GitHub Actions on the exact head: NOT_RUN at registration time."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-authored governance content; coordinator executed the mechanical operations"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review has not yet been performed."
+  exception_ref: NOT_APPLICABLE
+  reviewed_base_sha: null
+  reviewed_head_sha: null

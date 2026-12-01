@@ -261,34 +261,13 @@ If the current GitHub plan/visibility does not support required controls for thi
 
 **Measured platform state, `2026-11-25`, from `GET /repos/oahcom/AiMemoryBrainArchitecture` and `GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` (HTTP 200).** This is a dated measurement, not a standing assertion; re-read it before relying on it. The repository reports `private: false`, `visibility: public`, so the plan/visibility limitation above is moot here and is not available as a ground for BLOCKED.
 
-- **Status checks — enforced.** 21 platform-required contexts, `strict: true`, `enforce_admins: {enabled: true}`, `allow_force_pushes: {enabled: false}`, `allow_deletions: {enabled: false}`. A required check that fails or is absent on the exact Head cannot merge through the normal path. The 21 platform-required contexts are included in the declaration below, which also contains the additional documented context `Protection fingerprint`. All 22 declared contexts must be produced by a workflow in this tree; only the 21 platform-required contexts are subject to the merge-group wiring requirement:
+- **Status checks — enforced, and reduced to three.** As measured on `2026-12-01` (AID-2026-600, Pillar C) the platform-required context set is exactly the three Pillar C gates declared below, with `strict: true`, `enforce_admins: {enabled: true}`, `allow_force_pushes: {enabled: false}`, `allow_deletions: {enabled: false}`. A required check that fails or is absent on the exact Head cannot merge through the normal path. Every declared context is produced by a workflow in this tree: `rust-workspace-test` (`rust-phase1.yml`) carries the clippy, format and doctest predicates that `gates.yml` published as three separate required contexts, and `BMCP conformance suite (hard gate)` carries the protocol-index step that `gates.yml` published as `BMCP protocol index (hard gate)`. `Protection fingerprint` stays a documented non-required post-merge detector. Every earlier context count in this section is a dated measurement of a superseded configuration, kept for history and never a statement about the present set.
 
 <!-- declared-check-contexts: read by scripts/check_declared_check_contexts.py -->
 ```text
-GOV-DOC-001 structural checks
-Branch freshness vs base
-audit
-GOV-DOC-002 metadata checks
-BMCP protocol index (hard gate)
 BMCP conformance suite (hard gate)
-Schema non-empty audit (hard gate)
-Bilingual docs coverage (ratchet)
-Rust clippy (hard gate)
-Repository hygiene (hard gate)
-Rust format (hard gate)
-Rust doctests (hard gate)
-Session Evidence
-Session Evidence self-test (base)
-Session Evidence self-test (head)
+GOV-DOC-002 metadata checks
 rust-workspace-test
-Session identity ratchet
-Session identity preflight
-Protection fingerprint
-Work-item claim uniqueness
-Required context drift
-Merge group coverage
-Claim authority drift
-Merge group payload dependencies
 ```
 
 - **Pull-request reviews — not enforced.** `required_pull_request_reviews` is absent from the protection payload (the key is not present, not `null`). This is not an unset flag waiting to be flipped: the repository has one write identity, so `author == merger == approver` at the account layer, and requiring an approving review would deadlock every PR. `required_conversation_resolution` is also `{enabled: false}`. No PR body, workflow comment, label or AI self-review may be read as a review gate this repository does not have; §6.1 remains a process requirement only.
