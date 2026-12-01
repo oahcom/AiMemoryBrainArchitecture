@@ -1,0 +1,109 @@
+work_item_id: AID-2026-704
+title: "Consolidate the phase-3.6 architecture contracts into the 01-system-architecture specifications"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "Adds candidate-status consolidated sections to two architectural specification mirrors in both languages. It cites cross-partition phase documents, changes no validator, gate script, baseline, workflow, ruleset or claim rule, and deletes nothing."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+
+scope:
+  objective: >-
+    Consolidate the architecture-level entries of the phase-3.6 contracts into
+    the 01-system-architecture specifications so that the applied-forget,
+    identity-binding and cross-authority causal-order obligations are readable
+    from the main architecture documents. Source documents stay in their owning
+    partitions unchanged; every consolidated entry is carried as CANDIDATE.
+  in_scope:
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/component-map.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/component-map.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "14-ai-development/work-items/AID-2026-704/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying, moving or deleting any source document under 04-..10- or docs/en|zh-CN/06-..08-"
+    - "Upgrading any entry to DECIDED or asserting runtime verification"
+    - "Creating any new architecture document; only existing specification files are extended"
+    - "Changing any validator, gate script, baseline, workflow, ruleset or required context"
+    - "Updating, deleting or re-pointing any existing aid-claims ref"
+  contract:
+    - "Every consolidated section opens with a `Sources consolidated from:` line naming its cross-partition source."
+    - "Every consolidated section ends with `Status: CANDIDATE`; no DECIDED claim is introduced."
+    - "English and Chinese mirrors carry the same section numbering and the same table row count."
+    - "Unresolved points are marked OPEN and no conflict identifier outside the existing register is introduced."
+    - "No existing line of the touched specifications is deleted or rewritten."
+
+evidence: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-704/prompt-v1.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/data-flows.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/component-interactions.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/component-map.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-704/prompt-v1.md"
+    executed_prompt_sha256: "06493a21c2876dfb0d273a8e826059913adae1195a8ad51a35eb95cb9d5fdd9e"
+    executed_prompt_bytes: 4946
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-704/prompt-v1.md"
+prompt_sha256: "06493a21c2876dfb0d273a8e826059913adae1195a8ad51a35eb95cb9d5fdd9e"
+prompt_file_blob_sha: "22c0fe6e8ca65b45d03480e552ff62ed949ac46e"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Three phase-3.6 documents are consolidated into the 01-system-architecture
+    specifications: applied-forget reconciliation into data-flows and the
+    interaction error taxonomy, consumer identity binding into the component
+    map, and C-submit cross-authority causal ordering into the concurrency
+    section. Source documents remain untouched in their owning partitions.
+    Independent exact-Head review and Owner acceptance are not asserted.
+  files_changed:
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/component-map.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/component-map.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "14-ai-development/work-items/AID-2026-704/"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/check_document_management.py --require-changed d448fd6f657c70e6748870745848e81989e65983: exit 0"
+    - "python scripts/ci/check_manifest_blob_pins.py --commit HEAD: exit 0"
+    - "python scripts/ci/check_work_item_claims.py: exit 0"
+    - "python scripts/check_bilingual_docs.py (BASE_SHA=origin/main, HEAD_SHA=HEAD): PASS"
