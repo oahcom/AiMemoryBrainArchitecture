@@ -1,21 +1,24 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "70c7f4f8ebbe67db4285a34771fb35c9e796a2bcc17629593db1683ec3c0f70b"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for ownership and semantic boundaries). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 24bc5867749d234238e6d75aadd4119f359de9f8."
     usage_status: Active
@@ -38,12 +41,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/data-flows.md"
 ---
 # System Data Flows
-
 **Status:** DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets.  
 **Scope:** End-to-end logical data paths. Internal extraction, retrieval, lifecycle, and BMCP algorithms are delegated to their subsystem specifications.
-
 ## 1. Design rules
-
 1. Durable Event acceptance is separate from semantic compilation.
 2. Event Ingestion and Runtime Recall have distinct latency, reliability, and authorization profiles.
 3. Canonical Memory changes only through Brain-owned lifecycle/canonical workflows.

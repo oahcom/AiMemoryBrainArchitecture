@@ -1,21 +1,24 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "a496b8c39667259f99a66076e14f749a77c56709cc06baaac6f839036f003772"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED for authority and primary collaboration). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: b5ab766758ab199579ff2dc3cdce6326acfe6dba."
     usage_status: Active

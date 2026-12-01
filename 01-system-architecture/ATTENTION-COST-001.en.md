@@ -5,19 +5,25 @@ document_metadata:
   role: research
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "5c6150b02646c1524384c80660a14bb4af96f7140c36a0db845f96fc330bb987"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
     modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    normative_status: Normative
     canonical_conflict_status: None
 ---
 

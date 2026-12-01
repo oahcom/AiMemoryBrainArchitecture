@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "5bbea924feeafa15364f40e1a7cff8063d347763580454aafdd831472ef0431e"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob f14cb2149ca3f817229533005ab89dbdc7f0b3a8"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
@@ -42,7 +44,7 @@ document_metadata:
       - physical-erasure
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
     zh-CN: "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"

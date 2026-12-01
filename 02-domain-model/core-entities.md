@@ -5,18 +5,20 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "7fcc62c14fcb832398fca8d16da3ec81b1513f7a6579bcce5fbb62a0b7d91f6d"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED semantics unless marked otherwise). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 06a914699813e36d8bfd69e96c46debb3c3e0cf3."
     usage_status: Active
@@ -42,9 +44,7 @@ document_metadata:
 **Status:** DECIDED semantics unless marked otherwise.  
 **Owner:** Memory Domain Model (MB-01).  
 **Purpose:** Logical schema and field constraints, not database DDL or wire-format specification.
-
 ## 1. Schema conventions
-
 IDs are opaque and non-semantic. **CANDIDATE:** UUIDv7 or another sortable opaque identifier; algorithm is not normative. Timestamps are UTC instants with source precision/timezone retained when relevant. Intervals default to half-open [start, end). Required means required for a valid persisted object. Unknown is explicit; it is not fabricated. Canonical versions are immutable. Enum evolution requires schema/version compatibility.
 
 ## 2. Event

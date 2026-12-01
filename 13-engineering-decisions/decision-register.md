@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: decision-record
-  steward: "M17 Engineering Decisions Owner"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

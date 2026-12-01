@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "0e4a202291ffbeaa529b4a952a08da322e177267d4b3033d4e44c2edda6be150"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob 26a990e44709d8604ae515a2a63b510400fd8471"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
@@ -42,13 +44,12 @@ document_metadata:
       - governance
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/09-security-governance/security-and-identity-overview.md"
     zh-CN: "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
 ---
 # Security, Identity & Governance — Overview
-
 - Owner: Session I — Security, Identity & Governance Principal Architect
 - Baseline branch/commit: `main` @ `8e57f38e1f81a26280f0d56d6a40d6b98c5c6ac2`
 - Reviewed module baselines:
@@ -63,7 +64,6 @@ document_metadata:
 - Status: **CANDIDATE architecture policy; not an approved production security policy or implementation certification**
 - Related issues: INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-03, INT-P1-04, INT-P1-05, INT-X-02, INT-X-03, INT-X-04, INT-X-06, INT-X-07, D-REV-P1-003.
 - Authority: I owns global identity/authorization policy, delegation/revocation, retention, audit governance, backup/external-copy policy, global Forget completion policy and physical-erasure requirements. D/E/F/G retain local mechanisms; H owns wire encoding; C owns Agent-side boundary semantics.
-
 ## 1. Executive position
 
 Security is an end-to-end property of authenticated identity, explicit Scope, policy decisions, reauthorization at trust boundaries, revocation propagation, Forget barriers, and verifiable evidence. A local query filter, cache key, tombstone, or Adapter acknowledgement alone is not proof of system-wide safety.

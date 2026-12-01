@@ -1,15 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner delegate under Issue #305 comment 7042461592"
+      approver: "Architecture Governance"
       decision_date: "2026-11-21"
       approved_version:
-        scheme: git
-        value: "7aadf01ea896884d76380010c55aeeca241fe04b"
+        scheme: content-hash
+        value: "47faf8251327d9088a210cf7ff27a12adcbc54f92fac2c29a82fd3dcc6b98eaf"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version

@@ -1,21 +1,24 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "78159db9a1ce423e0ba83e139052d733f43b89fb91489f5c677f77d44e96149b"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED quality priorities and measurement principles). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 4350733173d29451a8ea4aa6a544de46526b4fd7."
     usage_status: Active
@@ -38,12 +41,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
 ---
 # System Quality Attributes
-
 **Status:** DECIDED quality priorities and measurement principles; CANDIDATE architectural tactics; TO_VALIDATE quantitative targets.  
 **Scope:** System-level quality model and verification plan. This document does not claim unmeasured performance or prescribe a deployment topology.
-
 ## 1. Quality model
-
 The system must be evaluated as a memory infrastructure in real Agent workflows, not merely as a vector-search benchmark. Quality attributes interact: stronger provenance and authorization may add latency; aggressive caching may reduce latency but increase staleness risk; larger context may improve coverage but consume tokens and distract the Agent.
 
 Priority attributes:

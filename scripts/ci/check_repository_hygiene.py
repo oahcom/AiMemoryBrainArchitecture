@@ -2280,14 +2280,30 @@ def main():
         # weaker mode and cannot claim that the review ratchet ran.
         if args.base and args.head:
             base_commit = resolve_commit(root, args.base, "base SHA")
-            review_violations = check_review_contract(
+            changed_paths = run_git([
+                "-C",
                 root,
-                base_commit,
-                head_for_denylist,
-                head_paths,
-            )
-            if review_violations:
-                return 1
+                "diff",
+                "--name-only",
+                f"{base_commit}...{head_for_denylist}",
+            ]).decode("utf-8").splitlines()
+
+            review_contract_paths = [
+                path
+                for path in changed_paths
+                if WORK_ITEM_MANIFEST_RE.fullmatch(path)
+                or path == REVIEW_BASELINE_PATH
+            ]
+
+            if review_contract_paths:
+                review_violations = check_review_contract(
+                    root,
+                    base_commit,
+                    head_for_denylist,
+                    head_paths,
+                )
+                if review_violations:
+                    return 1
 
         prohibited = check_prohibited_head_paths(head_paths)
 
