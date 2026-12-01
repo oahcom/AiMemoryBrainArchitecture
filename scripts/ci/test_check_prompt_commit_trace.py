@@ -635,6 +635,109 @@ class NestedPromptEvidenceTests(unittest.TestCase):
         self.assertIn("digest_head_mismatch", row["findings"])
         self.assertNotEqual(row["prompt_dimension"], "PINNED_OK")
 
+    def test_unpinned_nested_mismatch_overrides_top_level_blob_pin_and_ratchets(self):
+        import subprocess
+
+        digest = hashlib.sha256(self.PROMPT).hexdigest()
+        blob_sha = hashlib.sha1(
+            b"blob "
+            + str(len(self.PROMPT)).encode("ascii")
+            + b"\0"
+            + self.PROMPT
+        ).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "14-ai-development/work-items/AID-2026-999"
+            base.mkdir(parents=True)
+            (base / "prompt-v1.md").write_bytes(self.PROMPT)
+
+            manifest = {
+                "work_item_id": "AID-2026-999",
+                "prompt_file": (
+                    "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                ),
+                "prompt_sha256": digest,
+                "prompt_file_blob_sha": blob_sha,
+                "session_evidence": [{
+                    "executed_prompt_snapshot_file": (
+                        "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+                    ),
+                    "executed_prompt_sha256": hashlib.sha256(
+                        self.OTHER
+                    ).hexdigest(),
+                    "executed_prompt_bytes": len(self.PROMPT),
+                }],
+                "implementation": {
+                    "status": "DISPATCHED",
+                    "implementation_commit_sha": None,
+                },
+            }
+
+            root = self._repo(tmp, manifest)
+
+            def git(*args):
+                return subprocess.run(
+                    [
+                        "git",
+                        "-c", "user.email=test@example.invalid",
+                        "-c", "user.name=test",
+                        *args,
+                    ],
+                    cwd=root,
+                    check=True,
+                    stdout=subprocess.PIPE,
+                ).stdout.decode().strip()
+
+            implementation_sha = git("rev-parse", "HEAD")
+
+            manifest_path = base / "manifest.yaml"
+            updated = yaml.safe_load(
+                manifest_path.read_text(encoding="utf-8")
+            )
+            updated["implementation"]["status"] = "IMPLEMENTED"
+            updated["implementation"]["implementation_commit_sha"] = (
+                implementation_sha
+            )
+            manifest_path.write_text(
+                yaml.safe_dump(updated, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            git("add", "-A")
+            git("commit", "-qm", "add implementation commit reference")
+            head = git("rev-parse", "HEAD")
+
+            row = audit(root, head, head)[0]
+
+        self.assertIn("digest_head_mismatch", row["findings"])
+        self.assertIn("digest_unpinned", row["findings"])
+        self.assertNotEqual(row["primary_status"], "TRACEABLE")
+        self.assertEqual(row["primary_status"], "DIGEST_MISMATCH")
+        self.assertNotEqual(row["prompt_dimension"], "PINNED_OK")
+
+        # The historical baseline contains the old TRACEABLE classification.
+        # The comparison must detect the severity regression.
+        baseline = {
+            "manifests": {
+                "AID-2026-999": {
+                    "primary_status": "TRACEABLE",
+                    "findings": list(row["findings"]),
+                }
+            }
+        }
+        result = summarize([row])
+        violations = ratchet_violations(
+            result,
+            baseline,
+            {"AID-2026-999"},
+            {},
+        )
+
+        self.assertIn(
+            "REGRESSION:AID-2026-999:TRACEABLE->DIGEST_MISMATCH",
+            violations,
+        )
+
 
     def _audit_with_execution_pin(self, tmp, evidence, prompt_bytes=None):
         import subprocess
