@@ -625,6 +625,16 @@ def _changed_paths(root: Path, ref: str) -> set[str]:
     }
 
 
+def _finding_touches_changed_paths(
+    finding: Finding,
+    changed: set[str],
+) -> bool:
+    return (
+        finding.path in changed
+        or any(path in changed for path in finding.files)
+    )
+
+
 def run(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     if not root.is_dir():
@@ -636,12 +646,13 @@ def run(args: argparse.Namespace) -> int:
     records, text_cache = load_document_records(root, paths)
     findings = collect_findings(root, records, text_cache)
 
+    changed: set[str] | None = None
+
     if args.require_changed:
         changed = _changed_paths(root, args.require_changed)
         findings = [
             finding for finding in findings
-            if finding.path in changed
-            or any(path in changed for path in finding.files)
+            if _finding_touches_changed_paths(finding, changed)
         ]
 
     if args.write_baseline:
@@ -664,6 +675,20 @@ def run(args: argparse.Namespace) -> int:
         )
 
     expected = _read_baseline(baseline_path)
+
+    if changed is not None:
+        changed_canonical = {
+            canonical_path(path) for path in changed
+        }
+        expected = {
+            (code, path)
+            for code, path in expected
+            if (
+                path in changed
+                or canonical_path(path) in changed_canonical
+            )
+        }
+
     actual = {
         (finding.code, finding.path) for finding in findings
     }
