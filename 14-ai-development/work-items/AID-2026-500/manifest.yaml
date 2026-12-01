@@ -1,0 +1,181 @@
+work_item_id: AID-2026-500
+title: "Turn Merge group payload dependencies into a hard gate and converge the 23-context snapshot"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change hardens the existing merge-group payload dependency workflow,
+  converges the required-context snapshot and governance declaration, regenerates
+  the protection-fingerprint context inventory, and adds a static regression
+  test. It does not write branch protection or rulesets, modify other workflows
+  or checkers, change detector logic, add an allowlist entry, or alter
+  PR-GOVERNANCE-001 prose outside the declaration block.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "7dd452452b360867f87c2373c2c058f1009c2003"
+tracking_issue: "#1915"
+prompt_id: AID-2026-500-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+prompt_file_blob_sha: "75cbb11e3c912abc43beaa2141eab80e508d071d"
+prompt_sha256: "727f218c3d650be40d69f2613c5a5c40725f7be0c71f019b39a6fc2d17f97fe5"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make Merge group payload dependencies a hard gate and converge the
+    repository's recorded required-context snapshot, governance declaration,
+    and protection-fingerprint context inventory with the 23 contexts required
+    by the platform on main.
+  issue: "#1915"
+  issue_refs:
+    - "#1915"
+  in_scope:
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - "14-ai-development/work-items/AID-2026-500/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not write branch protection or rulesets."
+    - "Do not modify any other workflow or checker."
+    - "Do not change merge-group payload dependency detector logic."
+    - "Do not add an allowlist entry or exemption."
+    - "Do not change PR-GOVERNANCE-001 prose outside the declared-check-contexts block."
+  change_boundary: >-
+    The implementation changes the exit-status-1 handling in the existing
+    merge-group payload dependency workflow, appends the new required context
+    to the observational snapshot and declaration block, regenerates the
+    recorded fingerprint context inventory, and adds a static workflow
+    regression test. Other workflow/checker logic, live branch-protection and
+    ruleset configuration, detector logic, allowlists, and governance prose
+    outside the declaration block remain untouched.
+
+evidence:
+  - >-
+    On 2026-12-01, an executor-supplied fixture workflow containing
+    PR_BODY: ${{ github.event.pull_request.body }} caused the merge-group
+    payload dependency detector to exit 1, demonstrating the violation path.
+  - >-
+    On 2026-12-01, the live repository reported
+    MERGE GROUP PAYLOAD DEPENDENCIES: PASS 23 context(s).
+  - >-
+    On 2026-12-01, scripts/check_declared_check_contexts.py reported
+    CONTEXT COUNTS: declared=24 required=23 produced=76; both mismatch lists
+    were empty and the checker reported PASS.
+  - >-
+    On 2026-12-01, scripts/ci/check_protection_fingerprint.py reported
+    PROTECTION FINGERPRINT: 0 field(s) changed, 0 loosened, 0 tightened.
+  - >-
+    On 2026-12-01, the merge-group payload dependency unit-test suite reported
+    15 tests, OK; the executor also reported that the new workflow regression
+    test was included in this run.
+  - >-
+    On 2026-12-01, the static regression test was mutation-tested: restoring
+    the workflow's ::warning:: and exit 0 branch caused the test to fail.
+  - >-
+    On 2026-12-01, the regenerated protection-fingerprint baseline contained
+    23 entries in fingerprint.contexts.
+  - >-
+    The platform's GET /branches/main branch-summary view continued to report
+    22 contexts; this is a separate platform summary and was not changed by
+    this work item.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-500/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: ".github/workflows/merge-group-payload-dependencies.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    relationship: implementation
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: implementation
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: implementation
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1915"
+    implementing_ai_session: "6b0e4a59-95c0-83ec-8e76-937c10d0fdb4"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+    executed_prompt_sha256: "727f218c3d650be40d69f2613c5a5c40725f7be0c71f019b39a6fc2d17f97fe5"
+    executed_prompt_bytes: 6583
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Hardened the merge-group payload dependency workflow so detector exit
+    status 1 emits an error annotation and exits 1 instead of emitting a
+    warning and exiting 0. Preserved exit status 2 as an INCOMPLETE error
+    path.
+
+    Appended Merge group payload dependencies to the main required-context
+    snapshot, bringing it to 23 contexts, and to the PR-GOVERNANCE-001
+    declared-check-contexts block, bringing that block to 24 lines including
+    the documented-only Protection fingerprint entry.
+
+    Regenerated the protection-fingerprint baseline; fingerprint.contexts
+    now contains 23 entries. The platform's separate main branch-summary
+    view continues to report 22 and was not modified.
+
+    Added a static regression test that inspects the workflow's detector
+    invocation and exit-status-1 branch, rejecting warning/success
+    downgrades. The executor reports that restoring the old warning/exit-0
+    branch makes this test fail.
+  files_changed:
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - "14-ai-development/work-items/AID-2026-500/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Fixture workflow containing PR_BODY: ${{ github.event.pull_request.body }} -> detector exit 1"
+    - "Live repository detector -> MERGE GROUP PAYLOAD DEPENDENCIES: PASS 23 context(s)"
+    - "python scripts/check_declared_check_contexts.py -> CONTEXT COUNTS: declared=24 required=23 produced=76; required_not_declared=[]; declared_not_produced=[]; PASS"
+    - "python scripts/ci/check_protection_fingerprint.py -> PROTECTION FINGERPRINT: 0 field(s) changed, 0 loosened, 0 tightened"
+    - "python -m unittest discover -s scripts/ci -p 'test_check_merge_group_payload_dependencies.py' -v -> 15 tests, OK"
+    - "Mutation test: restore ::warning:: / exit 0 branch -> static regression test fails"
+    - "Fingerprint baseline inspection -> fingerprint.contexts contains 23 entries"
+    - "Platform GET /branches/main branch-summary view -> 22 contexts; separate platform summary, not modified"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
