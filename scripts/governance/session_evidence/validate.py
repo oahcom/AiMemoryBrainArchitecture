@@ -3893,6 +3893,16 @@ def _run_checks(ctx: ValidationContext) -> str:
     related = check_01_pr_fields_and_issue_references(ctx)
     pr_status, pr_paths = check_02_pr_declaration_and_references(ctx)
 
+    work_item_id = _extract_field(ctx.body, "Work Item ID")
+    if (
+        work_item_id is not None
+        and work_item_id.strip().upper() == "NONE"
+        and not related
+    ):
+        raise ValidationError(
+            "Work Item ID NONE requires at least one related Issue"
+        )
+
     mapping = parse_pr_issue_table(
         ctx.body,
         ctx.repo,

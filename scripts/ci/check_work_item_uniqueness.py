@@ -174,6 +174,80 @@ def registry_paths(tree: str) -> list[str]:
     return sorted(paths)
 
 
+def changed_manifest_paths(
+    base: str, head: str
+) -> list[tuple[str, str | None, str | None]]:
+    """Return canonical manifest paths touched between two commits.
+
+    Each tuple is (action, old_path, new_path). A and M use one path;
+    D has no new path; R and C carry both paths. The raw Git output is
+    NUL-delimited so spaces and other pathname characters are preserved.
+    An incomplete or malformed diff is never interpreted as no changes.
+    """
+    result = run_git(
+        "diff", "--name-status", "-z", "--find-renames",
+        base, head, "--", ROOT,
+    )
+    if result.returncode:
+        raise Incomplete(
+            "cannot enumerate changed work-item manifests: "
+            f"git diff exited {result.returncode}: "
+            f"{result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+
+    try:
+        fields = result.stdout.split(b"\0")
+        if fields and fields[-1] == b"":
+            fields.pop()
+        changes: list[tuple[str, str | None, str | None]] = []
+        index = 0
+
+        while index < len(fields):
+            status = fields[index].decode("ascii", "strict")
+            index += 1
+            if (
+                not status
+                or status[0] not in "AMDRC"
+                or not status[1:].isdigit() and status[1:]
+            ):
+                raise ValueError(f"invalid Git change status {status!r}")
+
+            action = status[0]
+            count = 2 if action in ("R", "C") else 1
+            if index + count > len(fields):
+                raise ValueError(f"missing pathname for status {status!r}")
+
+            paths = [
+                fields[index + offset].decode("utf-8", "strict")
+                for offset in range(count)
+            ]
+            index += count
+
+            if action in ("A", "M", "D"):
+                path = paths[0]
+                if not RECORD_RE.match(path):
+                    continue
+                if action == "A":
+                    changes.append((action, None, path))
+                elif action == "D":
+                    changes.append((action, path, None))
+                else:
+                    changes.append((action, path, path))
+            else:
+                old_path, new_path = paths
+                if (
+                    RECORD_RE.match(old_path)
+                    or RECORD_RE.match(new_path)
+                ):
+                    changes.append((action, old_path, new_path))
+
+        return changes
+    except (UnicodeError, ValueError, IndexError) as exc:
+        raise Incomplete(
+            f"malformed Git name-status output for {base}..{head}: {exc}"
+        ) from exc
+
+
 def record_identity(data: dict) -> tuple[str | None, str | None]:
     """Read the declared work-item id from authoritative manifest shapes.
 
@@ -863,6 +937,7 @@ def check(
     remote: str | None = None,
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
     pull_request_head_ref: str | None = None,
+    maintenance_authorized: bool = False,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -954,6 +1029,61 @@ def check(
     for tree, problems in ((base, base_problems), (head, head_problems)):
         for path, code, detail in problems:
             violations.append(f"{code} {path} on {tree}: {detail}")
+
+    # Existing manifests are owned resources. In authoritative mode, a PR
+    # may modify, delete, or rename an existing manifest only when its
+    # ownership is proven by A or by the compatible historical B projection.
+    # Post-merge pushes have no PR identity and deliberately skip this gate.
+    # Local base-tree mode retains its historical M/D behaviour.
+    if registry_ref and pull_request is not None:
+        try:
+            touched = changed_manifest_paths(base, head)
+        except Incomplete as exc:
+            print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
+            return 2
+
+        for action, old_path, _new_path in touched:
+            if action not in ("M", "D", "R") or old_path is None:
+                continue
+            match = RECORD_RE.match(old_path)
+            if match is None:
+                continue
+
+            work_item_id = match.group("dir")
+            if (
+                work_item_id not in base_map
+                or old_path not in base_map[work_item_id]
+            ):
+                continue
+
+            a_record = a_records.get(work_item_id)
+            a_owned = (
+                a_record is not None
+                and a_claim_authorises(
+                    a_record,
+                    pull_request,
+                    event_records,
+                    a_claims.get(work_item_id),
+                )
+            )
+            b_owned = any(
+                claim.get("work_item_id") == work_item_id
+                and is_own_claim(
+                    claim,
+                    pull_request,
+                    repository,
+                    a_record,
+                    pull_request_head_ref,
+                )
+                for claim in claims
+            )
+
+            if not (a_owned or b_owned or maintenance_authorized):
+                violations.append(
+                    f"WORK_ITEM_MANIFEST_NOT_OWNED {work_item_id} "
+                    f"path={old_path} action={action} "
+                    f"current_pr={pull_request}"
+                )
 
     if violations:
         for violation in violations:
@@ -1164,6 +1294,14 @@ def main(argv: list[str] | None = None) -> int:
             "used only to verify legacy null-bound B projections"
         ),
     )
+    parser.add_argument(
+        "--maintenance-actor-authorized",
+        action="store_true",
+        help=(
+            "trusted workflow authorization for maintenance edits to "
+            "existing manifests; does not authorize new allocations"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if not args.base or not args.head:
@@ -1191,6 +1329,7 @@ def main(argv: list[str] | None = None) -> int:
         args.remote,
         args.aid_claims_prefix,
         args.pull_request_head_ref,
+        args.maintenance_actor_authorized,
     )
 
 
