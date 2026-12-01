@@ -8,6 +8,7 @@ pub enum StorageError {
     NotFoundOrNotVisible,
     StaleVersion,
     IdempotencyConflict,
+    VersionImmutable,
     InvalidReference,
     ScopeMismatch,
     PermissionDenied,
@@ -109,6 +110,13 @@ pub trait MemoryStorage {
         version_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<MemoryVersion>, StorageError>;
+    /// Commit a version using the following mandatory guarantees:
+    /// - A committed version identifier is immutable; changed content returns `VersionImmutable`.
+    /// - The expected current version is checked atomically; a mismatch returns `StaleVersion`.
+    /// - Failed commits have no partial effects on versions, pointers, sequences, or idempotency records.
+    /// - Replaying the same idempotency key and request digest returns the original receipt without writing.
+    /// - Reusing an idempotency key with a different request digest returns `IdempotencyConflict`.
+    /// - Successful commits receive contiguous, strictly increasing sequences starting at one, including after recovery.
     fn commit_version(
         &mut self,
         request: CommitRequest,

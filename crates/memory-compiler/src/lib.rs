@@ -11,6 +11,7 @@
 #[cfg(feature = "sqlite")]
 pub mod admission;
 pub mod evidence;
+pub mod pipeline;
 #[cfg(feature = "sqlite")]
 pub mod publication_authority;
 
@@ -2156,3 +2157,9 @@ mod outbox_adapter_tests {
 
 #[cfg(feature = "sqlite")]
 pub mod authoritative_fence;
+
+pub mod producer_admission;
+pub use producer_admission::{
+    decide_producer_admission, AdmissionVerdict, ProducerAdmissionInput, ProducerRegistration,
+    ProducerRegistrationHighWater, SignatureStatus, WriteOrderStatus,
+};
