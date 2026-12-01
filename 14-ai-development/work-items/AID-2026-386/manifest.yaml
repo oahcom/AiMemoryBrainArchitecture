@@ -13,11 +13,11 @@ risk_rationale: >-
   all-zero SHA-256 and integer-zero byte-count checks. Equivalent declarations
   in other manifests, altered snapshot paths, malformed values, and ordinary
   missing-path declarations must not receive the exception.
-status: IN_PROGRESS
+status: MERGED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: "Owner acceptance not recorded"
+acceptance_authority: "Owner acceptance recorded — #1350 comment 7286994995"
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-11-28"
 repository:
@@ -74,7 +74,7 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     Applies the exact-path, manifest-aware absent-prompt-snapshot predicate
     with Git context and target commit at both checker paths,
@@ -96,11 +96,40 @@ implementation:
     - "Manifest parse, schema, registry, traceability, repository hygiene, documentation management, and Markdown-link gates"
 review:
   required: true
-  status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: "No independent review has been performed; implementation session identity is not recorded."
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  status: PASSED
+  implementation_identity: "NOT_RECORDED — original implementation session identity unavailable"
+  reviewer_identity: "NOT_RECORDED — supplemental reviewer account identity unavailable"
+  evidence_refs:
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7285413726"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286994995"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286995568"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286998592"
+    - "14-ai-development/work-items/AID-2026-386/evidence.md"
+    - "14-ai-development/work-items/AID-2026-386/session-evidence.md"
+  blocker_reason: null
+  exception_ref: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286994995"
+  reviewed_base_sha: "e6b1f4cd201f81321eb859322cee864b01bbc632"
+  reviewed_head_sha: "e6b1f4cd201f81321eb859322cee864b01bbc632"
+
+acceptance:
+  status: ACCEPTED
+  accepted_commit_sha: "e6b1f4cd201f81321eb859322cee864b01bbc632"
+  accepted_tree_sha: "79027819ca5c15cb0ce5141db8facf095b8cca1a"
+  review_verdict: "PASS WITH ACCEPTED EXCEPTIONS"
+  review_method: >-
+    Single-commit whole-tree review. No independent base..head diff was
+    used. Repository hygiene evidence used a self-comparison with
+    base equal to head at the accepted commit.
+  owner_acceptance_ref: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286994995"
+  closeout_ref: "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1350#issuecomment-7286998592"
+  finding_dispositions:
+    F-01: RESOLVED
+    F-02: RESOLVED
+    F-03: RESOLVED
+    F-04: RESOLVED
+    F-05: RESOLVED
+    F-06: ACCEPTED_EXCEPTION
+    F-07: ACCEPTED_EXCEPTION
+    F-08: NOT_APPLICABLE
+    F-09: ACCEPTED_EXCEPTION_OPERATOR_SUPPLIED_UNATTESTED
+    F-10: FINAL_OWNER_ACCEPTANCE_RECORDED

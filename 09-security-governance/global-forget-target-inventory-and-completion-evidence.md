@@ -325,3 +325,38 @@ The detailed I-owned identity and two-layer producer inventory mapping is histor
 7. Any relevant inventory epoch change, late derivative/recipient/backup route, restore resurrection or expired exception invalidates the prior completion evaluation and requires Reopened/resealed evidence.
 
 No new implementation or runtime test result is asserted by this addendum.
+
+## Global Forget Completion & Evidence Addendum — Candidate Contract (2026-11-30)
+
+**Status: CANDIDATE ADDENDUM — PENDING CROSS-OWNER ACCEPTANCE (I + D/E/F/G/H/Storage).**
+
+This addendum supplements the existing architecture contract without superseding or modifying its `Draft/Unverified` frontmatter status; normative statements herein do not constitute execution evidence, implementation completion, or verified compliance.
+
+1. **Global Forget Scope:** A Forget request MUST identify its target subject, scope, applicable retention boundaries, and propagation obligations across all participating modules and storage layers.
+
+2. **Completion Semantics:** Forget MUST NOT be reported as globally complete until every required module has acknowledged execution and all required deletion, invalidation, and propagation operations have reached their contractually defined terminal states.
+
+3. **Evidence Correlation:** Every Forget operation MUST carry a stable correlation identifier linking the original request, module acknowledgments, storage operations, retries, and final completion decision.
+
+4. **Failure and Partial Completion:** Missing acknowledgments, timeouts, unresolved retries, or failed operations MUST produce an explicitly incomplete or failed outcome; partial execution MUST NOT be represented as successful global completion.
+
+5. **Idempotency and Retry:** Participating modules MUST implement idempotent Forget handling and preserve sufficient operation identity to prevent retries from silently duplicating or bypassing required effects.
+
+6. **Canonical Storage:** Storage MUST define verifiable deletion semantics for canonical records, derived indexes, replicas, caches, and other governed persistence surfaces, including any explicitly documented exceptions.
+
+7. **Derived Data and Access:** Context, adapters, and downstream consumers MUST prevent forgotten information from being reintroduced through stale snapshots, cached results, reconstructed context, or subsequent synchronization.
+
+8. **Audit and Evidence:** Completion MUST be supported by attributable, timestamped, correlation-linked execution evidence without retaining the forgotten content itself beyond authorized policy boundaries.
+
+9. **Acceptance Boundary:** Global Forget compliance remains unverified until all cross-module owners accept their respective interface obligations and independently review the required execution evidence.
+
+### Cross-Module Interface Mapping & Sign-off Matrix
+
+| Module | Interface Contract with I | Sign-off Responsibility | Verifiable Execution Evidence Artifact | Acceptance | Execution Proof |
+|---|---|---|---|---|---|
+| D | Forget request identity, scope, and propagation acknowledgment | D Owner | Request/acknowledgment trace and failure tests | PENDING | REQUIRED |
+| E | Forget state transition and lifecycle completion reporting | E Owner | State-transition trace and lifecycle tests | PENDING | REQUIRED |
+| F | Forget propagation to context and derived representations | F Owner | Context invalidation trace and regression tests | PENDING | REQUIRED |
+| G | Forget enforcement at governance and policy boundaries | G Owner | Policy decision records and enforcement tests | PENDING | REQUIRED |
+| H | Forget propagation through integration and downstream interfaces | H Owner | Integration acknowledgment trace and E2E tests | PENDING | REQUIRED |
+| Storage | Canonical deletion, derived-index cleanup, and persistence verification | Storage Owner | Deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
