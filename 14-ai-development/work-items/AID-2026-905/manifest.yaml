@@ -1,4 +1,4 @@
-﻿work_item_id: AID-2026-905
+work_item_id: AID-2026-905
 title: "Close SC-10/12/13/17/18 storage evidence with executable tests"
 class: CODE/TEST
 risk: R2
@@ -111,15 +111,15 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
-    executed_prompt_sha256: 0e7def9482cdef1e201d3e1ad242978c77de38cb89961eae570dff9fd5aad67b
-    executed_prompt_bytes: 33221
+    executed_prompt_sha256: 27777bc6aba272c075f6002e8e5cdc3da1e72a3836961e2ec62c2843a409eaea
+    executed_prompt_bytes: 33218
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
-prompt_sha256: 0e7def9482cdef1e201d3e1ad242978c77de38cb89961eae570dff9fd5aad67b
-prompt_file_blob_sha: 9bb22060788e2e8baed27b56f83924046d9b20a4
+prompt_sha256: 27777bc6aba272c075f6002e8e5cdc3da1e72a3836961e2ec62c2843a409eaea
+prompt_file_blob_sha: caaad022a91e0bdab115689c64ab4fa29a26161e
 prompt_commit_trace_initial_registration: true
 
 review:

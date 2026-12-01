@@ -1,4 +1,4 @@
-﻿---
+---
 document_metadata:
   domain: ai-development
   role: work-record

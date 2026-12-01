@@ -1,4 +1,4 @@
-﻿Work Item ID: AID-2026-905
+Work Item ID: AID-2026-905
 AI-assisted work: YES
 Related issue(s): NONE
 Session evidence reference(s): 14-ai-development/work-items/AID-2026-905/session-evidence.md
