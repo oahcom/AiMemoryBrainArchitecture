@@ -161,11 +161,22 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
     - every *.md frontmatter carrying included_sections / included_assets (269 documents)
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent review is recorded. This manifest was written by the session that made the
-    change, so an APPROVE from that same session would be self-review and is not claimed.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent review is recorded. This manifest was written by the session that made the
+  #     change, so an APPROVE from that same session would be self-review and is not claimed.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

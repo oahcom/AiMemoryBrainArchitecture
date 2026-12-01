@@ -123,11 +123,22 @@ acceptance_criteria:
       AID-2026-293 row.
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent exact-Head review has not been recorded. The implementing
-    session does not review or approve its own work.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     Independent exact-Head review has not been recorded. The implementing
+  #     session does not review or approve its own work.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

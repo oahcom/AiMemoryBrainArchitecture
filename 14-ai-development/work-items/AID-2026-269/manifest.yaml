@@ -244,15 +244,26 @@ carrier:
     which asserts only that the three deliverable documents are on disk.
 
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  l3_status: PENDING
-  verdict_scope: >-
-    The verdict recorded in the review case is about the reviewed declaration
-    (AID-2026-092's prompt digest and byte count as declared), not about this work
-    item. This work item is reviewed for protocol completeness and evidence
-    fidelity; it is not reviewed for whether #1278 is a defect.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   l3_status: PENDING
+  #   verdict_scope: >-
+  #     The verdict recorded in the review case is about the reviewed declaration
+  #     (AID-2026-092's prompt digest and byte count as declared), not about this work
+  #     item. This work item is reviewed for protocol completeness and evidence
+  #     fidelity; it is not reviewed for whether #1278 is a defect.
+  # 
 acceptance:
   status: PENDING
   record_ref: NOT_RECORDED
