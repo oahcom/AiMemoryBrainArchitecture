@@ -87,7 +87,12 @@ impl AuthoritativeCompilerFenceGate {
             return Err(AuthoritativeCompilerFenceError::EmptyScopeList);
         }
 
-        let Some(fenced) = self.find_stale_or_fenced(scope_refs, observed_d_fence_generation, observed_i_permission_epoch)? else {
+        let Some(fenced) = self.find_stale_or_fenced(
+            scope_refs,
+            observed_d_fence_generation,
+            observed_i_permission_epoch,
+        )?
+        else {
             return Ok(AuthoritativeCompilerFenceDecision::Allowed);
         };
 

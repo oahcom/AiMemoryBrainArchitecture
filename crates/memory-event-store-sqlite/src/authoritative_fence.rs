@@ -157,7 +157,9 @@ impl AuthoritativeForgetFence {
     }
 
     /// Every D-issued projection currently recorded, one row per namespace.
-    pub fn projections(&self) -> Result<Vec<AuthoritativeFenceProjection>, AuthoritativeFenceError> {
+    pub fn projections(
+        &self,
+    ) -> Result<Vec<AuthoritativeFenceProjection>, AuthoritativeFenceError> {
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
             "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
