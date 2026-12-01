@@ -1,0 +1,96 @@
+# AID-2026-576 — session evidence
+
+## Identity
+
+| Field | Value |
+|---|---|
+| Work item | AID-2026-576 |
+| Repository | oahcom/AiMemoryBrainArchitecture |
+| Base branch | `main` |
+| Base commit | `d448fd6f657c70e6748870745848e81989e65983` |
+| Source branch | `fix/fence-issuer-api-seal-d448fd6` |
+| Implementing AI session | `6b0eaca5-1390-83ec-a938-9df447a91807` |
+| Prompt snapshot | `14-ai-development/work-items/AID-2026-576/prompt-v1.md` |
+
+## Scope actually executed
+
+One file: `crates/memory-event-store-sqlite/src/lib.rs`.
+
+## What was measured before the change
+
+`git grep` over the base commit established the caller set that constrains the
+public surface:
+
+- `PendingCompileIntent::outbox_row()` — `crates/brain-cli/src/main.rs:598`
+  (`eprintln!` → needs `Display`), `crates/brain-cli/tests/event_store_acceptance.rs:285`
+  (`assert_eq!` → needs `Debug + PartialEq`).
+- `PendingCompileIntent::event_row()` — `crates/brain-cli/tests/event_store_acceptance.rs:286`.
+- `PendingCompileIntent::{receipt,payload_bytes,envelope}` —
+  `crates/memory-compiler/src/lib.rs:297-315`, `crates/brain-cli/src/main.rs:586`.
+- `SqliteEventStore::open` / `in_memory` — 40+ call sites across `brain-cli`,
+  `memory-compiler`, `src/payload.rs`, `tests/`, and this crate's own test module.
+
+## Defects found and disposition
+
+| id | Finding | Disposition |
+|---|---|---|
+| B1 | `EventStore::accept` persists without observing a D-issued Fence generation/cursor or an I-issued PermissionEpoch. The trait signature has no slot for authority evidence, so the compiler guarantees the bypass. | OUT-OF-SCOPE. Belongs to `crates/memory-event-store/src/lib.rs` (trait) and `src/authoritative_fence.rs`. Not claimed as fixed. |
+| B2 | `open` / `in_memory` produce a store with no authority attachment and no type-state distinction. | OUT-OF-SCOPE, same owner as B1. A compile-time seal here is impossible while both the constructor signature and the trait signature must stay unchanged: a value of an admitted type must be constructible from a path alone. |
+| B3 | `outbox_row()` / `event_row()` returned the raw SQLite AUTOINCREMENT counter as `i64`. | SEALED. Private-field newtypes. |
+| B4 | `pending_compile_intents()` used `ORDER BY o.created_at ASC` where `created_at` is `SystemTime::now().as_nanos()`. An NTP step backwards inverts acceptance order. | FIXED. Ordered by `e.event_row ASC, o.outbox_row ASC`. |
+| B5 | `Self::receipt()` encodes the physical rowid into `event:{row}` / `receipt:{row}`, and `row_id()` parses it back; every test and `brain-cli` depend on that encoding. | OUT-OF-SCOPE. Owned by `crates/memory-event-store/src/lib.rs` (`AcceptedReceipt`) and the adapter's receipt identity contract. |
+| B6 | `pub mod forget_fence;` publishes the local `fence_meta.next_seq` minting surface. | OUT-OF-SCOPE. `tests/forget_fence.rs` and `tests/forget_fence_real_schema.rs` import that path, so visibility cannot be narrowed here; a `#[deprecated]` marker would fail `clippy --all-targets -D warnings` on those external test crates. |
+
+## Verification on base `d448fd6f6`
+
+```
+cargo test      -p memory-event-store-sqlite   → 0  (33 lib + 5 + 2 + 6 + 6 doctests)
+cargo clippy    -p memory-event-store-sqlite --all-targets -- -D warnings → 0
+cargo fmt       -p memory-event-store-sqlite -- --check                   → 0
+cargo check     --workspace --all-targets                                 → 0
+```
+
+`cargo check --test -p memory-event-store-sqlite` is not a valid invocation —
+`--test` takes a target name (`error: "--test" takes one argument`). The
+equivalent gate was run as `cargo test -p memory-event-store-sqlite` (exit 0)
+plus `cargo check --workspace --all-targets` (exit 0), which covers the four
+test targets and every downstream crate.
+
+The C toolchain needed `mingw64\bin` prepended to `PATH`: the default `gcc.exe`
+on this host cannot locate `cc1`, so a cold `libsqlite3-sys` build fails. No
+repository file was changed for this.
+
+## Mutation checks
+
+A test that cannot fail is not a test. Both claims were falsified on purpose:
+
+1. Restoring `ORDER BY o.created_at ASC, o.outbox_row ASC` →
+   `pending_compile_intents_preserve_acceptance_order_after_clock_rollback`
+   fails at the ordering assertion.
+2. Making `CompileOutboxRow.0` public →
+   `CompileOutboxRow (line 63) - compile fail` fails with
+   `Test compiled successfully, but it's marked compile_fail`.
+
+Because `cargo test --lib` does not execute doctests, the seal claim would be
+unverified without a positive control. `CompileOutboxRow` therefore also carries
+a passing doctest (`reachable::<memory_event_store_sqlite::CompileOutboxRow>()`)
+that proves the type path resolves from an external crate, so the `compile_fail`
+cases fail on the private constructor rather than on an unresolved import.
+
+## Known interaction with open PR #1972
+
+PR #1972 (`fix/c4-event-store-append-only`) adds `compile_outbox_no_update` and
+`event_payloads_no_update` triggers to `initialize()`. Its hunks do not overlap
+this change textually, but its trigger would block the clock-rollback fixture's
+`UPDATE compile_outbox`. The fixture therefore drops the trigger with
+`DROP TRIGGER IF EXISTS compile_outbox_no_update;` before the update — a no-op
+on the current base and correct once #1972 lands. The two PRs touch disjoint
+regions of the same file (`initialize()` and the tail test module versus the
+type declarations, the read query, and two mid-module tests).
+
+## Non-claims
+
+This work item does not claim D-issued Fence enforcement, I-issued
+PermissionEpoch enforcement, a closed SC-11, or any change to
+`forget_fence.rs` / `authoritative_fence.rs`. SC-11 remains PARTIAL: the
+storage-local sequence in `forget_fence.rs` is untouched.
