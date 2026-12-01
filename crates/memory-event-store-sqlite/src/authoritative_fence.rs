@@ -387,7 +387,9 @@ impl AuthoritativeForgetFence {
         target_id: &str,
     ) -> Result<bool, AuthoritativeFenceError> {
         if target_id.trim().is_empty() {
-            return Err(AuthoritativeFenceError::InvalidProjection("empty target_id"));
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty target_id",
+            ));
         }
 
         let conn = self.connect()?;
@@ -410,7 +412,9 @@ impl AuthoritativeForgetFence {
         projection: &AuthoritativeTargetFenceProjection,
     ) -> Result<(), AuthoritativeFenceError> {
         if projection.target_id.trim().is_empty() {
-            return Err(AuthoritativeFenceError::InvalidProjection("empty target_id"));
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty target_id",
+            ));
         }
 
         if projection.namespace_key.trim().is_empty() {
