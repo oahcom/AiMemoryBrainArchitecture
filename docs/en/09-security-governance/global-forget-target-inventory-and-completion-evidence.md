@@ -325,7 +325,9 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ## Global Forget Completion & Evidence Addendum — Candidate Contract (2026-11-30)
 
-**Status: CANDIDATE ADDENDUM — PENDING CROSS-OWNER ACCEPTANCE (I + D/E/F/G/H/Storage).**
+**Status: DECIDED (Phase 1), scope-limited to the Owner ruling.** Silent reinstatement after revocation is prohibited. Any reinstatement MUST be recorded as a new append-only Revision/Claim with new provenance; it MUST NOT silently restore, reactivate, or reuse the revoked Revision/Claim as though no revocation had occurred. `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative Phase 1 strong-type baseline for actor identity, scope identity, and epoch semantics. D is the sole logical Fence/Cursor issuer; local SQLite auto-increment sequences MUST NOT create a competing Fence/Cursor authority.
+
+**CANDIDATE (Phase-2):** External federation and key-rotation details remain Phase 2 candidates and are not Phase 1 acceptance prerequisites. This status declaration does not assert implementation completion, test completion, global Forget completion, or physical-erasure evidence. FTS5 remains `TO_VALIDATE` under the separate storage ruling and is not promoted by this addendum.
 
 This addendum supplements the existing architecture contract without superseding or modifying its `Draft/Unverified` frontmatter status; normative statements herein do not constitute execution evidence, implementation completion, or verified compliance.
 
