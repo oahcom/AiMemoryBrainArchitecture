@@ -53,3 +53,48 @@ fn e2e_vs_01_budget_failure_never_emits_success() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("brain: hop context: rendered byte budget exceeded"));
 }
+
+#[test]
+fn e2e_vs_01_budget_boundary_is_exact() {
+    let baseline = run(65_536);
+    assert!(
+        baseline.status.success(),
+        "stderr:\n{}",
+        String::from_utf8_lossy(&baseline.stderr)
+    );
+    let rendered = records(&baseline)[3]["rendered_bytes"]
+        .as_u64()
+        .expect("context hop reports rendered_bytes") as usize;
+    assert!(rendered > 1, "fixture renders {rendered} bytes");
+
+    let exact = run(rendered);
+    assert!(
+        exact.status.success(),
+        "a budget exactly equal to the rendered bytes must pass; stderr:\n{}",
+        String::from_utf8_lossy(&exact.stderr)
+    );
+    assert_eq!(records(&exact).len(), 6);
+
+    let short = run(rendered - 1);
+    assert!(!short.status.success(), "one byte short must fail closed");
+    let hops: Vec<_> = records(&short)
+        .iter()
+        .map(|r| r["hop"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(hops, ["domain", "store", "compiler"]);
+    assert!(String::from_utf8_lossy(&short.stderr)
+        .contains("brain: hop context: rendered byte budget exceeded"));
+}
+
+#[test]
+fn e2e_vs_01_zero_budget_is_rejected_before_any_hop() {
+    let output = run(0);
+    assert!(!output.status.success(), "a zero budget must be rejected");
+    assert!(
+        output.stdout.is_empty(),
+        "no hop record may be emitted; stdout:\n{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("--max-rendered-bytes must be greater than zero"));
+}

@@ -98,6 +98,11 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
             pending.len()
         ));
     }
+    if pending[0].payload_bytes() != input.payload.as_bytes() {
+        return Err(
+            "hop store: pending intent payload does not match the fixture payload".to_owned(),
+        );
+    }
 
     let sqlite = SqliteMemoryStorage::open(&store_path)
         .map_err(|e| format!("hop store: open memory storage: {e:?}"))?;
@@ -127,6 +132,8 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
 
     let bytes =
         fs::read(&output_path).map_err(|e| format!("hop context: missing snapshot: {e}"))?;
+    let snapshot_text = std::str::from_utf8(&bytes)
+        .map_err(|e| format!("hop context: snapshot is not UTF-8: {e}"))?;
     let snapshot: Value = serde_json::from_slice(&bytes)
         .map_err(|e| format!("hop context: invalid snapshot JSON: {e}"))?;
     let entries = snapshot["entries"]
@@ -134,7 +141,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
         .ok_or_else(|| "hop context: snapshot entries are missing".to_owned())?;
     if snapshot["context_version"] != 1
         || entries.len() != 1
-        || entries[0]["memory_id"] != "memory-demo-001"
+        || entries[0]["memory_id"] != input.memory.memory_id.as_str()
     {
         return Err("hop context: snapshot content does not match expected fixture".into());
     }
@@ -165,6 +172,14 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
             "hop cli: expected applied version 1, got {}",
             applied.version()
         ));
+    }
+    // The adapter payload is built from the same serialization the snapshot file
+    // holds, so a delivered payload that differs from the persisted bytes means
+    // the read-back is not the artifact this run produced.
+    if applied.content() != snapshot_text {
+        return Err(
+            "hop cli: applied delivery content does not match the persisted snapshot".into(),
+        );
     }
     println!(
         "{}",
