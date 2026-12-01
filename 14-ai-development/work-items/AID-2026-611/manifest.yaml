@@ -56,14 +56,14 @@ session_evidence:
     issue_refs: [2009]
     implementing_ai_session: "9Router Hermes (9router_hermes)"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
-    executed_prompt_sha256: "dc270431c777bf259fbd3ea7b252fa7dd925d94dc1b9087433bb326123746661"
-    executed_prompt_bytes: 1688
+    executed_prompt_sha256: "1d17c99823f34675eecc228edb3a73ab3691a175e85a36bd3506b4035ff30151"
+    executed_prompt_bytes: 2348
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-611/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
-prompt_sha256: "dc270431c777bf259fbd3ea7b252fa7dd925d94dc1b9087433bb326123746661"
+prompt_sha256: "1d17c99823f34675eecc228edb3a73ab3691a175e85a36bd3506b4035ff30151"
 
 review:
   required: true
