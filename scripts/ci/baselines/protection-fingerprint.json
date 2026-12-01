@@ -12,7 +12,7 @@
     "block_creations": false,
     "contexts": [
       "BMCP conformance suite (hard gate)",
-      "GOV-DOC-002 metadata checks",
+      "GOV-DOC-001 structural checks",
       "rust-workspace-test"
     ],
     "enforce_admins": true,
@@ -27,7 +27,7 @@
   "summary_fingerprint": {
     "contexts": [
       "BMCP conformance suite (hard gate)",
-      "GOV-DOC-002 metadata checks",
+      "GOV-DOC-001 structural checks",
       "rust-workspace-test"
     ],
     "enabled": true,

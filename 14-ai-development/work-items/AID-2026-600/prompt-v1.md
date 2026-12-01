@@ -31,7 +31,7 @@ document_metadata:
 3. 仅在 PR 转绿后更新 main required contexts，并重新测量保护状态。
 
 ## 三项门禁
-- Architecture consistency：`GOV-DOC-002 metadata checks`。
+- Architecture consistency：`GOV-DOC-001 structural checks`。
 - Protocol consistency：`BMCP conformance suite (hard gate)`。
 - Code and regression tests：`rust-workspace-test`。
 

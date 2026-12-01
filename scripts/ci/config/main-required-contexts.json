@@ -8,7 +8,7 @@
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "BMCP conformance suite (hard gate)",
-        "GOV-DOC-002 metadata checks",
+        "GOV-DOC-001 structural checks",
         "rust-workspace-test"
       ]
     }

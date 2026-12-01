@@ -39,7 +39,7 @@ scope:
     Workflow consolidation, required-context records, the index renderer and the
     matching governance declaration only. No new gate, no rule redefinition.
 contract:
-  - "Architecture consistency = GOV-DOC-002 metadata checks: governed architecture documents' id, owner, version, status, approval and supersession dimensions, plus work-item claim-ledger exclusivity, in one job."
+  - "Architecture consistency = GOV-DOC-001 structural checks: governed document structure, bilingual pairing, owner-namespace references and governance-operation traceability across the architecture tree, in one job."
   - "Protocol consistency = BMCP conformance suite (hard gate): protocol index against schema message types, then the full 08-bmcp-protocol conformance suite."
   - "Code and regression tests = rust-workspace-test: workspace targets, doctests, formatting and clippy -D warnings in one job."
   - "The protocol-index command moves unchanged into the conformance job; formatting and doctests already run inside rust-workspace-test, so the three duplicated jobs are deleted rather than kept as second contexts."
