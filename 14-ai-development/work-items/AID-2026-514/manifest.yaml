@@ -1,0 +1,172 @@
+work_item_id: AID-2026-514
+title: "Add a fail-closed base-branch health gate with dated exemptions"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change addresses resource cleanup and deterministic test execution in CI.
+  It is limited to checker and test behavior, introduces no runtime dependencies,
+  and does not modify branch protection or existing required contexts.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ada32fbb74a113f61e650b9b4dd8dbc87afd7968"
+tracking_issue: "#1925"
+prompt_id: AID-2026-514-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+prompt_file_blob_sha: ded654e2f7f3c2c9401d88fafab0e90550bf826c
+prompt_sha256: a235604f3e70ae0315743d6e37ac137542a99767fbb121f867ac649729bfb0e8
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Require a pull request's base branch to be green, fail closed on any unread
+    verdict, and carry only dated exemptions that expire and cannot outlive
+    the red they name.
+  issue: "#1925"
+  issue_refs:
+    - "#1925"
+  in_scope:
+    - "scripts/ci/check_base_branch_health.py"
+    - "scripts/ci/test_check_base_branch_health.py"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - "scripts/ci/check_repository_hygiene.py"
+    - ".github/workflows/base-branch-health.yml"
+    - "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "No branch-protection/ruleset write and no required-context change; adding Base branch health to required contexts is a separate platform action by the repository administrator."
+    - "No change to any other workflow or checker."
+    - "No change to 14-ai-development/PR-GOVERNANCE-001.md."
+    - "No .md without document_metadata front matter."
+    - "Only the Work Item manifest schema (read-only baseline) entry dated 2026-12-08 remains; remove an entry in the change that observes its check green. The hygiene change adds only the exact path for this allowlist to ALLOWED_DATA_PATHS in scripts/ci/check_repository_hygiene.py; no other line of that gate and no directory-wide allowance is added."
+  change_boundary: >-
+    The implementation is confined to the base-branch health checker, its
+    dedicated offline tests, its one-entry dated allowlist, its workflow, and
+    one exact-path data-file admission in the repository hygiene gate. The
+    three work-item records and INDEX row document the change. Existing
+    workflows, checkers, branch-protection settings, required contexts, and
+    governance standards remain unchanged apart from that exact-path admission.
+
+evidence:
+  - >-
+    The measured base main@ada32fbb74a113f61e650b9b4dd8dbc87afd7968 has
+    21 latest check runs: 18 success, 2 skipped (Required context drift and
+    Session identity preflight), and 1 failure (Audit red required merges)
+    completed at 2026-12-01T06:00:21Z.
+  - >-
+    At main@038d9ea50, the Base branch health job reported two unhealthy
+    checks: Audit red required merges at 2026-12-01T06:59:57Z and Work Item
+    manifest schema (read-only baseline) at 2026-12-01T06:58:54Z. Both were
+    dated in the allowlist through 2026-12-08. The job printed
+    EXEMPTED_BASE Audit red required merges 2026-12-08 and exited 1 with
+    BASE_BRANCH_HEALTH VIOLATION 1 because the schema check was not yet
+    exempted at that run.
+  - >-
+    At BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11, the gate reported
+    Work Item manifest schema (read-only baseline) unhealthy at
+    2026-12-01T08:21:52Z, reported
+    STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08,
+    and reported EXEMPTED_BASE Work Item manifest schema (read-only baseline)
+    2026-12-08. The audit had become green on main, so its entry was removed
+    in this change as required by the stale-entry rule. The run printed
+    BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11.
+  - >-
+    Repository hygiene (hard gate) failed with the exact line:
+    new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'.
+    The repository admits new non-code data files only through exact paths
+    in ALLOWED_DATA_PATHS. This change adds that one exact path, consumed
+    only by scripts/ci/check_base_branch_health.py; no directory-wide YAML
+    allowance is added.
+  - >-
+    The 13-test local unittest run completed successfully.
+  - >-
+    The local live check against the measured base printed
+    EXEMPTED_BASE Audit red required merges 2026-12-08 followed by
+    BASE_BRANCH_HEALTH PASS 0 ada32fbb7..., with exit code 0.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    relationship: evidence
+  - path: "scripts/ci/check_base_branch_health.py"
+    relationship: implementation
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1925"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    executed_prompt_sha256: a235604f3e70ae0315743d6e37ac137542a99767fbb121f867ac649729bfb0e8
+    executed_prompt_bytes: 13282
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    The gate resolves the base SHA in priority order from --base-sha, BASE_SHA,
+    and pr_context.resolve_context()["BASE_SHA"]. It considers success, neutral,
+    and skipped healthy conclusions only when status is completed. Every
+    unhealthy check is reported through an UNHEALTHY_BASE line.
+
+    The checker fails closed with BASE_BRANCH_HEALTH INCOMPLETE and exit 2
+    for HTTP 401/404 and other non-200 responses, network/TLS failures,
+    unparsable payloads, and missing or non-list check_runs data. HTTP 403
+    rate-limit responses receive three retries with 5, 15, and 45 second
+    backoff delays.
+
+    The YAML allowlist contains dated exemptions. The expiry date is inclusive;
+    expired matching entries and stale entries that no longer match an
+    unhealthy context are violations. An entry is removed as soon as its
+    check is observed green. The allowlist is non-code data admitted by one
+    exact path in the repository hygiene gate and consumed only by
+    check_base_branch_health.py. Offline JSON payload support and injectable
+    HTTP_FETCHER and SLEEP support deterministic tests.
+
+    The workflow runs on pull_request, merge_group, and push to main. It
+    obtains pull-request and merge-queue base context through
+    pr_context.py --github-env and checks the pushed main SHA on push events.
+  files_changed:
+    - "scripts/ci/check_base_branch_health.py"
+    - "scripts/ci/test_check_base_branch_health.py"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - "scripts/ci/check_repository_hygiene.py"
+    - ".github/workflows/base-branch-health.yml"
+    - "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "LOCAL: python -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v -> 13 tests, OK"
+    - "LOCAL: live check against main@ada32fbb7 -> EXEMPTED_BASE Audit red required merges 2026-12-08; BASE_BRANCH_HEALTH PASS 0 ada32fbb7...; exit 0"
+    - "CI: Base branch health at BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82 -> two UNHEALTHY_BASE lines; Audit exemption reported; VIOLATION 1; exit 1"
+    - "CI: Base branch health at BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11 -> schema UNHEALTHY_BASE, stale Audit exemption, schema EXEMPTED_BASE, VIOLATION 1; exit 1"
+    - "CI: Repository hygiene (hard gate) -> new-file admission violation for scripts/ci/config/base-health-allowlist.yaml; exact-path admission added"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."

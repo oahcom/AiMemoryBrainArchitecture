@@ -115,7 +115,7 @@ review:
   required: true
   status: BLOCKED
   implementation_identity: "6b093317-85b8-83ec-9aa9-91b47ca5f770"
-  reviewer_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1500"
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/3b2456d288cffcea04328e6f8736b2032ff38579"
