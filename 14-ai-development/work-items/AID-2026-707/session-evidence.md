@@ -1,9 +1,30 @@
 ---
 document_metadata:
-  domain: "architecture-governance"
-  role: "work-item-session-evidence"
-  lifecycle: "DISPATCHED"
-  authority: "user-supplied diff and Owner DECIDED outcomes"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # AID-2026-707 — Session Evidence
