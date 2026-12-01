@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-700
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1976
+  pull_request_number: null
+  source_branch: feat/sqlite-fts5-index
+  created_at: "2026-12-01T12:02:51Z"
+  expires_at: "2026-12-15T12:02:51Z"
+  nonce: "de30889b023eba2e6d01bf03a2528df2"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-700/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-700
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
