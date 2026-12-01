@@ -1,0 +1,208 @@
+work_item_id: AID-2026-467
+prompt_sha256: "3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e"
+prompt_file: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+prompt_file_blob_sha: "7a29ab22e71e160360b0b4e206d5d04ddf183157"
+prompt_commit_trace_initial_registration: true
+
+title: "Break required-context repair deadlock with the --diff-base NEW = V(candidate) - V(base) ratchet"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work repairs the required-context drift detector introduced by
+  AID-2026-451. A newly introduced required context can otherwise create a
+  repair deadlock: the detector blocks a candidate because the platform has
+  not yet been updated to require the context, while branch protection
+  prevents merging the change needed to update the platform. The ratchet
+  compares base and candidate trees against one shared platform observation
+  and blocks only newly introduced drift. Incorrect baseline handling,
+  platform observation reuse, base-file loading, or duplicate declaration
+  handling could conceal new violations or produce false failures. The
+  implementation is constrained to the detector, its regression tests, the
+  dedicated workflow invocation, the observational context inventory, and
+  the AID-2026-467 governance records. It does not modify branch protection
+  or the existing declared-context checker.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8edd801145ee5cc691682dd63c6a94773b7ef8b5"
+tracking_issue: "#1826"
+
+scope:
+  summary: >-
+    Repair the required-context drift gate deadlock by adding a fail-closed
+    --diff-base ratchet. Evaluate the base and candidate trees against exactly
+    one platform observation and block only on NEW = V(candidate) - V(base).
+    Preserve absolute mode, keep candidate-local duplicate declarations
+    blocking, and report baseline violations separately from new violations.
+    Require readable and valid base-side snapshot and declaration files at
+    the specified Git ref. Update the dedicated workflow to fetch full Git
+    history and invoke the checker against origin/main.
+  in_scope:
+    - "Add --diff-base <ref> to scripts/ci/check_required_context_drift.py."
+    - "Evaluate base and candidate trees against exactly one shared live platform required-context observation."
+    - "Calculate NEW = V(candidate) - V(base), with only new candidate drift violations blocking in ratchet mode."
+    - "Print each new violation as NEW <violation_type>: <context> and emit the corresponding ::error::NEW annotation."
+    - "Print pre-existing base violations as BASELINE <violation_type>: <context> without making them blocking in ratchet mode."
+    - "Preserve absolute mode behavior and its mode=absolute output."
+    - "Report mode=ratchet when --diff-base is selected."
+    - "Keep candidate-local duplicate_in_declaration violations blocking in both modes and exclude them from the ratchet difference."
+    - "Read base snapshot and declaration files with git show; do not retrieve base files over the network."
+    - "Fail closed with INCOMPLETE (exit 2) for an unresolved base ref, missing base-side file, malformed base-side content, or --diff-base combined with --offline."
+    - "Use exactly one platform observation for both base and candidate comparisons."
+    - "Update the dedicated required-context workflow to use fetch-depth: 0 and invoke the checker with --diff-base origin/main."
+    - "Add regression tests for ratchet baseline handling, newly introduced violations, fallback failures, and diagnostic behavior."
+    - "Preserve the exit-code contract: 0 PASS, 1 VIOLATION, and 2 INCOMPLETE."
+    - "Record the implementation, executed verification, session identity, and prompt archive for AID-2026-467."
+  files_out_of_scope:
+    - "Changing any workflow other than .github/workflows/required-context-drift.yml."
+    - "Changing GitHub branch protection or repository rulesets from inside the code or workflow."
+    - "Changing scripts/check_declared_check_contexts.py."
+    - "Changing scripts/ci/check_repository_hygiene.py."
+    - "Changing unrelated detector behavior or replacing the existing declared-context validation."
+    - "Treating an unavailable or malformed base tree as an empty baseline."
+    - "Treating --diff-base --offline as a successful offline comparison."
+    - "Claiming GitHub Actions CI success without an observed CI result."
+    - "Claiming independent review or Owner acceptance without recorded evidence."
+    - "Claiming merge completion or inventing a merge SHA or post-merge SHA."
+  change_boundary: >-
+    The implementation changes only the dedicated required-context drift
+    workflow, its checker and tests, the required-context inventory, the
+    declared-check-context fenced block, and the AID-2026-467 work-item
+    records and index. The ratchet compares the base and candidate repository
+    records against one live platform observation. It does not change
+    platform protection settings, modify the existing declared-context
+    checker, or change any other workflow.
+
+evidence:
+  - "Tracking Issue #1826: Break required-context repair deadlock with the --diff-base NEW = V(candidate) - V(base) ratchet."
+  - "Implementation branch: feat/2026-11-30-required-context-ratchet."
+  - "Branch starting commit: 8edd801145ee5cc691682dd63c6a94773b7ef8b5 (origin/main at branch time)."
+  - "Predecessor: AID-2026-451; its detector was merged as PR #1787 at 4e6e90c8f."
+  - "Implementing ChatGPT conversation id: 6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4; account: acct2."
+  - "The defect is a required-context repair deadlock: a candidate adding a required context can be blocked while the platform has not yet been updated to require that context, preventing the repair from merging."
+  - "The ratchet evaluates the base and candidate trees against exactly one platform observation and blocks only on NEW = V(candidate) - V(base)."
+  - "The ratchet reports pre-existing violations as BASELINE and newly introduced violations as NEW; candidate-local duplicate_in_declaration remains blocking in both modes."
+  - "Base snapshot and declaration files are read with git show, not over the network."
+  - "The dedicated workflow checks out with fetch-depth: 0 and invokes the checker with --diff-base origin/main."
+  - "Local test result: python scripts/ci/test_check_required_context_drift.py — Ran 29 tests in 0.068s; OK. This comprises 12 pre-existing cases plus 17 new cases."
+  - "Offline verification: python scripts/ci/check_required_context_drift.py --offline — mode=absolute; source=offline; declared_only=Protection fingerprint; REQUIRED CONTEXT DRIFT: PASS; exit 0."
+  - "Unresolvable-ref verification: --diff-base nosuchref — mode=ratchet; incomplete: Base snapshot is unavailable at ref 'nosuchref': Cannot read base ref 'nosuchref' file 'scripts/ci/config/main-required-contexts.json': fatal: invalid object name 'nosuchref'.; REQUIRED CONTEXT DRIFT: INCOMPLETE; exit 2."
+  - "Offline/ratchet incompatibility verification: --diff-base origin/main --offline — mode=ratchet; incomplete: --diff-base cannot be combined with --offline; ratchet evaluation requires a platform observation; REQUIRED CONTEXT DRIFT: INCOMPLETE; exit 2."
+  - "Historical live absolute verification against the twentieth-entry candidate, before the repository snapshot was restored: source=protection; extra_in_snapshot: Required context drift; REQUIRED CONTEXT DRIFT: VIOLATION; exit 1."
+  - "Historical live ratchet verification against that same twentieth-entry candidate and pre-update platform state: mode=ratchet; NEW extra_in_snapshot: Required context drift; exit 1."
+  - "The historical live absolute and ratchet violations are retained as execution history; they are not the repository state that merges."
+  - "Initial platform protection read at approximately 2026-11-30T14:1xZ returned HTTP 200 with 19 required contexts and strict: true."
+  - "After the initial read, the executor attempted to append Required context drift to branch protection using PATCH /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection, preserving the other supplied protection settings and adding the context to required_status_checks.contexts and required_status_checks.checks with app_id 15368."
+  - "The branch-protection PATCH returned HTTP 404 Not Found. A subsequent GET returned HTTP 200 and still reported 19 required contexts. With read permission established by GET, the 404 means this credential lacks administration permission to update repository branch protection."
+  - "The Owner platform update was attempted and denied; it is a blocked Owner action, not a pending engineering implementation task. Completing it requires a credential with administration permission for the repository's branch protection."
+  - "The repository snapshot scripts/ci/config/main-required-contexts.json was restored to the platform observation: the same 19 contexts and the same source and note strings as on main. It does not claim Required context drift as platform-required."
+  - "The fenced declared-check-contexts block in 14-ai-development/PR-GOVERNANCE-001.md retains Required context drift because it records contexts produced by repository workflows, not only contexts required by platform protection. Protection fingerprint is also declared but is not platform-required."
+  - "The declaration therefore records 21 produced contexts, of which 19 are platform-required; the two declaration-only contexts are Protection fingerprint and Required context drift."
+  - "After restoring the snapshot to the 19-context platform observation while retaining the produced-context declaration, the pull-request ratchet evaluation passes: V(base) is empty, V(candidate) is empty, NEW is empty, and the only declaration notice is declared_only=Required context drift."
+  - "The ratchet's future repair safety is derived from the executed ratchet behavior and tests, not claimed as a live platform demonstration: if the Owner later adds Required context drift so the platform has 20 required contexts, the base snapshot will have BASELINE missing_from_snapshot: Required context drift, the repaired candidate will have no violations, and NEW will be empty."
+  - "Local Windows development host note: TLS is intercepted by the development host, so local live-API runs require an unverified SSL context; CI does not."
+  - "GitHub Actions CI success has not been obtained or asserted."
+  - "Independent review has not been obtained."
+  - "Owner acceptance has not been obtained."
+  - "Identifier history: AID-2026-452 was unavailable because refs/heads/aid-claims/AID-2026-452 already existed at fbe30383985ad322a999c1ec92e0943ab566beff, written by a different session at 2026-11-30T09:54:37Z; its claim record names Issue #1750, no pull request, source branch fix/aid-claim-ref-durability, and expiry 2026-12-14T09:54:37Z. Issue #1750 is closed and pull request 1750 does not exist, but the create-only claim ref still holds the identifier."
+  - "Fallback identifiers AID-2026-453 and AID-2026-454 were also held in the claim ledger by pull requests #1699 and #1743 respectively. AID-2026-467 was free in both claim refs and the ledger and is the identifier used by this work item."
+  - "Renumbering mechanically rewrote the work-item directory, manifest identifier and paths, evidence and session-evidence identifiers and scope IDs, prompt archive front matter, and index row. The archived Round 1–3 prompt bodies remain verbatim historical text and retain AID-2026-452. The identifier change does not alter the defect, implementation, or verification; prompt digest, byte count, and blob SHA were recorded in the manifest after the archive content was assembled."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-467/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-467/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-467/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+    relationship: evidence
+  - path: "scripts/ci/check_required_context_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_drift.py"
+    relationship: code
+  - path: ".github/workflows/required-context-drift.yml"
+    relationship: implementation
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: schema
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the --diff-base ratchet in the required-context drift
+    detector. The base and candidate trees are evaluated against exactly one
+    shared platform observation, and only NEW = V(candidate) - V(base)
+    violations block in ratchet mode. Existing base violations are reported
+    as BASELINE. Candidate-local duplicate declaration violations remain
+    blocking in both modes. Base files are read through git show. The
+    dedicated workflow fetches full history and invokes the checker against
+    origin/main. The local 29-test suite and supplied offline, invalid-ref,
+    offline/ratchet incompatibility, historical live pre-update, Owner
+    permission-denial, and current ratchet checks were executed. The
+    platform snapshot was restored to the observed 19 required contexts;
+    the declaration retains the produced context. The Owner platform update
+    was attempted but denied with HTTP 404 because the executor credential
+    lacks branch-protection administration permission. GitHub Actions CI,
+    independent review, and Owner acceptance are not claimed.
+  pull_request: "#1838"
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - ".github/workflows/required-context-drift.yml"
+    - "scripts/ci/check_required_context_drift.py"
+    - "scripts/ci/test_check_required_context_drift.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "14-ai-development/work-items/AID-2026-467/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-467/evidence.md"
+    - "14-ai-development/work-items/AID-2026-467/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_check_required_context_drift.py — Ran 29 tests in 0.068s; OK."
+    - "python scripts/ci/check_required_context_drift.py --offline — mode=absolute; source=offline; declared_only=Protection fingerprint; REQUIRED CONTEXT DRIFT: PASS; exit 0."
+    - "--diff-base nosuchref — mode=ratchet; base snapshot unavailable at the unresolved ref; REQUIRED CONTEXT DRIFT: INCOMPLETE; exit 2."
+    - "--diff-base origin/main --offline — mode=ratchet; offline/ratchet combination rejected as INCOMPLETE; exit 2."
+    - "Historical live absolute PAT-backed run against the twentieth-entry candidate before snapshot restoration — source=protection; extra_in_snapshot: Required context drift; REQUIRED CONTEXT DRIFT: VIOLATION; exit 1."
+    - "Historical live ratchet run with --diff-base origin/main against that same candidate — mode=ratchet; NEW extra_in_snapshot: Required context drift; exit 1."
+    - "Owner branch-protection update attempt — PATCH returned HTTP 404; subsequent GET returned HTTP 200 with 19 required contexts; credential lacks branch-protection administration permission."
+    - "Current pull-request ratchet run after restoring the 19-context snapshot and retaining the declaration — PASS; V(base) empty; V(candidate) empty; NEW empty; declared_only=Required context drift."
+    - "Future 20-context platform repair behavior — derived from the ratchet semantics and tests, not asserted as a live platform run: BASELINE missing_from_snapshot: Required context drift for base; candidate violations empty; NEW empty."
+    - "GitHub Actions CI — NOT OBTAINED."
+    - "Independent review — NOT OBTAINED."
+    - "Owner acceptance — NOT OBTAINED."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1826"
+    implementing_ai_session: "6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-467/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-467/prompt-v1.md"
+    executed_prompt_sha256: "3dff4baa09bc550bd560bcd3cb6c66ba5ccd6607b43ef4dc5e70b63bd5d5980e"
+    executed_prompt_bytes: 137432
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0d8397-8f44-83ec-9e42-eb4b2fcd6cb4"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review and Owner acceptance have not been obtained; the platform update is blocked because the executing credential lacks branch-protection administration permission."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

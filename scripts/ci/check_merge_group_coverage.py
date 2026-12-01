@@ -67,12 +67,29 @@ API_TIMEOUT_SECONDS = 20
 class ProtectionHTTPError(Exception):
     """An HTTP error returned by the GitHub protection endpoint."""
 
-    def __init__(self, status: int, body: str) -> None:
+    def __init__(
+        self,
+        status: int,
+        body: str,
+    ) -> None:
         self.status = status
         self.body = body
         super().__init__(
             f"HTTP {status}: {body[:300]}"
         )
+
+
+class ProtectionRateLimitedError(ProtectionHTTPError):
+    """GitHub explicitly reported API rate-limit exhaustion."""
+
+    def __init__(
+        self,
+        status: int,
+        body: str,
+        reset_at: int | None = None,
+    ) -> None:
+        self.reset_at = reset_at
+        super().__init__(status, body)
 
 
 class ProtectionPayloadError(Exception):
@@ -127,6 +144,25 @@ def fetch_protection_payload(
         except Exception:
             body = ""
 
+        reset_at = None
+        reset_header = exc.headers.get(
+            "x-ratelimit-reset",
+            "",
+        ) if exc.headers else ""
+
+        if reset_header.isdigit():
+            reset_at = int(reset_header)
+
+        if (
+            exc.code == 403
+            and "rate limit" in body.lower()
+        ):
+            raise ProtectionRateLimitedError(
+                exc.code,
+                body,
+                reset_at,
+            ) from exc
+
         raise ProtectionHTTPError(
             exc.code,
             body,
@@ -152,8 +188,6 @@ def fetch_protection_payload(
         ) from exc
 
 
-# Replaceable test seams. The fetcher contract is
-# (repo, branch, token) -> Any.
 PAYLOAD_FETCHER: Callable[
     [str, str, str | None],
     Any,
@@ -445,13 +479,11 @@ def fetch_with_retry(
     branch: str,
     token: str | None,
 ) -> Any:
-    """Fetch protection state with bounded rate-limit retries.
+    """Fetch protection state with bounded, classified retries."""
 
-    A 403 response whose body contains 'rate limit' is retried three times,
-    with 5, 15, and 45 second delays. All other HTTP errors fail immediately.
-    """
+    total_attempts = len(RATE_LIMIT_DELAYS) + 1
 
-    for attempt in range(len(RATE_LIMIT_DELAYS) + 1):
+    for attempt in range(1, total_attempts + 1):
         try:
             return PAYLOAD_FETCHER(
                 repo,
@@ -459,29 +491,100 @@ def fetch_with_retry(
                 token,
             )
 
+        except ProtectionRateLimitedError as exc:
+            if attempt < total_attempts:
+                delay = RATE_LIMIT_DELAYS[attempt - 1]
+                reset_text = (
+                    str(exc.reset_at)
+                    if exc.reset_at is not None
+                    else "unknown"
+                )
+                print(
+                    "NOTICE rate-limited GitHub protection API "
+                    f"HTTP {exc.status}; retry "
+                    f"{attempt}/{len(RATE_LIMIT_DELAYS)} "
+                    f"in {delay}s; reset_at={reset_text}"
+                )
+                SLEEP(delay)
+                continue
+
+            raise ProtectionRateLimitedError(
+                exc.status,
+                (
+                    f"{exc.body[:300]} "
+                    f"(retries exhausted; attempt "
+                    f"{attempt}/{total_attempts})"
+                ),
+                exc.reset_at,
+            ) from exc
+
         except ProtectionHTTPError as exc:
             is_rate_limited = (
                 exc.status == 403
                 and "rate limit" in exc.body.lower()
             )
 
-            if (
-                is_rate_limited
-                and attempt < len(RATE_LIMIT_DELAYS)
-            ):
-                delay = RATE_LIMIT_DELAYS[attempt]
+            if is_rate_limited:
+                reset_at = getattr(exc, "reset_at", None)
 
-                print(
-                    "NOTICE rate limit encountered; "
-                    f"retry {attempt + 1}/3 in {delay}s"
+                if attempt < total_attempts:
+                    delay = RATE_LIMIT_DELAYS[attempt - 1]
+                    reset_text = (
+                        str(reset_at)
+                        if reset_at is not None
+                        else "unknown"
+                    )
+                    print(
+                        "NOTICE rate-limited GitHub protection API "
+                        f"HTTP 403; retry "
+                        f"{attempt}/{len(RATE_LIMIT_DELAYS)} "
+                        f"in {delay}s; reset_at={reset_text}"
+                    )
+                    SLEEP(delay)
+                    continue
+
+                raise ProtectionRateLimitedError(
+                    403,
+                    (
+                        f"{exc.body[:300]} "
+                        f"(retries exhausted; attempt "
+                        f"{attempt}/{total_attempts})"
+                    ),
+                    reset_at,
+                ) from exc
+
+            retryable = (
+                exc.status == 429
+                or 500 <= exc.status <= 599
+            )
+
+            if not retryable:
+                raise ProtectionPayloadError(
+                    f"GitHub protection API returned HTTP "
+                    f"{exc.status}: {exc.body[:300]}; "
+                    f"attempt {attempt}/{total_attempts}"
+                ) from exc
+
+            if attempt < total_attempts:
+                delay = RATE_LIMIT_DELAYS[attempt - 1]
+                category = (
+                    "HTTP 429 rate-limit response"
+                    if exc.status == 429
+                    else f"HTTP {exc.status} server error"
                 )
-
+                print(
+                    "NOTICE transient GitHub protection API "
+                    f"{category}; retry "
+                    f"{attempt}/{len(RATE_LIMIT_DELAYS)} "
+                    f"in {delay}s"
+                )
                 SLEEP(delay)
                 continue
 
             raise ProtectionPayloadError(
-                f"GitHub protection API returned HTTP "
-                f"{exc.status}: {exc.body[:300]}"
+                f"GitHub protection API HTTP {exc.status}; "
+                f"retries exhausted; attempt "
+                f"{attempt}/{total_attempts}: {exc.body[:300]}"
             ) from exc
 
         except ProtectionPayloadError:
@@ -493,7 +596,8 @@ def fetch_with_retry(
             ) from exc
 
     raise ProtectionPayloadError(
-        "protection fetch exhausted retries"
+        f"protection fetch exhausted retries; "
+        f"attempt {total_attempts}/{total_attempts}"
     )
 
 
@@ -659,6 +763,25 @@ def incomplete(message: str) -> int:
     return 2
 
 
+def incomplete_rate_limited(
+    message: str,
+    reset_at: int | None,
+) -> int:
+    reset_text = (
+        str(reset_at)
+        if reset_at is not None
+        else "unknown"
+    )
+    print(
+        f"INCOMPLETE RATE_LIMITED {message}; "
+        f"reset_at={reset_text}"
+    )
+    print(
+        "MERGE GROUP COVERAGE: INCOMPLETE RATE_LIMITED"
+    )
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -681,6 +804,12 @@ def main(argv: list[str] | None = None) -> int:
             contexts = validate_protection_payload(
                 payload
             )
+
+    except ProtectionRateLimitedError as exc:
+        return incomplete_rate_limited(
+            str(exc),
+            exc.reset_at,
+        )
 
     except (
         OSError,

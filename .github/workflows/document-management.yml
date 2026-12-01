@@ -44,6 +44,15 @@ jobs:
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 
+      - name: Self-check PR context resolution
+        run: python3 scripts/ci/test_pr_context.py
+
+      - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
       - name: Fetch the authoritative claim ledger
         run: |
           if ! git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
@@ -61,16 +70,14 @@ jobs:
       - name: Enforce work-item uniqueness against the current target base
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -80,8 +87,8 @@ jobs:
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ] || [ -z "$PR_NUMBER" ]; then
-              echo "::error::pull_request has no usable base ref, candidate SHA or pull request number; uniqueness verdict is INCOMPLETE"
+            if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ] || [ -z "$PR_NUMBER" ] || [ -z "$PR_HEAD_REF" ]; then
+              echo "::error::pull_request has no usable base ref, candidate SHA, pull request number or head ref; uniqueness verdict is INCOMPLETE"
               exit 2
             fi
 
@@ -92,6 +99,7 @@ jobs:
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
               ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
+              --pull-request-head-ref "$PR_HEAD_REF" \
               --repository "$REPOSITORY"
 
           elif [ "$EVENT_NAME" = "merge_group" ]; then
@@ -105,30 +113,21 @@ jobs:
               exit 2
             fi
 
-            # merge_group has no pull_request payload. Resolve the queued pull
-            # request by its head ref and require exactly one open match; a
-            # guessed number would exempt the wrong owner.
-            if [ -z "$MG_HEAD_REF" ]; then
-              echo "::error::merge_group carries no head_ref; the claim owner cannot be resolved"
+            # merge_group has no pull request payload. The context resolver
+            # supplies the unique associated pull request number.
+            if [ -z "$MG_HEAD_REF" ] || [ -z "$PR_NUMBER" ]; then
+              echo "::error::merge_group lacks a usable head_ref or resolved pull request number; uniqueness verdict is INCOMPLETE"
               exit 2
             fi
             BRANCH="${MG_HEAD_REF#refs/heads/}"
-            OWNER="${REPOSITORY%%/*}"
-            RESOLVED="$(curl -sS -H "Authorization: Bearer $TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${REPOSITORY}/pulls?head=${OWNER}:${BRANCH}&state=open" \
-              | jq -r 'if length == 1 then .[0].number else empty end')"
-            if [ -z "$RESOLVED" ]; then
-              echo "::error::merge_group head_ref ${MG_HEAD_REF} does not resolve to exactly one open pull request; uniqueness verdict is INCOMPLETE"
-              exit 2
-            fi
 
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$MG_BASE" \
               --head "$MG_HEAD" \
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
               ${LEDGER_REF:+--remote origin} \
-              --pull-request "$RESOLVED" \
+              --pull-request "$PR_NUMBER" \
+              --pull-request-head-ref "$BRANCH" \
               --repository "$REPOSITORY"
 
           elif [ "$EVENT_NAME" = "push" ]; then
@@ -153,10 +152,8 @@ jobs:
           fi
 
       - name: Emit steward adoption census (baseline evidence)
-        env:
-          PR_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
         run: |
-          PIN="${PR_BASE:-$GITHUB_SHA}"
+          PIN="${BASE_SHA:-$GITHUB_SHA}"
           set +e
           python3 scripts/check_document_management.py --list-missing --json --pin "$PIN"
           status=$?
@@ -171,12 +168,11 @@ jobs:
       # diffs against github.event.before (GAP-02).
       - name: Validate document metadata (changed files must be classified)
         env:
-          PR_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
           REF=""
-          if [ -n "$PR_BASE" ] && [ "$PR_BASE" != "0000000000000000000000000000000000000000" ]; then
-            REF="$PR_BASE"
+          if [ -n "${BASE_SHA:-}" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            REF="$BASE_SHA"
           elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
             REF="$PUSH_BEFORE"
           fi
@@ -202,7 +198,7 @@ jobs:
           fi
 
       # This is a full-tree derivation, independent of PR diffs and event
-      # payloads. #1606 demonstrated that github.event.pull_request is null
+      # payloads. #1606 demonstrated that the pull request payload is absent
       # for merge_group, and a github.sha fallback can produce an empty diff.
       # Do not add event-dependent env, SHA fallbacks or changed-file filters.
       # The verdict is the supersession relation set, so unrelated governed
@@ -228,19 +224,32 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Self-test PR-bound claim event gate
+        run: |
+          python3 scripts/ci/test_bind_claim_to_pull_request.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+
+      - name: Self-check PR context resolution
+        run: python3 scripts/ci/test_pr_context.py
+
+      - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
       - name: Enforce work-item claim uniqueness
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -278,8 +287,8 @@ jobs:
 
           case "$EVENT_NAME" in
             pull_request)
-              if [[ -z "$PR_BASE_REF" ]] || ! is_commit_sha "$CANDIDATE_SHA"; then
-                echo "::error::pull_request payload lacks a usable base ref or candidate commit SHA"
+              if [[ -z "$PR_BASE_REF" ]] || ! is_commit_sha "$CANDIDATE_SHA" || [[ -z "$PR_NUMBER" ]] || [[ -z "$PR_HEAD_REF" ]]; then
+                echo "::error::pull_request payload lacks a usable base ref, candidate commit SHA, pull request number or head ref"
                 exit 2
               fi
 
@@ -297,6 +306,7 @@ jobs:
 
               run_checker "$BASE_REF" "$CANDIDATE_SHA" \
                 --pull-request "$PR_NUMBER" \
+                --pull-request-head-ref "$PR_HEAD_REF" \
                 --repository "$REPOSITORY"
               ;;
 
@@ -306,22 +316,12 @@ jobs:
                 exit 2
               fi
 
-              if [ -z "$MG_HEAD_REF" ]; then
-                echo "::error::merge_group carries no head_ref; the claim owner cannot be resolved"
+              if [ -z "$MG_HEAD_REF" ] || [ -z "$PR_NUMBER" ]; then
+                echo "::error::merge_group lacks a usable head_ref or resolved pull request number"
                 exit 2
               fi
 
               BRANCH="${MG_HEAD_REF#refs/heads/}"
-              OWNER="${REPOSITORY%%/*}"
-              RESOLVED="$(curl -sS -H "Authorization: Bearer $TOKEN" \
-                -H "Accept: application/vnd.github+json" \
-                "https://api.github.com/repos/${REPOSITORY}/pulls?head=${OWNER}:${BRANCH}&state=open" \
-                | jq -r 'if length == 1 then .[0].number else empty end')"
-
-              if [ -z "$RESOLVED" ]; then
-                echo "::error::merge_group head ref does not resolve to exactly one open pull request"
-                exit 2
-              fi
 
               if ! git cat-file -e "${MG_BASE}^{commit}" 2>/dev/null; then
                 echo "::error::merge_group base commit is unavailable in the checkout"
@@ -334,7 +334,8 @@ jobs:
               fi
 
               run_checker "$MG_BASE" "$MG_HEAD" \
-                --pull-request "$RESOLVED" \
+                --pull-request "$PR_NUMBER" \
+                --pull-request-head-ref "$BRANCH" \
                 --repository "$REPOSITORY"
               ;;
 

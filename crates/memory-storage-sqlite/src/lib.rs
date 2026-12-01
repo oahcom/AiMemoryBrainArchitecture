@@ -132,7 +132,7 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 );",
+                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)
     }
@@ -174,7 +174,7 @@ impl SqliteMemoryStorage {
             .query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM canonical_forget_fences
-                    WHERE target_kind = ?1 AND target_id = ?2
+                    WHERE target_kind = ?1 AND target_id = ?2 UNION ALL SELECT 1 FROM authoritative_canonical_fences WHERE target_kind = ?1 AND target_id = ?2
                  )",
                 params![target_kind, target_id],
                 |row| row.get(0),
@@ -249,7 +249,7 @@ impl SqliteMemoryStorage {
                    AND NOT EXISTS (
                        SELECT 1 FROM canonical_forget_fences f
                        WHERE (f.target_kind = 'Memory' AND f.target_id = v.memory_id)
-                          OR (f.target_kind = 'Version' AND f.target_id = v.version_id)
+                          OR (f.target_kind = 'Version' AND f.target_id = v.version_id)) AND NOT EXISTS (SELECT 1 FROM authoritative_canonical_fences af WHERE (af.target_kind = 'Memory' AND af.target_id = v.memory_id) OR (af.target_kind = 'Version' AND af.target_id = v.version_id)
                    )",
                 params![memory_id.as_str(), version_id.as_str()],
                 |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
@@ -1234,6 +1234,11 @@ impl MemoryStorage for SqliteMemoryStorage {
                        WHERE (f.target_kind = 'Memory' AND f.target_id = c.memory_id)
                           OR (f.target_kind = 'Version' AND f.target_id = c.version_id)
                    )
+                   AND NOT EXISTS (
+                       SELECT 1 FROM authoritative_canonical_fences af
+                       WHERE (af.target_kind = 'Memory' AND af.target_id = c.memory_id)
+                          OR (af.target_kind = 'Version' AND af.target_id = c.version_id)
+                   )
                  ORDER BY c.commit_sequence ASC",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -1299,6 +1304,10 @@ impl MemoryStorage for SqliteMemoryStorage {
                    AND NOT EXISTS (
                        SELECT 1 FROM canonical_forget_fences f
                        WHERE f.target_kind = 'Memory' AND f.target_id = i.memory_id
+                   )
+                   AND NOT EXISTS (
+                       SELECT 1 FROM authoritative_canonical_fences af
+                       WHERE af.target_kind = 'Memory' AND af.target_id = i.memory_id
                    )",
                 params![idempotency_key],
                 |row| {
@@ -4338,3 +4347,8 @@ mod tests {
         remove_db_files(&path);
     }
 }
+
+mod authoritative_fence;
+pub use authoritative_fence::{
+    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
+};

@@ -83,10 +83,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
+import random
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -116,6 +119,34 @@ _TREE_CACHE: dict[tuple[str, str], list[dict]] = {}
 _BLOB_CACHE: dict[tuple[str, str, str], str] = {}
 _BLOB_BYTES_CACHE: dict[tuple[str, str, str], bytes] = {}
 
+API_MAX_ATTEMPTS = 4
+API_RETRY_BASE_SECONDS = 0.5
+API_RETRY_JITTER_RATIO = 0.25
+API_ERROR_SUMMARY_LIMIT = 300
+SLEEP = time.sleep
+
+
+def _api_endpoint(path: str) -> str:
+    if path.startswith("https://"):
+        remainder = path.split("://", 1)[1]
+        slash = remainder.find("/")
+        return remainder[slash:] if slash >= 0 else "/"
+    return path
+
+
+def _api_error_summary(exc: BaseException) -> str:
+    summary = f"{type(exc).__name__}: {exc}"
+    return summary[:API_ERROR_SUMMARY_LIMIT]
+
+
+def _api_retry_delay(retry_index: int) -> float:
+    base = API_RETRY_BASE_SECONDS * (2 ** retry_index)
+    jitter = random.uniform(
+        0.0,
+        base * API_RETRY_JITTER_RATIO,
+    )
+    return base + jitter
+
 
 def _request_json(path: str) -> Any:
     token = os.environ.get("GITHUB_TOKEN")
@@ -123,6 +154,7 @@ def _request_json(path: str) -> Any:
         raise IncompleteValidationError("GITHUB_TOKEN is missing")
 
     url = path if path.startswith("https://") else _API_ROOT + path
+    endpoint = _api_endpoint(path)
     request = urllib.request.Request(
         url,
         headers={
@@ -133,17 +165,100 @@ def _request_json(path: str) -> Any:
         },
         method="GET",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise IncompleteValidationError(
-            f"GitHub API HTTP {exc.code}: {url}"
-        ) from exc
-    except (urllib.error.URLError, TimeoutError, ValueError, UnicodeDecodeError) as exc:
-        raise IncompleteValidationError(
-            f"GitHub API request failed: {url}: {exc}"
-        ) from exc
+
+    last_error: BaseException | None = None
+
+    for attempt in range(1, API_MAX_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(
+                request,
+                timeout=20,
+            ) as response:
+                raw = response.read()
+
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            try:
+                body = exc.read().decode(
+                    "utf-8",
+                    errors="replace",
+                )
+            except Exception:
+                body = ""
+
+            summary = _api_error_summary(
+                RuntimeError(body or str(exc))
+            )
+
+            if status != 429 and not 500 <= status <= 599:
+                raise IncompleteValidationError(
+                    f"GitHub API request failed: endpoint={endpoint}; "
+                    f"HTTP {status}; attempt {attempt}/"
+                    f"{API_MAX_ATTEMPTS}; {summary}"
+                ) from exc
+
+            last_error = exc
+            if attempt == API_MAX_ATTEMPTS:
+                raise IncompleteValidationError(
+                    f"GitHub API retries exhausted: "
+                    f"endpoint={endpoint}; HTTP {status}; "
+                    f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{summary}"
+                ) from exc
+
+        except (
+            http.client.HTTPException,
+            OSError,
+            TimeoutError,
+            urllib.error.URLError,
+        ) as exc:
+            last_error = exc
+            summary = _api_error_summary(exc)
+
+            if attempt == API_MAX_ATTEMPTS:
+                raise IncompleteValidationError(
+                    f"GitHub API retries exhausted: "
+                    f"endpoint={endpoint}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; {summary}"
+                ) from exc
+
+        else:
+            try:
+                return json.loads(
+                    raw.decode("utf-8")
+                )
+            except (
+                ValueError,
+                UnicodeDecodeError,
+            ) as exc:
+                raise IncompleteValidationError(
+                    f"GitHub API response could not be decoded: "
+                    f"endpoint={endpoint}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{_api_error_summary(exc)}"
+                ) from exc
+
+        delay = _api_retry_delay(attempt - 1)
+        status_text = (
+            f" HTTP {last_error.code}"
+            if isinstance(last_error, urllib.error.HTTPError)
+            else ""
+        )
+        print(
+            f"NOTICE GitHub API transient failure: "
+            f"endpoint={endpoint};{status_text} "
+            f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+            f"retry in {delay:.3f}s; "
+            f"{_api_error_summary(last_error)}"
+        )
+        SLEEP(delay)
+
+    raise IncompleteValidationError(
+        f"GitHub API retries exhausted: endpoint={endpoint}; "
+        f"attempt {API_MAX_ATTEMPTS}/{API_MAX_ATTEMPTS}; "
+        f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+    )
+
 
 def gh_api(path: str) -> dict:
     """GET a GitHub API endpoint, following Link-header pagination."""
@@ -172,23 +287,78 @@ def gh_api(path: str) -> dict:
             },
             method="GET",
         )
-        try:
-            with urllib.request.urlopen(request, timeout=20) as response:
-                links = response.headers.get("Link", "")
-                next_url = None
-                for part in links.split(","):
-                    if 'rel="next"' in part:
-                        match = re.search(r"<([^>]+)>", part)
-                        if match:
-                            next_url = match.group(1)
-                            break
-        except Exception as exc:
-            raise IncompleteValidationError(
-                f"GitHub pagination failed: {exc}"
-            ) from exc
+
+        links = ""
+        last_error: BaseException | None = None
+
+        for attempt in range(1, API_MAX_ATTEMPTS + 1):
+            try:
+                with urllib.request.urlopen(
+                    request,
+                    timeout=20,
+                ) as response:
+                    links = response.headers.get("Link", "")
+                break
+
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if (
+                    exc.code != 429
+                    and not 500 <= exc.code <= 599
+                ):
+                    raise IncompleteValidationError(
+                        f"GitHub pagination failed: endpoint="
+                        f"{_api_endpoint(url)}; HTTP {exc.code}; "
+                        f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                        f"{_api_error_summary(exc)}"
+                    ) from exc
+
+            except (
+                http.client.HTTPException,
+                OSError,
+                TimeoutError,
+                urllib.error.URLError,
+            ) as exc:
+                last_error = exc
+
+            if attempt == API_MAX_ATTEMPTS:
+                status_text = (
+                    f"; HTTP {last_error.code}"
+                    if isinstance(
+                        last_error,
+                        urllib.error.HTTPError,
+                    )
+                    else ""
+                )
+                raise IncompleteValidationError(
+                    f"GitHub pagination retries exhausted: "
+                    f"endpoint={_api_endpoint(url)}"
+                    f"{status_text}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+                ) from last_error
+
+            delay = _api_retry_delay(attempt - 1)
+            print(
+                f"NOTICE GitHub pagination transient failure: "
+                f"endpoint={_api_endpoint(url)}; "
+                f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                f"retry in {delay:.3f}s; "
+                f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+            )
+            SLEEP(delay)
+
+        next_url = None
+        for part in links.split(","):
+            if 'rel="next"' in part:
+                match = re.search(r"<([^>]+)>", part)
+                if match:
+                    next_url = match.group(1)
+                    break
 
         if not next_url:
             break
+
         page = _request_json(next_url)
         if not isinstance(page, list):
             raise IncompleteValidationError(
@@ -198,6 +368,7 @@ def gh_api(path: str) -> dict:
         url = next_url
 
     return {"items": items}
+
 
 def gh_graphql(query: str, variables: dict[str, Any]) -> dict:
     """Execute a GitHub GraphQL query and return its data object.
@@ -921,8 +1092,130 @@ def _normalise_label(value: str) -> str:
     value = re.sub(r"^(?:\*\*|__)", "", value)
     value = re.sub(r"(?:\*\*|__)$", "", value)
     return re.sub(r"\s+", " ", value.lower())
+def _normalise_field_label(value: str) -> str | None:
+    """Normalize a field label without accepting inline-code labels."""
+    value = value.strip()
+    if "`" in value:
+        return None
+
+    for marker in ("**", "__"):
+        if value.startswith(marker) and value.endswith(marker):
+            value = value[len(marker):-len(marker)].strip()
+            break
+        if value.startswith(marker) and not value.endswith(marker):
+            value = value + marker
+            value = value[len(marker):-len(marker)].strip()
+            break
+
+    normalised = _normalise_label(value)
+    return FIELD_ALIASES.get(normalised, normalised)
 
 
+def _normalise_field_label_before_colon(value: str) -> str:
+    """Normalize a field label when its closing emphasis marker follows ':'.
+
+    For example, '**AI-assisted work:** YES' has a label whose closing
+    '**' is located immediately after the colon.
+    """
+    value = value.strip()
+
+    if value.startswith("**") and not value.endswith("**"):
+        value = value + "**"
+    elif value.startswith("__") and not value.endswith("__"):
+        value = value + "__"
+
+    value = re.sub(r"^\*\*(.*?)\*\*$", r"\1", value)
+    value = re.sub(r"^__(.*?)__$", r"\1", value)
+
+    return _normalise_label(value)
+
+def _is_field_boundary_line(line: str) -> bool:
+    """Return whether a line syntactically resembles a known field label.
+
+    Inline-code labels count as block boundaries so they cannot be
+    swallowed by the preceding field, but they are not accepted as
+    declarations by _extract_field.
+    """
+    stripped = line.strip()
+
+    heading = re.fullmatch(
+        r"#{1,6}\s+(.+?)\s*#*\s*",
+        stripped,
+    )
+    if heading:
+        candidate = heading.group(1).strip()
+        candidate = candidate.replace("`", "")
+        candidate = _normalise_field_label_before_colon(candidate)
+        candidate = FIELD_ALIASES.get(candidate, candidate)
+        return candidate in FIELD_LABELS
+
+    match = re.match(
+        r"^\s*([^:]+?)\s*:\s*(.*?)\s*$",
+        stripped,
+    )
+    if not match:
+        return False
+
+    candidate = match.group(1).strip()
+
+    # This is boundary detection only. Removing backticks here must not
+    # make the line a valid declaration in _extract_field.
+    candidate = candidate.replace("`", "")
+    candidate = _normalise_field_label_before_colon(candidate)
+    candidate = FIELD_ALIASES.get(candidate, candidate)
+
+    return candidate in FIELD_LABELS
+def _markdown_list_content_indent(
+    lines: list[str],
+    index: int,
+) -> int | None:
+    """Return the content indentation of the enclosing Markdown list item.
+
+    Blank lines do not end a list item. A non-list, non-indented line does.
+    The returned indentation includes the list marker and its following
+    whitespace, so continuation lines retain their original indentation.
+    """
+    if index < 0 or index >= len(lines):
+        return None
+
+    current = lines[index]
+    if not current.strip():
+        return None
+
+    current_indent = len(current) - len(current.lstrip(" "))
+    if current_indent < 2:
+        return None
+
+    for previous_index in range(index - 1, -1, -1):
+        previous = lines[previous_index]
+
+        if not previous.strip():
+            continue
+
+        item = re.match(
+            r"^( *)(?:[-+*]|\d+[.)])([ \t]+)",
+            previous,
+        )
+        if item:
+            marker_indent = len(item.group(1))
+            marker_end = item.end()
+            content_indent = marker_end
+
+            if current_indent >= content_indent:
+                return content_indent
+
+            return None
+
+        previous_indent = len(previous) - len(previous.lstrip(" "))
+
+        # An indented line may itself be a continuation of the list item.
+        if previous_indent >= 2:
+            continue
+
+        # A root-level non-list line ends the enclosing list context.
+        return None
+
+    return None
 def _field_value_from_lines(
     lines: list[str],
     index: int,
@@ -930,20 +1223,14 @@ def _field_value_from_lines(
 ) -> str:
     """Resolve a field value from its inline text or its following block.
 
-    Both heading and Label: forms use this same value-resolution path. A
-    field's value is the whole block of lines after the heading, not just
-    its first line: a field may list several references, and every one of
-    them has to reach the consumers that validate them one by one. The
-    block still stops at the next Markdown heading, at the start of a
-    table, or at another labelled field, so it cannot absorb the next
-    field; for the same reason a table under a heading is not a field
-    value. Interior blank lines are preserved so the caller can split on
-    lines; leading and trailing blank lines are dropped.
+    Preserve the original indentation of nonblank continuation lines.
+    Only leading and trailing blank lines are removed.
     """
     if inline_value is not None and inline_value.strip():
         return inline_value.strip()
 
     block: list[str] = []
+
     for following in lines[index + 1:]:
         stripped = following.strip()
 
@@ -953,97 +1240,136 @@ def _field_value_from_lines(
         if stripped.startswith("|"):
             break
 
-        labelled = re.match(r"^\s*([^:]+?)\s*:\s*(.*?)\s*$", stripped)
-        if labelled:
-            name = _normalise_label(labelled.group(1))
-            if FIELD_ALIASES.get(name, name) in FIELD_LABELS:
-                break
+        if _is_field_boundary_line(following):
+            break
 
-        block.append(stripped)
+        block.append(following)
 
     start = 0
-    while start < len(block) and not block[start]:
+    while start < len(block) and not block[start].strip():
         start += 1
 
     if start == len(block):
         return ""
 
     end = len(block)
-    while end > start and not block[end - 1]:
+    while end > start and not block[end - 1].strip():
         end -= 1
 
     return "\n".join(block[start:end])
+def _field_lines_without_fenced_code(
+    lines: list[str],
+) -> list[str]:
+    """Blank fenced code and root-level indented code without shifting lines.
 
-
-def _field_lines_without_fenced_code(lines: list[str]) -> list[str]:
-    """Blank fenced Markdown code blocks while preserving line positions.
-
-    An opening fence uses at least three backticks or tildes, indented by
-    no more than three spaces. A closing fence must use the same marker
-    character with a run at least as long as the opening run. An
-    unclosed fence consumes the remainder of the document.
+    Fences may be nested in Markdown list items. Their indentation is
+    interpreted relative to the enclosing list item's content indentation.
+    List continuation lines are retained verbatim, including indentation.
     """
     result: list[str] = []
     fence_char: str | None = None
     fence_length = 0
+    fence_base_indent = 0
 
-    for line in lines:
+    for index, line in enumerate(lines):
         if fence_char is not None:
-            closing = re.fullmatch(
-                rf" {{0,3}}{re.escape(fence_char)}{{{fence_length},}}[ \t]*",
-                line,
+            leading = len(line) - len(line.lstrip(" "))
+            closing_indent = leading - fence_base_indent
+
+            closing = (
+                0 <= closing_indent <= 3
+                and re.fullmatch(
+                    rf"{re.escape(fence_char)}"
+                    rf"{{{fence_length},}}[ \t]*",
+                    line[leading:],
+                )
+                is not None
             )
+
             result.append("")
+
             if closing:
                 fence_char = None
                 fence_length = 0
+                fence_base_indent = 0
+
             continue
 
-        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        list_content_indent = _markdown_list_content_indent(
+            lines,
+            index,
+        )
+
+        leading = len(line) - len(line.lstrip(" "))
+        base_indent = (
+            list_content_indent
+            if list_content_indent is not None
+            else 0
+        )
+        relative_indent = leading - base_indent
+
+        opening = None
+        if 0 <= relative_indent <= 3:
+            opening = re.match(
+                r"(`{3,}|~{3,})(.*)$",
+                line[leading:],
+            )
+
         if opening:
             marker = opening.group(1)
             info = opening.group(2)
+
+            # CommonMark does not allow backticks in a backtick-fence
+            # info string.
             if marker[0] == "`" and "`" in info:
                 result.append(line)
                 continue
 
             fence_char = marker[0]
             fence_length = len(marker)
+            fence_base_indent = base_indent
+            result.append("")
+            continue
+
+        if not line.strip():
+            result.append("")
+            continue
+
+        # Root-level indented code is excluded. Indented list continuation
+        # text is not: preserve the original line, including its spaces.
+        if leading >= 4 and list_content_indent is None:
             result.append("")
             continue
 
         result.append(line)
 
     return result
-
-
 def _mask_inline_code_spans(line: str) -> str:
     """Mask same-line backtick-delimited spans without changing offsets."""
-    pattern = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\\1(?!`)")
+    pattern = re.compile(
+        r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)"
+    )
     return pattern.sub(
         lambda match: " " * (match.end() - match.start()),
         line,
     )
-
-
 def _extract_field(body: str, label: str) -> str | None:
     """Read either a Markdown heading field or a Label: value field.
 
-    A heading requires whitespace after '#'. Thus '#101' is never
-    interpreted as a Markdown heading. Fenced code blocks and inline-code
-    spans are excluded from field-label recognition, but inline values and
-    continuation text outside fenced blocks retain their original bytes.
+    Fenced code and inline-code spans cannot declare fields. The original
+    lines are retained for value extraction so inline code in a value is
+    not destroyed.
     """
-    wanted = FIELD_ALIASES.get(
-        _normalise_label(label),
-        _normalise_label(label),
-    )
+    wanted_raw = _normalise_field_label_before_colon(label)
+    wanted = FIELD_ALIASES.get(wanted_raw, wanted_raw)
+
     original_lines = body.splitlines()
     lines = _field_lines_without_fenced_code(original_lines)
 
     # Heading form: ## Label followed by its value.
     for index, line in enumerate(lines):
         scan_line = _mask_inline_code_spans(line)
+
         heading = re.fullmatch(
             r"#{1,6}\s+(.+?)\s*#*\s*",
             scan_line.strip(),
@@ -1081,21 +1407,45 @@ def _extract_field(body: str, label: str) -> str | None:
         if not match:
             continue
 
-        found = FIELD_ALIASES.get(
-            _normalise_label(match.group(1)),
-            _normalise_label(match.group(1)),
+        label_text = match.group(1)
+
+        # A label containing backticks is never a valid declaration.
+        if "`" in label_text:
+            continue
+
+        found_raw = _normalise_field_label_before_colon(
+            label_text
         )
-        if found == wanted:
-            inline_value = line[match.start(2):match.end(2)]
-            return _field_value_from_lines(
-                lines,
-                index,
-                inline_value,
-            )
+        found = FIELD_ALIASES.get(found_raw, found_raw)
+
+        if found != wanted:
+            continue
+
+        inline_value = line[match.start(2):match.end(2)]
+
+        # In **Label:** value, the closing emphasis marker is on the
+        # value side of the colon. It belongs to the label, not the value.
+        if (
+            label_text.strip().startswith("**")
+            and not label_text.strip().endswith("**")
+            and inline_value.startswith("**")
+        ):
+            inline_value = inline_value[2:].lstrip()
+
+        elif (
+            label_text.strip().startswith("__")
+            and not label_text.strip().endswith("__")
+            and inline_value.startswith("__")
+        ):
+            inline_value = inline_value[2:].lstrip()
+
+        return _field_value_from_lines(
+            lines,
+            index,
+            inline_value,
+        )
 
     return None
-
-
 def _related_issue_field_counts(
     body: str,
 ) -> tuple[int, int, bool]:
@@ -1118,6 +1468,8 @@ def _related_issue_field_counts(
         )
 
         if heading:
+            # Headings must use the canonical label; aliases are counted
+            # separately so they cannot authorize a NONE declaration.
             label = _normalise_label(heading.group(1))
             inline_value = None
         else:
@@ -1128,7 +1480,9 @@ def _related_issue_field_counts(
             if not match:
                 continue
 
-            label = _normalise_label(match.group(1))
+            label = _normalise_field_label_before_colon(
+                match.group(1)
+            )
             inline_value = line[match.start(2):match.end(2)]
 
         if FIELD_ALIASES.get(label, label) != "related issue(s)":
@@ -1143,7 +1497,11 @@ def _related_issue_field_counts(
             index,
             inline_value,
         )
-        if re.search(r"\bNONE\b", value, flags=re.IGNORECASE):
+        visible_value = "\n".join(
+            _mask_inline_code_spans(item)
+            for item in value.splitlines()
+        )
+        if re.search(r"\bNONE\b", visible_value, flags=re.IGNORECASE):
             contains_none = True
 
     return canonical_count, total_count, contains_none
@@ -1205,35 +1563,89 @@ def _parse_reference_lines(
         value,
         flags=re.IGNORECASE,
     )
-    lines = [
-        line.strip()
-        for line in normalised.splitlines()
-        if line.strip()
-    ]
 
     refs = []
-    for line in lines:
-        # Markdown list markers are presentation, not part of the path.
-        # Remove them before stripping inline-code delimiters so a line
-        # such as "- `path`" is normalised to "path".
-        line = re.sub(r"^[-*]\s+", "", line).strip()
+
+    for raw_line in normalised.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        line = re.sub(r"^[-*+]\s+", "", line).strip()
+
         if line.startswith("|"):
             line = line.strip("|").strip()
-        line = line.strip("`").strip()
 
-        if line.upper() == "N/A":
-            if len(lines) != 1:
+        # A semicolon is an established same-line reference separator.
+        # Parse each item independently so malformed individual references
+        # remain errors rather than being accepted as one combined path.
+        parts = line.split(";")
+
+        for part in parts:
+            reference = part.strip()
+            if not reference:
                 raise ValidationError(
-                    f"{location}: N/A cannot be combined with evidence paths"
+                    f"{location}: malformed evidence reference"
                 )
-            return []
 
-        refs.append(line)
+            # Remove sentence punctuation before unwrapping Markdown
+            # delimiters, so a trailing period after inline code is harmless.
+            reference = reference.rstrip(".,;:").strip()
+
+            markdown_link = re.fullmatch(
+                r"\[([^\]]+)\]\(([^)]+)\)",
+                reference,
+            )
+            if markdown_link:
+                reference = markdown_link.group(1).strip()
+
+            html_code = re.fullmatch(
+                r"<code>(.*?)</code>",
+                reference,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            if html_code:
+                reference = html_code.group(1).strip()
+
+            bold = re.fullmatch(
+                r"\*\*(.+?)\*\*",
+                reference,
+                flags=re.DOTALL,
+            )
+            if bold:
+                reference = bold.group(1).strip()
+
+            inline_code = re.fullmatch(
+                r"`([^`\n]+)`",
+                reference,
+            )
+            if inline_code:
+                reference = inline_code.group(1).strip()
+
+            if (
+                not reference
+                or "`" in reference
+                or "<" in reference
+                or ">" in reference
+                or any(char.isspace() for char in reference)
+            ):
+                raise ValidationError(
+                    f"{location}: malformed evidence reference: {part.strip()}"
+                )
+
+            refs.append(reference)
 
     if not refs:
         raise ValidationError(
             f"{location}: no evidence references"
         )
+
+    if any(reference.upper() == "N/A" for reference in refs):
+        if len(refs) != 1 or refs[0].upper() != "N/A":
+            raise ValidationError(
+                f"{location}: N/A cannot be combined with evidence paths"
+            )
+        return []
 
     if len(refs) != len(set(refs)):
         raise ValidationError(
@@ -1241,8 +1653,6 @@ def _parse_reference_lines(
         )
 
     return refs
-
-
 def _contains_joined_values(value: str) -> bool:
     """Detect forbidden attempts to encode multiple values in one field."""
     if not isinstance(value, str):
@@ -1491,17 +1901,14 @@ def parse_related_issues(
     field = _extract_field(body, "Related issue(s)")
 
     if field is None:
-        field = _extract_field(body, "Owning Issue")
-
-    if field is None:
         raise ValidationError(
             "PR description: missing Related issue(s)"
             + PR_FIELD_GUIDANCE
         )
 
     values = re.findall(
-        r"https://github\.com/[^/\s]+/[^/\s]+/issues/\d+/?|#\d+",
-        field,
+        r"https://github\.com/[^/\s]+/[^/\s]+/issues/\d+/?|(?<![\\#\w])#\d+",
+        "\n".join(_mask_inline_code_spans(line) for line in field.splitlines()).replace(r"\#", "  "),
     )
 
     if not values:
@@ -1520,8 +1927,6 @@ def parse_related_issues(
         )
 
     return numbers
-
-
 def _parse_issue_declaration(
     body: str,
     number: int,
@@ -1573,10 +1978,11 @@ def parse_pr_issue_table(
     body: str,
     repo: str,
 ) -> dict[int, tuple[str, list[str]]]:
-    lines = body.splitlines()
+    lines = _field_lines_without_fenced_code(body.splitlines())
     header_index = None
 
     for index, line in enumerate(lines):
+        line = _mask_inline_code_spans(line)
         if (
             "Related Issue" in line
             and "Issue AI-assisted work" in line
@@ -1673,12 +2079,22 @@ def parse_pr_issue_table(
                 f"Issue #{number}: invalid mapping status {status}"
             )
 
-        # The third column is this Issue's own reference scope. A cell
-        # may contain one path or multiple newline/<br>-separated paths.
-        row_refs = _parse_reference_lines(
-            refs_cell,
-            f"Issue #{number} mapping",
-        )
+        # A non-YES status cannot carry evidence. Report that status
+        # violation even when the supplied paths are duplicates.
+        try:
+            row_refs = _parse_reference_lines(
+                refs_cell,
+                f"Issue #{number} mapping",
+            )
+        except ValidationError as exc:
+            if (
+                status in ("NO", "LEGACY_UNDECLARED")
+                and "duplicate evidence references" in str(exc)
+            ):
+                raise ValidationError(
+                    f"Issue #{number}: {status} requires N/A"
+                ) from exc
+            raise
 
         if status == "YES" and not row_refs:
             raise ValidationError(
@@ -1878,7 +2294,7 @@ def parse_manifest_session_entries(
             )
 
         issue_item = re.match(
-            r"^\s{6}-\s*(.*?)\s*$",
+            r"^\s{6,}-\s*(.*?)\s*$",
             line,
         )
         if issue_item and in_issue_refs:

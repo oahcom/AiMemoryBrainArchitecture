@@ -1,102 +1,56 @@
 # Architecture Roadmap
 
-## Objective
+## 1. Architecture-First Principle
 
-Complete the system architecture and subsystem specifications before implementation. Progress is measured by architectural clarity and verifiable acceptance criteria, not by code volume.
+Architecture is the single source of truth. Implementation, CI gates, migration plans, and evidence must conform to accepted architecture contracts. Code completion or green CI does not independently establish architectural acceptance.
 
-## Design workflow
+## 2. Three Strategic Pillars
 
-### Phase 1 — System architecture baseline
+### Pillar A — Specification Baseline Convergence
 
-- Define product scope, non-goals, system boundaries, and design principles.
-- Establish the system component map and responsibility matrix.
-- Define primary data flows and trust boundaries.
-- Establish architecture invariants and terminology.
-- Identify unresolved architecture questions.
+Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.16` into the `1.2.17` candidate baseline. Preserve provenance, resolve contradictions explicitly, and distinguish accepted requirements from proposals.
 
-**Exit criteria:** every top-level component has a bounded purpose, explicit ownership, inputs/outputs, dependencies, and known open questions.
+### Pillar B — Phase 1 Vertical Slice
 
-### Phase 2 — Domain and subsystem architecture
+Deliver `E2E-VS-01` across four crates:
 
-Specify each subsystem using a common template:
+- `brain-ingress`
+- `brain-storage`
+- `brain-context`
+- `brain-adapter-sdk`
 
-1. Purpose and responsibility
-2. Non-responsibilities
-3. Core capabilities
-4. Internal component structure
-5. Data model
-6. Input contract
-7. Output contract
-8. Main workflows
-9. State machines
-10. Collaboration and dependencies
-11. Consistency and transaction semantics
-12. Failure and recovery behavior
-13. Security and isolation
-14. Performance budgets and measurement plan
-15. Acceptance criteria
-16. Open questions and decision status
+Prove an executable end-to-end path. Eliminate locally generated SQLite Fence sequence divergence; D remains the sole logical Fence/Cursor issuer. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `CANDIDATE` until explicitly validated and accepted.
 
-Recommended dependency order:
+### Pillar C — Minimal CI Governance
 
-1. Domain Model → Scope & Permission → Lifecycle
-2. Event Ingestion → Extraction & Normalization → Evidence & Provenance → Consolidation & Conflict Resolution
-3. Retrieval → Activation → Context Management → Context Synchronization
-4. Storage & Index → Consistency & Recovery → Governance → Observability
+Reduce CI governance to three non-negotiable gates:
 
-### Phase 3 — System contracts and acceptance
+1. Architecture consistency.
+2. Protocol consistency.
+3. Code and regression tests.
 
-- Define BMCP messages, version negotiation, errors, and compatibility.
-- Define Adapter capability tiers and inference-boundary semantics.
-- Define consistency, idempotency, replay, and recovery guarantees.
-- Define security, retention, deletion, and audit requirements.
-- Define measurable system-level acceptance tests.
+Each gate must enforce a defined contract and produce reviewable failure evidence. Do not duplicate governance through overlapping checks.
 
-### Phase 4 — Technology and engineering architecture
+## 3. Normalized Specification Queue
 
-The initial system-wide technology architecture blueprint is recorded at `13-engineering-decisions/technology-architecture-blueprint.md` (TAB-001, v0.1, CANDIDATE; not a technology freeze). It defines the technology layers, candidate stack, deployment topology, data flows, model inference boundaries, resource planning envelope, required ADRs, and validation gates. Subsystem owners must review it; unresolved technology choices remain OPEN or TO_VALIDATE.
+Maintain one indexed queue covering `#1865`–`#1875`, organized into four buckets:
 
-Only after the logical architecture is stable:
+1. **Baseline:** accepted architecture and protocol requirements.
+2. **Implementation:** required changes and migration dependencies.
+3. **Validation:** executable tests and evidence closure.
+4. **Governance:** ownership, acceptance, supersession, and unresolved decisions.
 
-- Evaluate Rust module/crate boundaries.
-- Benchmark storage and index candidates on representative workloads.
-- Specify process boundaries and deployment modes.
-- Specify resource budgets for the target local hardware.
-- Record decisions and trade-offs in ADRs.
+Every item must have a stable identifier, owner, status, dependencies, and evidence reference.
 
-### Phase 5 — Prototype and implementation
+## 4. Status Vocabulary
 
-- Build narrow vertical slices against frozen contracts.
-- Validate assumptions with reproducible benchmarks and agent tasks.
-- Revise architecture through explicit decision records.
-- Do not silently turn experimental behavior into normative guarantees.
+- `DECIDED`: explicitly accepted and authoritative.
+- `CANDIDATE`: proposed; not yet accepted as normative.
+- `TO_VALIDATE`: specified but awaiting reproducible validation evidence.
+- `OPEN`: unresolved; no authoritative decision exists.
 
-## Status vocabulary
+No status may be upgraded by implementation claims alone.
 
-| Status | Meaning |
-|---|---|
-| DECIDED | Normative baseline; changes require an explicit decision record |
-| CANDIDATE | Preferred proposal, not yet binding |
-| TO_VALIDATE | Requires measurement, experiment, or prototype |
-| OPEN | Unresolved question |
+## 5. Change Control
 
-## Initial deliverables
-
-1. System Architecture Specification
-2. Memory Domain Model Specification
-3. Memory Brain Subsystem Specification
-4. Memory Compiler Subsystem Specification
-5. Memory Runtime Subsystem Specification
-6. Memory Context Manager Specification
-7. Memory Activation Policy Specification
-8. BMCP Protocol Specification
-9. Agent Adapter Integration Specification
-10. Storage and Index Specification
-11. Consistency and Recovery Specification
-12. Security and Governance Specification
-13. System Test and Acceptance Specification
-14. Rust Engineering Architecture and Technology Evaluation
-
-## Working rule
-
-No implementation task is considered ready until its architecture contract and acceptance criteria are sufficiently precise to test independently.
+Architecture changes require explicit ownership, traceable decisions, impact analysis, and corresponding implementation and evidence updates. This roadmap is the authoritative index of strategic direction; detailed contracts remain authoritative for their respective technical requirements.

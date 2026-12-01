@@ -268,6 +268,21 @@ class ClaimToolTests(unittest.TestCase):
         self.assertRegex(data["claim"]["created_at"], r"Z$")
         self.assertRegex(data["claim"]["expires_at"], r"Z$")
         self.assertEqual(data["provenance"]["claim_commit"], "SELF")
+        # This null-binding record is only the historical tombstone shape. The
+        # claim flow itself must now refuse to create one: claim refs are
+        # immutable, so an unbound record can never be bound later.
+        self.assertTrue(
+            claim_tool.validate_request(
+                "AID-2026-381",
+                "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+                None,
+                "work/x",
+                14,
+                "alice",
+                None,
+                None,
+            )
+        )
 
     def test_claim_happy_path_creates_ref_and_cleans_candidate(self):
         api = FakeApi({"refs/heads/main": "base"})
@@ -341,6 +356,158 @@ class ClaimToolTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(api.create_calls, [])
 
+    def test_claim_without_binding_target_writes_nothing(self):
+        """The orphan-claim source: no PR and no issue must be refused."""
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=None, pull_request_number=None
+        )
+        self.assertEqual(code, 2, report)
+        self.assertEqual(report["result"], "ERROR")
+        self.assertTrue(
+            any("immutable" in problem for problem in report["problems"]), report
+        )
+        self.assertNotIn("record", report)
+        self.assertEqual(api.create_calls, [])
+        self.assertEqual(api.blobs, {})
+        self.assertEqual(api.refs, {"refs/heads/main": "base"})
+
+    def test_pull_request_only_claim_records_the_binding(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=None, pull_request_number=1843
+        )
+        self.assertEqual(code, 0, report)
+        data = yaml.safe_load(report["record"])
+        self.assertEqual(data["claim"]["pull_request_number"], 1843)
+        self.assertIsNone(data["claim"]["issue_number"])
+
+    def test_issue_only_claim_keeps_issue_origin_shape(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=1532, pull_request_number=None
+        )
+        self.assertEqual(code, 0, report)
+        data = yaml.safe_load(report["record"])
+        self.assertEqual(data["claim"]["issue_number"], 1532)
+        self.assertIsNone(data["claim"]["pull_request_number"])
+
+    def test_tree_preflight_recognizes_approved_stage0_nested_proposed_id(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status=(
+                        "coordinator_verified_unique_see_identifier_evidence"
+                    ),
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.IdAlreadyPresentInTree) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn(work_item_id, str(raised.exception))
+        self.assertIn("AID-2026-900/manifest.yaml", str(raised.exception))
+
+
+    def test_tree_preflight_rejects_matching_stage0_nested_id_without_identifier_status(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status=None,
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.ApiError) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn("unverified STAGE_0 work_item.proposed_id", str(raised.exception))
+        self.assertIn("identifier_status", str(raised.exception))
+        self.assertNotIn(
+            "ID_ALREADY_PRESENT_IN_BASE_TREE",
+            str(raised.exception),
+        )
+        self.assertEqual(api.create_calls, [])
+
+
+    def test_tree_preflight_rejects_matching_stage0_nested_id_with_wrong_identifier_status(self):
+        work_item_id = "AID-2026-381"
+        api = FakeApi(
+            tree={
+                (
+                    "14-ai-development/work-items/"
+                    "AID-2026-900/manifest.yaml"
+                ): stage0_manifest(
+                    work_item_id,
+                    identifier_status="unverified",
+                )
+            }
+        )
+
+        with self.assertRaises(claim_tool.ApiError) as raised:
+            claim_tool.check_id_absent_from_tree(
+                api,
+                base_sha="base",
+                work_item_id=work_item_id,
+            )
+
+        self.assertIn("unverified STAGE_0 work_item.proposed_id", str(raised.exception))
+        self.assertIn("identifier_status", str(raised.exception))
+        self.assertNotIn(
+            "ID_ALREADY_PRESENT_IN_BASE_TREE",
+            str(raised.exception),
+        )
+        self.assertEqual(api.create_calls, [])
+
+
+    def test_tree_preflight_preserves_flat_manifest_work_item_id_and_aid_behavior(self):
+        work_item_id = "AID-2026-381"
+
+        flat_manifests = (
+            (
+                "14-ai-development/work-items/"
+                "AID-2026-900/manifest.yaml",
+                f"work_item_id: {work_item_id}\ntitle: flat work_item_id\n",
+            ),
+            (
+                "14-ai-development/work-items/"
+                "AID-2026-901/manifest.yaml",
+                f"aid: {work_item_id}\ntitle: flat aid\n",
+            ),
+        )
+
+        for path, content in flat_manifests:
+            with self.subTest(path=path):
+                api = FakeApi(tree={path: content})
+
+                with self.assertRaises(claim_tool.IdAlreadyPresentInTree) as raised:
+                    claim_tool.check_id_absent_from_tree(
+                        api,
+                        base_sha="base",
+                        work_item_id=work_item_id,
+                    )
+
+                self.assertIn(work_item_id, str(raised.exception))
+                self.assertIn(path, str(raised.exception))
 
 class CheckerTests(unittest.TestCase):
     def setUp(self):
@@ -559,22 +726,35 @@ class TreeOccupancyTests(unittest.TestCase):
 
     # ---- checker ------------------------------------------------------
 
-    def test_checker_rejects_claim_for_existing_base_manifest(self):
-        """Regression: base owns the id, a claim exists, the PR registers it."""
+    def test_claim_for_existing_base_manifest_is_history_when_merged(self):
+        """Regression: base owns the id, a claim exists, the PR registers it.
+
+        Rewritten on 2026-12-01. This test used to assert CLAIM_TREE_MISMATCH
+        for any claim whose id was already on the base tree. The claim refs are
+        protected against deletion (ruleset 28372909), so a ref whose pull
+        request has merged can never be removed and made every later pull
+        request that touched the same work item fail. The claim is now history
+        when its pull request merged, and a contest only when it is still held.
+        """
         self.fixture.write(
             "14-ai-development/work-items/AID-2026-382/manifest.yaml",
             manifest("AID-2026-382"),
         )
         base = self.fixture.commit("base owns 382")
-        self.fixture.claim("AID-2026-382", record_for("AID-2026-382"))
+        self.fixture.claim(
+            "AID-2026-382",
+            record_for("AID-2026-382", claim={"pull_request_number": 42}),
+        )
         self.fixture.write(
             "14-ai-development/work-items/INDEX.md",
             "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
         )
         head = self.fixture.commit("register 382 again")
-        code, output = self.check(head, base_ref=base)
-        self.assertEqual(code, 1, output)
-        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        code, output = self.check(
+            head, base_ref=base, pull_request=43, pr_states={42: "MERGED"}
+        )
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_updating_existing_claimed_manifest_does_not_trigger_tree_mismatch(self):
         """Maintaining a manifest whose id the base tree already owns is not a claim."""
@@ -601,13 +781,15 @@ class TreeOccupancyTests(unittest.TestCase):
             manifest(aid),
         )
         base = self.fixture.commit("base owns the id")
-        self.fixture.claim(aid, record_for(aid))
+        self.fixture.claim(aid, record_for(aid, claim={"pull_request_number": 41}))
         self.fixture.write(
             "14-ai-development/work-items/INDEX.md",
             f"| [{aid}]({aid}/manifest.yaml) | t |\n",
         )
         head = self.fixture.commit("register the id again")
-        code, output = self.check(head, base_ref=base)
+        code, output = self.check(
+            head, base_ref=base, pull_request=42, pr_states={41: "OPEN"}
+        )
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
@@ -618,13 +800,15 @@ class TreeOccupancyTests(unittest.TestCase):
             manifest(aid),
         )
         base = self.fixture.commit("base owns the id")
-        self.fixture.claim(aid, record_for(aid))
+        self.fixture.claim(aid, record_for(aid, claim={"pull_request_number": 41}))
         self.fixture.write(
             f"14-ai-development/work-items/{aid}/manifest.yml",
             manifest(aid),
         )
         head = self.fixture.commit("duplicate manifest")
-        code, output = self.check(head, base_ref=base)
+        code, output = self.check(
+            head, base_ref=base, pull_request=42, pr_states={41: "OPEN"}
+        )
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
@@ -1082,6 +1266,124 @@ repository:
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn("NOT-AN-AID", output)
         self.assertNotIn("WORK ITEM ID CLAIM: INCOMPLETE", output)
+
+class HistoricalClaimTests(unittest.TestCase):
+    """2026-12-01 semantic correction: history versus a contested id.
+
+    ``refs/heads/aid-claims/*`` is protected so that no ref can be deleted
+    (ruleset 28372909). A ref whose pull request has already merged therefore
+    stays on the remote forever and used to fail every later pull request that
+    touched the same work item (AID-2026-442 on #1830, CLAIM_TREE_MISMATCH on
+    #1704). Such a ref is history, not a claim.
+
+    The exemption is deliberately narrow: it is keyed on the merge state of the
+    pull request the claim names, never on the base tree alone. An open holder
+    keeps the check red, and an id that is absent from the base tree keeps the
+    original rule untouched, so re-grabbing a merged number still fails.
+    """
+
+    AID = "AID-2026-382"
+    ITEM = "14-ai-development/work-items"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def row(self, suffix: str = "") -> str:
+        return f"| [{self.AID}]({self.AID}/manifest.yaml) | t{suffix} |\n"
+
+    def base_owns_the_id(self, claim: dict) -> str:
+        """Base tree already carries the id; the candidate re-registers its row."""
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row())
+        self.base = self.fixture.commit("base owns the id")
+        self.fixture.claim(self.AID, record_for(self.AID, claim=claim))
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row(" merged"))
+        return self.fixture.commit("re-register the merged id")
+
+    def introduces_the_id(self, claim: dict) -> str:
+        """The id is new; the claim was created by somebody else."""
+        self.fixture.claim(self.AID, record_for(self.AID, claim=claim))
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        return self.fixture.commit("introduce the id")
+
+    def check(self, head, **overrides):
+        kwargs = dict(
+            base_ref=self.base,
+            head_ref=head,
+            remote=self.fixture.path,
+            pull_request=None,
+            verify_all=False,
+            repo=self.fixture.path,
+        )
+        kwargs.update(overrides)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(**kwargs)
+        return code, buffer.getvalue()
+
+    def test_merged_claim_on_a_base_owned_id_is_history(self):
+        head = self.base_owns_the_id({"pull_request_number": 42})
+        code, output = self.check(head, pull_request=99, pr_states={42: "MERGED"})
+        self.assertEqual(code, 0, output)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_legacy_record_without_a_pr_number_resolves_its_source_branch(self):
+        """AID-2026-442 shape: pull_request_number is null, the branch decides."""
+        head = self.base_owns_the_id(
+            {"pull_request_number": None, "source_branch": "work/x"}
+        )
+        code, output = self.check(
+            head, pull_request=99, branch_prs={"work/x": 1778}, pr_states={1778: "MERGED"}
+        )
+        self.assertEqual(code, 0, output)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+
+    def test_claim_still_held_by_another_open_pull_request_is_rejected(self):
+        head = self.base_owns_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("pull request #41 still holds it", output)
+
+    def test_this_pull_request_cannot_reclaim_a_base_owned_id(self):
+        head = self.base_owns_the_id({"pull_request_number": 42})
+        code, output = self.check(head, pull_request=42, pr_states={42: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("this change still holds it", output)
+
+    def test_id_absent_from_the_base_tree_has_no_historical_exemption(self):
+        """A merged claim does not excuse an id the base tree never owned."""
+        head = self.introduces_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "MERGED"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("bound to pull request 41", output)
+
+    def test_one_id_declared_by_the_current_and_another_open_pull_request(self):
+        head = self.introduces_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("41", output)
+        # The holder itself is not in a contest; only the second declaration is.
+        code, output = self.check(head, pull_request=41, pr_states={41: "OPEN"})
+        self.assertEqual(code, 0, output)
+
+    def test_unreadable_claim_pull_request_fails_closed(self):
+        head = self.base_owns_the_id(
+            {"pull_request_number": None, "source_branch": "work/gone"}
+        )
+        code, output = self.check(head, pull_request=99)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_UNVERIFIED", output)
+
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         with open(WORKFLOW, encoding="utf-8") as handle:
