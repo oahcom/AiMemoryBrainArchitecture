@@ -395,3 +395,53 @@ FTS5 仅允许以外部内容索引形式合并，并且必须具备并发测试
 以上三个升级条件均为强制条件。在全部三个条件通过之前，FTS5 始终保持 `TO_VALIDATE` 状态。实现声明或部分证据均不能单独授权状态升级。
 
 逻辑 Fence/Cursor 权威性裁决立即为 `DECIDED`，不依赖 FTS5 验证或状态升级。
+
+## 实现映射
+
+该映射标识已验证的存储、权威性、提交和准入入口，不对未经验证的后端一致性作出确认。
+
+| 规格关注点 | Crate | 入口 | 状态 |
+|---|---|---|---|
+| 物理提交与持久化回执 | memory-storage | crates/memory-storage/src/lib.rs: MemoryStorage, CommitRequest, CommitReceipt | IMPLEMENTED |
+| SQLite 权威 Canonical Fence 投影 | memory-storage-sqlite | crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence, apply_authoritative_forget_fence | IMPLEMENTED |
+| Event Store Fence 与恢复投影 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/authoritative_fence.rs: AuthoritativeFenceProjection, AuthorityRestoreGate, restore_backup_with_gate | IMPLEMENTED |
+| Forget Fence 持久化 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/forget_fence.rs: ForgetFence, record_forget | IMPLEMENTED |
+| Canonical Commit 身份 | memory-domain | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData, CanonicalCommitRef | IMPLEMENTED |
+| Producer 准入与发布门控 | memory-compiler | crates/memory-compiler/src/admission.rs: install_fence, final_publication_gate, issue_canonical_commit | IMPLEMENTED |
+| Memory 发布与幂等性 | memory-store | crates/memory-store/src/lib.rs: prepare_version, publish_prepared, resolve_idempotency | IMPLEMENTED |
+
+## 偏差
+
+D 是逻辑 Fence/Cursor 的唯一签发者（DECIDED）。FTS5 状态为 TO_VALIDATE，而非 DECIDED。
+
+| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| D 是逻辑 Fence/Cursor 的唯一签发者；Storage 仅投影 D 签发的权威状态 | DECIDED；Storage 仅保存 D 签发权威状态的投影 | NONE | Owner Ruling 2026-12-01; crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence |
+| 物理提交与回执必须具备原子持久化能力 | Storage 提供提交与回执抽象；后端持久化能力尚未得到验证 | PARTIAL | crates/memory-storage/src/lib.rs: CommitRequest, CommitReceipt |
+| Forget Fence 投影必须防止回滚和未授权可见性 | Event Store 提供投影、命名空间 Fence 检查及恢复门控 | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs: is_namespace_fenced, restore_backup_with_gate |
+| FTS5 搜索后端在全部检查点闭环前保持 TO_VALIDATE | TO_VALIDATE；尚无 SC-04..SC-18、TAB-G1..G5 或 Forget 擦除一致性的符合性证据 | PARTIAL | NOT VERIFIED |
+| Canonical Commit 与准入机制参与发布控制 | 已提供 Canonical Commit 验证与发布门控 | PARTIAL | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData; crates/memory-compiler/src/admission.rs: final_publication_gate |
+
+## 未实现项
+
+FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前，均不得视为已验收。
+
+| 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| SC-04..SC-18 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
+| TAB-G1..G5 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
+| FTS5 Forget 擦除一致性验证 | 尚无证据证明索引及持久化表示中的数据均已完整擦除 | D | MO-4 |
+| 后端崩溃恢复、断电恢复、备份恢复及生产级持久性验收 | 文档明确仍处于 Candidate 状态；后端符合性尚未确立 | CRATES/Pillar A | MO-4 |
+
+## 责任 Owner
+
+责任归属遵循 Owner Ruling 2026-12-01；实现证据用于标识已验证入口，不代表权威签发职责发生转移。
+
+| 领域 | 责任 Owner | 归属证据 |
+|---|---|---|
+| 逻辑 Fence 和 Cursor 签发 | D | Owner Ruling 2026-12-01 |
+| Storage 物理事务与 SQLite 投影 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| Canonical Commit 身份与生命周期 | D | Owner Ruling 2026-12-01 |
+| Producer 准入与发布门控 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
+| 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |
