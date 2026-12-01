@@ -40,6 +40,24 @@ REQUIRED_IMPLEMENTATION = (
 )
 
 
+def load_manifest_json(path: Path):
+    """Load JSON from a plain .json file or a fenced-json .md file."""
+    import json
+    import re
+
+    content = read_text(path)
+    if path.suffix.lower() == ".md":
+        match = re.search(
+            r"```json[ \t]*\r?\n(.*?)\r?\n```",
+            content,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        if match is None:
+            raise ValueError(f"{path}: no fenced JSON code block found")
+        content = match.group(1)
+
+    return json.loads(content)
+
 class AuditError(RuntimeError):
     pass
 
@@ -66,7 +84,7 @@ def git_head(root: Path) -> str:
 
 
 def validate_manifest(root: Path, manifest_path: Path) -> dict:
-    data = json.loads(read_text(manifest_path))
+    data = load_manifest_json(manifest_path)
 
     require(
         data.get("baseline_commit", "").startswith(EXPECTED_BASELINE),
@@ -254,7 +272,7 @@ def write_atomically(changes: dict[Path, str]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=ROOT_DEFAULT)
-    parser.add_argument("--manifest", type=Path, default=Path("reviews/integration/tab-001-evidence-manifest.json"))
+    parser.add_argument("--manifest", type=Path, default=Path("reviews/integration/tab-001-evidence-manifest.md"))
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
 

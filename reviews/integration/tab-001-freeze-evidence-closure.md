@@ -5,7 +5,7 @@
 - Baseline commit: `32525ce6a`
 - Architecture contract: TAB-001
 - Persistence decision: TEC-006
-- Evidence manifest: `reviews/integration/tab-001-evidence-manifest.json`
+- Evidence manifest: `reviews/integration/tab-001-evidence-manifest.md`
 
 ## Scope
 

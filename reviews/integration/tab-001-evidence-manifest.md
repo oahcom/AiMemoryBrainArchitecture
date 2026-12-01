@@ -1,3 +1,6 @@
+# TAB-001 Evidence Manifest
+
+```json
 {
   "baseline_commit": "32525ce6a",
   "sc": {
@@ -264,3 +267,4 @@
     }
   }
 }
+```
