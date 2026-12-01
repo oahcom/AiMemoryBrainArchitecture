@@ -1,0 +1,99 @@
+work_item_id: AID-2026-901
+title: "Add FTS5 full-text indexing and index-consistency verification to the SQLite adapter"
+class: CODE/STORAGE
+risk: R2
+risk_rationale: "Adds a full-text index and synchronization triggers over the canonical versions table plus a consistency verifier; it introduces no migration, no write-path change and no dependency, and it leaves every existing read, commit and fence path untouched."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f299f8221c7482af39edb6077bd115cbba80603c"
+tracking_issue: "#1976"
+prompt_file: "14-ai-development/work-items/AID-2026-901/prompt-v1.md"
+prompt_sha256: "f4ad7282086444cf29e1e6b9e724ba5fb1327d8af7e10ab28a729166f16533f8"
+prompt_file_blob_sha: "a554a2c285f0cf664e77a956215f2480fe36aa05"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Give the SQLite memory adapter an FTS5 external-content index over versions.version_json, maintained by the official AI/AD/AU triggers, and a verifier that reports whether the index still matches the source table."
+  in_scope:
+    - "Add crates/memory-storage-sqlite/src/fts5.rs with ensure_schema, rebuild, verify_consistency and IndexConsistency."
+    - "Keep the trigger bodies byte-identical to the SQLite external-content pattern: delete-old-values before insert-new-values on update."
+    - "Add the lib.rs module declaration and re-export within ten added lines."
+    - "Add #[cfg(test)] coverage for insert, update, delete, induced drift repaired by rebuild, non-ASCII text, and empty or >10KB text."
+  out_of_scope:
+    - "Any query API, ranking configuration, or retrieval surface above the adapter."
+    - "Changes to memory-store, memory-storage, or any other crate."
+    - "Any schema migration of the existing memories, versions, idempotency, commit_log, or fence tables."
+    - "New dependencies or a cargo feature change."
+  contract:
+    - "Index membership is measured on rowid only, via the documented versions_fts_docsize shadow table; no business key is guessed."
+    - "The content-backed count stays in the returned struct but is documented as non-diagnostic, because it always equals the source-row count."
+    - "ensure_schema stays idempotent and rebuild stays the official 'rebuild' command."
+
+evidence:
+  - type: executed_probe
+    description: "SQLite FTS5 external content, executed locally: after INSERT INTO versions_fts(versions_fts) VALUES('delete-all'), count(*) over versions_fts still equals count(*) over versions while versions_fts_docsize drops to 0 rows; 'integrity-check' returns OK in that state, in a DROP-and-recreate state, and in a bypassed-trigger state where one orphan docsize row remains."
+    verification_status: VERIFIED
+  - type: executed_probe
+    description: "unicode61 tokenization, executed locally: a contiguous CJK run is one token (MATCH on a prefix of the run returns 0), and emoji characters act as separators, so only the ASCII words in the same row are searchable."
+    verification_status: VERIFIED
+  - type: test_run
+    description: "cargo test -p memory-storage-sqlite on the delivered bytes: 68 passed, 0 failed. cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings and cargo fmt -p memory-storage-sqlite -- --check both clean. Run with the WinLibs MinGW gcc on PATH and CC because the host default GNU gcc cannot execute cc1 for the bundled SQLite."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-901/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-901/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-901/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-storage-sqlite/src/fts5.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1976"]
+    implementing_ai_session: "6b0eaca8-0c5c-83ec-acbd-8ad81718e0af"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-901/prompt-v1.md"
+    executed_prompt_sha256: "f4ad7282086444cf29e1e6b9e724ba5fb1327d8af7e10ab28a729166f16533f8"
+    executed_prompt_bytes: 2873
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-901/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "crates/memory-storage-sqlite/src/fts5.rs adds the versions_fts external-content FTS5 table, its three synchronization triggers, ensure_schema, rebuild, verify_consistency and IndexConsistency; lib.rs gains the module declaration and re-export only."
+  files_changed:
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-901/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-901/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-901/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-storage-sqlite: 68 passed, 0 failed, including six fts5 module tests."
+    - "cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings: clean."
+    - "cargo fmt -p memory-storage-sqlite -- --check: clean."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
