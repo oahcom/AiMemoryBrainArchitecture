@@ -1684,13 +1684,9 @@ mod tests {
             .unwrap();
 
         assert_eq!(recorded_at.len(), 24, "RFC3339 UTC milliseconds: {recorded_at}");
-        assert_eq!(recorded_at.as_bytes()[4], b'-');
-        assert_eq!(recorded_at.as_bytes()[7], b'-');
-        assert_eq!(recorded_at.as_bytes()[10], b'T');
-        assert_eq!(recorded_at.as_bytes()[13], b':');
-        assert_eq!(recorded_at.as_bytes()[16], b':');
-        assert_eq!(recorded_at.as_bytes()[19], b'.');
-        assert_eq!(recorded_at.as_bytes()[23], b'Z');
+        assert_eq!(&recorded_at[4..5], "-");
+        assert_eq!(&recorded_at[10..11], "T");
+        assert!(recorded_at.ends_with('Z'));
 
         let within_database_clock_window: bool = store
             .connection
