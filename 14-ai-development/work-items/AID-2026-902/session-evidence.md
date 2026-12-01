@@ -1,4 +1,4 @@
----
+﻿---
 document_metadata:
   domain: ai-development
   role: work-record
@@ -18,11 +18,11 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-792 Session Evidence
+# AID-2026-902 Session Evidence
 
 ## Session role / use case
 
-IMPLEMENTER — produce executable evidence for the five `EVIDENCE_REQUIRED` checkpoints
+IMPLEMENTER 鈥?produce executable evidence for the five `EVIDENCE_REQUIRED` checkpoints
 SC-10, SC-12, SC-13, SC-17 and SC-18 of
 `10-storage-consistency/storage-physical-consistency-contract.md`.
 
@@ -35,13 +35,13 @@ author or repair any logic.
 
 ## Actual AI input
 
-Task snapshot: `14-ai-development/work-items/AID-2026-792/prompt-v1.md`
-(SHA-256 `9a1d7a7c0b80e25be9aeb3abe7014839d0818d364a76261e03c1ac02598c5957`, 33217 bytes).
+Task snapshot: `14-ai-development/work-items/AID-2026-902/prompt-v1.md`
+(SHA-256 `7d6f9be111d349b46c3b4714d7ad70bf91668839548449ffcf8576b5998e1d32`, 33221 bytes).
 
 The first reply refused on an SC-13 interface gap (anchor identity binding). The coordinator closed
-the gap by amending the interface in the same conversation — adding an explicit anchor file path to
+the gap by amending the interface in the same conversation 鈥?adding an explicit anchor file path to
 `validate_restore_candidate` and `restore_backup_with_gate`, an in-database
-`restore_anchor_binding` row, and connection-swap activation — and the session then produced all ten
+`restore_anchor_binding` row, and connection-swap activation 鈥?and the session then produced all ten
 files. Coordinator changes to the delivered code were limited to:
 
 1. `projection_gate.rs` and `restore_gate.rs`: parenthesise `x as u64 < y` as `(x as u64) < y`,
@@ -66,13 +66,12 @@ The contract states two different mappings for the same five checkpoints:
   SC-18 anti-regression and anti-rollback across replicas and restored backups.
 
 This work item implements the section 8 reading and records the addendum reading here. The contract
-document is not edited. Where the addendum adds requirements the section 8 text does not state —
-multi-replica convergence (SC-10), crash-during-recovery replay (SC-17), and anti-rollback across
-replicas as opposed to restored backups (SC-18) — those remain open gaps, listed below.
+document is not edited. Where the addendum adds requirements the section 8 text does not state 鈥?multi-replica convergence (SC-10), crash-during-recovery replay (SC-17), and anti-rollback across
+replicas as opposed to restored backups (SC-18) 鈥?those remain open gaps, listed below.
 
 ## Per-checkpoint evidence
 
-### SC-10 — read-your-writes and replica applied-position / current-Fence serving gate
+### SC-10 鈥?read-your-writes and replica applied-position / current-Fence serving gate
 
 Module: `crates/memory-storage-sqlite/src/replica_visibility.rs`
 Tests: `crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs` (6 tests)
@@ -86,7 +85,7 @@ Tests: `crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs` (6 tests)
 | `replica_position_regression_is_rejected` | A lower applied position is accepted instead of `StorageError::StaleVersion`, or the stored position changes. |
 | `read_your_writes_never_resurrects_a_forgotten_memory` | A forgotten memory or its version is readable through any read path after the fence. |
 
-### SC-12 — projection freshness fails closed; rebuild uses D authority
+### SC-12 鈥?projection freshness fails closed; rebuild uses D authority
 
 Module: `crates/memory-storage-sqlite/src/projection_gate.rs`
 Tests: `crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs` (5 tests)
@@ -102,7 +101,7 @@ Tests: `crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs` (5 te
 Mutation check performed: changing `ProjectionGateReason::Stale` to `Fresh` in the stale branch made
 `stale_projection_blocks_read` fail, so the test is not vacuous.
 
-### SC-13 — restore validates latest D Fence, I PermissionEpoch and an independent anchor
+### SC-13 鈥?restore validates latest D Fence, I PermissionEpoch and an independent anchor
 
 Module: `crates/memory-storage-sqlite/src/restore_gate.rs`
 Tests: `crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs` (4 tests)
@@ -118,7 +117,7 @@ Mutation check performed: replacing the watermark comparison with `if false` mad
 `pre_fence_backup_cannot_resurrect_forgotten_data` and
 `rejected_restore_leaves_live_database_unchanged` fail, so the anti-rollback assertion is live.
 
-### SC-17 — cross-resource GID participants: stable identity, durable records, deterministic replay
+### SC-17 鈥?cross-resource GID participants: stable identity, durable records, deterministic replay
 
 Module: `crates/memory-storage-sqlite/src/gid_ledger.rs`
 Tests: `crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs` (5 tests)
@@ -131,7 +130,7 @@ Tests: `crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs` (5 tests)
 | `two_resources_are_not_assumed_atomic` | A storage that recorded only a prepare reports a terminal decision it never durably recorded. |
 | `gid_ledger_survives_reopen` | Prepare or terminal records are lost across reopen. |
 
-### SC-18 — declared RPO/RTO profile with repeatable recovery evidence
+### SC-18 鈥?declared RPO/RTO profile with repeatable recovery evidence
 
 Module: `crates/memory-storage-sqlite/src/crash_recovery_profile.rs`
 Tests: `crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs` (4 tests)

@@ -1,4 +1,4 @@
-The SC-13 objection is valid; the interface is amended below. Deliver all 10 files under this amended spec. No further questions.
+﻿The SC-13 objection is valid; the interface is amended below. Deliver all 10 files under this amended spec. No further questions.
 
 ## SC-13 amended interface (replaces the earlier SC-13 block; everything else stands)
 
@@ -87,9 +87,9 @@ Rejected-restore invariance is checked through the same handle: `canonical_autho
 ## SC-13 tests adjusted accordingly
 
 1. `pre_fence_backup_cannot_resurrect_forgotten_data`
-2. `restore_rejects_missing_or_foreign_anchor` — missing anchor file ⇒ `InvalidSchema`; a valid
-   anchor file with a different `anchor_id` ⇒ `InvalidSchema`; a candidate with no
-   `restore_anchor_binding` row ⇒ `InvalidSchema`.
+2. `restore_rejects_missing_or_foreign_anchor` 鈥?missing anchor file 鈬?`InvalidSchema`; a valid
+   anchor file with a different `anchor_id` 鈬?`InvalidSchema`; a candidate with no
+   `restore_anchor_binding` row 鈬?`InvalidSchema`.
 3. `restore_of_matching_backup_activates_and_preserves_watermarks`
 4. `rejected_restore_leaves_live_database_unchanged`
 

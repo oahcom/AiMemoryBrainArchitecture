@@ -1,4 +1,4 @@
----
+﻿---
 document_metadata:
   domain: ai-development
   role: work-record
@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-792 — Storage evidence closure for SC-10 / SC-12 / SC-13 / SC-17 / SC-18
+# AID-2026-902 鈥?Storage evidence closure for SC-10 / SC-12 / SC-13 / SC-17 / SC-18
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 Branch: `test/aid-sc10-12-13-17-18-evidence`
@@ -55,12 +55,12 @@ smallest deterministic option and state it in one line.
    not acceptable.
 8. `cargo clippy --all-targets -- -D warnings` must pass. Avoid `unwrap()` in library code paths
    that clippy flags as unnecessary; `unwrap()` inside `#[test]` functions and helper fns in
-   `tests/` is fine (`#![allow(clippy::unwrap_used)]` is not available — clippy default lints
+   `tests/` is fine (`#![allow(clippy::unwrap_used)]` is not available 鈥?clippy default lints
    only, so plain `unwrap()` in tests is fine).
 9. `cargo fmt --all -- --check` must pass, so format the output as rustfmt would (4-space indent,
    trailing commas, `max_width = 100` default).
 
-## Verified repository facts (read from `main` at d448fd6f6 — do not contradict these)
+## Verified repository facts (read from `main` at d448fd6f6 鈥?do not contradict these)
 
 Workspace members: `crates/bmcp-server`, `crates/memory-domain`, `crates/memory-authorization`,
 `crates/memory-storage`, `crates/memory-storage-sqlite`, `crates/memory-event-store`,
@@ -161,7 +161,7 @@ PK(target_kind,target_id))`, `canonical_authority_watermarks(singleton=1 PK,
 max_d_fence_generation, max_i_permission_epoch)`.
 
 Private helpers already present in `impl SqliteMemoryStorage` (crate-private, reusable by new
-modules in the same crate — keep them as they are):
+modules in the same crate 鈥?keep them as they are):
 
 ```rust
 fn encode<T: serde::Serialize>(value: &T) -> Result<String, StorageError>
@@ -280,24 +280,23 @@ fn temp_db_path(label: &str) -> std::path::PathBuf {
   profile with repeatable evidence; FAIL if production durability is inferred from unit tests or
   WAL configuration alone.
 
-The same document's addendum (§ "SC-04/05/06/10/12/13/17/18 Evidence Closure Mapping") gives
+The same document's addendum (搂 "SC-04/05/06/10/12/13/17/18 Evidence Closure Mapping") gives
 **conflicting** one-line mappings (e.g. it maps SC-13 to "snapshot recovery and authority
 provenance preservation", SC-17 to "rollback and replay resistance"). Both readings are
 compatible with the designs below; do not modify the contract document.
 
-## Deliverables — 5 new modules + 5 new integration tests
+## Deliverables 鈥?5 new modules + 5 new integration tests
 
 Add to `crates/memory-storage-sqlite/src/`:
 
-- `replica_visibility.rs`  → SC-10
-- `projection_gate.rs`     → SC-12
-- `restore_gate.rs`        → SC-13
-- `gid_ledger.rs`          → SC-17
-- `crash_recovery_profile.rs` → SC-18 support (declared RPO/RTO profile + repeated recovery run)
+- `replica_visibility.rs`  鈫?SC-10
+- `projection_gate.rs`     鈫?SC-12
+- `restore_gate.rs`        鈫?SC-13
+- `gid_ledger.rs`          鈫?SC-17
+- `crash_recovery_profile.rs` 鈫?SC-18 support (declared RPO/RTO profile + repeated recovery run)
 
-Register each with `mod …;` plus `pub use …;` in `crates/memory-storage-sqlite/src/lib.rs` **without
-touching existing items**. Existing `mod authoritative_fence;`/`pub use` lines show the pattern —
-print the exact edit block you need for `lib.rs`.
+Register each with `mod 鈥?` plus `pub use 鈥?` in `crates/memory-storage-sqlite/src/lib.rs` **without
+touching existing items**. Existing `mod authoritative_fence;`/`pub use` lines show the pattern 鈥?print the exact edit block you need for `lib.rs`.
 
 Add integration tests in `crates/memory-storage-sqlite/tests/`:
 
@@ -309,7 +308,7 @@ Add integration tests in `crates/memory-storage-sqlite/tests/`:
 
 Integration tests may only use the crates' public API plus `std` + `rusqlite` + `memory_domain` +
 `memory_storage` (all already declared as normal `dependencies`, so they are visible to
-integration tests through the crate's own dependency set only if re-exported — if not, use only
+integration tests through the crate's own dependency set only if re-exported 鈥?if not, use only
 `memory_domain`, `memory_storage`, `memory_storage_sqlite`, `std`, `serde_json`, and
 `rusqlite`; these must be added to `[dev-dependencies]`? **No.** `rusqlite` and `serde_json` are
 already normal dependencies of the crate; integration tests in the same package can use any
@@ -317,7 +316,7 @@ normal dependency of that package. `memory_domain` and `memory_storage` also are
 set for `tests/*.rs` is exactly: `std`, `rusqlite`, `serde_json`, `memory_domain`,
 `memory_storage`, `memory_storage_sqlite`.)
 
-### SC-10 — replica applied-position / current-Fence serving gate
+### SC-10 鈥?replica applied-position / current-Fence serving gate
 
 Required semantics (implement in `replica_visibility.rs`; adjust names only if you must, but keep
 them `pub` and documented):
@@ -358,30 +357,29 @@ impl SqliteMemoryStorage {
 `tests/sc10_replica_visibility.rs` must contain at least these five tests, each with an explicit
 failure condition:
 
-1. `read_your_writes_holds_on_every_authoritative_read_path` — after `commit_version`, the same
+1. `read_your_writes_holds_on_every_authoritative_read_path` 鈥?after `commit_version`, the same
    handle immediately sees the new version through `read_current`, `read_version`, `read_memory`
    (`current_version_id` updated) and `list_changes`; failure condition: any read path returns the
    previous version or omits the change record.
-2. `post_commit_visibility_survives_reopen_and_is_visible_to_a_fresh_handle` — commit in one
+2. `post_commit_visibility_survives_reopen_and_is_visible_to_a_fresh_handle` 鈥?commit in one
    file-backed storage, reopen and observe the committed version; failure condition: reopened
    storage returns `None` or the pre-commit version.
-3. `prepared_hidden_version_is_never_reported_as_current` — `prepare_version` then assert
+3. `prepared_hidden_version_is_never_reported_as_current` 鈥?`prepare_version` then assert
    `read_current` still returns the previous version (or `None`), `read_version` of the prepared id
    returns `None`, `publication_state` is `PreparedHidden`, and `authoritative_serving_position()`
    does not advance past the last published commit sequence; failure condition: prepared data is
    served or counted.
-4. `replica_with_lagging_position_must_not_serve` — authoritative position has commit_sequence 2
-   and fence generation 3; replica recorded at (1, 2, 1) ⇒ `DenyStaleCommitSequence`; at (2, 2, 1)
-   ⇒ `DenyStaleFence`; at (2, 3, 1) ⇒ `DenyStalePermissionEpoch`; exact match ⇒ `Serve`; no row ⇒
-   `DenyMissingAppliedPosition`. Failure condition: `Serve` for any lagging axis.
-5. `replica_position_regression_is_rejected` — recording (5,5,5) then (4,5,5) returns
+4. `replica_with_lagging_position_must_not_serve` 鈥?authoritative position has commit_sequence 2
+   and fence generation 3; replica recorded at (1, 2, 1) 鈬?`DenyStaleCommitSequence`; at (2, 2, 1)
+   鈬?`DenyStaleFence`; at (2, 3, 1) 鈬?`DenyStalePermissionEpoch`; exact match 鈬?`Serve`; no row 鈬?   `DenyMissingAppliedPosition`. Failure condition: `Serve` for any lagging axis.
+5. `replica_position_regression_is_rejected` 鈥?recording (5,5,5) then (4,5,5) returns
    `Err(StorageError::StaleVersion)` and the stored position is unchanged; failure condition: the
    lower position is accepted.
 
 Also assert **read-your-writes across a forgotten memory**: after `forget_memory` the same handle
 sees `None`, so a "post-commit" read never resurrects a fenced record.
 
-### SC-12 — projection freshness must fail closed; rebuild uses D authority
+### SC-12 鈥?projection freshness must fail closed; rebuild uses D authority
 
 `projection_gate.rs`:
 
@@ -442,23 +440,23 @@ impl SqliteMemoryStorage {
 
 Tests in `tests/sc12_projection_fail_closed.rs`:
 
-1. `missing_projection_blocks_read` → gate on an unknown key returns `may_serve == false`,
+1. `missing_projection_blocks_read` 鈫?gate on an unknown key returns `may_serve == false`,
    `reason == Missing`; failure condition: `may_serve == true`.
-2. `stale_projection_blocks_read` → recorded at d_commit_cursor 1, required 2 ⇒ `Stale`, blocked;
+2. `stale_projection_blocks_read` 鈫?recorded at d_commit_cursor 1, required 2 鈬?`Stale`, blocked;
    failure condition: served.
-3. `corrupt_projection_blocks_read` → after `mark_projection_corrupt` ⇒ `Corrupt`, blocked even
+3. `corrupt_projection_blocks_read` 鈫?after `mark_projection_corrupt` 鈬?`Corrupt`, blocked even
    though the generation matches; failure condition: served.
-4. `underscoped_projection_blocks_read` → projection recorded under scope `s1`, read attempted with
-   disjoint scope `s2` ⇒ blocked (`Underscoped`), and no panic; failure condition: served or the
+4. `underscoped_projection_blocks_read` 鈫?projection recorded under scope `s1`, read attempted with
+   disjoint scope `s2` 鈬?blocked (`Underscoped`), and no panic; failure condition: served or the
    call silently widens scope.
-5. `rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence` → after a real
+5. `rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence` 鈫?after a real
    `apply_authoritative_forget_fence` raising the D watermark to 2, a rebuild with
    `d_commit_cursor = 0` or with `d_commit_cursor` below the D watermark returns
    `Err(StorageError::StaleVersion)` (or `MissingDAuthority`); a rebuild with the current D cursor
    succeeds, records `generation` strictly increasing, and the gate then returns `Fresh`; failure
    condition: a locally invented generation is accepted as authority.
 
-### SC-13 — restore gate: latest D Fence + I PermissionEpoch + independent anti-rollback anchor
+### SC-13 鈥?restore gate: latest D Fence + I PermissionEpoch + independent anti-rollback anchor
 
 `restore_gate.rs`:
 
@@ -493,23 +491,23 @@ impl SqliteMemoryStorage {
 
 Tests in `tests/sc13_restore_anti_rollback.rs`:
 
-1. `pre_fence_backup_cannot_resurrect_forgotten_data` — create memory, commit v1, snapshot the DB
+1. `pre_fence_backup_cannot_resurrect_forgotten_data` 鈥?create memory, commit v1, snapshot the DB
    file to `backup.sqlite` (plain `std::fs::copy` after the storage's connection is dropped or via
    `VACUUM INTO`-free copy of a closed store), then apply an authoritative forget fence with
    `d_fence_generation = 3, i_permission_epoch = 2` and write the anchor accordingly; restoring
    `backup.sqlite` must return `Err(StorageError::StaleVersion)`; afterwards `read_current` still
    returns `None` and `canonical_authority_watermarks()` is unchanged. Failure condition: the
    restore succeeds, or the fenced memory becomes readable again.
-2. `restore_rejects_missing_or_foreign_anchor` — anchor file absent ⇒ `Err(StorageError::InvalidSchema)`;
-   anchor with a different `anchor_id` ⇒ rejected. Failure condition: accepted.
-3. `restore_of_matching_backup_activates_and_preserves_watermarks` — a backup taken after the fence
+2. `restore_rejects_missing_or_foreign_anchor` 鈥?anchor file absent 鈬?`Err(StorageError::InvalidSchema)`;
+   anchor with a different `anchor_id` 鈬?rejected. Failure condition: accepted.
+3. `restore_of_matching_backup_activates_and_preserves_watermarks` 鈥?a backup taken after the fence
    with matching anchor restores to `Activated`, watermarks are preserved, and read-your-writes
    still holds against the restored store. Failure condition: activation loses watermarks or
    exposes stale current pointers.
-4. `rejected_restore_leaves_live_database_unchanged` — compare `canonical_authority_watermarks()`
+4. `rejected_restore_leaves_live_database_unchanged` 鈥?compare `canonical_authority_watermarks()`
    and the visible version before/after a rejected restore. Failure condition: any drift.
 
-### SC-17 — cross-resource GID participant ledger
+### SC-17 鈥?cross-resource GID participant ledger
 
 `gid_ledger.rs`:
 
@@ -556,24 +554,23 @@ impl SqliteMemoryStorage {
 Tests in `tests/sc17_gid_ledger.rs` (use **two independent file-backed storages** as two
 resources):
 
-1. `same_gid_and_participant_replay_is_idempotent_and_digest_change_conflicts` — prepare
-   `(gid, storage-a)` twice ⇒ `Ok`; prepare `(gid, storage-a)` with a different tuple digest ⇒
-   `Err(StorageError::IdempotencyConflict)`. Failure condition: duplicate row or silent overwrite.
-2. `terminal_decision_is_single_authority` — `Commit` by `authority-1` then `Abort` by
-   `authority-1` ⇒ `Err(StorageError::PublicationStateConflict)`; then `Commit` by `authority-2`
-   ⇒ also refused; the first `TerminalRecord` is returned by `replay_gid` unchanged. Failure
+1. `same_gid_and_participant_replay_is_idempotent_and_digest_change_conflicts` 鈥?prepare
+   `(gid, storage-a)` twice 鈬?`Ok`; prepare `(gid, storage-a)` with a different tuple digest 鈬?   `Err(StorageError::IdempotencyConflict)`. Failure condition: duplicate row or silent overwrite.
+2. `terminal_decision_is_single_authority` 鈥?`Commit` by `authority-1` then `Abort` by
+   `authority-1` 鈬?`Err(StorageError::PublicationStateConflict)`; then `Commit` by `authority-2`
+   鈬?also refused; the first `TerminalRecord` is returned by `replay_gid` unchanged. Failure
    condition: a second terminal decision is accepted.
-3. `replay_is_deterministic_and_order_stable` — participants recorded in different orders across
+3. `replay_is_deterministic_and_order_stable` 鈥?participants recorded in different orders across
    two runs produce byte-identical `GidReplay` (`assert_eq!` on the struct), ordered by
    `participant_id`. Failure condition: order-dependent output.
-4. `two_resources_are_not_assumed_atomic` — storage A records prepare + Commit terminal, storage B
+4. `two_resources_are_not_assumed_atomic` 鈥?storage A records prepare + Commit terminal, storage B
    records prepare only; `replay_gid` on B reports `terminal == None`, so a consumer must not infer
    a cross-resource commit from a local prepare. Failure condition: B reports a terminal decision it
    never durably recorded.
-5. `gid_ledger_survives_reopen` — reopen the file-backed store and replay the same records.
+5. `gid_ledger_survives_reopen` 鈥?reopen the file-backed store and replay the same records.
    Failure condition: records lost.
 
-### SC-18 — declared RPO/RTO profile with repeatable recovery evidence
+### SC-18 鈥?declared RPO/RTO profile with repeatable recovery evidence
 
 `crash_recovery_profile.rs`:
 
@@ -615,18 +612,18 @@ repair/validation actions it performs (must be a deterministic function of the i
 
 Tests in `tests/sc18_backup_restore_profile.rs`:
 
-1. `committed_prefix_survives_backup_restore_with_rpo_zero` — commit 3 versions, snapshot, restore
+1. `committed_prefix_survives_backup_restore_with_rpo_zero` 鈥?commit 3 versions, snapshot, restore
    with a matching anchor, `reconcile_recovery(&[1,2,3], RecoveryProfile::strict_local())` reports
    `lost_committed_sequences == []` and `profile_satisfied == true`. Failure condition: any lost
    committed sequence or unsatisfied profile.
-2. `replica_rollback_is_detected_and_refused` — restore an older backup (taken after sequence 2 but
-   before 3) against an anchor raised to the sequence-3 fence ⇒ `Err(StorageError::StaleVersion)`;
+2. `replica_rollback_is_detected_and_refused` 鈥?restore an older backup (taken after sequence 2 but
+   before 3) against an anchor raised to the sequence-3 fence 鈬?`Err(StorageError::StaleVersion)`;
    the live store keeps sequence 3. Failure condition: rollback accepted.
-3. `recovery_evidence_is_repeatable_across_three_identical_runs` — run the whole
+3. `recovery_evidence_is_repeatable_across_three_identical_runs` 鈥?run the whole
    backup/restore/reconcile procedure 3 times from the same deterministic workload and assert all
    three `RecoveryReport` values are identical. Failure condition: any divergence between runs
    (this catches sleep/timing/flakiness).
-4. `declared_profile_detects_an_out_of_budget_gap` — a restore that loses 1 committed sequence
+4. `declared_profile_detects_an_out_of_budget_gap` 鈥?a restore that loses 1 committed sequence
    under `RecoveryProfile { max_lost_committed_sequences: 0, .. }` reports
    `profile_satisfied == false` and lists the lost sequence. Failure condition: the profile is
    claimed satisfied while data is missing.
