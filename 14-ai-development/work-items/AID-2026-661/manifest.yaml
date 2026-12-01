@@ -1,0 +1,101 @@
+work_item_id: AID-2026-661
+title: "Enforce PolicyDecision obligations at the memory-authorization boundary"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  Adds a fail-closed obligation-enforcement module to an authorization crate.
+  It changes no existing capability-validation path and adds no dependency, but
+  a wrong answer here would let a decision proceed while ignoring an obligation.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+
+scope:
+  objective: >-
+    Make PolicyDecision.obligations[] executable: the resource boundary must
+    attest every carried obligation and enforcement must deny on any missing,
+    unknown, or capability-self-claimed obligation, per
+    09-security-governance/principal-actor-and-authorization-contract.md §4 and
+    §4.2.
+  in_scope:
+    - "crates/memory-authorization/src/obligation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-661/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing validate_capability or any existing authorization logic"
+    - "Adding dependencies or touching other crates"
+    - "Changing validators, gate scripts, workflows or baselines"
+    - "Merging the pull request or asserting Owner acceptance"
+  contract:
+    - "An unsatisfied obligation returns ObligationError::Unsatisfied; it never degrades to a warning."
+    - "An unrecognized obligation on either the decision or the attestation returns ObligationError::Unrecognized."
+    - "All obligations must be satisfied; a partial set denies."
+    - "Only boundary-side BoundaryAttestation satisfies; CapabilityClaimedObligations has no conversion and satisfies nothing."
+    - "An empty obligation set is allowed."
+    - "When Minimize is present, audit_detail never returns the caller-supplied detail."
+
+evidence: "14-ai-development/work-items/AID-2026-661/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-661/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-661/prompt-v1.md"
+    relationship: reference
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+  - path: "crates/memory-authorization/src/obligation.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-661/prompt-v1.md"
+    executed_prompt_sha256: "5800f155c957dc3aadcb7b334ae43a73d8e3a8f96a5fa5942fd0483bde71d881"
+    executed_prompt_bytes: 2774
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-661/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-661/prompt-v1.md"
+prompt_sha256: "5800f155c957dc3aadcb7b334ae43a73d8e3a8f96a5fa5942fd0483bde71d881"
+prompt_file_blob_sha: "218099c5ff694ad8d2be497325b9a5074679febf"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    obligation.rs adds the obligation vocabulary, the boundary attestation and
+    capability claim types, fail-closed enforcement, and a minimization-aware
+    audit detail renderer, with nine unit tests. lib.rs gains only the module
+    declaration and re-export.
+  files_changed:
+    - "crates/memory-authorization/src/obligation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-661/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-661/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-661/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 31 passed, 0 failed"
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: clean"
+    - "cargo fmt -p memory-authorization -- --check: clean"

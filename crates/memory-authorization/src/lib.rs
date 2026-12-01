@@ -16,6 +16,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod obligation;
+
+pub use obligation::{
+    enforce_obligations, BoundaryAttestation, CapabilityClaimedObligations, Obligation,
+    ObligationError, ObligationReceipt, ObligationSet,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
