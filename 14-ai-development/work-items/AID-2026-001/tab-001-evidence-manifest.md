@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: ai-development
-  role: evidence
+  role: work-record
   steward: "Architecture Governance"
   lifecycle:
     approval:

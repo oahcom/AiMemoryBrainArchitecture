@@ -1,27 +1,24 @@
 ---
-title: "Pillar A–B/D/E/I Joint Architecture Sign-off"
-document_type: architecture_decision_record
-decision_status: Approved
-approver: "Architecture Governance"
-decision_date: "2026-12-01"
-approved_version:
-  scheme: content-hash
-  value: "9e9256254d2777dd7629eb5b03aa9c07211d1dc373574a64c1a4c368b522f947"
-approval_scope:
-  type: Full-document
-approval_applicability: Applicable-To-Current-Version
-verification_status: Verified
-normative_status: Normative
-review_date: 2026-12-01
-reviewed_repository: oahcom/AiMemoryBrainArchitecture
-reviewed_baseline: 32525ce6a
-supersedes_status: Draft / CANDIDATE / ADR-BLOCKED
-owners:
-  - B
-  - D/E/Storage
-  - I
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Verified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
-
 # Pillar A–B/D/E/I Joint Architecture Sign-off
 
 ## 1. Decision
