@@ -1,0 +1,101 @@
+work_item_id: AID-2026-561
+title: "Declare external documentation relationships for Issue #266 AC4（为 Issue #266 AC4 声明工单外部文档关系）"
+class: DOCS/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a narrowly scoped documentation-metadata correction. It adds
+  truthful references to existing repository documents without changing
+  checker logic, enforcement policy, work-item ownership, or the referenced
+  documents themselves. Validation is limited to declared path existence
+  and relationship constraints; semantic completeness of the documents is
+  not asserted.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced implementation and PR description; executor performed mechanical application and verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "fbf3b5076438861f20771a2022d7e5f226f276b2"
+tracking_issue: "#1875"
+
+scope:
+  objective: >-
+    Remove the two remaining C3_DOC_EXTERNAL_TO_WORK_ITEMS findings reported
+    by check_work_item_documentation_links.py on main fbf3b50764 by declaring
+    at least one true document relationship outside work-items/ for
+    AID-2026-545 and AID-2026-550, without changing the checker, its
+    baseline, or its thresholds.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-545/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-561/"
+  out_of_scope:
+    - "Changing check_work_item_documentation_links.py, its rules, or its baseline"
+    - "Changing AID-2026-545 or AID-2026-550 scope, status, review, or implementation fields"
+    - "Editing the declared documents themselves"
+    - "Asserting Issue #266 AC2 or AC3"
+  contract:
+    - "Every declared path must already exist in the candidate tree."
+    - "Relationships use the seven-value schema enum."
+    - "The declared external documents are the ones the work items actually touch."
+    - "The gate result after the change is violations=0 with the same baseline commit."
+
+evidence: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+    relationship: evidence
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: design
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0d81ad-f8c0-83ec-8942-179d0655c2d1"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+    executed_prompt_sha256: "bb1ae04cf76dde4e3eeb326b4fa9d5cc0aa14692ca27e02291e9c59453018085"
+    executed_prompt_bytes: 3888
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+prompt_sha256: "bb1ae04cf76dde4e3eeb326b4fa9d5cc0aa14692ca27e02291e9c59453018085"
+prompt_file_blob_sha: "a2ff22ef14e74b9aa9280a3c4601669e89e45692"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced implementation; coordinator local execution; implementing session identified by conv_id"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Add ARCHITECTURE_ROADMAP.md as a design relationship for AID-2026-545;
+    add forget-fence-and-completion-contract.md as normative and
+    technology-architecture-blueprint.md as design relationships for
+    AID-2026-550; then verify that check_work_item_documentation_links.py
+    reports no remaining C3 violations at the same baseline commit.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-545/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-561/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Windows PowerShell / Python 3.12: python scripts/ci/check_work_item_documentation_links.py -> violations=0"

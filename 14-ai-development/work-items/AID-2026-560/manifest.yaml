@@ -19,6 +19,12 @@ prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6
 prompt_file_blob_sha: "2555ef7d93c5ed03f27f45bcfc1ca90a845a3cc4"
 prompt_commit_trace_initial_registration: true
 
+documentation:
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-architecture-blueprint.md"
+    relationship: design
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []

@@ -30,6 +30,12 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
 
+documentation:
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-architecture-blueprint.md"
+    relationship: design
+
 review:
   required: true
   status: PENDING
