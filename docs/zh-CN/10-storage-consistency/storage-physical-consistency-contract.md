@@ -13,7 +13,7 @@ document_metadata:
         value: "ef022d49c310e0dbead1cf298649fe59257fdb4f29a8cdc10704a4dd734f2f7a"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-098/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -352,3 +352,22 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
 **验收边界：** 本补充条款仅在 D、E、I 和 Storage 明确接受后成为规范性契约。在此之前，它始终属于候选契约；实现声明和全部八项证据门禁均保持现有验证状态。
+
+## 10. 业主裁决——逻辑 Fence/Cursor 权威性与 FTS5 准入（2026-12-01）
+
+本节记录自 2026-12-01 起立即生效的 OWNER DECIDED 裁决，并对逻辑 Fence/Cursor 签发权威性及 FTS5 准入具有规范效力。
+
+| 决策领域 | 权威裁决 | 状态 |
+| --- | --- | --- |
+| 逻辑 Fence/Cursor 权威性 | D 是唯一的逻辑 Fence/Cursor 签发者。禁止本地 SQLite 自增序列产生分歧。 | `DECIDED` |
+| FTS5 | FTS5 保持为外部内容索引候选项，并允许在具备并发测试的条件下合并。 | `TO_VALIDATE` |
+
+FTS5 仅允许以外部内容索引形式合并，并且必须具备并发测试。满足以下全部条件后，其状态将自动从 `TO_VALIDATE` 升级为 `DECIDED`：
+
+1. `SC-04..18` 全部通过。
+2. `TAB-G1..G5` 全部通过。
+3. Forget-erasure consistency（遗忘擦除一致性）通过。
+
+以上三个升级条件均为强制条件。在全部三个条件通过之前，FTS5 始终保持 `TO_VALIDATE` 状态。实现声明或部分证据均不能单独授权状态升级。
+
+逻辑 Fence/Cursor 权威性裁决立即为 `DECIDED`，不依赖 FTS5 验证或状态升级。
