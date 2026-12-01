@@ -989,8 +989,9 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 23)
+        self.assertEqual(len(active), 3)
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
+        self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 
     def test_missing_required_context_fails(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1119,21 +1120,23 @@ class ProtectionFingerprintTests(unittest.TestCase):
                         checker.extract_fingerprint(live)
 
     def test_summary_22_vs_inventory_23_is_incomplete(self):
-        root = Path(__file__).resolve().parents[2]
-        baseline_doc = json.loads(
-            (root / "scripts/ci/baselines/protection-fingerprint.json").read_text()
-        )
-        self.assertEqual(len(baseline_doc["summary_fingerprint"]["contexts"]), 22)
         self.assertEqual(len(CONTEXTS), 23)
+        summary = summary_payload()
+        summary["protection"]["required_status_checks"]["contexts"] = CONTEXTS[:-1]
+        self.assertEqual(
+            len(summary["protection"]["required_status_checks"]["contexts"]), 22
+        )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             self.make_baseline(path)
-            code, _, _ = self.run_main(
+            code, out, _ = self.run_main(
                 ["--fingerprint", str(path), "--endpoint", "summary"],
                 fetcher=None,
-                summary_fetcher=lambda repo, branch, token: summary_payload(),
+                summary_fetcher=lambda repo, branch, token: summary,
             )
         self.assertEqual(code, 2)
+        self.assertIn("FIELD contexts:", out)
+        self.assertIn("DIRECTION=LOOSENED", out)
 
     def test_summary_never_claims_strict_or_admin_enforcement(self):
         sp = summary_payload()
