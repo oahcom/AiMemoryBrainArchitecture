@@ -27,7 +27,10 @@
 
 use std::collections::BTreeMap;
 
-use memory_domain::{DomainError, Evidence, EvidenceAvailability, EvidenceExtension, OpaqueId};
+use memory_domain::{
+    scope_set_contains_all, DomainError, Evidence, EvidenceAvailability, EvidenceExtension,
+    OpaqueId, ScopeRef,
+};
 
 // ---------------------------------------------------------------------------
 // Registration outcomes
@@ -127,10 +130,13 @@ impl EvidenceRegistry {
         self.evidence.len()
     }
 
-    /// Decide whether a Claim may cite this Evidence.
+    /// Decide whether a Claim may cite this Evidence when no scope context
+    /// is available.
     ///
-    /// Restricted, unavailable, and forgotten evidence is deferred. The
-    /// registry retains the record and reports why it cannot be attached.
+    /// This compatibility entry point deliberately fails closed for
+    /// Available evidence: without the citing Claim's required scopes, the
+    /// registry cannot establish that the Evidence is eligible for attachment.
+    /// Call `attachment_decision_for_scopes` when that context is available.
     pub fn attachment_decision(&self, evidence_id: &OpaqueId) -> AttachmentDecision {
         let Some(entry) = self.evidence.get(evidence_id) else {
             return AttachmentDecision::UnknownEvidence {
@@ -139,13 +145,12 @@ impl EvidenceRegistry {
         };
 
         match &entry.extension.availability {
-            EvidenceAvailability::Available => AttachmentDecision::Attach,
+            EvidenceAvailability::Available => AttachmentDecision::Defer {
+                reason: "scope required: attachment requires explicit scope context".into(),
+            },
             EvidenceAvailability::Unavailable => AttachmentDecision::Defer {
                 reason: "unavailable: source payload is not retained".into(),
             },
-            // No scope comparison happens here: this function is given only an
-            // evidence id, so claiming the evidence is narrower than the citing
-            // Claim would assert something it never checked.
             EvidenceAvailability::Restricted => AttachmentDecision::Defer {
                 reason: "restricted: evidence is not currently attachable".into(),
             },
@@ -154,6 +159,65 @@ impl EvidenceRegistry {
             },
         }
     }
+
+    /// Decide whether a Claim may cite this Evidence after checking scope.
+    ///
+    /// Every required scope must be present in the Evidence's scope set by
+    /// full `ScopeRef` identity. An empty or invalid required scope set fails
+    /// closed. Evidence availability is checked before returning `Attach`.
+    pub fn attachment_decision_for_scopes(
+        &self,
+        evidence_id: &OpaqueId,
+        required_scopes: &[ScopeRef],
+    ) -> AttachmentDecision {
+        let Some(entry) = self.evidence.get(evidence_id) else {
+            return AttachmentDecision::UnknownEvidence {
+                evidence_id: evidence_id.clone(),
+            };
+        };
+
+        match &entry.extension.availability {
+            EvidenceAvailability::Unavailable => {
+                return AttachmentDecision::Defer {
+                    reason: "unavailable: source payload is not retained".into(),
+                };
+            }
+            EvidenceAvailability::Restricted => {
+                return AttachmentDecision::Defer {
+                    reason: "restricted: evidence is not currently attachable".into(),
+                };
+            }
+            EvidenceAvailability::Forgotten => {
+                return AttachmentDecision::Defer {
+                    reason: "forgotten: source was erased under a forget fence".into(),
+                };
+            }
+            EvidenceAvailability::Available => {}
+        }
+
+        if required_scopes.is_empty() {
+            return AttachmentDecision::Defer {
+                reason: "scope required: required scope set is empty".into(),
+            };
+        }
+
+        if required_scopes
+            .iter()
+            .any(|scope| scope.validate().is_err())
+        {
+            return AttachmentDecision::Defer {
+                reason: "scope invalid: required scope failed domain validation".into(),
+            };
+        }
+
+        if !scope_set_contains_all(&entry.evidence.scope_refs, required_scopes) {
+            return AttachmentDecision::Defer {
+                reason: "scope mismatch: evidence does not contain every required scope".into(),
+            };
+        }
+
+        AttachmentDecision::Attach
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -161,4 +225,125 @@ pub enum AttachmentDecision {
     Attach,
     Defer { reason: String },
     UnknownEvidence { evidence_id: OpaqueId },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use memory_domain::{
+        ActorRef, EvidenceKind, EvidenceRef, EvidenceRole, EvidenceSourceRef, ExternalSourceRef,
+        ScopeKind,
+    };
+
+    fn id(value: &str) -> OpaqueId {
+        OpaqueId::new(value).unwrap()
+    }
+
+    fn scope(value: &str) -> ScopeRef {
+        ScopeRef {
+            scope_id: id(value),
+            scope_kind: ScopeKind::User,
+            namespace_key: format!("user:{value}"),
+        }
+    }
+
+    fn register_available(
+        registry: &mut EvidenceRegistry,
+        evidence_id: &str,
+        evidence_scopes: Vec<ScopeRef>,
+    ) -> OpaqueId {
+        let evidence_key = id(evidence_id);
+        let evidence = Evidence {
+            evidence_id: evidence_key.clone(),
+            source_ref: id("source-1"),
+            recorded_at: "2026-12-01T00:00:00Z".to_owned(),
+            scope_refs: evidence_scopes,
+            role: EvidenceRole::Supports,
+        };
+        let extension = EvidenceExtension {
+            evidence_ref: EvidenceRef::new(evidence_id).unwrap(),
+            kind: EvidenceKind::Document,
+            source_ref: EvidenceSourceRef::External(
+                ExternalSourceRef::new("external-source-1").unwrap(),
+            ),
+            locator: None,
+            observed_at: None,
+            collector: ActorRef {
+                actor_id: id("collector-1"),
+            },
+            integrity_digest: None,
+            source_reliability_ref: None,
+            availability: EvidenceAvailability::Available,
+        };
+
+        assert_eq!(
+            registry.register_evidence(evidence, extension),
+            RegistrationOutcome::Registered
+        );
+
+        evidence_key
+    }
+
+    #[test]
+    fn available_evidence_attaches_only_when_all_required_scopes_match() {
+        let mut registry = EvidenceRegistry::new();
+        let evidence_id = register_available(
+            &mut registry,
+            "evidence-scope-match",
+            vec![scope("scope-A"), scope("scope-B")],
+        );
+
+        assert_eq!(
+            registry.attachment_decision_for_scopes(
+                &evidence_id,
+                &[scope("scope-A"), scope("scope-B")],
+            ),
+            AttachmentDecision::Attach
+        );
+    }
+
+    #[test]
+    fn available_evidence_defers_when_any_required_scope_is_missing() {
+        let mut registry = EvidenceRegistry::new();
+        let evidence_id = register_available(
+            &mut registry,
+            "evidence-scope-missing",
+            vec![scope("scope-A")],
+        );
+
+        assert!(matches!(
+            registry.attachment_decision_for_scopes(
+                &evidence_id,
+                &[scope("scope-A"), scope("scope-B")],
+            ),
+            AttachmentDecision::Defer { .. }
+        ));
+    }
+
+    #[test]
+    fn unscoped_attachment_decision_defers_available_evidence() {
+        let mut registry = EvidenceRegistry::new();
+        let evidence_id =
+            register_available(&mut registry, "evidence-unscoped", vec![scope("scope-A")]);
+
+        assert!(matches!(
+            registry.attachment_decision(&evidence_id),
+            AttachmentDecision::Defer { .. }
+        ));
+    }
+
+    #[test]
+    fn empty_required_scopes_are_rejected_for_attachment() {
+        let mut registry = EvidenceRegistry::new();
+        let evidence_id = register_available(
+            &mut registry,
+            "evidence-empty-required-scopes",
+            vec![scope("scope-A")],
+        );
+
+        assert!(matches!(
+            registry.attachment_decision_for_scopes(&evidence_id, &[]),
+            AttachmentDecision::Defer { .. }
+        ));
+    }
 }
