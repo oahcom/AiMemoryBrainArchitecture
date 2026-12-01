@@ -47,50 +47,32 @@ jobs:
           python3 scripts/ci/test_pr_context.py
 
       - name: Test session evidence
-        env:
-          PR_NUMBER: ""
-          PR_BODY: ""
-          BASE_SHA: ""
-          HEAD_SHA: ""
         run: |
-          python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
+          env -u PR_NUMBER -u PR_BODY -u BASE_SHA -u HEAD_SHA \
+            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
 
       - name: Test merge group
-        env:
-          PR_NUMBER: ""
-          PR_BODY: ""
-          BASE_SHA: ""
-          HEAD_SHA: ""
         run: |
-          python3 -m unittest discover -s tests/merge_group -p "test_*.py"
+          env -u PR_NUMBER -u PR_BODY -u BASE_SHA -u HEAD_SHA \
+            python3 -m unittest discover -s tests/merge_group -p "test_*.py"
 
       - name: Test claim work item ID
-        env:
-          PR_NUMBER: ""
-          PR_BODY: ""
-          BASE_SHA: ""
-          HEAD_SHA: ""
         run: |
-          python3 scripts/ci/test_claim_work_item_id.py
+          env -u PR_NUMBER -u PR_BODY -u BASE_SHA -u HEAD_SHA \
+            python3 scripts/ci/test_claim_work_item_id.py
           git fetch origin '+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*'
-          (
-            python3 scripts/ci/pr_context.py --github-env
-            python3 scripts/ci/check_work_item_claims.py \
-              --base-ref "refs/remotes/origin/${GITHUB_BASE_REF:-main}" \
-              --head-ref "${GITHUB_SHA}" \
-              --pull-request "${PR_NUMBER:-0}" \
-              --repository "${GITHUB_REPOSITORY}"
-          )
+          python3 scripts/ci/check_work_item_claims.py \
+            --base-ref "refs/remotes/origin/${{ github.base_ref || 'main' }}" \
+            --head-ref "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --pull-request "${{ github.event.pull_request.number || 0 }}" \
+            --repository "${GITHUB_REPOSITORY}"
 
       - name: Test required context execution and drift
-        env:
-          PR_NUMBER: ""
-          PR_BODY: ""
-          BASE_SHA: ""
-          HEAD_SHA: ""
         run: |
-          python3 scripts/ci/test_check_required_context_execution.py
-          python3 scripts/ci/test_check_required_context_drift.py
+          env -u PR_NUMBER -u PR_BODY -u BASE_SHA -u HEAD_SHA \
+            python3 scripts/ci/test_check_required_context_execution.py
+          env -u PR_NUMBER -u PR_BODY -u BASE_SHA -u HEAD_SHA \
+            python3 scripts/ci/test_check_required_context_drift.py
 
       - name: Validate bilingual documentation
         run: |
