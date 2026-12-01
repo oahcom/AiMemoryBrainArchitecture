@@ -43,9 +43,9 @@ The executed prompt is committed to the repository as
 Committed snapshot measurements, after LF normalization under the
 repository's `.gitattributes` rules:
 
-- Size: 6082 bytes
-- SHA-256: `30910bf982fe9250d0f34b8f9ea3051a0a889a40d19931f580c4aecd7c6f7f96`
-- Git blob: `5826c48374021a51cff58fb83abe7fc1a64ebbbb`
+- Size: 6750 bytes
+- SHA-256: `0475519ba7e7891bc935d2ee98956447e0899952fd5277fc960cb9f7f6c9594c`
+- Git blob: `b17a26298ad29cb9fa6411548b1b3ac983518838`
 
 ## Evidence that the defect was real before the change
 
