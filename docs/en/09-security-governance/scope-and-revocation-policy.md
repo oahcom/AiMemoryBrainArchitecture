@@ -13,7 +13,7 @@ document_metadata:
         value: "b990fd71b29c92a1e4f358bb5b2641f0dbd6aee56d816e4eadd41c7c73989bad"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -107,7 +107,7 @@ A caller cannot infer an inaccessible endpoint from a graph count, ranking effec
 | Context snapshot/delta delivery | Recipient, session/environment, target version, current epochs | Cancel/quarantine pending delivery |
 | Adapter apply / reconnect | Fresh policy/fence, capability epoch and snapshot version | Must clear/quarantine stale managed region before use |
 | Final inference request | Reauthorize exact managed region immediately before submission | Block request or omit/quarantine Memory region; never silently submit stale content |
-| Export / backup / restore | Destination and retention/Forget policy | Deny copy or restore under suppression fence |
+| Export / backup / restore | Destination and retention/Forget policy | Deny copy or restore under suppression fence. The stage-to-boundary mapping is declared before the §9 boundary table; see §9 for the 13-to-9 mapping and the corresponding §12 mandatory recheck coverage. |
 
 ## 4. Revocation semantics
 
@@ -138,7 +138,7 @@ A stale cache entry cannot be used just because its TTL has not expired. TTL is 
 
 ### 4.2 Leases
 
-A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+A decision lease MUST be bound to the same twelve binding dimensions defined normatively in §14: authenticated Principal, authenticated ActorRef, action, resource identifier and class, ownership ScopeRef, applicability ScopeRef or complete applicable ScopeRef set, audience, purpose, environment, policy version, PermissionEpoch and ForgetFence version. The earlier ten-item description compressed ownership and applicability scopes into one item and omitted environment and ForgetFence; it MUST NOT be interpreted as a reduced binding set. A lease MUST additionally be bound to its expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
 ## 5. Boundary-specific rules
 
@@ -149,7 +149,7 @@ Payload `producer_id`, `actor_ref`, tenant, project and environment fields are c
 D checks the current policy decision and Forget fence in the transaction's final commit path. A check performed before a long-running validation phase is insufficient. If policy or fence advances between check and commit, the commit aborts or restarts against current state.
 
 ### F — Retrieval and caches
-F must scope-filter before lexical, ANN, structured, temporal, graph, evidence or provenance candidates can influence output. Canonical status and Forget fences override stale projections. Cache namespaces include principal, scope, environment, permission epoch, canonical version/watermark and Forget fence. Query-result counts and ranking features are also disclosure.
+F must scope-filter before lexical, ANN, structured, temporal, graph, evidence or provenance candidates can influence output. Canonical status and Forget fences override stale projections. Cache namespaces MUST project the twelve decision-binding dimensions defined normatively in §14 into the following six namespace buckets: (1) principal contains authenticated Principal and authenticated ActorRef; (2) scope contains action, resource identifier and class, ownership ScopeRef, applicability ScopeRef or complete applicable ScopeRef set, audience and purpose; (3) environment contains environment; (4) permission epoch contains PermissionEpoch; (5) canonical version/watermark contains policy version and the applicable canonical version/watermark; and (6) Forget fence contains ForgetFence version. The canonical version/watermark is an additional content-freshness discriminator, not a thirteenth decision-binding dimension or a substitute for policy version. These six buckets are a grouping projection only: they MUST preserve every applicable value of all twelve dimensions, and MUST NOT permit sharing across differing values. Query-result counts and ranking features are also disclosure.
 
 ### G/H/C — Context, delivery and inference
 G reauthorizes at Context mutation and reconciliation; H revalidates before Adapter application; C defines the protected final-request boundary. A stale/offline Adapter remains Pending/Unknown and must not reapply an old snapshot. Full Applied is not asserted unless H can observe the exact final request and current epochs. Applied does not prove model attention or behavioral compliance.
@@ -204,7 +204,7 @@ PermissionEpoch is an opaque typed generation issued by I's policy authority for
 
 A policy-domain change affecting a Principal, delegation, grant, ProducerIdentity, AdapterIdentity, scope membership or protected resource increments the affected epoch(s) according to the authority's published fan-out map. A consumer may rely on an epoch only when it has a contiguous, authenticated view through the required point or has synchronously revalidated with the authority. Unknown partition mapping, gap, issuer mismatch, stale cache or offline revocation state fails closed.
 
-PermissionEpoch expiry is not a permission grant. A decision expires at the earliest of decision expiry, credential expiry, delegation expiry, session expiry, policy validity end or resource/Scope binding expiry. At expiry the consumer must reauthorize; it cannot extend the prior ALLOW locally.
+PermissionEpoch expiry is not a permission grant. A cached decision or lease MUST become invalid at the earliest of the eight invalidation events defined normatively in §14: decision expiry, credential expiry, delegation expiry, session expiry, policy validity end, ownership/applicability Scope binding invalidation, advancement of the applicable PermissionEpoch, or receipt of an applicable revocation event. Advancement of the applicable PermissionEpoch MUST invalidate decisions and leases bound to the prior affected epoch. Receipt of an applicable revocation event MUST immediately invalidate matching decisions, leases and protected cache entries. Neither event may be deferred, overridden or masked by TTL, local cache state or lease validity. At any such invalidation the consumer must reauthorize; it cannot extend the prior ALLOW locally.
 
 ### 8. Forget concurrency
 
@@ -217,6 +217,10 @@ Permission revocation and Forget are distinct concurrent workflows:
 - evidence binds both the applicable PermissionEpoch and D ForgetFence reference separately.
 
 ### 9. Boundary reauthorization requirements
+
+The thirteen §3 stages are grouped into the nine §9 boundary classes as follows: Ingress maps to Ingress / producer registration; Compile start / each dereference and Derivative creation/publication map to Compiler execution / replay; Canonical commit / lifecycle maps to Canonical commit; Retrieval candidate generation, Retrieval finalization and Evidence/Provenance dereference map to Runtime candidate/finalization; Cache read/write maps to Cache / Working Set; Context plan/edit/reconcile and Context snapshot/delta delivery map to Context reconciliation/delivery; Adapter apply / reconnect and Final inference request map to Adapter reconnect/final inference; Export maps to External recipient/export; and backup/restore maps to Backup/restore. Evidence/Provenance dereference is included in Runtime candidate/finalization because each referenced resource requires independent resource-level authorization, regardless of parent Memory visibility.
+
+The nine §9 boundary classes are covered by the eight §12 mandatory recheck points; the mapping is not a one-to-one count. Admission covers Ingress and Compiler execution / replay, including protected work acceptance/start, compilation and dereference. Canonical commit covers Canonical commit and lifecycle changes at their commit linearization point. Disclosure/final inference covers Runtime candidate/finalization, including retrieval finalization and Evidence/Provenance disclosure, as well as the final inference request immediately before submission. Cache read/write covers Cache / Working Set. Lease reuse is an additional mandatory recheck point because a lease may be reused independently of the lifecycle stage that originally obtained it; it is not an additional §3 stage or §9 boundary class. Adapter apply/reconnect covers Context reconciliation/delivery where it applies a managed region and Adapter reconnect/final inference before resuming use. Export covers External recipient/export. Backup/restore covers Backup/restore before restored content enters serving state.
 
 | Boundary | Required identity/policy evidence | Fail-closed behavior |
 |---|---|---|
@@ -248,7 +252,7 @@ Every in-flight protected operation MUST carry authorization context identifying
 
 ### 12. Epoch high-water mark and mandatory recheck points
 
-Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
+Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible. These eight recheck points cover the thirteen §3 stages through the nine §9 boundary classes according to the mapping declared before the §9 boundary table; they are mandatory control points, not a count of lifecycle stages or boundary classes.
 
 A missing or incomplete event, sequence gap, issuer mismatch, unknown domain mapping or offline revocation state MUST put the affected domain+issuer high-water mark into `uncertain`. `uncertain` MUST block every protected operation regardless of cached decision, lease or credential age. While uncertain, consumers MUST stop protected reads, writes, commits, disclosure, export, delivery, cache reuse and Adapter application; obtain authoritative stream and policy state, authenticate and reconcile missing events, invalidate affected decisions/caches/leases and establish a continuous high-water mark before resuming. Timeout or an assumption that no revocation occurred MUST NOT clear uncertainty. Synchronous revalidation counts only when the authoritative issuer establishes the current decision and applicable epoch for the exact domain; inability to establish issuer identity or event completeness MUST fail closed. PermissionEpoch, ForgetFence and Adapter capability epoch MUST remain separate typed namespaces and MUST NOT be combined into a scalar, compared across namespaces or substituted for one another.
 
