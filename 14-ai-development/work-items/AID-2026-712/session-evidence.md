@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Builder implementation session for AID-2026-622, producing slice-level reproducible
+Builder implementation session for AID-2026-712, producing slice-level reproducible
 evidence for SC-10 and SC-16 from
 `10-storage-consistency/storage-physical-consistency-contract.md` §8.
 
