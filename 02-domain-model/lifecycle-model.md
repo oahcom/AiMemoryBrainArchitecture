@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "7ba7854458b85143ad2a90c2cd5ee9d5d71e90b8e296d659527c86e7b334db75"
+        value: "edeac76b89cedd25d70b28c37c30f3b5c8ed125a3dfa81a20cd61afbf5fbb8cf"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -105,7 +105,12 @@ Requires policy or authorized operation, reason, actor, and retention class. Arc
 Requires valid Forget trigger, authorization, dependency discovery, propagation plan, and durable governance record. Ordinary content access is denied at the defined governance barrier; physical erasure may complete asynchronously and is tracked separately.
 
 ### Archived → Active
-Requires explicit restore authorization, revalidation of scope/evidence/currentness, and new version or lifecycle event. No silent reactivation.
+
+Requires explicit restore authorization, revalidation of scope/evidence/currentness, and new version or lifecycle event.
+
+**DECIDED (Phase 1):** Silent reinstatement is prohibited. An existing object MUST NOT be restored by rewriting its status, reusing its identifier, or clearing any revocation or forgetting trace. Restoration MUST be performed by appending a new Revision carrying new provenance. Historical records MUST remain strictly append-only and MUST NOT be overwritten or erased through lifecycle-state changes.
+
+`Forgotten` is terminal and MUST NOT transition to any other state. A request to restore a forgotten Memory MUST instead create a new Memory identity with new provenance; the forgotten Memory and its historical evidence MUST remain unchanged.
 
 ## 5. Claim epistemic lifecycle
 
@@ -177,7 +182,7 @@ Acceptance:
 
 - **OPEN:** terminal state for rejected candidates.
 - **OPEN:** Consolidated as persisted stage or transient evaluation.
-- **OPEN:** Archived restore requirements.
+- **DECIDED (Phase 1):** Archived restore is an append of a new Revision with new provenance; silent reinstatement of a revoked, closed or forgotten object is prohibited.
 - **OPEN:** physical deletion and backup expiry guarantees.
 - **TO_VALIDATE:** dependency traversal and Forget propagation capacity.
 - Compiler confirms candidate handoff.

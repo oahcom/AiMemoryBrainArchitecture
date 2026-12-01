@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "ec14d878efd40a1cd5001e46db441b4a241aa99e6ab419f6ea09e0529bf30c6e"
+        value: "5af28c4f35d15ff17d4abf43a578062e934528e46c19e4c65eac515d58c8fff6"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -75,7 +75,11 @@ Domain Model 定义 Scope 类型、对象绑定、组合语义和引用约束。
 | Environment Scope | 世界、租户、模拟、存档、设备群或外部状态域 | 环境生命周期 |
 | System Scope | Brain 拥有的运维元数据 | 系统生命周期 |
 
-并非每个对象都需要所有维度，但必须绑定足以区分所有权和语义的维度。依赖环境的 Claim/Event 必须明确包含 Environment Scope。
+1. **ScopeKind 是封闭枚举：** `ScopeKind` 仅包含以下八种类型：`User`、`Project`、`Agent`、`Agent Instance`、`Task`、`Session`、`Environment`、`System`。实现 MUST NOT 引入本规范之外的种类，包括 `Tenant`。任何种类扩充都 MUST 遵循 schema/版本兼容流程。
+
+2. **Tenant 不是 Scope 类型：** `Tenant` 不是独立的 Scope 类型。Tenant 身份 MUST 由 Environment Scope 的 tenant 字段（`tenant_or_project_scope_id`）承载。因此，Tenant 隔离 MUST 通过 Environment Scope 表达，不得通过新增 Scope 类型表达。
+
+3. **必需 Scope 维度：** 每个对象 MUST 绑定足以消歧其所有权与含义的全部维度。与环境相关的 Claim 和 Event MUST 显式包含 Environment Scope。如果无法确定必需维度，操作 MUST 被拒绝；缺失或存在歧义的维度不得被视为可选维度，也不得作为通配条件放行。
 
 ## 4. Scope 对象模型
 
@@ -105,6 +109,8 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 5. 当事实可能因 World、Tenant、Simulation、Save 或 Environment Version 而不同时，Environment Scope 必须存在。
 6. 子 Task/Session 不得超出其父级生命周期或范围。
 7. Scope 关闭后阻止新的普通写入，授权归档/协调除外。
+
+**DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
 
 ### 示例：同一个 Agent，不同世界
 

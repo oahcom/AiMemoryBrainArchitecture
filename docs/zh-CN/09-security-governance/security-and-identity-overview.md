@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "697080061481b9b60248e302688f5f7dc795609f6d19ac7ca0d78f70f38ed39c"
+        value: "5921dc07cf4e7c6e95c4b5fdb30862bb67bc545ccf7ca665339501cab100132b"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -52,6 +52,9 @@ document_metadata:
 本文件概览 I 安全、身份与授权职责及跨域边界。其历史基线引用仅作来源信息，不构成当前 main 的版本 pin。
 
 **翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+
+- **DECIDED（Phase 1）：** Principal / ActorRef / ScopeRef 强类型及认证绑定来源、PermissionEpoch 单调校验与失效、撤销语义和禁止静默恢复均已决定；外部身份联邦、密钥轮换与 KMS、跨域信任及部署一致性 SLA 属于 **CANDIDATE (Phase-2)**。
+- 本文档仍不是生产安全策略，也不构成实现认证。
 
 ---
 

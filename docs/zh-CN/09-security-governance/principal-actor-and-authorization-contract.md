@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "cff306676ba3c03a230908482816f9944f03377eff2ee19bc04a53a1407a8df3"
+        value: "f45e132b5b2bf06ddf10bd3098bb222019625d3116e3cd15603e183b4daaa8c8"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -52,6 +52,10 @@ document_metadata:
 本文件描述主体与执行者身份、issuer、授权决策及 PermissionEpoch。类型语义与 I 的政策/授权职责应分层理解。
 
 **翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+
+- **DECIDED（Phase 1）：** `ActorRef` / `ScopeRef` 强类型及引用语义以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
+- **DECIDED（Phase 1）：** `PermissionEpoch` MUST 单调校验；授权判定 MUST 使用当前有效 epoch，旧 epoch、过期授权及本地缓存不得覆盖当前权威状态。
+- **CANDIDATE (Phase-2)：** 外部身份联邦、凭证格式、密钥轮换、跨域信任与部署一致性 SLA 属于 Phase 2 演进项，不阻塞 Phase 1。
 
 ---
 
