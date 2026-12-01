@@ -1,0 +1,10 @@
+work_item_id: AID-2026-813
+title: "feat(authz): instant Timestamp ordering, ForgetFence, and Revocation contracts (#1968, #2036, #2068)"
+status: IN_PROGRESS
+owner: ai-agent
+created_at: "2026-12-01"
+related_issues:
+  - "#1968"
+  - "#2036"
+  - "#2068"
+  - "#1872"
