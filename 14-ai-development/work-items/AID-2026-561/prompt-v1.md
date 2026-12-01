@@ -1,3 +1,55 @@
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+      revocation: null
+
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "This file records the authorized task scope supplied to the authoring session. Its digest pins the bytes committed here; it does not attest that the session consumed these exact bytes."
+
+    usage_status: Active
+    modification_status: Unchanged
+
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-561"
+      - "IssuedFence"
+      - "fence issuer contract"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
 # 任务：在契约层用类型系统钉死「D 是唯一逻辑 Fence/Cursor 签发者」
 
 你是本工作项的主理人（L1）。下面给出的原文就是事实基线，不要臆测未见过的代码。产出必须是**可直接合入的真实 Rust 代码**，不是审计报告、不是矩阵、不是计划。
