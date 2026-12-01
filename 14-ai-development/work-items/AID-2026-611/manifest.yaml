@@ -1,0 +1,100 @@
+work_item_id: AID-2026-611
+title: "Typed ScopeBinding contract with required-dimension enforcement"
+class: CODE/SECURITY
+risk: R1
+risk_rationale: "Additive contract module; no existing decision path is modified and no dependency is added."
+status: PROPOSED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted authoring session produced the implementation and its tests; the executor ran verification and prepared the Issue, claim ref and PR."
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Turn section 2 of
+    `09-security-governance/principal-actor-and-authorization-contract.md`
+    into an executable Rust contract: eight typed scope dimensions over
+    `memory_domain::OpaqueId`, a `RequiredDimensions` declaration, a
+    fail-closed denial when a declared dimension is absent, rejection of
+    wildcard/blank/padded/over-long values, conflict detection on a repeated
+    dimension, and a deterministic order-independent fingerprint.
+  in_scope:
+    - "crates/memory-authorization/src/scope_binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-611/"
+  out_of_scope:
+    - "Changing the authorization decision path or any policy document"
+    - "Adding a dependency, including a hash crate"
+    - "Changing workflows, baselines, required contexts or INDEX.md"
+    - "Touching any crate other than memory-authorization"
+  contract:
+    - "A missing declared dimension returns RequiredDimensionMissing and is never treated as a wildcard."
+    - "An environment-dependent operation requires tenant and environment; a free-text environment label is not a binding."
+    - "A value containing '*' is rejected as a wildcard; empty, blank, padded, whitespace-bearing and over-256-byte values are rejected."
+    - "Binding one dimension twice with different values returns ConflictingDimension; the same value twice is idempotent."
+    - "The fingerprint is FNV-1a 64 over a length-prefixed encoding sorted by dimension ordinal: deterministic, order independent, and not DefaultHasher."
+
+evidence: "14-ai-development/work-items/AID-2026-611/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-611/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/scope_binding.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: [2009]
+    implementing_ai_session: "9Router Hermes (9router_hermes)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
+    executed_prompt_sha256: "dc270431c777bf259fbd3ea7b252fa7dd925d94dc1b9087433bb326123746661"
+    executed_prompt_bytes: 1688
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-611/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
+prompt_sha256: "dc270431c777bf259fbd3ea7b252fa7dd925d94dc1b9087433bb326123746661"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring session; executor performed mechanical application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review is recorded for this work item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `scope_binding.rs` adds `ScopeDimension`, `RequiredDimensions`,
+    `ENVIRONMENT_DEPENDENT`, `BindingError`, `ScopeBinding`,
+    `ScopeBindingBuilder` and `ScopeBindingFingerprint`, with six in-module
+    unit tests. `lib.rs` gains only `mod scope_binding;` and the `pub use`
+    re-exports. No authorization decision path, dependency, workflow or
+    baseline is modified.
+  files_changed:
+    - "crates/memory-authorization/src/scope_binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-611/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-611/session-evidence.md"
+  tests:
+    - "cargo test -p memory-authorization -> 28 passed, 0 failed (22 pre-existing + 6 new)."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings -> exit 0."
+    - "cargo fmt --check -p memory-authorization -> exit 0."
+    - "The fingerprint test pins 93ac7d96833f2429 for the all-eight-dimension sample, computed independently of the implementation."
+    - "No independent review is recorded for AID-2026-611."
+    - "No Owner acceptance is asserted."
