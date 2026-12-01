@@ -22,33 +22,44 @@ document_metadata:
 
 ## Session role / use case
 
-IMPLEMENTER 鈥?produce executable evidence for the five `EVIDENCE_REQUIRED` checkpoints
+IMPLEMENTER — produce executable evidence for the five `EVIDENCE_REQUIRED` checkpoints
 SC-10, SC-12, SC-13, SC-17 and SC-18 of
-`10-storage-consistency/storage-physical-consistency-contract.md`.
+`10-storage-consistency/storage-physical-consistency-contract.md`, and record the interface
+deviations against the Pillar A candidate contract.
 
-Implementing AI session identifier: `6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979` (acct7).
+Implementing AI session identifier: `6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979` (acct7), three turns:
 
-The coordinator delivered the task, harvested the reply, applied the files verbatim, fixed two
-syntax-only parse ambiguities that the compiler rejected, and executed every gate locally. All Rust
-implementation and test code in this work item is the session's output; the coordinator did not
-author or repair any logic.
+1. `prompt-v1.md` — first turn declined on an SC-13 interface gap (anchor identity binding).
+2. `prompt-followup-sc13.md` — the gap was closed in-conversation by amending the interface
+   (explicit anchor file path, in-database `restore_anchor_binding` row, connection-swap
+   activation); the session then produced all ten files.
+3. `prompt-v2.md` — the remaining gaps (SC-17 cross-store terminal authority, SC-10 multi-replica
+   convergence) produced one module and two test files.
 
-## Actual AI input
+The coordinator delivered the task, harvested the replies, applied the files verbatim, and fixed
+only compile-blocking defects. Every piece of Rust logic in this work item is the session's output.
 
-Task snapshot: `14-ai-development/work-items/AID-2026-905/prompt-v1.md`
-(SHA-256 `0e7def9482cdef1e201d3e1ad242978c77de38cb89961eae570dff9fd5aad67b`, 33221 bytes).
+Coordinator edits to delivered code, complete list:
 
-The first reply refused on an SC-13 interface gap (anchor identity binding). The coordinator closed
-the gap by amending the interface in the same conversation 鈥?adding an explicit anchor file path to
-`validate_restore_candidate` and `restore_backup_with_gate`, an in-database
-`restore_anchor_binding` row, and connection-swap activation 鈥?and the session then produced all ten
-files. Coordinator changes to the delivered code were limited to:
+- `projection_gate.rs`, `restore_gate.rs`: parenthesised `x as u64 < y` as `(x as u64) < y`; rustc
+  rejects the unparenthesised form (`<` parsed as generic arguments).
+- `tests/sc17_cross_store_terminal_authority.rs`: added `MemoryStorage` to the
+  `memory_storage` import, because `list_changes` is a trait method.
+- `src/lib.rs`: the two module-registration blocks, exactly as supplied.
 
-1. `projection_gate.rs` and `restore_gate.rs`: parenthesise `x as u64 < y` as `(x as u64) < y`,
-   which the compiler rejected (`<` parsed as generic arguments). No semantic change.
-2. `lib.rs`: the module-registration block, exactly as supplied.
+No logic was authored or repaired by the coordinator.
 
-No other edit was made.
+## Identifier allocation (renumbered three times before commit)
+
+| Attempt | Outcome |
+|---|---|
+| `AID-2026-792` | Already claimed by PR 1980. Renumbered. |
+| `AID-2026-902` | Claimed by a concurrent lane within seconds of the local `ls-remote`. Renumbered. |
+| `AID-2026-904` | Claimed by PR 1988 (`docs/m14-domain-model-phase-fold`). Renumbered. |
+| `AID-2026-905` | Free at last check (`git ls-remote --heads origin "refs/heads/aid-claims/*"`, max observed 904). **Not claimed**: the GitHub API returned HTTP 403 (token quota exhausted) and PR creation/patching was frozen by an operator order. |
+
+The A claim and the PR body still need the one-shot follow-up recorded in
+`D:\code\opencode-supervisor\PENDING_QUOTA_ACTIONS.md`.
 
 ## Contract conflict recorded, not resolved
 
@@ -66,109 +77,207 @@ The contract states two different mappings for the same five checkpoints:
   SC-18 anti-regression and anti-rollback across replicas and restored backups.
 
 This work item implements the section 8 reading and records the addendum reading here. The contract
-document is not edited. Where the addendum adds requirements the section 8 text does not state 鈥?multi-replica convergence (SC-10), crash-during-recovery replay (SC-17), and anti-rollback across
-replicas as opposed to restored backups (SC-18) 鈥?those remain open gaps, listed below.
+document is not edited.
 
 ## Per-checkpoint evidence
 
-### SC-10 鈥?read-your-writes and replica applied-position / current-Fence serving gate
+### SC-10 — read-your-writes, prepared-hidden invisibility, replica serving gate, multi-replica convergence
 
-Module: `crates/memory-storage-sqlite/src/replica_visibility.rs`
-Tests: `crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs` (6 tests)
+Modules: `src/replica_visibility.rs`; tests: `tests/sc10_replica_visibility.rs` (6) and
+`tests/sc10_multi_replica_convergence.rs` (4).
 
 | Test | Failure condition that makes it fail |
 |---|---|
 | `read_your_writes_holds_on_every_authoritative_read_path` | Any of `read_current`, `read_version`, `read_memory` (current pointer) or `list_changes` returns pre-commit state after a successful commit. |
 | `post_commit_visibility_survives_reopen_and_is_visible_to_a_fresh_handle` | A reopened file-backed handle returns `None` or the pre-commit version. |
 | `prepared_hidden_version_is_never_reported_as_current` | A `PreparedHidden` version becomes visible through `read_current`/`read_version`, or the authoritative serving position advances past the last published commit. |
-| `replica_with_lagging_position_must_not_serve` | `replica_serving_decision` returns `Serve` for any lagging axis (commit sequence, D fence generation, I permission epoch), or does not deny a replica with no recorded position. |
-| `replica_position_regression_is_rejected` | A lower applied position is accepted instead of `StorageError::StaleVersion`, or the stored position changes. |
-| `read_your_writes_never_resurrects_a_forgotten_memory` | A forgotten memory or its version is readable through any read path after the fence. |
+| `replica_with_lagging_position_must_not_serve` | `replica_serving_decision` returns `Serve` for any lagging axis, or does not deny a replica with no recorded position. |
+| `replica_position_regression_is_rejected` | A lower applied position is accepted instead of `StaleVersion`. |
+| `read_your_writes_never_resurrects_a_forgotten_memory` | A forgotten memory or version is readable through any read path after the fence. |
+| `two_replicas_applying_the_same_authoritative_stream_converge` | Two replicas that applied the same authoritative stream differ in `read_current`, in change order, or in serving decision. |
+| `replica_that_lags_is_denied_service_until_it_catches_up` | A replica that applied only a prefix is served, or does not become servable after applying the remainder and re-recording the position. |
+| `out_of_order_application_diverges_and_is_not_served` | Out-of-order application converges silently with the in-order replica. |
+| `convergence_is_repeatable_from_an_empty_replica` | Two independent builds from empty replicas with identical input produce different results. |
 
-### SC-12 鈥?projection freshness fails closed; rebuild uses D authority
+Convergence is modelled with three file-backed stores and no network, threads or sleeps: a replica
+applies the primary's `list_changes` order through `commit_version`, then records the primary's
+`authoritative_serving_position()` via `record_replica_applied_position`. Numbers are never copied
+out of the replica itself.
 
-Module: `crates/memory-storage-sqlite/src/projection_gate.rs`
-Tests: `crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs` (5 tests)
+### SC-12 — projection freshness fails closed; rebuild uses D authority
+
+Module: `src/projection_gate.rs`; tests: `tests/sc12_projection_fail_closed.rs` (5).
 
 | Test | Failure condition that makes it fail |
 |---|---|
 | `missing_projection_blocks_read` | A gate on an unknown projection key reports `may_serve == true`. |
 | `stale_projection_blocks_read` | A projection recorded at an older D commit cursor than required is served. |
-| `corrupt_projection_blocks_read` | A projection marked corrupt is served because its generation happens to match. |
+| `corrupt_projection_blocks_read` | A projection marked corrupt is served because its generation matches. |
 | `underscoped_projection_blocks_read` | A projection recorded under a disjoint scope is served, or the scope is silently widened. |
 | `rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence` | A rebuild with no D cursor, or with a cursor below the store's D watermark, is accepted; or a legitimate rebuild does not make the gate fresh. |
 
-Mutation check performed: changing `ProjectionGateReason::Stale` to `Fresh` in the stale branch made
-`stale_projection_blocks_read` fail, so the test is not vacuous.
+### SC-13 — restore validates latest D Fence, I PermissionEpoch and an independent anchor
 
-### SC-13 鈥?restore validates latest D Fence, I PermissionEpoch and an independent anchor
-
-Module: `crates/memory-storage-sqlite/src/restore_gate.rs`
-Tests: `crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs` (4 tests)
+Module: `src/restore_gate.rs`; tests: `tests/sc13_restore_anti_rollback.rs` (4).
 
 | Test | Failure condition that makes it fail |
 |---|---|
-| `pre_fence_backup_cannot_resurrect_forgotten_data` | A backup taken before the forget Fence activates, or the fenced memory becomes readable again after the refused restore. |
-| `restore_rejects_missing_or_foreign_anchor` | A missing anchor file, an anchor with a different `anchor_id`, or a candidate database without a `restore_anchor_binding` row is accepted. |
+| `pre_fence_backup_cannot_resurrect_forgotten_data` | A backup taken before the forget Fence activates, or the fenced memory becomes readable after the refused restore. |
+| `restore_rejects_missing_or_foreign_anchor` | A missing anchor file, an anchor with a different `anchor_id`, or a candidate without a `restore_anchor_binding` row is accepted. |
 | `restore_of_matching_backup_activates_and_preserves_watermarks` | Activation loses the D/I watermarks, or read-your-writes stops holding against the restored store. |
 | `rejected_restore_leaves_live_database_unchanged` | Watermarks, anchor binding or visible state drift after a refused restore. |
 
-Mutation check performed: replacing the watermark comparison with `if false` made
-`pre_fence_backup_cannot_resurrect_forgotten_data` and
-`rejected_restore_leaves_live_database_unchanged` fail, so the anti-rollback assertion is live.
+The mechanism that makes rollback detectable: the `restore_anchor_binding` row lives **inside** the
+database, so rolling the file back also rolls the binding back, and the independent anchor file then
+disagrees with it.
 
-### SC-17 鈥?cross-resource GID participants: stable identity, durable records, deterministic replay
+### SC-17 — cross-resource GID identity, durable records, deterministic replay, single terminal authority
 
-Module: `crates/memory-storage-sqlite/src/gid_ledger.rs`
-Tests: `crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs` (5 tests)
+Modules: `src/gid_ledger.rs`, `src/gid_terminal_authority.rs`; tests:
+`tests/sc17_gid_ledger.rs` (5) and `tests/sc17_cross_store_terminal_authority.rs` (5).
 
 | Test | Failure condition that makes it fail |
 |---|---|
-| `same_gid_and_participant_replay_is_idempotent_and_digest_change_conflicts` | A duplicate prepare row is created, or a changed participant tuple digest is silently overwritten instead of `IdempotencyConflict`. |
-| `terminal_decision_is_single_authority` | A second terminal decision for the same GID, from the same or another authority, is accepted; or the first record is not returned unchanged by replay. |
-| `replay_is_deterministic_and_order_stable` | Recording participants in a different order produces a different `GidReplay`. |
-| `two_resources_are_not_assumed_atomic` | A storage that recorded only a prepare reports a terminal decision it never durably recorded. |
+| `same_gid_and_participant_replay_is_idempotent_and_digest_change_conflicts` | A duplicate prepare row is created, or a changed tuple digest is silently overwritten. |
+| `terminal_decision_is_single_authority` | A second terminal decision for the same GID, from the same or another authority, is accepted; or the first record is not returned unchanged. |
+| `replay_is_deterministic_and_order_stable` | Different recording order produces a different `GidReplay`. |
+| `two_resources_are_not_assumed_atomic` | A store that recorded only a prepare reports a terminal decision it never durably recorded. |
 | `gid_ledger_survives_reopen` | Prepare or terminal records are lost across reopen. |
+| `prepare_in_one_store_is_not_a_committed_fact` | A prepare is presented as a committed fact, or advances the serving position, or appears in `list_changes`. |
+| `crash_after_prepare_leaves_no_terminal_and_no_advance` | Dropping the store between prepare and terminal is later interpreted as a decision. |
+| `terminal_in_authority_store_does_not_promote_the_participant_store` | A terminal recorded in one store is observable in another store that never durably recorded it. |
+| `resolution_requires_exactly_one_terminal_authority` | A missing authority terminal, a witness carrying its own terminal, a foreign GID, or a digest-mismatched witness resolves successfully. |
+| `resolution_is_deterministic_across_repeated_calls` | Repeated or reordered calls produce different resolutions. |
 
-### SC-18 鈥?declared RPO/RTO profile with repeatable recovery evidence
+`resolve_gid_terminal_authority` is a pure function: it takes the authority replay plus witness
+replays and refuses to merge. A witness holding its own terminal record is
+`PublicationStateConflict`, never a merge; an authority replay without a terminal is
+`NotFoundOrNotVisible`, never a participant's terminal.
 
-Module: `crates/memory-storage-sqlite/src/crash_recovery_profile.rs`
-Tests: `crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs` (4 tests)
+### SC-18 — declared RPO/RTO profile with repeatable recovery evidence
+
+Module: `src/crash_recovery_profile.rs`; tests: `tests/sc18_backup_restore_profile.rs` (4).
 
 | Test | Failure condition that makes it fail |
 |---|---|
 | `committed_prefix_survives_backup_restore_with_rpo_zero` | Any committed sequence is lost under the strict profile, or the profile reports satisfied while data is missing. |
 | `replica_rollback_is_detected_and_refused` | An older backup is activated against a raised anchor. |
-| `recovery_evidence_is_repeatable_across_three_identical_runs` | The three `RecoveryReport` values differ, which would also expose timing or ordering flakiness. |
-| `declared_profile_detects_an_out_of_budget_gap` | A profile with zero tolerated loss reports `profile_satisfied == true` while a sequence is missing. |
+| `recovery_evidence_is_repeatable_across_three_identical_runs` | The three `RecoveryReport` values differ. |
+| `declared_profile_detects_an_out_of_budget_gap` | A profile with zero tolerated loss reports satisfied while a sequence is missing. |
 
-RTO is measured in reconciliation steps, not wall-clock time, because the contract forbids
-wall-clock-based durability inference and the repository forbids sleep-based tests.
+RTO is counted in reconciliation steps, not wall-clock time, because the contract forbids inferring
+durability from timing and the repository forbids sleep-based tests.
 
-## Gate results (local, this branch, base d448fd6f6)
+### Failover — explicitly not provided by this backend
+
+`crates/memory-storage-sqlite` has no failover path. It opens one SQLite file (or `:memory:`), owns
+one `rusqlite::Connection`, and has no notion of a standby, a leader election, a promotion or a
+demotion. `replica_visibility.rs` deliberately models a **reader** that must prove an applied
+position before serving; it does not model a writer taking over.
+
+Therefore the failover branch of SC-18 is **not evidenced here and cannot be evidenced here**. It is
+not a gap in this work item's tests; it is an absent capability of the declared backend profile. If
+SC-18 is to be closed, the failover half must be evidenced by whichever layer owns promotion —
+candidates visible in this repository are the process/orchestration layer that constructs the
+storage handle, or a future backend that declares a replication role. Deciding which layer owns it
+is an architecture question for the storage contract owner, not something this work item can settle
+by inventing a promotion API inside the SQLite adapter.
+
+What *is* evidenced on this backend: backup, restore, rollback refusal and recovery reconciliation.
+
+## Anti-vacuity: mutation checks with commands and output
+
+Tests that cannot fail prove nothing, so two deliberate mutations were run and the tree restored.
+Both were executed from `D:\code\_lcb\lane-b-sc` with the WinLibs `mingw64\bin` PATH prefix and
+`CC=gcc`.
+
+### Mutation 1 — force the projection gate to report `Fresh` on the stale branch
+
+Command (PowerShell):
+
+```
+Copy-Item crates\memory-storage-sqlite\src\projection_gate.rs $env:TEMP\projection_gate.bak
+(Get-Content crates\memory-storage-sqlite\src\projection_gate.rs -Raw) `
+  -replace 'reason: ProjectionGateReason::Stale,','reason: ProjectionGateReason::Fresh,' |
+  Set-Content -NoNewline crates\memory-storage-sqlite\src\projection_gate.rs -Encoding utf8
+cargo test -p memory-storage-sqlite --test sc12_projection_fail_closed
+```
+
+Output (abridged):
+
+```
+test missing_projection_blocks_read ... ok
+test corrupt_projection_blocks_read ... ok
+test underscoped_projection_blocks_read ... ok
+test stale_projection_blocks_read ... FAILED
+test rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence ... ok
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+Reading: the gate's staleness assertion is load-bearing. Restored with
+`Copy-Item $env:TEMP\projection_gate.bak crates\memory-storage-sqlite\src\projection_gate.rs -Force`.
+
+### Mutation 2 — disable the restore watermark comparison
+
+Command:
+
+```
+python -X utf8 -c "replace the whole `if watermarks.0 < 0 || ... { return Err(StaleVersion); }`
+block in crates/memory-storage-sqlite/src/restore_gate.rs with `if false { ... }`"
+cargo test -p memory-storage-sqlite --test sc13_restore_anti_rollback
+```
+
+Output (abridged):
+
+```
+test restore_of_matching_backup_activates_and_preserves_watermarks ... ok
+test rejected_restore_leaves_live_database_unchanged ... FAILED
+test pre_fence_backup_cannot_resurrect_forgotten_data ... FAILED
+test restore_rejects_missing_or_foreign_anchor ... ok
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+Reading: the anti-rollback assertion is load-bearing; a pre-Fence backup does activate when the
+comparison is removed, which is exactly the failure the checkpoint forbids.
+
+Restoration caveat worth keeping: `Copy-Item` preserves the source `LastWriteTime`, so a restored
+file can look older than the build artifact and cargo will reuse the mutated binary. Touch the files
+after restoring, then re-run.
+
+## Gate results (local)
+
+Measured on `f28e23cbcd3530118bc39b9c91bab6cc9bf1e139`, base `origin/main` `d448fd6f6`. Full detail
+in `local-prevalidation.md`.
 
 | Gate | Result |
 |---|---|
 | `cargo fmt --all -- --check` | exit 0 |
-| `cargo test -p memory-storage-sqlite` | 62 unit + 24 integration tests, 0 failed |
-| `cargo test --workspace --no-fail-fast` | 74 test binaries, 882 tests passed, 0 failed, exit 0 |
+| `cargo test -p memory-storage-sqlite` | 62 unit + 33 integration, 0 failed |
+| `cargo test --workspace --no-fail-fast` | 76 test binaries, 891 tests passed, 0 failed, exit 0 |
 | `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
-| mutation check, projection gate | `stale_projection_blocks_read` FAILED as intended |
-| mutation check, restore watermark gate | 2 SC-13 tests FAILED as intended |
+| mutation 1 (projection stale → fresh) | `stale_projection_blocks_read` FAILED as intended |
+| mutation 2 (restore watermark comparison off) | 2 SC-13 tests FAILED as intended |
+
+## Pillar A interface deviations
+
+See `pillar-a-deviation-matrix.md`: 27 rows, of which 15 are implementation-side, 9 need Owner
+adjudication, 1 is a contract-side change and 1 is a non-deviation. Nothing there is fixed by this
+work item.
 
 ## Open gaps (not claimed as closed)
 
-1. **Multi-replica convergence** (addendum SC-10 wording): no test exercises two replicas
-   converging on the same authoritative ordering. Only a single replica's applied-position gate is
-   proven.
-2. **Failover** (section 8 SC-18): no failover path exists in `memory-storage-sqlite`, so only
-   backup/restore rollback and recovery are evidenced. Failover remains unevidenced.
-3. **Cross-resource atomicity** (SC-17): the ledger proves stable identity, durable prepare/terminal
-   records, deterministic replay and single terminal authority across two independent stores, but it
-   does not and cannot prove that the two stores commit atomically.
-4. **SC-04/05/06** (WAL framing, checkpoint/replay, torn writes) are owned by the separate
+1. **Failover** — the backend has no failover path; see the dedicated section above.
+2. **Cross-store atomicity** (SC-17) — the ledger proves stable identity, durable prepare/terminal
+   records, deterministic replay and a single terminal authority across two independent stores. It
+   does not and cannot prove that the two stores commit atomically. `resolve_gid_terminal_authority`
+   proves the *refusal* to merge, not an atomic commit.
+3. **Multi-replica convergence is modelled, not networked** — two file-backed stores and a
+   deterministic replay, not two processes over a wire. No membership, no quorum, no re-election.
+4. **Power-loss durability** — no device flush, no fault injection. The restore gate proves ordering
+   and provenance, not media durability.
+5. **SC-04/05/06** — WAL framing, checkpoint/replay and torn writes belong to the separate
    `memory-event-store-sqlite` lane and are untouched here.
-5. **Power-loss durability**: no device-flush or fault-injection evidence; the restore gate proves
-   ordering and provenance, not media durability.
-6. **No checkpoint is declared PASS.** Section 8 remains authoritative and its rows stay
+6. **Pillar A deviations** — 9 rows await Owner adjudication before any of them can be treated as
+   authorized work.
+7. **No checkpoint is declared PASS.** Section 8 remains authoritative and its rows stay
    `EVIDENCE_REQUIRED` until an independent reviewer accepts these packages.

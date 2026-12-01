@@ -33,10 +33,13 @@ scope:
     - "crates/memory-storage-sqlite/src/restore_gate.rs"
     - "crates/memory-storage-sqlite/src/gid_ledger.rs"
     - "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
+    - "crates/memory-storage-sqlite/src/gid_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_multi_replica_convergence.rs"
     - "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
     - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
+    - "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
     - "14-ai-development/work-items/AID-2026-905/"
   out_of_scope:
@@ -76,6 +79,8 @@ documentation:
     relationship: implementation
   - path: "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
     relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/gid_terminal_authority.rs"
+    relationship: implementation
   - path: "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
     relationship: evidence
   - path: "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
@@ -86,8 +91,18 @@ documentation:
     relationship: evidence
   - path: "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
     relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc10_multi_replica_convergence.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
     relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-905/prompt-v2.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-905/pillar-a-deviation-matrix.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-905/local-prevalidation.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
     relationship: evidence
 
@@ -121,16 +136,21 @@ review:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Added five additive modules to crates/memory-storage-sqlite covering replica
+    Added six additive modules to crates/memory-storage-sqlite covering replica
     applied-position serving gates, projection freshness fail-closed gates with
     D-authority rebuild, a restore gate bound to an independent anti-rollback
-    anchor, a cross-resource GID participant/terminal ledger, and a declared
-    RPO/RTO recovery profile with deterministic reconciliation. Added five
-    integration-test files, 24 tests total, each asserting a named failure
-    condition. Two deliberate mutation checks (projection gate forced Fresh,
-    restore watermark comparison disabled) were run locally and each made the
-    corresponding tests fail, so the tests are not vacuous. No checkpoint is
-    declared PASS and no Owner acceptance is claimed.
+    anchor, a cross-resource GID participant/terminal ledger, a pure
+    single-terminal-authority resolver, and a declared RPO/RTO recovery profile
+    with deterministic reconciliation. Added seven integration-test files,
+    33 tests total, each asserting a named failure condition, including
+    multi-replica convergence modelled with three file-backed stores and
+    cross-store terminal-authority refusal. Two deliberate mutation checks
+    (projection gate forced Fresh, restore watermark comparison disabled) were
+    run locally and each made the corresponding tests fail, so the tests are
+    not vacuous. Failover is recorded as absent from this backend rather than
+    simulated. A 27-row Pillar A interface deviation matrix records the gaps
+    against the candidate contract without changing either side. No checkpoint
+    is declared PASS and no Owner acceptance is claimed.
   files_changed:
     - "crates/memory-storage-sqlite/src/lib.rs"
     - "crates/memory-storage-sqlite/src/replica_visibility.rs"
@@ -138,32 +158,43 @@ implementation:
     - "crates/memory-storage-sqlite/src/restore_gate.rs"
     - "crates/memory-storage-sqlite/src/gid_ledger.rs"
     - "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
+    - "crates/memory-storage-sqlite/src/gid_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_multi_replica_convergence.rs"
     - "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
     - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
+    - "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
     - "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-905/prompt-v2.md"
+    - "14-ai-development/work-items/AID-2026-905/pillar-a-deviation-matrix.md"
+    - "14-ai-development/work-items/AID-2026-905/local-prevalidation.md"
     - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-905/manifest.yaml"
   tests:
     - >-
       PASS (local): cargo test -p memory-storage-sqlite -- 62 unit tests plus
-      sc10 6, sc12 5, sc13 4, sc17 5, sc18 4 integration tests; 0 failed.
+      sc10 6, sc12 5, sc13 4, sc17 5, sc17 cross-store 5, sc18 4 and
+      sc10 multi-replica 4 integration tests; 0 failed.
     - >-
-      PASS (local): cargo test --workspace --no-fail-fast -- 74 test binaries,
-      882 tests passed, 0 failed, exit 0.
+      PASS (local): cargo test --workspace --no-fail-fast -- 76 test binaries,
+      891 tests passed, 0 failed, exit 0.
     - >-
       PASS (local): cargo clippy --workspace --all-targets -- -D warnings, exit 0.
     - >-
       PASS (local): cargo fmt --all -- --check, exit 0.
     - >-
-      PASS (local, mutation check): forcing ProjectionGateReason::Stale to Fresh
-      makes stale_projection_blocks_read fail.
+      PASS (local, mutation check 1): forcing ProjectionGateReason::Stale to
+      Fresh makes stale_projection_blocks_read fail (4 passed, 1 failed).
     - >-
-      PASS (local, mutation check): disabling the restore watermark comparison
+      PASS (local, mutation check 2): disabling the restore watermark comparison
       makes pre_fence_backup_cannot_resurrect_forgotten_data and
-      rejected_restore_leaves_live_database_unchanged fail.
+      rejected_restore_leaves_live_database_unchanged fail (2 passed, 2 failed).
     - >-
       NOT_RECORDED: exact-Head GitHub Actions results, independent review and
       Owner acceptance.
+    - >-
+      NOT_APPLICABLE: failover evidence. crates/memory-storage-sqlite has no
+      failover path; the SC-18 failover branch is recorded as owned by another
+      layer in session-evidence.md.
