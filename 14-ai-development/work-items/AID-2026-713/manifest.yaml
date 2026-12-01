@@ -15,7 +15,7 @@ base_branch: main
 base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
 scope:
   objective: "Correct two compilation/static-check issues in the existing E2E-VS-01 brain-cli implementation and record reproducible local build and test measurements for PR #1984."
-  in_scope: ["Import ContextDeliveryAdapter for FileContextDeliveryAdapter::applied_snapshot.", "Remove the unused PayloadEventStoreExt import.", "Record local formatting, test, clippy, and cargo-check measurements.", "Correct the inaccurate local compilation limitation statement."]
+  in_scope: ["Import ContextDeliveryAdapter for FileContextDeliveryAdapter::applied_snapshot.", "Remove the unused PayloadEventStoreExt import.", "Record local formatting, test, clippy, and cargo-check measurements.", "Correct the inaccurate local compilation limitation statement.", "Add optional --fixture <path> override with the built-in fixtures/event.json default and a negative domain-hop integration assertion that rejects an invalid fixture before store persistence."]
   out_of_scope: ["Rewriting the existing E2E-VS-01 command or its five-hop implementation.", "Changing the two existing PR integration tests.", "Changing CI or repository governance configuration.", "Claiming SC coverage, CI success, independent review, Owner acceptance, or merge."]
   contract: ["Preserve the existing domain -> store -> compiler -> context -> cli execution contract, including persisted-state assertions and nonzero failure behavior.", "Record only locally observed command results and distinguish PR-owned tests from tests inherited from main through PR #1922 (AID-2026-560)."]
 evidence: "14-ai-development/work-items/AID-2026-713/session-evidence.md"

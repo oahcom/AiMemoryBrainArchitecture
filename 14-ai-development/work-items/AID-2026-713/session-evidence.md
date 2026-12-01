@@ -116,6 +116,8 @@ E2E-VS-01 命令实现及其两个集成测试由本 PR 之前的提交 `05fe0e3
 - `e2e_vs_01_reports_all_successful_hops`
 - `e2e_vs_01_budget_failure_never_emits_success`
 
+- 新增可选参数 `--fixture <path>`，默认仍使用内置 `fixtures/event.json`，并在 `main.rs` usage 行同步；新增集成测试 `e2e_vs_01_rejects_an_invalid_fixture_before_the_store_hop`，使用 `event_kind` 置空的 fixture 断言 domain 校验失败、store 记录不出现且 stderr 包含 `brain: hop domain:`。本机实测 `cargo test -p brain-cli`：13 suites、36 passed、0 failed；`cargo fmt --all --check` 与 `cargo clippy -p brain-cli --all-targets -- -D warnings` 均 exit=0。
+
 ## Local execution evidence
 
 本机执行日期：`2026-12-01`
