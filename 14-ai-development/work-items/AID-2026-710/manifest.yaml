@@ -1,0 +1,42 @@
+work_item_id: AID-2026-710
+title: "Add production brain restore-authoritative CLI verb and anti-resurrection CLI regression test"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Exposes the D/I single-authority Forget Fence backup restore gate via the production brain CLI without altering legacy verbs or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1874"
+prompt_file: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+prompt_sha256: "2bc96825749aa0bb17ec91e7ad207d3a25178f0b6f80283421b53ee03463555e"
+prompt_file_blob_sha: "21717588231c3f15912f2a7362d98b4972b21dd0"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ebd49-7e58-83ec-8dd0-e4f13bbb70a4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    executed_prompt_sha256: "2bc96825749aa0bb17ec91e7ad207d3a25178f0b6f80283421b53ee03463555e"
+    executed_prompt_bytes: 1061
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
