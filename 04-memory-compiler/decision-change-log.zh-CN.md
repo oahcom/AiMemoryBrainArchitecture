@@ -127,7 +127,7 @@ document_metadata:
 - `reviews/03-memory-brain/three-party-six-dimension-review.md`。
 
 E 消费的 D 候选发现：
-- CanonicalCommit 携带操作/幂等/请求摘要、期望/结果版本与 commit_sequence；D 提议单调规范序列，但序列范围仍为 OPEN。
+- CanonicalCommit 携带操作/幂等/请求摘要、期望/结果版本与 commit_sequence；D 已决定每个 Canonical Memory authority 使用一个全局有序的规范提交序列。
 - LifecycleEvent 序列按 Memory 聚合划分，不是全局规范提交游标。
 - ForgetOperation 包含目标清单、策略/授权引用、抑制时间、依赖快照/水位、按目标进度、例外与完成证明引用。
 - D 要求异步清理之前先做抑制，并要求把迟到到达的派生品记录以便后续清理；生产者登记屏障与原子预发布门在所检查的 D 候选中尚未闭合。D-REV-P1-003 仍为 OPEN。
@@ -163,7 +163,7 @@ D 候选设计与审阅已在 `session-d-memory-brain-2026-11-16` 读取（基�
 - `03-memory-brain/memory-brain-overview.md`
 - `reviews/03-memory-brain/three-party-six-dimension-review.md`
 
-D 的关键状态：CanonicalCommit 具备操作/幂等/请求摘要、期望/结果版本与 commit_sequence；序列范围仍为 OPEN。LifecycleEvent 序列按 Memory 聚合划分。ForgetOperation 携带目标清单、抑制时间、依赖快照/水位、按目标进度与完成证明。D 的候选提到迟到派生品的发现/后续清理，但未闭合生产者登记 epoch 加原子发布门；D-REV-P1-003 仍为 OPEN。
+D 的关键状态：CanonicalCommit 具备操作/幂等/请求摘要、期望/结果版本与 commit_sequence；D 已决定每个 Canonical Memory authority 使用一个全局有序的规范提交序列。LifecycleEvent 序列按 Memory 聚合划分，独立于规范提交游标。ForgetOperation 携带目标清单、抑制时间、依赖快照/水位、按目标进度与完成证明。D 的候选提到迟到派生品的发现/后续清理，但未闭合生产者登记 epoch 加原子发布门；D-REV-P1-003 仍为 OPEN。
 
 ### H 源包
 
@@ -199,6 +199,16 @@ I 已存在但为 CANDIDATE，尚未批准。它提议幂等命名空间 = 已�
 - **I 存在 / CANDIDATE：** 身份、授权、保留与全局 Forget 策略可影响执行约束，但不构成最终策略冻结。
 - **D 存在 / CANDIDATE：** 规范游标与 Forget 栅栏形态仍由所有者控制；D-REV-P1-003 的屏障缺口仍构成阻塞。
 - **B ADR 缺失/未批准：** 映射仍为 ADR-BLOCKED。
+
+### Canonical commit_sequence 作用域（DECIDED）
+
+- **规范提交序列范围：** 每个 Canonical Memory authority 使用一个全局有序的 `CanonicalCommitCursor` 序列；不按 Memory 聚合、scope 或其他业务分区分别分配规范提交序号。
+- **游标形状：** `CanonicalCommitCursor` 为 `(brain_authority_id, commit_sequence)`。该序列只在所属 Brain authority 内有序，不构成跨 Brain authority 的分布式全局时钟。
+- **分配与提交边界：** 成功的规范事务在串行化提交顺序中取得一个序号；序号分配与对应规范提交的持久化处于同一原子可见性边界。被拒绝、中止或回滚的事务不取得已提交的规范游标。
+- **存储分配器：** SQLite 实现从 append-only 的 `commit_log` 读取当前最大 `commit_sequence` 并分配下一序号。直接提交与 prepared version 发布共用该分配路径；准备阶段使用的隐藏负序号不属于规范提交序列。`commit_log` 记录不得删除，这是该分配器保持单调性的必要不变量。
+- **独立序列命名空间：** Aggregate revision 与 LifecycleEvent cursor 各自保持独立语义和序列命名空间；它们不替代规范提交游标。
+- **变更分页语义：** `list_changes` 按全局 `commit_sequence` 升序读取，并先按 scope 过滤可见性，再对可见记录应用 limit。`next_cursor` 是最后一条返回的可见记录的序号；没有返回任何可见记录时为 `None`。不可见记录不推进游标；`limit == 0` 保持输入游标。
+- **实现与验证边界：** 两条规范提交分配路径共用 `next_canonical_sequence`，以减少分配规则分叉。此实现与测试证明的是 SQLite 存储层在本地事务边界内的序列行为，不宣称跨 authority 的全局排序，也不改变 `list_changes` 的既有分页游标语义。
 
 
 ## 9. 第 3 阶段定向整改 —— 当前分支 HEAD 对账

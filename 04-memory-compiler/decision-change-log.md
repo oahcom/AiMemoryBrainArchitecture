@@ -127,7 +127,7 @@ D branch `session-d-memory-brain-2026-11-16` was read for:
 - `reviews/03-memory-brain/three-party-six-dimension-review.md`.
 
 D candidate findings consumed by E:
-- CanonicalCommit carries operation/idempotency/request digest, expected/resulting version and commit_sequence; D proposes a monotonic canonical sequence, but sequence scope remains OPEN.
+- CanonicalCommit carries operation/idempotency/request digest, expected/resulting version and commit_sequence. The commit_sequence scope is DECIDED: one globally monotonic sequence per Canonical Memory authority, independent of scope and aggregate identity.
 - LifecycleEvent sequence is per Memory aggregate and is not a global canonical commit cursor.
 - ForgetOperation includes target inventory, policy/auth references, suppression time, dependency snapshot/watermark, per-target progress, exceptions and completion proof reference.
 - D requires suppression before asynchronous cleanup and late-arriving derivatives to be recorded for follow-up cleanup; a producer-registration barrier and atomic pre-publication gate are not closed in the inspected D candidate. D-REV-P1-003 remains OPEN.
@@ -163,7 +163,7 @@ D candidate design and review were read at `session-d-memory-brain-2026-11-16` (
 - `03-memory-brain/memory-brain-overview.md`
 - `reviews/03-memory-brain/three-party-six-dimension-review.md`
 
-Key D status: CanonicalCommit has operation/idempotency/request digest, expected/resulting version and commit_sequence; sequence scope remains OPEN. LifecycleEvent sequence is per Memory aggregate. ForgetOperation carries target inventory, suppression time, dependency snapshot/watermark, per-target progress and completion proof. D's candidate mentions late derivative discovery/follow-up cleanup but does not close producer-registration epoch plus atomic publish gate; D-REV-P1-003 remains OPEN.
+Key D status: CanonicalCommit has operation/idempotency/request digest, expected/resulting version and commit_sequence; D has decided one globally ordered canonical commit sequence per Canonical Memory authority. LifecycleEvent sequence is per Memory aggregate and remains independent of the canonical commit cursor. ForgetOperation carries target inventory, suppression time, dependency snapshot/watermark, per-target progress and completion proof. D's candidate mentions late derivative discovery/follow-up cleanup but does not close producer-registration epoch plus atomic publish gate; D-REV-P1-003 remains OPEN.
 
 ### H source package
 
@@ -199,6 +199,79 @@ No approved B Fact/Claim ADR was verified in the reviewed inputs. Phase 2 and D 
 - **I present / CANDIDATE:** identity, authorization, retention and global Forget policy can inform enforcement, but no final policy freeze.
 - **D present / CANDIDATE:** canonical cursor and Forget fence shape remain owner-controlled; D-REV-P1-003 barrier gap remains blocking.
 - **B ADR absent/not approved:** mapping remains ADR-BLOCKED.
+
+### Canonical commit_sequence scope (DECIDED)
+
+**Decision: A — globally monotonic per Canonical Memory authority.**
+
+A Canonical Memory authority owns exactly one canonical commit sequence. Every successfully committed canonical transaction receives one unique, strictly increasing positive sequence, irrespective of its scope, memory aggregate, or entity identity.
+
+This decision directly implements D's `CanonicalCommitCursor` semantics. Its typed identity is `(brain_authority_id, commit_sequence)`. Its ordering domain is successful canonical transactions within one Brain authority. It is not a distributed global clock across multiple Brain authorities.
+
+There is no per-scope canonical commit sequence and no per-aggregate canonical commit sequence. Aggregate revisions remain independently ordered within their aggregates. LifecycleEvent cursors remain independently ordered within their Memory. These namespaces must never be substituted for one another.
+
+**Allocation and transaction boundary**
+
+The sequence is allocated inside the same SQLite write transaction that makes its canonical effects durable and visible.
+
+The allocation point is after successful transaction acquisition using `TransactionBehavior::Immediate`, and before inserting the corresponding canonical version and `commit_log` record. The sequence allocation, version insertion, aggregate-head update, idempotency receipt, and commit-log insertion must belong to the same transaction.
+
+The SQLite adapter uses WAL mode, `synchronous = FULL`, foreign-key enforcement, and a bounded busy timeout. SQLite serializes competing immediate write transactions. The next sequence is:
+
+`COALESCE(MAX(commit_sequence), 0) + 1`
+
+over the append-only `commit_log`.
+
+This allocator is sufficient under the explicit invariant that committed `commit_log` rows are never deleted or renumbered. The primary key prevents duplicate committed sequences. The unique version relationship prevents duplicate commit-log entries for one version.
+
+No additional sequence-counter table or `AUTOINCREMENT` mechanism is required. Existing databases need no sequence migration. Existing positive committed sequences remain authoritative; subsequent transactions allocate strictly above their maximum.
+
+Prepared hidden versions may reserve distinct negative internal version values. Such values are not canonical commit cursors, do not appear in `commit_log`, and do not advance the canonical sequence. Publication assigns the positive canonical sequence atomically with publication.
+
+**Crash recovery and rollback**
+
+A transaction that fails before durable commit does not consume a canonical sequence. SQLite rollback removes both the tentative version and tentative commit-log insertion. Reopening the database therefore resumes from the highest committed `commit_log` entry.
+
+With WAL and `synchronous = FULL`, successful transaction commit establishes the durable commit boundary. Recovery replays committed WAL transactions and discards uncommitted transactional changes. The sequence and its canonical effects cannot be independently committed or independently rolled back.
+
+A process crash after commit but before returning the receipt does not undo the committed sequence. The caller must resolve the operation using its idempotency key rather than retrying it as a new operation.
+
+The allocator does not intentionally create committed sequence holes. A failed or rolled-back transaction consumes no sequence. Nevertheless, a scoped reader can observe holes because records outside its authorized scope are filtered.
+
+**Cross-scope comparison and pagination**
+
+Within the same Brain authority, two canonical commit sequence values are numerically comparable regardless of their scopes.
+
+However, numerical comparability does not imply visibility comparability or continuity. A reader authorized for scope A cannot infer the existence, contents, or completion state of transactions belonging exclusively to scope B.
+
+For example, a global sequence may contain:
+
+- Sequence 1: scope A.
+- Sequence 2: scope B.
+- Sequence 3: scope A.
+
+A reader restricted to scope A observes sequences 1 and 3. The missing sequence 2 means that a transaction exists outside the reader's visible scope; it does not mean that the reader missed a record.
+
+`list_changes(after, scope, limit)` scans `commit_log` in ascending `commit_sequence` order and applies scope visibility filtering before applying `limit` to visible records. A scoped reader may therefore observe gaps in the returned sequence values: those gaps represent commits that are not visible in the requested scope, not missing or skipped visible records. Pagination remains ordered and duplicate-free for the visible records.
+
+`next_cursor` is the sequence of the last visible record returned in the page. Invisible records never advance the cursor, including invisible records examined after the last visible record or in an otherwise empty page. If the page returns no visible records, `next_cursor` is `None`. Consequently, an empty page does not retain progress across an invisible tail, and a caller may scan that same invisible tail again on a subsequent request; this is the explicit compatibility trade-off required by the existing cursor contract. `limit == 0` returns an empty page and preserves the supplied cursor unchanged.
+
+Cursor continuity is meaningful only relative to the same authority, authorization scope, and pagination contract. A scoped cursor is not proof of global visibility or global completeness.
+
+**Acceptance criteria**
+
+1. Successful canonical commits across different scopes receive globally unique, strictly increasing positive sequences.
+2. Successful commits across different aggregates share the same sequence namespace.
+3. Reopening the database preserves the committed high-water mark.
+4. Concurrent SQLite writers cannot allocate duplicate or regressing committed sequences.
+5. A rolled-back transaction does not consume a sequence.
+6. Prepared hidden versions do not consume positive canonical commit sequences.
+7. Scoped pagination returns every authorized record exactly once, in ascending global sequence order.
+8. Invisible records may create numerical gaps and must not cause authorized records to be skipped.
+9. A zero-sized page preserves its original cursor.
+10. WAL recovery preserves committed sequences and discards uncommitted allocations.
+
+The decision is **DECIDED**. The SQLite implementation and the tests delivered with this change establish the storage-adapter conformance boundary. This decision does not establish F index application, G Context state, Forget suppression, physical deletion, or cross-authority distributed ordering.
 
 
 ## 9. Phase 3 targeted remediation — current branch HEAD reconciliation

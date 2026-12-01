@@ -207,6 +207,31 @@ impl SqliteMemoryStorage {
         Ok(())
     }
 
+    /// Allocate the next canonical commit sequence in the caller's write
+    /// transaction. `commit_log` is the append-only authority-wide ordering
+    /// record: scopes and aggregate identities never partition this sequence.
+    ///
+    /// The caller must hold an IMMEDIATE transaction and must insert the
+    /// corresponding commit_log row before committing that transaction.
+    /// Consequently, a rollback consumes no sequence and concurrent writers
+    /// cannot observe or commit the same next sequence.
+    fn next_canonical_sequence(connection: &Connection) -> Result<i64, StorageError> {
+        let sequence: i64 = connection
+            .query_row(
+                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if sequence <= 0 {
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        debug_assert!(sequence > 0);
+        Ok(sequence)
+    }
+
     fn next_fence_sequence(connection: &Connection) -> Result<i64, StorageError> {
         let sequence: i64 = connection
             .query_row(
@@ -552,13 +577,9 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         let scope_json = memory_row.0.clone();
         let version_json = Self::encode(&request.new_version)?;
-        let next_sequence: i64 = tx
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        // One authority-wide sequence, allocated inside this IMMEDIATE
+        // transaction and committed atomically with the canonical version.
+        let next_sequence = Self::next_canonical_sequence(&tx)?;
 
         tx.execute(
             "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
@@ -984,16 +1005,9 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::IdempotencyConflict);
         }
 
-        let next_sequence: i64 = tx
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        if next_sequence <= 0 {
-            return Err(StorageError::TransactionUnavailable);
-        }
+        // Publication joins the same authority-wide sequence as direct
+        // commits; preparation itself never allocates a canonical sequence.
+        let next_sequence = Self::next_canonical_sequence(&tx)?;
 
         let changed = tx
             .execute(
@@ -1253,9 +1267,9 @@ impl MemoryStorage for SqliteMemoryStorage {
             })
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        // Apply the page limit to authorized records, not raw commit-log rows.
-        // Read until one extra visible record is found so the cursor never
-        // advances past an item that belongs on the next page.
+        // Scope filters visibility, not ordering. The cursor is deliberately
+        // the last returned visible record (or None), as required by the
+        // storage contract. Invisible rows do not advance it.
         let mut records = Vec::new();
         for row in rows {
             let (sequence, memory_id, version_id, scope_json) =
@@ -1280,7 +1294,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         if records.len() > limit {
             records.pop();
         }
-        let next_cursor = records.last().map(|r| r.commit_sequence);
+        let next_cursor = records.last().map(|record| record.commit_sequence);
         Ok(ChangePage {
             records,
             next_cursor,

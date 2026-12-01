@@ -1,0 +1,115 @@
+work_item_id: AID-2026-525
+title: "Decide and implement authority-wide canonical commit_sequence allocation with Chinese decision-log parity"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Defines the ordering scope of canonical commits and centralizes SQLite sequence allocation across direct commits and prepared-version publication. Incorrect allocation could cause duplicate, regressing, or misleading change cursors; the change is bounded to the existing storage transaction boundary and preserves the established list_changes cursor contract."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f299f8221"
+
+scope:
+  objective: "Record the decided authority-wide scope of CanonicalCommitCursor, use one SQLite allocation helper for both canonical commit paths, preserve list_changes pagination semantics, and synchronize the Chinese decision-log mirror."
+  in_scope:
+    - "Record one globally ordered canonical commit sequence per Canonical Memory authority."
+    - "Centralize next-sequence allocation for direct canonical commits and prepared-version publication."
+    - "Keep sequence allocation and durable commit in the same write-transaction boundary."
+    - "Preserve list_changes ordering, scope filtering, limit behavior, and last-visible-record cursor semantics."
+    - "Add SQLite integration coverage for cross-scope ordering, reopen continuity, concurrent writers, hidden sequence gaps, rollback, exhausted pages, and zero-limit behavior."
+    - "Replace the two specified Chinese decision-log passages and insert the Chinese mirror of the decided canonical commit_sequence scope section."
+    - "Register this work item and its implementation evidence."
+  out_of_scope:
+    - "Changing list_changes cursor semantics or advancing cursors over invisible records."
+    - "Introducing a per-aggregate canonical commit sequence."
+    - "Introducing a cross-authority distributed global clock."
+    - "Changing aggregate revision or LifecycleEvent cursor namespaces."
+    - "Changing the append-only commit_log invariant or adding a separate sequence-allocation table."
+    - "Claiming workspace-wide validation, CI success, merge, independent review, or Owner acceptance without evidence."
+  contract:
+    - "Each Canonical Memory authority has one globally ordered CanonicalCommitCursor sequence."
+    - "The sequence is allocated in the same transaction as the corresponding durable canonical commit."
+    - "Rejected, aborted, and rolled-back transactions do not consume committed sequence values."
+    - "Both direct commit and prepared-version publication use the same next_canonical_sequence allocation helper."
+    - "list_changes returns the last visible record's sequence as next_cursor, or None when no visible record is returned."
+    - "The Chinese decision-log mirror expresses the same decided scope and preserves the still-open D-REV-P1-003 status."
+
+evidence:
+  - type: implementation
+    description: "SQLite canonical sequence allocation was centralized in next_canonical_sequence and used by both direct commit and prepared-version publication. list_changes behavior was left unchanged."
+    verification_status: RECORDED
+  - type: test_execution
+    description: "cargo test -p memory-storage-sqlite completed successfully: 62 unit tests passed, 0 failed; tests/commit_sequence_scope.rs contained 6 passing integration tests, 0 failed; doc-tests ran 0 tests."
+    verification_status: VERIFIED
+  - type: scope_decision
+    description: "The decision records one globally ordered CanonicalCommitCursor sequence per Canonical Memory authority, distinct from aggregate revisions and LifecycleEvent cursors, with no cross-authority global-clock claim."
+    verification_status: RECORDED
+  - type: validation_limit
+    description: "cargo test --workspace, Clippy, formatting checks, push, and pull-request creation had not been run or completed when this evidence was authored."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "04-memory-compiler/decision-change-log.md"
+    relationship: design
+  - path: "04-memory-compiler/decision-change-log.zh-CN.md"
+    relationship: design
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/tests/commit_sequence_scope.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-525/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0eae62-d18c-83ea-a818-2652d3fadd41"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    executed_prompt_sha256: null
+    executed_prompt_bytes: null
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The SQLite direct-commit and prepared-publication sequence allocation paths share next_canonical_sequence. The existing list_changes behavior remains unchanged. The Chinese decision-log mirror records the authority-wide canonical commit sequence decision. The targeted SQLite test command passed with 62 unit tests and 6 integration tests."
+  files_changed:
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/tests/commit_sequence_scope.rs"
+    - "04-memory-compiler/decision-change-log.md"
+    - "04-memory-compiler/decision-change-log.zh-CN.md"
+    - "14-ai-development/work-items/AID-2026-525/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-storage-sqlite: 62 unit tests passed, 0 failed."
+    - "cargo test -p memory-storage-sqlite: tests/commit_sequence_scope.rs: 6 integration tests passed, 0 failed."
+    - "cargo test -p memory-storage-sqlite doc-tests: 0 tests."
+    - "The six integration tests cover cross-scope strict sequence ordering, reopen continuity, concurrent writer uniqueness/non-regression, hidden sequence gaps without skipped or duplicated visible records, rollback without sequence consumption, and zero-limit cursor preservation."
+    - "Workspace-wide tests, Clippy, formatting checks, and CI were not run or claimed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent exact-Head review and broader repository validation are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
