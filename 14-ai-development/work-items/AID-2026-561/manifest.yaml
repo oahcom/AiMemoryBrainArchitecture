@@ -1,0 +1,94 @@
+work_item_id: AID-2026-561
+title: "Make D the only logical Fence/Cursor issuer at the Event Store contract layer"
+class: CODE/TEST
+risk: R2
+risk_rationale: "The change is confined to the backend-neutral contract crate `crates/memory-event-store` and adds a type-level boundary plus fail-closed defaults. No SQLite implementation, schema, migration, runtime path, CI workflow, governance checker or branch-protection configuration is touched. A wrong contract shape could mislead a future implementation, so the change is reviewed as a contract decision, not as a behaviour change."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+
+scope:
+  in_scope:
+    - "Add an opaque `IssuedFence` value type to the Event Store contract with private fields and no public constructor."
+    - "Restrict minting to a sealed `FenceIssuingAuthority` capability that Storage implementations cannot implement or name."
+    - "Add a public, data-only `FenceProjection` so Storage keeps persisting D's exact generation and cursor without gaining issuance authority."
+    - "Extend `EventStore` with fence methods that take `&IssuedFence` and default to fail-closed."
+    - "Pin the boundary with unit tests and `compile_fail` doctests."
+  out_of_scope:
+    - "Changing `crates/memory-event-store-sqlite` (lib.rs, forget_fence.rs, authoritative_fence.rs, payload.rs) or its tests."
+    - "Removing the local `next_seq` / `canonical_forget_fences` authority; that remediation is owned by the storage work items."
+    - "Changing `AcceptedReceipt` serialization or any existing `EventStore` method signature."
+    - "Adding dependencies, schema, migration, CI workflow, or governance checker changes."
+    - "Claiming D/E/I/Storage acceptance, independent review, CI success, merge or production readiness."
+  constraints:
+    - "Only `crates/memory-event-store/src/lib.rs` and this Work Item's carrier files may be added or changed."
+    - "The existing `SqliteEventStore` implementation must compile without adaptation."
+    - "No `#[allow(...)]` may be added to silence a lint, and no existing test may be deleted or weakened."
+    - "The `compile_fail` doctests must fail for the intended reason: absent constructor, private fields, absent `Default`."
+
+evidence:
+  authoring_session:
+    implementing_ai_session: "6b0eac09-ad2c-83ec-8fcf-b81488b1b93f"
+    rounds: 1
+    source_prompt_archive: "chatgpt-session-ops/prompts/x18-427-fence-issuer-contract.md"
+    provenance: NOT_VERIFIED
+    note: "Session identifier and prompt archive path are supplied by the operator. Platform provenance is not independently attested."
+  contract_source:
+    path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    anchors: "L87-L93, L195-L198, L248, L267, L297-L309"
+    note: "The addendum is a candidate contract pending D/E/I/Storage acceptance; this change only makes the contract layer express the authority split it already states."
+
+documentation:
+  - path: "crates/memory-event-store/src/lib.rs"
+    relationship: code
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: contract_implementation
+    issue_refs: []
+    implementing_ai_session: "6b0eac09-ad2c-83ec-8fcf-b81488b1b93f"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted contract change; operator applied the supplied artifact"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent reviewer has been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "`crates/memory-event-store/src/lib.rs` now separates the D-issued fence value from the Storage-derived projection. `IssuedFence` has private fields, no public constructor, no `Default`, no `Deserialize` and no integer conversions; the only mint path is the sealed `FenceIssuingAuthority`. `EventStore::apply_issued_fence` and `EventStore::fence_projection` accept or return data-only shapes and default to `Err(FenceAuthorityUnavailable)`, so `SqliteEventStore` needs no adaptation."
+  files_changed:
+    - "crates/memory-event-store/src/lib.rs"
+  tests:
+    - name: "cargo check --workspace --all-targets"
+      status: PASS
+      result: "exit 0"
+    - name: "cargo clippy -p memory-event-store --all-targets -- -D warnings"
+      status: PASS
+      result: "exit 0, zero warnings"
+    - name: "cargo clippy --workspace --all-targets -- -D warnings"
+      status: PASS
+      result: "exit 0, zero warnings"
+    - name: "cargo fmt -p memory-event-store -- --check"
+      status: PASS
+      result: "exit 0"
+    - name: "cargo test -p memory-event-store"
+      status: PASS
+      result: "5 unit tests passed; 3 compile-fail doctests passed"
