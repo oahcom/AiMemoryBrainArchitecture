@@ -1783,7 +1783,9 @@ const MAX_ADMISSION_REQUEST_DIGEST_BYTES: usize = 4096;
 fn bounded_request_json<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
     let json = encode(value)?;
     if json.len() > MAX_ADMISSION_REQUEST_BYTES {
-        return Err(AdmissionError::InvalidInput("admission request exceeds size limit"));
+        return Err(AdmissionError::InvalidInput(
+            "admission request exceeds size limit",
+        ));
     }
     Ok(json)
 }
