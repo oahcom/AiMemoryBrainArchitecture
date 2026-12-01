@@ -78,6 +78,16 @@ The authoring inputs identified the following baseline facts:
 
 These facts are recorded as supplied authoring inputs. This evidence file does not claim that the author independently inspected the repository, verified the adapter contract's current head, or executed repository checks.
 
+## Actual AI input
+
+NOT_AVAILABLE
+
+The original round-eight and round-nine delivery prompts are not preserved verbatim in the repository and are not available here as independently verifiable, byte-level execution-input records. The two delivery bodies are reported to be held outside the repository at `D:\code\_aimb\packets\round8_h.md` and `D:\code\_aimb\packets\round9_h_landing.md`. Their reported local file sizes are not proof that those exact bytes were supplied to or consumed by the authoring session, and no verifiable byte-level retention or execution-input attestation is available.
+
+The repository contains `14-ai-development/work-items/AID-2026-555/prompt-v1.md` as an authorization prompt record. That file records the authorized task scope; it is not the verbatim round-eight or round-nine input and must not be represented as the actual execution-time input.
+
+Accordingly, this evidence document does not reproduce or claim to preserve the original delivery prompts. The original inputs remain unavailable for repository-level byte verification. No hash, Git blob identity, or provenance claim is made for either external delivery prompt.
+
 ## AI-visible output
 
 The session authored the proposed ADR content and the bilingual landing package for:
