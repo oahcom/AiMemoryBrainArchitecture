@@ -72,12 +72,14 @@ is at or below 25, and the prepared body is kept at `pr-body.txt` for that momen
 Change record for authority status (2026-12-02): the earlier entry in `authority-status-register.md`
 that said the `DECIDED` sentence was never committed was **wrong** — it was read from a stale
 `origin/main` ref. Re-verified: `113b3885ac` (`#2080`, `AID-2026-707`) landed it, and it is still
-present at `origin/main` `3ed0f068f4` (`protocol-index.md:203`, zh-CN `:199`,
-`decision-register.md` `C-DEC-008`). The landing work item itself carries
+present at `origin/main` `3ed0f068f4` and still present at the current head `24fdbd6ab2`
+(`protocol-index.md:203`, zh-CN `:199`, `decision-register.md` `C-DEC-008` at `:87` **and** `:99`). The landing work item itself carries
 `acceptance_authority: NOT_ASSIGNED` and its session evidence says "Owner acceptance is not recorded.".
 Lane E has ruled the `DECIDED` status invalid with `CANDIDATE` as the revert target, while BMCP 1.2.17
-remains usable as a **Phase 1 comparison baseline only**. That ruling is relayed, not yet in the
-repository tree, and is recorded as such.
+remains usable as a **Phase 1 comparison baseline only**. That ruling is now published in version
+control — `8415180cd5:14-ai-development/adr/OWNER-RULING-bmcp-1217-status-2026-12-01.md` (`§2.3` 回退目标,
+`§3.4` 候选基线与批准边界) — on `origin/docs/owner-ruling-gate-deadlocks`, **not yet merged into `main`**.
+Cited as a `CANDIDATE` basis with the full `8415180cd5:…` form; see `authority-status-register.md` §B.
 
 Change record for the prompt snapshot hashes: an earlier PowerShell round trip
 (`Get-Content -Raw` + `Set-Content`, default CP936 decoding) corrupted the UTF-8 in two artifacts —
@@ -87,6 +89,25 @@ were recomputed: `prompt_sha256` = `executed_prompt_sha256` =
 `04e330b8282c0b14b281c1e720b9d38a21e3ddee19951c69cde4d989e8af8755`,
 `executed_prompt_bytes` = `33188`, `prompt_file_blob_sha` = `5df0ac11c3ba2ba1e7c9ef6aa63a131b262e5bf1`.
 This is a repair of an encoding defect, not a content change.
+
+Change record for the ruling landing (2026-12-02): the Lane E rulings are no longer an operator relay.
+They are published at `8415180cd5` on `origin/docs/owner-ruling-gate-deadlocks` (four ADR files under
+`14-ai-development/adr/`), verified with `git branch -r --contains 8415180cd5`. They are **not merged
+into `main`**, so every citation in this work item uses the reproducible `8415180cd5:14-ai-development/adr/<file>`
+form and is treated as a `CANDIDATE` basis, not as audited authority. Three of the four files also lack
+an `approver` field — recorded in `authority-status-register.md` §B rather than glossed over.
+
+Change record for the ruling's effect on the patch plan: the plan's last blocked row (`14`) is
+unblocked, and unblocked in the *opposite* direction to the original question — `§1` 条目 2 of
+`OWNER-RULING-bmcp-storage-contract-gaps-2026-12-01.md` requires per-field explicit `NOT_APPLICABLE`
+for PostgreSQL native evidence and forbids substituting SQLite internal values; `§2.2` requires it to
+be implemented together with 条目 9. Plan totals are now **15 executable / 0 blocked**, row `14`
+carrying constraint `R-7`.
+
+Change record for a second `DECIDED` site discovered this round: `13-engineering-decisions/decision-register.md`
+is not a mirror of `protocol-index.md`; it asserts `C-DEC-008` and `C-DEC-009` itself, **twice each**,
+and anchors both to PR numbers `#2062`/`#1999`/`#2022`. Registered as §B2 of
+`authority-status-register.md`. Not edited, not proposed for edit — scope belongs to the adjudication.
 
 The A claim and the PR body still need the one-shot follow-up recorded in
 `D:\code\opencode-supervisor\PENDING_QUOTA_ACTIONS.md`.
@@ -207,8 +228,10 @@ position before serving; it does not model a writer taking over.
 
 Earlier this work item recorded that as a capability absence with undecided ownership. **Lane E has
 since assigned ownership: the failover branch of SC-18 belongs to the orchestration layer that
-constructs the storage handle** — not to this adapter. Recorded here as a relayed ruling (the ruling
-file is not yet in the repository tree; see `authority-status-register.md`).
+constructs the storage handle** — not to this adapter. Source:
+`8415180cd5:14-ai-development/adr/OWNER-RULING-bmcp-storage-contract-gaps-2026-12-01.md` `§1` 条目 10 —
+versioned, pinned, **not yet merged into `main`**, therefore cited as a `CANDIDATE` basis (see
+`authority-status-register.md` §B).
 
 Consequences, stated plainly:
 

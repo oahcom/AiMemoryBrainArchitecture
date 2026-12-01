@@ -39,6 +39,10 @@ listed there:
 9. PostgreSQL lock/incarnation evidence demanded for a checkpoint that a SQLite backend must also
    satisfy.
 
+Item 2 is now **answered**: see `R-7` below (`8415180cd5:…/OWNER-RULING-bmcp-storage-contract-gaps-2026-12-01.md`
+`§1` 条目 2 + 条目 9). Row `14` keeps the number `2` in its dependency column for traceability and adds
+the ruling id.
+
 ## Patch plan (15 rows)
 
 | 矩阵行号 | 目标文件:符号 | 改动性质 | 是否破坏性 | 依赖裁定 | 预计行数 |
@@ -50,7 +54,7 @@ listed there:
 | 9 | `crates/memory-storage-sqlite/src/projection_gate.rs`:`ProjectionGateDecision` | 换类型（`may_serve: bool` → `StoragePrivateVisibilityState`） | 是（公开结构体形状；无持久化数据） | 无 | 30–45 |
 | 11 | `crates/memory-storage-sqlite/src/projection_gate.rs`:`ProjectionGateReason`、`projection_gate` 返回路径 | 改错误码 / 补字段（`UnknownReasonClass` 6 值） | 是（决策结构体形状；无持久化数据） | 3 | 45–60 |
 | 13 | `crates/memory-storage-sqlite/src/gid_ledger.rs` + `gid_terminal_authority.rs`: 新表 `gid_resolution_refs`、`GidAuthorityResolution` | 补字段（`storage_same_gid_resolution_ref`） | 是（新表 + 公开结构体形状；历史 resolution 无 ref 需回填或标记不可用） | 3 | 40–60 |
-| 14 | `crates/memory-storage-sqlite/src/crash_recovery_profile.rs`:`RecoveryReport`、`reconcile_recovery` | 补字段（`recovery_observations[]`） | 是（公开结构体形状；报告为计算值，无持久化） | 2 | 50–70 |
+| 14 | `crates/memory-storage-sqlite/src/crash_recovery_profile.rs`:`RecoveryReport`、`reconcile_recovery` | 补字段（`recovery_observations[]`），PG 原生字段逐项显式 `NOT_APPLICABLE`（R-7：不得用 SQLite 值顶替） | 是（公开结构体形状；报告为计算值，无持久化） | 2 → R-7 | 50–70 |
 | 15 | `crates/memory-storage-sqlite/src/gid_terminal_authority.rs`:`resolve_gid_terminal_authority`、`GidAuthorityResolution` | 补字段（`source_role` 枚举） | 是（返回形状；无持久化） | 无 | 20–30 |
 | 16 | `crates/memory-storage-sqlite/src/restore_gate.rs`:`AntiRollbackAnchor`、anchor 文件格式、`restore_anchor_binding` 列 | 补字段 / 换类型（`anchor_id` → `anti_rollback_anchor_ref` + digest） | 是（**anchor 文件格式**：既有 anchor 文件不可读，必须带版本化读取） | 无 | 40–60 |
 | 17 | `crates/memory-storage-sqlite/src/restore_gate.rs`: 新表 `restore_currentness_cas`、`restore_backup_with_gate` | 补字段（`final_currentness_cas_ref`） | 是（新表；旧库无 CAS 记录 → 必须 fail-closed，既有 restore 会被拒） | 无 | 40–55 |
@@ -66,9 +70,10 @@ baseline**, per the Lane E ruling recorded in `authority-status-register.md`. No
 may be described as "已获规范批准" or as normative acceptance of 1.2.17.
 
 - Plan rows: **15**
-- Blocked on a ruling: **1** — row `14` (ruling 2: SQLite substitutes for PostgreSQL identity
-  evidence). Ruling 2 is the only open adjudication left in this plan.
-- Executable now: **14** — rows `1`, `2`, `4`, `6`, `9`, `11`, `13`, `15`, `16`, `17`, `18`, `21`,
+- Blocked on a ruling: **0**. Row `14` was the last one (ruling 2); the ruling's `§1` 条目 2 answers it,
+  and answers it in the negative direction — SQLite must **not** substitute for PostgreSQL native
+  identity evidence. Row `14` is executable, with the constraint recorded as `R-7`.
+- Executable now: **15** — rows `1`, `2`, `4`, `6`, `9`, `11`, `13`, `14`, `15`, `16`, `17`, `18`, `21`,
   `22`, `24`.
 - Breaking to the public API shape: **15 of 15** (every row changes a public struct, enum, function
   signature, table or file format).
@@ -78,8 +83,10 @@ may be described as "已获规范批准" or as normative acceptance of 1.2.17.
 
 ## 裁定落点与排期解禁（2026-12-02）
 
-Lane E 裁定（经操作者转达；截至 `origin/main` `3ed0f068f4` 该裁定文件尚未入库，见
-`authority-status-register.md`）。裁定对这份计划的影响：
+Lane E 裁定已**发布在版本控制**：commit `8415180cd5`，分支 `origin/docs/owner-ruling-gate-deadlocks`，
+四个 ADR 文件（**尚未合入 `main`**）。引用一律用可复现形式 `8415180cd5:14-ai-development/adr/<file>`，
+并按 `CANDIDATE` 依据对待，不得当已审计权威——细节与四份文件的签署缺陷见
+`authority-status-register.md` §B。裁定对这份计划的影响：
 
 | 裁定 | 内容 | 落点 | 结果 |
 |---|---|---|---|
@@ -89,9 +96,11 @@ Lane E 裁定（经操作者转达；截至 `origin/main` `3ed0f068f4` 该裁定
 | R-4 | fence generation 与 `i_permission_epoch` 统一为十进制字符串，契约侧 `opaqueRef` 胜出、实现侧迁移 | 矩阵行 19、20 | 裁定 7/8 合并解除：行 `18`、`22` 转为 **可执行**，且两行都必须做类型迁移而非仅加校验 |
 | R-5 | SC-18 failover 归「构造 storage handle 的编排层」 | 矩阵 failover 章节 | 不再是本后端的「能力缺失」，改为**归属转移**；本计划无对应行，`session-evidence.md` 已同步 |
 | R-6 | 1.2.17 `DECIDED` 无效，回退 `CANDIDATE`；可作 Phase 1 比较基准 | 全计划 | 计划可排期；所有表述必须写 `CANDIDATE`，不得写「已获规范批准」 |
-| — | SQLite 替代 PostgreSQL 身份证据（裁定 2） | 矩阵行 5、`recovery_observations` | **仍未裁定**，行 `14` 保持阻塞 |
+| R-7 | PostgreSQL 原生 XID、incarnation、system identifier、database OID、timeline、LSN 必须**逐项显式 `NOT_APPLICABLE`**，不得以 SQLite 内部序列、rowid、文件标识或其他 backend-specific 值冒充（`§1` 条目 2）；与条目 9 的 per-backend `APPLICABILITY` **必须同时实施**（`§2.2`「不得只实现其中一项」，`§4` 验收总原则） | 矩阵行 5、行 `14` 的 `recovery_observations[]` | 原「裁定 2」解除，但口径**反转为「不得替代」**：行 `14` 转为可执行，实现只能是「PG 字段逐项 `NOT_APPLICABLE` 证明 + 类型化 backend-specific 扩展」，不得写入任何冒充 PG 原生值的字段 |
 
-排期结论：15 条里 **14 条可排期**，**1 条（行 `14`）继续阻塞**。
+排期结论：15 条**全部可排期**。行 `14` 不再是阻塞项，但带硬约束（R-7）：它的自由度只有「怎么表达不可适用」，
+没有「用什么值顶替 PostgreSQL 原生证据」这一选项。`NOT_APPLICABLE` 必须是可验证的显式证明，不是缺字段
+（`§3` 禁令 4）。
 
 ## 会改已落库数据可读性 / 文件格式的改动，及迁移或兼容方案
 
@@ -121,13 +130,16 @@ change only in-memory shapes or signatures; nothing is persisted.
 4. **第四波（补字段，列最多）**: `6`, `4`, `13` — 都带迁移/回填方案，`4` 与 `13` 依赖 R-1/R-2。
 5. **第五波（已落库语义迁移，最危险）**: `18`, `21`, `22`, `24`, `11` — `18` 与 `21` 必须先有
    迁移与等价性测试；`22` 必须按 R-4 改成十进制字符串比较。
-6. **继续阻塞**: `14` — 等裁定 2（SQLite 是否可用替代证据表达 `recovery_observations`）。
+6. **带约束但不再阻塞**: `14` — 按 R-7 实现「PG 字段逐项 `NOT_APPLICABLE` + 类型化 backend-specific
+   扩展」，禁止用 SQLite 内部值顶替 PG 原生证据。
 
 ## What this document is not
 
 - It is not an authorization to implement any row.
-- It does not claim any row is correct; **one** row (`14`) is still contingent on a ruling I am not
-  entitled to make, and the other fourteen are only *unblocked*, not approved.
+- It does not claim any row is correct: **all fifteen are merely unblocked, none is approved.** Row
+  `14` is unblocked *against* its original reading — the ruling forbids substitution rather than
+  permitting it.
 - It does not modify the matrix, the contract, or any `.rs` file.
 - It does not assert that BMCP 1.2.17 is normatively approved: it is a `CANDIDATE` Phase 1 comparison
-  baseline.
+  baseline, and the rulings this plan relies on are cited as `8415180cd5:…`, i.e. a `CANDIDATE` basis
+  until they merge.
