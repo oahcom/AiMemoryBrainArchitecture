@@ -65,6 +65,10 @@ jobs:
           CANDIDATE_SHA: ${{ github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
+          # Read-only pull-request evidence: a binding transfer is authorised
+          # only when the previously bound pull request is verified closed and
+          # unmerged, and that state cannot come from the event author.
+          GITHUB_TOKEN: ${{ github.token }}
           # Read-only token used for one question: has the pull request a claim
           # names already merged? A claim whose pull request merged is history
           # (the ref cannot be deleted); a claim still held keeps the check red.

@@ -153,6 +153,18 @@ class GitFixture:
         self.git("reset", "-q", "--hard", "HEAD~1")
         return sha
 
+    def write_event(self, work_item_id: str, event_id: str, event: dict) -> str:
+        path = f"scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
+        self.write(path, yaml.safe_dump(event, sort_keys=False))
+        sha = self.commit(f"event {event_id}")
+        self.git(
+            "update-ref",
+            f"refs/heads/aid-claim-events/{work_item_id}/{event_id}",
+            sha,
+        )
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        return sha
+
     def close(self) -> None:
         self._tmp.cleanup()
 
@@ -1384,6 +1396,159 @@ class HistoricalClaimTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_UNVERIFIED", output)
 
+class BindingTransferTests(unittest.TestCase):
+    """A binding moves only from a verified closed-unmerged predecessor.
+
+    The claim record is create-only, so a salvaged work item can never rewrite
+    its ``pull_request_number``. The append-only ``PR_BOUND`` event family is the
+    only way the binding moves, and these fixtures pin what it may and may not
+    authorise: a merged predecessor, a still-open predecessor, a duplicate event
+    and unverifiable evidence all stay red, and only a closed-unmerged
+    predecessor hands the binding on.
+    """
+
+    AID = "AID-2026-466"
+    OLD = 1818
+    NEW = 1881
+    ITEM = "14-ai-development/work-items"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def make_event(self, event_id: str, related_pr: int) -> dict:
+        return {
+            "schema_version": 1,
+            "event_type": "PR_BOUND",
+            "event_id": event_id,
+            "work_item_id": self.AID,
+            "actor": "oahcom",
+            "created_at": "2026-11-30T20:38:02Z",
+            "reason": "SALVAGE carrier replaces the closed predecessor",
+            "related_pr": related_pr,
+            "claim_ref_sha": self.claim_sha,
+            "repository": "oahcom/AiMemoryBrainArchitecture",
+        }
+
+    def bind(self, event_id: str, related_pr: int) -> str:
+        return self.fixture.write_event(
+            self.AID, event_id, self.make_event(event_id, related_pr)
+        )
+
+    def head(self, bound: int) -> str:
+        self.claim_sha = self.fixture.claim(
+            self.AID, record_for(self.AID, claim={"pull_request_number": bound})
+        )
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        return self.fixture.commit("add manifest")
+
+    def check(self, head: str, pull_request: int, **kwargs):
+        kwargs.setdefault("repository", "oahcom/AiMemoryBrainArchitecture")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(
+                base_ref=self.base,
+                head_ref=head,
+                remote=self.fixture.path,
+                pull_request=pull_request,
+                verify_all=False,
+                repo=self.fixture.path,
+                **kwargs,
+            )
+        return code, buffer.getvalue()
+
+    def test_closed_unmerged_predecessor_hands_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-aaaaaaaaaaaa", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
+    def test_merged_predecessor_may_not_hand_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-bbbbbbbbbbbb", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "MERGED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("binding transfer", output)
+        self.assertIn("MERGED", output)
+
+    def test_open_predecessor_may_not_hand_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-cccccccccccc", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "OPEN"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("OPEN", output)
+
+    def test_two_events_binding_one_claim_ref_are_ambiguous(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-dddddddddddd", self.NEW)
+        self.bind("20261201T061232Z-eeeeeeeeeeee", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("2 PR_BOUND events", output)
+        self.assertIn("ambiguous", output)
+
+    def test_unverifiable_predecessor_state_fails_incomplete(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-ffffffffffff", self.NEW)
+
+        # No injected state and no token: the state cannot be read at all.
+        code, output = self.check(head, self.NEW, pr_states={})
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("INCOMPLETE", output)
+
+    def test_v2_event_matching_claim_identity_binds(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-111111111111", self.NEW)
+        event.update(
+            {"schema_version": 2, "issue_number": 1, "source_branch": "work/x"}
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 0, output)
+
+    def test_v2_event_contradicting_claim_identity_does_not_bind(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-222222222222", self.NEW)
+        event.update(
+            {"schema_version": 2, "issue_number": 999, "source_branch": "other/x"}
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        # The event is not evidence, so the record's own binding still decides.
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"bound to pull request {self.OLD}", output)
+
+    def test_v2_event_without_identity_fields_is_malformed(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-333333333333", self.NEW)
+        event["schema_version"] = 2
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("violates the event contract", output)
+
+
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         workflow = (
@@ -1398,6 +1563,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 0)
         self.assertIn("refs/heads/aid-claims/*", text)
         self.assertIn("check_work_item_claims.py", text)
+        # A binding transfer needs read-only pull-request state, which only the
+        # API can supply; without the token every transfer fails closed.
+        self.assertIn("GITHUB_TOKEN", text)
         self.assertNotIn("continue-on-error", text)
 
         triggers = data.get("on", data.get(True, {}))

@@ -28,8 +28,8 @@ EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 # GitHub state: which branch the pull request is really from, and whether the
 # issue is really attached to it. $issue is nullable so a claim that records no
 # issue number still runs the branch check.
-BINDING_FACTS_QUERY = """
-query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int) {
+BINDING_FACTS_WITH_ISSUE_QUERY = """
+query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
       number
@@ -38,6 +38,19 @@ query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int) {
       closingIssuesReferences(first: 100) { nodes { number } }
     }
     issue(number: $issue) { number }
+  }
+}
+"""
+
+BINDING_FACTS_WITHOUT_ISSUE_QUERY = """
+query BindingFacts($owner: String!, $name: String!, $pr: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      number
+      headRefName
+      isCrossRepository
+      closingIssuesReferences(first: 100) { nodes { number } }
+    }
   }
 }
 """
@@ -93,10 +106,21 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
     owner, _, name = repository.partition("/")
     if not owner or not name or "/" in name:
         raise ApiError(f"repository {repository!r} is not owner/name")
+    if issue_number is not None:
+        query = BINDING_FACTS_WITH_ISSUE_QUERY
+        variables = {
+            "owner": owner,
+            "name": name,
+            "pr": pull_request,
+            "issue": issue_number,
+        }
+    else:
+        query = BINDING_FACTS_WITHOUT_ISSUE_QUERY
+        variables = {"owner": owner, "name": name, "pr": pull_request}
+
     status, payload = api.call("POST", "/graphql", {
-        "query": BINDING_FACTS_QUERY,
-        "variables": {"owner": owner, "name": name,
-                      "pr": pull_request, "issue": issue_number},
+        "query": query,
+        "variables": variables,
     })
     if status != 200 or not isinstance(payload, dict):
         raise ApiError(
@@ -134,7 +158,12 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
         and isinstance(node.get("number"), int)
         and not isinstance(node.get("number"), bool)
     }
-    return head, linked, repository_node.get("issue") is not None
+    issue_exists = (
+        repository_node.get("issue") is not None
+        if issue_number is not None
+        else False
+    )
+    return head, linked, issue_exists
 
 
 def bind(api: GitHub, *, work_item_id: str, pull_request: int,

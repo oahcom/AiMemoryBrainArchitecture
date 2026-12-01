@@ -103,8 +103,8 @@ The migration therefore moves monotonically toward zero violations.
 
 ## 3. Parseable session identity
 
-The checker accepts three identifier representations: UUID v4, UUID v8,
-and platform conversation identifiers.
+The checker accepts four identifier representations: UUID v4, UUID v8,
+platform conversation identifiers, and observed `ses_` identifiers.
 
 ### 3.1 UUID v4 and UUID v8
 
@@ -169,7 +169,22 @@ Example:
 The prefix is case-insensitive. The hexadecimal suffix must contain
 at least 32 characters.
 
-### 3.3 Explicit exclusions
+### 3.3 Observed `ses_` identifiers
+
+A session identifier in this form:
+
+`ses_<26 ASCII alphanumeric characters>`
+
+Example:
+
+`ses_de4fb1bdbffeK5RK6uAt7PN4n6`
+
+The prefix is case-sensitive. The suffix must contain exactly 26
+alphanumeric characters. This rule is based on the verified platform
+identifier recorded in AID-2026-711; it does not establish that every
+future identifier from that provider has the same length.
+
+### 3.4 Explicit exclusions
 
 The following are not parseable session identifiers:
 
@@ -200,11 +215,12 @@ The following invariants apply.
 |---|---|---|
 | RECORDED | UUID v4 | Valid |
 | RECORDED | conv_ identifier | Valid |
+| RECORDED | ses_ identifier | Valid |
 | RECORDED | Sentinel | Invalid |
 | RECORDED | Human label | Invalid |
 | NOT_RECORDED | Sentinel | Valid |
 | NOT_RECORDED | Human label | Invalid |
-| NOT_RECORDED | UUID or conv_ identifier | Invalid |
+| NOT_RECORDED | UUID, conv_ or ses_ identifier | Invalid |
 
 A missing required field is independently invalid.
 

@@ -495,6 +495,10 @@ fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regressio
         !regression_output.status.success(),
         "regressed fence must fail closed"
     );
+    assert!(
+        String::from_utf8_lossy(&regression_output.stderr).contains("StaleVersion"),
+        "regression must report StaleVersion; nonzero exit alone also accepts argument and lookup errors without proving the fence rejected the regression"
+    );
 
     {
         let storage =
@@ -580,6 +584,10 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
         .output()
         .expect("run stale restore");
     assert!(!stale.status.success(), "stale gate must fail closed");
+    assert!(
+        String::from_utf8_lossy(&stale.stderr).contains("StaleProjection"),
+        "stale gate must report StaleProjection; nonzero exit alone also accepts argument parsing errors without proving the gate was evaluated"
+    );
 
     let accepted = Command::new(env!("CARGO_BIN_EXE_brain"))
         .args([
