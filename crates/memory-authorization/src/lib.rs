@@ -12,15 +12,27 @@ use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
+pub mod forget_fence;
 mod obligation;
+pub mod revocation;
 
+pub use forget_fence::{
+    FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
+    ForgetFenceState,
+};
 pub use obligation::{
     enforce_obligations, BoundaryAttestation, CapabilityClaimedObligations, Obligation,
     ObligationError, ObligationReceipt, ObligationSet,
+};
+pub use revocation::{
+    evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
+    RevocationState, RevocationVerdict,
 };
 
 // ---------------------------------------------------------------------------
@@ -194,7 +206,7 @@ impl AuthorizationResourceRef {
 // Timestamp
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 pub struct Timestamp(String);
 
 impl Timestamp {
@@ -214,6 +226,54 @@ impl Timestamp {
 
     pub fn is_expired_at(&self, now: &Timestamp) -> bool {
         self <= now
+    }
+
+    fn instant_parts(&self) -> (&str, &str) {
+        match self.0.split_once('.') {
+            Some((prefix, fraction)) => {
+                let fraction = fraction.strip_suffix('Z').unwrap_or(fraction);
+
+                (prefix, fraction.trim_end_matches('0'))
+            }
+            None => {
+                let prefix = self.0.strip_suffix('Z').unwrap_or(&self.0);
+                (prefix, "")
+            }
+        }
+    }
+}
+
+impl PartialEq for Timestamp {
+    fn eq(&self, other: &Self) -> bool {
+        self.instant_parts() == other.instant_parts()
+    }
+}
+
+impl Eq for Timestamp {}
+
+impl PartialOrd for Timestamp {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Timestamp {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let (self_prefix, self_fraction) = self.instant_parts();
+        let (other_prefix, other_fraction) = other.instant_parts();
+
+        match self_prefix.cmp(other_prefix) {
+            Ordering::Equal => self_fraction.cmp(other_fraction),
+            ordering => ordering,
+        }
+    }
+}
+
+impl Hash for Timestamp {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        let (prefix, fraction) = self.instant_parts();
+        prefix.hash(state);
+        fraction.hash(state);
     }
 }
 
@@ -1539,5 +1599,85 @@ mod tests {
             ),
             Err(AuthorizationError::AuthorityUnavailable)
         );
+    }
+}
+
+#[cfg(test)]
+mod timestamp_instant_tests {
+    use super::*;
+
+    fn ts(value: &str) -> Timestamp {
+        Timestamp::new(value).expect("valid RFC3339 UTC timestamp")
+    }
+
+    #[test]
+    fn timestamp_fractional_ordering_uses_numeric_instant() {
+        let later = ts("2026-11-27T12:00:00.9Z");
+        let earlier = ts("2026-11-27T12:00:00.10Z");
+
+        assert!(later > earlier);
+        assert!(earlier < later);
+    }
+
+    #[test]
+    fn timestamp_fractional_equivalence_ignores_trailing_zeroes() {
+        assert_eq!(ts("2026-11-27T12:00:00.1Z"), ts("2026-11-27T12:00:00.10Z"));
+
+        assert_eq!(ts("2026-11-27T12:00:00Z"), ts("2026-11-27T12:00:00.000Z"));
+    }
+
+    #[test]
+    fn timestamp_arbitrary_precision_fraction_is_not_truncated() {
+        assert!(ts("2026-11-27T12:00:00.100000000002Z") > ts("2026-11-27T12:00:00.100000000001Z"));
+
+        assert!(ts("2026-11-27T12:00:00.100000000001Z") > ts("2026-11-27T12:00:00.1Z"));
+    }
+
+    #[test]
+    fn timestamp_preserves_original_representation() {
+        let timestamp = ts("2026-11-27T12:00:00.100Z");
+
+        assert_eq!(timestamp.as_str(), "2026-11-27T12:00:00.100Z");
+    }
+
+    #[test]
+    fn timestamp_hash_is_consistent_with_instant_equality() {
+        use std::collections::hash_map::DefaultHasher;
+
+        fn hash(value: &Timestamp) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            value.hash(&mut hasher);
+            hasher.finish()
+        }
+
+        let first = ts("2026-11-27T12:00:00.1Z");
+        let second = ts("2026-11-27T12:00:00.10Z");
+
+        assert_eq!(first, second);
+        assert_eq!(hash(&first), hash(&second));
+    }
+
+    #[test]
+    fn timestamp_expiration_is_false_immediately_before_expiry() {
+        let now = ts("2026-11-27T12:00:00.899Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(!expires_at.is_expired_at(&now));
+    }
+
+    #[test]
+    fn timestamp_expiration_is_true_at_exact_instant() {
+        let now = ts("2026-11-27T12:00:00.90Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(expires_at.is_expired_at(&now));
+    }
+
+    #[test]
+    fn timestamp_authorization_decision_issued_before_expiry() {
+        let issued_at = ts("2026-11-27T12:00:00.10Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(issued_at < expires_at);
     }
 }
