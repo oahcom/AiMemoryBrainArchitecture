@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Approved
       approved_version:
         scheme: content-hash
-        value: "bed940cd1052baf0febf6d0f1ad2a298d5950e365098f0b80d4a057433d6bc46"
+        value: "f2ee4b8604248abf521b9955c62374b705a08ed4c0aec42edecb54de6039f4d7"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -143,6 +143,30 @@ document_metadata:
 因此，提交 `779d3b51b1` 不在 `origin/main` 的祖先历史中。四个引用提交均未合入 main。
 
 ## §2 裁定
+
+### 2.0 第一顺位证据：元数据自证冲突
+
+本节证据列为第一顺位：front matter 与正文均为仓库内机器可读内容，可由固定路径和行号复现，不依赖任何外部裁决；相较 §1 的索引正文与本地文件证据，它直接呈现文件自身声明的批准适用性和规范状态。
+
+三项并列事实：
+
+- `approval_applicability: Not-Applicable-To-Current-Version`：该批准不适用于当前版本。
+- `modification_status: Pending-Reapproval`：该文件待重新批准。
+- 正文 `:205`（zh-CN `:201`）声称 front matter 为 `decision_status: Draft`、`normative_status: Informative`，与实际 front matter 的 `Approved`、`Normative` 两个值写反，即 `Draft` ↔ `Approved`、`Informative` ↔ `Normative`。
+
+元数据自身即声明“该批准不适用于当前版本且待重新批准”，因此正文 `:203`/`:199` 的 “sole authoritative” 与文件自身的机器可读状态直接冲突，`DECIDED` 不成立具有独立于任何裁决的自证依据。
+
+来源链如下：
+
+1. `a52f851605373de9ea5d594496ae448a12764279` — `2026-12-01 22:41:12 +0800` — `docs(bmcp): converge Unified 1.2.0-1.2.16 into the 1.2.17 candidate baseline (#2062)`。
+2. `6425a5f5e0892e1724b53c6b1dd032aada7429fc` — `2026-12-01 23:24:05 +0800` — `feat(convergence): converge Pillar A/B/C (FTS5 + TAB-001 freeze, owner sign-offs, 3-gate CI) (#1993)`；`git log -S` 将 front matter 改为 `decision_status: Approved` / `normative_status: Normative` 定位到此提交。
+3. `113b3885ac0f1a06a234a8785a64090c7400e553` — `2026-12-01 23:52:14 +0800` — `docs(governance): converge Pillar A architecture decisions (AID-2026-707) (#2080)`。
+4. `3ed0f068f4b0b2f6a7c5bf9c289587a8308b3897` — `2026-12-02 00:20:32 +0800` — `docs(owner): land the 2026-12-01 architecture rulings (13 crates, BMCP 1.2.17, no silent reinstatement, D-only fence) (#2078)`。
+
+上述元数据与正文矛盾早于 #2080，故不属于 #2080 引入；但 #2080 在这一既存矛盾之上追加了 `DECIDED`。
+
+本节为新增证据，不改变 §2.1–§2.3 的结论，只把证据顺序提前。
+
 
 ### 2.1 当前 `DECIDED` 声称无效：五维机器判据
 
@@ -597,3 +621,26 @@ BMCP 1.2.17 的正式追认必须由 H Owner 与 Architecture Owner 分别完成
 该唯一性检查应由独立 PR 引入并纳入 CI，避免与本次状态回退混为一项变更。
 
 本附录不改变 §2 的裁定结论。
+
+## Revocation record: field spec
+
+供 Lane A 落盘的撤销登记字段规范：
+
+1. **编号规则**：新 `C-DEC` 编号取现有最大值加一，当前 `C-DEC-011` 后使用 `C-DEC-012`；编号固定三位零填充，全仓唯一。
+
+2. **状态词**：撤销记录自身使用 `DECIDED`，表示撤销动作已作出；被撤销对象 `C-DEC-008` 的目标状态改为 `CANDIDATE`。不使用 `TO_VALIDATE`，因为该状态表示能力待验证，登记册已在 `C-DEC-011` 的 FTS5 条目中使用，不能代替基线状态。
+
+3. **登记正文必须包含以下三句，逐字粘贴：**
+   - `本记录撤销 C-DEC-008（BMCP 1.2.17 是 Phase 1 唯一 DECIDED 协议基线）的 DECIDED 状态。`
+   - `撤销后，C-DEC-008 的目标状态为 CANDIDATE；四份 protocol-index 与 decision-register 必须保持同一状态口径。`
+   - `撤销依据为 ADR commit:9d1a03d9f20f08d79edb706a6bf2b00e1d04fd32 的 §2.0 元数据自证冲突及 §2.3 裁定。`
+
+4. **证据锚格式**：统一使用 `commit:<40hex>#<hunk> · <path>:<line>`。本次登记使用以下两行锚：
+   - `commit:113b3885ac0f1a06a234a8785a64090c7400e553#@@ -200,19 +200,19 @@ · 08-bmcp-protocol/protocol-index.md:203`；`commit:113b3885ac0f1a06a234a8785a64090c7400e553#@@ -196,7 +196,7 @@; @@ -216,6 +216,8 @@ · 08-bmcp-protocol/protocol-index.zh-CN.md:199`。
+   - `commit:9d1a03d9f20f08d79edb706a6bf2b00e1d04fd32#§2.3 · 14-ai-development/adr/OWNER-RULING-bmcp-1217-status-2026-12-01.md:§2.3`。
+
+5. **是否同步 `decision-register.en.md`：是。** 英文登记册当前同样是 16 行决策行、存在 `C-DEC-007`…`C-DEC-011` 重复，且 `C-DEC-011` 位于 `:211`；必须同步撤销记录，避免两份登记册状态分叉。
+
+6. `decision-register` 没有任何脚本读取（`git grep -l decision-register origin/main -- scripts` 为空），因此该撤销记录不会被门禁强制，必须依靠人工复核；这正是要求独立修复单引入唯一性与锚点检查的原因。
+
+本记录不改变 §2 的裁定结论，只把结论落成可登记的撤销条目。
