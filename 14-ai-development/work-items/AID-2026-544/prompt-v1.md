@@ -1,3 +1,24 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 # 任务 C：PR binding 补强（Issue 关联 + 分支否定校验）
 
 ## 环境
