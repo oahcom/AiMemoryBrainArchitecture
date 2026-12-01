@@ -78,12 +78,12 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs:
       - "#1888"
-    implementing_ai_session: NOT_RECORDED
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
     executed_prompt_sha256: "c060bd7293664c795e6890d97fc7acc991f521df2ace285894fe349c1fbecb81"
     executed_prompt_bytes: 4491
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"

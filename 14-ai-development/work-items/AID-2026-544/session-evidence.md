@@ -137,3 +137,9 @@ worktree: `python -m unittest test_bind_claim_to_pull_request`,
 `python -m unittest test_work_item_uniqueness_pr_bound`, and
 `python -m unittest test_work_item_uniqueness`. CI, independent review, and the
 acceptance decision are outside what this record asserts.
+
+The platform did not expose a session identifier in a form the session-identity
+checker accepts (UUID v4/v8 or `conv_<32+ hex>`), so the manifest records
+`implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` with
+`session_reference_status: NOT_RECORDED` rather than claiming a recorded identity
+it cannot prove.
