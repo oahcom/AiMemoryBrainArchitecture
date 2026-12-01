@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Approved
       approved_version:
         scheme: content-hash
-        value: "f2773387265d64fb986e6d660bd2c84e91c327fc3f98757dfbc7d94674f25696"
+        value: "576ebd30b5f7ee0cc87c183813312c84df40cc355f5f2235a739d472f84c6a4c"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -347,3 +347,12 @@ proof schema 与 1.2.17 schema 的终态枚举必须一致。
 ---
 
 **生效声明：** 本裁定自 `2026-12-01` 起适用于 BMCP JF10 storage prepared participant 契约、相关 proof schema、SQLite storage 实现及 AID-2026-112 的 SC-18 能力记账。与本裁定冲突的实现、字段映射和证据状态必须按照本文件明确的责任边界修正。
+
+## §6 与 R12 的接口
+
+- `storage_resolution_outcome=UNKNOWN` 必须由存储层表达 → 支撑 `BMCP_REQUIRE_PROVENANCE` 的不可信降级可证伪性。
+- `i_terminal_outcome` 必须明确持久化边界 → 支撑 `BMCP_AUDIT_LOG` 对终态证据的可靠核验。
+- 参与者身份映射必须明确 → 支撑 `BMCP_BIND_PRINCIPAL` 的身份绑定依据。
+- 纯存储后端适用性及 PostgreSQL 原生证据逐项 `NOT_APPLICABLE` → 不影响六条 R12 切片。
+- typed fence 线格式及 `i_permission_epoch` 类型统一 → 不解锁 `BMCP_STRICT_NAMESPACE_FILTER`，不改变其拦截判据。
+- SC-18 failover 归编排层且记为能力缺失 → 不影响 `BMCP_TOOLS_LIST_HASH_ENFORCE` 的独立验收。
