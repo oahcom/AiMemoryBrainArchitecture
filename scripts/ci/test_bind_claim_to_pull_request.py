@@ -315,6 +315,24 @@ class IdentityCheckTests(unittest.TestCase):
         ]
         self.assertEqual(writes, [])
 
+    def test_pull_request_facts_with_issue_uses_non_nullable_issue_variable(self):
+        tool.pull_request_facts(self.api, "owner/repo", 34, 12)
+
+        _, path, body = self.api.calls[-1]
+        self.assertEqual(path, "/graphql")
+        self.assertIn("$issue: Int!", body["query"])
+        self.assertNotIn("$issue: Int)", body["query"])
+        self.assertEqual(body["variables"]["issue"], 12)
+
+    def test_pull_request_facts_without_issue_omits_issue_variable_and_field(self):
+        tool.pull_request_facts(self.api, "owner/repo", 34, None)
+
+        _, path, body = self.api.calls[-1]
+        self.assertEqual(path, "/graphql")
+        self.assertNotIn("$issue", body["query"])
+        self.assertNotIn("issue(number:", body["query"])
+        self.assertNotIn("issue", body["variables"])
+
 
 if __name__ == "__main__":
     unittest.main()
