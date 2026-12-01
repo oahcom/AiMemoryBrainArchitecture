@@ -73,6 +73,12 @@ from pathlib import Path, PurePosixPath
 # `scripts/ci/config/main-required-contexts.json` is admitted for the
 # required-context inventory. Arbitrary JSON files remain refused.
 #
+# 2026-11-29.5 is a rule change on one exact configuration path:
+# `scripts/ci/config/context-producers.json` is admitted for the
+# required-context producer registry used by check_red_required_merges.py.
+# Arbitrary JSON files remain refused. This does not widen admission to
+# other files under scripts/ci/config/.
+#
 # 2026-11-29.4 is a rule change on the review contract: the nine-key node is
 # validated against an explicit historical-debt baseline
 # (scripts/ci/baselines/review-contract.txt) instead of treating the base
@@ -82,7 +88,7 @@ from pathlib import Path, PurePosixPath
 # anchored to the immutable freeze commit recorded beside the baseline, so a
 # violation introduced on main after the freeze stays a regression instead of
 # becoming history.
-CHECK_VERSION = "2026-11-29.4"
+CHECK_VERSION = "2026-11-29.5"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -132,6 +138,9 @@ ALLOWED_CONFIG_PATHS = frozenset({
     "Dockerfile",
     "Makefile",
     "scripts/ci/config/main-required-contexts.json",
+    # AID-2026-034: exact producer registry for check_red_required_merges.py.
+    # No directory-wide JSON admission.
+    "scripts/ci/config/context-producers.json",
     "package.json",
     "pyproject.toml",
     "pytest.ini",

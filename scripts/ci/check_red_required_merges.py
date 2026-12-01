@@ -22,7 +22,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable
 
 from failure_set_diff import (
@@ -45,6 +45,16 @@ RETRY_BACKOFF_SECONDS = (1, 2)
 RATE_LIMIT_BACKOFF_SECONDS = (5, 15, 45)
 CHECKER = "red-required-merges"
 VIOLATION_TYPE = "RED_REQUIRED_MERGE"
+
+DEFAULT_CONTEXT_PRODUCERS = "scripts/ci/config/context-producers.json"
+
+CLASSIFICATION_RED = "RED_REQUIRED_MERGE"
+CLASSIFICATION_MISSING = "MISSING_REQUIRED_CHECK"
+CLASSIFICATION_NOT_YET_INTRODUCED = "NOT_YET_INTRODUCED"
+CLASSIFICATION_UNVERIFIABLE_PRODUCER = "UNVERIFIABLE_PRODUCER"
+CLASSIFICATION_UNVERIFIABLE_REQUIRED = (
+    "UNVERIFIABLE_REQUIRED_APPLICABILITY"
+)
 
 REQUIRED_CONTEXTS = (
     "GOV-DOC-001 structural checks",
@@ -196,10 +206,18 @@ class Finding:
     conclusion: str
     completed_at: str
     merged_at: str
+    classification: str = "UNCLASSIFIED"
+    producer_first_add_at: str = "UNAVAILABLE"
+    required_applicability: str = "UNVERIFIED"
 
     def render(self) -> str:
+        label = (
+            self.classification
+            if self.classification != "UNCLASSIFIED"
+            else VIOLATION_TYPE
+        )
         return (
-            f"{VIOLATION_TYPE} {self.merge_sha} {self.context} "
+            f"{label} {self.merge_sha} {self.context} "
             f"{self.conclusion} {self.completed_at} {self.merged_at}"
         )
 
@@ -222,6 +240,10 @@ class Finding:
     def to_dict(self) -> dict[str, str]:
         return {
             "type": VIOLATION_TYPE,
+            "classification": self.classification,
+            "raw_conclusion": self.conclusion,
+            "producer_first_add_at": self.producer_first_add_at,
+            "required_applicability": self.required_applicability,
             "merge_sha": self.merge_sha,
             "head_sha": self.head_sha,
             "context": self.context,
@@ -1061,6 +1083,138 @@ def load_baseline(path: str | None) -> list[Failure]:
     return failures
 
 
+def load_context_producers(
+    path: str | None,
+) -> dict[str, dict[str, Any]]:
+    """Load and validate the context -> workflow producer registry."""
+    if path is None:
+        raise Incomplete("context-producers registry path is required")
+
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise Incomplete(
+            f"cannot read context-producers registry: {exc}"
+        ) from exc
+
+    if not isinstance(payload, dict):
+        raise Incomplete(
+            "context-producers registry must be a JSON object"
+        )
+
+    if payload.get("schema_version") != "1":
+        raise Incomplete(
+            "unsupported context-producers schema_version: "
+            f"{payload.get('schema_version')!r}"
+        )
+
+    raw_producers = payload.get("producers")
+    if not isinstance(raw_producers, list) or not raw_producers:
+        raise Incomplete(
+            "context-producers registry has no non-empty producers list"
+        )
+
+    producers: dict[str, dict[str, Any]] = {}
+
+    required_string_fields = (
+        "context",
+        "workflow",
+        "workflow_name",
+        "producer_kind",
+        "producer_name",
+        "producer_display_name",
+        "first_add_commit",
+        "first_add_at",
+        "evidence",
+    )
+
+    allowed_producer_kinds = {"job", "job-or-step"}
+
+    for index, raw in enumerate(raw_producers, start=1):
+        if not isinstance(raw, dict):
+            raise Incomplete(
+                f"context producer entry {index} must be an object"
+            )
+
+        for field in required_string_fields:
+            value = raw.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise Incomplete(
+                    f"context producer entry {index} has invalid {field}"
+                )
+
+        context = raw["context"]
+        if context in producers:
+            raise Incomplete(
+                "context-producers registry has duplicate context: "
+                f"{context!r}"
+            )
+
+        workflow = raw["workflow"]
+        if (
+            not workflow.startswith(".github/workflows/")
+            or not workflow.endswith((".yml", ".yaml"))
+            or ".." in workflow.split("/")
+        ):
+            raise Incomplete(
+                f"context producer entry {index} has invalid workflow path"
+            )
+
+        if raw["producer_kind"] not in allowed_producer_kinds:
+            raise Incomplete(
+                f"context producer entry {index} has invalid producer_kind: "
+                f"{raw['producer_kind']!r}"
+            )
+
+        if not SHA_RE.fullmatch(raw["first_add_commit"]):
+            raise Incomplete(
+                f"context producer entry {index} has invalid "
+                "first_add_commit"
+            )
+
+        first_add_at = parse_timestamp(raw["first_add_at"])
+        if isoformat_z(first_add_at) != raw["first_add_at"]:
+            raise Incomplete(
+                f"context producer entry {index} first_add_at must be "
+                "canonical UTC ISO8601 ending in Z"
+            )
+
+        producers[context] = dict(raw)
+
+    return producers
+
+
+def classify_finding(
+    finding: Finding,
+    producers: dict[str, dict[str, str]],
+    *,
+    required_applicability_verified: bool,
+) -> str:
+    if not isinstance(required_applicability_verified, bool):
+        raise Incomplete(
+            "required_applicability_verified must be a boolean"
+        )
+
+    producer = producers.get(finding.context)
+    if producer is None:
+        return CLASSIFICATION_UNVERIFIABLE_PRODUCER
+
+    first_add_at = parse_timestamp(producer["first_add_at"])
+    merged_at = parse_timestamp(finding.merged_at)
+
+    if merged_at < first_add_at:
+        return CLASSIFICATION_NOT_YET_INTRODUCED
+
+    if not required_applicability_verified:
+        return CLASSIFICATION_UNVERIFIABLE_REQUIRED
+
+    if finding.conclusion == "MISSING":
+        return CLASSIFICATION_MISSING
+
+    return CLASSIFICATION_RED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1104,6 +1258,10 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--context-producers",
+        default=DEFAULT_CONTEXT_PRODUCERS,
+    )
+    parser.add_argument(
         "--format",
         choices=("text", "schema"),
         default="text",
@@ -1124,7 +1282,10 @@ def _red_findings(findings: Iterable[Finding]) -> list[Finding]:
     return [
         finding
         for finding in findings
-        if finding.conclusion != "MISSING"
+        if (
+            finding.classification == CLASSIFICATION_RED
+            and finding.conclusion != "MISSING"
+        )
     ]
 
 
@@ -1145,15 +1306,37 @@ def _schema_output(
     new_findings = [
         finding
         for finding in findings
-        if finding.conclusion != "MISSING"
-        and finding.as_failure().key in new_keys
+        if (
+            finding.classification == CLASSIFICATION_RED
+            and finding.conclusion != "MISSING"
+            and finding.as_failure().key in new_keys
+        )
     ]
 
     missing_count = sum(
         finding.conclusion == "MISSING"
         for finding in findings
     )
-    red_count = len(findings) - missing_count
+    missing_required_check_count = sum(
+        finding.classification == CLASSIFICATION_MISSING
+        for finding in findings
+    )
+    not_yet_introduced_count = sum(
+        finding.classification == CLASSIFICATION_NOT_YET_INTRODUCED
+        for finding in findings
+    )
+    unverifiable_producer_count = sum(
+        finding.classification == CLASSIFICATION_UNVERIFIABLE_PRODUCER
+        for finding in findings
+    )
+    unverifiable_required_applicability_count = sum(
+        finding.classification == CLASSIFICATION_UNVERIFIABLE_REQUIRED
+        for finding in findings
+    )
+    red_count = sum(
+        finding.classification == CLASSIFICATION_RED
+        for finding in findings
+    )
 
     return {
         "schema_version": 1,
@@ -1164,6 +1347,12 @@ def _schema_output(
         "limit": limit,
         "finding_count": len(findings),
         "red_count": red_count,
+        "missing_required_check_count": missing_required_check_count,
+        "not_yet_introduced_count": not_yet_introduced_count,
+        "unverifiable_producer_count": unverifiable_producer_count,
+        "unverifiable_required_applicability_count": (
+            unverifiable_required_applicability_count
+        ),
         "missing_count": missing_count,
         "baselined_count": baselined_count,
         "new_finding_count": len(new_findings),
@@ -1221,6 +1410,7 @@ def main(argv: list[str] | None = None) -> int:
         baseline = load_baseline(args.baseline)
         token = args.token or os.environ.get(args.token_env)
         api = GitHubAPI(token or "", args.repository)
+        context_producers = load_context_producers(args.context_producers)
 
         pulls = api.merged_pull_requests(
             since,
@@ -1273,13 +1463,45 @@ def main(argv: list[str] | None = None) -> int:
 
                 check_runs = api.check_runs_for_head(head_sha)
 
-                observed.extend(
-                    findings_for_pull(
-                        pull_item,
-                        check_runs,
-                        contexts,
-                    )
+                pull_findings = findings_for_pull(
+                    pull_item,
+                    check_runs,
+                    contexts,
                 )
+
+                for finding in pull_findings:
+                    producer = context_producers.get(finding.context)
+
+                    # The merge-tree inventory proves that this context was
+                    # listed in the repository's required-context inventory
+                    # at merge time. It does not prove historical
+                    # branch-protection or ruleset enforcement. Keep this
+                    # False until an authoritative historical enforcement
+                    # source is wired in.
+                    applicability_verified = False
+
+                    classification = classify_finding(
+                        finding,
+                        context_producers,
+                        required_applicability_verified=applicability_verified,
+                    )
+
+                    observed.append(
+                        replace(
+                            finding,
+                            classification=classification,
+                            producer_first_add_at=(
+                                "UNAVAILABLE"
+                                if producer is None
+                                else producer["first_add_at"]
+                            ),
+                            required_applicability=(
+                                "UNVERIFIED"
+                                if not applicability_verified
+                                else "VERIFIED"
+                            ),
+                        )
+                    )
 
                 supersessions.extend(
                     supersession_findings_for_pull(
@@ -1297,6 +1519,19 @@ def main(argv: list[str] | None = None) -> int:
         # MISSING remains observable but is deliberately outside the ratchet.
         # Supersession events and unrecorded inventories are observational.
         red_observed = _red_findings(observed)
+
+        unverifiable_producer_count = sum(
+            finding.classification == CLASSIFICATION_UNVERIFIABLE_PRODUCER
+            for finding in observed
+        )
+        unverifiable_applicability_count = sum(
+            finding.classification == CLASSIFICATION_UNVERIFIABLE_REQUIRED
+            for finding in observed
+        )
+        has_unverifiable_evidence = (
+            unverifiable_producer_count > 0
+            or unverifiable_applicability_count > 0
+        )
 
         red_baseline = [
             failure
@@ -1364,6 +1599,29 @@ def main(argv: list[str] | None = None) -> int:
                 f"unrecorded_inventories={len(unrecorded_inventories)}"
             )
 
+            print(f"red_count={len(red_observed)}")
+            print(
+                "missing_required_check_count="
+                f"{sum(f.classification == CLASSIFICATION_MISSING for f in observed)}"
+            )
+            print(
+                "not_yet_introduced_count="
+                f"{sum(f.classification == CLASSIFICATION_NOT_YET_INTRODUCED for f in observed)}"
+            )
+            print(
+                "unverifiable_producer_count="
+                f"{unverifiable_producer_count}"
+            )
+            print(
+                "unverifiable_required_applicability_count="
+                f"{unverifiable_applicability_count}"
+            )
+            print(
+                f"unrecorded_inventory_count={len(unrecorded_inventories)}"
+            )
+
+        if unrecorded_inventories or has_unverifiable_evidence:
+            return 2
         return 1 if new_failures else 0
 
     except (

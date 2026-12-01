@@ -256,6 +256,35 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_passes(base, head)
 
+    def test_context_producer_registry_exact_path_is_admitted(self):
+        base = self.seed_base()
+        head = self.commit({
+            "scripts/ci/config/context-producers.json": (
+                '{\n'
+                '  "schema_version": "1",\n'
+                '  "producers": []\n'
+                '}\n'
+            ),
+        })
+
+        self.assert_admission_passes(base, head)
+
+    def test_arbitrary_context_producer_json_remains_rejected(self):
+        base = self.seed_base()
+        paths = (
+            "scripts/ci/config/context-producers-extra.json",
+            "scripts/ci/config/other-producers.json",
+            "scripts/ci/config/nested/context-producers.json",
+        )
+        head = self.commit({
+            path: '{"schema_version":"1"}\n'
+            for path in paths
+        })
+
+        for path in paths:
+            with self.subTest(path=path):
+                self.assert_admission_fails(base, head, path)
+
     def test_new_unapproved_work_item_registry_schema_suffix_is_rejected(self):
         base = self.seed_base()
         head = self.commit({
@@ -2098,7 +2127,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-11-29.5 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2143,7 +2172,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-11-29.5 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2192,7 +2221,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-11-29.5 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,

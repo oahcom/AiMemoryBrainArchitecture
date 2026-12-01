@@ -20,6 +20,14 @@ COMPLETED_AT = "2026-11-29T06:03:28Z"
 HEAD_SHA = "a36ed99939f414cd7e85cdb19799b0f3c2c2c649"
 MERGE_SHA = "87e83795dbef99dff98a0d48d6fed28e3a768578"
 
+# The default producer registry path is repository-root relative, while this
+# suite runs from scripts/ci. Resolve the registry from this file instead.
+PRODUCERS_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "config",
+    "context-producers.json",
+)
+
 
 def api_run(
     run_id: int,
@@ -1086,6 +1094,22 @@ class CliTests(unittest.TestCase):
         args = detector.build_parser().parse_args(["--format", "schema"])
         self.assertEqual(args.format, "schema")
 
+    def test_context_producers_cli_default_matches_workflow_contract(self):
+        args = detector.build_parser().parse_args([])
+        self.assertEqual(
+            args.context_producers,
+            detector.DEFAULT_CONTEXT_PRODUCERS,
+        )
+
+    def test_context_producers_cli_argument_is_accepted(self):
+        args = detector.build_parser().parse_args(
+            ["--context-producers", "tmp/producers.json"]
+        )
+        self.assertEqual(
+            args.context_producers,
+            "tmp/producers.json",
+        )
+
 
 class RequiredContextInventoryTests(unittest.TestCase):
     def write_inventory(self, payload):
@@ -1414,6 +1438,7 @@ class WindowAndRatchetTests(unittest.TestCase):
         ):
             result = detector.main([
                 "--baseline", baseline_path,
+                "--context-producers", PRODUCERS_PATH,
                 "--since", "2026-11-01T00:00:00Z",
                 "--until", "2026-12-01T00:00:00Z",
             ])
@@ -1465,11 +1490,12 @@ class WindowAndRatchetTests(unittest.TestCase):
         ):
             result = detector.main([
                 "--baseline", baseline_path,
+                "--context-producers", PRODUCERS_PATH,
                 "--since", "2026-11-01T00:00:00Z",
                 "--until", "2026-12-01T00:00:00Z",
             ])
 
-        self.assertEqual(result, 1)
+        self.assertEqual(result, 2)
         self.assertIn("REQUIRED_CONTEXT_INVENTORY unrecorded", output.getvalue())
         self.assertIn("required failure", output.getvalue())
         self.assertEqual(api_instance.required_contexts_at.call_count, 2)
@@ -1532,20 +1558,176 @@ class WindowAndRatchetTests(unittest.TestCase):
         ):
             result = detector.main([
                 "--baseline", baseline_path,
+                "--context-producers", PRODUCERS_PATH,
                 "--since", "2026-11-01T00:00:00Z",
                 "--until", "2026-12-02T00:00:00Z",
             ])
 
         rendered = output.getvalue()
-        # MISSING is observational only and does not contribute to the ratchet.
-        self.assertEqual(result, 0)
+        # MISSING is observational only and does not contribute to the red
+        # ratchet. These contexts have no verified producer/applicability
+        # evidence, so the audit remains fail-closed.
+        self.assertEqual(result, 2)
         self.assertNotIn(
             f"RED_REQUIRED_MERGE {old_pull['merge_commit_sha']} "
             "Merge group coverage",
             rendered,
         )
         self.assertIn(
-            f"RED_REQUIRED_MERGE {new_pull['merge_commit_sha']} "
+            f"{detector.CLASSIFICATION_UNVERIFIABLE_REQUIRED} "
+            f"{new_pull['merge_commit_sha']} "
             "Merge group coverage MISSING",
             rendered,
+        )
+
+
+class ProducerClassificationIntegrationTests(unittest.TestCase):
+    CONTEXT = "Merge group coverage"
+
+    def producer(self):
+        return {
+            self.CONTEXT: {
+                "context": self.CONTEXT,
+                "workflow": ".github/workflows/merge-group-coverage.yml",
+                "workflow_name": "Merge group coverage",
+                "producer_kind": "job",
+                "producer_name": "merge-group-coverage",
+                "producer_display_name": "Merge group coverage",
+                "first_add_commit": (
+                    "2ca9bcaabede40b33267b12ba77ab48c8252b391"
+                ),
+                "first_add_at": "2026-11-30T16:05:27Z",
+                "evidence": (
+                    "git-first-add+workflow-job-name-verified"
+                ),
+            }
+        }
+
+    def finding(self, conclusion="failure"):
+        return detector.Finding(
+            merge_sha=MERGE_SHA,
+            head_sha=HEAD_SHA,
+            context=self.CONTEXT,
+            conclusion=conclusion,
+            completed_at=(
+                "MISSING" if conclusion == "MISSING" else COMPLETED_AT
+            ),
+            merged_at="2026-11-30T16:31:22Z",
+        )
+
+    def test_unverifiable_failure_is_not_added_to_red_ratchet(self):
+        finding = self.finding("failure")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=False,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(
+            classification,
+            "UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+        self.assertEqual(classified.conclusion, "failure")
+        self.assertEqual(detector._red_findings([classified]), [])
+
+    def test_verified_failure_enters_red_ratchet(self):
+        finding = self.finding("failure")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=True,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(classification, "RED_REQUIRED_MERGE")
+        self.assertEqual(detector._red_findings([classified]), [classified])
+
+    def test_missing_run_is_not_red_even_when_applicability_verified(self):
+        finding = self.finding("MISSING")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=True,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(classification, "MISSING_REQUIRED_CHECK")
+        self.assertEqual(detector._red_findings([classified]), [])
+
+    def test_unknown_producer_takes_precedence(self):
+        finding = self.finding("failure")
+
+        self.assertEqual(
+            detector.classify_finding(
+                finding,
+                {},
+                required_applicability_verified=True,
+            ),
+            "UNVERIFIABLE_PRODUCER",
+        )
+
+    def test_pre_introduction_takes_precedence_over_unverified_applicability(self):
+        finding = detector.Finding(
+            merge_sha=MERGE_SHA,
+            head_sha=HEAD_SHA,
+            context=self.CONTEXT,
+            conclusion="MISSING",
+            completed_at="MISSING",
+            merged_at="2026-11-30T16:05:26Z",
+        )
+
+        self.assertEqual(
+            detector.classify_finding(
+                finding,
+                self.producer(),
+                required_applicability_verified=False,
+            ),
+            "NOT_YET_INTRODUCED",
+        )
+
+    def test_render_uses_classification_label(self):
+        finding = self.finding("failure")
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification="UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+
+        self.assertTrue(
+            classified.render().startswith(
+                "UNVERIFIABLE_REQUIRED_APPLICABILITY "
+            )
+        )
+        self.assertNotIn("RED_REQUIRED_MERGE", classified.render())
+
+    def test_schema_preserves_raw_failure_and_classification(self):
+        finding = self.finding("failure")
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification="UNVERIFIABLE_REQUIRED_APPLICABILITY",
+            producer_first_add_at="2026-11-30T16:05:27Z",
+            required_applicability="UNVERIFIED",
+        )
+
+        payload = classified.to_dict()
+
+        self.assertEqual(payload["type"], "RED_REQUIRED_MERGE")
+        self.assertEqual(
+            payload["classification"],
+            "UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+        self.assertEqual(payload["raw_conclusion"], "failure")
+        self.assertEqual(payload["conclusion"], "failure")
+        self.assertEqual(
+            payload["required_applicability"],
+            "UNVERIFIED",
         )
