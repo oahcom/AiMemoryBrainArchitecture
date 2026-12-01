@@ -1,3 +1,24 @@
+---
+document_metadata:
+  domain: architecture
+  role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 # Technology Architecture Blueprint
 
 - Document ID: TAB-001
@@ -728,3 +749,45 @@ Only after ADRs and prototype evidence are reviewed may A record the selected st
 - [ ] Required ADRs, prototypes, and implementation gates are listed.
 
 **Current conclusion:** The project has a coherent candidate technology architecture for a local-first Rust implementation. The first recommended implementation shape is a modular monolith, transactional local store, content-addressed blob storage, rebuildable lexical/vector indexes, bounded in-process caches, and an optional isolated model worker. The concrete database, index, inference backend, wire encoding, cryptography, and quantitative resource limits are not frozen until owner review and reproducible validation.
+
+## TAB-001 Freeze Gates (TAB-G1..G5) & Vertical Slice E2E-VS-01
+
+**TAB-001 Freeze Rule:** TAB-G1 through TAB-G5 remain mandatory, independently verifiable freeze gates; passing one gate MUST NOT be interpreted as passing any other gate or as authorization to bypass outstanding acceptance requirements.
+
+**TAB-G1 — Contract Freeze:** Required domain boundaries, terminology, ownership, invariants, and cross-module interfaces MUST be explicitly documented and accepted by their accountable owners.
+
+**TAB-G2 — Data and Persistence Freeze:** Canonical Memory ownership, identity, lifecycle, consistency, retention, and deletion semantics MUST be specified without unresolved ownership conflicts.
+
+**TAB-G3 — API and Protocol Freeze:** Public interfaces, schemas, versioning, error semantics, idempotency, and compatibility obligations MUST have explicit contracts and validation criteria.
+
+**TAB-G4 — Security and Governance Freeze:** Authorization, capability boundaries, auditability, privacy, and global Forget obligations MUST have testable acceptance criteria.
+
+**TAB-G5 — Evidence and Release Freeze:** Required automated tests, integration evidence, operational checks, owner sign-offs, and release criteria MUST be satisfied before declaring the architecture frozen.
+
+**Transaction Boundaries (Tx-A..D):**
+
+- **Tx-A — Ingress Acceptance:** Validate request identity, protocol compatibility, authorization, and idempotency before accepting an ingress operation.
+- **Tx-B — Canonical Persistence:** Commit canonical state through the designated storage boundary with defined atomicity and failure semantics.
+- **Tx-C — Context Compilation:** Construct context from authorized, policy-compliant canonical data without granting downstream consumers direct persistence authority.
+- **Tx-D — Adapter Delivery:** Deliver protocol-compliant results through adapters while preserving correlation, error, and authorization semantics.
+
+**E2E-VS-01 — Vertical Slice Contract:**
+
+The initial vertical slice MUST use four explicitly separated crates:
+
+1. `brain-ingress` — request validation, authorization handoff, protocol normalization, and ingress orchestration.
+2. `brain-storage` — canonical persistence, transactional boundaries, consistency, and governed storage operations.
+3. `brain-context` — authorized retrieval, context compilation, and derived-context lifecycle management.
+4. `brain-adapter-sdk` — protocol-facing SDK contracts, types, and integration interfaces.
+
+`brain-adapter-sdk` MUST depend only on protocol and domain contracts required for adapter integration; it MUST NOT own, access through direct persistence APIs, or directly write Canonical Memory.
+
+The four-crate naming and responsibility boundaries MUST align with the crate map specified in §6.1 and §10.1; `brain-adapter` is replaced by `brain-adapter-sdk` for this vertical slice.
+
+**TEC-006 — Initial Index Prototype Qualification:**
+
+SQLite FTS5 is selected solely as a **CANDIDATE** implementation choice for the initial E2E-VS-01 prototype, intended to validate the vertical-slice integration path and retrieval behavior.
+
+This prototype selection does NOT establish a frozen technical baseline, mandate SQLite FTS5 for production, freeze the indexing architecture, or constitute approval of any final index technology. Index selection remains subject to explicit technical evaluation, performance evidence, operational requirements, and the applicable owner acceptance and freeze gates.
+
+**Freeze Boundary:** E2E-VS-01 demonstrates an integration path, not completion of TAB-G1..G5; no architecture-wide freeze, production-readiness declaration, or technology-selection approval may be inferred solely from a passing vertical-slice execution.

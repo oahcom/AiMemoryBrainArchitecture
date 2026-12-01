@@ -261,7 +261,7 @@ If the current GitHub plan/visibility does not support required controls for thi
 
 **Measured platform state, `2026-11-25`, from `GET /repos/oahcom/AiMemoryBrainArchitecture` and `GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` (HTTP 200).** This is a dated measurement, not a standing assertion; re-read it before relying on it. The repository reports `private: false`, `visibility: public`, so the plan/visibility limitation above is moot here and is not available as a ground for BLOCKED.
 
-- **Status checks — enforced.** 19 platform-required contexts, `strict: true`, `enforce_admins: {enabled: true}`, `allow_force_pushes: {enabled: false}`, `allow_deletions: {enabled: false}`. A required check that fails or is absent on the exact Head cannot merge through the normal path. The 19 platform-required contexts are included in the declaration below, which also contains the additional documented context `Protection fingerprint`. All 20 declared contexts must be produced by a workflow in this tree; only the 19 platform-required contexts are subject to the merge-group wiring requirement:
+- **Status checks — enforced.** 21 platform-required contexts, `strict: true`, `enforce_admins: {enabled: true}`, `allow_force_pushes: {enabled: false}`, `allow_deletions: {enabled: false}`. A required check that fails or is absent on the exact Head cannot merge through the normal path. The 21 platform-required contexts are included in the declaration below, which also contains the additional documented context `Protection fingerprint`. All 22 declared contexts must be produced by a workflow in this tree; only the 21 platform-required contexts are subject to the merge-group wiring requirement:
 
 <!-- declared-check-contexts: read by scripts/check_declared_check_contexts.py -->
 ```text
@@ -286,6 +286,9 @@ Session identity preflight
 Protection fingerprint
 Work-item claim uniqueness
 Required context drift
+Merge group coverage
+Claim authority drift
+Merge group payload dependencies
 ```
 
 - **Pull-request reviews — not enforced.** `required_pull_request_reviews` is absent from the protection payload (the key is not present, not `null`). This is not an unset flag waiting to be flipped: the repository has one write identity, so `author == merger == approver` at the account layer, and requiring an approving review would deadlock every PR. `required_conversation_resolution` is also `{enabled: false}`. No PR body, workflow comment, label or AI self-review may be read as a review gate this repository does not have; §6.1 remains a process requirement only.

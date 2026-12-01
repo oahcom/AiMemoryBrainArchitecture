@@ -6,6 +6,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from check_required_context_drift import (
@@ -22,6 +23,8 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.root = Path(self.temp_dir.name)
         self.snapshot_path = Path("snapshot.json")
         self.declaration_path = Path("governance.md")
+        self.baseline_path = Path("baseline.yaml")
+        self.write_baseline([])
 
     def write_snapshot(self, contexts, path=None):
         path = path or self.snapshot_path
@@ -106,6 +109,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         offline=False,
         diff_base=None,
         read_ref_file=None,
+        require_clean=False,
     ):
         result = evaluate(
             root=self.root,
@@ -115,6 +119,8 @@ class RequiredContextDriftTests(unittest.TestCase):
             api_get=api_get,
             diff_base=diff_base,
             read_ref_file=read_ref_file,
+            baseline_path=self.baseline_path,
+            require_clean=require_clean,
         )
         output = io.StringIO()
         print_result(result, output)
@@ -190,6 +196,54 @@ class RequiredContextDriftTests(unittest.TestCase):
         )
 
         return code, output, result
+
+    def write_baseline(self, entries):
+        destination = self.root / self.baseline_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+
+        if not entries:
+            destination.write_text("[]\n", encoding="utf-8")
+            return
+
+        lines = []
+        for entry in entries:
+            lines.append("- context: " + json.dumps(entry["context"]))
+            lines.append(
+                "  violation_type: "
+                + json.dumps(entry["violation_type"])
+            )
+            lines.append("  reason: " + json.dumps(entry["reason"]))
+            lines.append(
+                "  work_item_id: " + json.dumps(entry["work_item_id"])
+            )
+            lines.append("  expires_on: " + json.dumps(entry["expires_on"]))
+
+        destination.write_text(
+            "\n".join(lines) + "\n",
+            encoding="utf-8",
+        )
+
+    @staticmethod
+    def baseline_entry(
+        context="Context B",
+        violation_type="missing_from_snapshot",
+        reason="Tracked debt for regression testing",
+        work_item_id="AID-2026-477",
+        expires_on=None,
+    ):
+        if expires_on is None:
+            expires_on = (
+                datetime.now(timezone.utc).date()
+                + timedelta(days=7)
+            ).isoformat()
+
+        return {
+            "context": context,
+            "violation_type": violation_type,
+            "reason": reason,
+            "work_item_id": work_item_id,
+            "expires_on": expires_on,
+        }
 
     # Original twelve regression cases.
 
@@ -437,6 +491,8 @@ class RequiredContextDriftTests(unittest.TestCase):
     # Ratchet regression cases.
 
     def test_same_violation_on_both_sides_passes(self):
+        self.write_baseline([self.baseline_entry()])
+
         code, output, result = self.ratchet(
             ["Context A"],
             ["Context A"],
@@ -452,6 +508,11 @@ class RequiredContextDriftTests(unittest.TestCase):
         )
         self.assertNotIn("NEW ", output)
         self.assertEqual(result["status"], "PASS")
+        self.assertIn(
+            "BASELINE-DEBT-ACCEPTED missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertIn("work_item_id=AID-2026-477", output)
 
     def test_repaired_base_violation_passes(self):
         code, output, result = self.ratchet(
@@ -509,6 +570,19 @@ class RequiredContextDriftTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "VIOLATION")
         self.assertIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+        # The public blocking collection must retain the new violation.
+        self.assertIn(
+            "missing_from_snapshot: Context B",
+            result["violations"],
+        )
+        self.assertEqual(
+            sum(
+                line.startswith("NEW ")
+                for line in output.splitlines()
+            ),
+            1,
+        )
 
     def test_different_base_and_candidate_violations(self):
         code, output, result = self.ratchet(
@@ -789,6 +863,288 @@ class RequiredContextDriftTests(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
+
+    # Baseline debt regression cases.
+
+    def test_ratchet_debt_without_baseline_entry_is_violation(self):
+        self.write_baseline([])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn(
+            "UNDECLARED_BASELINE_DEBT: missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertIn(
+            "::error::UNDECLARED_BASELINE_DEBT: "
+            "missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertEqual(
+            result["debt_violations"],
+            ["missing_from_snapshot: Context B"],
+        )
+
+    def test_unexpired_baseline_entry_accepts_matching_debt(self):
+        entry = self.baseline_entry()
+        self.write_baseline([entry])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertIn(
+            "BASELINE-DEBT-ACCEPTED missing_from_snapshot: Context B "
+            f"expires_on={entry['expires_on']} "
+            "work_item_id=AID-2026-477",
+            output,
+        )
+        self.assertEqual(result["violations"], [])
+        self.assertEqual(len(result["accepted_debts"]), 1)
+
+    def test_expired_baseline_entry_is_violation(self):
+        yesterday = (
+            datetime.now(timezone.utc).date() - timedelta(days=1)
+        ).isoformat()
+        self.write_baseline([
+            self.baseline_entry(expires_on=yesterday)
+        ])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn(
+            "EXPIRED_BASELINE_DEBT: missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertIn(
+            f"expires_on={yesterday}",
+            output,
+        )
+
+    def test_stale_baseline_entry_is_violation(self):
+        entry = self.baseline_entry(
+            context="Context Z",
+            work_item_id="AID-2026-477",
+        )
+        self.write_baseline([entry])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn(
+            "STALE_BASELINE_DEBT: missing_from_snapshot: Context Z "
+            "work_item_id=AID-2026-477",
+            output,
+        )
+        self.assertIn(
+            "::error::STALE_BASELINE_DEBT: missing_from_snapshot: "
+            "Context Z work_item_id=AID-2026-477",
+            output,
+        )
+
+    def test_expiration_date_equal_to_today_remains_valid(self):
+        today = datetime.now(timezone.utc).date().isoformat()
+        entry = self.baseline_entry(expires_on=today)
+        self.write_baseline([entry])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertIn(
+            "BASELINE-DEBT-ACCEPTED missing_from_snapshot: Context B "
+            f"expires_on={today} work_item_id=AID-2026-477",
+            output,
+        )
+
+    def test_invalid_expiration_date_returns_incomplete(self):
+        for invalid_date in ("2026-13-45", "2026/12/15"):
+            with self.subTest(expires_on=invalid_date):
+                self.write_snapshot(["Context A"])
+                self.write_declaration(["Context A"])
+                self.write_baseline([
+                    self.baseline_entry(expires_on=invalid_date)
+                ])
+                reader, _ = self.base_reader(
+                    ["Context A"],
+                    ["Context A"],
+                )
+
+                code, output, result = self.run_evaluation(
+                    api_get=lambda path: self.protection_payload(
+                        ["Context A"]
+                    ),
+                    diff_base="origin/main",
+                    read_ref_file=reader,
+                )
+
+                self.assertEqual(code, 2)
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertIn("expires_on", output)
+                self.assertIn(
+                    "REQUIRED CONTEXT DRIFT: INCOMPLETE",
+                    output,
+                )
+
+    def test_require_clean_without_debt_passes(self):
+        self.write_baseline([])
+
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+            require_clean=True,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["debt_violations"], [])
+        self.assertEqual(result["violations"], [])
+        self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
+
+    def test_require_clean_blocks_debt_even_with_unexpired_entry(self):
+        entry = self.baseline_entry()
+        self.write_baseline([entry])
+
+        code, output, result = self.ratchet(
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A"],
+            ["Context A", "Context B"],
+        )
+
+        # Re-evaluate with require_clean enabled, retaining the same fixtures.
+        reader, _ = self.base_reader(
+            ["Context A"],
+            ["Context A"],
+        )
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(
+                ["Context A", "Context B"]
+            ),
+            diff_base="origin/main",
+            read_ref_file=reader,
+            require_clean=True,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn(
+            "UNDECLARED_BASELINE_DEBT: missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertNotIn("BASELINE-DEBT-ACCEPTED", output)
+
+    def test_absolute_mode_debt_without_baseline_is_violation(self):
+        self.write_baseline([])
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A", "Context B"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(
+                ["Context A", "Context B"]
+            ),
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(result["status"], "VIOLATION")
+        self.assertIn("mode=absolute", output)
+        self.assertIn(
+            "UNDECLARED_BASELINE_DEBT: missing_from_snapshot: Context B",
+            output,
+        )
+        self.assertIn(
+            "::error::UNDECLARED_BASELINE_DEBT: "
+            "missing_from_snapshot: Context B",
+            output,
+        )
+
+    def test_missing_baseline_file_returns_incomplete(self):
+        (self.root / self.baseline_path).unlink()
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn("Baseline file does not exist", output)
+        self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+
+    def test_baseline_entry_missing_required_field_returns_incomplete(self):
+        destination = self.root / self.baseline_path
+        destination.write_text(
+            "- context: Context B\n"
+            "  violation_type: missing_from_snapshot\n"
+            "  work_item_id: AID-2026-477\n"
+            "  expires_on: 2026-12-31\n",
+            encoding="utf-8",
+        )
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn("missing fields: reason", output)
+
+    def test_baseline_invalid_violation_type_returns_incomplete(self):
+        entry = self.baseline_entry(
+            violation_type="not_a_valid_violation",
+        )
+        self.write_baseline([entry])
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=lambda path: self.protection_payload(["Context A"]),
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertIn("invalid violation_type", output)
 
 
 if __name__ == "__main__":

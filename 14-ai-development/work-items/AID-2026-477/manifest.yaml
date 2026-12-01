@@ -1,0 +1,185 @@
+work_item_id: AID-2026-477
+prompt_sha256: "98f80f85e89a10dd971c821a7441281e946d10dbaaad0fcc00a14cf0daae3985"
+prompt_file: "14-ai-development/work-items/AID-2026-477/prompt-v1.md"
+prompt_file_blob_sha: "e10f53f8c9f9421fd35a9038c2c5e681f6becd41"
+prompt_commit_trace_initial_registration: true
+
+title: "Enforce required-context baseline debt expiry and main-branch convergence"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work introduces an enforceable expiry requirement for required-context
+  baseline debt. Incorrect debt-set definitions, date comparisons, baseline
+  entry matching, or --require-clean behavior could allow genuine required-
+  context drift to pass or incorrectly reject a legitimate repository state.
+  The implementation is constrained to the required-context drift detector,
+  its regression tests, the dedicated workflow, the required-context snapshot,
+  the new baseline file, and the AID-2026-477 work-item records. The governance
+  declaration block is already converged on origin/main by AID-2026-512 and
+  is not modified by this work item. No branch protection or repository
+  rulesets are modified.
+status: DRAFT
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dac5e639dc4927a917e18fd47c87287521d59f6b"
+tracking_issue: "#1885"
+
+scope:
+  summary: >-
+    Bring the repository required-context snapshot into alignment with the
+    22 platform-required contexts and prevent historical ratchet baseline
+    debt from persisting indefinitely. The governance declaration block has
+    already been converged to 23 lines on origin/main by AID-2026-512 / PR
+    #1863 and is not modified by this work item. Define explicit, expiring
+    baseline debt entries; fail closed for undeclared, expired, stale, or
+    invalid baseline state; and provide --require-clean for an absolute
+    clean-state check. Add a push-only main-branch workflow job that requires
+    clean state. Extend the regression suite to 41 passing tests and record
+    the implementation and verification evidence.
+  in_scope:
+    - "Update scripts/ci/config/main-required-contexts.json from 19 entries to all 22 platform-required contexts, appending Required context drift, Merge group coverage, and Claim authority drift in platform order."
+    - "Confirm that the declared-check-contexts block on origin/main was converged to 23 lines by AID-2026-512 / PR #1863; this work item does not modify 14-ai-development/PR-GOVERNANCE-001.md."
+    - "Add scripts/ci/config/required-context-drift-baseline.yaml as the explicit required-context baseline debt registry."
+    - "Define DEBT as the intersection of the ratchet's pre-existing violations and the candidate's absolute violations."
+    - "Define the absolute candidate violation set independently of the ratchet difference so baseline entries cannot hide candidate-state violations."
+    - "Require every accepted debt entry to identify its context, violation_type, reason, work_item_id, and UTC expires_on date."
+    - "Treat expires_on as inclusive: an entry is valid through its stated UTC expiry date and expired after that date."
+    - "Fail closed when a candidate violation is not declared in the baseline."
+    - "Fail closed when a matching baseline entry has expired."
+    - "Fail closed when a baseline entry is stale and no longer matches current debt."
+    - "Fail closed when the baseline file or any required entry is missing, malformed, invalid, or unparseable."
+    - "Add --require-clean to reject all remaining debt, including debt that otherwise has a matching unexpired baseline entry."
+    - "Add a push-only Required context drift baseline workflow job for main that invokes the checker with --require-clean."
+    - "Extend the regression suite to 41 tests, including baseline matching, expiry, stale entries, malformed data, and require-clean behavior."
+    - "Record the implementation, test results, session identity, prompt archive metadata, and PR evidence in the AID-2026-477 work-item records."
+  files_out_of_scope:
+    - "Changing GitHub branch protection, required status-check settings, or repository rulesets."
+    - "Changing scripts/ci/baselines/claim-authority-drift.txt."
+    - "Changing any workflow other than .github/workflows/required-context-drift.yml."
+    - "Modifying 14-ai-development/PR-GOVERNANCE-001.md; its declared-check-contexts block is already converged on origin/main by AID-2026-512 / PR #1863."
+    - "Claiming GitHub Actions CI success without an observed result for the exact PR head."
+    - "Claiming independent review or Owner acceptance without recorded evidence."
+    - "Claiming that platform enforcement or branch-protection configuration has been changed."
+  change_boundary: >-
+    The implementation changes the required-context drift detector and its
+    tests, the dedicated required-context workflow, the required-context
+    snapshot, the new required-context baseline YAML, and the AID-2026-477
+    work-item records and index. The declared-check-contexts block in
+    14-ai-development/PR-GOVERNANCE-001.md was already converged to 23 lines
+    by AID-2026-512 / PR #1863 on origin/main; this work item does not modify
+    that file. It does not change branch protection, repository rulesets,
+    the claim-authority-drift baseline, or other workflows.
+
+evidence:
+  - "Tracking Issue #1885: Enforce required-context baseline debt expiry and main-branch convergence."
+  - "Implementation branch: feat/2026-12-01-required-context-baseline-debt, rebased onto origin/main."
+  - "Rebased base commit: dac5e639dc4927a917e18fd47c87287521d59f6b (origin/main at dac5e639d, recorded by the executor from git rev-parse)."
+  - "AID-2026-512 / PR #1863 converged the declared-check-contexts block in 14-ai-development/PR-GOVERNANCE-001.md to 23 lines on origin/main; this work item does not modify that file."
+  - "Platform required contexts: 22; repository snapshot before this work item: 19 entries; governance declaration block on origin/main: 23 lines."
+  - "Implementing ChatGPT conversation id: 6b0dd991-a2f4-83ec-bb1b-a81ed0690814; account: acct3."
+  - "The local regression suite reports: Ran 41 tests in 0.109s / OK."
+  - "python scripts/ci/test_check_required_context_drift.py -> Ran 41 tests in 0.109s / OK."
+  - "python scripts/ci/check_required_context_drift.py --offline -> mode=absolute / source=offline / declared_only=Protection fingerprint / REQUIRED CONTEXT DRIFT: PASS."
+  - "python scripts/ci/check_required_context_drift.py -> mode=absolute / source=protection / declared_only=Protection fingerprint / REQUIRED CONTEXT DRIFT: PASS (no missing_from_snapshot, no extra_in_snapshot)."
+  - "python scripts/ci/check_required_context_drift.py --diff-base origin/main -> mode=ratchet / source=protection / declared_only=Protection fingerprint; BASELINE missing_from_snapshot: Claim authority drift; BASELINE missing_from_snapshot: Merge group coverage; BASELINE missing_from_snapshot: Required context drift; REQUIRED CONTEXT DRIFT: PASS (no NEW)."
+  - "python scripts/ci/check_required_context_drift.py --require-clean -> mode=absolute / source=protection / REQUIRED CONTEXT DRIFT: PASS."
+  - "python scripts/check_declared_check_contexts.py -> CONTEXT COUNTS: declared=23 required=22 produced=74; required_not_declared=[] / declared_not_produced=[] / DECLARED CHECK CONTEXTS: PASS."
+  - "The ratchet run observed three pre-existing BASELINE missing_from_snapshot violations and no NEW violations; the baseline expiry mechanism makes accepted debt explicit and time-bounded."
+  - "The exact PR Head SHA, prompt archive SHA-256, prompt byte count, and prompt Git blob SHA are intentionally represented by mechanical-replacement placeholders until the executor computes and inserts those values."
+  - "GitHub Actions CI for the exact PR head, independent review, and Owner acceptance are not claimed by this record."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-477/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-477/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-477/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-477/prompt-v1.md"
+    relationship: evidence
+  - path: "scripts/ci/check_required_context_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_drift.py"
+    relationship: code
+  - path: ".github/workflows/required-context-drift.yml"
+    relationship: implementation
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: schema
+  - path: "scripts/ci/config/required-context-drift-baseline.yaml"
+    relationship: schema
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented expiring required-context baseline debt handling and
+    --require-clean enforcement. The repository snapshot now contains all
+    22 platform-required contexts, increased from 19 by appending Required
+    context drift, Merge group coverage, and Claim authority drift in
+    platform order. The declared-check-contexts block was already converged
+    to 23 lines on origin/main by AID-2026-512 / PR #1863 and is not changed
+    by this work item. The new baseline YAML defines explicit debt entries
+    with expiry dates and required metadata. Ratchet debt is distinguished
+    from the candidate's absolute violation set; unlisted, expired, stale,
+    or invalid baseline state fails closed, while --require-clean rejects
+    all remaining debt. The dedicated workflow has a push-only main-branch
+    job that invokes the clean-state check. The regression suite reports
+    41 passing tests. All six supplied post-rebase local verification
+    commands passed with the exact outputs recorded in this manifest.
+    GitHub Actions CI for the exact PR head, independent review, and Owner
+    acceptance remain unclaimed.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/check_required_context_drift.py"
+    - "scripts/ci/test_check_required_context_drift.py"
+    - ".github/workflows/required-context-drift.yml"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/config/required-context-drift-baseline.yaml"
+    - "14-ai-development/work-items/AID-2026-477/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-477/evidence.md"
+    - "14-ai-development/work-items/AID-2026-477/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-477/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_check_required_context_drift.py — Ran 41 tests in 0.109s / OK."
+    - "python scripts/ci/check_required_context_drift.py --offline — mode=absolute / source=offline / declared_only=Protection fingerprint / REQUIRED CONTEXT DRIFT: PASS."
+    - "python scripts/ci/check_required_context_drift.py — mode=absolute / source=protection / declared_only=Protection fingerprint / REQUIRED CONTEXT DRIFT: PASS; no missing_from_snapshot, no extra_in_snapshot."
+    - "python scripts/ci/check_required_context_drift.py --diff-base origin/main — mode=ratchet / source=protection / declared_only=Protection fingerprint; three BASELINE missing_from_snapshot entries (Claim authority drift, Merge group coverage, Required context drift); REQUIRED CONTEXT DRIFT: PASS (no NEW)."
+    - "python scripts/ci/check_required_context_drift.py --require-clean — mode=absolute / source=protection / REQUIRED CONTEXT DRIFT: PASS."
+    - "python scripts/check_declared_check_contexts.py — CONTEXT COUNTS: declared=23 required=22 produced=74; required_not_declared=[] / declared_not_produced=[] / DECLARED CHECK CONTEXTS: PASS."
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1885"
+    implementing_ai_session: "6b0dd991-a2f4-83ec-bb1b-a81ed0690814"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-477/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-477/prompt-v1.md"
+    executed_prompt_sha256: "98f80f85e89a10dd971c821a7441281e946d10dbaaad0fcc00a14cf0daae3985"
+    executed_prompt_bytes: 217537
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "6b0dd991-a2f4-83ec-bb1b-a81ed0690814"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review and Owner acceptance have not been obtained. The local verification results do not establish GitHub Actions CI success for the exact PR head or platform-level enforcement."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
