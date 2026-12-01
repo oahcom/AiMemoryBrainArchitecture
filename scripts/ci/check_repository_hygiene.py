@@ -523,6 +523,114 @@ def is_root_scratch_path(path):
     )
 
 
+# Registration categories for a new file. `source` and `document` are suffix
+# classes: an existing suffix rule already admits them, so a file in either
+# class never needs an exact-path rule. `config` and `data` are exact-path
+# classes: the whole value of those rules is that a reviewer can read the one
+# path in the diff, so a prefix, a directory or a glob never registers.
+REGISTRATION_CATEGORIES = (
+    "source",
+    "document",
+    "config",
+    "data",
+)
+
+REGISTRATION_CATEGORY_SUFFIXES = {
+    "source": ALLOWED_SOURCE_SUFFIXES,
+    "document": ALLOWED_DOCUMENT_SUFFIXES,
+}
+
+# Working-copy and build output directories. Nothing under these is repository
+# content whatever its suffix, so they are refused before any category rule is
+# consulted -- registering `target/debug/x` as `data` must stay impossible.
+REFUSED_DIRECTORY_PREFIXES = (
+    "tmp/",
+    "target/",
+    "dist/",
+    "build/",
+    "node_modules/",
+)
+
+REGISTRATION_GLOB_CHARACTERS = "*?[]\\"
+
+# Windows drive-absolute form: `C:/x` and `C:\x` are both absolute.
+DRIVE_ABSOLUTE_RE = re.compile(r"[A-Za-z]:[\\/]")
+
+class RegistrationRefused(ValueError):
+    """A path may not be admitted under the requested registration category."""
+
+def validate_new_path_registration(path, category):
+    """Return the path a registration may add, or raise RegistrationRefused.
+
+    This is the one place a registration is judged. It deliberately reuses
+    `is_root_scratch_path` and `PROHIBITED_PATHS` instead of restating them, so
+    a registration can never admit a path the gate itself refuses. It does not
+    admit anything on its own: `is_allowed_new_path` stays the only admission
+    decision, and the registration tool may only produce rules that function
+    reads.
+    """
+    if category not in REGISTRATION_CATEGORIES:
+        raise RegistrationRefused(
+            f"unknown category '{category}'; expected one of "
+            + ", ".join(REGISTRATION_CATEGORIES)
+        )
+
+    if not path or not isinstance(path, str):
+        raise RegistrationRefused("path is empty")
+
+    if path.startswith(("/", "\\")) or DRIVE_ABSOLUTE_RE.match(path):
+        raise RegistrationRefused(
+            f"'{path}' is absolute; an admission rule is repository-relative"
+        )
+
+    if any(character in path for character in REGISTRATION_GLOB_CHARACTERS):
+        raise RegistrationRefused(
+            f"'{path}' contains a glob, separator or pattern character; "
+            "register the exact path, without wildcards"
+        )
+
+    parts = PurePosixPath(path).parts
+    if "." in parts or ".." in parts:
+        raise RegistrationRefused(
+            f"'{path}' is not normalised; '.' and '..' segments are not admitted"
+        )
+
+    if str(PurePosixPath(path)) != path:
+        raise RegistrationRefused(f"'{path}' is not a normalised repository path")
+
+    if path in PROHIBITED_PATHS or "/" + path in PROHIBITED_PATHS:
+        raise RegistrationRefused(f"'{path}' is a prohibited path")
+
+    if is_root_scratch_path(path):
+        raise RegistrationRefused(
+            f"'{path}' is a root-level underscore/dot scratch file"
+        )
+
+    if path.startswith(REFUSED_DIRECTORY_PREFIXES):
+        raise RegistrationRefused(
+            f"'{path}' is under a working-copy or build-output directory"
+        )
+
+    suffixes = REGISTRATION_CATEGORY_SUFFIXES.get(category)
+    suffix = PurePosixPath(path).suffix.lower()
+
+    if suffixes is not None:
+        if suffix not in suffixes:
+            raise RegistrationRefused(
+                f"'{path}' is not a {category} file; a {category} registration "
+                "must carry an admitted suffix, and a suffix class is not "
+                "registered per path"
+            )
+        return path
+
+    if suffix in ALLOWED_SOURCE_SUFFIXES or suffix in ALLOWED_DOCUMENT_SUFFIXES:
+        raise RegistrationRefused(
+            f"'{path}' is already admitted by a suffix rule; an exact "
+            f"'{category}' rule would duplicate the policy"
+        )
+
+    return path
+
 def check_prohibited_head_paths(head_paths):
     violations = []
     for prohibited_path in PROHIBITED_PATHS:

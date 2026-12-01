@@ -608,3 +608,74 @@ The second line was the control: dispatch works for a workflow that *was* on
 the `pull_request` trigger. The evidence in §7.4 remains execution of the exact
 step bodies rather than a quoted green check run, and this document does not
 present it as one.
+
+
+## 8. Repository hygiene: new file admission
+
+`Repository hygiene (hard gate)` refuses every new tree path that no admission
+rule covers. The message is `new-file admission violation: no allowlist rule
+for '<path>'` and the exit code is 1. This section is the registration
+procedure that used to exist only inside the checker's comments.
+
+### 8.1 What the policy is
+
+The policy is a positive allowlist in `scripts/ci/check_repository_hygiene.py`,
+in four shapes:
+
+| Shape | Constant | Admitted by |
+|---|---|---|
+| Source suffixes | `ALLOWED_SOURCE_SUFFIXES` (20) | the file suffix |
+| Document suffixes | `ALLOWED_DOCUMENT_SUFFIXES` (`.md`, `.rst`, `.adoc`) | the file suffix |
+| Exact configuration names | `ALLOWED_CONFIG_PATHS` | the whole path |
+| Exact data paths | `ALLOWED_DATA_PATHS`, plus the named `*_PATH` constants | the whole path |
+| Anchored shapes | the `*_RE` patterns | one regex, one directory level, one file name |
+
+`is_allowed_new_path()` is the only admission decision. A root-level file whose
+name starts with `_` or `.` is scratch and is refused before the allowlist is
+consulted, and `PROHIBITED_PATHS` is refused by name.
+
+### 8.2 How to register a new file
+
+`source` and `document` files are already admitted by their suffix and need no
+registration. A `config` or `data` file needs an exact path:
+
+```
+python scripts/ci/register_repository_hygiene_path.py \
+    --path <repository-relative-path> --class data
+```
+
+The command prints the diff and writes nothing. Add `--apply` to write the
+rule, then commit the checker change in the same pull request as the new file.
+The tool reuses `validate_new_path_registration()` in the checker, so it and
+the gate cannot disagree about what a registrable path is.
+
+### 8.3 What cannot be registered
+
+The tool refuses, and the gate keeps refusing, every one of these:
+
+- a glob, a prefix or a directory (`scripts/ci/config/**`, `**/*.yaml`);
+- an absolute path, a `..` segment or a backslash;
+- `PROHIBITED_PATHS`, a root-level `_`/`.` scratch file;
+- anything under `tmp/`, `target/`, `dist/`, `build/`, `node_modules/`;
+- a `source` registration for a non-source suffix, or a `document`
+  registration for a non-document suffix;
+- a suffix-class file, which is reported as already admitted instead of
+  gaining a redundant exact path.
+
+### 8.4 Change discipline
+
+1. Admission stays fail-closed. It is never downgraded to a warning: a warning
+   cannot stop a working-copy artefact or an unreviewed data file from landing.
+2. An admission change is a gate change: it goes through a normal pull request
+   and every required check, including this gate's own self-test.
+3. Every admission rule carries a positive case and a near-miss negative case.
+   A rule that cannot be shown to reject something is not admitted.
+4. No directory-wide allowance and no global `.yaml`/`.json` allowance. `source`
+   and `document` are the only suffix classes.
+5. Renaming, moving or nesting a file into an already-admitted location to avoid
+   registration is a bypass, not a registration.
+6. `scripts/ci/register_repository_hygiene_path.py` is an assistant maintained by
+   the repository-hygiene gate maintainer. It does not decide policy; the pull
+   request that adds a rule is the decision record, and it states the path, the
+   class, why no existing rule covers it, the exact scope of the new rule, and
+   the positive and negative evidence.

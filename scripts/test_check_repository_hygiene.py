@@ -1,6 +1,7 @@
 ﻿#!/usr/bin/env python3
 """Tests for the repository hygiene and new-file admission gates."""
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -1741,6 +1742,39 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
+    # T01: a working-copy path is not repository content. The refusal is
+    # asserted on the final admission decision, not on the registration tool's
+    # argument parsing: a rule added by hand must answer the same way.
+    def test_working_copy_txt_is_refused_by_admission(self):
+        base = self.seed_base()
+        path = "tmp/scratch.txt"
+        head = self.commit({path: "scratch\n"})
+
+        self.assert_admission_fails(base, head, path)
+
+    # T02: build output is refused by the same decision.
+    def test_build_output_path_is_refused_by_admission(self):
+        base = self.seed_base()
+        path = "target/debug/x"
+        head = self.commit({path: "binary-ish\n"})
+
+        self.assert_admission_fails(base, head, path)
+
+    # T05: the prohibited path keeps its own verdict. The root scratch rule
+    # would also catch it, and both halves must be visible: the admission rule
+    # is not allowed to become the only reason `_dm.txt` is refused.
+    def test_prohibited_path_is_refused_by_admission_and_by_name(self):
+        base = self.seed_base()
+        head = self.commit({"_dm.txt": "prohibited\n"})
+
+        result = self.run_checker(base, head)
+        self.assertEqual(
+            result.returncode,
+            1,
+            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        )
+        self.assertIn("prohibited committed file '/_dm.txt'", result.stderr)
+
     # M22: nesting is not the registry shape. work-items/<ID>/nested/ is one
     # directory deeper than a manifest may live.
     def test_nested_work_item_manifest_is_rejected(self):
@@ -2535,6 +2569,179 @@ class RepositoryHygieneTests(unittest.TestCase):
             "unrecognized=0 violations=0",
             result.stdout,
         )
+
+
+TOOL = (
+    Path(__file__).resolve().parent
+    / "ci"
+    / "register_repository_hygiene_path.py"
+)
+
+class RegistrationToolTests(unittest.TestCase):
+    """T06-T15: the tool may only produce rules the gate itself reads."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name)
+        (self.root / "scripts" / "ci").mkdir(parents=True)
+        self.checker = (
+            self.root / "scripts" / "ci" / "check_repository_hygiene.py"
+        )
+        self.checker.write_text(
+            CHECKER.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        self.original = self.checker.read_text(encoding="utf-8")
+
+    def tearDown(self):
+        self.tempdir.cleanup()
+
+    def run_tool(self, *args):
+        return subprocess.run(
+            [sys.executable, str(TOOL), "--root", str(self.root), *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+            text=True,
+        )
+
+    def patched_checker(self):
+        spec = importlib.util.spec_from_file_location(
+            "patched_hygiene_checker",
+            self.checker,
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def assert_refused(self, path, category, fragment):
+        result = self.run_tool("--path", path, "--class", category)
+        self.assertEqual(
+            result.returncode,
+            2,
+            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        )
+        self.assertIn("registration refused", result.stderr)
+        self.assertIn(fragment, result.stderr)
+        self.assertEqual(
+            self.checker.read_text(encoding="utf-8"),
+            self.original,
+            msg="a refused registration must not touch the policy file",
+        )
+
+    # T15 (dry run half): the default is a diff and no write. A registration
+    # tool that edits a gate by default is a tool nobody can review.
+    def test_dry_run_reports_the_rule_without_writing_it(self):
+        path = "scripts/ci/config/base-health-allowlist.yaml"
+
+        result = self.run_tool("--path", path, "--class", "data")
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn(f'+    "{path}",', result.stdout)
+        self.assertIn("(dry run", result.stdout)
+        self.assertEqual(self.checker.read_text(encoding="utf-8"), self.original)
+
+    # T15: after --apply the gate's own admission function admits the path, and
+    # the rule is an exact set member rather than a pattern.
+    def test_apply_registers_an_exact_data_path_the_gate_admits(self):
+        path = "scripts/ci/config/base-health-allowlist.yaml"
+
+        result = self.run_tool("--path", path, "--class", "data", "--apply")
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        module = self.patched_checker()
+        self.assertIn(path, module.ALLOWED_DATA_PATHS)
+        self.assertTrue(module.is_allowed_new_path(path))
+        # The sibling YAML in the same directory stays refused: this is an
+        # exact path, not a directory allowance.
+        self.assertFalse(
+            module.is_allowed_new_path(
+                "scripts/ci/config/base-health-allowlist-extra.yaml"
+            )
+        )
+
+    # T10: registering twice does not duplicate the rule.
+    def test_second_registration_is_idempotent(self):
+        path = "scripts/ci/config/base-health-allowlist.yaml"
+        first = self.run_tool("--path", path, "--class", "data", "--apply")
+        self.assertEqual(first.returncode, 0, msg=first.stderr)
+        after_first = self.checker.read_text(encoding="utf-8")
+
+        second = self.run_tool("--path", path, "--class", "data", "--apply")
+
+        self.assertEqual(second.returncode, 0, msg=second.stderr)
+        self.assertIn("already admitted", second.stdout)
+        self.assertEqual(self.checker.read_text(encoding="utf-8"), after_first)
+        self.assertEqual(after_first.count(f'"{path}",'), 1)
+
+    # T06/T07: a directory pattern or a global suffix pattern is not a
+    # registration. Both are the widening the ruling forbids.
+    def test_glob_is_refused(self):
+        self.assert_refused(
+            "scripts/ci/config/**",
+            "config",
+            "pattern character",
+        )
+        self.assert_refused("**/*.yaml", "data", "pattern character")
+
+    # T08: a parent segment is not a repository path.
+    def test_parent_segment_is_refused(self):
+        self.assert_refused(
+            "../tmp/scratch.txt",
+            "data",
+            "not normalised",
+        )
+
+    # T09: an absolute path is not a repository path.
+    def test_absolute_path_is_refused(self):
+        self.assert_refused("C:/tmp/x.txt", "data", "is absolute")
+        self.assert_refused("/etc/passwd", "data", "is absolute")
+
+    # T11/T12: a category is not a bypass. Declaring a YAML file `source` or a
+    # Python file `document` must not admit it.
+    def test_category_cannot_override_the_suffix(self):
+        self.assert_refused("notes.yaml", "source", "is not a source file")
+        self.assert_refused("notes.py", "document", "is not a document file")
+
+    # T13: an unknown category is refused before any rule is produced.
+    def test_unknown_category_is_refused(self):
+        result = self.run_tool("--path", "a.bin", "--class", "binary")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("invalid choice", result.stderr)
+        self.assertEqual(self.checker.read_text(encoding="utf-8"), self.original)
+
+    # A suffix class needs no per-path rule, and the tool says so instead of
+    # adding a redundant exact path.
+    def test_suffix_class_reports_already_admitted(self):
+        result = self.run_tool("--path", "docs/NOTE.md", "--class", "document")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("already admitted", result.stdout)
+        self.assertEqual(self.checker.read_text(encoding="utf-8"), self.original)
+
+    # T01-T05: the path classes the gate exists to refuse are refused here
+    # first, under every category that would otherwise be able to admit them.
+    def test_working_copy_scratch_and_build_paths_are_refused(self):
+        self.assert_refused(
+            "tmp/scratch.txt",
+            "data",
+            "working-copy or build-output",
+        )
+        self.assert_refused(
+            "target/debug/x",
+            "data",
+            "working-copy or build-output",
+        )
+        self.assert_refused(
+            "_scratch.py",
+            "source",
+            "root-level underscore/dot scratch",
+        )
+        self.assert_refused(
+            ".scratch.py",
+            "document",
+            "root-level underscore/dot scratch",
+        )
+        self.assert_refused("_dm.txt", "data", "prohibited")
 
 
 if __name__ == "__main__":

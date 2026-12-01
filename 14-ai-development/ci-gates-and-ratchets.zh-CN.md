@@ -497,3 +497,60 @@ ubuntu-worker-diagnostics.yml@feat/t22-ci-gates -> HTTP 204 (accepted)
 该文件能否到达 `main`，而这由 #669 完成；#839 随后把同一批 Job 迁到托管 runner，并加上了
 `pull_request` 触发器。§7.4 的证据仍然是「对精确步骤体的执行」，
 而不是一条被引用出来的绿色 check run，本文也不把它当作那样来呈现。
+
+
+## 8. 仓库卫生：新文件准入
+
+`Repository hygiene (hard gate)` 会拒绝任何没有准入规则覆盖的新增树内路径。报错是
+`new-file admission violation: no allowlist rule for '<path>'`，退出码 1。本节就是过去只写在
+检查器注释里的登记流程。
+
+### 8.1 策略是什么
+
+策略是 `scripts/ci/check_repository_hygiene.py` 里的正向白名单，共四种形态：
+
+| 形态 | 常量 | 准入依据 |
+|---|---|---|
+| 源码后缀 | `ALLOWED_SOURCE_SUFFIXES`（20 个） | 文件后缀 |
+| 文档后缀 | `ALLOWED_DOCUMENT_SUFFIXES`（`.md`、`.rst`、`.adoc`） | 文件后缀 |
+| 精确配置名 | `ALLOWED_CONFIG_PATHS` | 完整路径 |
+| 精确数据路径 | `ALLOWED_DATA_PATHS` 及具名 `*_PATH` 常量 | 完整路径 |
+| 锚定形态 | 各 `*_RE` 正则 | 一条正则、一层目录、一个文件名 |
+
+`is_allowed_new_path()` 是唯一的准入判定。仓库根目录下以 `_` 或 `.` 开头的文件属于 scratch，
+在查白名单之前就被拒绝；`PROHIBITED_PATHS` 按名字拒绝。
+
+### 8.2 如何登记新文件
+
+`source` 与 `document` 文件已由后缀规则覆盖，不需要登记。`config` 与 `data` 文件需要精确路径：
+
+```
+python scripts/ci/register_repository_hygiene_path.py \
+    --path <仓库相对路径> --class data
+```
+
+命令只打印 diff，不写文件；加 `--apply` 才写入规则，然后把这个检查器改动与新增文件放在同一个
+pull request 里提交。工具复用检查器里的 `validate_new_path_registration()`，所以工具与门禁
+对「什么路径可以登记」不可能给出不同答案。
+
+### 8.3 哪些不能登记
+
+工具拒绝、门禁也继续拒绝以下全部情形：
+
+- 通配、前缀或目录（`scripts/ci/config/**`、`**/*.yaml`）；
+- 绝对路径、`..` 段、反斜杠；
+- `PROHIBITED_PATHS`、仓库根目录下 `_`/`.` 开头的 scratch 文件；
+- `tmp/`、`target/`、`dist/`、`build/`、`node_modules/` 下的任何路径；
+- 用 `source` 类别登记非源码后缀，或用 `document` 类别登记非文档后缀；
+- 后缀类文件——工具会报告「已准入」，而不是给它加一条多余的精确路径。
+
+### 8.4 变更纪律
+
+1. 准入保持 fail-closed，不降级为 warning：warning 拦不住工作副本残留物，也拦不住未经审查的数据文件。
+2. 准入改动就是门禁改动：走正常 pull request 和全部 required check，包含本门禁自己的自检。
+3. 每条准入规则都要带一个正向用例和一个近似路径的负向用例；无法证明会拒绝任何东西的规则不予准入。
+4. 不做目录级豁免，不做全局 `.yaml`/`.json` 豁免。后缀类只有 `source` 与 `document` 两类。
+5. 用改名、挪路径、塞进已准入目录来规避登记，属于绕过而不是登记。
+6. `scripts/ci/register_repository_hygiene_path.py` 是由仓库卫生门禁维护者维护的辅助工具，它不制定策略；
+   新增规则的 pull request 本身就是决策记录，须写明路径、类别、现有规则为何覆盖不到、新规则的精确范围，
+   以及正向与负向证据。
