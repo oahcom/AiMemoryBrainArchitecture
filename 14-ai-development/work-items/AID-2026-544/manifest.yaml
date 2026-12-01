@@ -68,9 +68,9 @@ documentation:
   - path: "scripts/ci/test_work_item_uniqueness_pr_bound.py"
     relationship: evidence
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
-    relationship: specification
+    relationship: normative
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
-    relationship: specification
+    relationship: normative
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
 
