@@ -99,3 +99,52 @@ PR #1960:
 No independent exact-head review is asserted by this record.
 
 No Owner acceptance is asserted by this record.
+
+## Rework: replay identity (2026-12-02)
+
+The first implementation treated a repeated `message_id` as a hard error
+(`DuplicateNegotiationMessageId`). That conflicts with two statements already on
+`main`:
+
+- `07-agent-integration/agent-integration-architecture-completion.md:143` — a
+  retryable mutation reuses the same owner-defined operation/idempotency
+  identity and reconciles before creating another logical operation.
+- `07-agent-integration/agent-integration-architecture-completion.md:272` —
+  replay/idempotency uses only owner-defined operation identity; MCP request IDs
+  and trace IDs are not idempotency keys.
+
+The H idempotency contract (`crates/bmcp-protocol/src/idempotency.rs`, PR #2064
+branch) names a five-dimensional `IdempotencyNamespace` and a `Duplicate`
+receipt disposition, not a protocol error.
+
+Reworked in branch `feat/agent-integration-h-replay-alignment` (head
+`6bc3d14fbaa27ca5a6679b4734379c0b4dbc4c83`), which is a rework of the same work
+item, not a new scope:
+
+- `NegotiationRequest` carries an `IdempotencyNamespace`
+  (`authority_ref`, `tenant_or_scope_ref`, `operation_kind`, `key_profile`,
+  `idempotency_key`), each dimension validated non-empty and length-bounded.
+- `message_id` is narrowed to a correlation id. It no longer establishes
+  idempotency identity.
+- `submit` returns `SubmitOutcome { message_id, replayed }` and reconciles:
+  same message id plus the same declaration is a replay; a different message id
+  under the same namespace resolves to the first session, also a replay.
+- `AdapterError::DuplicateNegotiationMessageId` is retained and narrowed to the
+  one case that is still an error: the same message id bound to a different
+  declaration.
+
+Local validation on that head, `CARGO_TARGET_DIR=D:\code\_targets\aimb`:
+
+- `cargo test -p agent-integration` — 36 + 2 + 19 + 6 + 24 tests passed, 87
+  total, 0 failed
+- `cargo clippy -p agent-integration --all-targets -- -D warnings` — exit 0
+- `cargo fmt -p agent-integration -- --check` — exit 0
+
+Tests in `crates/agent-integration/tests/negotiation.rs` grew from 16 to 24; the
+added cases cover same-id/same-declaration replay, same-id/different-declaration
+rejection, different-id/same-namespace replay, empty namespace dimension, and
+over-length namespace dimension. The 63 pre-existing crate tests are unchanged.
+
+No PR is opened for this branch: the repository has 84 open pull requests and the
+Actions quota is exhausted, so every new pull request would report red for
+reasons unrelated to this change.
