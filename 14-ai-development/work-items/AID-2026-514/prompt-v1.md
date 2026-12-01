@@ -170,7 +170,7 @@ Rules:
 - `--offline` does not permit a missing allowlist.
 - An empty `entries: []` is valid.
 
-### Offline and testability requirements
+## Offline and testability requirements
 
 `--check-runs-file` accepts either a raw API payload containing
 `check_runs` or a bare list of check runs. A payload without `check_runs`
@@ -182,7 +182,7 @@ Expose module-global `HTTP_FETCHER` with signature
 `(url, headers, context, timeout) -> (status, bytes)` and `SLEEP`, defaulting
 to `time.sleep`. Tests inject both so no network or real waiting is required.
 
-### Output and exit codes
+## Output and exit codes
 
 The summary line must always be last:
 
@@ -255,10 +255,10 @@ Repository: `oahcom/AiMemoryBrainArchitecture`
 
 Base branch: `main`
 
+Repository date: `2026-12-01`
+
 Original measured base SHA:
 `ada32fbb74a113f61e650b9b4dd8dbc87afd7968`
-
-Repository date: `2026-12-01`
 
 The latest check-runs API payload for the original measured base contained
 21 runs:
@@ -270,12 +270,12 @@ The latest check-runs API payload for the original measured base contained
 
 The `Work Item manifest schema (read-only baseline)` check failed at
 `main@ff14b1b39` and was success at `main@ada32fbb7`. A later measurement
-shows it failing again at `main@038d9ea50` for manifests merged by other
+at `main@038d9ea50` showed it failing again for manifests merged by other
 work items `AID-2026-550` and `AID-2026-560`, which are missing `scope`,
 `evidence`, `documentation`, and `implementation`.
 
-The pull-request `Base branch health` job at
-`BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` printed:
+At `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82`, the pull-request
+Base branch health job printed:
 
 ```text
 UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z
@@ -284,27 +284,49 @@ EXEMPTED_BASE Audit red required merges 2026-12-08
 BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82
 ```
 
-The schema check's red state is caused by the other work items' manifests,
-not by this work item's change. The gate's exit 1 is its intended refusal
-to certify a base with an unhealthy, unexempted check.
+It exited 1. The allowlist was subsequently extended to date both reds.
 
-The shipped allowlist carries both reds measured on main, each with
-`expires_on: "2026-12-08"`:
+At `BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`, the gate printed:
+
+```text
+UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T08:21:52Z
+STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08
+EXEMPTED_BASE Work Item manifest schema (read-only baseline) 2026-12-08
+BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11
+```
+
+`Audit red required merges` was green on main again. Its allowlist entry
+was therefore removed in this change, as required: an entry is removed in
+the change that observes its check green, and a stale entry is a violation.
+The manifest-schema entry remains because that check is still unhealthy.
+
+The repository hygiene hard gate also reported the exact admission failure:
+
+```text
+new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'
+```
+
+The hygiene gate admits new non-code data files only through exact paths
+in `ALLOWED_DATA_PATHS`; directory-wide YAML allowances are forbidden.
+The answer is one exact-path admission for
+`scripts/ci/config/base-health-allowlist.yaml`, consumed only by
+`scripts/ci/check_base_branch_health.py`, with no other change to that gate.
+
+The shipped allowlist contains only the still-unhealthy manifest-schema
+entry:
 
 ```yaml
 entries:
-  - context: "Audit red required merges"
-    reason: "Repaid separately: the audit's findings are being cleared under its own work item; the gate must not hide the red, only date it."
-    work_item_id: "AID-2026-514"
-    expires_on: "2026-12-08"
   - context: "Work Item manifest schema (read-only baseline)"
     reason: "Manifests merged on main by AID-2026-550 and AID-2026-560 fail the schema ratchet and are being repaid under those work items; this exemption dates the red without hiding it."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
 ```
 
-An exemption is removed in the change that makes its check green. A stale
-entry is a violation, not harmless historical bookkeeping.
+A dated exemption is carried while its matching check is unhealthy.
+It is removed in the change that observes that check green. Keeping an
+entry after the check turns green makes the entry stale and is itself
+a violation.
 
 ## Local verification facts supplied by the operator
 
@@ -320,14 +342,23 @@ followed by:
 
 It exited 0.
 
-The subsequent pull-request job run against
-`BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` printed both
-`UNHEALTHY_BASE` lines shown above, the existing
-`EXEMPTED_BASE Audit red required merges 2026-12-08` line, and
+The pull-request job at `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82`
+printed both unhealthy lines, the Audit exemption, and
 `BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`.
-It exited 1. This is the gate's first live refusal of the newly measured
-unhealthy base. The second dated exemption was added to the allowlist in
-the same pull request in response.
+It exited 1. The second exemption was added in response.
+
+The subsequent pull-request job at
+`BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11` printed the schema
+unhealthy line, the stale Audit exemption, the schema exemption, and
+`BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`.
+It exited 1. This run demonstrated that the Audit exemption had become
+stale after the check turned green. The Audit entry was removed in this
+change; the manifest-schema exemption remains.
+
+Repository hygiene failed with:
+`new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'`.
+The exact path was then added to `ALLOWED_DATA_PATHS` for the single
+consumer `scripts/ci/check_base_branch_health.py`.
 
 These are local and pull-request job observations, not independent-review
 or Owner-acceptance evidence.

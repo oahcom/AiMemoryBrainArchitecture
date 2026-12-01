@@ -72,8 +72,8 @@ The input specified:
 - Offline JSON fixtures and injectable HTTP and sleep functions.
 - A GitHub Actions workflow covering pull requests, merge queues, and
   pushes to main.
-- Measured base check-run facts and two dated exemptions, both expiring
-  2026-12-08.
+- Measured base check-run facts, initially two dated exemptions and now
+  one surviving manifest-schema exemption expiring 2026-12-08.
 - Work-item manifest, prompt snapshot, session-evidence record, INDEX row,
   issue description, and pull-request description.
 
@@ -102,8 +102,21 @@ The corrected checker closes HTTPError responses in a finally block and
 uses the actual `pr_context.resolve_context()` interface for fallback
 base-SHA resolution.
 
-The allowlist was extended to two dated entries after the pull-request
+The allowlist was first extended to two dated entries after the pull-request
 job observed the manifest-schema check red again on the advanced base.
+After a later measurement showed the Audit check green, its now-stale entry
+was removed. The surviving manifest-schema entry remains dated through
+2026-12-08.
+
+The repository hygiene hard gate rejected the new allowlist file with:
+
+`new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'`
+
+The response was a single exact-path admission in
+`ALLOWED_DATA_PATHS` in `scripts/ci/check_repository_hygiene.py`, naming
+AID-2026-514 and the sole consumer
+`scripts/ci/check_base_branch_health.py`. No directory-wide YAML allowance
+was added.
 
 # Unavailable / not recorded
 
@@ -125,13 +138,27 @@ assertions of independent review or Owner acceptance.
 | --- | --- | --- | --- |
 | Dedicated unit tests | `python -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v` | 13 tests, OK | LOCAL |
 | First live base check | Check against `main@ada32fbb7...` | `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`; exit 0 | LOCAL |
-| Advanced-base pull-request job | `Base branch health` at `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` | `UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z`; `UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T06:58:54Z`; `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`; exit 1 | CI |
+| Advanced-base pull-request job | `Base branch health` at `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` | Two `UNHEALTHY_BASE` lines (Audit at `2026-12-01T06:59:57Z`; manifest schema at `2026-12-01T06:58:54Z`); `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`; exit 1 | CI |
+| Later-base pull-request job | `Base branch health` at `BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11` | `UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T08:21:52Z`; `STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08`; `EXEMPTED_BASE Work Item manifest schema (read-only baseline) 2026-12-08`; `BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`; exit 1 | CI |
+| Repository hygiene hard gate | `Repository hygiene (hard gate)` | `new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'` | CI |
 
-The advanced-base job showed that the manifest-schema check was red again
-because manifests from `AID-2026-550` and `AID-2026-560` were missing
-`scope`, `evidence`, `documentation`, and `implementation`. The gate
-correctly refused to certify the base while that red check lacked an
-exemption. The second dated exemption was added to the allowlist in this
-same pull request in response.
+The first live base check against `ada32fbb7...` passed with the Audit
+exemption. The later `038d9ea50` pull-request run found two unhealthy checks;
+the Audit entry was exempted, while the manifest-schema entry had not yet
+been added, so the gate correctly exited 1. The allowlist was extended with
+the second dated entry in response.
+
+At `6d2090fb`, the manifest-schema check remained unhealthy, but
+`Audit red required merges` was green on main. The job therefore reported
+the Audit entry as stale and exited 1. The Audit entry was removed in this
+change, exactly as the removal rule requires; the manifest-schema entry
+remains and is the sole surviving exemption.
+
+The hygiene hard gate's admission failure was addressed by adding only
+`scripts/ci/config/base-health-allowlist.yaml` to `ALLOWED_DATA_PATHS` in
+`scripts/ci/check_repository_hygiene.py`, with a comment identifying
+AID-2026-514 and `scripts/ci/check_base_branch_health.py` as its sole
+consumer. The gate's other lines and its prohibition on directory-wide
+YAML allowances remain unchanged.
 
 Exact-Head CI, independent review, and Owner acceptance remain pending.
