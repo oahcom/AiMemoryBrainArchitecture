@@ -92,33 +92,49 @@ pub fn decide_producer_admission(input: &ProducerAdmissionInput) -> AdmissionVer
     // 1. Producer registration existence.
     let registration = match input.registration.as_ref() {
         Some(registration) => registration,
-        None => return AdmissionVerdict::Invalid { reason: "producer registration absent" },
+        None => {
+            return AdmissionVerdict::Invalid {
+                reason: "producer registration absent",
+            }
+        }
     };
     // 2. Owner conflict.
     if registration.owner != input.requested_owner {
-        return AdmissionVerdict::Invalid { reason: "owner conflict" };
+        return AdmissionVerdict::Invalid {
+            reason: "owner conflict",
+        };
     }
     // 3. Namespace conflict.
     if registration.namespace != input.requested_namespace {
-        return AdmissionVerdict::Invalid { reason: "namespace conflict" };
+        return AdmissionVerdict::Invalid {
+            reason: "namespace conflict",
+        };
     }
     // 4. Registration high-water and cutoff boundary.
     if let Ok(counter) = input.counter.parse::<u64>() {
         if counter > registration.high_water.0 {
-            return AdmissionVerdict::Invalid { reason: "counter exceeds registration high-water" };
+            return AdmissionVerdict::Invalid {
+                reason: "counter exceeds registration high-water",
+            };
         }
         if registration.cutoff.is_some_and(|cutoff| counter <= cutoff) {
-            return AdmissionVerdict::Invalid { reason: "counter is at or below cutoff" };
+            return AdmissionVerdict::Invalid {
+                reason: "counter is at or below cutoff",
+            };
         }
     }
     // 5. Counter must be canonical unsigned decimal.
     if !is_canonical_decimal(&input.counter) {
-        return AdmissionVerdict::Invalid { reason: "counter is not canonical unsigned decimal" };
+        return AdmissionVerdict::Invalid {
+            reason: "counter is not canonical unsigned decimal",
+        };
     }
     // 6. Uniqueness and idempotency identity.
     let mut unknown = match input.established_unique_key.as_deref() {
         Some(key) if input.requested_unique_key.as_str() != key => {
-            return AdmissionVerdict::Invalid { reason: "uniqueness key mismatch" };
+            return AdmissionVerdict::Invalid {
+                reason: "uniqueness key mismatch",
+            };
         }
         Some(_) => None,
         None => Some("uniqueness snapshot unavailable"),
@@ -131,7 +147,9 @@ pub fn decide_producer_admission(input: &ProducerAdmissionInput) -> AdmissionVer
     match input.signature {
         SignatureStatus::Accepted => {}
         SignatureStatus::Rejected => {
-            return AdmissionVerdict::Invalid { reason: "signature rejected" };
+            return AdmissionVerdict::Invalid {
+                reason: "signature rejected",
+            };
         }
         SignatureStatus::Unavailable => {
             unknown.get_or_insert("signature material unavailable");
@@ -141,7 +159,9 @@ pub fn decide_producer_admission(input: &ProducerAdmissionInput) -> AdmissionVer
     match input.write_order {
         WriteOrderStatus::Established => {}
         WriteOrderStatus::Invalid => {
-            return AdmissionVerdict::Invalid { reason: "write ordering violation" };
+            return AdmissionVerdict::Invalid {
+                reason: "write ordering violation",
+            };
         }
         WriteOrderStatus::Unavailable => {
             unknown.get_or_insert("write ordering cannot be established");
@@ -184,43 +204,64 @@ mod tests {
     fn owner_conflict_is_invalid() {
         let mut value = input();
         value.requested_owner = "owner-b".into();
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn missing_snapshot_material_is_unknown() {
         let mut value = input();
         value.snapshot_complete = false;
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Unknown { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Unknown { .. }
+        ));
     }
     #[test]
     fn namespace_conflict_is_invalid() {
         let mut value = input();
         value.requested_namespace = "ns-b".into();
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn noncanonical_counter_is_invalid() {
         let mut value = input();
         value.counter = "011".into();
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn uniqueness_mismatch_is_invalid() {
         let mut value = input();
         value.established_unique_key = Some("key-b".into());
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn cutoff_boundary_is_invalid() {
         let mut value = input();
         value.counter = "10".into();
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn rejected_signature_is_invalid() {
         let mut value = input();
         value.signature = SignatureStatus::Rejected;
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn accepted_signature_does_not_erase_prior_invalidity() {
@@ -229,25 +270,36 @@ mod tests {
         value.signature = SignatureStatus::Accepted;
         assert_eq!(
             decide_producer_admission(&value),
-            AdmissionVerdict::Invalid { reason: "owner conflict" }
+            AdmissionVerdict::Invalid {
+                reason: "owner conflict"
+            }
         );
     }
     #[test]
     fn unavailable_signature_material_is_unknown() {
         let mut value = input();
         value.signature = SignatureStatus::Unavailable;
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Unknown { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Unknown { .. }
+        ));
     }
     #[test]
     fn high_water_exceeded_is_invalid() {
         let mut value = input();
         value.counter = "101".into();
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
     #[test]
     fn write_order_violation_is_invalid() {
         let mut value = input();
         value.write_order = WriteOrderStatus::Invalid;
-        assert!(matches!(decide_producer_admission(&value), AdmissionVerdict::Invalid { .. }));
+        assert!(matches!(
+            decide_producer_admission(&value),
+            AdmissionVerdict::Invalid { .. }
+        ));
     }
 }

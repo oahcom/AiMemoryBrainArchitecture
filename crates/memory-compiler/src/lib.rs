@@ -2158,4 +2158,7 @@ mod outbox_adapter_tests {
 pub mod authoritative_fence;
 
 pub mod producer_admission;
-pub use producer_admission::{decide_producer_admission, AdmissionVerdict, ProducerAdmissionInput, ProducerRegistration, ProducerRegistrationHighWater, SignatureStatus, WriteOrderStatus};
+pub use producer_admission::{
+    decide_producer_admission, AdmissionVerdict, ProducerAdmissionInput, ProducerRegistration,
+    ProducerRegistrationHighWater, SignatureStatus, WriteOrderStatus,
+};
