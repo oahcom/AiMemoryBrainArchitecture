@@ -1,5 +1,7 @@
 #![recursion_limit = "512"]
 
+pub mod so_ma_contract;
+
 pub mod evidence {
     use serde::Serialize;
 
