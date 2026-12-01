@@ -27,6 +27,7 @@ prompt_id: AID-2026-792-PROMPT
 prompt_version: v1
 prompt_status: RECORDED
 prompt_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+prompt_file_blob_sha: "4f07149e356d2dc16eeeaad09daf29208262e3f6"
 prompt_sha256: "e85a07da7073d5b8bb98a9b623fb1283b45db13037e5ada5bd7da6d42bb253d5"
 prompt_bytes: 1610
 prompt_commit_trace_initial_registration: true
