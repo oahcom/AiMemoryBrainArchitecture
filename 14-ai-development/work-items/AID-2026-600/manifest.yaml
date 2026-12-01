@@ -96,6 +96,8 @@ implementation:
     - "cd scripts && python3 -m unittest test_render_work_item_index - 7 tests OK; render --check reports the tree up to date."
     - "scripts/ci/test_check_required_context_drift.py 41 tests OK; scripts/ci/test_check_merge_group_coverage.py 24 tests OK."
     - "GitHub Actions on the exact head: NOT_RUN at registration time."
+pull_request: 1971
+pull_request_url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1971"
 review:
   required: true
   status: PENDING
