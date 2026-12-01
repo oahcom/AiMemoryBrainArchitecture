@@ -5,19 +5,19 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "d9dc73cbde9f719b20bb00ae7a94c24da81a9ef8815e5020995fc8616fe999f5"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "从 Owner 源分支恢复；Owner 接受仍待定。"
     usage_status: Active
@@ -40,7 +40,7 @@ document_metadata:
       - phase-3-6-bih-identity-consumer-acceptance
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 

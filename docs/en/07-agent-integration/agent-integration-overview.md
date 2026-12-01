@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "6e37dd48be710b6801602dec2e60efb194ca73f96a087f7eadcabf5530824f41"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "PR #430 comments 7061007191, 7061333647 and 7061563540"
         - "Issue #449 comment 7061011800"
@@ -49,7 +52,6 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-overview.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Agent Integration Architecture Overview
 

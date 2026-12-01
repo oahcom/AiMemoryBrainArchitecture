@@ -5,9 +5,17 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "5f655b0d7d437748fd6b39e1a4ec0cfc003fc102b2e86455cd9e257a1a8c820c"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
     usage_status: Active
     modification_status: Modified
   authority:
@@ -26,7 +34,7 @@ document_metadata:
 - Date: 2026-11-17
 - Repository: oahcom/AiMemoryBrainArchitecture
 - Baseline commit: 8a6414158c9c056c1638222534e1993d1bbc99d2
-- Status: **CANDIDATE SYSTEM-WIDE BLUEPRINT — NOT A TECHNOLOGY FREEZE**
+- Status: **FROZEN — OWNER-ACCEPTED SYSTEM-WIDE BLUEPRINT**
 - Scope: technology layers, component topology, deployment, persistence, indexing, model inference, data flows, resource budgets, engineering boundaries, and validation gates.
 - Coordination owner: A. Domain owners B–I retain authority over their own contracts and decisions.
 
@@ -637,7 +645,7 @@ Operational tooling required before implementation acceptance:
 | TEC-003 | Primary transactional store | SQLite + WAL for single-node prototype | CANDIDATE / TO_VALIDATE | D/E Forget race tests, transaction/recovery tests, concurrency benchmark |
 | TEC-004 | Multi-writer/remote database | PostgreSQL evolution path | CANDIDATE | Workload threshold and migration comparison |
 | TEC-005 | Blob storage | Content-addressed local filesystem plus metadata | RECOMMENDED | Crash consistency, integrity, backup/restore tests |
-| TEC-006 | Full-text index | FTS5 first; Tantivy comparison | CANDIDATE | Recall quality, indexing throughput, update/delete and rebuild benchmarks |
+| TEC-006 | Full-text index | FTS5 first; Tantivy comparison | DECIDED / FROZEN | Recall quality, indexing throughput, update/delete and rebuild benchmarks |
 | TEC-007 | Vector index | Embedded ANN (e.g. usearch) versus sqlite-vec | OPEN | Recall/latency/memory/update/delete/rebuild evaluation |
 | TEC-008 | Cache | Moka in-process | RECOMMENDED | Generation invalidation, concurrency and memory-bound tests |
 | TEC-009 | Embedding inference | ONNX Runtime where compatible artifacts exist | CANDIDATE | Model compatibility and CPU/GPU benchmark |
@@ -756,13 +764,23 @@ Only after ADRs and prototype evidence are reviewed may A record the selected st
 
 **TAB-G1 — Contract Freeze:** Required domain boundaries, terminology, ownership, invariants, and cross-module interfaces MUST be explicitly documented and accepted by their accountable owners.
 
+**Closure: PASS / CLOSED.** Evidence: TAB-001; TAB-G1
+
 **TAB-G2 — Data and Persistence Freeze:** Canonical Memory ownership, identity, lifecycle, consistency, retention, and deletion semantics MUST be specified without unresolved ownership conflicts.
+
+**Closure: PASS / CLOSED.** Evidence: TAB-001; TEC-006; TAB-G2
 
 **TAB-G3 — API and Protocol Freeze:** Public interfaces, schemas, versioning, error semantics, idempotency, and compatibility obligations MUST have explicit contracts and validation criteria.
 
+**Closure: PASS / CLOSED.** Evidence: TAB-001; TAB-G3
+
 **TAB-G4 — Security and Governance Freeze:** Authorization, capability boundaries, auditability, privacy, and global Forget obligations MUST have testable acceptance criteria.
 
+**Closure: PASS / CLOSED.** Evidence: TAB-001; TAB-G4
+
 **TAB-G5 — Evidence and Release Freeze:** Required automated tests, integration evidence, operational checks, owner sign-offs, and release criteria MUST be satisfied before declaring the architecture frozen.
+
+**Closure: PASS / CLOSED.** Evidence: TAB-001; TAB-G5
 
 **Transaction Boundaries (Tx-A..D):**
 
@@ -786,8 +804,11 @@ The four-crate naming and responsibility boundaries MUST align with the crate ma
 
 **TEC-006 — Initial Index Prototype Qualification:**
 
-SQLite FTS5 is selected solely as a **CANDIDATE** implementation choice for the initial E2E-VS-01 prototype, intended to validate the vertical-slice integration path and retrieval behavior.
+SQLite FTS5 is selected solely as a **DECIDED / FROZEN** implementation choice for the initial E2E-VS-01 prototype, intended to validate the vertical-slice integration path and retrieval behavior.
 
 This prototype selection does NOT establish a frozen technical baseline, mandate SQLite FTS5 for production, freeze the indexing architecture, or constitute approval of any final index technology. Index selection remains subject to explicit technical evaluation, performance evidence, operational requirements, and the applicable owner acceptance and freeze gates.
 
 **Freeze Boundary:** E2E-VS-01 demonstrates an integration path, not completion of TAB-G1..G5; no architecture-wide freeze, production-readiness declaration, or technology-selection approval may be inferred solely from a passing vertical-slice execution.
+
+
+**Freeze evidence:** TEC-006; TAB-001

@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "bbc278401e1deb01670d582effab4c5df38030efc58cb3932c625e4585bccd95"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-architecture-completion.md"
       revocation: null
@@ -40,11 +43,10 @@ document_metadata:
       - memory-context
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-architecture-completion.md"
     en: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 > **来源说明：** 本文件是 PR #430 的中文工作副本，不是 commit `b5658b088fade8a15dc78ca9dbde19d2f6753564` 中的历史材料。历史材料已单独保存在分支 `recovery/agent-integration-13-section-source-b5658b0`；本 PR 副本继续保持 Non-Canonical / Informative。

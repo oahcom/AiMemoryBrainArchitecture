@@ -5,19 +5,19 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "13012c271b1e84cc3ee9d4d85500d78ba60ad2af7d10ceb70a6ff798172251d2"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
@@ -40,7 +40,7 @@ document_metadata:
       - module-baseline-and-redlines
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 

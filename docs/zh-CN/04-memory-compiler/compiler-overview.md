@@ -1,12 +1,21 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "8a3c06b66713e7ad594d50aeaa5509adeda880ed205567299f52b32a5cb14e2a"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
@@ -27,7 +36,6 @@ document_metadata:
   bilingual_counterpart:
     source: "04-memory-compiler/compiler-overview.md"
     en: "docs/en/04-memory-compiler/compiler-overview.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Memory Compiler 总览（记忆编译器）

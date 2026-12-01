@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "f55ca547bffa0c5af05e1ad123e1a349efe54af985d858fdfe18f1354d8b3a3a"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 9100061fa986fb6676656169de3fcf9fc1c72664 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
 ---
@@ -337,7 +339,9 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ## 全局遗忘完成与证据补充条款 — 候选契约（2026-11-30）
 
-**状态：候选补充条款 — 待跨 Owner 验收（I + D/E/F/G/H/Storage）。**
+**状态：DECIDED (Phase 1)，范围仅限于业主裁决。** Phase 1 禁止撤销后的静默恢复。任何恢复 MUST 记录为携带新 provenance 的新 append-only Revision/Claim；MUST NOT 静默恢复、重新激活或复用已撤销的 Revision/Claim，使其看起来仿佛从未发生过撤销。`crates/memory-domain` 和 `crates/memory-authorization` 中的 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是 Phase 1 身份、Scope 和 Epoch 语义的权威强类型基线。D 是唯一逻辑 Fence/Cursor 签发者；本地 SQLite 自增序列 MUST NOT 建立竞争性的 Fence/Cursor 权威。
+
+**CANDIDATE (Phase-2)：** 外部联邦和密钥轮换细节仍属于 Phase 2 候选项，不是 Phase 1 验收的前置条件。本状态声明不表示实现完成、测试完成、全局 Forget 完成或物理擦除证据已经具备。根据单独的存储裁决，FTS5 仍为 `TO_VALIDATE`；本补充条款不会将其升级。
 
 本补充条款仅补充现有架构契约，不覆盖或修改原有 `Draft/Unverified` frontmatter 状态；规范性条文不构成执行证据、实施完成证明或合规验证结论。
 

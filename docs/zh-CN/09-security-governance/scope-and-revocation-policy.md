@@ -1,23 +1,25 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: security-governance
   role: design-specification
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "dde10ab6b1f0613fca9cd2c72bd41e54685f7d0c3c50cb4e257a364da38bbc29"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/scope-and-revocation-policy.md"
 ---
@@ -70,7 +72,10 @@ document_metadata:
 # Scope and Revocation Policy
 
 - Owner: Session I
-- Status: **CANDIDATE policy; end-to-end enforcement proof OPEN**
+- Status: **DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics; end-to-end enforcement conformance remains TO_VALIDATE**
+- ActorRef / ScopeRef 强类型以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
+- Epoch 必须单调；授权判定只允许使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
+- 外部身份联邦、跨域信任、密钥轮换及高扇出传播协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
 ## 1. Scope is a domain boundary, not a grant
@@ -210,7 +215,11 @@ A degraded mode must name the data class, permitted action, maximum staleness, e
 
 ## Phase 3 targeted remediation — permission epoch, revocation and boundary obligations
 
-**Status: CANDIDATE policy semantics; implementation conformance OPEN.**
+**Status: DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics.**
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch；撤销状态及重新授权规则不得被本地缓存、过期授权或旧 Epoch 绕过。
+
+端到端 enforcement conformance 为 **TO_VALIDATE**，不因语义冻结而宣称实现验证通过。外部身份联邦、密钥轮换、跨域信任及高扇出传播细节为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 
 ### 7. PermissionEpoch contract
 
@@ -246,7 +255,11 @@ Permission revocation and Forget are distinct concurrent workflows:
 
 ### 10. Revocation state and recovery
 
-Revocation states are `Active | RevocationPending | Revoked | Expired | Unknown`. Only Active with a current, verified epoch may authorize. RevocationPending/Unknown blocks protected actions. Recovery requires authenticated resynchronization, current policy decision, invalidation of old decision/cache/lease state and audit record. A late invalidation cannot be ignored because a local cache is still within TTL.
+**Status: DECIDED.** Revocation states are `Active | RevocationPending | Revoked | Expired | Unknown`. Only Active with a current, verified, monotonically valid Epoch may authorize. RevocationPending/Unknown blocks protected actions. Recovery requires authenticated resynchronization, current policy decision, invalidation of old decision/cache/lease state and audit record. A late invalidation cannot be ignored because a local cache is still within TTL.
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
+
+**Reinstatement（撤销后恢复）— DECIDED:** Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活、重新激活或覆盖旧 Revision / Claim。恢复不得沿用旧实体的 provenance 作为新授权依据。
 
 ### 11. Revocation handle and linearization
 

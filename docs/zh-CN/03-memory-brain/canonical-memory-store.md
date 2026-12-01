@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-brain
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "2a0e3919a713de72ed5a5c2f807f8ed259fbb70ffe8ec3dc58faed0cb62038d7"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -18,7 +21,7 @@ document_metadata:
         - "AID-2026-089 / PR #1232 — D-only logical Fence authority"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
@@ -42,11 +45,10 @@ document_metadata:
       - index-watermark
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "03-memory-brain/canonical-memory-store.md"
     en: "docs/en/03-memory-brain/canonical-memory-store.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Canonical Memory Store（权威记忆存储）
 

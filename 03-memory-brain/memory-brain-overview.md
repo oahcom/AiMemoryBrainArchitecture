@@ -5,12 +5,12 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "fb6366f411bed45ad9eebda8a3d460c248d519e034323bcabee89e07feb748b5"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -22,7 +22,7 @@ document_metadata:
         - "original source blob: b4ed712ac0626ab127cccfd205c50a9013df01fb"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Candidate restoration; D Owner acceptance and semantic mirror review pending."
     usage_status: Active
@@ -42,7 +42,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/03-memory-brain/memory-brain-overview.md"

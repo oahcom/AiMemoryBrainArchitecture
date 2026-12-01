@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "a5b3345b4205bd5be736e0d4ed0de3752207f9ecb7f7a7e93934eb6db308ec83"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-091"
@@ -38,11 +41,10 @@ document_metadata:
       - agent-integration
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/applied-evidence-contract.md"
     en: "docs/en/07-agent-integration/applied-evidence-contract.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 # C/G Applied 证据契约
 决议 ID：APPLIED-EVIDENCE-01

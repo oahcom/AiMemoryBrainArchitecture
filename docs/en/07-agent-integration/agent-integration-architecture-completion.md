@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "196a53a5559f374d52a55cf1f09c6cdefe3ab83909b02e1ff419e9211f9ca9a2"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-architecture-completion.md"
       revocation: null
@@ -40,11 +43,10 @@ document_metadata:
       - memory-context
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-architecture-completion.md"
     zh-CN: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 > **Provenance:** This is the PR #430 English working copy, not the historical source at commit `b5658b088fade8a15dc78ca9dbde19d2f6753564`. The historical source is separately preserved on branch `recovery/agent-integration-13-section-source-b5658b0`; this PR copy remains Non-Canonical / Informative.

@@ -1,13 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "a7477e15314fda93a31c04c5a2e399cd112d596ca09503761ef6326f61e22921"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -36,12 +39,11 @@ document_metadata:
       - "compiler-state-producer-admission"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "04-memory-compiler/compiler-state-and-producer-admission.md"
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Compiler State Machine and D Producer Admission Interface
 

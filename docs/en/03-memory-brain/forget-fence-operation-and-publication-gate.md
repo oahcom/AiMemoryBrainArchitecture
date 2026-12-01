@@ -4,12 +4,10 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: null
       decision_date: null
-      approved_version:
-        scheme: git
-        value: "21e71a403d51f6c1dee5e1a16e025dc256c95b90"
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

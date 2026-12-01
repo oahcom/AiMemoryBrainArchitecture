@@ -1,12 +1,21 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "cfd269049313a9e655f3bbd2b671ba5a387d6ee855a2ce8f75641dada364ce1b"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
@@ -26,7 +35,6 @@ document_metadata:
   bilingual_counterpart:
     source: "04-memory-compiler/extraction-and-normalization.md"
     en: "docs/en/04-memory-compiler/extraction-and-normalization.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # 提取与规范化

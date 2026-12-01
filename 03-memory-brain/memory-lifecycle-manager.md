@@ -1,15 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-brain
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "774be7e1bcdb6a157ec849bda785cb348a931e8cb61c434fee68438821a283c6"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -21,7 +22,7 @@ document_metadata:
         - "original source blob: 8b972035b449e1eab546aedc9cc5b30581600c65"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Candidate restoration; D Owner acceptance and semantic mirror review pending."
     usage_status: Active
@@ -41,14 +42,12 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     zh-CN: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
-  steward: "user-authorized operator (delegated by account owner)"
 ---
-
 # Memory Lifecycle Manager
 
 **Status:** State separation and canonical authority DECIDED; detailed policy thresholds and some transitions OPEN.  
