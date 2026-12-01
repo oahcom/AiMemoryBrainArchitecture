@@ -87,3 +87,14 @@ implementation:
     - "Verify no skipped case appears in RESULTS_BY_NAME"
     - "Verify mismatched skip reason produces UNEXPECTED_SKIPS"
     - "Verify mismatched skip name produces UNEXPECTED_SKIPS"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
