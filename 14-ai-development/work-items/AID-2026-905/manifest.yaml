@@ -1,0 +1,118 @@
+work_item_id: AID-2026-905
+title: "Clarify FTS5 decision scope and Pillar B logical-vs-physical boundaries"
+class: ARCH
+risk: R1
+risk_rationale: >-
+  Documentation-only clarification of one existing architecture document. It
+  touches ARCHITECTURE_ROADMAP.md. The counterpart TEC-006 register row in
+  13-engineering-decisions/technology-architecture-blueprint.md cannot be
+  edited: GOV-DOC-001 requires all three bilingual counterparts to change in
+  the same pull request while only the source file exists. It
+  adds no crate, schema, workflow, gate, required-context, or branch-protection
+  change. Every status token is preserved: TEC-006 stays CANDIDATE, FTS5 stays
+  CANDIDATE, ADR-REQ02-LEXICAL-001 stays ACCEPTED within its own bounded scope,
+  and no canonical-current declaration is made.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 9c97bcc4ba424b5b7831c6e8b27b4f5bc671acec
+
+scope:
+  objective: >-
+    Remove two documentation-level ambiguities: (1) FTS5 is recorded as
+    CANDIDATE in TEC-006 and in ARCHITECTURE_ROADMAP.md:22 while
+    ADR-REQ02-LEXICAL-001 records ACCEPTED for a bounded initial-release scope,
+    and no document states the two scopes are distinct; (2) Pillar B names four
+    logical components as "crates" that do not exist under crates/ and no
+    document declares the logical-to-physical mapping as undecided.
+  in_scope:
+    - "ARCHITECTURE_ROADMAP.md"
+    - "14-ai-development/work-items/AID-2026-905/"
+  out_of_scope:
+    - "Changing crates/, any 08-bmcp-protocol schema, or any 10-storage-consistency document."
+    - "Changing 06-memory-context/context-versioning.md or any version-axis clause."
+    - "Changing GitHub Actions workflows, gate scripts, required contexts, branch protection, or the claim ledger."
+    - "Declaring 1.2.17 canonical, upgrading TEC-006, or converting any CANDIDATE token to DECIDED."
+    - "Repairing the SC-04..18 addendum conflict (held by an open stem on the storage contract)."
+    - "Editing 13-engineering-decisions/technology-architecture-blueprint.md: GOV-DOC-001 requires docs/en and docs/zh-CN counterparts to change in the same pull request, and only the source file exists. Recorded as base debt; the TEC-006 row stays unchanged."
+  contract:
+    - >-
+      Every changed line MUST trace to one enumerated ambiguity; no incidental
+      rewording of surrounding prose is permitted.
+    - >-
+      No status token may change value. CANDIDATE, ACCEPTED, DRAFT, Unverified,
+      Non-Canonical, and NOT DECLARED all retain their exact prior meaning.
+    - >-
+      The added text must state what remains undecided, not assert a new decision.
+    - >-
+      No governed bilingual-paired document may be edited while its language
+      mirrors are absent from the tree; such a gap is base debt and is recorded,
+      not worked around by touching gate inputs.
+
+evidence: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+
+documentation:
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: SPEC_AUTHORING
+    issue_refs: []
+    implementing_ai_session: "6b0eda22-bc34-83ec-b3f6-6783e9e12638"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    executed_prompt_sha256: cafc822b96af3b06d5f407b277cbeb0943d9bd4c5c29c7738ed11842eefa7a12
+    executed_prompt_bytes: 17630
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+prompt_sha256: cafc822b96af3b06d5f407b277cbeb0943d9bd4c5c29c7738ed11842eefa7a12
+prompt_file_blob_sha: 796b78ca269113cd4231059e659f8865a4dcc1a6
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side specification output; operator session landed replies verbatim and ran repository checks"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    ARCHITECTURE_ROADMAP.md now names the four Pillar B entries as logical
+    architecture boundaries and records the physical crate mapping as NOT
+    DECLARED and requiring Architecture Owner ratification; its FTS5 sentence now
+    distinguishes system-wide technology selection from the bounded
+    ADR-REQ02-LEXICAL-001 decision. No status token changed value. The matching
+    TEC-006 register-row clarification was produced by the reviewer session but is
+    not landed: the GOV-DOC-001 bilingual-pair gate requires the docs/en and
+    docs/zh-CN counterparts of that file to change in the same pull request and
+    neither counterpart exists, so the row stays unchanged and the gap is
+    recorded as base debt.
+  files_changed:
+    - "ARCHITECTURE_ROADMAP.md"
+    - "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-905/manifest.yaml"
+  tests:
+    - "PASS: python scripts/check_document_management.py --root . --require-changed origin/main - incremental PASS, no GOV-DOC-002 violations."
+    - "PASS: python scripts/supersession_index.py --check - PASS, 2 governed supersession links."
+    - "FAIL(base debt, not this change): GOV-DOC-001 structural checks - 13-engineering-decisions/technology-architecture-blueprint.md requires docs/en and docs/zh-CN counterparts that do not exist in the tree. The file was reverted, so this path is no longer in the changed set."
+    - "FAIL(base debt, not this change): Repository hygiene (hard gate) - '14-ai-development/work-items/AID-2099-999/manifest.yaml': REVIEW_IDENTITY_INVALID."
+    - "NOT_RECORDED: independent exact-HEAD review."

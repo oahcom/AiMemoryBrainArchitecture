@@ -12,14 +12,16 @@ Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.1
 
 ### Pillar B — Phase 1 Vertical Slice
 
-Deliver `E2E-VS-01` across four crates:
+Deliver `E2E-VS-01` across four logical architecture boundaries (not assertions of existing Rust crate names):
 
 - `brain-ingress`
 - `brain-storage`
 - `brain-context`
 - `brain-adapter-sdk`
 
-Prove an executable end-to-end path. Eliminate locally generated SQLite Fence sequence divergence; D remains the sole logical Fence/Cursor issuer. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `CANDIDATE` until explicitly validated and accepted.
+Physical Rust crate mappings are NOT DECLARED and require explicit Architecture Owner ratification. The names above must not be interpreted as existing directories under `crates/`, nor used to infer one-to-one crate mappings.
+
+Prove an executable end-to-end path. Eliminate locally generated SQLite Fence sequence divergence; D remains the sole logical Fence/Cursor issuer. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `CANDIDATE` for system-wide technology selection until explicitly validated and accepted; the bounded first colocated lexical retrieval decision in ADR-REQ02-LEXICAL-001 does not constitute system-wide acceptance and does not upgrade TEC-006.
 
 ### Pillar C — Minimal CI Governance
 
