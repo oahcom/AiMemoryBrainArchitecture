@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-822
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2145
+  source_branch: feat/2026-12-01-authz-baseline-rebuild
+  created_at: "2026-12-01T20:38:12Z"
+  expires_at: "2026-12-15T20:38:12Z"
+  nonce: "ca2a5e549d574d41c5f659332df26c19"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-822/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-822
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
