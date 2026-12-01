@@ -105,9 +105,8 @@ impl ContextCandidate {
         if self.rendered_content.trim().is_empty() {
             return Err(ContextError::EmptyField("rendered_content"));
         }
-        if self.content_hash.trim().is_empty() {
-            return Err(ContextError::EmptyField("content_hash"));
-        }
+        // The caller-provided hash is untrusted metadata. The materialized
+        // ContextEntry derives its authoritative hash from rendered_content.
         if self.source_refs.is_empty() {
             return Err(ContextError::MissingLineage);
         }
@@ -677,13 +676,22 @@ pub fn validate_snapshot(snapshot: &ContextSnapshot) -> Result<(), ContextError>
             recorded: snapshot.rendered_bytes,
         });
     }
-    if snapshot
-        .entries
-        .iter()
-        .any(|entry| entry.rendered_content.trim().is_empty())
-    {
-        return Err(ContextError::EmptyField("rendered_content"));
+
+    for entry in &snapshot.entries {
+        if entry.rendered_content.trim().is_empty() {
+            return Err(ContextError::EmptyField("rendered_content"));
+        }
+
+        let actual_hash = content_hash_for(&entry.rendered_content);
+        if entry.content_hash != actual_hash {
+            return Err(ContextError::ContentHashMismatch {
+                entry_id: entry.entry_id.clone(),
+                declared: entry.content_hash.clone(),
+                actual: actual_hash,
+            });
+        }
     }
+
     Ok(())
 }
 
@@ -1549,12 +1557,38 @@ pub fn build_context(
         }
     }
 
-    // A candidate set larger than the entry budget is reduced, not refused.
-    // `select_within_budget` is the crate's own selector and the helper
-    // `brain-cli` already calls, so delegating here makes both entry points
-    // choose the same subset for the same input.
-    if candidates.len() > budget.max_entries {
+    // A candidate set exceeding either budget dimension is reduced by the
+    // same deterministic selector.
+    let total_rendered_bytes = candidates.iter().try_fold(0usize, |total, candidate| {
+        total.checked_add(candidate.rendered_content.len())
+    });
+
+    let exceeds_byte_budget = total_rendered_bytes
+        .map(|bytes| bytes > budget.max_rendered_bytes)
+        .unwrap_or(true);
+
+    let minimum_candidate_bytes = candidates
+        .iter()
+        .map(|candidate| candidate.rendered_content.len())
+        .min();
+
+    if candidates.len() > budget.max_entries || exceeds_byte_budget {
         candidates = select_within_budget(&identity, &budget, candidates)?.selected;
+    }
+
+    // An empty selection is a byte-budget failure only when no complete
+    // candidate can fit. An empty selection caused by zero marginal coverage
+    // remains a valid empty selection.
+    if candidates.is_empty()
+        && exceeds_byte_budget
+        && minimum_candidate_bytes
+            .map(|bytes| bytes > budget.max_rendered_bytes)
+            .unwrap_or(false)
+    {
+        return Err(ContextError::ByteBudgetExceeded {
+            actual: minimum_candidate_bytes.expect("minimum was checked above"),
+            limit: budget.max_rendered_bytes,
+        });
     }
 
     candidates.sort_by(|left, right| {
@@ -1575,12 +1609,16 @@ pub fn build_context(
                     actual: usize::MAX,
                     limit: budget.max_rendered_bytes,
                 })?;
+
         if rendered_bytes > budget.max_rendered_bytes {
             return Err(ContextError::ByteBudgetExceeded {
                 actual: rendered_bytes,
                 limit: budget.max_rendered_bytes,
             });
         }
+
+        let content_hash = content_hash_for(&candidate.rendered_content);
+
         entries.push(ContextEntry {
             entry_id: candidate.entry_id,
             memory_id: candidate.memory_id,
@@ -1592,7 +1630,7 @@ pub fn build_context(
             source_refs: candidate.source_refs,
             evidence_refs: candidate.evidence_refs,
             epistemic_qualifiers: candidate.epistemic_qualifiers,
-            content_hash: candidate.content_hash,
+            content_hash,
             rendered_bytes: bytes,
         });
     }
@@ -2686,7 +2724,7 @@ mod tests {
     }
 
     #[test]
-    fn byte_budget_error_reports_accumulated_rendered_bytes() {
+    fn byte_budget_error_reports_smallest_unfit_candidate() {
         let result = build_context(
             identity(),
             1,
@@ -2695,12 +2733,13 @@ mod tests {
                 max_rendered_bytes: 4,
             },
             vec![
-                candidate("a", ContextTier::P0, 1, "ab"),
-                candidate("b", ContextTier::P1, 1, "cde"),
+                candidate("a", ContextTier::P0, 1, "abcde"),
+                candidate("b", ContextTier::P1, 1, "fghij"),
             ],
         );
+
         assert_eq!(
-            result.unwrap_err(),
+            result.expect_err("no complete candidate fits the byte budget"),
             ContextError::ByteBudgetExceeded {
                 actual: 5,
                 limit: 4
@@ -4523,7 +4562,8 @@ mod pr433_tests {
             budget(),
             vec![candidate("a", ContextTier::P0, 1, "before")],
         )
-        .unwrap();
+        .expect("initial snapshot must be valid");
+
         let mut other = old.clone();
         other.identity.context_id = id("other-context");
         other.context_version = 11;
@@ -4531,15 +4571,18 @@ mod pr433_tests {
             delta(&old, &other),
             Err(ContextError::ContextIdentityMismatch)
         );
+
         let mut regressed = old.clone();
         regressed.context_version = 9;
         assert_eq!(
             delta(&old, &regressed),
             Err(ContextError::ContextVersionRegression { from: 10, to: 9 })
         );
+
         let mut reused = old.clone();
         reused.entries[0].rendered_content = "changed".into();
         reused.entries[0].rendered_bytes = 7;
+        reused.entries[0].content_hash = content_hash_for("changed");
         reused.rendered_bytes = 7;
         assert_eq!(
             delta(&old, &reused),
