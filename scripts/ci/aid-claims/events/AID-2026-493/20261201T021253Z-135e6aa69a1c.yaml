@@ -1,0 +1,10 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T021253Z-135e6aa69a1c
+work_item_id: AID-2026-493
+actor: oahcom
+created_at: '2026-12-01T02:12:53Z'
+reason: delivery PR for AID-2026-493 session-evidence merge_group migration
+related_pr: 1908
+claim_ref_sha: e026bc7b0bbe9b4dc6177294c13459c1efc91c4c
+repository: oahcom/AiMemoryBrainArchitecture
