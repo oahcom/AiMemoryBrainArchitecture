@@ -6,11 +6,15 @@
 //! 1. the admission ledger row written by `AdmissionStore`, and
 //! 2. the storage `publication_preparations` row for the same publication.
 //!
-//! The adapter reads exactly those two records and reports what they say (D2).
-//! It never computes, infers, defaults or substitutes a flag. Three of the eight
-//! proof fields have no authoritative issuer yet, so they are reported `false`
-//! (D3); `compiler-stage-contract.md` §8 states "E MUST NOT implement substitute
-//! authorization decisions".
+//! The adapter reads the durable admission and storage records and reports
+//! only facts established by those records.
+//!
+//! Publication participant admission and protected visibility authorization
+//! remain fail-closed. The local admission ledger has authorization-decision
+//! issuance and validation operations, but the compiler contract has not yet
+//! defined the decision subject binding required for this publication.
+//! Therefore these proof fields remain `false`; the adapter must not invent
+//! a subject digest or reinterpret an unrelated authorization decision.
 
 use memory_domain::OpaqueId;
 use memory_storage::{MemoryStorage, PublicationState};
@@ -86,6 +90,16 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
             .producer_request(&self.producer_work_item_id)
             .map_err(map_admission_error)?;
 
+        // Lease fencing is judged against the generation staging recorded, never
+        // against the caller's own claim. Echoing `lease.generation` into the
+        // proof would make the gate's `proof.generation != lease.generation`
+        // comparison vacuous.
+        if lease.operation_id.0 != producer_request.operation_id.as_str()
+            || lease.generation != staged.provenance.attempt_generation
+        {
+            return Err(CompilerError::StaleWorker);
+        }
+
         let producer_admitted = self
             .admission
             .is_producer_registered(&producer_request.producer_identity)
@@ -98,10 +112,73 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
             .map_err(|_| CompilerError::InvalidIdentity)?;
         let artifact_version = OpaqueId::new(staged.publication_id.0.clone())
             .map_err(|_| CompilerError::InvalidIdentity)?;
-        let dependency_closure_complete = self
+        let dependency_entries = self
             .admission
-            .dependencies_complete(&artifact_ref, &artifact_version)
-            .map_err(map_admission_error)?;
+            .dependency_entries_for(
+                &artifact_ref,
+                &artifact_version,
+                &self.producer_work_item_id,
+            )
+            .map_err(|error| match error {
+                crate::admission::AdmissionError::ReceiptMismatch
+                | crate::admission::AdmissionError::DependencySetIncomplete => {
+                    CompilerError::IncompleteDependencyClosure
+                }
+                _ => CompilerError::AdmissionStoreFailure,
+            })?;
+
+        // The staged closure is a set, not a count.
+        let staged_dependencies: std::collections::BTreeSet<_> =
+            staged.dependency_ids.iter().map(|id| id.0.as_str()).collect();
+
+        if staged_dependencies.len() != staged.dependency_ids.len()
+            || dependency_entries.len() != staged_dependencies.len()
+        {
+            return Err(CompilerError::IncompleteDependencyClosure);
+        }
+
+        let mut registered_dependencies = std::collections::BTreeSet::new();
+
+        for (request, _receipt) in &dependency_entries {
+            // Each edge must belong to the requested producer work item.
+            if request.producer_work_item_id != self.producer_work_item_id {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            // Scope must be identical, not merely non-empty.
+            if request.scope_refs != producer_request.scope_refs {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            // The edge must belong to the staged dependency closure.
+            if !staged_dependencies.contains(request.source_ref.as_str()) {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            // The edge must belong to the producer's declared source inventory.
+            if !producer_request.source_refs.contains(&request.source_ref) {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            // Provenance lineage must match the admitted producer request.
+            if request.lineage_digest != producer_request.source_lineage_digest {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            if request.required_dependency_count as usize != staged_dependencies.len() {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+
+            if !registered_dependencies.insert(request.source_ref.as_str()) {
+                return Err(CompilerError::IncompleteDependencyClosure);
+            }
+        }
+
+        if registered_dependencies != staged_dependencies {
+            return Err(CompilerError::IncompleteDependencyClosure);
+        }
+
+        let dependency_closure_complete = true;
 
         // D4: the hidden state is durable already, so it is read rather than
         // withheld. Any failure to read the designated record is an authority
@@ -125,16 +202,17 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
 
         Ok(PublicationProof {
             publication_id: staged.publication_id.clone(),
-            generation: lease.generation,
+            generation: staged.provenance.attempt_generation,
             producer_admitted,
             dependency_closure_complete,
             storage_prepared_hidden,
             canonical_commit_confirmed,
-            // OWNER-DECISION-PUBLICATION-RECORD-001 D3: no authoritative issuer
-            // exists for these flags, so the production adapter reports them as
-            // `false` and lets the gate return `Blocked`. They must not be
-            // inferred, defaulted or copied from the test-only authorities that
-            // hardcode `true`.
+            // OWNER-DECISION-PUBLICATION-RECORD-001:
+            // The local ledger exposes I authorization-decision writers and validators.
+            // However, the compiler publication contract has not defined the authoritative
+            // subject binding for this publication.
+            // Do not derive or invent that subject here.
+            // Until the binding contract is closed, both fields remain fail-closed.
             publication_participant_admitted: false,
             protected_visibility_authorized: false,
         })
@@ -578,9 +656,9 @@ mod tests {
     /// the derivative is `Ok(false)`: the flag stays false and the gate blocks.
     #[test]
     fn a_subject_mismatch_leaves_the_flag_false_and_blocks() {
-        let mut admission = admitted_store_with_issued_record("2026-11-22T00:00:00Z");
-        // Re-issue under a different commit id and point the request at it, so the
-        // row exists and matches the reference but not this derivative's subject.
+        let mut admission = admission_ledger();
+        // Issue a commit under a different commit id and point the request at it, so
+        // the row exists and matches the reference but not this derivative's subject.
         let other_subject = OpaqueId::new("f".repeat(64)).unwrap();
         let other = admission
             .issue_canonical_commit(
@@ -596,6 +674,8 @@ mod tests {
         request.admission_canonical_commit_cursor = Some(id("commit-2"));
         request.canonical_commit_ref = other;
         admission.register_producer_work(request).unwrap();
+        // This work item publishes its own artifact, so it registers its own edge.
+        register_staged_dependency(&mut admission, "work-2", "2");
 
         let storage = storage_with_prepared_hidden();
         let mut authority = AdmissionPublicationAuthority::new(
@@ -617,7 +697,7 @@ mod tests {
     /// as an error, never as `false` and never as a disposition.
     #[test]
     fn a_missing_record_surfaces_as_an_error_from_the_adapter() {
-        let mut admission = admitted_store();
+        let mut admission = admission_ledger();
         let orphan = memory_domain::CanonicalCommitRef::from_issued_data(
             memory_domain::CanonicalCommitData {
                 commit_id: id("commit-never-issued"),
@@ -633,6 +713,8 @@ mod tests {
         request.admission_canonical_commit_cursor = Some(id("commit-never-issued"));
         request.canonical_commit_ref = orphan;
         admission.register_producer_work(request).unwrap();
+        // This work item publishes its own artifact, so it registers its own edge.
+        register_staged_dependency(&mut admission, "work-3", "3");
 
         let storage = storage_with_prepared_hidden();
         let mut authority = AdmissionPublicationAuthority::new(
@@ -646,6 +728,176 @@ mod tests {
             Err(CompilerError::CanonicalCommitNotEstablished(
                 crate::admission::CanonicalCommitValidationError::RecordMissing
             ))
+        );
+    }
+
+    /// A ledger holding only the producer-class registration: no work item and no
+    /// dependency edges, so a test can describe exactly one work item from scratch.
+    fn admission_ledger() -> AdmissionStore {
+        let mut admission = AdmissionStore::in_memory().unwrap();
+        admission
+            .register_producer(&id("producer-identity"), "registry-digest-1")
+            .unwrap();
+        admission
+    }
+
+    /// Register the one dependency edge `staged()` declares, under `work_item`.
+    ///
+    /// Fixtures that publish as a work item other than `work-1` need their own
+    /// edge: since `dependency_closure_complete` is work-item scoped, an edge
+    /// registered by `work-1` no longer closes another work item's closure.
+    fn register_staged_dependency(admission: &mut AdmissionStore, work_item: &str, suffix: &str) {
+        let mut edge = dependency_request();
+        edge.dependency_registration_id = id(&format!("dependency-{suffix}"));
+        edge.producer_work_item_id = id(work_item);
+        edge.request_digest = format!("dependency-request-digest-{suffix}");
+        admission.register_dependency(edge).unwrap();
+    }
+
+    /// Build a proof for `work-1` from `admission`, with storage already holding a
+    /// `PreparedHidden` row for `publication-1`.
+    fn proof_from(
+        admission: AdmissionStore,
+        lease: &WorkerLease,
+    ) -> Result<PublicationProof, CompilerError> {
+        let storage = storage_with_prepared_hidden();
+        let mut authority = AdmissionPublicationAuthority::new(
+            admission,
+            &storage,
+            ProducerWorkItemId::new(id("work-1")),
+        );
+        authority.obtain_proof(&staged(), lease)
+    }
+
+    /// A registered store whose `work-1` request is accepted but which carries no
+    /// dependency edges at all: each negative test registers its own edge.
+    fn admitted_store_without_dependencies() -> AdmissionStore {
+        let mut admission = AdmissionStore::in_memory().unwrap();
+        admission
+            .register_producer(&id("producer-identity"), "registry-digest-1")
+            .unwrap();
+        let receipt = admission.register_producer_work(producer_request()).unwrap();
+        assert_eq!(receipt.disposition, RegistrationDisposition::Accepted);
+        admission
+    }
+
+    /// Register one extra work item so a test can prove that edges registered
+    /// under a *different* work item do not satisfy this one's closure.
+    fn register_second_work_item(admission: &mut AdmissionStore) {
+        let mut other = producer_request();
+        other.producer_work_item_id = id("work-2");
+        other.request_digest = "producer-request-digest-2".into();
+        admission.register_producer_work(other).unwrap();
+    }
+
+    /// The dependency ledger is keyed by artifact, not by work item, so a bare
+    /// count let another producer's edges complete this publication's closure.
+    /// §3.3 of the joint decision requires one durable completeness unit per
+    /// submission; a foreign edge is not part of this unit.
+    #[test]
+    fn foreign_work_item_dependencies_cannot_complete_publication_closure() {
+        let mut admission = admitted_store_without_dependencies();
+        register_second_work_item(&mut admission);
+        let mut edge = dependency_request();
+        edge.producer_work_item_id = id("work-2");
+        edge.dependency_registration_id = id("dependency-2");
+        edge.request_digest = "dependency-request-digest-2".into();
+        admission.register_dependency(edge).unwrap();
+
+        assert_eq!(
+            proof_from(admission, &lease()),
+            Err(CompilerError::IncompleteDependencyClosure),
+            "an edge registered by work-2 must not complete work-1's closure"
+        );
+    }
+
+    /// The registered edge set must equal the staged closure, not merely match its
+    /// size. `phase-3.8-e` §5 requires every direct source edge and the
+    /// complete-set digest, not a count.
+    #[test]
+    fn dependency_source_set_must_match_staged_closure() {
+        let mut admission = admitted_store_without_dependencies();
+        let mut edge = dependency_request();
+        edge.source_ref = id("event-9");
+        admission.register_dependency(edge).unwrap();
+
+        assert_eq!(
+            proof_from(admission, &lease()),
+            Err(CompilerError::IncompleteDependencyClosure),
+            "an edge for event-9 cannot stand in for the staged event-1 closure"
+        );
+    }
+
+    /// §5 of `phase-3.8-e`: a changed Scope yields no publication capability.
+    #[test]
+    fn dependency_scope_must_match_producer_scope() {
+        let mut admission = admitted_store_without_dependencies();
+        let mut edge = dependency_request();
+        edge.scope_refs = vec![ScopeRef {
+            scope_id: id("scope-2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:scope-2".into(),
+        }];
+        admission.register_dependency(edge).unwrap();
+
+        assert_eq!(
+            proof_from(admission, &lease()),
+            Err(CompilerError::IncompleteDependencyClosure),
+            "an edge registered under another scope must not close this closure"
+        );
+    }
+
+    /// §5 of `phase-3.8-e`: an edge carries the lineage it was registered with;
+    /// an edge whose lineage digest differs from the admitted request is not part
+    /// of the same immutable set.
+    #[test]
+    fn dependency_lineage_must_match_producer_lineage() {
+        let mut admission = admitted_store_without_dependencies();
+        let mut edge = dependency_request();
+        edge.lineage_digest = "lineage-9".into();
+        admission.register_dependency(edge).unwrap();
+
+        assert_eq!(
+            proof_from(admission, &lease()),
+            Err(CompilerError::IncompleteDependencyClosure),
+            "a divergent lineage digest is a different dependency set"
+        );
+    }
+
+    /// E36-05: an old worker resuming after its lease was superseded must not
+    /// publish. The proof generation comes from the staging record, and a lease
+    /// that disagrees with it is stale rather than merely mislabelled.
+    #[test]
+    fn stale_lease_generation_is_rejected_before_proof_creation() {
+        let admission = admitted_store();
+        let stale_lease = WorkerLease {
+            operation_id: identity("operation-1"),
+            worker_id: identity("worker-1"),
+            generation: 99,
+        };
+
+        assert_eq!(
+            proof_from(admission, &stale_lease),
+            Err(CompilerError::StaleWorker),
+            "a lease generation the staged attempt never recorded is stale"
+        );
+    }
+
+    /// A lease with a current-looking generation still belongs to exactly one
+    /// operation; it cannot be replayed against another admitted work item.
+    #[test]
+    fn lease_operation_must_match_admitted_work_operation() {
+        let admission = admitted_store();
+        let foreign_operation = WorkerLease {
+            operation_id: identity("operation-2"),
+            worker_id: identity("worker-1"),
+            generation: 1,
+        };
+
+        assert_eq!(
+            proof_from(admission, &foreign_operation),
+            Err(CompilerError::StaleWorker),
+            "the lease must name the admitted work item's operation"
         );
     }
 }
