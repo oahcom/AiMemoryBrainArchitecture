@@ -8,12 +8,12 @@ risk_rationale: >-
   scripts/ci/pr_context.py resolver and merge-group-safe event fallbacks.
   The resolver was introduced by AID-2026-479 and is not modified by this work
   item. Operator-supplied local evidence reports that the payload-dependency
-  finding count decreased from 24 to 18 across 22 required contexts, and that
+  finding count decreased from 18 to 12 across 22 required contexts, and that
   the repository-hygiene unit test suite ran 138 tests with OK (skipped=1).
-  The remaining 18 findings belong to document-management.yml and
-  session-evidence.yml and are outside this work item's scope. GitHub Actions
-  execution, independent review, Owner acceptance, merge, and Issue closure
-  are not claimed.
+  The remaining 12 findings all belong to document-management.yml and are
+  outside this work item's scope. The six session-evidence.yml findings were
+  cleared on main by AID-2026-493. GitHub Actions execution, independent
+  review, Owner acceptance, merge, and Issue closure are not claimed.
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -23,7 +23,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-01"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "dac5e639dc4927a917e18fd47c87287521d59f6b"
+base_commit_sha: "3ca7d935e829a920982c0d8b33996a7ecae4e4fe"
 tracking_issue: "#1904"
 
 document_metadata:
@@ -66,15 +66,15 @@ document_metadata:
     zh-CN: null
   prompt_provenance:
     prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-    prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
-    prompt_bytes: "7623"
-    prompt_file_blob_sha: "f4023139e076fda7077afaf37ce78439be7dbd9c"
+    prompt_sha256: "64ffa1c98e9cd9e52a46bbc952fbb0329c3ae15a264bd70c8f1e7f06b39b35e5"
+    prompt_bytes: "2961"
+    prompt_file_blob_sha: "5187d638e55ac75a177b8a2aa1430266570b6859"
     prompt_file_commit_sha: "PENDING"
     provenance_status: NOT_VERIFIED
 
 prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
-prompt_file_blob_sha: "f4023139e076fda7077afaf37ce78439be7dbd9c"
+prompt_sha256: "64ffa1c98e9cd9e52a46bbc952fbb0329c3ae15a264bd70c8f1e7f06b39b35e5"
+prompt_file_blob_sha: "5187d638e55ac75a177b8a2aa1430266570b6859"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -99,7 +99,7 @@ scope:
     - "Do not modify any workflow other than repository-hygiene.yml and session-identity-ratchet.yml."
     - "Do not modify platform protected-branch settings, required contexts, or rulesets."
     - "Do not use an allowlist or # merge-group: not-supported exemption to hide findings."
-    - "Do not remediate the remaining 18 findings in document-management.yml and session-evidence.yml."
+    - "Do not remediate the remaining 12 findings in document-management.yml."
     - "Do not change pull_request event values or push-event behavior."
     - "Do not change merge-group candidate member PR_NUMBER/PR_BODY rebinding."
     - "Do not claim GitHub Actions execution, independent review, Owner acceptance, merge, or Issue closure."
@@ -123,15 +123,16 @@ scope:
     - "The reported batch clears five findings in repository-hygiene.yml and one finding in session-identity-ratchet.yml."
     - "The repository-hygiene findings were reported at pre-change lines 50, 51, 81, and 82, with two findings at pre-change line 82."
     - "The session-identity finding was reported at pre-change line 55."
-    - "The payload-dependency finding count changes from 24 before this batch to 18 after this batch across 22 required contexts."
-    - "The remaining 18 findings belong to document-management.yml and session-evidence.yml and are not modified by this work item."
+    - "On base 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, the payload-dependency finding count changes from 18 before this batch to 12 after this batch across 22 required contexts."
+    - "The remaining 12 findings all belong to document-management.yml: eight in the GOV-DOC-002 metadata checks job and four in the Work-item claim uniqueness job."
+    - "The six session-evidence.yml findings were cleared on main by AID-2026-493 and are not part of the remaining findings."
     - "No allowlist or # merge-group: not-supported exemption is used."
     - "The work item does not assert that the modified workflows have executed in GitHub Actions."
 
 evidence:
   - "Repository: oahcom/AiMemoryBrainArchitecture."
   - "Base branch: main."
-  - "Base commit: dac5e639dc4927a917e18fd47c87287521d59f6b."
+  - "Base commit: 3ca7d935e829a920982c0d8b33996a7ecae4e4fe."
   - "Work item: AID-2026-488."
   - "Claim ref: refs/heads/aid-claims/AID-2026-488."
   - "Delivery branch: feat/2026-12-01-merge-group-payload-repository-hygiene."
@@ -141,19 +142,20 @@ evidence:
   - "Implementing ChatGPT session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa."
   - ".github/workflows/repository-hygiene.yml: 25335 bytes."
   - ".github/workflows/session-identity-ratchet.yml: 3175 bytes."
-  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14421 bytes."
-  - "14-ai-development/work-items/AID-2026-488/evidence.md: 8140 bytes."
-  - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6596 bytes."
-  - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 7623 bytes."
+  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 15167 bytes."
+  - "14-ai-development/work-items/AID-2026-488/evidence.md: 10160 bytes."
+  - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6855 bytes."
+  - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 2961 bytes."
   - "Operator-reported platform protection request: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection."
   - "Operator-reported platform protection result: 22 required contexts; strict: true."
   - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>."
-  - "Operator-reported result before this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)."
-  - "Operator-reported result after this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)."
+  - "On base 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, operator-reported result before this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)."
+  - "On base 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, operator-reported result after this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 12 violation(s) across 22 context(s)."
   - "The operator reports that this batch cleared six findings."
   - "The operator attributes five cleared findings to repository-hygiene.yml pre-change lines 50, 51, 81, and 82; line 82 accounts for two findings, github.event.pull_request and PR_BODY."
   - "The operator attributes one cleared finding to session-identity-ratchet.yml pre-change line 55."
-  - "The remaining 18 findings belong to document-management.yml and session-evidence.yml; this batch does not modify those workflows."
+  - "The remaining 12 findings all belong to document-management.yml: eight in the GOV-DOC-002 metadata checks job and four in the Work-item claim uniqueness job."
+  - "The six session-evidence.yml findings were cleared on main by AID-2026-493; session-evidence.yml is not part of the remaining finding set."
   - "Operator-reported command: python -m unittest scripts.test_check_repository_hygiene."
   - "Operator-reported result: Ran 138 tests; OK (skipped=1)."
   - "The existing scripts/ci/pr_context.py resolver was introduced by AID-2026-479 and was not modified in this batch."
@@ -204,8 +206,8 @@ session_evidence:
       - "#1904"
     implementing_ai_session: "6b0e262f-9f18-83ec-ab83-0bd132ec5faa"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-    executed_prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
-    executed_prompt_bytes: 7623
+    executed_prompt_sha256: "64ffa1c98e9cd9e52a46bbc952fbb0329c3ae15a264bd70c8f1e7f06b39b35e5"
+    executed_prompt_bytes: 2961
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
@@ -227,11 +229,13 @@ implementation:
     Two existing workflows have been updated to use the existing PR-context
     resolver and merge-group-safe SHA fallback behavior. The operator reports
     that six payload-dependency findings were cleared, reducing the result
-    from 24 to 18 findings across 22 required contexts. The remaining 18
-    findings belong to document-management.yml and session-evidence.yml and
-    are outside this work item's scope. The local repository-hygiene unit
-    test suite ran 138 tests with OK (skipped=1). No GitHub Actions execution,
-    independent review, Owner acceptance, merge, or Issue closure is claimed.
+    from 18 to 12 findings across 22 required contexts. The remaining 12
+    findings all belong to document-management.yml: eight in the GOV-DOC-002
+    metadata checks job and four in the Work-item claim uniqueness job.
+    The six session-evidence.yml findings were cleared on main by AID-2026-493.
+    The local repository-hygiene unit test suite ran 138 tests with
+    OK (skipped=1). No GitHub Actions execution, independent review, Owner
+    acceptance, merge, or Issue closure is claimed.
   pull_request: 1907
   merge_commit: ""
   implementation_commit: ""
@@ -241,7 +245,7 @@ implementation:
     - ".github/workflows/session-identity-ratchet.yml"
   tests:
     - "EXECUTED_BY_OPERATOR: python -m unittest scripts.test_check_repository_hygiene — Ran 138 tests; OK (skipped=1)"
-    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON> — before this batch: VIOLATION 24 violation(s) across 22 context(s); after this batch: VIOLATION 18 violation(s) across 22 context(s)"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON> — on base 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, before this batch: VIOLATION 18 violation(s) across 22 context(s); after this batch: VIOLATION 12 violation(s) across 22 context(s); the remaining 12 findings all belong to document-management.yml"
     - "EXECUTED_BY_OPERATOR: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection — 22 required contexts; strict: true"
     - "NOT_RUN: GitHub Actions workflow execution"
     - "NOT_RUN: independent exact-Head review"

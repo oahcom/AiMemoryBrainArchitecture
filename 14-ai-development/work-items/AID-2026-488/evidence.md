@@ -50,7 +50,7 @@ document_metadata:
 
 - 仓库：`oahcom/AiMemoryBrainArchitecture`。
 - base branch：`main`。
-- base commit：`dac5e639dc4927a917e18fd47c87287521d59f6b`。
+- base commit：`3ca7d935e829a920982c0d8b33996a7ecae4e4fe`。
 - 工作项：`AID-2026-488`。
 - claim ref：`refs/heads/aid-claims/AID-2026-488`。
 - 交付分支：`feat/2026-12-01-merge-group-payload-repository-hygiene`。
@@ -73,10 +73,10 @@ document_metadata:
 
 | 文件 | 字节数 |
 |---|---:|
-| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 14421 |
-| `14-ai-development/work-items/AID-2026-488/evidence.md` | 8140 |
-| `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 6596 |
-| `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 7623 |
+| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 15167 |
+| `14-ai-development/work-items/AID-2026-488/evidence.md` | 10160 |
+| `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 6855 |
+| `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 2961 |
 
 实现由用户提供并定稿；本记录不重新定义代码实现，也不扩大文件范围。
 
@@ -86,166 +86,106 @@ document_metadata:
 
 job 可见名保持为 `Repository hygiene (hard gate)`。
 
-### 3.1 Check committed repository hygiene and new-file admission
+### session-evidence.md
 
-该步骤的环境变量行名由 `BASE_SHA`、`HEAD_SHA` 改为 `PR_BASE_SHA`、`PR_HEAD_SHA`。
+````markdown
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "本会话证据根据用户授权、执行代理提供的文件清单与本地测量记录整理；不代表独立复验、GitHub Actions 执行、独立审查、Owner 验收、合并或 Issue 关闭。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-488"
+      - "merge_group payload dependencies"
+      - "repository hygiene"
+      - "session identity"
+      - "session evidence"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 
-对应表达式按 `merge_group → pull_request → push(before/sha)` 的降序三元结构重排，使每个 `github.event.pull_request.*` 命中点之后均有非空 `||` 兜底。
+# Session role / use case
 
-`run:` 使用 `$PR_BASE_SHA` 和 `$PR_HEAD_SHA`。
+本会话承担 `AID-2026-488` 的治理文书撰写与证据边界整理角色。工作目标是将用户已定稿的两个 workflow 变更、执行代理提供的本地检测结果和平台保护测量整理为可追溯记录；不重新修改实现，不扩大授权范围，也不把尚未发生的 GitHub Actions、独立审查、Owner 验收、合并或 Issue 关闭写成既成事实。
 
-`push` 事件仍使用 `github.event.before` 与 `github.sha`。
+implementing_ai_session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa
 
-### 3.2 Resolve current PR context
+## Session identity preflight
 
-新增步骤 `Resolve current PR context`：
+- Implementing ChatGPT session: `6b0e262f-9f18-83ec-ab83-0bd132ec5faa`.
+- Authorization principal: `USER-PRINCIPAL-DELEGATED`.
+- Attribution: `user-authorized operator (delegated by account owner)`.
+- 本记录将上述实现会话身份和 attribution 作为执行代理提供的会话来源信息记录。
+- 身份由执行代理记录、非平台强制；该记录不表示 GitHub 平台已强制验证或认证实现会话身份，也不表示平台将 attribution 作为强制身份凭据。
 
-- 条件：`github.event_name == 'pull_request' || github.event_name == 'merge_group'`。
-- 步骤环境变量仅包含 `GITHUB_TOKEN`。
-- 执行命令：`python3 scripts/ci/pr_context.py --github-env`。
-- 解析器将 `PR_NUMBER`、`PR_BODY`、`BASE_SHA`、`HEAD_SHA` 写入 `$GITHUB_ENV`。
+## Actual AI input
 
-该步骤复用既有 `scripts/ci/pr_context.py`，本轮没有修改该脚本。
+- 用户授权目标：为仓库 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-488` 产出工作项 manifest、evidence、session evidence、prompt snapshot 和 INDEX 追加行；本轮要求产出 session evidence、prompt snapshot 和 INDEX 行。
+- 固定基线：`main`，commit `3ca7d935e829a920982c0d8b33996a7ecae4e4fe`。
+- Claim ref：`refs/heads/aid-claims/AID-2026-488`，由执行代理报告已 CLAIMED。
+- 交付分支：`feat/2026-12-01-merge-group-payload-repository-hygiene`。
+- 日期：`2026-12-01`。
+- 授权主体：`USER-PRINCIPAL-DELEGATED`。
+- Attribution：`user-authorized operator (delegated by account owner)`。
+- 实现会话 ID：`6b0e262f-9f18-83ec-ab83-0bd132ec5faa`。
+- Tracking Issue：`1904`。
+- PR：`1907`。
+- 用户提供的平台保护事实：`GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` 返回 22 个 required context，`strict: true`。
+- 用户提供的检测命令：`python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>`。
+- 在新 base `3ca7d935e829a920982c0d8b33996a7ecae4e4fe` 上，用户提供的本批前结果：`MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)`。
+- 在新 base `3ca7d935e829a920982c0d8b33996a7ecae4e4fe` 上，用户提供的本批后结果：`MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 12 violation(s) across 22 context(s)`。
+- 用户提供的 finding 归属：本批清除 6 条 finding；repository-hygiene workflow 改动前第 50、51、81、82 行共 5 条，其中改动前第 82 行涉及 `github.event.pull_request` 和 `PR_BODY` 两条 finding；session-identity workflow 改动前第 55 行 1 条。
+- 用户提供的剩余 finding 范围：12 条 finding 全部属于 `document-management.yml`，其中 8 条属于 `GOV-DOC-002 metadata checks` job，4 条属于 `Work-item claim uniqueness` job；本工作项不修改、不吸收。
+- 用户提供的基线变化事实：`session-evidence.yml` 的 6 条 finding 已由 `AID-2026-493` 在 `main` 上清除，因此不属于当前剩余 finding 集合。
+- 用户提供的本地测试事实：`python -m unittest scripts.test_check_repository_hygiene`，`Ran 138 tests`，`OK (skipped=1)`。
+- 用户提供的 workflow 实现事实：repository-hygiene workflow 复用既有 `scripts/ci/pr_context.py`，该脚本由 AID-2026-479 引入，本轮未修改；session-identity workflow 为 `PR_BASE_SHA` 增加 merge_group base SHA 回退。
+- 用户提供的行为边界：pull_request 取值保持不变；push 仍使用 `github.event.before` 和 `github.sha`；merge_group 的 PR 正文路径检查仍由 candidate runner 针对每个成员重新绑定 `PR_NUMBER` 和 `PR_BODY`。
+- 用户提供的范围边界：未使用 allowlist 或 `# merge-group: not-supported` 注释豁免；未修改 `pr_context.py`、`check_repository_hygiene.py`、其他 workflow、平台保护分支或 required context。
+- 明确未执行 GitHub Actions、独立 exact-Head 审查、Owner 验收、合并和 Issue 关闭。
 
-### 3.3 Check PR body path claims
+## AI-visible output
 
-该步骤删除 `HEAD_SHA:` 和 `PR_BODY:` 两个环境变量注入行名，改为继承 `$GITHUB_ENV` 中的解析结果。
+- 形成 `manifest.yaml`，记录工作项身份、授权、基线、实现范围、证据、文档、会话、review 和 implementation 状态。
+- 形成 `evidence.md`，记录两个 workflow 的变更语义、本批清除的六条 finding、剩余 12 条 finding、本地单元测试、required-context 测量和验证边界。
+- 形成本文件，记录实现会话身份、授权来源、用户提供的输入事实与本会话的文书输出。
+- 形成 `prompt-v1.md`，作为本工作项授权目标与执行边界的中文工作记录快照，不冒充原始 prompt 全文。
+- 形成 INDEX 追加行，使用 prompt SHA-256、字节数和 Git blob SHA-1 机械回填令牌。
+- 所有记录均保留 `review.status: PENDING`、`reviewer_identity: NOT_ASSIGNED`、`acceptance_authority: NOT_ASSIGNED`、`implementation.status: IN_PROGRESS`、`ci_status: NOT_RUN` 的状态语义。
+- 明确剩余 12 条 finding 全部属于 `document-management.yml`，不吸收其修复范围；`session-evidence.yml` 的六条 finding 已由 AID-2026-493 在 main 上清除。
+- 明确未执行 GitHub Actions、无独立审查、无 Owner 验收、未合并、Issue 未关闭。
 
-`push` 分支仍打印：
+## Provenance and verification boundary
 
-```text
-SKIPPED(no-pull-request-body): push event
-```
-
-并 exit 0。
-
-`merge_group` 分支仍调用：
-
-```text
-scripts/governance/merge_group/candidate.py --exec "python3 scripts/ci/check_pr_body_path_claims.py"
-```
-
-由 candidate runner 针对每个成员重新绑定 `PR_NUMBER` 和 `PR_BODY`，因此队列尾 PR 的正文不会冒充成员正文。
-
-### 3.4 保持不变的部分
-
-除上述明确列出的变更外，repository-hygiene workflow 的其余步骤、注释、`permissions:` 和 job 名逐字未变。
-
-## 4. Session identity workflow
-
-目标 workflow：`.github/workflows/session-identity-ratchet.yml`。
-
-job 可见名保持为 `Session identity preflight`。
-
-`Resolve trusted base commit` 的 `PR_BASE_SHA` 增加 `github.event.merge_group.base_sha` 兜底。
-
-以下内容全部逐字未变：
-
-- `EVENT_NAME` 分支；
-- 40 位 SHA 校验；
-- `git cat-file -e`；
-- job `Session identity ratchet`；
-- `pull_request` 事件下的原有取值。
-
-## 5. Payload dependency 检查
-
-平台保护查询：
-
-```text
-GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection
-```
-
-执行代理报告返回：
-
-```text
-22 required contexts
-strict: true
-```
-
-执行代理使用的检查命令：
-
-```text
-python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>
-```
-
-本批前的结果：
-
-```text
-MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)
-```
-
-本批后的结果：
-
-```text
-MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)
-```
-
-本批清除 6 条 finding，具体归属如下：
-
-- `.github/workflows/repository-hygiene.yml` 改动前第 50、51、81、82 行，共 5 条；改动前第 82 行对应两条 finding，分别涉及 `github.event.pull_request` 与 `PR_BODY`。
-- `.github/workflows/session-identity-ratchet.yml` 改动前第 55 行，共 1 条。
-
-以上行号均指改动前位置，不表示修改后文件的行号。
-
-剩余 18 条 finding 属于：
-
-- `.github/workflows/document-management.yml`
-- `.github/workflows/session-evidence.yml`
-
-本批不修改这两个 workflow，不处理剩余 18 条 finding，也不通过 allowlist 或 `# merge-group: not-supported` 注释豁免隐藏它们。
-
-## 6. 本地单元测试
-
-执行代理执行：
-
-```text
-python -m unittest scripts.test_check_repository_hygiene
-```
-
-结果：
-
-```text
-Ran 138 tests
-OK (skipped=1)
-```
-
-该结果是执行代理提供的本地测试结果，不代表 GitHub Actions 已执行。
-
-## 7. 变更边界
-
-本批只修改以下两个 workflow：
-
-- `.github/workflows/repository-hygiene.yml`
-- `.github/workflows/session-identity-ratchet.yml`
-
-本批复用但不修改：
-
-- `scripts/ci/pr_context.py`
-- `scripts/ci/check_repository_hygiene.py`
-
-本批不修改其他 workflow、其他检查器、平台保护分支配置、required contexts 或 rulesets。
-
-本批不处理属于 `document-management.yml` 和 `session-evidence.yml` 的剩余 18 条 finding。
-
-本批未使用 allowlist，也未使用 `# merge-group: not-supported` 注释豁免。
-
-## 8. 验证边界
-
-本记录所列测试和检查结果均为执行代理提供的本地测量或平台 API 测量。
-
-以下事项尚未发生：
-
-- GitHub Actions 未执行。
-- 独立 exact-Head 审查未执行。
-- 独立审查未完成。
-- Owner 验收未完成。
-- 尚未合并。
-- Tracking Issue 尚未关闭。
-
-不得从本记录推断上述事项已经完成。
-
-## 9. 结论边界
-
-本批针对两个既有 workflow 的 merge_group payload dependency 断点完成了限定范围的修正。执行代理报告的 finding 数量从 24 条减少至 18 条，减少的 6 条对应本批修改范围。
-
-剩余 18 条 finding 属于 `document-management.yml` 和 `session-evidence.yml`，不在本工作项范围内。本批结果不代表所有 required contexts 已达到 merge-group 安全状态，也不代表 GitHub Actions、独立审查或 Owner 验收已经通过。
+本文件记录的实现会话身份和 attribution 是执行代理提供的来源信息。身份由执行代理记录、非平台强制。文件不构成平台身份认证、独立复验、GitHub Actions 执行、独立审查、Owner 验收、合并或 Issue 关闭的证明。
+````
