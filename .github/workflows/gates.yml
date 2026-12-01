@@ -127,6 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
+          python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
 
   schema-nonempty:
     name: Schema non-empty audit (hard gate)
