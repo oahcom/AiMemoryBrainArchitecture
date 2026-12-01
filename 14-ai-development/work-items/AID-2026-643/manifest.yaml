@@ -1,0 +1,61 @@
+work_item_id: AID-2026-643
+title: "Produce slice-level reproducible evidence for SC-12 and SC-13 authoritative projection and restore gating"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  Test-only: one integration test file exercising the public authoritative-fence API from the
+  brain-cli test target. No src/, schema or restore-activation change. R2 because the tests are cited
+  as evidence for two EVIDENCE_REQUIRED checkpoints, where an over-claim would mislead owner review.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+prompt_file: "14-ai-development/work-items/AID-2026-643/prompt-v1.md"
+prompt_sha256: "1470e2cdd6376c2e2af35a984b370bb80b787709ffc2af00f21bd88948346e84"
+prompt_file_blob_sha: "c0daa1afbc2cfa25f70b86cf67d138d79c1f91d5"
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: >-
+    Reproducible, deterministic slice-level evidence that an underscoped authoritative projection is
+    not sufficient authority for an affected read (SC-12), and that restore validates the D fence and I
+    permission epoch and fails closed on a corrupt or lost fence store (SC-13).
+  in_scope: ["crates/brain-cli/tests/sc_authority_restore.rs", "14-ai-development/work-items/AID-2026-643/", "14-ai-development/work-items/INDEX.md"]
+  out_of_scope:
+    - "Any `src/` change, schema, migration or production read/restore path."
+    - "The D/I issuance model, `next_fence_sequence()` or `forget_fence.next_seq`."
+    - "Closing SC-12/SC-13, changing any checkpoint status, or touching workflows, branch protection, required contexts or checkers."
+  contract:
+    - "The tests MUST NOT be described as establishing PASS for SC-12 or SC-13."
+    - "A parent-prefix projection MUST fail closed for the namespaces it only ambiguously covers."
+    - "A projection for an unrelated namespace MUST NOT change that namespace's read path."
+    - "A restore whose authority state cannot satisfy the gate MUST return `StaleProjection` and leave the live file unchanged; a truncated or non-SQLite fence store MUST fail closed."
+evidence:
+  - {type: local_test, description: "cargo test -p brain-cli --test sc_authority_restore (rebased tree): 3 passed, 0 failed, 0 ignored.", verification_status: VERIFIED}
+  - {type: local_test, description: "cargo test --workspace (rebased tree): exit 0; 70 suites, 861 passed, 0 failed, 0 ignored.", verification_status: VERIFIED}
+  - {type: local_lint, description: "cargo fmt --all -- --check clean; cargo clippy -p brain-cli --all-targets -- -D warnings: no warnings.", verification_status: VERIFIED}
+  - {type: environment_observation, description: "Runs used an isolated per-worktree target built from this tree's sources with the WinGet MinGW-w64 gcc; the shared D:\\code\\AiMemoryBrainArchitecture\\target carried stale rlibs from newer commits and was abandoned.", verification_status: VERIFIED}
+documentation:
+  - {path: "14-ai-development/work-items/AID-2026-643/manifest.yaml", relationship: reference}
+  - {path: "14-ai-development/work-items/AID-2026-643/prompt-v1.md", relationship: reference}
+  - {path: "14-ai-development/work-items/AID-2026-643/session-evidence.md", relationship: evidence}
+  - {path: "14-ai-development/work-items/INDEX.md", relationship: reference}
+  - {path: "10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "crates/brain-cli/tests/sc_authority_restore.rs", relationship: implementation}
+session_evidence:
+  - {role: implementation_authoring, issue_refs: [], implementing_ai_session: "chatgpt-session-ops conversation 6b0eaa7f-c4f0-83ec-a549-0d8658b9e588 (acct2)", executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-643/prompt-v1.md", executed_prompt_sha256: "1470e2cdd6376c2e2af35a984b370bb80b787709ffc2af00f21bd88948346e84", executed_prompt_bytes: 2677, executed_prompt_provenance: NOT_VERIFIED, session_reference_status: RECORDED, session_evidence_ref: "14-ai-development/work-items/AID-2026-643/session-evidence.md"}
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Three deterministic, network-free tests over the public authoritative-fence API: an underscoped
+    projection fails closed for the child namespaces it ambiguously covers while an unrelated namespace
+    keeps reading; a restore that cannot satisfy the gate returns `StaleProjection` and leaves the live
+    file unchanged; the legal order restores without resurrection; a truncated or non-SQLite fence store
+    fails closed. No `src/` change; the file header states the tests produce evidence, not PASS.
+  files_changed: ["crates/brain-cli/tests/sc_authority_restore.rs", "14-ai-development/work-items/AID-2026-643/manifest.yaml", "14-ai-development/work-items/AID-2026-643/session-evidence.md", "14-ai-development/work-items/INDEX.md"]
+  tests: ["PASS: sc_12_underscoped_projection_cannot_authorize_read", "PASS: sc_13_restore_rejects_backup_taken_before_fence_commit", "PASS: sc_13_restore_gate_fails_closed_on_corrupt_fence_store"]
