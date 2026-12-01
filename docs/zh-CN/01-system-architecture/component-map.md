@@ -128,3 +128,18 @@ document_metadata:
 - Responsibility Matrix 的能力/组件标签及 P/S 参与标记属于独立分类，不代表负责的 Owner。
 - 同一句话需要同时引用子系统和 Owner 时，必须分别明确写出（例如“SYS-MEMORY-COMPILER；负责 Owner E”），不得相互推断。
 - 自动检查由 Issue #1237 单独跟踪。在该检查合并前，本节只是人工引用规则，不代表 lint 门禁已经存在。
+
+## Phase 3.6 — 身份 Binding 消费者要求
+Sources consolidated from: docs/en/08-bmcp-protocol/phase-3.6-identity-binding-consumer-conformance-status.md
+
+| Binding 要素 | 权威来源 | 消费者义务 | 拒绝情形 |
+|---|---|---|---|
+| authenticated principal ↔ Agent/Session | 受保护的 verifier/transport context；authenticated channel 与新鲜 RuntimeSession | 将 principal、ActorRef、Agent/runtime、Adapter 与 RuntimeSession 绑定；payload identity 不具权威性。CANDIDATE | identity/session 缺失、伪造、不匹配或陈旧；fail closed。CANDIDATE |
+| Scope / Environment Binding | 精确的 authenticated operation context 与 I-approved grant | 要求明确的 Scope roles 和精确 Environment；不得使用 wildcard、default 或 payload fallback。CANDIDATE | 缺少必需 Scope/Environment，或跨边界访问未获授权。CANDIDATE |
+| Capability epoch | 当前 authenticated Adapter capability 与 CapabilityEpoch；reconnect 和受保护操作时重新验证 | 拒绝降级；将 ACK/evidence 绑定到当前 Capability epoch 与 session。CANDIDATE | epoch 陈旧、capability 不支持或发生降级。TO_VALIDATE |
+| Delivery / attempt Binding | 不可变的 operation/delivery identity、attempt、ACK ID 与 evidence digest | 将 ACK 和 Applied evidence 绑定到精确 Delivery/attempt、operation、target 与 authenticated session；相同 identity+digest 重放须幂等。CANDIDATE | Binding 不匹配或 ID 复用但 digest 改变；产生冲突且不得修改状态。CANDIDATE |
+| identity 缺失或陈旧 | 受保护的 verifier context；当前 issuer、credential、delegation 与 PermissionEpoch 检查 | 受保护操作前及 reconnect 后均须验证；必需字段未知或格式错误时 fail closed。CANDIDATE | identity/epoch 缺失、未知、过期、撤销或陈旧；拒绝。CANDIDATE |
+| Applied evidence 不得跨 principal 复用 | authenticated principal/session，以及精确 operation、Delivery、Scope、Environment、Capability epoch 和适用的 Fence | Applied 必须绑定原 principal 与 transaction；不得跨 principal、Agent、Session 或 Adapter 转移或复用。CANDIDATE | 跨 principal/session 复用、陈旧 ACK 或 Binding 不匹配；拒绝/隔离。CANDIDATE |
+| 消费者一致性 | H protocol design；下游 owner acceptance 仍须单独取得 | 获取明确的 consumer-owner acceptance 和可执行 conformance evidence；仅消费 protocol 不构成 acceptance。OPEN | 缺少 owner acceptance 或 conformance evidence 未执行；不得宣称 conformant。OPEN |
+
+Status: CANDIDATE

@@ -279,6 +279,22 @@ Status: CANDIDATE
 - Forget 必须先创建持久化 Governance Job/Fence，再进行异步派生物清理。
 - 跨组件多记录工作流使用持久化状态机/Outbox 或等价可恢复协议；不得假设所有组件之间存在分布式 ACID 事务。
 
+### 6.1 C-submit 跨 Authority 因果顺序
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
+
+以下顺序属于候选集成契约；协调器部署与跨 Owner 一致性验证仍未验证。
+
+| 因果步骤 | Owner authority | 必需顺序保证 | 拒绝情形 |
+|---|---|---|---|
+| C-submit 与 I-authorization | C 拥有实际 provider submit；I 拥有 single-use authorization 与 terminal decision | 在 reservation 和 provider side effect 前消费精确 I receipt。I revocation-first 时中止；I COMMIT_WON 时，后续 revocation 须等待未决 participant 的 C outcome 终结。CANDIDATE | I terminal evidence 缺失、陈旧或不匹配；不得调用 provider。CANDIDATE |
+| C-submit 与 D-ForgetFence | C 拥有 provider submit；D 拥有 ForgetFence 与 lineage clearance | D fence-first 阻止 submit。更早的 participant 在 D barrier 后保持未决，直至精确 C outcome 和所需 participant resolution 终结。后续 Fence 保留历史 submit，但使 current-use 失效。CANDIDATE | lineage clearance 缺失/不完整或 fence-first；拒绝 submit 并保留 barrier。CANDIDATE |
+| 跨 authority commit position | C、I、D 各自拥有其权威 evidence 与 sequence | CoC/JF-10 将同一不可变 transaction 与 evidence tuple 绑定；独立 commit position / epoch 数值不可比较。顺序未知或 evidence 未协调时产生 UNKNOWN，并抑制 Applied。CANDIDATE | Owner proof 缺失/矛盾、顺序未知或 coordinator outage；fail closed。CANDIDATE |
+| 重复提交 | C 拥有 provider invocation 与 CSubmitOutcome；CoC 记录 participant lifecycle | retry/reconciliation 使用同一 transaction、reservation 和 provider idempotency key；相同 identity/digest 必须幂等，绝不作为新操作重试。CANDIDATE | digest 改变、模糊 outcome 后创建新 transaction，或 provider idempotency 未证明；产生 conflict/UNKNOWN。TO_VALIDATE |
+| 迟到的 submit outcome | C 拥有不可变的实际 provider outcome；G 拥有 Applied validation | 迟到 evidence 只能确立历史 outcome；不得回滚较新状态，也不得在 outcome 未解决时释放 I/D barrier。current-use 须按当前 epoch/Fence 重新评估。CANDIDATE | outcome 陈旧或矛盾，或尝试回滚状态；拒绝/隔离。CANDIDATE |
+| Coordinator 边界 | CoC/JF-10 协调 participant ordering 并记录 owner evidence | Coordinator 无权创建 C submit outcome、I authorization、D Fence/clearance、Storage resolution 或 G Applied。CANDIDATE | 将 coordinator observation、intent、reservation 或 ACK 当作 owner decision 或 provider success。CANDIDATE |
+
+Status: CANDIDATE
+
 ## 7. 错误与结果分类
 
 Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md

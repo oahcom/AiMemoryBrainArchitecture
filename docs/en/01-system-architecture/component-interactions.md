@@ -279,6 +279,22 @@ Status: CANDIDATE
 - Forget creates a durable governance job/fence before asynchronous derivative cleanup.
 - Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; do not assume a distributed ACID transaction across all components.
 
+### 6.1 C-submit Cross-Authority Causal Ordering
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
+
+The ordering below is a candidate integration contract; coordinator deployment and cross-owner conformance remain unverified.
+
+| Causal step | Owner authority | Required ordering guarantee | Rejection case |
+|---|---|---|---|
+| C-submit vs I-authorization | C owns actual provider submit; I owns single-use authorization and terminal decision | Consume the exact I receipt before reservation and provider side effect. I revocation-first aborts; I COMMIT_WON holds later revocation behind the unresolved participant until C outcome is terminal. CANDIDATE | Missing, stale or mismatched I terminal evidence; do not invoke provider. CANDIDATE |
+| C-submit vs D-ForgetFence | C owns provider submit; D owns ForgetFence and lineage clearance | D fence-first prevents submit. An earlier participant remains behind D's barrier until exact C outcome and required participant resolution are terminal. Later Fence preserves historical submit but invalidates current-use. CANDIDATE | Missing/incomplete lineage clearance or fence-first; reject submit and retain barrier. CANDIDATE |
+| Cross-authority commit position | Each of C, I and D owns its own authoritative evidence and sequence | CoC/JF-10 binds the same immutable transaction and evidence tuple; independent commit position / epoch values are not numerically comparable. Unknown order or unreconciled evidence yields UNKNOWN and suppresses Applied. CANDIDATE | Missing/contradictory owner proof, unknown order or coordinator outage; fail closed. CANDIDATE |
+| Duplicate submission | C owns provider invocation and CSubmitOutcome; CoC records participant lifecycle | Retry/reconciliation uses the same transaction, reservation and provider idempotency key; identical identity/digest is idempotent, never retry-as-new. CANDIDATE | Changed digest, new transaction after ambiguous outcome, or unproven provider idempotency; conflict/UNKNOWN. TO_VALIDATE |
+| Late submit outcome | C owns immutable actual provider outcome; G owns Applied validation | Late evidence may establish historical outcome only; it cannot roll back newer state or release I/D barriers while outcome remains unresolved. Current-use is re-evaluated against current epoch/Fence. CANDIDATE | Stale or contradictory outcome, or attempted state rollback; reject/quarantine. CANDIDATE |
+| Coordinator boundary | CoC/JF-10 coordinates participant ordering and records owner evidence | Coordinator has no authority to mint C submit outcome, I authorization, D Fence/clearance, Storage resolution or G Applied. CANDIDATE | Coordinator observation, intent, reservation or ACK presented as an owner decision or provider success. CANDIDATE |
+
+Status: CANDIDATE
+
 ## 7. Error and result taxonomy
 
 Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md

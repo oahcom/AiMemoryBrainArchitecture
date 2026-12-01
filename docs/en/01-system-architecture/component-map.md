@@ -128,3 +128,18 @@ The 16 logical components above are a map of responsibilities, not a mandate to 
 - Responsibility Matrix capability/component labels and P/S participation markers are a separate taxonomy. They do not identify an accountable Owner.
 - When a sentence needs both a subsystem and an Owner, name both explicitly (for example, “SYS-MEMORY-COMPILER; accountable Owner E”). Do not infer one from the other.
 - Automated enforcement is tracked separately by Issue #1237. Until that check is merged, this section is the manual reference rule, not evidence that a lint gate exists.
+
+## Phase 3.6 — Identity Binding Consumer Requirements
+Sources consolidated from: docs/en/08-bmcp-protocol/phase-3.6-identity-binding-consumer-conformance-status.md
+
+| Binding element | Authority | Consumer obligation | Rejection case |
+|---|---|---|---|
+| Authenticated principal ↔ Agent/Session | Protected verifier/transport context; authenticated channel and fresh RuntimeSession | Bind principal, ActorRef, Agent/runtime, Adapter and RuntimeSession; payload identity is non-authoritative. CANDIDATE | Missing, forged, mismatched or stale identity/session; fail closed. CANDIDATE |
+| Scope / Environment Binding | Exact authenticated operation context and I-approved grant | Require explicit Scope roles and exact Environment; no wildcard, default or payload fallback. CANDIDATE | Missing required Scope/Environment or unauthorized cross-boundary access. CANDIDATE |
+| Capability epoch | Current authenticated Adapter capability and CapabilityEpoch; revalidate on reconnect and protected operation | Reject downgrade; bind ACK/evidence to current Capability epoch and session. CANDIDATE | Stale epoch, unsupported capability or downgrade. TO_VALIDATE |
+| Delivery / attempt Binding | Immutable operation/delivery identity, attempt, ACK ID and evidence digest | Bind ACK and Applied evidence to exact Delivery/attempt, operation, target and authenticated session; same identity+digest replay is idempotent. CANDIDATE | Mismatched binding or reused ID with changed digest; conflict, no state mutation. CANDIDATE |
+| Missing or stale identity | Protected verifier context; current issuer, credential, delegation and PermissionEpoch checks | Validate before protected action and after reconnect; unknown or malformed required fields fail closed. CANDIDATE | Missing, unknown, expired, revoked or stale identity/epoch; reject. CANDIDATE |
+| Applied evidence — no cross-principal reuse | Authenticated principal/session plus exact operation, Delivery, Scope, Environment, Capability epoch and applicable Fence | Treat Applied as bound to its original principal and transaction; never transfer or reuse it across principals, Agents, Sessions or Adapters. CANDIDATE | Cross-principal/session reuse, stale ACK or binding mismatch; reject/quarantine. CANDIDATE |
+| Consumer conformance | H protocol design; downstream owner acceptance remains separately required | Obtain explicit consumer-owner acceptance and executable conformance evidence; protocol consumption alone is not acceptance. OPEN | Missing owner acceptance or unexecuted conformance evidence; do not claim conformant. OPEN |
+
+Status: CANDIDATE
