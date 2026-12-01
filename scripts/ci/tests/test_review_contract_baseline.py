@@ -26,7 +26,7 @@ VALID_REVIEW = (
     "  required: true\n"
     "  status: PENDING\n"
     "  implementation_identity: NOT_AVAILABLE\n"
-    "  reviewer_identity: NOT_AVAILABLE\n"
+    "  reviewer_identity: NOT_ASSIGNED\n"
     "  evidence_refs: []\n"
     "  blocker_reason: null\n"
     "  exception_ref: null\n"
