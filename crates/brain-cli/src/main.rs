@@ -432,12 +432,12 @@ fn delivery_adapter(
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let Some(command) = args.next() else {
-        return Err(usage());
-    };
-    match command.as_str() {
-        "compile" => run_compile(args),
-        "forget" => run_forget(args),
+    // Dispatch production CLI verbs without shifting claim-carrier line anchors.
+    // Authoritative forget enforces D/I single-authority projections.
+    match args.next().as_deref() {
+        Some("compile") => run_compile(args),
+        Some("forget") => run_forget(args),
+        Some("forget-authoritative") => run_forget_authoritative(args),
         _ => Err(usage()),
     }
 }
@@ -914,6 +914,118 @@ fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     };
 
     println!("forget applied: target={target} {detail} fence_sequence={fence_sequence}");
+    Ok(())
+}
+
+fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
+    let mut store_path: Option<PathBuf> = None;
+    let mut scope_path: Option<PathBuf> = None;
+    let mut memory_id: Option<String> = None;
+    let mut version_id: Option<String> = None;
+    let mut d_fence_generation: Option<u64> = None;
+    let mut d_commit_cursor: Option<u64> = None;
+    let mut i_permission_epoch: Option<u64> = None;
+    let mut forget_reason: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+
+        match arg.as_str() {
+            "--store" => {
+                store_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
+            }
+            "--scope" => {
+                scope_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
+            }
+            "--forget" => {
+                memory_id = Some(args.next().ok_or_else(value)?);
+            }
+            "--forget-version" => {
+                version_id = Some(args.next().ok_or_else(value)?);
+            }
+            "--d-fence-generation" => {
+                d_fence_generation = Some(
+                    args.next()
+                        .ok_or_else(value)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("invalid --d-fence-generation: {error}"))?,
+                );
+            }
+            "--d-commit-cursor" => {
+                d_commit_cursor = Some(
+                    args.next()
+                        .ok_or_else(value)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("invalid --d-commit-cursor: {error}"))?,
+                );
+            }
+            "--i-permission-epoch" => {
+                i_permission_epoch = Some(
+                    args.next()
+                        .ok_or_else(value)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("invalid --i-permission-epoch: {error}"))?,
+                );
+            }
+            "--forget-reason" => {
+                forget_reason = Some(args.next().ok_or_else(value)?);
+            }
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let scope_path = scope_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+    let d_fence_generation = d_fence_generation.ok_or_else(usage)?;
+    let d_commit_cursor = d_commit_cursor.ok_or_else(usage)?;
+    let i_permission_epoch = i_permission_epoch.ok_or_else(usage)?;
+
+    let reason_digest = forget_reason
+        .filter(|reason| !reason.trim().is_empty())
+        .ok_or_else(|| "--forget-reason must be non-empty".to_string())?;
+
+    let (target_kind, target_id, target) = if let Some(version_id) = version_id {
+        let version_id = identifier(version_id)?;
+        (CanonicalFenceTargetKind::Version, version_id, "Version")
+    } else {
+        (
+            CanonicalFenceTargetKind::Memory,
+            memory_id.clone(),
+            "Memory",
+        )
+    };
+
+    let scope_bytes =
+        fs::read(&scope_path).map_err(|error| format!("failed to read scope file: {error}"))?;
+
+    let scope: Vec<ScopeRef> = serde_json::from_slice(&scope_bytes)
+        .map_err(|error| format!("invalid scope JSON: {error}"))?;
+
+    let fence = AuthoritativeCanonicalFence {
+        target_kind,
+        target_id,
+        memory_id,
+        d_fence_generation,
+        d_commit_cursor,
+        i_permission_epoch,
+        reason_digest,
+    };
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    let result = storage
+        .apply_authoritative_forget_fence(&fence, &scope)
+        .map_err(|error| format!("authoritative forget failed: {error:?}"))?;
+
+    println!(
+        "authoritative forget applied: target={target} max_d_fence_generation={} max_i_permission_epoch={}",
+        result.max_d_fence_generation,
+        result.max_i_permission_epoch,
+    );
+
     Ok(())
 }
 
