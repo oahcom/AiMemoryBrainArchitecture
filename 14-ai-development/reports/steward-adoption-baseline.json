@@ -1,6 +1,6 @@
 {
-  "classified": 963,
-  "governed": 1328,
+  "classified": 1274,
+  "governed": 1638,
   "missing": [
     "00-governance/architecture-invariants.md",
     "00-governance/design-principles.md",
@@ -23,7 +23,6 @@
     "02-domain-model/phase-1-sqlite-adapter-contract.md",
     "02-domain-model/phase-1-storage-trait-contract.md",
     "02-domain-model/relationships-and-provenance.md",
-    "02-domain-model/scope-and-permission-model.md",
     "03-memory-brain/README.md",
     "03-memory-brain/canonical-memory-store.md",
     "03-memory-brain/commit-cursor-semantics.md",
@@ -322,7 +321,6 @@
     "docs/en/02-domain-model/phase-1-sqlite-adapter-contract.md",
     "docs/en/02-domain-model/phase-1-storage-trait-contract.md",
     "docs/en/02-domain-model/relationships-and-provenance.md",
-    "docs/en/02-domain-model/scope-and-permission-model.md",
     "docs/en/03-memory-brain/canonical-memory-store.md",
     "docs/en/03-memory-brain/commit-cursor-semantics.md",
     "docs/en/03-memory-brain/memory-lifecycle-manager.md",
@@ -429,7 +427,6 @@
     "docs/zh-CN/02-domain-model/phase-1-sqlite-adapter-contract.md",
     "docs/zh-CN/02-domain-model/phase-1-storage-trait-contract.md",
     "docs/zh-CN/02-domain-model/relationships-and-provenance.md",
-    "docs/zh-CN/02-domain-model/scope-and-permission-model.md",
     "docs/zh-CN/03-memory-brain/canonical-memory-store.md",
     "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md",
     "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md",
@@ -514,6 +511,10 @@
     "docs/zh-CN/14-ai-development/work-items/AID-2026-210/evidence.md",
     "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
   ],
-  "pin": "e1f787d87154ebca5a115055698279bb37b12a5f",
-  "present": 440
+  "normative_status": {
+    "Informative": 1169,
+    "Normative": 105
+  },
+  "pin": "cff1804f56635351494034ab50520f5950acb181",
+  "present": 766
 }

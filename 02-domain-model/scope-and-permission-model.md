@@ -2,6 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -67,6 +68,21 @@ This document does not define identity provider, ACL storage engine, cryptograph
 | Environment Scope | World, tenant, simulation, save file, device fleet, external state domain | Environment lifetime |
 | System Scope | Brain-owned operational metadata | System lifetime |
 
+The resolved request binding is `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`. It is a set of strongly typed bindings with provenance and validity, not an arbitrary list of strings or a positional wire schema. Each action/resource class declares its required dimensions.
+
+| Dimension | Meaning | Binding source | Missing or ambiguous determination |
+|---|---|---|---|
+| tenant | Security and administrative boundary | Authenticated tenant membership | DENY/INDETERMINATE |
+| user | Data subject / user-owned partition | Authenticated subject or explicit grant | DENY/INDETERMINATE |
+| project | Project namespace | Registered project membership | DENY/INDETERMINATE |
+| agent | Logical Agent namespace | Registered Agent Principal | DENY/INDETERMINATE |
+| agent_instance | Concrete Agent runtime identity | Authenticated workload/instance credential | DENY/INDETERMINATE |
+| task | Task isolation | Brain-issued or authenticated Agent task binding | DENY/INDETERMINATE |
+| session | Session isolation | Authenticated, expiring session binding | DENY/INDETERMINATE |
+| environment | World/save/simulation/tenant environment | Authoritative Environment registry or authenticated environment adapter | DENY/INDETERMINATE |
+
+A missing required dimension is never a wildcard or default allow. Environment must be bound for environment-dependent Memory, Event, action, and query operations; a free-text environment label alone is insufficient.
+
 Not every object needs every dimension. It must bind all dimensions necessary to disambiguate ownership and meaning. Environment-specific claims/events explicitly include Environment Scope.
 
 ## 4. Scope object model
@@ -91,12 +107,16 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 **CANDIDATE default rules:**
 1. Ownership scope is singular or represented by explicit shared ownership.
-2. Additional scopes narrow applicability or qualify context (Agent, task, session, environment).
-3. Read requires authorization for ownership scope and satisfaction of mandatory applicability constraints.
-4. Adding a scope cannot broaden visibility unless an explicit share/grant exists.
+2. Additional scopes qualify applicability and context (Agent, task, session, environment); they do not automatically narrow authorization or establish inheritance.
+3. Read requires authorization for ownership scope and satisfaction of mandatory applicability constraints explicitly declared by policy.
+4. Adding a scope cannot broaden visibility or create a scope union that grants access; sharing requires a separately authorized explicit grant.
 5. Environment Scope is mandatory where facts can differ by world, tenant, simulation, save, or environment version.
-6. Child task/session cannot outlive or escape owning parent.
+6. Child task/session lifecycle constraints do not establish access inheritance. A child scope is not automatically visible to its parent, siblings, or descendants.
 7. Closing a scope blocks new ordinary writes except authorized archival/reconciliation.
+
+### Ownership Scope and Applicability Scope
+
+Ownership Scope identifies the security/domain namespace that owns an object and controls its administrative custody. Applicability Scope describes contexts in which an object may be relevant or valid. Neither grants access. Sharing is a separately authorized grant; it does not rewrite ownership or union scopes. Inheritance requires an explicit policy rule and a tested direction. Applicability does not imply that a Principal in that scope may dereference the object.
 
 ### Example: same Agent, separate worlds
 
@@ -130,6 +150,8 @@ Check permission:
 6. During export, sharing, Forget, and audit.
 7. On async worker execution, re-checking current authorization.
 
+Every decision must be evaluated against authenticated identity and issuer trust, resolved required ScopeBinding dimensions, delegation, purpose, audience, time, revocation, lifecycle, and Forget fence. Missing or conflicting identity, untrusted issuer, invalid credentials, missing required dimensions, or unavailable/indeterminate authorization facts must fail closed. Recheck permission epoch and Forget fence at the operation's commit or disclosure linearization point.
+
 Prior authorization of a queued item does not guarantee permission when it executes.
 
 ## 7. Scope vs Permission examples
@@ -145,9 +167,13 @@ Prior authorization of a queued item does not guarantee permission when it execu
 
 ## 8. Inputs and outputs
 
-Authorization input: authenticated actor, action, typed resource, effective scopes, purpose/context, policy version, grants/denies.
+Authorization input is a structured request containing authenticated_principal_ref, actor_ref, optional producer_identity_ref, action, resource_ref/resource_class, ownership_scope_ref, applicability_scope_refs, requested_purpose, audience, optional environment_scope_ref, optional delegation_chain_ref, optional expected_permission_epoch, optional forget_fence_ref, and request_id/correlation_id.
 
-Output: allow/deny, decision ID, reason code, obligations (redaction, read-only, expiry), decision time. Denial must not disclose protected existence/content beyond policy.
+The authenticated Principal is a stable opaque security subject established by an authenticated issuer. Its identifier is namespaced by issuer and tenant/security domain; display names, email strings, model names, user-supplied IDs, and payload claims are descriptive only. Principal IDs are not reused after retirement. Issuer trust must be active for the relevant tenant, audience, credential type, and time. Unknown issuer/key, invalid signature, wrong audience, invalid time, or revoked credential fails closed.
+
+The response contains decision_id, effect (ALLOW/DENY/INDETERMINATE), policy_version, permission_epoch, subject_ref, actor_ref, action, resource_ref, scope_binding_fingerprint, audience, obligations, issued_at, expires_at, and reason_code.
+
+A decision is bound to the exact action, resource, ScopeBinding tuple, audience, and epoch. It is not transferable to another resource, purpose, scope, or recipient. Cache keys must include all bound dimensions; cache entries expire no later than the decision, credential, delegation, or policy validity. Missing or indeterminate mandatory facts cannot produce ALLOW.
 
 Domain validation separately returns unresolved scope, incompatible parent, missing environment scope, forbidden cross-scope reference, or invalid scope status. Authorization may deny a semantically valid object.
 
@@ -178,7 +204,7 @@ Canonical assets store ownership/applicability scope. Grants are separately mana
 
 Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes. **OPEN:** whether bounded cached decisions can be used and what revocation guarantees they require.
+Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes. An unavailable or indeterminate policy response, uncheckable/stale epoch, unavailable/expired/revoked/over-depth delegation, or unestablished owner/current lifecycle must deny or return disclosure-safe unavailable. A cached ALLOW cannot be used when its epoch cannot be checked or is stale. **OPEN:** bounded caching is permitted only subject to these mandatory binding and validity constraints and the required revocation guarantees.
 
 ## 12. Security and isolation constraints
 
@@ -186,11 +212,14 @@ Idempotency keys are scoped by actor, operation, resource, and relevant scope. P
 - Never infer scope from display strings or model-generated text.
 - No implicit cross-user/environment joins.
 - Apply scope filters before ranking, aggregation, and result counts that could leak data.
-- Authorize Evidence and Provenance references independently.
+- Authorize Evidence and Provenance references independently; do not dereference without independently established target authorization.
 - Agent-provided scope claims are untrusted until authenticated/resolved by Adapter/Gateway.
 - Memory content cannot modify policy or grant itself access.
 - Logs/metrics avoid protected content and identifiers.
 - Revocation/Forget invalidates relevant contexts, working sets, caches, and projections.
+- Unknown issuer/key, invalid signature, wrong audience, expired/not-yet-valid/revoked credential, missing or ambiguous required scope dimension, and invalid delegation chain fail closed.
+- Policy unavailability, indeterminate decisions, stale/uncheckable epochs, and uncertain owner or resource lifecycle deny protected operations or return disclosure-safe unavailable.
+- A previous ALLOW is not a perpetual capability; decisions are non-transferable, short-lived, and revocable.
 
 ## 13. Performance and acceptance
 
@@ -207,6 +236,10 @@ Acceptance:
 - Scope composition cannot broaden access implicitly.
 - Scope closure blocks ordinary writes.
 - Policy service failure follows fail-closed behavior.
+- A missing or ambiguous required ScopeBinding dimension is DENY/INDETERMINATE, never a wildcard or default allow.
+- An environment-dependent Memory/Event/action/query without authenticated or authoritative Environment binding is rejected; a free-text label is insufficient.
+- A decision cannot be reused for another resource, purpose, scope, audience, recipient, or epoch; cache keys include every bound dimension and TTL respects every applicable validity limit.
+- Unknown/untrusted issuer, invalid or revoked/expired credential, unavailable/indeterminate policy, stale/uncheckable epoch, invalid delegation, or unestablished owner/lifecycle denies protected operations.
 
 ## 14. Open decisions and interfaces
 
