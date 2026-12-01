@@ -7,6 +7,8 @@ concurrency:
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 permissions:
   contents: read
@@ -112,6 +114,7 @@ jobs:
         run: python3 scripts/ci/test_pr_context.py
 
       - name: Resolve current PR context
+        if: github.event_name != 'push' && github.event_name != 'workflow_dispatch'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -120,6 +123,7 @@ jobs:
 
       - name: Validate session evidence
         id: validate
+        if: github.event_name != 'push' && github.event_name != 'workflow_dispatch'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -209,6 +213,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          # Push and manual dispatch have no PR body to bind.
+          # Do not fabricate PR_NUMBER or capture an empty body.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] || \
+             [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            exit 0
+          fi
 
           # Preserve the existing single-PR body binding.
           # On merge_group this resolves to the tail PR, retaining the
@@ -437,7 +448,20 @@ jobs:
         if: always()
         env:
           VALIDATION_OUTCOME: ${{ steps.validate.outcome }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
+          set -eu
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (push event has no PR body or PR number; PR-only evidence validation does not apply)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (manual dispatch has no PR context; PR-only evidence validation does not apply)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           if ! grep -q '^AI-SESSION-EVIDENCE: ' "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
             if [ "$VALIDATION_OUTCOME" = "success" ]; then
               echo "AI-SESSION-EVIDENCE: PRESENT" >> "$GITHUB_STEP_SUMMARY"
@@ -447,7 +471,7 @@ jobs:
           fi
 
       - name: Bind Session Evidence input to Check Run
-        if: always()
+        if: always() && github.event_name != 'push' && github.event_name != 'workflow_dispatch'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
