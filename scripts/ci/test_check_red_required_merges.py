@@ -1,5 +1,7 @@
+
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import http.client
 import json
@@ -7,6 +9,7 @@ import os
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 from unittest import mock
 
 import check_red_required_merges as detector
@@ -49,6 +52,29 @@ def pull() -> dict:
         "merge_commit_sha": MERGE_SHA,
         "head": {"sha": HEAD_SHA},
         "merged_at": MERGED_AT,
+    }
+
+
+def inventory(
+    contexts: list[str],
+    start: str = "2026-11-01T00:00:00Z",
+    end: str | None = None,
+) -> detector.RequiredContextInventory:
+    return detector.RequiredContextInventory(
+        effective_from=detector.parse_timestamp(start),
+        effective_until=(
+            None if end is None else detector.parse_timestamp(end)
+        ),
+        contexts=tuple(contexts),
+    )
+
+
+def encoded_contents(payload: object, *, kind: str = "file") -> dict:
+    raw = json.dumps(payload).encode("utf-8")
+    return {
+        "type": kind,
+        "encoding": "base64",
+        "content": base64.b64encode(raw).decode("ascii"),
     }
 
 
@@ -510,7 +536,10 @@ class SupersessionTests(unittest.TestCase):
             )
 
     def test_duplicate_input_identity_markers_are_incomplete(self):
-        duplicate_summary = "AI-GATE-INPUT-SHA256: " + self.INPUT_A + "\nAI-GATE-INPUT-SHA256: " + self.INPUT_B + "\n"
+        duplicate_summary = (
+            "AI-GATE-INPUT-SHA256: " + self.INPUT_A + "\n"
+            "AI-GATE-INPUT-SHA256: " + self.INPUT_B + "\n"
+        )
         with self.assertRaises(detector.Incomplete):
             self.collect(
                 [
@@ -811,7 +840,12 @@ class TransportTests(unittest.TestCase):
 
         with mock.patch(
             "urllib.request.urlopen",
-            side_effect=[rate_limited(), rate_limited(), rate_limited(), Response()],
+            side_effect=[
+                rate_limited(),
+                rate_limited(),
+                rate_limited(),
+                Response(),
+            ],
         ) as urlopen, mock.patch(
             "check_red_required_merges.time.sleep"
         ) as sleep:
@@ -846,6 +880,142 @@ class TransportTests(unittest.TestCase):
 
         self.assertEqual(urlopen.call_count, 1)
         sleep.assert_not_called()
+
+    def test_required_contexts_404_returns_none(self):
+        api = detector.GitHubAPI("token")
+        error = urllib.error.HTTPError(
+            "https://api.github.com/test",
+            404,
+            "Not Found",
+            {},
+            None,
+        )
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=error,
+        ):
+            self.assertIsNone(
+                api.request(
+                    "https://api.github.com/test",
+                    allow_not_found=True,
+                )
+            )
+
+    def test_required_contexts_403_rate_limit_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+
+        def rate_limited():
+            return urllib.error.HTTPError(
+                "https://api.github.com/test",
+                403,
+                "Forbidden",
+                {},
+                __import__("io").BytesIO(
+                    b'{"message":"API rate limit exceeded"}'
+                ),
+            )
+
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=[rate_limited()] * 4,
+        ), mock.patch("check_red_required_merges.time.sleep"):
+            with self.assertRaises(detector.Incomplete):
+                api.request(
+                    "https://api.github.com/test",
+                    allow_not_found=True,
+                )
+
+    def test_required_contexts_5xx_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+
+        def server_error():
+            return urllib.error.HTTPError(
+                "https://api.github.com/test",
+                503,
+                "Service Unavailable",
+                {},
+                None,
+            )
+
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=[server_error(), server_error(), server_error()],
+        ), mock.patch("check_red_required_merges.time.sleep"):
+            with self.assertRaises(detector.Incomplete):
+                api.request(
+                    "https://api.github.com/test",
+                    allow_not_found=True,
+                )
+
+    def test_inventory_non_base64_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+        api.request = mock.Mock(
+            return_value={
+                "type": "file",
+                "encoding": "utf-8",
+                "content": "{}",
+            }
+        )
+        with self.assertRaises(detector.Incomplete):
+            api.required_contexts_at("inventory.json", MERGE_SHA)
+
+    def test_inventory_non_utf8_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+        api.request = mock.Mock(
+            return_value={
+                "type": "file",
+                "encoding": "base64",
+                "content": base64.b64encode(b"\xff").decode("ascii"),
+            }
+        )
+        with self.assertRaises(detector.Incomplete):
+            api.required_contexts_at("inventory.json", MERGE_SHA)
+
+    def test_inventory_non_json_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+        api.request = mock.Mock(
+            return_value={
+                "type": "file",
+                "encoding": "base64",
+                "content": base64.b64encode(b"not-json").decode("ascii"),
+            }
+        )
+        with self.assertRaises(detector.Incomplete):
+            api.required_contexts_at("inventory.json", MERGE_SHA)
+
+    def test_inventory_non_file_type_is_incomplete(self):
+        api = detector.GitHubAPI("token")
+        api.request = mock.Mock(
+            return_value={
+                "type": "dir",
+                "encoding": "base64",
+                "content": "",
+            }
+        )
+        with self.assertRaises(detector.Incomplete):
+            api.required_contexts_at("inventory.json", MERGE_SHA)
+
+    def test_custom_inventory_path_is_url_encoded_and_forwarded(self):
+        api = detector.GitHubAPI("token")
+        path = "config dir/required #contexts.json"
+        api.request = mock.Mock(return_value=encoded_contents({
+            "contexts": ["context-one"],
+        }))
+
+        result = api.required_contexts_at(path, MERGE_SHA)
+
+        self.assertEqual(len(result), 1)
+        requested_url = api.request.call_args.args[0]
+        parsed = urllib.parse.urlparse(requested_url)
+        self.assertIn(
+            "/contents/config%20dir/required%20%23contexts.json",
+            parsed.path,
+        )
+        self.assertEqual(
+            urllib.parse.parse_qs(parsed.query)["ref"],
+            [MERGE_SHA],
+        )
+        self.assertTrue(api.request.call_args.kwargs["allow_not_found"])
 
 
 class CliTests(unittest.TestCase):
@@ -927,7 +1097,9 @@ class RequiredContextInventoryTests(unittest.TestCase):
         )
         with handle:
             json.dump(payload, handle)
-        self.addCleanup(lambda: os.path.exists(handle.name) and os.unlink(handle.name))
+        self.addCleanup(
+            lambda: os.path.exists(handle.name) and os.unlink(handle.name)
+        )
         return handle.name
 
     def load(self, payload):
@@ -976,7 +1148,7 @@ class RequiredContextInventoryTests(unittest.TestCase):
         )
         self.assertEqual(selected, ("context-second",))
 
-    def test_merge_before_all_inventories_marks_union_missing(self):
+    def test_merge_before_all_inventories_is_incomplete(self):
         inventories = self.load(
             {
                 "schema_version": "1",
@@ -995,20 +1167,8 @@ class RequiredContextInventoryTests(unittest.TestCase):
             }
         )
         merged_at = detector.parse_timestamp("2026-11-01T00:00:00Z")
-        selected = detector.required_contexts_for_merge(inventories, merged_at)
-        self.assertEqual(
-            selected,
-            ("context-new", "context-shared", "context-future"),
-        )
-
-        findings = detector.findings_for_pull(pull(), [], selected)
-        self.assertEqual(
-            [finding.context for finding in findings],
-            ["context-new", "context-shared", "context-future"],
-        )
-        self.assertTrue(
-            all(finding.conclusion == "MISSING" for finding in findings)
-        )
+        with self.assertRaises(detector.Incomplete):
+            detector.required_contexts_for_merge(inventories, merged_at)
 
     def test_null_effective_until_is_open_ended(self):
         inventories = self.load(
@@ -1095,6 +1255,82 @@ class RequiredContextInventoryTests(unittest.TestCase):
                 }
             )
 
+    def test_parser_preserves_each_inventory_interval_without_union(self):
+        payload = {
+            "schema_version": "1",
+            "inventories": [
+                {
+                    "effective_from": "2026-11-01T00:00:00Z",
+                    "effective_until": "2026-11-15T00:00:00Z",
+                    "contexts": ["first", "shared"],
+                },
+                {
+                    "effective_from": "2026-11-15T00:00:00Z",
+                    "effective_until": None,
+                    "contexts": ["second", "shared"],
+                },
+            ],
+        }
+        parsed = detector._parse_inventory_payload(payload)
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(parsed[0].contexts, ("first", "shared"))
+        self.assertEqual(parsed[1].contexts, ("second", "shared"))
+        self.assertEqual(
+            detector.isoformat_z(parsed[0].effective_from),
+            "2026-11-01T00:00:00Z",
+        )
+        self.assertEqual(
+            detector.isoformat_z(parsed[0].effective_until),
+            "2026-11-15T00:00:00Z",
+        )
+
+    def test_inventory_interval_with_no_match_is_incomplete(self):
+        inventories = (
+            inventory(["old"], "2026-11-01T00:00:00Z",
+                      "2026-11-10T00:00:00Z"),
+        )
+        with self.assertRaises(detector.Incomplete):
+            detector.required_contexts_for_merge(
+                inventories,
+                detector.parse_timestamp("2026-11-20T00:00:00Z"),
+            )
+
+    def test_inventory_interval_with_multiple_matches_is_incomplete(self):
+        inventories = (
+            inventory(["one"], "2026-11-01T00:00:00Z"),
+            inventory(["two"], "2026-11-10T00:00:00Z"),
+        )
+        with self.assertRaises(detector.Incomplete):
+            detector.required_contexts_for_merge(
+                inventories,
+                detector.parse_timestamp("2026-11-20T00:00:00Z"),
+            )
+
+    def test_contents_api_returns_complete_interval_tuple(self):
+        api = detector.GitHubAPI("token")
+        api.request = mock.Mock(
+            return_value=encoded_contents({
+                "schema_version": "1",
+                "inventories": [
+                    {
+                        "effective_from": "2026-11-01T00:00:00Z",
+                        "effective_until": "2026-11-15T00:00:00Z",
+                        "contexts": ["first"],
+                    },
+                    {
+                        "effective_from": "2026-11-15T00:00:00Z",
+                        "effective_until": None,
+                        "contexts": ["second"],
+                    },
+                ],
+            })
+        )
+        result = api.required_contexts_at("inventory.json", MERGE_SHA)
+        self.assertIsInstance(result, tuple)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0].contexts, ("first",))
+        self.assertEqual(result[1].contexts, ("second",))
+
 
 class WindowAndRatchetTests(unittest.TestCase):
     def test_out_of_window_pull_is_filtered_and_counted(self):
@@ -1142,6 +1378,174 @@ class WindowAndRatchetTests(unittest.TestCase):
         )
         self.assertEqual(new, [])
 
+    def test_main_caches_inventory_once_per_merge_sha(self):
+        second = dict(
+            pull(),
+            number=1620,
+            head={"sha": "b" * 40},
+        )
+        api_instance = mock.Mock()
+        api_instance.filtered_out_of_window = 0
+        api_instance.merged_pull_requests.return_value = [pull(), second]
+        api_instance.required_contexts_at.return_value = (
+            inventory(["required"]),
+        )
+        api_instance.check_runs_for_head.return_value = [
+            api_run(1, name="required", conclusion="success")
+        ]
 
-if __name__ == "__main__":
-    unittest.main()
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            delete=False,
+        ) as baseline_file:
+            baseline_path = baseline_file.name
+
+        self.addCleanup(
+            lambda: os.path.exists(baseline_path) and os.unlink(baseline_path)
+        )
+
+        with mock.patch.object(
+            detector,
+            "GitHubAPI",
+            return_value=api_instance,
+        ), mock.patch.dict(os.environ, {"GITHUB_TOKEN": "token"}), mock.patch(
+            "sys.stdout"
+        ):
+            result = detector.main([
+                "--baseline", baseline_path,
+                "--since", "2026-11-01T00:00:00Z",
+                "--until", "2026-12-01T00:00:00Z",
+            ])
+
+        self.assertEqual(result, 0)
+        api_instance.required_contexts_at.assert_called_once_with(
+            detector.DEFAULT_REQUIRED_CONTEXTS,
+            MERGE_SHA,
+        )
+        self.assertEqual(api_instance.check_runs_for_head.call_count, 2)
+
+    def test_main_404_is_unrecorded_and_does_not_skip_other_prs(self):
+        second = dict(
+            pull(),
+            number=1621,
+            merge_commit_sha="c" * 40,
+            head={"sha": "d" * 40},
+            merged_at="2026-11-29T07:00:00Z",
+        )
+        api_instance = mock.Mock()
+        api_instance.filtered_out_of_window = 0
+        api_instance.merged_pull_requests.return_value = [pull(), second]
+        api_instance.required_contexts_at.side_effect = [
+            None,
+            (inventory(["required"]),),
+        ]
+        api_instance.check_runs_for_head.return_value = [
+            api_run(2, name="required", conclusion="failure")
+        ]
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            delete=False,
+        ) as baseline_file:
+            baseline_path = baseline_file.name
+
+        self.addCleanup(
+            lambda: os.path.exists(baseline_path) and os.unlink(baseline_path)
+        )
+
+        output = __import__("io").StringIO()
+        with mock.patch.object(
+            detector,
+            "GitHubAPI",
+            return_value=api_instance,
+        ), mock.patch.dict(os.environ, {"GITHUB_TOKEN": "token"}), mock.patch(
+            "sys.stdout", output
+        ):
+            result = detector.main([
+                "--baseline", baseline_path,
+                "--since", "2026-11-01T00:00:00Z",
+                "--until", "2026-12-01T00:00:00Z",
+            ])
+
+        self.assertEqual(result, 1)
+        self.assertIn("REQUIRED_CONTEXT_INVENTORY unrecorded", output.getvalue())
+        self.assertIn("required failure", output.getvalue())
+        self.assertEqual(api_instance.required_contexts_at.call_count, 2)
+        self.assertEqual(api_instance.check_runs_for_head.call_count, 1)
+
+    def test_main_uses_19_and_22_context_intervals_for_their_own_merges(self):
+        old_pull = dict(
+            pull(),
+            number=1701,
+            merge_commit_sha="1" * 40,
+            merged_at="2026-11-30T12:00:00Z",
+        )
+        new_pull = dict(
+            pull(),
+            number=1702,
+            merge_commit_sha="2" * 40,
+            head={"sha": "3" * 40},
+            merged_at="2026-12-01T03:00:00Z",
+        )
+        old_contexts = [f"old-{index}" for index in range(18)]
+        old_contexts.append("required common")
+        new_contexts = list(old_contexts) + ["Merge group coverage", "new-22"]
+        self.assertEqual(len(old_contexts), 19)
+        self.assertEqual(len(new_contexts), 21)
+
+        # The inventory sizes are deliberately asserted as 19 and 22 below;
+        # add a second new context to the later snapshot.
+        new_contexts.append("new-22-extra")
+        self.assertEqual(len(new_contexts), 22)
+
+        api_instance = mock.Mock()
+        api_instance.filtered_out_of_window = 0
+        api_instance.merged_pull_requests.return_value = [old_pull, new_pull]
+        api_instance.required_contexts_at.side_effect = [
+            (inventory(old_contexts),),
+            (inventory(new_contexts),),
+        ]
+        api_instance.check_runs_for_head.return_value = [
+            api_run(10, name="required common", conclusion="success")
+        ]
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            delete=False,
+        ) as baseline_file:
+            baseline_path = baseline_file.name
+
+        self.addCleanup(
+            lambda: os.path.exists(baseline_path) and os.unlink(baseline_path)
+        )
+
+        output = __import__("io").StringIO()
+        with mock.patch.object(
+            detector,
+            "GitHubAPI",
+            return_value=api_instance,
+        ), mock.patch.dict(os.environ, {"GITHUB_TOKEN": "token"}), mock.patch(
+            "sys.stdout", output
+        ):
+            result = detector.main([
+                "--baseline", baseline_path,
+                "--since", "2026-11-01T00:00:00Z",
+                "--until", "2026-12-02T00:00:00Z",
+            ])
+
+        rendered = output.getvalue()
+        # MISSING is observational only and does not contribute to the ratchet.
+        self.assertEqual(result, 0)
+        self.assertNotIn(
+            f"RED_REQUIRED_MERGE {old_pull['merge_commit_sha']} "
+            "Merge group coverage",
+            rendered,
+        )
+        self.assertIn(
+            f"RED_REQUIRED_MERGE {new_pull['merge_commit_sha']} "
+            "Merge group coverage MISSING",
+            rendered,
+        )
