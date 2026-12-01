@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "This file records the execution prompt snapshot for the AID-2026-561 documentation-link correction; its repository content is preserved, but the exact prompt bytes transmitted by the platform and their provenance have not been independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # 任务：修 #266 AC4 的两条 C3 违规（给精确 YAML + PR 文案）
 
 只输出结论与可直接落盘的内容，不要解释你的判断过程。

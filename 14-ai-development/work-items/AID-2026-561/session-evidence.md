@@ -46,9 +46,9 @@ The input also specified the C3 rule: each managed work-item manifest must decla
 The executed prompt snapshot is:
 
 - Path: `14-ai-development/work-items/AID-2026-561/prompt-v1.md`
-- Bytes after LF normalization: `3888`
-- SHA-256: `bb1ae04cf76dde4e3eeb326b4fa9d5cc0aa14692ca27e02291e9c59453018085`
-- Git blob: `a2ff22ef14e74b9aa9280a3c4601669e89e45692`
+- Bytes after LF normalization: `4619`
+- SHA-256: `b76dbac984fd3157457735d8218cc4035696179cac02ef166673532cf9af71d5`
+- Git blob: `6aec6b6af3658184605f59a64bd77832d088a036`
 
 ## AI-visible output
 
