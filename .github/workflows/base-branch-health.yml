@@ -10,9 +10,6 @@ on:
   merge_group:
     types:
       - checks_requested
-  push:
-    branches:
-      - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.sha }}
@@ -57,11 +54,6 @@ jobs:
           GITHUB_API_URL: ${{ github.api_url }}
         run: |
           set +e
-
-          # On push to main, the pushed commit is the base being certified.
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            export BASE_SHA="${GITHUB_SHA}"
-          fi
 
           output=$(python3 scripts/ci/check_base_branch_health.py \
             --repo "${GITHUB_REPOSITORY}" \

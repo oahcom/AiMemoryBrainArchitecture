@@ -344,5 +344,45 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
 
 
+    def test_workflow_checks_settled_base_without_push_self_check(self) -> None:
+        workflow_path = os.path.abspath(
+            os.path.join(
+                os.path.dirname(__file__),
+                "..",
+                "..",
+                ".github",
+                "workflows",
+                "base-branch-health.yml",
+            )
+        )
+
+        with open(workflow_path, "r", encoding="utf-8") as handle:
+            workflow = handle.read()
+
+        self.assertIn("  pull_request:\n", workflow)
+        self.assertIn("  merge_group:\n", workflow)
+        self.assertNotIn("  push:\n", workflow)
+
+        self.assertIn(
+            "run: python3 scripts/ci/pr_context.py --github-env",
+            workflow,
+        )
+
+        self.assertNotIn(
+            'export BASE_SHA="${GITHUB_SHA}"',
+            workflow,
+        )
+
+        self.assertIn(
+            "python3 scripts/ci/check_base_branch_health.py",
+            workflow,
+        )
+
+        self.assertIn(
+            'echo "::error::Base branch health verdict incomplete"',
+            workflow,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
