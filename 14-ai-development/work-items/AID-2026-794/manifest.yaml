@@ -1,0 +1,120 @@
+work_item_id: AID-2026-794
+title: "Record the source-verified implementation state of the Storage physical consistency contract"
+class: DOC/ARCH
+risk: R2
+risk_rationale: "The change makes normative-adjacent claims about which Fence write paths exist, where their sequence values come from, and what the authoritative projection does and does not establish. It is documentation only: no Rust source, test, storage schema, migration, runtime, CI workflow, governance checker or branch-protection configuration is modified. Errors here would misdirect the D/I/Storage review that the section 8 evidence gates depend on, so the record is reviewable line by line rather than asserted."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f299f8221c7482af39edb6077bd115cbba80603c"
+tracking_issue: "#1867"
+
+prompt_file: "14-ai-development/work-items/AID-2026-794/prompt-v1.md"
+prompt_sha256: "3db05db036f9190cc2cbac51e9ab5dcca68bae97dcafe772a9c0ba8e54238fd3"
+prompt_file_blob_sha: "448bd427a0dc56983a85293acff6f9147276d1cb"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "Rewrite the section 9 discrepancy paragraph so it names the three Fence write paths present in the tree and defers exact references to the new section."
+    - "Give the addendum's eight core atomicity requirements the stable identifiers AA-01 .. AA-08 without renumbering the list."
+    - "Add section 10 recording, with file-and-line references, the three Fence write paths and their value origins."
+    - "Record which read gates consult both the legacy and the authoritative fence tables."
+    - "Record what apply_authoritative_forget_fence establishes and what it does not."
+    - "Record the per-item status of the addendum remediation plan."
+    - "Record the AA-* to SC-* mapping as a reading aid."
+    - "Mirror the change into docs/en/ and docs/zh-CN/."
+    - "Add the AID-2026-794 manifest, prompt snapshot, session evidence and one INDEX row."
+  out_of_scope:
+    - "Changing any SC row's class, PASS/FAIL result, or the 10 DOCUMENTED_ONLY / 8 EVIDENCE_REQUIRED count."
+    - "Editing Rust source, tests, storage schema, migrations, runtime, MCP behaviour, CI workflows, governance checkers or branch protection."
+    - "Remediating the Fence single-authority divergence itself; that requires a separately authorised implementation work item."
+    - "Declaring D, E, I or Storage acceptance, normative approval, verification, or production readiness."
+    - "Adding new normative rules or a competing Fence authority."
+  constraints:
+    - "Only the canonical contract, its two mirrors, and this Work Item's three carrier files plus one INDEX row may change."
+    - "Every recorded file-and-line reference must resolve in base_commit_sha f299f8221c7482af39edb6077bd115cbba80603c."
+    - "The Chinese and English mirrors must carry semantically equivalent content for the new section."
+    - "The checkpoint table and every evidence-required FAIL must remain exactly as recorded in section 8."
+    - "No session identity, timestamp, authority, SHA or evidence may be fabricated; absent values remain NOT_ASSIGNED or NOT_RECORDED."
+    - "The session provenance value must remain NOT_VERIFIED."
+
+evidence:
+  source_inspection:
+    head: "f299f8221c7482af39edb6077bd115cbba80603c"
+    inspected_files:
+      - "crates/memory-storage-sqlite/src/lib.rs"
+      - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+      - "crates/memory-event-store-sqlite/src/forget_fence.rs"
+      - "crates/memory-storage/src/lib.rs"
+    method: "Local read of the recorded HEAD in a worktree; reproducible by re-reading the named files at that commit."
+    provenance: NOT_VERIFIED
+  authoritative_projection:
+    source: "PR #1919"
+    work_item: "AID-2026-550"
+    note: "The D/I projection and its read gates are present at the recorded HEAD. Their presence is not acceptance of the projection as architecture."
+  tracking:
+    issue: "#1867"
+    note: "Umbrella for Memory Brain and Storage physical consistency. This work item narrows one ambiguity and closes nothing on the umbrella."
+
+documentation:
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-794/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-794/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: documentation_authoring
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-794/prompt-v1.md"
+    executed_prompt_sha256: "3db05db036f9190cc2cbac51e9ab5dcca68bae97dcafe772a9c0ba8e54238fd3"
+    executed_prompt_bytes: 5376
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-794/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted documentation authoring; the operator records the supplied artifact"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent reviewer has been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Documentation-only convergence of the Storage physical consistency contract: section 9 rewritten, AA-01 .. AA-08 assigned, section 10 added, mirrors updated. No code, test, schema, migration, workflow or runtime change is included."
+  files_changed: []
+  tests:
+    - name: "work-item manifest schema"
+      status: NOT_RUN
+      result: "Must run against the exact candidate tree after the operator records the real base and prompt identity values."
+    - name: "bilingual counterpart gate"
+      status: NOT_RUN
+      result: "Must run over the three changed contract files at the exact head."
+    - name: "document metadata gate"
+      status: NOT_RUN
+      result: "Must run against all four changed Markdown files at the exact head."
+    - name: "markdown link integrity"
+      status: NOT_RUN
+      result: "Must run against the exact head tree; the change adds no new path reference."
+    - name: "Rust tests"
+      status: NOT_APPLICABLE
+      result: "No Rust source or test file is changed by this work item."
