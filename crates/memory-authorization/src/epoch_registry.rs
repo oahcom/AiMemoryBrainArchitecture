@@ -23,6 +23,8 @@ pub enum EpochError {
     UnknownDomain,
     ClockRegression,
     LinearizationStale,
+    /// The authorization decision names an epoch the registry has not reached.
+    EpochAhead,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,6 +120,38 @@ impl PermissionEpochRegistry {
             .get(domain.0.as_str())
             .map(|entry| entry.epoch)
             .ok_or(EpochError::UnknownDomain)
+    }
+
+    /// Judges a decision against the domain's currently valid epoch.
+    ///
+    /// A regressing decision is refused, the current epoch is idempotent (the
+    /// read never advances state), and an epoch the registry has not reached is
+    /// refused rather than assumed valid.
+    pub fn authorize_at_current_epoch(
+        &self,
+        domain: &PolicyDomain,
+        decision_epoch: PermissionEpoch,
+    ) -> Result<PermissionEpoch, EpochError> {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+        let current = state
+            .domains
+            .get(domain.0.as_str())
+            .map(|entry| entry.epoch)
+            .ok_or(EpochError::UnknownDomain)?;
+
+        if decision_epoch < current {
+            return Err(EpochError::Regression);
+        }
+
+        if decision_epoch > current {
+            return Err(EpochError::EpochAhead);
+        }
+
+        Ok(current)
     }
 
     pub fn high_water_mark(&self) -> u64 {
