@@ -16,6 +16,12 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod epoch_registry;
+
+pub use epoch_registry::{
+    EpochAssessment, EpochDomain, EpochRegistryError, InvalidationSeq, PermissionEpochRegistry,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
