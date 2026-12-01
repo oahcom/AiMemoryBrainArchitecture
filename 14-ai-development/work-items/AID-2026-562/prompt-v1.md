@@ -8,7 +8,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-01"
-      last_verification_note: "This file records the execution prompt snapshot for the AID-2026-561 documentation-link correction; its repository content is preserved, but the exact prompt bytes transmitted by the platform and their provenance have not been independently verified."
+      last_verification_note: "This file records the execution prompt snapshot for the AID-2026-562 documentation-link correction; its repository content is preserved, but the exact prompt bytes transmitted by the platform and their provenance have not been independently verified."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -69,7 +69,7 @@ enforced=212 grandfathered=60 violations=2 baseline=21830a5c7d05afe50511826338d9
 
 这次要开一个新工作项才符合仓库治理。请给出：
 
-- 建议的 `work_item_id` 用 `AID-2026-561`（下一个可用号，已扫描远端 claim refs 最高为 560）。
+- 建议的 `work_item_id` 用 `AID-2026-562`（下一个可用号，已扫描远端 claim refs 最高为 560）。
 - `title`（中英各一句，符合仓库既有风格：英文标题 + 中文括号）
 - `class`、`risk`、`risk_rationale`
 - `tracking_issue`：`1875`
@@ -82,6 +82,6 @@ enforced=212 grandfathered=60 violations=2 baseline=21830a5c7d05afe50511826338d9
 
 PR 正文。要求：
 
-- 首行 `Work Item ID: AID-2026-561`（值**不要**加反引号，反引号会导致解析失败）。
+- 首行 `Work Item ID: AID-2026-562`（值**不要**加反引号，反引号会导致解析失败）。
 - 结构：问题 → 改动 → 本地实测（写：`check_work_item_documentation_links.py` 从 `violations=2` 变为 `violations=0`，main `fbf3b50764` 为审计点）→ 未主张什么（至少两条，例如「未主张 AC4 因此整体闭合——另有 AC2/AC3 在 PR #1862 上」「未主张该规则覆盖了文档内容的相关性，只覆盖了声明存在性」）。
 - 200–350 字，中文。

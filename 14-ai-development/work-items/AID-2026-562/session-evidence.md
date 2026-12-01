@@ -18,7 +18,11 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-561 Session Evidence
+# AID-2026-562 Session Evidence
+
+## Identifier renumbering
+
+The work item was originally assigned `AID-2026-561`. After this work item's files had been written, that identifier was occupied by another workstream's create-only claim ref, which cannot be deleted. This work item was therefore renumbered to `AID-2026-562`. Following the renumbering, the prompt snapshot was remeasured at 4619 bytes, SHA-256 `09854ab26f500f6a8f952e8b3e9f34d3f7f1df547d3045f78cb64c3ebf675deb`, Git blob `1361486e4ee8f1fba6ccb1ea64daec9a179c4455`. This identifier change does not alter any of the declared documentation relationships.
 
 ## Session role / use case
 
@@ -45,10 +49,10 @@ The input also specified the C3 rule: each managed work-item manifest must decla
 
 The executed prompt snapshot is:
 
-- Path: `14-ai-development/work-items/AID-2026-561/prompt-v1.md`
+- Path: `14-ai-development/work-items/AID-2026-562/prompt-v1.md`
 - Bytes after LF normalization: `4619`
-- SHA-256: `b76dbac984fd3157457735d8218cc4035696179cac02ef166673532cf9af71d5`
-- Git blob: `6aec6b6af3658184605f59a64bd77832d088a036`
+- SHA-256: `09854ab26f500f6a8f952e8b3e9f34d3f7f1df547d3045f78cb64c3ebf675deb`
+- Git blob: `1361486e4ee8f1fba6ccb1ea64daec9a179c4455`
 
 ## AI-visible output
 
@@ -57,13 +61,13 @@ The AI produced the proposed documentation declarations:
 - For AID-2026-545, retain the existing prompt and session-evidence entries and add `ARCHITECTURE_ROADMAP.md` with relationship `design`.
 - For AID-2026-550, add `01-system-architecture/forget-fence-and-completion-contract.md` with relationship `normative` and `13-engineering-decisions/technology-architecture-blueprint.md` with relationship `design`.
 
-The AI also produced the proposed AID-2026-561 governance metadata and PR body describing the bounded documentation-metadata remediation.
+The AI also produced the proposed AID-2026-562 governance metadata and PR body describing the bounded documentation-metadata remediation.
 
 The original reply was saved locally at `scripts/accounts/acct2/replies/reply-6b0d81ad-145934.md`. This file was not committed to the repository.
 
 ## Execution boundary
 
-The implementation was limited to changing the `documentation:` declarations in the two affected manifests and adding this work item, AID-2026-561, with its associated records.
+The implementation was limited to changing the `documentation:` declarations in the two affected manifests and adding this work item, AID-2026-562, with its associated records.
 
 The implementation did not change checker logic, did not change the baseline, and did not change any enforcement threshold.
 
