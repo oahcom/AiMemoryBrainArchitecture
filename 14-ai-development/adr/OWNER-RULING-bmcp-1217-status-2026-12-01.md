@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Approved
       approved_version:
         scheme: content-hash
-        value: "295ff8db2e850d8d5cff531300ec83416f585bae63599632cdce9cf24de87985"
+        value: "2db7ce6fd9d3bf20d07d63f18590a3f203c89c9028c526c1148a34dc0d4186e0"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -555,3 +555,25 @@ BMCP 1.2.17 的正式追认必须由 H Owner 与 Architecture Owner 分别完成
 
 这些提交不得以本地 `OWNER_RULING_20261201.md` 作为权威依据；必须按 §4 改引仓库内 ADR，并满足各自被审计 tree 中的引用可解析性及状态修正门槛。
 
+## Erratum: execution premise
+
+### E1 事实更正
+
+提交 `113b3885ac0f1a06a234a8785a64090c7400e553`（`2026-12-01 23:52:14 +0800`，`docs(governance): converge Pillar A architecture decisions (AID-2026-707) (#2080)`）仅将两份根索引翻转为 `DECIDED`：根 EN `:203`、根 zh-CN `:199`；两份 `docs/` 镜像未动，仍为 `CANDIDATE`，当前为 **2/4 翻转**。
+原 §1.2/§2.3 所述“根 zh-CN 缺段”在原裁定产出时成立，但已被 #2080 推翻；不得继续以“根 zh-CN 缺段”作为当前执行前提。
+原裁定结论不变：`DECIDED` 无效，统一回退 `CANDIDATE`；判据是缺少有效决定记录，与四份文件中有几份写了 `DECIDED` 无关。
+
+### E2 最小改动集
+
+只反向撤销 #2080 在两份根索引上的改动：root EN `8` 行、root zh-CN `4` 行；`docs/en` 与 `docs/zh-CN` 一律不动，因为它们本来就是 `CANDIDATE`。
+可执行方式：`git revert --no-commit 113b3885ac` 后执行 `git checkout HEAD -- <该提交改动的其他路径>`，只保留两份根索引的反向改动；或者仅对这两个路径执行该提交补丁的 `git apply -R`。
+明确禁止任何“补齐根 zh-CN”动作——该文件现有基线段，不存在待补齐的缺段；验收必须满足：两份根文件 `DECIDED` 命中数均为 `0`、行数分别恢复为 `331`/`327`，且 `docs/en` 与 `docs/zh-CN` 的 `git diff` 均为空。
+
+### E3 引用漂移定稿
+
+回退后的 EN 引用必须指向状态行 `08-bmcp-protocol/protocol-index.md:203`、`canonical current version: NOT DECLARED` 锚点 `:122`；zh-CN 引用必须指向状态行 `08-bmcp-protocol/protocol-index.zh-CN.md:199`、同一语义锚点 `:118`。
+这两处引用漂移均早于 #2080，不能归因于本次翻转：EN `:329` 错指状态 `:195`（该行是 CSubmitOutcome 边界段），EN `:305` 与 `:331` 错指 `:114`（该行是 recovery-cutoff schema 文件项）；zh-CN `:301` 与 `:327` 错指 `:110`。
+引用修复必须与回退在同一次改动内完成；用 `grep -n 'Status: CANDIDATE' 08-bmcp-protocol/protocol-index.md`、`grep -n 'canonical current version: NOT DECLARED' 08-bmcp-protocol/protocol-index.md` 及对应中文锚串 `grep -n '状态：CANDIDATE' 08-bmcp-protocol/protocol-index.zh-CN.md`、`grep -n 'canonical current version: NOT DECLARED' 08-bmcp-protocol/protocol-index.zh-CN.md` 重算行号。
+不得依赖固定行号：行号会随前置段落增删而漂移，锚串定位结果才是回退及引用修复后的定稿依据。
+
+本勘误不改变 §2 的裁定结论，只更正执行前提。
