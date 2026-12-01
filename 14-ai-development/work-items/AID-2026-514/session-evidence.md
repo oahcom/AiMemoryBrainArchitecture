@@ -72,7 +72,8 @@ The input specified:
 - Offline JSON fixtures and injectable HTTP and sleep functions.
 - A GitHub Actions workflow covering pull requests, merge queues, and
   pushes to main.
-- Measured base check-run facts and the single permitted exemption.
+- Measured base check-run facts and two dated exemptions, both expiring
+  2026-12-08.
 - Work-item manifest, prompt snapshot, session-evidence record, INDEX row,
   issue description, and pull-request description.
 
@@ -101,6 +102,9 @@ The corrected checker closes HTTPError responses in a finally block and
 uses the actual `pr_context.resolve_context()` interface for fallback
 base-SHA resolution.
 
+The allowlist was extended to two dated entries after the pull-request
+job observed the manifest-schema check red again on the advanced base.
+
 # Unavailable / not recorded
 
 - Implementing AI session identity: `NOT_RECORDED`.
@@ -114,16 +118,20 @@ base-SHA resolution.
 
 # Verification record
 
-The following results were supplied as local measurements. They are not
-assertions of CI execution, independent review, or Owner acceptance.
+The following results were supplied as operator observations. They are not
+assertions of independent review or Owner acceptance.
 
 | Verification | Command or measurement | Result | Evidence classification |
 | --- | --- | --- | --- |
 | Dedicated unit tests | `python -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v` | 13 tests, OK | LOCAL |
-| Live base check | Check against `main@ada32fbb7...` | `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`; exit 0 | LOCAL |
+| First live base check | Check against `main@ada32fbb7...` | `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`; exit 0 | LOCAL |
+| Advanced-base pull-request job | `Base branch health` at `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` | `UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z`; `UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T06:58:54Z`; `EXEMPTED_BASE Audit red required merges 2026-12-08`; `BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`; exit 1 | CI |
 
-The measured base payload contained 21 latest check runs: 18 success,
-2 skipped, and 1 failure. The failure was `Audit red required merges`,
-completed at `2026-12-01T06:00:21Z`.
+The advanced-base job showed that the manifest-schema check was red again
+because manifests from `AID-2026-550` and `AID-2026-560` were missing
+`scope`, `evidence`, `documentation`, and `implementation`. The gate
+correctly refused to certify the base while that red check lacked an
+exemption. The second dated exemption was added to the allowlist in this
+same pull request in response.
 
 Exact-Head CI, independent review, and Owner acceptance remain pending.

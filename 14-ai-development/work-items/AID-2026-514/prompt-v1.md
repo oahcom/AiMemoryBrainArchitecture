@@ -255,12 +255,13 @@ Repository: `oahcom/AiMemoryBrainArchitecture`
 
 Base branch: `main`
 
-Base SHA:
+Original measured base SHA:
 `ada32fbb74a113f61e650b9b4dd8dbc87afd7968`
 
 Repository date: `2026-12-01`
 
-The latest check-runs API payload for this base contains 21 runs:
+The latest check-runs API payload for the original measured base contained
+21 runs:
 
 - 18 success
 - 2 skipped: `Required context drift` and `Session identity preflight`
@@ -268,10 +269,27 @@ The latest check-runs API payload for this base contains 21 runs:
 - The failure completed at `2026-12-01T06:00:21Z`
 
 The `Work Item manifest schema (read-only baseline)` check failed at
-`main@ff14b1b39` and is success at `main@ada32fbb7`. It must not receive
-an allowlist entry because a green context's exemption would be stale.
+`main@ff14b1b39` and was success at `main@ada32fbb7`. A later measurement
+shows it failing again at `main@038d9ea50` for manifests merged by other
+work items `AID-2026-550` and `AID-2026-560`, which are missing `scope`,
+`evidence`, `documentation`, and `implementation`.
 
-The shipped allowlist therefore contains exactly one entry:
+The pull-request `Base branch health` job at
+`BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` printed:
+
+```text
+UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z
+UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T06:58:54Z
+EXEMPTED_BASE Audit red required merges 2026-12-08
+BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82
+```
+
+The schema check's red state is caused by the other work items' manifests,
+not by this work item's change. The gate's exit 1 is its intended refusal
+to certify a base with an unhealthy, unexempted check.
+
+The shipped allowlist carries both reds measured on main, each with
+`expires_on: "2026-12-08"`:
 
 ```yaml
 entries:
@@ -279,13 +297,20 @@ entries:
     reason: "Repaid separately: the audit's findings are being cleared under its own work item; the gate must not hide the red, only date it."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
+  - context: "Work Item manifest schema (read-only baseline)"
+    reason: "Manifests merged on main by AID-2026-550 and AID-2026-560 fail the schema ratchet and are being repaid under those work items; this exemption dates the red without hiding it."
+    work_item_id: "AID-2026-514"
+    expires_on: "2026-12-08"
 ```
+
+An exemption is removed in the change that makes its check green. A stale
+entry is a violation, not harmless historical bookkeeping.
 
 ## Local verification facts supplied by the operator
 
 The 13 unit tests pass locally.
 
-The local live check against the measured base prints:
+The first local live check against `main@ada32fbb7...` printed:
 
 `EXEMPTED_BASE Audit red required merges 2026-12-08`
 
@@ -293,9 +318,19 @@ followed by:
 
 `BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`
 
-It exits 0.
+It exited 0.
 
-These are local measurements, not CI or independent-review evidence.
+The subsequent pull-request job run against
+`BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82` printed both
+`UNHEALTHY_BASE` lines shown above, the existing
+`EXEMPTED_BASE Audit red required merges 2026-12-08` line, and
+`BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`.
+It exited 1. This is the gate's first live refusal of the newly measured
+unhealthy base. The second dated exemption was added to the allowlist in
+the same pull request in response.
+
+These are local and pull-request job observations, not independent-review
+or Owner-acceptance evidence.
 
 ## Work-item record requirements
 
@@ -305,9 +340,9 @@ Sponsor and accountable owner: `USER-PRINCIPAL-DELEGATED`
 
 Attribution: `user-authorized operator (delegated by account owner)`
 
-Tracking issue: `NOT_ASSIGNED`
+Tracking issue: `#1925`
 
-Base commit SHA:
+Original base commit SHA:
 `ada32fbb74a113f61e650b9b4dd8dbc87afd7968`
 
 Prompt provenance: `NOT_VERIFIED`

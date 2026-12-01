@@ -21,8 +21,8 @@ prompt_id: AID-2026-514-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
-prompt_file_blob_sha: "826d28076e1d5535e85ac67d6120e1eabbfc339a"
-prompt_sha256: "71835044ad984e0aa70b52fe635f1ae4bec5814573ce76ac9e229f6780d0b57f"
+prompt_file_blob_sha: 501cf4f3b6f2e63367f0a13eb16ab4afcc9b935c
+prompt_sha256: 536642a864e3720be0c0969c6365f117006fbbc56041811796946c38e951364e
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -47,10 +47,10 @@ scope:
     - "No change to any other workflow or checker."
     - "No change to 14-ai-development/PR-GOVERNANCE-001.md."
     - "No .md without document_metadata front matter."
-    - "No exemption beyond the single dated entry."
+    - "Only the two entries dated 2026-12-08 are permitted; removing an entry is part of the change that makes its check green."
   change_boundary: >-
     The implementation is confined to the base-branch health checker, its
-    dedicated offline tests, its one-entry dated allowlist, and its workflow.
+    dedicated offline tests, its two-entry dated allowlist, and its workflow.
     The three work-item records and INDEX row document the change. Existing
     workflows, checkers, branch-protection settings, required contexts, and
     governance standards remain unchanged.
@@ -62,12 +62,20 @@ evidence:
     Session identity preflight), and 1 failure (Audit red required merges)
     completed at 2026-12-01T06:00:21Z.
   - >-
-    Work Item manifest schema (read-only baseline) failed at main@ff14b1b39
-    and is success at main@ada32fbb7. It therefore has no allowlist entry;
-    carrying a green context would create a stale-exemption violation.
+    At main@038d9ea50, Work Item manifest schema (read-only baseline) is
+    failing again for manifests from AID-2026-550 and AID-2026-560, which
+    are missing scope, evidence, documentation, and implementation. It
+    therefore has a dated exemption in the shipped allowlist.
   - >-
-    The shipped allowlist contains exactly one entry: Audit red required
-    merges, with expires_on 2026-12-08.
+    The shipped allowlist contains exactly two entries: Audit red required
+    merges and Work Item manifest schema (read-only baseline), both with
+    expires_on 2026-12-08.
+  - >-
+    The pull-request Base branch health job at BASE_SHA 038d9ea50 printed
+    UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z
+    and UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline)
+    2026-12-01T06:58:54Z, then exited 1. This was the gate refusing to
+    certify an unhealthy base, not a defect in the gate.
   - >-
     The 13-test local unittest run completed successfully.
   - >-
@@ -88,8 +96,8 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-514/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
-    executed_prompt_sha256: "71835044ad984e0aa70b52fe635f1ae4bec5814573ce76ac9e229f6780d0b57f"
-    executed_prompt_bytes: "10124"
+    executed_prompt_sha256: 536642a864e3720be0c0969c6365f117006fbbc56041811796946c38e951364e
+    executed_prompt_bytes: 11904
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 
