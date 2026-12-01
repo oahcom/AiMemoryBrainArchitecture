@@ -1,0 +1,133 @@
+work_item_id: AID-2026-641
+title: "Executable permission-epoch registry contract in memory-authorization"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  The new module is the mechanism that decides whether a cached authorization
+  decision may still be used. A defect would let a stale ALLOW survive a
+  grant, revocation or policy change. The change adds one new fail-closed
+  module plus unit tests inside memory-authorization; it does not alter the
+  existing validation path, the adapter, storage, workflows or required
+  contexts.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: f299f8221c7482af39edb6077bd115cbba80603c
+
+scope:
+  objective: >-
+    Implement section 5 of
+    09-security-governance/principal-actor-and-authorization-contract.md
+    (permission epochs and linearization) as an executable, fail-closed Rust
+    contract with unit tests, so a decision epoch below the high-water mark,
+    a partition gap, a disconnected subscriber or unprovable time can never
+    be treated as Current.
+  in_scope:
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-641/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the existing capability validation, replay guard or authority stubs."
+    - "Changing ai-memory-adapter, chatgpt-session-ops, storage crates or documentation outside the work item."
+    - "Adding dependencies, workflows, required contexts or governance checker changes."
+    - "Merging this pull request."
+  contract:
+    - >-
+      advance MUST be strictly monotonic inside one policy domain, and a
+      lower target MUST be rejected with EpochRegression.
+    - >-
+      Epochs MUST be isolated per (tenant, subject/grant domain).
+    - >-
+      decision_epoch below the high-water mark MUST be Stale; equal MUST be
+      Current; higher MUST be Indeterminate.
+    - >-
+      Every advance MUST publish a strictly increasing, never reused
+      invalidation sequence.
+    - >-
+      A subscriber sequence below the published sequence MUST yield
+      Indeterminate, never Current.
+    - >-
+      Recheck at the linearization point MUST refuse once the epoch advanced.
+    - >-
+      Non-monotonic observation time MUST latch the domain Indeterminate.
+    - >-
+      Concurrent advance and read MUST NOT panic or lose an update.
+
+evidence: "14-ai-development/work-items/AID-2026-641/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-authorization/src/epoch_registry.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-641/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-641/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2003"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-641/prompt-v1.md"
+    executed_prompt_sha256: cd5d7dfe8c0c3e1c2d4f1231dc260205d4a56faba9cc35b750a5a33e4d32d114
+    executed_prompt_bytes: 2348
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-641/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-641/prompt-v1.md"
+prompt_sha256: cd5d7dfe8c0c3e1c2d4f1231dc260205d4a56faba9cc35b750a5a33e4d32d114
+prompt_file_blob_sha: d2e90e02a611a6abb405506c8af4030acf06a868
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted subagent implementation; dispatching session supplied the task contract; prompt provenance NOT_VERIFIED"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    PR #2006 adds crates/memory-authorization/src/epoch_registry.rs with
+    EpochDomain, InvalidationSeq, EpochAssessment, EpochRegistryError and
+    PermissionEpochRegistry, plus eight epoch_* unit tests; lib.rs gains only
+    the module declaration and re-exports. Local cargo test, clippy
+    (-D warnings) and fmt --check pass. Merge, post-merge CI, independent
+    exact-Head review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-641/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-641/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-641/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: cargo test -p memory-authorization — 30 passed, 0 failed
+      (22 pre-existing + 8 new epoch_* tests).
+    - >-
+      PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings
+      — exit 0, no warnings.
+    - >-
+      PASS: cargo fmt -p memory-authorization -- --check — exit 0.
+    - >-
+      NOT_RECORDED: pull-request check conclusion beyond the local runs.
+    - >-
+      NOT_RECORDED: independent exact-Head review and Owner acceptance.
