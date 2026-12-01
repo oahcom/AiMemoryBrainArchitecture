@@ -33,7 +33,7 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s scripts/ci -p 'test_check_merge_group_payload_dependencies.py' -v
 
-      # Exit 1 is registered existing debt; to make this a hard gate, change that branch to exit 1.
+      # A detected payload dependency violation is a hard failure.
       - name: Run live merge group payload dependency check
         env:
           GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
@@ -59,8 +59,8 @@ jobs:
               ;;
             1)
               violation_count="$(grep -c '^PAYLOAD_DEPENDENCY ' "$log_file" || true)"
-              echo "::warning::${violation_count} PAYLOAD_DEPENDENCY violation(s) detected. These are recorded existing debts; see the step summary."
-              exit 0
+              echo "::error::${violation_count} PAYLOAD_DEPENDENCY violation(s) detected. This is a hard gate; see the step summary."
+              exit 1
               ;;
             2)
               echo "::error::Live merge group payload dependency check is incomplete; platform facts could not be verified."

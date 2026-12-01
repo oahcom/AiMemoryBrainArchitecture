@@ -480,6 +480,161 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
             output,
         )
 
+    def test_ci_workflow_does_not_downgrade_nonzero_exit_to_warning(self):
+        repository_root = Path(__file__).resolve().parents[2]
+        workflow = (
+            repository_root
+            / ".github"
+            / "workflows"
+            / "merge-group-payload-dependencies.yml"
+        )
+
+        self.assertTrue(
+            workflow.is_file(),
+            f"required CI workflow is missing: {workflow}",
+        )
+
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        step_sections = []
+        current_section = []
+
+        for line in lines:
+            if line.startswith("      - name:"):
+                if current_section:
+                    step_sections.append(current_section)
+                current_section = [line]
+            elif current_section:
+                current_section.append(line)
+
+        if current_section:
+            step_sections.append(current_section)
+
+        detector_sections = [
+            section
+            for section in step_sections
+            if any(
+                "scripts/ci/check_merge_group_payload_dependencies.py"
+                in line
+                for line in section
+            )
+        ]
+
+        self.assertEqual(
+            len(detector_sections),
+            1,
+            "expected exactly one workflow step invoking the "
+            "merge group payload dependency detector",
+        )
+
+        detector_lines = detector_sections[0]
+        detector_step = "\n".join(detector_lines)
+
+        self.assertNotIn("::warning::", detector_step)
+        self.assertNotIn("continue-on-error", detector_step)
+
+        invocation_start = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip().startswith(
+                    "python scripts/ci/"
+                    "check_merge_group_payload_dependencies.py"
+                )
+            ),
+            None,
+        )
+        invocation_end = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip().startswith(
+                    "status=${PIPESTATUS[0]}"
+                )
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            invocation_start,
+            "detector invocation start line is missing",
+        )
+        self.assertIsNotNone(
+            invocation_end,
+            "detector PIPESTATUS capture line is missing",
+        )
+
+        invocation_text = "\n".join(
+            detector_lines[invocation_start:invocation_end + 1]
+        )
+
+        self.assertTrue(
+            invocation_text.strip(),
+            "detector invocation slice must not be empty",
+        )
+
+        for forbidden in (
+            "|| true",
+            "|| echo",
+            "|| exit 0",
+            "continue-on-error",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, invocation_text)
+
+        self.assertFalse(
+            any(
+                "set +e" in line
+                for line in invocation_text.splitlines()
+            ),
+            "detector invocation must not disable shell error handling "
+            "on the same line",
+        )
+
+        branch_start = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip() == "1)"
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            branch_start,
+            "detector step must contain a line-anchored case branch "
+            "for exit status 1",
+        )
+
+        branch_end = next(
+            (
+                index
+                for index in range(branch_start + 1, len(detector_lines))
+                if detector_lines[index].strip() == ";;"
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            branch_end,
+            "exit status 1 branch must terminate at a case ;; line",
+        )
+
+        status_one_branch = "\n".join(
+            detector_lines[branch_start:branch_end + 1]
+        )
+
+        self.assertIn(
+            "exit 1",
+            status_one_branch,
+            "detector exit status 1 must terminate the workflow step "
+            "with exit 1",
+        )
+        self.assertNotIn(
+            "exit 0",
+            status_one_branch,
+            "detector exit status 1 must not be converted to exit 0",
+        )
+
     def test_detector_workflow_does_not_read_pull_request_payload(self):
         repository_root = Path(__file__).resolve().parents[2]
         workflow = (
