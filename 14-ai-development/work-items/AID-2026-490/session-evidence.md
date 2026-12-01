@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: R29 Authority Maintainer (delegated)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -102,8 +102,8 @@ implementing_ai_session: 6b0d0df0-1874-83ec-99e7-042b1fc62568
 session_reference_status: RECORDED
 session_evidence_ref: 14-ai-development/work-items/AID-2026-490/session-evidence.md
 executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-490/prompt-v1.md
-executed_prompt_sha256: 6b954228e482e2a84cdd881013ec4b8a786fa978427b40e998bc5e167fe2d722
-executed_prompt_bytes: 4324
+executed_prompt_sha256: fc63944b372c8e6446af1cf12b94c28d3441d12645405e41e1d49e6a4d76528f
+executed_prompt_bytes: 4313
 
 本声明为机器可读身份声明，授权来源为「操作方 2026-11-30 指令，经协调方代行，非自然人签署」。
 
