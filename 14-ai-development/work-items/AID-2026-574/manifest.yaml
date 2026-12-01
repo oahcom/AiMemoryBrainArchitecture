@@ -1,0 +1,106 @@
+work_item_id: AID-2026-574
+title: "Require matching scopes before a Claim may attach Evidence"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  The scope-blind attachment decision answers Attach for Available evidence without proving
+  scope compatibility, which is a disclosure path. The change is confined to the memory-compiler
+  evidence registry and its integration test.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#2031"
+prompt_file: "14-ai-development/work-items/AID-2026-574/prompt-v1.md"
+prompt_sha256: "a0b5d6e6450c581948fa7f15abe64cebbd9b190259c6db6bc9e373c3098b996d"
+prompt_file_blob_sha: "afe37f81b2b92b126676e934ca29ecabb7c0c6fc"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make evidence attachment a scope-checked decision: every citing scope must be present in the
+    evidence's recorded scope set by full identity, and the scope-blind entry point fails closed.
+  in_scope:
+    - "crates/memory-compiler/src/evidence.rs"
+    - "crates/memory-compiler/tests/evidence.rs"
+    - "14-ai-development/work-items/AID-2026-574/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the domain Evidence or EvidenceExtension model."
+    - "Changing memory-domain scope helpers or any other crate."
+    - "Changing availability, provenance, or retention semantics."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+  contract:
+    - "Attachment MUST require every citing ScopeRef to be present in the evidence scope set by full identity."
+    - "An empty or invalid required scope set MUST NOT attach."
+    - "The scope-blind entry point MUST fail closed for Available evidence."
+    - "Unavailable, Restricted and Forgotten evidence MUST keep deferring with their reason."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-compiler: 124 lib tests plus 5/1/24/4 integration tests pass, 0 failed; 4 new tests included."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-compiler --all-targets -- -D warnings: success, 0 warnings. cargo fmt -p memory-compiler -- --check: clean."
+    verification_status: VERIFIED
+  - type: behaviour_change
+    description: "The existing integration test available_evidence_attaches now supplies its required scope to attachment_decision_for_scopes; the positive path is preserved and the scope-blind API stays fail-closed."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-574/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-574/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-574/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/evidence.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/tests/evidence.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2031"
+    implementing_ai_session: "6b0e5a7f-61e4-83ec-93f9-1458a93098bc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-574/prompt-v1.md"
+    executed_prompt_sha256: "a0b5d6e6450c581948fa7f15abe64cebbd9b190259c6db6bc9e373c3098b996d"
+    executed_prompt_bytes: 1947
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-574/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Scope-aware attachment added; the scope-blind entry point now defers Available evidence.
+    Four unit tests added and one integration test migrated to the scoped entry point. Local
+    cargo test and clippy are green.
+  files_changed:
+    - "crates/memory-compiler/src/evidence.rs"
+    - "crates/memory-compiler/tests/evidence.rs"
+  tests:
+    - "PASS: available_evidence_attaches_only_when_all_required_scopes_match."
+    - "PASS: available_evidence_defers_when_any_required_scope_is_missing."
+    - "PASS: unscoped_attachment_decision_defers_available_evidence."
+    - "PASS: empty_required_scopes_are_rejected_for_attachment."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

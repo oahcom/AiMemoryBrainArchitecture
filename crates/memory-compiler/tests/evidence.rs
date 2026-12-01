@@ -304,7 +304,7 @@ fn available_evidence_attaches() {
     register(&mut registry, available("ev-1"));
 
     assert_eq!(
-        registry.attachment_decision(&oid("ev-1")),
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1")],),
         AttachmentDecision::Attach
     );
 }
