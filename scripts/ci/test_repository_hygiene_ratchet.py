@@ -7,6 +7,7 @@ from scripts.ci.filter_manifest_blob_pin_diagnostics import (
     classify,
     is_summary,
 )
+from scripts.ci.check_repository_hygiene import is_allowed_new_path
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -226,6 +227,24 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
         self.assertIn(
             "return 2",
             self.ratchet,
+        )
+
+
+class LedgerBootstrapAuthorizationAdmissionTests(unittest.TestCase):
+    """The bootstrap record is admitted by exact path, not by a directory rule."""
+
+    def test_bootstrap_authorization_is_admitted(self):
+        self.assertTrue(
+            is_allowed_new_path(
+                "scripts/ci/config/ledger-bootstrap-authorization.yaml"
+            )
+        )
+
+    def test_sibling_config_yaml_is_not_admitted(self):
+        self.assertFalse(
+            is_allowed_new_path(
+                "scripts/ci/config/another-authorization.yaml"
+            )
         )
 
 

@@ -20,6 +20,7 @@ Run: python scripts/ci/test_work_item_uniqueness.py
 """
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import sys
 import tempfile
@@ -1714,6 +1715,74 @@ class BProjectionOwnershipTests(unittest.TestCase):
         for head_ref in (None, ""):
             with self.subTest(head_ref=head_ref):
                 self.assertFalse(self.owns(head_ref=head_ref))
+
+
+class RegistryLedgerBootstrapTests(unittest.TestCase):
+    """The registry ledger may enter the target tree exactly once, by digest.
+
+    A candidate cannot authorize its own ledger: the authorization record is
+    read from the target tree and it pins the exact candidate content. These
+    three rows are the accept case and the two ways to fall outside it.
+    """
+
+    LEDGER = "14-ai-development/work-items/registry/work-item-claims.yaml"
+    AUTHORIZATION = "scripts/ci/config/ledger-bootstrap-authorization.yaml"
+    LEDGER_TEXT = "schema_version: 2\nclaims: []\n"
+
+    def authorization(self, digest, target=None):
+        return (
+            "target_ledger_path: %s\n"
+            "source_commit: '%s'\n"
+            "ledger_sha256: '%s'\n"
+            "issue: 2025\n"
+            % (target or self.LEDGER, "0" * 40, digest)
+        )
+
+    def digest(self):
+        return hashlib.sha256(self.LEDGER_TEXT.encode("utf-8")).hexdigest()
+
+    def test_authorized_candidate_ledger_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, _ = init_repo(Path(tmp))
+            base = commit_file(
+                repo,
+                self.AUTHORIZATION,
+                self.authorization(self.digest()),
+                "authorize the one-time ledger migration",
+            )
+            head = commit_file(repo, self.LEDGER, self.LEDGER_TEXT, "migrate")
+
+            result = invoke(repo, base, head)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_candidate_ledger_without_authorization_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, base = init_repo(Path(tmp))
+            head = commit_file(repo, self.LEDGER, self.LEDGER_TEXT, "migrate")
+
+            result = invoke(repo, base, head)
+
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn(
+                "bootstrap requires explicit authorization", result.stdout
+            )
+
+    def test_authorized_digest_mismatch_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, _ = init_repo(Path(tmp))
+            base = commit_file(
+                repo,
+                self.AUTHORIZATION,
+                self.authorization("0" * 64),
+                "authorize a different digest",
+            )
+            head = commit_file(repo, self.LEDGER, self.LEDGER_TEXT, "migrate")
+
+            result = invoke(repo, base, head)
+
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("does not match the authorized", result.stdout)
 
 
 if __name__ == "__main__":

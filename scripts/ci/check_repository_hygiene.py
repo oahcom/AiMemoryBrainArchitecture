@@ -165,6 +165,10 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2026-514: admit the base-health exemption data consumed only by
     # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
     "scripts/ci/config/base-health-allowlist.yaml",
+    # ALLOCATION-GOVERNANCE v2: the one-time, content-addressed authorization
+    # that lets the registry ledger enter the target tree. Exact path; it is
+    # deleted by the migration, so no directory allowance may grow here.
+    "scripts/ci/config/ledger-bootstrap-authorization.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.

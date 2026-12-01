@@ -69,12 +69,17 @@ Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
+# A one-time, content-addressed authorization for the registry ledger to enter
+# the target tree. It must live in the target tree, so a candidate cannot
+# authorize its own ledger: the record is reviewed in an earlier merge.
+BOOTSTRAP_AUTHORIZATION_PATH = "scripts/ci/config/ledger-bootstrap-authorization.yaml"
 AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
 FIX_ID_RE = re.compile(r"FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\Z")
 RECORD_RE = re.compile(
@@ -353,26 +358,78 @@ def blob_at(commit: str, path: str) -> str | None:
     return None
 
 
+def bootstrap_claims(base: str, head: str, registry: str, candidate: str) -> str:
+    """Return the candidate ledger text if the target tree authorises it.
+
+    The authorization is a record committed to the target tree that pins the
+    ledger path, the source commit, the exact SHA-256 of the candidate ledger
+    and the governance issue. Nothing a candidate can carry -- a branch tip, an
+    environment variable, a PR body, or an issue number on its own -- replaces
+    the record and the digest comparison.
+    """
+    authorization_text = blob_at(base, BOOTSTRAP_AUTHORIZATION_PATH)
+    if authorization_text is None:
+        raise Incomplete(
+            f"registry {registry} is absent from the target tree {base} "
+            "but present in the candidate; a candidate-supplied ledger is "
+            "not authoritative and bootstrap requires explicit authorization "
+            f"({BOOTSTRAP_AUTHORIZATION_PATH} is absent from the target tree)"
+        )
+    try:
+        authorization = load_yaml(authorization_text.encode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
+        raise Incomplete(
+            f"bootstrap authorization {BOOTSTRAP_AUTHORIZATION_PATH} is "
+            f"unreadable: {type(exc).__name__}: {exc}"
+        ) from exc
+    if not isinstance(authorization, dict):
+        raise Incomplete(
+            f"bootstrap authorization {BOOTSTRAP_AUTHORIZATION_PATH} is not a mapping"
+        )
+    missing = [
+        key
+        for key in ("target_ledger_path", "source_commit", "ledger_sha256", "issue")
+        if not authorization.get(key)
+    ]
+    if missing:
+        raise Incomplete(
+            f"bootstrap authorization {BOOTSTRAP_AUTHORIZATION_PATH} is missing "
+            f"{', '.join(sorted(missing))}"
+        )
+    if authorization["target_ledger_path"] != registry:
+        raise Incomplete(
+            f"bootstrap authorization targets {authorization['target_ledger_path']!r}, "
+            f"not the registry {registry!r}"
+        )
+    digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
+    if str(authorization["ledger_sha256"]).strip().lower() != digest:
+        raise Incomplete(
+            f"candidate ledger sha256 {digest} does not match the authorized "
+            f"{authorization['ledger_sha256']} recorded in "
+            f"{BOOTSTRAP_AUTHORIZATION_PATH} on the target tree"
+        )
+    return candidate
+
+
 def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
     """Read the claim ledger from the target tree.
 
     The target tree is the only authoritative source. A candidate may not
     supply the ledger that decides its own occupancy: if the ledger is absent
     from the target tree and present in the candidate, the gate is INCOMPLETE
-    and the ledger must be introduced by an explicitly authorized bootstrap
-    before it can block anything. When neither tree has it, the ledger is
-    empty. An unreadable or malformed ledger is INCOMPLETE.
+    unless the target tree carries a bootstrap authorization that pins the
+    exact candidate content. When neither tree has it, the ledger is empty.
+    An unreadable or malformed ledger is INCOMPLETE.
     """
     text = blob_at(base, registry)
     source = f"base {base}"
     if text is None:
-        if blob_at(head, registry) is not None:
-            raise Incomplete(
-                f"registry {registry} is absent from the target tree {base} "
-                "but present in the candidate; a candidate-supplied ledger is "
-                "not authoritative and bootstrap requires explicit authorization"
-            )
-        return [], "absent (no ledger in either tree)"
+        candidate = blob_at(head, registry)
+        if candidate is not None:
+            text = bootstrap_claims(base, head, registry, candidate)
+            source = f"bootstrap {base} -> {head}"
+        else:
+            return [], "absent (no ledger in either tree)"
     try:
         data = load_yaml(text.encode("utf-8"))
     except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
@@ -381,12 +438,16 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
         ) from exc
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} is not a mapping")
-    if data.get("schema_version") != 1:
-        raise Incomplete(f"registry {registry} does not declare schema_version: 1")
+    schema_version = data.get("schema_version")
+    if schema_version not in (1, 2):
+        raise Incomplete(
+            f"registry {registry} declares unsupported schema_version {schema_version!r}"
+        )
     claims = data.get("claims")
     if not isinstance(claims, list):
         raise Incomplete(f"registry {registry} does not declare a claims list")
     parsed: list[dict] = []
+    seen: dict[str, int] = {}
     for index, claim in enumerate(claims):
         if not isinstance(claim, dict):
             raise Incomplete(f"registry {registry} claims[{index}] is not a mapping")
@@ -400,7 +461,24 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
             raise Incomplete(
                 f"registry {registry} claims[{index}] has unknown status {status!r}"
             )
+        if schema_version == 2:
+            missing = [
+                key
+                for key in ("repository", "owner_work_item", "claimed_at", "updated_at")
+                if not claim.get(key)
+            ]
+            if missing:
+                raise Incomplete(
+                    f"registry claim {work_item_id} is missing "
+                    f"{', '.join(sorted(set(missing)))}"
+                )
+        seen[work_item_id] = seen.get(work_item_id, 0) + 1
         parsed.append(claim)
+    duplicates = sorted(key for key, count in seen.items() if count > 1)
+    if duplicates:
+        raise DuplicateClaims(
+            "registry holds more than one current claim for " + ", ".join(duplicates)
+        )
     return parsed, source
 
 
