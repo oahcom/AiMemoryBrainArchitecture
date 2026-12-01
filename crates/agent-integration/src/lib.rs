@@ -733,14 +733,8 @@ impl FileContextDeliveryAdapter {
         Ok(Self { root, sessions })
     }
 
-    fn session(&mut self, session_id: &str) -> Result<&mut SessionState, AdapterError> {
-        validate_session_id(session_id)?;
-        Ok(self.sessions.entry(session_id.to_owned()).or_default())
-    }
-
-    fn persist(&self, session_id: &str) -> Result<(), AdapterError> {
+    fn persist(&self, session_id: &str, state: &SessionState) -> Result<(), AdapterError> {
         let path = self.root.join(format!("{session_id}.json"));
-        let state = &self.sessions[session_id];
         if state.applied.is_none() && state.connected {
             return match fs::remove_file(&path) {
                 Err(error) if error.kind() != ErrorKind::NotFound => Err(persistence_error(error)),
@@ -757,22 +751,29 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
         session_id: &str,
         snapshot: DeliveryPayload,
     ) -> Result<ApplyOutcome, AdapterError> {
-        let state = self.session(session_id)?;
-        if !state.connected {
+        validate_session_id(session_id)?;
+
+        let current_state = self.sessions.get(session_id);
+        let connected = current_state.is_none_or(|state| state.connected);
+        let current_applied = current_state.and_then(|state| state.applied.as_ref());
+
+        if !connected {
             return Err(AdapterError::SessionDisconnected {
                 session_id: session_id.to_owned(),
             });
         }
 
-        if let Some(applied) = state.applied.as_ref() {
+        if let Some(applied) = current_applied {
             if snapshot.version == applied.version && snapshot == *applied {
                 return Ok(ApplyOutcome::AlreadyApplied);
             }
         }
-        let current = state.applied.as_ref().map_or(0, |applied| applied.version);
+
+        let current = current_applied.map_or(0, |applied| applied.version);
         let expected = current
             .checked_add(1)
             .ok_or(AdapterError::VersionExhausted)?;
+
         if snapshot.version > expected {
             return Err(AdapterError::VersionGap {
                 current,
@@ -785,26 +786,64 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
                 received: snapshot.version,
             });
         }
-        state.applied = Some(snapshot);
-        self.persist(session_id)?;
+
+        let candidate = SessionState {
+            applied: Some(snapshot),
+            connected: true,
+        };
+
+        self.persist(session_id, &candidate)?;
+        self.sessions.insert(session_id.to_owned(), candidate);
+
         Ok(ApplyOutcome::Applied)
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
-        self.session(session_id)?.applied = None;
-        self.persist(session_id)
+        validate_session_id(session_id)?;
+
+        let current = self.sessions.get(session_id);
+        let candidate = SessionState {
+            applied: None,
+            connected: current.is_none_or(|state| state.connected),
+        };
+
+        self.persist(session_id, &candidate)?;
+        self.sessions.insert(session_id.to_owned(), candidate);
+
+        Ok(())
     }
 
     fn disconnect(&mut self, session_id: &str) -> Result<(), AdapterError> {
-        self.session(session_id)?.connected = false;
-        self.persist(session_id)
+        validate_session_id(session_id)?;
+
+        let current = self.sessions.get(session_id);
+        let candidate = SessionState {
+            applied: current.and_then(|state| state.applied.clone()),
+            connected: false,
+        };
+
+        self.persist(session_id, &candidate)?;
+        self.sessions.insert(session_id.to_owned(), candidate);
+
+        Ok(())
     }
 
     fn reconnect(&mut self, session_id: &str) -> Result<Option<u64>, AdapterError> {
-        let state = self.session(session_id)?;
-        state.connected = true;
-        let version = state.applied.as_ref().map(|snapshot| snapshot.version);
-        self.persist(session_id)?;
+        validate_session_id(session_id)?;
+
+        let current = self.sessions.get(session_id);
+        let version = current
+            .and_then(|state| state.applied.as_ref())
+            .map(|snapshot| snapshot.version);
+
+        let candidate = SessionState {
+            applied: current.and_then(|state| state.applied.clone()),
+            connected: true,
+        };
+
+        self.persist(session_id, &candidate)?;
+        self.sessions.insert(session_id.to_owned(), candidate);
+
         Ok(version)
     }
 
