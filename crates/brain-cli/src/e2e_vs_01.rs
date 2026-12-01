@@ -1,5 +1,5 @@
 use crate::Input;
-use agent_integration::FileContextDeliveryAdapter;
+use agent_integration::{ContextDeliveryAdapter, FileContextDeliveryAdapter};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::MemoryStore;
