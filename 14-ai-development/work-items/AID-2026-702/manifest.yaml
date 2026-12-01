@@ -1,4 +1,4 @@
-work_item_id: AID-2026-568
+work_item_id: AID-2026-702
 title: "Add the Session H negotiation reference model to agent-integration"
 class: CODE/ARCH
 risk: R2
@@ -14,7 +14,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "017cc3a90c3139d7347fcb5eb06af7aa3924e57b"
 tracking_issue: "#1871"
-prompt_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-702/prompt-v1.md"
 prompt_sha256: "c7ce4a765984209d4e6621e6cad40ffbcc2eefb26de72582523de171cd80c9d2"
 prompt_file_blob_sha: "6fadf85356c1ab840f352d490d6aacbe5b666ce7"
 prompt_commit_trace_initial_registration: true
@@ -57,11 +57,11 @@ documentation:
     relationship: code
   - path: "crates/agent-integration/tests/negotiation.rs"
     relationship: code
-  - path: "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-702/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-702/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-702/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -71,12 +71,12 @@ session_evidence:
     issue_refs:
       - "#1871"
     implementing_ai_session: "6b0c0b88-0d08-83ec-9b09-1b51f72da46d"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-702/prompt-v1.md"
     executed_prompt_sha256: "c7ce4a765984209d4e6621e6cad40ffbcc2eefb26de72582523de171cd80c9d2"
     executed_prompt_bytes: 6448
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-702/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED

@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Work Item: AID-2026-568
+Work Item: AID-2026-702
 Pull Request: #1960
 Branch: feat/agent-integration-session-h-negotiation
 Base branch: main
@@ -42,7 +42,7 @@ The request also required explicit tests for the accepted and rejected handshake
 
 The executed prompt snapshot is recorded at:
 
-`14-ai-development/work-items/AID-2026-568/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-702/prompt-v1.md`
 
 Operator-supplied prompt snapshot facts:
 
