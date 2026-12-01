@@ -164,6 +164,18 @@ pub enum CompilerError {
     RecompileScopeMismatch,
     /// The supplied AcceptedEvent does not carry the original accepted receipt.
     RecompileReceiptMismatch,
+    /// The artifact/version already has a publication receipt but is being
+    /// presented as a different derivation run.
+    RecompileArtifactAlreadyPublished,
+    /// A stored lineage for this root/run names a different artifact identity.
+    RecompileLineageConflict,
+    /// The supplied authorization reference is not backed by an issued,
+    /// readable authorization-decision record.
+    RecompileAuthorizationNotEstablished,
+    /// The current issued authorization decision is Denied or Conditional.
+    RecompileAuthorizationRevoked,
+    /// The publication pipeline returned without committing publication.
+    RecompilePublicationNotCommitted,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
     #[cfg(feature = "sqlite")]
@@ -704,6 +716,8 @@ pub struct RecompileRequest {
     pub current_generation: u64,
     pub root_work_item: ProducerWorkItemId,
     pub derivation_run_id: OpaqueId,
+    pub current_permission_epoch: OpaqueId,
+    pub authorization: memory_domain::AuthorizationDecisionRef,
 }
 
 /// Result of an explicit recompile.
@@ -779,13 +793,39 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
     /// every dependency in the local AdmissionStore. A receipt proves only that
     /// the corresponding local ledger row exists; it does not prove external
     /// producer-registry authorization. No registration is performed here.
+    /// Compile only after the caller has durably registered producer work and
+    /// every dependency in the local AdmissionStore. A receipt proves only that
+    /// the corresponding local ledger row exists; it does not prove external
+    /// producer-registry authorization. No registration is performed here.
     pub fn compile(
+        &mut self,
+        event: AcceptedEvent,
+        staging: StagingInput,
+        lease: WorkerLease,
+        current_generation: u64,
+        producer_work_item_id: &ProducerWorkItemId,
+    ) -> Result<PublishedDerivative, CompilerError> {
+        self.compile_with_permission_epoch(
+            event,
+            staging,
+            lease,
+            current_generation,
+            producer_work_item_id,
+            None,
+        )
+    }
+
+    /// Shared compile implementation. `None` preserves the original compile
+    /// behavior by using the permission epoch bound to the producer request.
+    /// Recompile supplies the currently authorized epoch explicitly.
+    fn compile_with_permission_epoch(
         &mut self,
         event: AcceptedEvent,
         mut staging: StagingInput,
         lease: WorkerLease,
         current_generation: u64,
         producer_work_item_id: &ProducerWorkItemId,
+        permission_epoch_override: Option<OpaqueId>,
     ) -> Result<PublishedDerivative, CompilerError> {
         let producer_receipt = self
             .admission
@@ -894,7 +934,8 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             lease_id: OpaqueId::new(lease.worker_id.0.clone())
                 .map_err(|_| CompilerError::InvalidIdentity)?,
             dependency_receipt_ids,
-            permission_epoch: producer_request.permission_epoch,
+            permission_epoch: permission_epoch_override
+                .unwrap_or_else(|| producer_request.permission_epoch.clone()),
             observed_fence_generation: observation.fence_generation,
             observed_protocol_sequence: observation.protocol_sequence,
             scope_refs: producer_request.scope_refs,
@@ -917,15 +958,14 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
 
     /// Explicit recompile of an already accepted source event.
     ///
-    /// The root ProducerWorkItemId remains the unique barrier identity. This
-    /// adds a new DerivationRunId with an immutable lineage record, re-runs the
-    /// local E-side fence observation and the existing compile pipeline, and
-    /// creates no producer work row and no AcceptedReceipt.
+    /// The root ProducerWorkItemId remains the unique barrier identity. Each
+    /// new run is linked to the original accepted receipt and source lineage.
+    /// Current authorization is re-read from the issued decision record, and
+    /// only a publication that successfully reaches the final gate is recorded
+    /// as a recompile lineage.
     ///
-    /// The fence check here is a local reference gate, not evidence of external
-    /// D or I authority; the injected PublicationAuthority still supplies the
-    /// external proof.
-    #[cfg(feature = "sqlite")]
+    /// The local fence check is an E-side reference gate, not evidence of
+    /// external D or I authority.
     pub fn recompile(
         &mut self,
         request: RecompileRequest,
@@ -937,6 +977,8 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             current_generation,
             root_work_item,
             derivation_run_id,
+            current_permission_epoch,
+            authorization,
         } = request;
 
         let root = root_work_item.as_opaque_id();
@@ -954,6 +996,17 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             .admission
             .producer_request(root)
             .map_err(map_admission_error)?;
+
+        // Revalidate the current authorization decision. An absent, pending,
+        // unissued, malformed, or unreadable reference fails closed.
+        match self.admission.authorization_decision_kind(&authorization) {
+            Ok(memory_domain::AuthorizationDecisionKind::Approved) => {}
+            Ok(
+                memory_domain::AuthorizationDecisionKind::Denied
+                | memory_domain::AuthorizationDecisionKind::Conditional,
+            ) => return Err(CompilerError::RecompileAuthorizationRevoked),
+            Err(_) => return Err(CompilerError::RecompileAuthorizationNotEstablished),
+        }
 
         // The original accepted receipt must be reused exactly.
         if event.receipt_id.0 != root_receipt.receipt_id.as_str() {
@@ -979,6 +1032,35 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
 
         let artifact_version = OpaqueId::new(staging.publication_id.0.clone())
             .map_err(|_| CompilerError::InvalidIdentity)?;
+
+        // A published artifact/version cannot be relabelled as a new run.
+        // Exact replay is allowed only when the existing lineage for this
+        // root/run already names the same artifact/version.
+        let existing_lineage = match self
+            .admission
+            .recompile_lineage(root, &derivation_run_id)
+        {
+            Ok(lineage) => Some(lineage),
+            Err(admission::AdmissionError::NotFound) => None,
+            Err(error) => return Err(map_admission_error(error)),
+        };
+
+        if let Some(lineage) = &existing_lineage {
+            if lineage.artifact_ref != artifact_ref
+                || lineage.artifact_version != artifact_version
+            {
+                return Err(CompilerError::RecompileLineageConflict);
+            }
+        }
+
+        let artifact_is_visible = self
+            .admission
+            .is_artifact_visible(&artifact_ref, &artifact_version)
+            .map_err(map_admission_error)?;
+
+        if artifact_is_visible && existing_lineage.is_none() {
+            return Err(CompilerError::RecompileArtifactAlreadyPublished);
+        }
 
         let dependency_entries = self
             .admission
@@ -1020,7 +1102,7 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             return Err(CompilerError::IncompleteDependencyClosure);
         }
 
-        // Re-observe the local E-side fence before recording lineage.
+        // Re-observe the local E-side fence before entering the compile path.
         let fence = self.admission.observe_fence().map_err(map_admission_error)?;
 
         if fence.fence_generation != current_generation {
@@ -1040,8 +1122,22 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             &artifact_version,
         )?;
 
-        // Immutable, idempotent lineage. No producer work or AcceptedReceipt
-        // is created by this operation.
+        // Publication must complete before the immutable lineage row is
+        // written. This ensures failed final-gate/dependency paths leave no
+        // orphan lineage record.
+        let published = self.compile_with_permission_epoch(
+            event,
+            staging,
+            lease,
+            current_generation,
+            &root_work_item,
+            Some(current_permission_epoch),
+        )?;
+
+        if published.disposition != PublicationDisposition::Published {
+            return Err(CompilerError::RecompilePublicationNotCommitted);
+        }
+
         self.admission
             .record_recompile_lineage(admission::RecompileLineageRequest {
                 root_work_item: root.clone(),
@@ -1054,16 +1150,6 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
                 linkage_digest,
             })
             .map_err(map_admission_error)?;
-
-        // Reuse the existing compile pipeline and its current authorization,
-        // lease, dependency and final-publication checks. compile() is unchanged.
-        let published = self.compile(
-            event,
-            staging,
-            lease,
-            current_generation,
-            &root_work_item,
-        )?;
 
         let lineage = self
             .admission

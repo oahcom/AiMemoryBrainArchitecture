@@ -16,7 +16,10 @@ use memory_compiler::{
     NormalizedIR, ProducerWorkItemId, PublicationAuthority, PublicationProof, RecompileOutcome,
     RecompileRequest, StagingInput, WorkerLease,
 };
-use memory_domain::{CanonicalCommitRef, OpaqueId, ScopeKind, ScopeRef};
+use memory_domain::{
+    AuthorizationDecisionKind, CanonicalCommitRef, IssuerId, OpaqueId, ScopeKind, ScopeRef,
+    I_DEV_BASELINE_ISSUER,
+};
 use sha2::{Digest, Sha256};
 
 fn oid(value: &str) -> OpaqueId {
@@ -110,7 +113,12 @@ fn register_dependencies(store: &mut AdmissionStore, root: &ProducerWorkItemId, 
     }
 }
 
-fn setup() -> (MemoryCompiler<TestAuthority>, ProducerWorkItemId, OpaqueId) {
+fn setup() -> (
+    MemoryCompiler<TestAuthority>,
+    ProducerWorkItemId,
+    OpaqueId,
+    memory_domain::AuthorizationDecisionRef,
+) {
     let mut admission = AdmissionStore::in_memory().unwrap();
 
     let producer_id = oid("producer-identity");
@@ -144,6 +152,18 @@ fn setup() -> (MemoryCompiler<TestAuthority>, ProducerWorkItemId, OpaqueId) {
     assert_eq!(receipt.disposition, RegistrationDisposition::Accepted);
     assert_eq!(receipt.producer_work_item_id, root_id);
 
+    let issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
+    let subject = oid(&"a".repeat(64));
+    let authorization = admission
+        .issue_authorization_decision(
+            &oid("authorization-approved-1"),
+            &issuer,
+            &subject,
+            "2026-11-22T00:00:00Z",
+            AuthorizationDecisionKind::Approved,
+        )
+        .unwrap();
+
     let root = ProducerWorkItemId::new(root_id);
 
     (
@@ -153,6 +173,7 @@ fn setup() -> (MemoryCompiler<TestAuthority>, ProducerWorkItemId, OpaqueId) {
         },
         root,
         receipt.receipt_id,
+        authorization,
     )
 }
 
@@ -177,7 +198,12 @@ impl PublicationAuthority for TestAuthority {
     }
 }
 
-fn request(receipt_id: &OpaqueId, root: &ProducerWorkItemId, run: &str) -> RecompileRequest {
+fn request(
+    receipt_id: &OpaqueId,
+    root: &ProducerWorkItemId,
+    run: &str,
+    authorization: &memory_domain::AuthorizationDecisionRef,
+) -> RecompileRequest {
     RecompileRequest {
         event: accepted_event(receipt_id),
         staging: staging(run),
@@ -189,6 +215,8 @@ fn request(receipt_id: &OpaqueId, root: &ProducerWorkItemId, run: &str) -> Recom
         current_generation: 0,
         root_work_item: root.clone(),
         derivation_run_id: oid(run),
+        current_permission_epoch: oid("permission-epoch-2"),
+        authorization: authorization.clone(),
     }
 }
 
@@ -197,17 +225,26 @@ fn execute(
     root: &ProducerWorkItemId,
     receipt_id: &OpaqueId,
     run: &str,
+    authorization: &memory_domain::AuthorizationDecisionRef,
 ) -> RecompileOutcome {
     register_dependencies(&mut compiler.admission, root, run);
 
-    compiler.recompile(request(receipt_id, root, run)).unwrap()
+    compiler
+        .recompile(request(receipt_id, root, run, authorization))
+        .unwrap()
 }
 
 #[test]
 fn t1_new_run_links_original_work_source_and_compile_intent() {
-    let (mut compiler, root, receipt_id) = setup();
+    let (mut compiler, root, receipt_id, authorization) = setup();
 
-    let outcome = execute(&mut compiler, &root, &receipt_id, "run-2");
+    let outcome = execute(
+        &mut compiler,
+        &root,
+        &receipt_id,
+        "run-2",
+        &authorization,
+    );
 
     assert_eq!(outcome.lineage.root_work_item, root.as_opaque_id().clone());
 
@@ -242,12 +279,19 @@ fn t1_new_run_links_original_work_source_and_compile_intent() {
         id("publication-run-2")
     );
 
+    let publication = compiler
+        .admission
+        .publication_receipt(&oid("compiler-publication:publication-run-2"))
+        .unwrap();
+
+    assert_eq!(publication.permission_epoch, oid("permission-epoch-2"));
+
     assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 1);
 }
 
 #[test]
 fn t2_recompile_does_not_create_another_accepted_receipt() {
-    let (mut compiler, root, original_receipt_id) = setup();
+    let (mut compiler, root, original_receipt_id, authorization) = setup();
 
     let original_receipt = compiler
         .admission
@@ -256,7 +300,13 @@ fn t2_recompile_does_not_create_another_accepted_receipt() {
 
     let ledger_count_before = compiler.admission.producer_ledger_count().unwrap();
 
-    let outcome = execute(&mut compiler, &root, &original_receipt_id, "run-2");
+    let outcome = execute(
+        &mut compiler,
+        &root,
+        &original_receipt_id,
+        "run-2",
+        &authorization,
+    );
 
     let receipt_after = compiler
         .admission
@@ -280,7 +330,7 @@ fn t2_recompile_does_not_create_another_accepted_receipt() {
 
 #[test]
 fn t3_stale_fence_rejects_recompile_without_publication() {
-    let (mut compiler, root, receipt_id) = setup();
+    let (mut compiler, root, receipt_id, authorization) = setup();
 
     register_dependencies(&mut compiler.admission, &root, "run-2");
 
@@ -295,7 +345,12 @@ fn t3_stale_fence_rejects_recompile_without_publication() {
 
     let publication_count_before = compiler.admission.publication_receipt_count().unwrap();
 
-    let result = compiler.recompile(request(&receipt_id, &root, "run-2"));
+    let result = compiler.recompile(request(
+        &receipt_id,
+        &root,
+        "run-2",
+        &authorization,
+    ));
 
     assert!(matches!(
         result,
@@ -310,14 +365,21 @@ fn t3_stale_fence_rejects_recompile_without_publication() {
         publication_count_before
     );
 
+    assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 0);
     assert_eq!(compiler.admission.producer_ledger_count().unwrap(), 1);
 }
 
 #[test]
 fn t4_root_work_item_remains_the_only_barrier_identity() {
-    let (mut compiler, root, receipt_id) = setup();
+    let (mut compiler, root, receipt_id, authorization) = setup();
 
-    let outcome = execute(&mut compiler, &root, &receipt_id, "run-2");
+    let outcome = execute(
+        &mut compiler,
+        &root,
+        &receipt_id,
+        "run-2",
+        &authorization,
+    );
 
     assert_eq!(compiler.admission.producer_ledger_count().unwrap(), 1);
 
@@ -339,11 +401,23 @@ fn t4_root_work_item_remains_the_only_barrier_identity() {
 
 #[test]
 fn t5_multiple_runs_share_root_and_identical_replay_is_idempotent() {
-    let (mut compiler, root, receipt_id) = setup();
+    let (mut compiler, root, receipt_id, authorization) = setup();
 
-    let first = execute(&mut compiler, &root, &receipt_id, "run-2");
+    let first = execute(
+        &mut compiler,
+        &root,
+        &receipt_id,
+        "run-2",
+        &authorization,
+    );
 
-    let second = execute(&mut compiler, &root, &receipt_id, "run-3");
+    let second = execute(
+        &mut compiler,
+        &root,
+        &receipt_id,
+        "run-3",
+        &authorization,
+    );
 
     assert_eq!(first.lineage.derivation_run_id, oid("run-2"));
 
@@ -367,7 +441,12 @@ fn t5_multiple_runs_share_root_and_identical_replay_is_idempotent() {
 
     // Replay the exact same run, artifact and lineage identity.
     let replay = compiler
-        .recompile(request(&receipt_id, &root, "run-3"))
+        .recompile(request(
+            &receipt_id,
+            &root,
+            "run-3",
+            &authorization,
+        ))
         .unwrap();
 
     assert_eq!(replay.lineage, second.lineage);
@@ -385,5 +464,115 @@ fn t5_multiple_runs_share_root_and_identical_replay_is_idempotent() {
             .unwrap()
             .receipt_id,
         receipt_id
+    );
+}
+
+#[test]
+fn t6_orphan_lineage_absent_when_fence_is_stale() {
+    let (mut compiler, root, receipt_id, authorization) = setup();
+
+    register_dependencies(&mut compiler.admission, &root, "run-2");
+
+    let observed = compiler.admission.observe_fence().unwrap();
+
+    compiler
+        .admission
+        .install_fence(observed.protocol_sequence)
+        .unwrap();
+
+    let result = compiler.recompile(request(
+        &receipt_id,
+        &root,
+        "run-2",
+        &authorization,
+    ));
+
+    assert!(matches!(
+        result,
+        Err(memory_compiler::CompilerError::StaleAuthorizationOrFence {
+            expected: 0,
+            actual: 1,
+        })
+    ));
+
+    assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 0);
+    assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
+}
+
+#[test]
+fn t7_stale_publication_id_is_rejected() {
+    let (mut compiler, root, receipt_id, authorization) = setup();
+
+    let first = execute(
+        &mut compiler,
+        &root,
+        &receipt_id,
+        "run-2",
+        &authorization,
+    );
+
+    assert_eq!(first.lineage.derivation_run_id, oid("run-2"));
+    assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 1);
+
+    // Reuse the already published artifact/version but claim a different run.
+    register_dependencies(&mut compiler.admission, &root, "run-3");
+
+    let mut stale = request(
+        &receipt_id,
+        &root,
+        "run-3",
+        &authorization,
+    );
+    stale.staging.derivative_id = id("derivative-run-2");
+    stale.staging.publication_id = id("publication-run-2");
+
+    let result = compiler.recompile(stale);
+
+    assert!(matches!(
+        result,
+        Err(memory_compiler::CompilerError::RecompileArtifactAlreadyPublished)
+    ));
+
+    assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 1);
+    assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 1);
+}
+
+#[test]
+fn t8_recompile_rechecks_permission() {
+    let (mut compiler, root, receipt_id, _approved_authorization) = setup();
+
+    register_dependencies(&mut compiler.admission, &root, "run-2");
+
+    let issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
+    let subject = oid(&"a".repeat(64));
+    let denied_authorization = compiler
+        .admission
+        .issue_authorization_decision(
+            &oid("authorization-denied-1"),
+            &issuer,
+            &subject,
+            "2026-11-22T00:00:00Z",
+            AuthorizationDecisionKind::Denied,
+        )
+        .unwrap();
+
+    let publication_count_before = compiler.admission.publication_receipt_count().unwrap();
+
+    let result = compiler.recompile(request(
+        &receipt_id,
+        &root,
+        "run-2",
+        &denied_authorization,
+    ));
+
+    assert!(matches!(
+        result,
+        Err(memory_compiler::CompilerError::RecompileAuthorizationRevoked)
+    ));
+
+    assert_eq!(compiler.admission.recompile_lineage_count().unwrap(), 0);
+    assert_eq!(
+        compiler.admission.publication_receipt_count().unwrap(),
+        publication_count_before
     );
 }
