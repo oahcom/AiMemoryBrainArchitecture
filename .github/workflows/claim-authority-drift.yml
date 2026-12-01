@@ -73,19 +73,24 @@ jobs:
             exit 2
           fi
 
-      - name: Fetch and verify B claim ledger ref
+      - name: Fetch and verify B claim ledger on main
         shell: bash
         run: |
           set -euo pipefail
           if ! git fetch --no-tags origin \
-            '+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims'; then
-            echo "::error::Cannot fetch B work-item-claims ref; verdict is INCOMPLETE"
+            '+refs/heads/main:refs/remotes/origin/main'; then
+            echo "::error::Cannot fetch B ledger branch main; verdict is INCOMPLETE"
             exit 2
           fi
 
-          if ! git show-ref --verify --quiet \
-            refs/remotes/origin/work-item-claims; then
-            echo "::error::B work-item-claims ref does not exist after fetch; verdict is INCOMPLETE"
+          if ! git show-ref --verify --quiet refs/remotes/origin/main; then
+            echo "::error::B ledger branch main does not exist after fetch; verdict is INCOMPLETE"
+            exit 2
+          fi
+
+          if ! git cat-file -e \
+            'refs/remotes/origin/main:14-ai-development/work-items/registry/work-item-claims.yaml'; then
+            echo "::error::B registry ledger is absent from main; verdict is INCOMPLETE"
             exit 2
           fi
 

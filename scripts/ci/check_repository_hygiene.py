@@ -169,6 +169,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # that lets the registry ledger enter the target tree. Exact path; it is
     # deleted by the migration, so no directory allowance may grow here.
     "scripts/ci/config/ledger-bootstrap-authorization.yaml",
+    # ALLOCATION-GOVERNANCE v2: the registry ledger is authoritative on main.
+    # Exact path; no work-items/registry directory allowance.
+    "14-ai-development/work-items/registry/work-item-claims.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.

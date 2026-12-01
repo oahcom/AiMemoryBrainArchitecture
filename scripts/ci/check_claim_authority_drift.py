@@ -64,13 +64,15 @@ import yaml
 REPO_ROOT = Path.cwd()
 
 DEFAULT_CLAIMS_REF_PREFIX = "refs/remotes/origin/aid-claims"
-DEFAULT_LEDGER_REF = "refs/remotes/origin/work-item-claims"
+# B is the registry ledger. Since ALLOCATION-GOVERNANCE v2 it is authoritative on
+# main; the retired `work-item-claims` branch is no longer read as a source.
+DEFAULT_LEDGER_REF = "refs/remotes/origin/main"
 DEFAULT_LEDGER_PATH = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_RECORDS_DIR = "scripts/ci/aid-claims/records"
 DEFAULT_BASELINE = "scripts/ci/baselines/claim-authority-drift.txt"
 DEFAULT_GRACE_HOURS = 24.0
 
-TOMBSTONE_STATUSES = {"MERGED", "ABANDONED", "EXPIRED"}
+TOMBSTONE_STATUSES = {"MERGED", "ABANDONED", "EXPIRED", "INVALIDATED"}
 BASELINE_KINDS = {
     "A_ONLY",
     "B_ONLY_ACTIVE",

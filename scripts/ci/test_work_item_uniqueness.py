@@ -1335,20 +1335,22 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
 
     def test_non_pr_bound_event_does_not_authorise(self):
         record = self.make_record(pull_request_number=None)
-        events = {
-            self.WORK_ITEM_ID: [
-                self.make_event(event_type="RENEWED"),
-            ],
-        }
+        for event_type in ("RENEWED", "PR_REBOUND"):
+            with self.subTest(event_type=event_type):
+                events = {
+                    self.WORK_ITEM_ID: [
+                        self.make_event(event_type=event_type),
+                    ],
+                }
 
-        self.assertFalse(
-            a_claim_authorises(
-                record,
-                42,
-                events=events,
-                claim_ref_sha=self.CLAIM_REF_SHA,
-            )
-        )
+                self.assertFalse(
+                    a_claim_authorises(
+                        record,
+                        42,
+                        events=events,
+                        claim_ref_sha=self.CLAIM_REF_SHA,
+                    )
+                )
 
     def test_duplicate_matching_events_are_ambiguous(self):
         record = self.make_record(pull_request_number=None)
@@ -1370,7 +1372,7 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
         )
 
     def test_terminal_claim_never_authorises(self):
-        for status in ("MERGED", "ABANDONED", "EXPIRED"):
+        for status in ("MERGED", "ABANDONED", "EXPIRED", "INVALIDATED"):
             with self.subTest(status=status):
                 record = self.make_record(
                     status=status,

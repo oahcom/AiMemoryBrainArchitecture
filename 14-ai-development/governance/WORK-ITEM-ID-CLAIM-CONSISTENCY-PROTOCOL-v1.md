@@ -1352,3 +1352,82 @@ Implementation:
 ```
 
 **本规范的决定性原则：Work Item ID 只有一个权威所有者记录；任何其他系统只能提供历史证据或消费权威判定，不能再独立授予所有权。**
+
+---
+
+# 第十章：ALLOCATION-GOVERNANCE v2（取代 R1 的占用语义）
+
+生效日期：2026-12-01。来源裁定：`chatgpt-session-ops` 账号 acct1 会话 `6b0e8a5f-2dc8-83ec-ad08-f69df37111e8`（`reply-6b0e8a5f-165232.md`、`reply-6b0e8a5f-192826.md`、`reply-6b0e8a5f-193212.md`、`reply-6b0e8a5f-193924.md`）。
+
+本章**取代 R1 第 1 条**（`refs/heads/work-item-claims` 为唯一权威所有权来源）所表达的占用语义，并保留 R1 的历史文本不删改。
+
+## R36 — 占用不变式 v2
+
+```text
+Occupied(x)  ⇔  B(x) ∨ D(x)
+```
+
+| 符号 | 定义 |
+|---|---|
+| `B(x)` | 权威账本中存在该 AID 的记录 |
+| `D(x)` | main 上存在 `14-ai-development/work-items/<AID>/` |
+| `A(x)` | `refs/heads/aid-claims/<AID>` 当前存在 |
+
+`A` 的唯一职责是**分配过程中的并发线性化锁**。`A` 不再承担永久占用证明、历史存在性证明或 ABANDONED 历史证明。
+
+`A only` **不构成占用**，也不构成可复用：它表示该认领尚未被权威账本或目录接纳，必须进入准入审查。
+
+## R37 — 账本的唯一权威位置
+
+`14-ai-development/work-items/registry/work-item-claims.yaml` 的权威位置是 **main**。`work-item-claims` 分支自本章生效起退役为历史存储，不再是任何检查器的数据源。
+
+区分两个层次，不得混用：
+
+- `scripts/ci/aid-claims/records/<AID>.yaml` 与 `scripts/ci/aid-claims/events/<AID>/*.yaml`：**per-claim record 与 event**，继续只存在于 claim ref / event ref 指向的提交内，不进 main、在 main 上不具权威性。
+- `registry/work-item-claims.yaml`：**registry 账本**，在 main 上具权威性。
+
+## R38 — 完成判据
+
+```text
+Completed(x)  ⇔  PR(x).mergedAt ≠ null  ∧  D(x)
+```
+
+`PR 已合并` 不等于 `该 AID 已交付`。绑定 PR 已合并但 `D(x)` 为假时，不得记为 `MERGED`。
+
+## R39 — 终态与永不复用
+
+```text
+MERGED | ABANDONED | EXPIRED | INVALIDATED
+```
+
+四者皆为终态，`reusable_statuses: []`。
+
+```text
+ABANDONED(x) ∨ EXPIRED(x) ∨ INVALIDATED(x) ⇒ NeverAllocateAgain(x)
+```
+
+不因 claim ref 是否仍存在、原 PR 是否重新打开、目录后来是否被删除、账本是否迁移、认领人是否退出而改变。
+
+`INVALIDATED` 的语义：**该次分配未通过治理准入，或经显式治理决定被判定无效**。它不表示认领期限届满（那是 `EXPIRED`），也不表示绑定 PR 关闭未合并（那是 `ABANDONED`）。每条 `INVALIDATED` 至少需要一项 `evidence`，说明准入失败或交付物缺失的事实。
+
+## R40 — 绑定生命周期
+
+```text
+PR_BOUND → PR CLOSED(unmerged) → BOUND_TO_CLOSED_PR → UNBOUND_PENDING_REBIND
+                                                        ├─ 合法转绑（PR_REBOUND）→ PR_BOUND
+                                                        └─ 期限届满 → ABANDONED
+```
+
+`event` 记录不可覆盖的绑定变更历史；`record` 与 `ledger` 是当前状态的投影。一次合法转绑必须在同一变更里同时新增 `PR_REBOUND` event、更新 record、更新 ledger，且新 PR 必须为 OPEN 并实际修改该 AID 的目录。只改 record 或只改 ledger 属于违规，不是部分转绑。
+
+## R41 — 认领准入与期限
+
+1. 认领必须与第一个实质工作载体同事务：`manifest.yaml` 必需字段、至少一个实质产物、claim ref、ledger `CLAIMED` 记录。
+2. 单独创建 claim ref 不构成合法认领。
+3. 自 `claimed_at` 起 24 小时内必须出现有效承载 PR（OPEN，且实际修改该 AID 目录），否则转 `ABANDONED`。
+4. 期限届满仍未承载的，`EXPIRED`。
+5. 准入条件本身不成立（无目录、无有效 manifest）的，`INVALIDATED`，不以未到期的 TTL 为其提供有效性。
+
+## R42 — 号码分配权与工作完成权分离
+
+号码分配权不等于工作完成权，PR 合并权不等于交付完成权，历史号码的永久性高于当前认领状态。三者为本章不可妥协的边界。

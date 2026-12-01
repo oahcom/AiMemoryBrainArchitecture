@@ -55,8 +55,8 @@ INDEX_PATH = "14-ai-development/work-items/INDEX.md"
 INDEX_LINK_RE = re.compile(
     r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
 )
-KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
-TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED"})
+KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED", "INVALIDATED"})
+TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED", "INVALIDATED"})
 TIMEOUT = 120
 
 # Repository the checker reads. ``None`` means the current working directory;

@@ -53,15 +53,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/ci/pr_context.py --github-env
 
-      - name: Fetch the authoritative claim ledger
-        run: |
-          if ! git fetch origin "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
-            echo "::error::the authoritative claim ledger ref is unreadable; the verdict is INCOMPLETE"
-            exit 3
-          fi
-          git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null \
-            || { echo "::error::the claim ledger does not resolve to a commit"; exit 3; }
-
       # A PR's event base SHA can be stale by the time this job executes.
       # Fetch the target branch itself and evaluate the exact generated merge
       # candidate against that fetched commit. Strict branch protection
@@ -81,11 +72,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          LEDGER_REF=""
-          if git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
-            LEDGER_REF="refs/remotes/origin/work-item-claims"
-          fi
-
           if [ "$EVENT_NAME" = "pull_request" ]; then
             if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ] || [ -z "$PR_NUMBER" ] || [ -z "$PR_HEAD_REF" ]; then
               echo "::error::pull_request has no usable base ref, candidate SHA, pull request number or head ref; uniqueness verdict is INCOMPLETE"
@@ -96,8 +82,7 @@ jobs:
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "refs/remotes/origin/$BASE_REF" \
               --head "$CANDIDATE_SHA" \
-              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
-              ${LEDGER_REF:+--remote origin} \
+              --remote origin \
               --pull-request "$PR_NUMBER" \
               --pull-request-head-ref "$PR_HEAD_REF" \
               --repository "$REPOSITORY"
@@ -124,8 +109,7 @@ jobs:
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$MG_BASE" \
               --head "$MG_HEAD" \
-              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
-              ${LEDGER_REF:+--remote origin} \
+              --remote origin \
               --pull-request "$PR_NUMBER" \
               --pull-request-head-ref "$BRANCH" \
               --repository "$REPOSITORY"
@@ -143,8 +127,7 @@ jobs:
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$PUSH_BEFORE" \
               --head "$CANDIDATE_SHA" \
-              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
-              ${LEDGER_REF:+--remote origin}
+              --remote origin
 
           else
             echo "::error::unsupported event '$EVENT_NAME'; uniqueness verdict is INCOMPLETE"
@@ -268,22 +251,9 @@ jobs:
             python3 scripts/ci/check_work_item_uniqueness.py \
               --base "$base" \
               --head "$head" \
-              --registry-ref refs/remotes/origin/work-item-claims \
               --remote origin \
               "$@"
           }
-
-          if ! git fetch origin \
-            "+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims"; then
-            echo "::error::unable to fetch refs/heads/work-item-claims; the ledger is unreadable and uniqueness cannot be evaluated"
-            exit 3
-          fi
-
-          if ! git rev-parse --verify -q \
-            "refs/remotes/origin/work-item-claims^{commit}" >/dev/null; then
-            echo "::error::the fetched claim ledger does not resolve to a commit"
-            exit 3
-          fi
 
           case "$EVENT_NAME" in
             pull_request)

@@ -247,6 +247,20 @@ class LedgerBootstrapAuthorizationAdmissionTests(unittest.TestCase):
             )
         )
 
+    def test_registry_ledger_on_main_is_admitted(self):
+        self.assertTrue(
+            is_allowed_new_path(
+                "14-ai-development/work-items/registry/work-item-claims.yaml"
+            )
+        )
+
+    def test_sibling_ledger_in_the_same_directory_is_not_admitted(self):
+        self.assertFalse(
+            is_allowed_new_path(
+                "14-ai-development/work-items/registry/other-ledger.yaml"
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,14 +4,26 @@
 # only. It never records a claim; a claim exists only when
 # refs/heads/aid-claims/<work_item_id> exists.
 #
-# Records are not committed to main. One immutable file per claimed id lives
-# inside the commit the claim ref points to, at
+# Two different artefacts live at two different levels and must not be
+# confused:
+#
+#   scripts/ci/aid-claims/records/<work_item_id>.yaml   per-claim record
+#   scripts/ci/aid-claims/events/<work_item_id>/*.yaml  append-only events
+#  14-ai-development/work-items/registry/work-item-claims.yaml  registry ledger
+#
+# Per-claim records and events are never committed to main. One immutable
+# record per claimed id lives inside the commit the claim ref points to, at
 # scripts/ci/aid-claims/records/<work_item_id>.yaml. A copy on main is never
 # authoritative. Events are append-only refs
 # refs/heads/aid-claim-events/<work_item_id>/<event_id>, each pointing to an
 # immutable commit that contains
 # scripts/ci/aid-claims/events/<work_item_id>/<event_id>.yaml; an event never
 # rewrites the initial claim record.
+#
+# The registry ledger is the other artefact. Since ALLOCATION-GOVERNANCE v2 it
+# is authoritative on main at the path above, and the `work-item-claims` branch
+# is retired as a storage location. The restriction in the previous paragraph
+# applies to per-claim records, not to the registry ledger.
 schema_version: 1
 
 work_item_id_pattern: '^AID-[0-9]{4}-[0-9]{3}$'
@@ -40,7 +52,8 @@ statuses:
   MERGED: "exactly one manifest with this id and manifest_path exists on main"
   ABANDONED: "the bound pull request closed unmerged, or the principal abandoned it"
   EXPIRED: "expires_at passed with no open associated pull request"
-terminal_statuses: [MERGED, ABANDONED, EXPIRED]
+  INVALIDATED: "the allocation failed governance admission or was invalidated by an explicit governance decision"
+terminal_statuses: [MERGED, ABANDONED, EXPIRED, INVALIDATED]
 reusable_statuses: []   # by decision: an id is never reissued
 
 claim:
@@ -67,8 +80,24 @@ claim:
 # GitHub-verifiable state. A hand-edited status field never decides anything.
 events:
   required: [work_item_id, event_type, actor, created_at, reason, related_pr, claim_ref_sha]
-  types: [RENEWED, PR_BOUND, ABANDONED, EXPIRED]
+  types: [RENEWED, PR_BOUND, PR_REBOUND, ABANDONED, EXPIRED]
   append_only: true
+
+  # PR_REBOUND records that a binding moved off a pull request that closed
+  # unmerged onto a new, open carrier. It does not introduce a second protocol:
+  # it reuses the same required fields as every other event.
+  #
+  #   related_pr  the NEW pull request (must be OPEN and must modify the AID)
+  #   reason      must name the previous pull request and why the binding moved
+  #
+  # A rebind is only complete when the same change publishes the event, updates
+  # the per-claim record and updates the registry ledger. Publishing only one or
+  # two of the three is a violation, not a partial rebind.
+  pr_rebound:
+    requires_open_pull_request: true
+    requires_previous_pr_in_reason: true
+    record_and_ledger_must_match_related_pr: true
+    previous_binding_is_revoked: true
 
   # PR_BOUND v2 adds the two identity fields a binding must record, and the
   # negative rules that read them. Both are checked by the writer against live

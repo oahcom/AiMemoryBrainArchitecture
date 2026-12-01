@@ -88,7 +88,7 @@ RECORD_RE = re.compile(
 # Every status is a permanent reservation. A released or abandoned id is a
 # tombstone, not a free number: the four states only explain the lifecycle of
 # the reservation, they never return the id to the pool (DUAL-AUTHORITY Q1/Q5).
-KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
+KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED", "INVALIDATED"})
 PERMANENT_STATUSES = KNOWN_STATUSES
 BLOCKING_STATUSES = PERMANENT_STATUSES
 RELEASED_STATUSES = frozenset()
@@ -701,7 +701,7 @@ def read_aid_claim_events(
         "related_pr",
         "claim_ref_sha",
     }
-    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+    allowed_types = {"RENEWED", "PR_BOUND", "PR_REBOUND", "ABANDONED", "EXPIRED"}
 
     parsed: dict[str, list[dict]] = {}
     problems: list[str] = []

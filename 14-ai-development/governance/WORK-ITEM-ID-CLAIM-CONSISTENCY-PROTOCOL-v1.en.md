@@ -1405,3 +1405,82 @@ Implementation:
 | 本规范未解决项 | Items Not Resolved by This Protocol | 1240–1383 |
 | SESSION_OWNER 最终裁定记录 | SESSION_OWNER Final Ruling Record | 1270–1383 |
 | 决定性原则 | Decisive Principle | 1327–1327 |
+
+---
+
+# Chapter 10: ALLOCATION-GOVERNANCE v2 (supersedes the R1 occupancy semantics)
+
+Effective date: 2026-12-01. Source ruling: `chatgpt-session-ops` account acct1, conversation `6b0e8a5f-2dc8-83ec-ad08-f69df37111e8` (`reply-6b0e8a5f-165232.md`, `reply-6b0e8a5f-192826.md`, `reply-6b0e8a5f-193212.md`, `reply-6b0e8a5f-193924.md`).
+
+This chapter **supersedes the occupancy semantics expressed by R1 item 1** (`refs/heads/work-item-claims` is the sole authoritative ownership source). The historical R1 text is preserved, not rewritten.
+
+## R36 — Occupancy invariant v2
+
+```text
+Occupied(x)  ⇔  B(x) ∨ D(x)
+```
+
+| Symbol | Definition |
+|---|---|
+| `B(x)` | the authoritative ledger carries a record for that AID |
+| `D(x)` | `14-ai-development/work-items/<AID>/` exists on main |
+| `A(x)` | `refs/heads/aid-claims/<AID>` currently exists |
+
+The only duty of `A` is to be the **concurrency linearization lock during allocation**. `A` no longer establishes permanent occupancy, historical existence, or ABANDONED history.
+
+`A only` is **not** occupancy, and it is **not** reuse: it means the claim has not yet been admitted by the authoritative ledger or by a directory, and must enter admission review.
+
+## R37 — The single authoritative location of the ledger
+
+The authoritative location of `14-ai-development/work-items/registry/work-item-claims.yaml` is **main**. From this chapter onward the `work-item-claims` branch is retired as a storage location and is no longer read as a data source by any checker.
+
+Two levels must not be confused:
+
+- `scripts/ci/aid-claims/records/<AID>.yaml` and `scripts/ci/aid-claims/events/<AID>/*.yaml`: **per-claim records and events**, which stay only inside the commits their refs point to, are never committed to main, and are never authoritative from main.
+- `registry/work-item-claims.yaml`: the **registry ledger**, which is authoritative on main.
+
+## R38 — Completion predicate
+
+```text
+Completed(x)  ⇔  PR(x).mergedAt ≠ null  ∧  D(x)
+```
+
+`PR merged` does not mean `the AID was delivered`. A binding whose pull request merged while `D(x)` is false must not be recorded as `MERGED`.
+
+## R39 — Terminal statuses and permanent non-reuse
+
+```text
+MERGED | ABANDONED | EXPIRED | INVALIDATED
+```
+
+All four are terminal; `reusable_statuses: []`.
+
+```text
+ABANDONED(x) ∨ EXPIRED(x) ∨ INVALIDATED(x) ⇒ NeverAllocateAgain(x)
+```
+
+This does not change because the claim ref still exists, because the original pull request was reopened, because the directory was later deleted, because the ledger was migrated, or because the claimant left the project.
+
+`INVALIDATED` means **the allocation failed governance admission, or was invalidated by an explicit governance decision**. It does not mean the claim lease expired (that is `EXPIRED`) and it does not mean the bound pull request closed unmerged (that is `ABANDONED`). Every `INVALIDATED` record carries at least one `evidence` entry stating the failed admission or the missing deliverable.
+
+## R40 — Binding lifecycle
+
+```text
+PR_BOUND → PR CLOSED(unmerged) → BOUND_TO_CLOSED_PR → UNBOUND_PENDING_REBIND
+                                                        ├─ lawful rebind (PR_REBOUND) → PR_BOUND
+                                                        └─ deadline passed → ABANDONED
+```
+
+Events record the non-overwritable binding history; the record and the ledger are projections of the current state. A lawful rebind publishes the `PR_REBOUND` event, updates the record and updates the ledger in the same change, and the new pull request must be OPEN and must actually modify that AID's directory. Changing only the record or only the ledger is a violation, not a partial rebind.
+
+## R41 — Admission and lease
+
+1. A claim must be made in the same change as its first substantive work carrier: required `manifest.yaml` fields, at least one substantive artifact, the claim ref, and a `CLAIMED` ledger record.
+2. Creating only a claim ref does not constitute a lawful claim.
+3. Within 24 hours of `claimed_at` a valid carrier pull request must exist (OPEN, actually modifying that AID's directory); otherwise the claim becomes `ABANDONED`.
+4. If the lease passes with no carrier, it becomes `EXPIRED`.
+5. If the admission condition itself does not hold (no directory, no valid manifest), it becomes `INVALIDATED`; an unexpired TTL never supplies validity to an inadmissible claim.
+
+## R42 — Allocation rights and delivery rights are separate
+
+The right to allocate an identifier is not the right to declare work complete, the right to merge a pull request is not the right to declare delivery, and the permanence of a historical identifier outranks any current claim state. These three are non-negotiable boundaries of this chapter.
