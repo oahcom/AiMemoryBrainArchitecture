@@ -40,3 +40,57 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+scope:
+  objective: "Expose the D/I single-authority Forget Fence projection through the production brain CLI and add an executable CLI vertical-slice regression test."
+  in_scope:
+    - "Add the production brain forget-authoritative CLI verb."
+    - "Route the CLI operation through the D/I single-authority Forget Fence projection API."
+    - "Add the CLI vertical-slice regression test e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regression."
+    - "Verify successful authoritative forgetting and preservation of unrelated memory."
+    - "Verify fail-closed behavior when fence generation regresses."
+  out_of_scope:
+    - "Changing legacy forget semantics."
+    - "Changing claim-carrier line anchors."
+    - "Weakening CI or governance requirements."
+    - "Claiming Owner acceptance or independent review that has not been recorded."
+  contract:
+    - "The production CLI exposes the authoritative Forget Fence operation."
+    - "Unrelated memory remains preserved by the vertical-slice operation."
+    - "Fence-generation regression fails closed."
+    - "Implementation evidence and review status remain independently verifiable."
+
+evidence:
+  - type: registration
+    description: "Work item registration, prompt identity, and authorized scope recorded in this manifest."
+    verification_status: VERIFIED
+  - type: implementation
+    description: "The production CLI verb and CLI vertical-slice regression test were merged through PR #1922. The changed implementation and test paths are enumerated in implementation."
+    verification_status: Unverified
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    relationship: evidence
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: code
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+  - path: "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    relationship: code
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Implemented the production brain forget-authoritative CLI verb and added CLI vertical-slice regression coverage for reachability, successful authoritative forgetting, preservation of unrelated memory, and fail-closed behavior on fence-generation regression. Merged through PR #1922."
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    - "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"

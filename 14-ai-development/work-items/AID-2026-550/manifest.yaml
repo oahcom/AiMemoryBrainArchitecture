@@ -70,6 +70,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
     relationship: evidence
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: code
 
 implementation:
   status: IMPLEMENTED
