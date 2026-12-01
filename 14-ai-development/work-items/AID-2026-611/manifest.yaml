@@ -54,7 +54,7 @@ documentation:
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: [2009]
-    implementing_ai_session: "9Router Hermes (9router_hermes)"
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
     executed_prompt_sha256: "1d17c99823f34675eecc228edb3a73ab3691a175e85a36bd3506b4035ff30151"
     executed_prompt_bytes: 2348
@@ -64,6 +64,8 @@ session_evidence:
 
 prompt_file: "14-ai-development/work-items/AID-2026-611/prompt-v1.md"
 prompt_sha256: "1d17c99823f34675eecc228edb3a73ab3691a175e85a36bd3506b4035ff30151"
+prompt_file_blob_sha: "2f1f0b162c552ebc3ee40b9a75fa6f85ef2e3fe6"
+prompt_commit_trace_initial_registration: true
 
 review:
   required: true
