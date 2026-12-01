@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "This file is an executed prompt snapshot. Its content is preserved as supplied task material. Independent prompt provenance, review, and Owner acceptance are not asserted."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # Executed prompt snapshot - AID-2026-518
 
 本文件是本次 AI 会话实际投递的 prompt 原文拼接：第一段为初始材料，第二段为同一会话的后续交付格式收紧材料。两段均为逐字副本。

@@ -50,9 +50,9 @@ modified.
 
 The executed prompt snapshot is committed at
 `14-ai-development/work-items/AID-2026-543/prompt-v1.md`. Its recorded
-identity is 56,449 bytes, SHA-256
-`bb2dc145e3339440151406cb75cd34b2a9b3b3e1c1a35952df2bd670111cf1bc`,
-Git blob `0a3d3c0a1bf3e6610b3c03ace65e7977862bbbb2`. The prompt snapshot
+identity is 57,101 bytes, SHA-256
+`c8b863353b4a6bb3446f262f263cd9d5685e0449306056f5e3a02925d8006b07`,
+Git blob `9eb810c3f9da838d5f25f2863596e4da214badff`. The prompt snapshot
 contains the task materials supplied for this implementation. Its
 platform-transmitted provenance is recorded as `NOT_VERIFIED`.
 
