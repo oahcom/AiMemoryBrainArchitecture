@@ -1413,7 +1413,7 @@ fn usage() -> String {
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
-        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>] [--fixture <path>]"
+        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>] [--fixture <path>]\n       --fixture overrides the embedded slice fixture, for failure-path diagnosis only"
     )
     .to_owned()
 }

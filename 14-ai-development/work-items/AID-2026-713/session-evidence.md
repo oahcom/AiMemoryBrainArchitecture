@@ -116,7 +116,7 @@ E2E-VS-01 命令实现及其两个集成测试由本 PR 之前的提交 `05fe0e3
 - `e2e_vs_01_reports_all_successful_hops`
 - `e2e_vs_01_budget_failure_never_emits_success`
 
-- 新增可选参数 `--fixture <path>`，默认仍使用内置 `fixtures/event.json`，并在 `main.rs` usage 行同步；新增集成测试 `e2e_vs_01_rejects_an_invalid_fixture_before_the_store_hop`，使用 `event_kind` 置空的 fixture 断言 domain 校验失败、store 记录不出现且 stderr 包含 `brain: hop domain:`。本机实测 `cargo test -p brain-cli`：13 suites、36 passed、0 failed；`cargo fmt --all --check` 与 `cargo clippy -p brain-cli --all-targets -- -D warnings` 均 exit=0。
+- 新增可选参数 `--fixture <path>`，默认仍使用内置 `fixtures/event.json`，并将 usage 更新为两行：`usage: brain e2e-vs-01 [--max-rendered-bytes <n>] [--fixture <path>]` 和 `--fixture overrides the embedded slice fixture, for failure-path diagnosis only`。为符合 Owner 里程碑 3 的验收落点，将 5 个 CLI 用例归并至 `origin/main` 已存在的 `crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs`，复用既有 `temp_path`，新增辅助函数 `e2e_vs_01_command`、`e2e_vs_01_run`、`e2e_vs_01_records` 和 `e2e_vs_01_hops`；原 `crates/brain-cli/tests/e2e_vs_01.rs` 已删除，避免重复维护。归并后共 8 个 `#[test]`：原有 canonical context delivery、event store backup/restore、cli forget-authoritative 3 个测试均未删除、未修改或 ignored；新增 all hops、budget failure、budget boundary、zero budget、invalid fixture before store hop 5 个测试。本机实测 `cargo test -p brain-cli --test e2e_vs_01_vertical_slice`：8 passed、0 failed、0 ignored，exit=0。
 
 ## Local execution evidence
 
