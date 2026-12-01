@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 memory-domain = { path = "../memory-domain" }
+memory-context = { path = "../memory-context" }
 memory-storage = { path = "../memory-storage" }
 memory-event-store = { path = "../memory-event-store", optional = true }
 memory-event-store-sqlite = { path = "../memory-event-store-sqlite", optional = true }
