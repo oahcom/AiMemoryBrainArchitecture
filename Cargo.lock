@@ -446,6 +446,7 @@ dependencies = [
 name = "memory-compiler"
 version = "0.1.0"
 dependencies = [
+ "memory-context",
  "memory-domain",
  "memory-event-store",
  "memory-event-store-sqlite",
