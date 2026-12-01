@@ -158,3 +158,22 @@ Findings, all non-blocking:
 Conclusion: no interface deviation between this work item and the six Pillar A
 candidates as they stand. The branch is rebased-ready but intentionally not
 pushed while the candidate baselines are unmerged.
+
+### 8.1 Re-validation after `main` advanced
+
+`main` then merged `#1988`, `#2001`, `#2022`, `#2043` and the 1.2.17 dispatch
+code (`#2057`). The branch was merged with `origin/main` at `8492044f7` in a
+clean merge (`335123075`) and re-measured:
+
+| Command | Result |
+| --- | --- |
+| `scripts/ci/check_repository_hygiene.py --base 8492044f7 --head 335123075` | exit 0; `review_contract_violation_count=0`; `manifests=286 ... violations=0` |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `cargo test --workspace --all-targets --no-fail-fast` | exit 0, no failing suite |
+| `cargo bench -p brain-bench --bench core -- --test` | exit 0, `bmcp_server/tools_call` reaches `Success` |
+
+The `AID-2026-517` finding that made `Repository hygiene` red on the base
+commit is gone from the merged tree, which confirms D3 was a dependency and not
+a defect of this branch. `#2062` and `#1999` were still unmerged at the time of
+this measurement; the branch stays local until they land.
