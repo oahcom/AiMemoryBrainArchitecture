@@ -49,6 +49,12 @@ document_metadata:
 
 Normative status: SESSION_OWNER_ACCEPTED / Design Ruling Draft · Version: 1.0 · Date: 2026-11-29
 
+## Normative Priority and Supersession Declaration
+
+Pursuant to ADR-010 and OWNER-RULING-GATES-22-23-25-AND-ADR10.md, the latest ADR-010 ruling takes precedence for the authoritative source of Work Item ID allocation. `refs/heads/aid-claims/<AID>`, created through an HTTP 201 create-only ref operation, is the sole authoritative allocation source for Work Item IDs. `refs/heads/work-item-claims` and its `work-item-claims.yaml` are retained solely as a read-only projection and historical retention ledger and no longer have allocation authority.
+
+This declaration supersedes the conflicting authority-source provisions in v1, including the original R1 declaration that `refs/heads/work-item-claims` is the sole authoritative source. Historical records, existing claim data, and v1 document compatibility are preserved; such preservation does not continue or reinstate the former allocation authority.
+
 ## 0. Purpose and Scope of the Protocol
 
 This protocol addresses Work Item ID ownership across the dual claim systems, concurrent allocation, partial success, historical remnants, and required check consistency in `oahcom/AiMemoryBrainArchitecture`.
@@ -76,7 +82,9 @@ This protocol is a protocol design. It does not mean that the relevant code, wor
 
 ## R1 — Sole Authoritative Source
 
-1. `refs/heads/work-item-claims` is the sole authoritative ownership source for Work Item IDs.
+1. `refs/heads/aid-claims/<AID>` is the sole authoritative allocation source for Work Item IDs, established through an HTTP 201 create-only ref operation.
+2. `refs/heads/work-item-claims` and its `work-item-claims.yaml` are solely a read-only projection and historical retention ledger, not an authoritative allocation source for Work Item IDs.
+3. This R1 supersedes conflicting former authority-source declarations in v1 while preserving historical records and v1 compatibility.
 2. `14-ai-development/work-items/registry/work-item-claims.yaml` is System A's authoritative record file.
 3. System A records are written through the non-mandatory push CAS in `claim_work_item.py`.
 4. System B's `refs/heads/aid-claims/<AID>` is no longer an independent authoritative source and must not independently grant, transfer, or revoke Work Item ID ownership.

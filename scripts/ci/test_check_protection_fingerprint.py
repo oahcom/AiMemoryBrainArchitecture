@@ -27,6 +27,13 @@ CONTEXTS = [
     "Session Evidence self-test (base)",
     "Session Evidence self-test (head)",
     "rust-workspace-test",
+    "Session identity ratchet",
+    "Work-item claim uniqueness",
+    "Session identity preflight",
+    "Required context drift",
+    "Merge group coverage",
+    "Claim authority drift",
+    "Merge group payload dependencies",
 ]
 EXPERIMENT = {
     "pr": "#1038",
@@ -973,6 +980,233 @@ class ProtectionFingerprintTests(unittest.TestCase):
             )
         self.assertEqual(code, 0)
         self.assertEqual(calls, ["full"])
+
+    def test_current_23_context_inventory_matches_full_baseline(self):
+        root = Path(__file__).resolve().parents[2]
+        baseline = json.loads(
+            (root / "scripts/ci/baselines/protection-fingerprint.json").read_text()
+        )
+        active = checker.load_active_required_contexts(
+            root / "scripts/ci/config/main-required-contexts.json"
+        )
+        self.assertEqual(len(active), 23)
+        self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
+
+    def test_missing_required_context_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            required = Path(directory) / "required.json"
+            required.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [{
+                    "effective_from": "2020-01-01T00:00:00Z",
+                    "effective_until": None,
+                    "source": "test",
+                    "contexts": CONTEXTS,
+                }],
+            }))
+            baseline = Path(directory) / "baseline.json"
+            self.make_baseline(baseline)
+            for context in CONTEXTS:
+                live = payload()
+                live["required_status_checks"]["contexts"] = [
+                    item for item in CONTEXTS if item != context
+                ]
+                code, _, _ = self.run_main(
+                    ["--fingerprint", str(baseline), "--required-contexts", str(required)],
+                    fetcher=lambda repo, branch, token, p=live: p,
+                )
+                self.assertEqual(code, 1, context)
+
+    def test_extra_context_is_not_silently_accepted(self):
+        live = payload()
+        live["required_status_checks"]["contexts"] = CONTEXTS + ["unexpected context"]
+        with tempfile.TemporaryDirectory() as directory:
+            required = Path(directory) / "required.json"
+            required.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [{
+                    "effective_from": "2020-01-01T00:00:00Z",
+                    "effective_until": None,
+                    "source": "test",
+                    "contexts": CONTEXTS,
+                }],
+            }))
+            baseline = Path(directory) / "baseline.json"
+            self.make_baseline(baseline)
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(baseline), "--required-contexts", str(required)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("POLICY_VIOLATION", out)
+
+    def test_duplicate_context_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "required.json"
+            path.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [{
+                    "effective_from": "2020-01-01T00:00:00Z",
+                    "effective_until": None,
+                    "source": "test",
+                    "contexts": CONTEXTS + [CONTEXTS[0]],
+                }],
+            }))
+            with self.assertRaises(checker.IncompleteError):
+                checker.load_active_required_contexts(path)
+
+    def test_empty_context_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "required.json"
+            path.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [{
+                    "effective_from": "2020-01-01T00:00:00Z",
+                    "effective_until": None,
+                    "source": "test",
+                    "contexts": CONTEXTS + [""],
+                }],
+            }))
+            with self.assertRaises(checker.IncompleteError):
+                checker.load_active_required_contexts(path)
+
+    def test_strict_false_fails_even_when_baseline_false(self):
+        live = payload()
+        live["required_status_checks"]["strict"] = False
+        doc = baseline_document()
+        doc["fingerprint"]["strict"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("POLICY_VIOLATION", out)
+
+    def test_enforce_admins_false_fails_even_when_baseline_false(self):
+        live = payload()
+        live["enforce_admins"]["enabled"] = False
+        doc = baseline_document()
+        doc["fingerprint"]["enforce_admins"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("POLICY_VIOLATION", out)
+
+    def test_strict_or_admins_missing_or_non_boolean_is_incomplete(self):
+        for field in ("strict", "enforce_admins"):
+            for value in (None, "true", 1):
+                live = payload()
+                if field == "strict":
+                    target = live["required_status_checks"]
+                    key = "strict"
+                else:
+                    target = live["enforce_admins"]
+                    key = "enabled"
+                if value is None:
+                    target.pop(key, None)
+                else:
+                    target[key] = value
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(checker.IncompleteError):
+                        checker.extract_fingerprint(live)
+
+    def test_summary_22_vs_inventory_23_is_incomplete(self):
+        root = Path(__file__).resolve().parents[2]
+        baseline_doc = json.loads(
+            (root / "scripts/ci/baselines/protection-fingerprint.json").read_text()
+        )
+        self.assertEqual(len(baseline_doc["summary_fingerprint"]["contexts"]), 22)
+        self.assertEqual(len(CONTEXTS), 23)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+            code, _, _ = self.run_main(
+                ["--fingerprint", str(path), "--endpoint", "summary"],
+                fetcher=None,
+                summary_fetcher=lambda repo, branch, token: summary_payload(),
+            )
+        self.assertEqual(code, 2)
+
+    def test_summary_never_claims_strict_or_admin_enforcement(self):
+        sp = summary_payload()
+        sp["protection"]["required_status_checks"]["contexts"] = CONTEXTS
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path), "--endpoint", "summary"],
+                fetcher=None,
+                summary_fetcher=lambda repo, branch, token: sp,
+            )
+        self.assertEqual(code, 2)
+        self.assertIn("UNVERIFIABLE strict", out)
+        self.assertIn("UNVERIFIABLE enforce_admins", out)
+
+    def test_inventory_no_active_entry_and_overlapping_entries_fail_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "required.json"
+            entry = {
+                "effective_from": "2000-01-01T00:00:00Z",
+                "effective_until": "2001-01-01T00:00:00Z",
+                "source": "test",
+                "contexts": CONTEXTS,
+            }
+            path.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [entry],
+            }))
+            with self.assertRaises(checker.IncompleteError):
+                checker.load_active_required_contexts(path)
+            first_active = dict(entry, effective_until=None)
+            overlap = dict(entry)
+            overlap["effective_from"] = "2000-06-01T00:00:00Z"
+            overlap["effective_until"] = None
+            path.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [first_active, overlap],
+            }))
+            with self.assertRaises(checker.IncompleteError):
+                checker.load_active_required_contexts(path)
+
+    def test_baseline_contexts_mutated_to_match_weak_live_policy_still_fail(self):
+        live = payload()
+        live["required_status_checks"]["contexts"] = CONTEXTS[:-1]
+        doc = baseline_document()
+        doc["fingerprint"]["contexts"] = CONTEXTS[:-1]
+        with tempfile.TemporaryDirectory() as directory:
+            required = Path(directory) / "required.json"
+            required.write_text(json.dumps({
+                "schema_version": "1",
+                "inventories": [{
+                    "effective_from": "2020-01-01T00:00:00Z",
+                    "effective_until": None,
+                    "source": "test",
+                    "contexts": CONTEXTS,
+                }],
+            }))
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path), "--required-contexts", str(required)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("POLICY_VIOLATION", out)
+
+    def test_checker_exit_1_and_exit_2_are_preserved_by_workflow_contract(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/protection-fingerprint.yml").read_text()
+        self.assertIn('exit "$checker_status"', workflow)
+        self.assertIn('"$checker_status" -eq 2', workflow)
+        self.assertIn("::error::", workflow)
 
 
 if __name__ == "__main__":
