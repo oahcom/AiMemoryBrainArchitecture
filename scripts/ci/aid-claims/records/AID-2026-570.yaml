@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-570
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1967
+  source_branch: feat/aid-2026-569-bmcp-jsonrpc-envelope
+  created_at: "2026-12-01T11:35:53Z"
+  expires_at: "2026-12-15T11:35:53Z"
+  nonce: "e5b7e93b7ab11d636d00301da9e18835"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-570/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-570
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
