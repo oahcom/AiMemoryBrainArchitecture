@@ -204,7 +204,119 @@ Reconnect completion means only that this Adapter session has reconciled to a cu
 | G-CON-11 | F watermark lag/truncation | F completeness is a separate input; omission is not deletion | Mark Stale/ReconcileRequired; direct D/I validation or block; do not compact away unknown coverage | per-index/partition watermark, completeness/truncation flags |
 | G-CON-12 | CapabilityEpoch changes during delivery | H capability/session binding at action boundary | Old attempt cannot inherit new capability; supersede/re-negotiate and create a new attempt | old/new capability epochs, attempt IDs, negotiated set |
 | G-CON-13 | Scope change races delivery | I current authorization and exact B ScopeRef binding at final gate | Old scope-bound delivery blocked; new scope requires re-resolution and new version/delivery | old/new ScopeRef, PermissionEpoch, scope fingerprint, gate result |
-| G-CON-14 | Late derivative after fence | D registration barrier/dependency ledger and final publication gate | No visibility after closed barrier; unknown registration/atomicity remains OPEN and blocks publication | ProducerWorkItemId, registration sequence, fence, dependency receipt, terminal disposition |
+| G-CON-14 | Late derivative after fence | D registration barrier/dependency ledger and final publication gate | Publish only when the registration is known, its sequence is contiguous and verifiable, its dependency receipt is present, and the applicable closed barrier proves registration occurred within the barrier (`registration_sequence <= barrier_sequence` and `registered_after_close == false`). A later registration is RejectedLateDerivative. Unknown registration, sequence, barrier scope/closure, or atomicity is Blocked; no optimistic admission or independent check-then-write is permitted. | ProducerWorkItemId, registration sequence, fence, barrier closed sequence, dependency receipt, dependency receipt verdict, terminal disposition |
+
+### 9.3.1 Late derivative admission rule (G-CON-14)
+
+#### 1. Definitions and scope
+
+For this rule:
+
+- `F` is a closed registration barrier.
+- `F.barrier_sequence` is the authoritative D registration sequence captured when the barrier closes.
+- `P` is a derivative publication associated with a `ProducerWorkItemId`.
+- `P.registration_sequence` is the D-assigned monotonic registration sequence.
+- `P.registered_after_close` records whether registration occurred after the barrier had closed.
+- A dependency receipt is the receipt associated with the registered producer work item and its publication dependency.
+
+A barrier applies to a publication only when both conditions hold:
+
+1. `P.context_id == F.context_id`.
+2. The publication's affected lineage set intersects `F.affected_lineages`.
+
+The affected lineage set MUST be explicitly known and non-empty on both sides. An empty, unavailable, or ambiguous affected-lineage set is not evidence that the publication is outside the barrier. It MUST fail closed.
+
+A barrier for a different Context is not applicable to the publication. A caller MUST NOT substitute a barrier belonging to another Context for the required Context barrier.
+
+#### 2. Late registration determination
+
+For an applicable closed barrier, the following rule is normative:
+
+- If `P.registration_sequence <= F.barrier_sequence` and `P.registered_after_close == false`, P is an in-barrier derivative. It MAY proceed to the existing final visibility/publication gate.
+- If `P.registration_sequence > F.barrier_sequence`, P is late.
+- If `P.registered_after_close == true`, P is late regardless of the numerical registration sequence.
+- A missing registration sequence is unknown, not zero and not an invitation to infer ordering.
+
+A late derivative MUST terminate as `RejectedLateDerivative`. It MUST NOT enter a publicly visible Context, produce a sendable DeliveryIntent, or advance a Context head.
+
+Being registered inside the barrier does not itself authorize publication. It only establishes eligibility to continue through the existing authorization, Forget, dependency, and final publication gates.
+
+#### 3. Unknown evidence and fail-closed behavior
+
+The following conditions MUST terminate admission as `Blocked`:
+
+- The dependency ledger has no record for the supplied `ProducerWorkItemId`.
+- The registration sequence is absent, inconsistent with the ledger record, or cannot be established as part of a contiguous registration sequence.
+- The required registration receipt is missing or cannot be structurally verified.
+- The dependency receipt is absent or its verdict cannot be established.
+- The barrier closure sequence is unknown.
+- The barrier's Context or affected-lineage scope is ambiguous.
+- Atomicity evidence is absent or unverifiable.
+
+Unknown MUST NOT be interpreted as:
+
+- successful registration;
+- registration before the barrier;
+- a sequence of zero;
+- a sequence equal to the last known sequence;
+- proof that no affected lineage exists;
+- successful atomic publication.
+
+The stable terminal dispositions are:
+
+| Terminal disposition | Meaning |
+|---|---|
+| `Published` | Known in-barrier registration and acceptable dependency evidence; the publication may continue through the remaining required gates |
+| `RejectedLateDerivative` | Registration occurred after closure or its sequence exceeds the barrier sequence |
+| `BlockedUnknownRegistration` | Registration, sequence continuity, or barrier scope cannot be established |
+| `BlockedUnknownAtomicity` | The required atomicity/dependency receipt is missing or unverifiable |
+
+The G implementation MUST expose only a stable disposition/error identifier to external callers. It MUST NOT expose forgotten rendered content, secret material, or detailed lineage identifiers through these rejection errors.
+
+#### 4. Visibility and terminal handling
+
+Only `Published` is eligible to proceed to the existing publication workflow.
+
+For every other disposition:
+
+- The derivative remains private.
+- It MUST NOT be inserted into `ContextSnapshot.entries`.
+- It MUST NOT produce a sendable DeliveryIntent.
+- It MUST NOT advance the Context head.
+- It MUST NOT be made visible through a fallback path.
+- The failure MUST NOT be converted into a successful empty publication.
+
+The G-side admission function is a visibility-admission check only. It does not write Storage, perform a head compare-and-swap, advance a Context version, create a durable publication receipt, or send a delivery.
+
+A successful G-side admission result is therefore not proof that an independent subsequent head write is safe.
+
+#### 5. Forget precedence
+
+A Forget fence is an immediate deny for affected lineage.
+
+If Forget has denied a lineage, a derivative remains denied even if its registration or computation began before the Forget operation became observable to the derivative producer.
+
+The ordering of derivative registration and computation MUST NOT override an already-effective Forget deny.
+
+A derivative that is otherwise in-barrier MAY proceed only if the existing authoritative Forget and authorization gates also permit it.
+
+#### 6. Atomicity boundary and implementation status
+
+This rule implements the G-side deterministic rejection decision and its fail-closed error path.
+
+It does not prove:
+
+- D producer registration and fence-install linearization;
+- durable D dependency receipts;
+- crash/retry recovery of registration;
+- atomic coupling of D dependency registration with `PublishDerivedIfFenceCurrent`;
+- atomic coupling of publication visibility with Storage head advancement.
+
+The G implementation MUST NOT use an independent local check followed by an independent head write as a substitute for that boundary.
+
+G35-O-01 and G35-O-02 therefore remain OPEN. Until D and Storage/Consistency provide and prove the required atomic/recoverable boundary, the derivative remains private and no public head advance or delivery is permitted.
+
+The G-side implementation is evidence of a deterministic rejection rule, not evidence that D/Storage atomicity or crash recovery has been established.
 
 Important implementation limitation: G can specify the winner rule but cannot claim it is executable until D and Storage/Consistency define and prove the atomic registration/fence/visibility boundary. A G-local check followed by an independent head write is not sufficient.
 
@@ -252,4 +364,10 @@ These are normative design fixtures, not executed test results. A PASS requires 
 
 ### 9.6 Conformance disposition
 
-Status: **CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED**. This update defines G-side state and evidence expectations. It does not prove Adapter behavior, D/Storage atomicity, C final-boundary observability, F suppression, I policy closure, physical erasure or global Forget completion.
+Status: **G-SIDE EXECUTABLE REJECTION RULE IMPLEMENTED AND UNIT-TESTED; D/STORAGE ATOMICITY STILL OPEN**.
+
+G-CON-14 now has a deterministic G-side admission decision, explicit terminal dispositions, and fail-closed rejection paths for unknown registration, late registration, ambiguous barrier scope, and unknown atomicity evidence.
+
+The implementation does not establish D producer-registration/fence-install linearization, durable receipt semantics, crash/retry recovery, or atomic coupling between D dependency registration and G Context visibility.
+
+G35-O-01 and G35-O-02 remain OPEN. No claim is made that Adapter behavior, D/Storage atomicity, C final-boundary observability, F suppression, I policy closure, physical erasure, or global Forget completion has been verified.

@@ -1694,6 +1694,20 @@ pub enum ContextError {
     VersionNotFound,
     VersionAlreadySuperseded,
     InvalidVersionLineage,
+    LateDerivativeAfterClosedBarrier {
+        producer_work_item_id: String,
+        registration_sequence: u64,
+        barrier_sequence: u64,
+    },
+    UnknownDerivativeRegistration {
+        producer_work_item_id: String,
+    },
+    UnknownDerivativeAtomicity {
+        producer_work_item_id: String,
+    },
+    AmbiguousDerivativeBarrierScope {
+        context_id: String,
+    },
     EntryByteCountMismatch {
         actual: usize,
         recorded: usize,
@@ -4697,4 +4711,12 @@ pub mod sufficiency_report;
 pub use sufficiency_report::{
     BlockedRefs, DimensionCoverage, OmissionReason, PartitionCompleteness, PartitionState,
     SafeOmission, SafeOmissions, SufficiencyReport,
+};
+
+pub mod publication_gate;
+
+pub use publication_gate::{
+    admit_derived_snapshot, evaluate_derivative_publication, DependencyLedger,
+    DerivativePublication, FenceScope, RegistrationBarrier, RegistrationLookup, RegistrationRecord,
+    RegistrationRecordError, TerminalDisposition,
 };
