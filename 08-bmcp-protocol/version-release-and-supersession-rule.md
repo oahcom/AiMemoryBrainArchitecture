@@ -1,24 +1,24 @@
 ---
-document_metadata:
-  domain: protocol
-  role: normative-standard
-  steward: "user-authorized operator (delegated by account owner)"
-  lifecycle:
-    approval:
-      decision_status: Decided
-    evidence_verification:
-      verification_status: Unverified
-      usage_status: Active
-      modification_status: Modified
-  authority:
-    canonical_status: Candidate
-    canonical_scope_id: protocol/version-release-and-supersession
-    canonical_conflict_status: None
-    normative_status: Informative
-  bilingual_counterpart:
-    source: null
-    en: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
-    zh-CN: "08-bmcp-protocol/version-release-and-supersession-rule.md"
+domain: protocol
+role: normative-standard
+steward: "user-authorized operator (delegated by account owner)"
+lifecycle:
+  approval:
+    decision_status: Draft
+  evidence_verification:
+    verification_status: Unverified
+    last_verification_note: "规则文本尚未经 H Owner 与 Architecture Owner 双签批准；本文引用的 OWNER_RULING_20261201#2 是对 1.2.17 基线的裁决。"
+  usage_status: Active
+  modification_status: Modified
+authority:
+  canonical_status: Candidate
+  canonical_scope_id: protocol/version-release-and-supersession
+  canonical_conflict_status: None
+  normative_status: Informative
+bilingual_counterpart:
+  source: null
+  en: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+  zh-CN: "08-bmcp-protocol/version-release-and-supersession-rule.md"
 ---
 
 # BMCP 版本发布与废止规则

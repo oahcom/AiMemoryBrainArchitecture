@@ -1,24 +1,24 @@
 ---
-document_metadata:
-  domain: protocol
-  role: normative-standard
-  steward: "user-authorized operator (delegated by account owner)"
-  lifecycle:
-    approval:
-      decision_status: Decided
-    evidence_verification:
-      verification_status: Unverified
-      usage_status: Active
-      modification_status: Modified
-  authority:
-    canonical_status: Candidate
-    canonical_scope_id: protocol/version-release-and-supersession
-    canonical_conflict_status: None
-    normative_status: Informative
-  bilingual_counterpart:
-    source: null
-    en: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
-    zh-CN: "08-bmcp-protocol/version-release-and-supersession-rule.md"
+domain: protocol
+role: normative-standard
+steward: "user-authorized operator (delegated by account owner)"
+lifecycle:
+  approval:
+    decision_status: Draft
+  evidence_verification:
+    verification_status: Unverified
+    last_verification_note: "The rule text has not yet been approved by dual signatures from the H Owner and Architecture Owner; OWNER_RULING_20261201#2 cited herein is a ruling on the 1.2.17 baseline."
+  usage_status: Active
+  modification_status: Modified
+authority:
+  canonical_status: Candidate
+  canonical_scope_id: protocol/version-release-and-supersession
+  canonical_conflict_status: None
+  normative_status: Informative
+bilingual_counterpart:
+  source: null
+  en: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+  zh-CN: "08-bmcp-protocol/version-release-and-supersession-rule.md"
 ---
 
 # BMCP Version Release and Supersession Rule
