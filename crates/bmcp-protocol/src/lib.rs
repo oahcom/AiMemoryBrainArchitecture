@@ -724,80 +724,169 @@ pub mod validate {
         year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
     }
 
-    fn datetime(value: &str) -> bool {
-        let bytes = value.as_bytes();
-        if bytes.len() < 20 {
-            return false;
+    /// RFC3339 UTC 的唯一严格时间戳判定实现。
+    ///
+    /// 只接受大写 `T` 和 `Z`，秒允许 00–60，小数秒允许 1–9 位，
+    /// 不接受 `+HH:MM` 或 `-HH:MM` 偏移。
+    ///
+    /// `datetime` 是兼容旧 evidence 契约的宽松入口：它通过大小写规范化
+    /// 及偏移时区包装复用本函数，而不是维护第二套日期解析逻辑。
+    pub(crate) fn is_rfc3339_utc_timestamp(value: &str) -> bool {
+        fn digit_at(bytes: &[u8], index: usize) -> Option<u32> {
+            match bytes.get(index).copied() {
+                Some(byte @ b'0'..=b'9') => Some((byte - b'0') as u32),
+                _ => None,
+            }
         }
-        if bytes.get(4) != Some(&b'-')
+
+        let bytes = value.as_bytes();
+
+        if bytes.len() < 20
+            || bytes.get(4) != Some(&b'-')
             || bytes.get(7) != Some(&b'-')
-            || !matches!(bytes.get(10), Some(b'T' | b't'))
+            || bytes.get(10) != Some(&b'T')
             || bytes.get(13) != Some(&b':')
             || bytes.get(16) != Some(&b':')
         {
             return false;
         }
-        for range in [0..4, 5..7, 8..10, 11..13, 14..16, 17..19] {
-            if !bytes[range].iter().all(u8::is_ascii_digit) {
-                return false;
-            }
-        }
 
-        let number = |a: usize, b: usize| -> u32 { value[a..b].parse::<u32>().unwrap_or(0) };
-        let year = number(0, 4);
-        let month = number(5, 7);
-        let day = number(8, 10);
-        let hour = number(11, 13);
-        let minute = number(14, 16);
-        let second = number(17, 19);
+        let Some(year) = (|| {
+            Some(
+                digit_at(bytes, 0)? * 1000
+                    + digit_at(bytes, 1)? * 100
+                    + digit_at(bytes, 2)? * 10
+                    + digit_at(bytes, 3)?,
+            )
+        })() else {
+            return false;
+        };
+
+        let Some(month) = (|| Some(digit_at(bytes, 5)? * 10 + digit_at(bytes, 6)?))() else {
+            return false;
+        };
+
+        let Some(day) = (|| Some(digit_at(bytes, 8)? * 10 + digit_at(bytes, 9)?))() else {
+            return false;
+        };
+
+        let Some(hour) = (|| Some(digit_at(bytes, 11)? * 10 + digit_at(bytes, 12)?))() else {
+            return false;
+        };
+
+        let Some(minute) = (|| Some(digit_at(bytes, 14)? * 10 + digit_at(bytes, 15)?))() else {
+            return false;
+        };
+
+        let Some(second) = (|| Some(digit_at(bytes, 17)? * 10 + digit_at(bytes, 18)?))() else {
+            return false;
+        };
 
         if !(1..=12).contains(&month) || !(0..=23).contains(&hour) || minute > 59 || second > 60 {
             return false;
         }
 
-        let days = match month {
+        let days_in_month = match month {
             1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
             4 | 6 | 9 | 11 => 30,
             2 if leap_year(year) => 29,
             2 => 28,
             _ => return false,
         };
-        if day == 0 || day > days {
+
+        if day == 0 || day > days_in_month {
             return false;
         }
 
-        let mut index = 19;
-        if bytes.get(index) == Some(&b'.') {
-            index += 1;
-            let start = index;
-            while matches!(bytes.get(index), Some(b'0'..=b'9')) {
-                index += 1;
+        match bytes.get(19).copied() {
+            Some(b'Z') => bytes.len() == 20,
+            Some(b'.') => {
+                let mut index = 20;
+                let mut fraction_digits = 0;
+
+                while let Some(byte) = bytes.get(index).copied() {
+                    if byte == b'Z' {
+                        return (1..=9).contains(&fraction_digits) && index + 1 == bytes.len();
+                    }
+
+                    if !byte.is_ascii_digit() || fraction_digits == 9 {
+                        return false;
+                    }
+
+                    fraction_digits += 1;
+                    index += 1;
+                }
+
+                false
             }
-            if index == start {
-                return false;
-            }
+            _ => false,
+        }
+    }
+
+    /// 检查 evidence 时间戳。
+    ///
+    /// 为兼容既有 evidence 契约，本入口接受大写或小写 `T`/`Z`，
+    /// 以及合法的 `±HH:MM` 时区偏移。
+    ///
+    /// 日期、时分秒、闰年及小数秒的实际校验统一委托给
+    /// [`is_rfc3339_utc_timestamp`]。兼容包装先规范化时区表示，
+    /// 再调用严格判定，不维护独立的日期解析实现。
+    ///
+    /// 偏移时区只在本兼容入口接受；engineering memory 必须使用
+    /// 严格 UTC 入口。
+    fn datetime(value: &str) -> bool {
+        let mut normalized = value.as_bytes().to_vec();
+
+        if normalized.len() < 20 {
+            return false;
         }
 
-        match bytes.get(index) {
-            Some(b'Z' | b'z') => index += 1,
-            Some(b'+' | b'-') => {
-                if bytes.len() < index + 6
-                    || !bytes[index + 1..index + 3].iter().all(u8::is_ascii_digit)
-                    || bytes[index + 3] != b':'
-                    || !bytes[index + 4..index + 6].iter().all(u8::is_ascii_digit)
-                {
-                    return false;
-                }
-                let tz_hour = number(index + 1, index + 3);
-                let tz_minute = number(index + 4, index + 6);
-                if tz_hour > 23 || tz_minute > 59 {
-                    return false;
-                }
-                index += 6;
-            }
-            _ => return false,
+        if normalized.get(10) == Some(&b't') {
+            normalized[10] = b'T';
         }
-        index == bytes.len()
+
+        let last = normalized.len() - 1;
+        if normalized[last] == b'z' {
+            normalized[last] = b'Z';
+        }
+
+        if normalized.last() == Some(&b'Z') {
+            let Ok(normalized) = std::str::from_utf8(&normalized) else {
+                return false;
+            };
+            return is_rfc3339_utc_timestamp(normalized);
+        }
+
+        if normalized.len() < 25 {
+            return false;
+        }
+
+        let offset_start = normalized.len() - 6;
+        let offset = &normalized[offset_start..];
+
+        if !matches!(offset[0], b'+' | b'-')
+            || offset[3] != b':'
+            || !offset[1..3].iter().all(u8::is_ascii_digit)
+            || !offset[4..6].iter().all(u8::is_ascii_digit)
+        {
+            return false;
+        }
+
+        let tz_hour = u32::from(offset[1] - b'0') * 10 + u32::from(offset[2] - b'0');
+        let tz_minute = u32::from(offset[4] - b'0') * 10 + u32::from(offset[5] - b'0');
+
+        if tz_hour > 23 || tz_minute > 59 {
+            return false;
+        }
+
+        normalized.truncate(offset_start);
+        normalized.push(b'Z');
+
+        let Ok(normalized) = std::str::from_utf8(&normalized) else {
+            return false;
+        };
+
+        is_rfc3339_utc_timestamp(normalized)
     }
 
     fn string_field<'a>(value: &'a Value, field: &'static str) -> Result<&'a str, EvidenceError> {
