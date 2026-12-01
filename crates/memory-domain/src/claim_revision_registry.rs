@@ -36,13 +36,28 @@ impl ClaimRevisionRegistry {
             return Ok(());
         }
 
+        let claim_ref = revision.claim_ref().clone();
+
         if let Some(parent_ref) = revision.parent_revision_ref() {
+            let parent = self
+                .revisions
+                .get(parent_ref)
+                .ok_or(DomainError::InvalidParent)?;
+
+            if parent.claim_ref() != &claim_ref {
+                return Err(DomainError::InvalidParent);
+            }
+
             if !self.accepted.contains(parent_ref) {
                 return Err(DomainError::InvalidParent);
             }
         }
 
-        let claim_ref = revision.claim_ref().clone();
+        if let Some(current_head) = self.heads.get(&claim_ref) {
+            if revision.parent_revision_ref() != Some(current_head) {
+                return Err(DomainError::StaleVersion);
+            }
+        }
 
         self.accepted.insert(revision_ref.clone());
         self.heads.insert(claim_ref, revision_ref.clone());
