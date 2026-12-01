@@ -1,0 +1,7 @@
+schema_version: 1
+work_item_id: AID-2026-816
+status: CLAIMED
+branch: work/authz-wave-c
+owner: ai-agent
+created_at: "2026-12-01T17:17:00Z"
+title: "feat(authz): executable BreakGlass and ScopeBinding contracts (#1989, #2009)"
