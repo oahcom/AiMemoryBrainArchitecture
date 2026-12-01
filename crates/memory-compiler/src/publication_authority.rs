@@ -128,8 +128,11 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
             })?;
 
         // The staged closure is a set, not a count.
-        let staged_dependencies: std::collections::BTreeSet<_> =
-            staged.dependency_ids.iter().map(|id| id.0.as_str()).collect();
+        let staged_dependencies: std::collections::BTreeSet<_> = staged
+            .dependency_ids
+            .iter()
+            .map(|id| id.0.as_str())
+            .collect();
 
         if staged_dependencies.len() != staged.dependency_ids.len()
             || dependency_entries.len() != staged_dependencies.len()
@@ -776,7 +779,9 @@ mod tests {
         admission
             .register_producer(&id("producer-identity"), "registry-digest-1")
             .unwrap();
-        let receipt = admission.register_producer_work(producer_request()).unwrap();
+        let receipt = admission
+            .register_producer_work(producer_request())
+            .unwrap();
         assert_eq!(receipt.disposition, RegistrationDisposition::Accepted);
         admission
     }
