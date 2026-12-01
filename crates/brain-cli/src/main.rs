@@ -29,6 +29,7 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod context_from_scope;
 mod e2e_vs_01;
 
 /// Generation used for the single compiler attempt this binary makes.
@@ -439,6 +440,7 @@ fn run() -> Result<(), String> {
     match args.next().as_deref() {
         Some("compile") => run_compile(args),
         Some("e2e-vs-01") => e2e_vs_01::run(args),
+        Some("context-from-scope") => context_from_scope::run(args),
         Some("forget") => run_forget(args),
         Some("forget-authoritative") => run_forget_authoritative(args),
         _ => Err(usage()),
@@ -1053,7 +1055,8 @@ fn usage() -> String {
         "                       Without it the database is temporary and removed on exit.\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
-        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>]"
+        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>]\n",
+        "usage: brain context-from-scope [--max-rendered-bytes <n>]"
     )
     .to_owned()
 }
