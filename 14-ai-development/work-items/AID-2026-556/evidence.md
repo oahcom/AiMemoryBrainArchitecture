@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-556/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -35,8 +35,8 @@ This record captures measured evidence for the Issue #1701 review-contract migra
 ## 2. Scope and three-state measurements
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Work item: `AID-2026-466`
-- Pull request: `#1818`
+- Work item: `AID-2026-556`
+- Pull request: `#1881`
 - Tracking issue: `#1701`
 - Frozen inventory commit: `9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
 - Measurement base: `58668e08f967b5a3190786e3840f5c9d3c1c5159`
@@ -101,7 +101,7 @@ The frozen baseline is `scripts/ci/baselines/review-contract.txt`. The initial f
 - Generator: `scripts/ci/migrate_review_contract.py`
 - Tests: `scripts/ci/tests/test_migrate_review_contract.py`
 - Authoritative validator: `scripts/ci/check_repository_hygiene.py`
-- Final work-item manifest: `14-ai-development/work-items/AID-2026-466/manifest.yaml`
+- Final work-item manifest: `14-ai-development/work-items/AID-2026-556/manifest.yaml`
 
 The migration test command previously executed was:
 
@@ -115,11 +115,11 @@ OK
 
 During the GitHub REST API quota outage, this branch created `refs/heads/aid-claims/AID-2026-458` with `pull_request_number: null`. The claim was unbound and did not authorize a pull request. The uniqueness checker rejected that identifier with `AID_ALREADY_CLAIMED` and `(pull request None)`. The claim ref remains as a create-only tombstone; it authorizes nothing and blocks nothing in this pull request.
 
-This branch then claimed AID-2026-466 with the pull-request binding for PR #1818:
+This branch then claimed AID-2026-556 with the pull-request binding for PR #1881:
 
-- Claim ref: `refs/heads/aid-claims/AID-2026-466`
+- Claim ref: `refs/heads/aid-claims/AID-2026-556`
 - Claim commit: `0230fbeee04b2486e90987acbbdb95327f69abb9`
-- `pull_request_number`: `1818`
+- `pull_request_number`: `1881`
 - Ledger: `work-item-claims` at `422fc0ff1`
 
 Other identifiers taken by parallel sessions during the same quota-outage window were AID-2026-444, AID-2026-452, AID-2026-457, AID-2026-460, AID-2026-462, AID-2026-463, AID-2026-464, and AID-2026-465.
@@ -147,13 +147,13 @@ check_repository_hygiene.py --base 3f4c0e11 --head 747a2a587
 check_session_identity.py --preflight --base-ref origin/main
     PASS, 0 violations
 
-check_work_item_claims.py --pull-request 1818
+check_work_item_claims.py --pull-request 1881
     PASS, violations=0
 
-check_work_item_uniqueness.py --pull-request 1818 --remote origin
+check_work_item_uniqueness.py --pull-request 1881 --remote origin
     PASS, introduced=1 shared=234 duplicate_declarations=0 historical_reserved=0
 
-precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
+precheck_pr_body.py --work-item AID-2026-556 --pull-request 1881
     PASS
 ```
 
@@ -165,8 +165,8 @@ precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
 - `scripts/ci/check_repository_hygiene.py`
 - `scripts/ci/migrate_review_contract.py`
 - `scripts/ci/tests/test_migrate_review_contract.py`
-- `14-ai-development/work-items/AID-2026-466/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-466/evidence.md`
-- `14-ai-development/work-items/AID-2026-466/prompt-v1.md`
-- `14-ai-development/work-items/AID-2026-466/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-556/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-556/evidence.md`
+- `14-ai-development/work-items/AID-2026-556/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-556/session-evidence.md`
 - `14-ai-development/reports/review-contract-migration-report.md`

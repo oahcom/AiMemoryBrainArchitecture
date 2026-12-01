@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-556/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -87,14 +87,14 @@ One batch (the issue permits an adjusted batch size provided inventory and repro
 3. `14-ai-development/reports/review-contract-migration-report.md` — the migration report required by acceptance criteria 4, 7 and 8. It must state: freeze commit, baseline commit, head commit (written as `HEAD_AT_MERGE` placeholder is NOT acceptable — use the literal pre-merge head sha you are told to record, or an explicit `TO_BE_FILLED_AT_LANDING` line that I will fill with the final push sha), checker version (the nine-key taxonomy version and the validator sha256 field name the gate prints), initial 1,137, repaired 1,137, remaining 0, and the per-cohort M0–M4 inventory (counts above) with the exact command that reproduces each number. It must carry complete `document_metadata` front matter in the shape used by `14-ai-development/reports/265-ac6-prompt-trace-debt.en.md` (I will paste that front matter below is unnecessary — copy its structure from the repository, but you must emit the block fully, with `role: review-report`, `canonical_status: Non-Canonical`, `normative_status: Informative`, `canonical_scope_id` unique, and `evidence_reference` pointing at the work item).
 4. `scripts/ci/baselines/review-contract.txt` — regenerated to the six header lines and **zero** identity lines, LF, final newline. Give the exact bytes.
 5. The 177 manifest edits. Do **not** enumerate them in prose. Give the generator; I run it and commit its output. In your plan state the exact command line I run.
-6. Work-item records for **AID-2026-466** (reserved by me): `14-ai-development/work-items/AID-2026-466/` with `manifest.yaml`, `evidence.md`, `session-evidence.md`, `prompt-v1.md`, plus one `14-ai-development/work-items/INDEX.md` row.
+6. Work-item records for **AID-2026-556** (reserved by me): `14-ai-development/work-items/AID-2026-556/` with `manifest.yaml`, `evidence.md`, `session-evidence.md`, `prompt-v1.md`, plus one `14-ai-development/work-items/INDEX.md` row.
 
 # HARD LANDING CONTRACTS (each of these has already cost a CI round in this repository)
 
 - `manifest.yaml`: `base_branch` and `base_commit_sha` are top-level. `evidence`, `prompt_file`, `prompt_sha256`, `prompt_file_blob_sha`, `prompt_commit_trace_initial_registration` are top-level. `session_evidence[].issue_refs` is a **block list** (`issue_refs:` then `      - "#1701"`); `issue_refs: []` parses as `duplicate field issue_refs`. `archival` is a sibling of `supersession` under `lifecycle`.
 - `documentation[]` needs at least one path outside `14-ai-development/work-items/` with `relationship` in `normative|design|implementation|evidence|reference|code|schema`.
 - Every `.md` under the work item needs `document_metadata` front matter, **including `evidence.md` and `prompt-v1.md`**.
-- `INDEX.md` row must be `| [AID-2026-466](AID-2026-466/manifest.yaml) | … |` — a bare `| AID-2026-466 |` row fails `index membership violation`.
+- `INDEX.md` row must be `| [AID-2026-556](AID-2026-556/manifest.yaml) | … |` — a bare `| AID-2026-556 |` row fails `index membership violation`.
 - The work item's own `review:` node must be the compliant nine-key block (this PR is the migration; its own record must not be grandfathered).
 - PR body: exactly one `## Related issue(s)` section, `- #1701` one per line; `## AI-assisted work` = bare `YES`; `## Session evidence reference(s)` = bare path; a three-column table whose header cells contain `Related Issue` / `Issue AI-assisted work` / `Evidence refs for this Issue`, row set exactly equal to the Related set, status `LEGACY_UNDECLARED` with `N/A` refs because #1701 predates `AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=2026-12-01T00:00:00Z`.
 

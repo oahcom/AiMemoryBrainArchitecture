@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-556/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -43,8 +43,8 @@ document_metadata:
 ## 2. 仓库与修订版本固定信息（Repository and revision pins）
 
 - 跟踪 Issue：`#1701`
-- Work item：`AID-2026-466`
-- Pull request：`#1818`
+- Work item：`AID-2026-556`
+- Pull request：`#1881`
 - 冻结清单 commit：`9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5`
 - 初始测量基线：`58668e08f967b5a3190786e3840f5c9d3c1c5159`
 - 最终 gate 基线：`3f4c0e1132fce8cf532a7c077c6556b736b537fe`
@@ -97,13 +97,13 @@ document_metadata:
 
 Pull request #1781（`46e125cca`）迁移了 M0-01 review-contract 债务，pull request #1825（`b3a8e7f62`）迁移了 M0-02 review-contract 债务。两者合计在本分支合并更新后的 `main` 之前迁移了 26 个 manifest。
 
-在 GitHub REST API 配额耗尽期间，本分支创建了 `refs/heads/aid-claims/AID-2026-458`，其 `pull_request_number: null`。该未绑定 claim 从未授权任何 pull request。唯一性检查器以 `AID_ALREADY_CLAIMED` 和 `(pull request None)` 拒绝了该标识符。该 create-only claim ref 仍作为未绑定的 tombstone 保留；它不授予任何权限，也不阻碍 PR #1818。
+在 GitHub REST API 配额耗尽期间，本分支创建了 `refs/heads/aid-claims/AID-2026-458`，其 `pull_request_number: null`。该未绑定 claim 从未授权任何 pull request。唯一性检查器以 `AID_ALREADY_CLAIMED` 和 `(pull request None)` 拒绝了该标识符。该 create-only claim ref 仍作为未绑定的 tombstone 保留；它不授予任何权限，也不阻碍 PR #1881。
 
-随后，本分支通过 PR 绑定 claim 了 AID-2026-466：
+随后，本分支通过 PR 绑定 claim 了 AID-2026-556：
 
-- Claim ref：`refs/heads/aid-claims/AID-2026-466`
+- Claim ref：`refs/heads/aid-claims/AID-2026-556`
 - Claim commit：`0230fbeee04b2486e90987acbbdb95327f69abb9`
-- `pull_request_number`：`1818`
+- `pull_request_number`：`1881`
 - Ledger：`work-item-claims`，位于 `422fc0ff1`
 
 同一时间窗口内由并行会话占用的其他标识符包括 AID-2026-444、AID-2026-452、AID-2026-457、AID-2026-460、AID-2026-462、AID-2026-463、AID-2026-464 和 AID-2026-465。
@@ -122,11 +122,11 @@ check_repository_hygiene.py --base 3f4c0e11 --head 747a2a587
     rc 0
 check_session_identity.py --preflight --base-ref origin/main
     PASS, 0 violations
-check_work_item_claims.py --pull-request 1818
+check_work_item_claims.py --pull-request 1881
     PASS, violations=0
-check_work_item_uniqueness.py --pull-request 1818 --remote origin
+check_work_item_uniqueness.py --pull-request 1881 --remote origin
     PASS, introduced=1 shared=234 duplicate_declarations=0 historical_reserved=0
-precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
+precheck_pr_body.py --work-item AID-2026-556 --pull-request 1881
     PASS
 ```
 
@@ -138,10 +138,10 @@ precheck_pr_body.py --work-item AID-2026-466 --pull-request 1818
 - `scripts/ci/check_repository_hygiene.py`
 - `scripts/ci/migrate_review_contract.py`
 - `scripts/ci/tests/test_migrate_review_contract.py`
-- `14-ai-development/work-items/AID-2026-466/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-466/evidence.md`
-- `14-ai-development/work-items/AID-2026-466/prompt-v1.md`
-- `14-ai-development/work-items/AID-2026-466/session-evidence.md`
+- `14-ai-development/work-items/AID-2026-556/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-556/evidence.md`
+- `14-ai-development/work-items/AID-2026-556/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-556/session-evidence.md`
 - `14-ai-development/reports/review-contract-migration-report.md`
 
 ## 9. Post-merge amendment (2026-12-01)

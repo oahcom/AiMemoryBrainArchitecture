@@ -9,7 +9,7 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-466/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-556/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -52,3 +52,12 @@ The AI supplied the migration generator, migration tests, work-item manifest and
 ```text
 implementing_ai_session: 6b0d3425-6aec-83ec-8dfe-e76f029d7e7b
 ```
+
+
+## Numbering errata (2026-12-01)
+This work item is renumbered from AID-2026-466 to AID-2026-556.
+The former holder PR #1818 was closed unmerged at 2026-11-30T19:09:41Z; the claim ledger still records `status: CLAIMED`, `reservation.method: migration`, and no `expires_at`.
+Consequently, later uses of AID-2026-466 report `VIOLATION: AID-2026-466 is already CLAIMED in the claim ledger by pull request 1818`.
+AID-2026-556 was allocated by the create-only claim authority and bound to PR #1881.
+AID-2026-466 remains a permanent tombstone and must never be reused.
+This errata paragraph is the only place in this pull request where the retired identifier appears intentionally.
