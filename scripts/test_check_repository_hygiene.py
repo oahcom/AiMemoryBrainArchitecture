@@ -527,13 +527,17 @@ class RepositoryHygieneTests(unittest.TestCase):
         manifest_path = (
             "14-ai-development/work-items/AID-2099-999/manifest.yaml"
         )
+        # `reviewer_identity: NOT_AVAILABLE` is the implementation sentinel in
+        # the reviewer slot, which adds REVIEW_IDENTITY_INVALID on top of
+        # REVIEW_STATUS_INVALID. This fixture must carry exactly one code so the
+        # one-entry baseline below can grandfather it by identity.
         invalid_manifest = (
             "work_item_id: AID-2099-999\n"
             "review:\n"
             "  required: true\n"
             "  status: APPROVED\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
