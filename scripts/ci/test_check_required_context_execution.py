@@ -700,10 +700,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(kwargs["require_test_merge"], True)
         self.assertEqual(evaluated_prs, [1469])
 
-    def test_cli_all_open_reports_every_pull_request_without_failing(self):
-        # The repository-wide audit reports per-pull-request verdicts; it does
-        # not turn one unhealthy pull request into a repository failure. Only
-        # unavailable global evidence (the listing itself) exits non-zero.
+    def test_cli_all_open_preserves_full_audit_and_exit_aggregation(self):
         verdicts = {
             10: "EXECUTED",
             11: "ABSENT",
@@ -732,7 +729,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 0)
+        self.assertEqual(exit_code, 2)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -784,6 +781,124 @@ class RequiredContextExecutionTests(unittest.TestCase):
 
         self.assertEqual(ctx.exception.code, 2)
 
+    # ------------------------------------------------------------------
+    # App binding: a same-named context from another App is not execution.
+    # ------------------------------------------------------------------
+
+    def test_expected_app_id_accepts_runs_from_that_app(self):
+        self.runs = [dict(run, app={"id": 15368}) for run in self.runs]
+
+        result = self.evaluate(expected_app_id=15368)
+
+        self.assertEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(result["missing"], [])
+
+    def test_same_named_context_from_another_app_is_not_execution(self):
+        self.runs = [dict(run, app={"id": 15368}) for run in self.runs]
+        self.runs[0] = dict(self.runs[0], app={"id": 999})
+
+        result = self.evaluate(expected_app_id=15368)
+
+        self.assertNotEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(result["missing"], [CONTEXTS[0]])
+        self.assertEqual(checker.EXIT_CODES[result["verdict"]], 2)
+
+    def test_run_without_an_app_object_is_not_execution(self):
+        result = self.evaluate(expected_app_id=15368)
+
+        self.assertNotEqual(result["verdict"], "EXECUTED")
+        self.assertEqual(len(result["missing"]), len(CONTEXTS))
+
+
+class AppBindingTests(unittest.TestCase):
+    """The App binding is trusted repository config, never caller input."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name)
+
+    def tearDown(self):
+        self.tempdir.cleanup()
+
+    def write_config(self, payload):
+        path = self.root / checker.APP_ID_CONFIG_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_trusted_config_app_id_is_read(self):
+        self.write_config({checker.APP_ID_CONFIG_KEY: 15368})
+
+        self.assertEqual(checker.configured_app_id(self.root), 15368)
+
+    def test_missing_config_is_incomplete(self):
+        with self.assertRaises(checker.IncompleteError):
+            checker.configured_app_id(self.root)
+
+    def test_malformed_config_values_are_incomplete(self):
+        for value in (None, 0, -1, "15368", True, 15368.5):
+            self.write_config({checker.APP_ID_CONFIG_KEY: value})
+
+            with self.assertRaises(checker.IncompleteError):
+                checker.configured_app_id(self.root)
+
+    def test_missing_trusted_config_fails_closed(self):
+        with (
+            patch.object(
+                checker, "APP_ID_CONFIG_PATH", Path("absent-config.json")
+            ),
+            patch("sys.stderr", new_callable=io.StringIO),
+            patch.object(checker, "evaluate_pr") as evaluate_pr,
+        ):
+            status = checker.main(["--pr", "1469", "--require-app-id"])
+
+        self.assertEqual(status, 2)
+        evaluate_pr.assert_not_called()
+
+    def test_conflicting_caller_app_id_cannot_override_the_trusted_value(self):
+        with (
+            patch.object(checker, "configured_app_id", return_value=15368),
+            patch("sys.stderr", new_callable=io.StringIO),
+            patch.object(checker, "evaluate_pr") as evaluate_pr,
+        ):
+            status = checker.main([
+                "--pr",
+                "1469",
+                "--require-app-id",
+                "--expected-app-id",
+                "999",
+            ])
+
+        self.assertEqual(status, 2)
+        evaluate_pr.assert_not_called()
+
+    def test_trusted_app_id_reaches_the_evaluator(self):
+        captured = {}
+
+        def fake_evaluate_pr(pr, **kwargs):
+            captured.update(kwargs)
+            return checker._result(
+                "EXECUTED",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+            )
+
+        with (
+            patch.object(checker, "configured_app_id", return_value=15368),
+            patch.object(
+                checker, "evaluate_pr", side_effect=fake_evaluate_pr
+            ),
+            patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            status = checker.main([
+                "--pr",
+                "1469",
+                "--require-app-id",
+                "--json",
+            ])
+
+        self.assertEqual(status, 0)
+        self.assertEqual(captured["expected_app_id"], 15368)
+
 
 class ApiTransportRetryTests(unittest.TestCase):
     """A truncated body is a transport fault, not a verdict."""
@@ -820,6 +935,162 @@ class ApiTransportRetryTests(unittest.TestCase):
         self.assertIn(
             f"attempts={checker.API_TRANSPORT_ATTEMPTS}", message
         )
+
+
+class AllOpenAggregationTests(unittest.TestCase):
+    """`--all-open` aggregates every listed pull request into one exit code.
+
+    A repository-wide audit that finds a failing, absent, stale or incomplete
+    pull request is not a successful audit. Only a listing whose every pull
+    request is EXECUTED exits 0; an unlistable listing exits 2.
+    """
+
+    def test_per_pull_request_verdicts_are_reported_and_aggregated(self):
+        verdicts = [
+            {
+                "verdict": "FAILED",
+                "head_sha": "a" * 40,
+                "mergeable_state": "dirty",
+            },
+            {
+                "verdict": "ABSENT",
+                "head_sha": "b" * 40,
+                "mergeable_state": "clean",
+            },
+        ]
+
+        with patch.object(
+            checker, "open_pull_requests", return_value=[11, 12]
+        ), patch.object(
+            checker, "evaluate_pr", side_effect=verdicts
+        ), patch.dict(
+            "os.environ", {"GITHUB_TOKEN": "test-token"}
+        ):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 1)
+
+    def test_all_not_yet_scheduled_does_not_pass(self):
+        def evaluate_pr(pr, **kwargs):
+            return checker._result(
+                "INCOMPLETE",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+                reason="not-yet-scheduled",
+            )
+
+        with patch.object(
+            checker, "open_pull_requests", return_value=[11, 12]
+        ), patch.object(
+            checker, "evaluate_pr", side_effect=evaluate_pr
+        ), patch.dict(
+            "os.environ", {"GITHUB_TOKEN": "test-token"}
+        ):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 2)
+
+    def test_api_error_incomplete_is_not_a_pass(self):
+        def evaluate_pr(pr, **kwargs):
+            return checker._result(
+                "INCOMPLETE",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+                reason="api-error",
+                error="HTTP 403",
+            )
+
+        with patch.object(
+            checker, "open_pull_requests", return_value=[11]
+        ), patch.object(
+            checker, "evaluate_pr", side_effect=evaluate_pr
+        ), patch.dict(
+            "os.environ", {"GITHUB_TOKEN": "test-token"}
+        ):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 2)
+
+    def test_settleable_incomplete_gets_one_bounded_second_pass(self):
+        verdicts = [
+            checker._result(
+                "INCOMPLETE",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+                reason="not-yet-scheduled",
+            ),
+            checker._result(
+                "EXECUTED",
+                head_sha="a" * 40,
+                mergeable_state="clean",
+            ),
+        ]
+
+        with patch.object(
+            checker, "open_pull_requests", return_value=[11]
+        ), patch.object(
+            checker, "evaluate_pr", side_effect=verdicts
+        ), patch.object(
+            checker, "time"
+        ) as time_module, patch.dict(
+            "os.environ", {"GITHUB_TOKEN": "test-token"}
+        ):
+            time_module.sleep = Mock()
+            status = checker.main(
+                ["--all-open", "--all-open-wait-seconds", "60"]
+            )
+
+        self.assertEqual(status, 0)
+        self.assertEqual(time_module.sleep.call_count, 1)
+        self.assertEqual(time_module.sleep.call_args.args, (60.0,))
+
+    def test_unlistable_open_pull_requests_is_incomplete(self):
+        with patch.object(
+            checker,
+            "open_pull_requests",
+            side_effect=RuntimeError("pagination failed"),
+        ), patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}):
+            status = checker.main(["--all-open"])
+
+        self.assertEqual(status, 2)
+
+
+class WorkflowClassificationTests(unittest.TestCase):
+    """The workflow must classify INCOMPLETE by reason, never as a pass."""
+
+    def setUp(self):
+        self.text = (
+            Path(__file__).resolve().parents[2]
+            / ".github/workflows/required-context-audit.yml"
+        ).read_text(encoding="utf-8")
+        self.retry_line = next(
+            line
+            for line in self.text.splitlines()
+            if "not-yet-scheduled|pending|unknown-state" in line
+        )
+
+    def test_incomplete_is_never_reported_as_a_notice(self):
+        self.assertNotIn("::notice::", self.text)
+
+    def test_api_error_is_not_retried_and_never_exits_zero(self):
+        self.assertNotIn("api-error", self.retry_line)
+        self.assertNotIn("exit 0", self.retry_line)
+
+    def test_failure_path_exits_with_the_audit_status(self):
+        self.assertIn('exit "$audit_status"', self.text)
+        self.assertIn("::error::", self.text)
+
+    def test_app_id_comes_from_controlled_config_on_both_paths(self):
+        script_lines = [
+            line
+            for line in self.text.splitlines()
+            if not line.lstrip().startswith("#")
+        ]
+
+        self.assertEqual(
+            sum("--require-app-id" in line for line in script_lines), 2
+        )
+        self.assertNotIn("--expected-app-id", self.text)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,16 @@ Exit codes:
     0 EXECUTED
     1 ABSENT / STALE / FAILED / MERGE_REF_STALE / MERGE_REF_UNAVAILABLE
     2 INCOMPLETE
+
+`--all-open` aggregates every listed pull request with those same codes; it
+never reports a repository-level summary and exits 0 regardless of what it
+found. The aggregate is the worst (highest) code over the listed pull requests,
+and an unlistable open-pull-request listing is 2.
+
+A required context is bound to the App that produces it. `--expected-app-id`
+supplies that binding; `--require-app-id` loads it from the repository-controlled
+config and fails closed (2) when the config is missing, malformed, or contradicted
+by a caller-supplied value.
 """
 
 from __future__ import annotations
@@ -38,6 +48,20 @@ API_TRANSPORT_ATTEMPTS = 3
 API_TRANSPORT_RETRY_DELAY = 2.0
 DEFAULT_MIN_AGE_SECONDS = 600
 DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
+# The trusted App binding lives in repository-controlled config, never in the
+# input of the pull request being audited. `required_check_app_id` records the
+# app id GitHub reports for every required status check in
+# `GET /repos/{repo}/branches/main/protection` (measured 15368 for all entries
+# on 2026-12-01; recorded in 14-ai-development/work-items/AID-2026-074).
+APP_ID_CONFIG_PATH = Path("scripts/ci/config/main-required-contexts.json")
+APP_ID_CONFIG_KEY = "required_check_app_id"
+# INCOMPLETE reasons that can settle on their own with more time. Every other
+# reason (api-error in particular) is a hard stop.
+SETTLEABLE_INCOMPLETE_REASONS = {
+    "not-yet-scheduled",
+    "pending",
+    "unknown-state",
+}
 MARKER = "<!-- declared-check-contexts"
 FENCE_RE = re.compile(r"^```")
 
@@ -246,6 +270,39 @@ def _api_get_list(path: str, token: str) -> list[Any]:
         )
 
     return payload
+
+
+def configured_app_id(root: Path | None = None) -> int:
+    """Read the trusted required-check App id from controlled config.
+
+    Fail-closed: a missing file, a missing key, or a value that is not a
+    positive integer is an IncompleteError, never "do not check the App".
+    """
+    path = (
+        root or Path(__file__).resolve().parents[2]
+    ) / APP_ID_CONFIG_PATH
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise IncompleteError(
+            f"cannot read trusted App config {APP_ID_CONFIG_PATH}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+
+    value = (
+        payload.get(APP_ID_CONFIG_KEY)
+        if isinstance(payload, dict)
+        else None
+    )
+
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise IncompleteError(
+            f"{APP_ID_CONFIG_PATH} has no valid positive integer "
+            f"{APP_ID_CONFIG_KEY!r}"
+        )
+
+    return value
 
 
 def _parse_timestamp(value: Any) -> datetime | None:
@@ -866,6 +923,30 @@ def open_pull_requests(
     return numbers
 
 
+def _aggregate(
+    results: list[dict[str, Any]],
+) -> tuple[int, bool]:
+    """Worst exit code over the audited pull requests, and whether it can settle.
+
+    The aggregate is the highest code, so a repository with one hard failure
+    and one incomplete audit exits 2 (evidence is incomplete and something is
+    failing) rather than 1.
+    """
+    worst = 0
+    unsettled = False
+
+    for result in results:
+        worst = max(worst, EXIT_CODES[result["verdict"]])
+
+        if (
+            result["verdict"] == "INCOMPLETE"
+            and result.get("reason") in SETTLEABLE_INCOMPLETE_REASONS
+        ):
+            unsettled = True
+
+    return worst, unsettled
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -893,6 +974,25 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Ignore check runs produced by any other App id",
     )
+    parser.add_argument(
+        "--require-app-id",
+        action="store_true",
+        help=(
+            "Bind required contexts to the App id in "
+            f"{APP_ID_CONFIG_PATH}; missing or malformed config, or a "
+            "conflicting --expected-app-id, is INCOMPLETE (exit 2)"
+        ),
+    )
+    parser.add_argument(
+        "--all-open-wait-seconds",
+        type=float,
+        default=0.0,
+        help=(
+            "In --all-open, sleep this long once and re-audit when every "
+            "remaining verdict is INCOMPLETE for a settleable reason "
+            "(default: 0, no second pass)"
+        ),
+    )
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--retries", type=int, default=5)
@@ -919,10 +1019,11 @@ def main(argv: list[str] | None = None) -> int:
         args.retries < 0
         or args.retry_delay < 0
         or args.min_age_seconds < 0
+        or args.all_open_wait_seconds < 0
     ):
         parser.error(
-            "--retries, --retry-delay and --min-age-seconds "
-            "must be non-negative"
+            "--retries, --retry-delay, --min-age-seconds and "
+            "--all-open-wait-seconds must be non-negative"
         )
 
     token = (
@@ -930,11 +1031,37 @@ def main(argv: list[str] | None = None) -> int:
         or os.environ.get("GH_TOKEN")
     )
 
+    # The App binding is a controlled-config value, not caller input: a
+    # conflicting --expected-app-id is refused rather than trusted, and an
+    # unreadable config never degrades into "do not check the App".
+    expected_app_id = args.expected_app_id
+
+    if args.require_app_id:
+        try:
+            trusted_app_id = configured_app_id()
+        except IncompleteError as exc:
+            print(f"INCOMPLETE: {exc}", file=sys.stderr)
+            return 2
+
+        if (
+            expected_app_id is not None
+            and expected_app_id != trusted_app_id
+        ):
+            print(
+                "INCOMPLETE: --expected-app-id "
+                f"{expected_app_id} conflicts with the trusted config value "
+                f"{trusted_app_id} in {APP_ID_CONFIG_PATH}",
+                file=sys.stderr,
+            )
+            return 2
+
+        expected_app_id = trusted_app_id
+
     options = dict(
         repo=args.repo,
         token=token,
         require_test_merge=args.require_test_merge,
-        expected_app_id=args.expected_app_id,
+        expected_app_id=expected_app_id,
         retries=args.retries,
         retry_delay=args.retry_delay,
         min_age_seconds=args.min_age_seconds,
@@ -950,43 +1077,60 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
 
+        # One re-audit at most: an INCOMPLETE that can settle gets a bounded
+        # second chance, and still fails if it has not settled by then.
+        passes = 2 if args.all_open_wait_seconds > 0 else 1
+        results: list[dict[str, Any]] = []
         worst = 0
-        results = []
+        unsettled = False
 
-        for number in numbers:
-            result = evaluate_pr(pr=number, **options)
-            results.append({"pr": number, **result})
-            worst = max(worst, EXIT_CODES[result["verdict"]])
+        for attempt in range(passes):
+            results = []
 
-            if not args.json:
-                print(
-                    f"#{number} {result['verdict']} "
-                    f"head={result['head_sha'] or 'UNAVAILABLE'} "
-                    f"mergeable={result['mergeable_state'] or 'UNAVAILABLE'}"
-                    + (
-                        f" merge_ref_fresh={result['merge_ref_fresh']}"
-                        if args.require_test_merge
-                        else ""
+            for number in numbers:
+                result = evaluate_pr(pr=number, **options)
+                results.append({"pr": number, **result})
+
+                if not args.json:
+                    print(
+                        f"#{number} {result['verdict']} "
+                        f"head={result['head_sha'] or 'UNAVAILABLE'} "
+                        f"mergeable={result['mergeable_state'] or 'UNAVAILABLE'}"
+                        f" reason={result.get('reason') or 'NONE'}"
+                        + (
+                            f" merge_ref_fresh={result['merge_ref_fresh']}"
+                            if args.require_test_merge
+                            else ""
+                        )
                     )
-                )
+
+            worst, unsettled = _aggregate(results)
+
+            if worst == 0 or not unsettled or attempt == passes - 1:
+                break
+
+            print(
+                "ALL-OPEN: every remaining verdict is a settleable "
+                f"INCOMPLETE; re-auditing in {args.all_open_wait_seconds}s",
+                file=sys.stderr,
+            )
+            time.sleep(args.all_open_wait_seconds)
 
         if args.json:
             print(json.dumps(results, ensure_ascii=False, indent=2))
 
-        # Repository-level evidence audit, not a per-pull-request health gate.
-        # An individual pull request may legitimately lack runs, carry a stale
-        # head or sit behind a merge conflict; reporting that is the point. Only
-        # unavailable global evidence -- the open-pull-request list above, or
-        # the declared context inventory inside evaluate_pr -- is a failure, and
-        # both of those paths return 2 before reaching this line.
+        # Every listed pull request is audited and the worst result is the
+        # exit code. Printing the worst result and returning 0 is what made
+        # this audit pass while nothing had been audited.
         print(
             "ALL-OPEN SUMMARY: "
             f"pull_requests={len(results)} "
             f"worst_per_pull_request={worst} "
-            "verdict=REPORTED",
+            f"verdict={'EXECUTED' if worst == 0 else 'NOT-EXECUTED'}",
             file=sys.stderr,
         )
-        return 0
+
+        return worst
 
     result = evaluate_pr(pr=args.pr, **options)
 

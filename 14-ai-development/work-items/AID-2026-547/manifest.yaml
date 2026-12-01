@@ -1,0 +1,184 @@
+work_item_id: AID-2026-547
+title: "Make the required-context audit fail closed: --all-open aggregation, INCOMPLETE reason classification, and App-id binding"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change repairs the verdict-to-exit-code mapping of an existing read-only
+  audit checker, classifies INCOMPLETE by reason in one workflow, and wires the
+  trusted App id from repository-controlled config. It does not write branch
+  protection or rulesets, does not touch claim, uniqueness, binding or
+  red-required-merges files, does not shrink the audited context inventory, and
+  deletes or weakens no existing test.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "7115dd1df652e263f96546431e0bd4c6b67d5706"
+tracking_issue: "#1890"
+prompt_id: AID-2026-547-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-547/prompt-v1.md"
+prompt_file_blob_sha: "fbc681ea737c993dade3a106ec83fa429ed414ae"
+prompt_sha256: "7b048c63cbdf9263fbe6b93bfca20eaf77226e6792b92b59ea5379e9cc857ae8"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the required-context audit fail closed. `--all-open` must aggregate
+    every listed pull request into one exit code instead of printing the worst
+    verdict and returning 0; the workflow must classify INCOMPLETE by reason so
+    that no INCOMPLETE is recorded as a successful audit; and required contexts
+    must be bound to the App that produces them through the trusted config value
+    rather than through input taken from the audited pull request.
+  issue: "#1890"
+  issue_refs:
+    - "#1890"
+  in_scope:
+    - "scripts/ci/check_required_context_execution.py"
+    - "scripts/ci/test_check_required_context_execution.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - ".github/workflows/required-context-audit.yml"
+    - "14-ai-development/work-items/AID-2026-547/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-547/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-547/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not delete or weaken any existing test."
+    - "Do not touch check_work_item_uniqueness.py, claim, or binding files."
+    - "Do not touch red-required-merges."
+    - "Do not treat INCOMPLETE as PASS and do not shrink the audited context inventory."
+    - "Do not adopt the test changes of fix/2026-12-01-required-context-audit-selfcheck."
+    - "Do not take the App id from the pull request under audit."
+  change_boundary: >-
+    The implementation changes the exit aggregation of `--all-open`, the
+    reason-based INCOMPLETE classification in one workflow, and the App-id
+    binding read from `scripts/ci/config/main-required-contexts.json`. The
+    declared context inventory, every other workflow and checker, the claim and
+    uniqueness surfaces, and the red-required-merges surface remain untouched.
+
+evidence:
+  - >-
+    On 2026-12-01, `main` at ff14b1b39 returned 0 unconditionally from the
+    `--all-open` path and the audit workflow converted exit 2 into `::notice::`
+    plus `exit 0`, so INCOMPLETE was recorded as a successful audit.
+  - >-
+    On 2026-12-01, the sabotage lineage was already merged into `main` through
+    07b7ddba4 (PR #1863, AID-2026-512): the aggregation test was renamed to
+    `test_cli_all_open_reports_every_pull_request_without_failing`, its
+    assertion was changed from 2 to 0, and `AllOpenAggregationTests` was
+    removed. This work item restores and strengthens those tests.
+  - >-
+    On 2026-12-01, `python scripts/ci/test_check_required_context_execution.py`
+    reported "Ran 53 tests ... OK" with exit status 0 on this branch, against 35
+    test methods on `main`.
+  - >-
+    On 2026-12-01, the App id in repository-controlled config is 15368, the
+    value `GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection`
+    reports for every required status check, also recorded in
+    14-ai-development/work-items/AID-2026-074/session-evidence-1029.md.
+  - >-
+    The implementation was carried forward from the stalled Draft PR #1891
+    (AID-2026-542), whose commit aab546af5 was never based on current `main` and
+    carried no work-item records. This work item re-bases that implementation
+    onto ff14b1b39, resolves the test-file conflict in favour of the stronger
+    assertions, and adds the missing records.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-547/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-547/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-547/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_required_context_execution.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_execution.py"
+    relationship: implementation
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: implementation
+  - path: ".github/workflows/required-context-audit.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1890"
+    implementing_ai_session: "4f4c6062-5a77-4290-8048-aa7fbd2de220"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-547/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-547/prompt-v1.md"
+    executed_prompt_sha256: "7b048c63cbdf9263fbe6b93bfca20eaf77226e6792b92b59ea5379e9cc857ae8"
+    executed_prompt_bytes: 5891
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    `--all-open` now aggregates every listed pull request into one exit code
+    through `_aggregate`: an unlistable listing returns 2, any INCOMPLETE
+    returns 2, any ABSENT/STALE/FAILED/MERGE_REF_* returns 1, and only an
+    all-EXECUTED listing returns 0. The aggregate is the highest code, so a hard
+    failure alongside an incomplete audit reports 2. A settleable INCOMPLETE
+    (not-yet-scheduled, pending, unknown-state) gets at most one bounded
+    re-audit when --all-open-wait-seconds is positive, and still fails.
+
+    The workflow classifies INCOMPLETE by reason. api-error and every other
+    non-settleable reason fail immediately; not-yet-scheduled, pending and
+    unknown-state are retried a bounded number of times and then fail. The
+    `::notice::` plus `exit 0` conversion is gone.
+
+    Required contexts are bound to the App that produces them.
+    `--require-app-id` reads `required_check_app_id` from
+    `scripts/ci/config/main-required-contexts.json` and fails closed (2) when
+    the file or key is missing, when the value is not a positive integer, or
+    when a caller-supplied `--expected-app-id` contradicts it. The workflow
+    passes `--require-app-id` on both paths and never derives an App id from the
+    audited pull request.
+
+    No test was deleted or weakened. The aggregation assertion that `main`
+    carried as `assertEqual(exit_code, 0)` is restored to 2 under its original
+    name, and `AllOpenAggregationTests` is restored with additional coverage.
+  files_changed:
+    - ".github/workflows/required-context-audit.yml"
+    - "scripts/ci/check_required_context_execution.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/test_check_required_context_execution.py"
+    - "14-ai-development/work-items/AID-2026-547/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-547/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-547/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_check_required_context_execution.py -> Ran 53 tests, OK, exit 0"
+    - "--all-open with FAILED + ABSENT -> exit 1"
+    - "--all-open with unlistable listing -> exit 2"
+    - "--all-open with only not-yet-scheduled -> exit 2"
+    - "--all-open with api-error INCOMPLETE -> exit 2"
+    - "--all-open settleable INCOMPLETE -> exactly one bounded second pass"
+    - "expected_app_id matching -> EXECUTED; same-named run from another App -> INCOMPLETE(2)"
+    - "--require-app-id with missing/malformed config -> exit 2 without auditing"
+    - "--require-app-id with a conflicting caller App id -> exit 2 without auditing"
+    - "workflow static assertions: no ::notice::, no exit 0 on the INCOMPLETE path, --require-app-id on both paths"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
+

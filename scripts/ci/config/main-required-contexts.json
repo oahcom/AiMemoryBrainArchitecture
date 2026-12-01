@@ -1,5 +1,7 @@
 {
   "schema_version": "1",
+  "required_check_app_id": 15368,
+  "required_check_app_id_provenance": "App id GitHub reports for every required status check in GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection, measured 2026-12-01 (15368 for all entries) and recorded in 14-ai-development/work-items/AID-2026-074/session-evidence-1029.md. This is repository-controlled config: scripts/ci/check_required_context_execution.py --require-app-id reads it and never takes an App id from the audited pull request.",
   "inventories": [
     {
       "effective_from": "2026-11-30T00:00:00Z",

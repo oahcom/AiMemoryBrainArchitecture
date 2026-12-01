@@ -1,14 +1,23 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts.
+# Read-only drift alarm for the required contexts.
 #
 # Pull requests are audited individually. Scheduled and manually dispatched
 # runs retain the repository-wide open-PR audit.
 #
-# INCOMPLETE is provisional evidence, not a successful audit. On the
-# pull_request path it is reported as a notice to avoid making a newly-created
-# or newly-updated PR red while required checks are still being scheduled.
-# ABSENT and all other exit-1 verdicts remain failures.
+# INCOMPLETE is provisional evidence, never a passing audit. The checker's exit
+# code is classified by reason:
+#
+#   EXECUTED                                    -> the audit passed
+#   INCOMPLETE / not-yet-scheduled | pending |
+#     unknown-state                             -> bounded retry, then failure
+#   INCOMPLETE / api-error and every other
+#     INCOMPLETE                                -> failure immediately
+#   ABSENT / STALE / FAILED / MERGE_REF_*       -> failure
+#
+# The App that must produce each required context comes from repository config
+# (`--require-app-id` reads scripts/ci/config/main-required-contexts.json) and is
+# never taken from the pull request under audit.
 #
 # This workflow is not itself a required context and does not replace any
 # branch-protection checks.
@@ -45,20 +54,41 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUDIT_ATTEMPTS: "3"
+          AUDIT_DELAY_SECONDS: "120"
         shell: bash
         run: |
           set +e
-          python3 scripts/ci/check_required_context_execution.py \
-            --pr "$PR_NUMBER" \
-            --require-test-merge
-          audit_status=$?
+          for attempt in $(seq 1 "$AUDIT_ATTEMPTS"); do
+            output=$(python3 scripts/ci/check_required_context_execution.py \
+              --pr "$PR_NUMBER" \
+              --require-test-merge \
+              --require-app-id 2>&1)
+            audit_status=$?
+            printf '%s\n' "$output"
+
+            if [ "$audit_status" -eq 0 ]; then
+              exit 0
+            fi
+
+            audit_reason=$(printf '%s\n' "$output" | sed -n 's/^Reason: //p' | head -n 1)
+
+            # Only a reason that can settle on its own earns another attempt.
+            case "$audit_reason" in
+              not-yet-scheduled|pending|unknown-state) ;;
+              *) break ;;
+            esac
+
+            if [ "$attempt" -ge "$AUDIT_ATTEMPTS" ]; then
+              break
+            fi
+
+            echo "::warning::Required Context Audit is INCOMPLETE (${audit_reason}) for PR #${PR_NUMBER}; retrying in ${AUDIT_DELAY_SECONDS}s (attempt ${attempt}/${AUDIT_ATTEMPTS})."
+            sleep "$AUDIT_DELAY_SECONDS"
+          done
           set -e
 
-          if [ "$audit_status" -eq 2 ]; then
-            echo "::notice::Required Context Audit is INCOMPLETE for PR #${PR_NUMBER}; evidence is not yet sufficient to declare missing execution."
-            exit 0
-          fi
-
+          echo "::error::Required Context Audit did not pass for PR #${PR_NUMBER} (exit ${audit_status}, reason=${audit_reason:-none}). INCOMPLETE is not a successful audit."
           exit "$audit_status"
 
       - name: Audit every open pull request
@@ -69,4 +99,6 @@ jobs:
         run: |
           python3 scripts/ci/check_required_context_execution.py \
             --all-open \
-            --require-test-merge
+            --require-test-merge \
+            --require-app-id \
+            --all-open-wait-seconds 120
