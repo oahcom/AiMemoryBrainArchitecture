@@ -30,6 +30,8 @@ import secrets
 import sys
 import urllib.error
 import urllib.request
+
+import yaml
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -466,6 +468,72 @@ def publish_candidate(api, *, base_sha: str, record_path: str, record_text: str,
     return commit["sha"]
 
 
+def verify_candidate_record(
+    api,
+    *,
+    candidate_sha: str,
+    work_item_id: str,
+    record_path: str,
+) -> None:
+    """Step 2b: refuse to publish a candidate that cannot carry its own record.
+
+    A claim ref is immutable, so a ref published over a commit without a
+    readable record can never be repaired: every branch that later cites the
+    id stays red forever. The commit is therefore re-read from GitHub and the
+    record is parsed back before the ref is created.
+    """
+    status, commit = api.call("GET", api.repo_path(f"/git/commits/{candidate_sha}"))
+    if status != 200 or not isinstance(commit, dict):
+        raise ApiError(f"cannot read candidate commit {candidate_sha}: HTTP {status}")
+
+    tree_sha = commit.get("tree", {}).get("sha")
+    if not isinstance(tree_sha, str):
+        raise ApiError(f"candidate commit {candidate_sha} carries no tree")
+
+    status, tree = api.call("GET", api.repo_path(f"/git/trees/{tree_sha}?recursive=1"))
+    if status != 200 or not isinstance(tree, dict):
+        raise ApiError(f"cannot read candidate tree {tree_sha}: HTTP {status}")
+    if tree.get("truncated"):
+        raise ApiError(f"candidate tree {tree_sha} listing is truncated")
+
+    entries = {
+        item.get("path"): item.get("sha")
+        for item in tree.get("tree", [])
+        if item.get("type") == "blob"
+    }
+    blob_sha = entries.get(record_path)
+    if not isinstance(blob_sha, str):
+        raise ApiError(f"candidate does not contain {record_path}")
+
+    try:
+        record = yaml.safe_load(_blob_text(api, blob_sha))
+    except yaml.YAMLError as exc:
+        raise ApiError(f"candidate record is not valid YAML: {exc}") from exc
+    if not isinstance(record, dict):
+        raise ApiError("candidate record is not a mapping")
+
+    if record.get("work_item_id") != work_item_id:
+        raise ApiError(
+            f"candidate record ID {record.get('work_item_id')!r} != {work_item_id!r}"
+        )
+    if record.get("status") != "CLAIMED":
+        raise ApiError(f"candidate record status {record.get('status')!r} is not CLAIMED")
+
+    provenance = record.get("provenance")
+    if not isinstance(provenance, dict):
+        raise ApiError("candidate record has no provenance")
+    if provenance.get("kind") != "live_claim":
+        raise ApiError(f"candidate provenance kind {provenance.get('kind')!r} is not live_claim")
+    if provenance.get("claim_ref") != CLAIM_REF_PREFIX + work_item_id:
+        raise ApiError(
+            f"candidate provenance claim_ref {provenance.get('claim_ref')!r} does not name this id"
+        )
+    if provenance.get("claim_commit") != "SELF":
+        raise ApiError("candidate provenance claim_commit is not SELF")
+    if provenance.get("claim_commit_derivation") != "ref_object_sha":
+        raise ApiError("candidate provenance derivation is not ref_object_sha")
+
+
 def read_existing_claim(api, claim_ref: str) -> dict:
     """Step 5: read-only inspection of the ref that beat us."""
     suffix = claim_ref[len("refs/heads/") :]
@@ -553,6 +621,12 @@ def claim(
         record_text=record_text,
         message=f"claim({work_item_id}): create-only claim record",
     )
+    verify_candidate_record(
+        api,
+        candidate_sha=candidate_sha,
+        work_item_id=work_item_id,
+        record_path=record_path,
+    )
     status, created = api.call(
         "POST",
         api.repo_path("/git/refs"),
@@ -579,9 +653,14 @@ def claim(
     }
 
     if verdict == "CLAIMED":
+        created_sha = create_body.get("object", {}).get("sha", candidate_sha)
+        if created_sha != candidate_sha:
+            raise ApiError(
+                f"created claim ref points at {created_sha}, not the verified candidate {candidate_sha}"
+            )
         report.update(
             result="CLAIMED",
-            claim_commit=create_body.get("object", {}).get("sha", candidate_sha),
+            claim_commit=created_sha,
             principal=principal,
             expires_at=rfc3339(expires_at),
         )
