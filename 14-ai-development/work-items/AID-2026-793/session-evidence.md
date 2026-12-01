@@ -16,8 +16,8 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-602/session-evidence.md"
-        - "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-793/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
       revocation: null
 
     evidence_verification:
@@ -43,7 +43,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-602"
+      - "AID-2026-793"
       - "AuthoritativeForgetFence"
       - "D_AUTHORITY_ISSUER"
       - "AuthorityRestoreGate"
@@ -54,7 +54,7 @@ document_metadata:
 
 # Session role / use case
 
-This session record documents the AI-assisted implementation work for AID-2026-602.
+This session record documents the AI-assisted implementation work for AID-2026-793.
 
 The work corrects the SQLite authoritative Forget Fence implementation so that D remains the sole issuer of logical Fence generation and commit cursor values, while storage persists and validates namespace-specific projections without independently maintaining authority sequences.
 
@@ -70,7 +70,7 @@ The authorized implementation scope was restricted to:
 
 The authorization record is:
 
-`14-ai-development/work-items/AID-2026-602/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-793/prompt-v1.md`
 
 The implementation addressed the following requirements:
 
@@ -159,7 +159,7 @@ The implementing AI session identifier is `NOT_AVAILABLE`. No platform-side sess
 
 The authorization prompt snapshot is:
 
-`14-ai-development/work-items/AID-2026-602/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-793/prompt-v1.md`
 
 The prompt file records the authorized scope and constraints. It is not asserted to be a byte-for-byte copy of the original platform execution input.
 
