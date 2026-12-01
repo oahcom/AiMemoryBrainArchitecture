@@ -116,7 +116,7 @@ review:
   required: true
   status: BLOCKED
   implementation_identity: "6b093317-85b8-83ec-9aa9-91b47ca5f770"
-  reviewer_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2026-415/review-r9-exact-head.md"
     - "14-ai-development/work-items/AID-2026-415/review-contract-reference.md"

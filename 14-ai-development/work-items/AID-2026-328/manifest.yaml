@@ -108,3 +108,14 @@ implementation:
     - "T-f: substitute a different baseline path"
     - "Existing manifest blob-pin checker self-check"
     - "Existing bilingual gate self-check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

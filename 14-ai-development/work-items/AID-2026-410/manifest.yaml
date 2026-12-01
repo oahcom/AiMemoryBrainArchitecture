@@ -148,7 +148,9 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
-
+  # Legacy review-node content preserved verbatim:
+  # review: PENDING
+  # 
 carrier:
   branch: PENDING
   pull_request: PENDING

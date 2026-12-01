@@ -156,7 +156,18 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
   summary: Restore only five I policy/contract sources justified by F4/F6/F7, add a bounded README, and record exact source/new/frontmatter blob evidence.
 review:
-  status: NOT_ASSIGNED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
 acceptance:
   status: NOT_ACCEPTED
   owner_acceptance_count: 0

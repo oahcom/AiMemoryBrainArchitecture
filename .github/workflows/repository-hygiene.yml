@@ -246,6 +246,9 @@ jobs:
           python3 -m unittest discover \
             -s scripts/ci/tests \
             -p "test_review_contract_baseline.py"
+          python3 -m unittest discover \
+            -s scripts/ci/tests \
+            -p "test_migrate_review_contract.py"
 
       - name: Self-check manifest blob-pin base resolution and negative assertion
         run: |

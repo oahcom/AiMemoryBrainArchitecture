@@ -119,6 +119,13 @@ session_evidence:
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-210/session-evidence.md"
 
+documentation:
+  - path: "07-agent-integration/inference-boundary-model.md"
+    relationship: design
+  - path: "07-agent-integration/telemetry-model.md"
+    relationship: design
+  - path: "00-governance/bilingual-documentation-policy.md"
+    relationship: normative
 review:
   required: true
   status: PENDING
@@ -129,10 +136,3 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
-documentation:
-  - path: "07-agent-integration/inference-boundary-model.md"
-    relationship: design
-  - path: "07-agent-integration/telemetry-model.md"
-    relationship: design
-  - path: "00-governance/bilingual-documentation-policy.md"
-    relationship: normative

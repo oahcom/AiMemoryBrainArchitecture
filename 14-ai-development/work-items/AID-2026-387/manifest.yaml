@@ -102,7 +102,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: "Independent review has not been performed; implementation session identity is not recorded."
