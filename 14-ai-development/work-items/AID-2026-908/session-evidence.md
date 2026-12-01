@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-905 Session Evidence
+# AID-2026-908 Session Evidence
 
 ## Session role / use case
 
@@ -49,14 +49,20 @@ Coordinator edits to delivered code, complete list:
 
 No logic was authored or repaired by the coordinator.
 
-## Identifier allocation (renumbered three times before commit)
+## Identifier allocation (renumbered four times before commit)
 
 | Attempt | Outcome |
 |---|---|
 | `AID-2026-792` | Already claimed by PR 1980. Renumbered. |
 | `AID-2026-902` | Claimed by a concurrent lane within seconds of the local `ls-remote`. Renumbered. |
 | `AID-2026-904` | Claimed by PR 1988 (`docs/m14-domain-model-phase-fold`). Renumbered. |
-| `AID-2026-905` | Free at last check (`git ls-remote --heads origin "refs/heads/aid-claims/*"`, max observed 904). **Not claimed**: the GitHub API returned HTTP 403 (token quota exhausted) and PR creation/patching was frozen by an operator order. |
+| `AID-2026-905` | **Collided with another lane's claim** (`ses_dcdff3c9df`, ruling-2/3 status upgrade; `refs/heads/aid-claims/AID-2026-905` and `-906` both existed). The local directory was my own unclaimed self-allocated number and would have clashed. Renumbered to `AID-2026-908`. |
+| `AID-2026-908` | Free at last check (`git ls-remote --heads origin "refs/heads/aid-claims/AID-2026-908"` returned nothing; highest claim refs observed were 905/906). **Not claimed**: the GitHub API returned HTTP 403 (token quota exhausted) and PR creation/patching was frozen by an operator order. |
+
+Change record for the 905 → 908 rename: the original `AID-2026-905` conflicted with another lane's
+claim, so this work item was rebound to `AID-2026-908`. The rename is content-equivalent — only the
+identifier string and the four prompt hashes changed; no source file, test or matrix row was
+touched. 29 identifier occurrences were replaced across 8 files.
 
 The A claim and the PR body still need the one-shot follow-up recorded in
 `D:\code\opencode-supervisor\PENDING_QUOTA_ACTIONS.md`.

@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-905 — Authority status register (不作为依据 / 待撤回)
+# AID-2026-908 — Authority status register (不作为依据 / 待撤回)
 
 Purpose: record what is **not** a valid authority claim, so no downstream document silently adopts
 one. This is a register, not an adjudication. Nothing outside this work item is edited.
@@ -84,7 +84,9 @@ are registered here only so they are not mistaken for evidence.
 
 ## E. This work item's own compliance
 
-- `git grep -n "OWNER_RULING_20261201"` in this branch: **0 hits**.
+- `git grep -n "OWNER_RULING_20261201"` in this branch returns exactly **two** hits, both inside this
+  register (the heading of section A and this line). No other file in this work item references the
+  file, and no file in this work item cites it as authority.
 - `git grep -n "DECIDED" -- "*.md"`, filtered to lines also mentioning `1.2.17`: **0 hits**.
 - The deviation matrix cites PR `#2062` **only** as the source of candidate text it was compared
   against, with a provenance note; it asserts no approval and no `DECIDED` status.
