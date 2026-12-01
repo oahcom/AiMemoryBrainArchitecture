@@ -40,8 +40,6 @@ F 节标题声明 58 处约束，其实测数据行也为 58 行：RecoveryJoin 
 
 Summary 中的 5506 个去重三元组、5599 处声明和另外登记的 93 处，继续作为原始聚合声明保留。它们不能与实测的 5613 个物理章节数据行混为一谈。物理审计行数以实测值为准；原始 Summary 数值仍可引用，但只能按照其声明的聚合口径解释（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 
-将以下章节追加到文件末尾，位于现有 `## Open questions for Owner H` 之后：
-
 ## 如何阅读本表
 
 A 节是 `88bf4875` 的原始审计，原样保留。B–G 节审计 `#500` 合并的 30 个 schema，按协议家族分组。每个家族小节先给出家族级裁定——即得出逐行结论所依据的 schema 解读。其后的行是该裁定在每个 `(schema, pointer, constraint)` 三元组上的投影：裁定是判断，投影只是记账。若某字段语义与家族通例不同（条件分支、已被取代的修订、显式允许为空），该行单独给出裁定。
@@ -5767,6 +5765,7 @@ C 节实测盘点覆盖 18 个 Unified schema 构件。各构件实测数据行�
 这一结构分叉不会取消或使非空约束审计结果失效。审计结论仍然是：按照已记录的非空约束，被审计的字段和声明不能合法为空。另一方面，条件要求与 I 分支定义之间的字段名一致性仍然存在分叉，状态为 OPEN。非空约束覆盖和结构字段名一致性属于不同的审计发现；两者互不抵消（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
 
 该字段名差异登记为尚未解决的 schema 缺陷。修正需要单独的 schema 变更及 Owner 裁定；本审计章节不提供或暗示任何 schema 修正（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+PR #1999 已提交独立勘误 errata-01（Draft/Informative，未获 Owner 裁定）；若先合入，本处分叉关闭，:2557 须重测。
 
 ### 候选基线边界
 

@@ -40,8 +40,6 @@ The F-section title declares 58 constraints and its measured rows also total 58:
 
 The Summary's 5506 deduplicated triples, 5599 declared occurrences, and 93 separately registered occurrences remain recorded as their original aggregation declarations. They are not interchangeable with the measured 5613 physical section rows. The measured row count governs physical audit-row accounting; the original Summary values remain citable only with their declared aggregation meaning (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 
-Append the following section at the end of the file, after the existing `## Open questions for Owner H` section:
-
 ## How to read this table
 
 Sections A is the original `88bf4875` audit, kept verbatim. Sections B–G audit the 30 schemas merged by `#500`, grouped by protocol family. Each family section opens with a family-level ruling: the reading of the schemas that produces the per-row verdicts below. The rows are the projection of that ruling onto each `(schema, pointer, constraint)` triple — the ruling is the judgement, the projection is bookkeeping. Where a field's semantics differ from its family (a conditional branch, a superseded revision, an explicit empty allowance), the row carries its own ruling instead.
@@ -5767,6 +5765,7 @@ The 1.2.17 conditional I-branch requirement names `inventory_epoch_ref` (`08-bmc
 This structural divergence does not cancel or invalidate the non-empty-constraint audit result. The audit conclusion remains that the audited fields and declarations cannot legally be empty under their recorded non-empty constraints. Separately, the field-name identity between the conditional requirement and the I-branch definition remains divergent and OPEN. Non-empty constraint coverage and structural field-name consistency are distinct findings; neither finding negates the other (`08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
 
 The field-name discrepancy is registered as an unresolved schema defect. Its correction requires a separate schema change and Owner adjudication; this audit section does not provide or imply a schema correction (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
+PR #1999 separately submitted this schema correction as errata-01 (Draft/Informative; no Owner adjudication). If it merges first, this divergence closes and the :2557 line reference must be re-measured.
 
 ### Candidate boundary
 
