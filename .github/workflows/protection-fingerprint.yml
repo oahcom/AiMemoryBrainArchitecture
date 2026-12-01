@@ -1,5 +1,13 @@
 name: Protection fingerprint
 
+# Detection only. This workflow never writes branch protection and never
+# re-seeds the committed baseline: a baseline that can be rewritten from the
+# live state erases the evidence of a weakening, which is worse than a red
+# gate. Baseline writes require an explicit, local `--write` run whose
+# monotone guard refuses any loosened field unless
+# `--allow-loosening <reason>` is passed and the reason is recorded in the
+# commit message.
+
 on:
   push:
     branches:
@@ -45,6 +53,20 @@ jobs:
           set -e
 
           grep '^PROTECTION FINGERPRINT:' "$output_file" >> "$GITHUB_STEP_SUMMARY" || true
+
+          # Make a weakening loud: the counters are easy to skim past, the lost
+          # contexts are not. Exit status is unchanged (the checker owns it).
+          if grep -q '^PROTECTION LOSS:' "$output_file" || grep -q 'DIRECTION=LOOSENED' "$output_file"; then
+            {
+              echo
+              echo '### PROTECTION LOOSENED'
+              echo
+              echo '```text'
+              grep -E '^(PROTECTION LOSS:|LOOSENED |INCOMPARABLE )' "$output_file" || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Branch protection is weaker than the committed baseline; see PROTECTION LOSS / LOOSENED lines above."
+          fi
 
           if grep -Eq '^DEGRADED: /protection returned HTTP (401|403|404)' "$output_file"; then
             diagnostic="The workflow credential cannot read the root branch-protection endpoint. The checker entered summary-only mode, which is INCOMPLETE and must remain failing. Verify that the PROTECTION_FINGERPRINT_TOKEN repository secret contains a credential authorized to read GET /repos/${GITHUB_REPOSITORY}/branches/main/protection."

@@ -561,6 +561,37 @@ def format_value(value: Any) -> str:
     return "null" if value is None else canonical_json(value)
 
 
+def monotonicity_violations(
+    recorded: dict[str, Any], live: dict[str, Any]
+) -> list[str]:
+    """Every way writing `live` over `recorded` would weaken the baseline.
+
+    A baseline is an authoritative record of protection that was *observed*.
+    Overwriting it with a weaker live state destroys the only evidence that the
+    weakening happened, so `--write` is monotone: only unchanged or tightened
+    fields may be recorded. A field whose type changed cannot be classified, and
+    that is reported as a violation rather than guessed.
+    """
+    violations = []
+    for field in FINGERPRINT_FIELDS:
+        old, new = recorded[field], live[field]
+        if type(old) is not type(new):
+            violations.append(
+                f"INCOMPARABLE {field}: recorded={format_value(old)} "
+                f"live={format_value(new)} (field type changed)"
+            )
+            continue
+        direction = classify_field(field, old, new)
+        if direction == "LOOSENED":
+            violations.append(
+                f"LOOSENED {field}: recorded={format_value(old)} "
+                f"live={format_value(new)}"
+            )
+    missing = sorted(set(recorded["contexts"]) - set(live["contexts"]))
+    if missing:
+        violations.append("PROTECTION LOSS: " + ", ".join(missing))
+    return violations
+
 def compare(
     recorded: dict[str, Any],
     live: dict[str, Any],
@@ -659,6 +690,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--endpoint", choices=("auto", "full", "summary"), default="auto"
     )
     parser.add_argument("--write", action="store_true")
+    parser.add_argument(
+        "--allow-loosening",
+        metavar="REASON",
+        default=None,
+        help=(
+            "Force --write over a loosened live state. The reason is printed "
+            "and must be repeated in the commit message; without it a "
+            "loosening write is refused."
+        ),
+    )
     parser.add_argument("--experiment-pr")
     parser.add_argument("--experiment-head")
     parser.add_argument("--experiment-run")
@@ -812,6 +853,33 @@ def main(
                     file=sys.stderr,
                 )
                 return 2
+
+            # Monotone guard: a baseline records protection that was observed.
+            # Writing a weaker live state over it would erase the evidence of
+            # the weakening and turn every later verification green.
+            destination = Path(args.fingerprint)
+            if destination.exists():
+                recorded = load_baseline_document(destination)["fingerprint"]
+                violations = monotonicity_violations(recorded, live_full)
+                if violations:
+                    for line in violations:
+                        print(line)
+                    reason = (args.allow_loosening or "").strip()
+                    if not reason:
+                        print(
+                            "PROTECTION WRITE REFUSED: recorded="
+                            f"{len(recorded['contexts'])} context(s) live="
+                            f"{len(live_full['contexts'])} context(s); "
+                            "拒绝以宽松值覆盖基线. Pass "
+                            "--allow-loosening <reason> to force the write.",
+                            file=sys.stderr,
+                        )
+                        return 1
+                    print(
+                        f"PROTECTION WRITE FORCED: --allow-loosening {reason!r}; "
+                        f"recorded={len(recorded['contexts'])} context(s) "
+                        f"live={len(live_full['contexts'])} context(s)"
+                    )
 
             _write_live_baseline(
                 args.fingerprint,

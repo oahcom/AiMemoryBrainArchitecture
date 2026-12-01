@@ -704,6 +704,64 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(err2, "")
         self.assertEqual(first_bytes, second_bytes)
 
+    def test_write_refuses_to_record_a_loosened_live_state(self):
+        loosened = payload()
+        loosened["required_status_checks"]["strict"] = False
+        loosened["required_status_checks"]["contexts"] = list(CONTEXTS[:3])
+        loosened["required_status_checks"]["checks"] = [
+            {"context": name, "app_id": 15368} for name in CONTEXTS[:3]
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            before = path.read_bytes()
+            code, out, err = self.run_main(
+                [
+                    "--write", "--fingerprint", str(path),
+                    "--experiment-pr", EXPERIMENT["pr"],
+                    "--experiment-head", EXPERIMENT["head"],
+                    "--experiment-run", EXPERIMENT["run"],
+                    "--experiment-date", EXPERIMENT["date"],
+                ],
+                fetcher=lambda repo, branch, token: loosened,
+            )
+            after = path.read_bytes()
+        self.assertEqual(code, 1)
+        self.assertEqual(before, after)
+        self.assertIn("LOOSENED strict:", out)
+        self.assertIn("PROTECTION LOSS:", out)
+        self.assertIn("PROTECTION WRITE REFUSED", err)
+        self.assertIn("拒绝以宽松值覆盖基线", err)
+
+    def test_allow_loosening_forces_the_write_and_prints_the_reason(self):
+        loosened = payload()
+        loosened["required_status_checks"]["contexts"] = list(CONTEXTS[:3])
+        loosened["required_status_checks"]["checks"] = [
+            {"context": name, "app_id": 15368} for name in CONTEXTS[:3]
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                [
+                    "--write", "--fingerprint", str(path),
+                    "--allow-loosening", "fixture: modelled regression",
+                    "--experiment-pr", EXPERIMENT["pr"],
+                    "--experiment-head", EXPERIMENT["head"],
+                    "--experiment-run", EXPERIMENT["run"],
+                    "--experiment-date", EXPERIMENT["date"],
+                ],
+                fetcher=lambda repo, branch, token: loosened,
+            )
+            written = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertIn("PROTECTION WRITE FORCED:", out)
+        self.assertIn("fixture: modelled regression", out)
+        self.assertEqual(
+            sorted(written["fingerprint"]["contexts"]), sorted(CONTEXTS[:3])
+        )
+
     def test_missing_token_is_exit_two(self):
         code, _, _ = self.run_main(
             ["--endpoint", "full", "--fingerprint", "unused.json"],
