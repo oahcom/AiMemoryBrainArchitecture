@@ -1,0 +1,101 @@
+work_item_id: AID-2026-681
+title: "Executable revocation contract: Unknown is not active, TTL is not sufficient, epoch gaps fail closed"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Adds a fail-closed revocation/epoch gate for cached ALLOW decisions inside memory-authorization; it removes no existing check and is not yet bound to a production transport."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f6"
+tracking_issue: "#[ISSUE_NUMBER]"
+prompt_file: "14-ai-development/work-items/AID-2026-681/prompt-v1.md"
+prompt_sha256: "bbbbc00a4891e1c84e6edf6e61da738a23b16d83a785fb81cb855a144f085da6"
+prompt_file_blob_sha: "3c191877b96e09cdf602e681c881d6e9a156335c"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Materialize contract §9 RevocationState (line 285) and §11 delegation and revocation (lines 291-295) as an executable, fail-closed Rust contract with inline unit tests."
+  in_scope:
+    - "Add crates/memory-authorization/src/revocation.rs with RevocationState, RevocationHandle, RevocationKind, RevocationSnapshot, RevocationVerdict, RevocationError and evaluate_revocation."
+    - "Expose the module through lib.rs with a single mod declaration and one pub use block."
+    - "Add inline revocation_* tests covering Unknown-is-not-active, epoch invalidation, gap resync, TTL insufficiency, cascade, the six handle kinds and the Forget fence namespace separation."
+  out_of_scope:
+    - "Changing memory-domain, ai-memory-adapter, chatgpt-session-ops or any other crate."
+    - "Binding the gate to a production transport, policy service or durable store."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "RevocationState is Active | Revoked | Expired | Unknown and Unknown is not active (line 285)."
+    - "Revocation is a PermissionEpoch-changing event; every decision_epoch below the new epoch is void."
+    - "Epoch gap, offline state or uncertain ordering stops protected operations and requires resynchronization."
+    - "An unexpired TTL is never sufficient; epoch and revocation state are checked first."
+    - "Revoking any upstream handle invalidates every dependent handle in the explicit dependency chain."
+    - "PermissionEpoch and ForgetFenceGeneration are separate typed namespaces and are never compared (line 299)."
+
+evidence:
+  - type: local_verification
+    description: "oc_tools.py cargo-check --worktree <wt> --test -p memory-authorization: cargo test exit=0, 29 passed, 0 failed (7 of them revocation::revocation_tests::revocation_*)."
+    verification_status: VERIFIED
+  - type: local_verification
+    description: "cargo clippy -p memory-authorization --all-targets -- -D warnings: Finished with no warnings. cargo fmt -p memory-authorization -- --check: rc=0."
+    verification_status: VERIFIED
+  - type: line_budget
+    description: "crates/ delta: revocation.rs 393 lines plus 7 added lines in lib.rs = 400 lines of code and tests; AID registration files are not counted."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-681/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-681/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-681/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/revocation.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "M08 subagent session (opencode, memory-authorization partition)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-681/prompt-v1.md"
+    executed_prompt_sha256: "bbbbc00a4891e1c84e6edf6e61da738a23b16d83a785fb81cb855a144f085da6"
+    executed_prompt_bytes: 1563
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-681/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Added crates/memory-authorization/src/revocation.rs and re-exported it from lib.rs; 7 inline tests cover the §9 and §11 obligations."
+  files_changed:
+    - "crates/memory-authorization/src/revocation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+  tests:
+    - "revocation_unknown_is_not_active_or_allowed"
+    - "revocation_advances_epoch_and_invalidates_prior_decisions"
+    - "revocation_gap_and_offline_require_resync"
+    - "revocation_ttl_not_elapsed_is_not_sufficient"
+    - "revocation_cascades_from_upstream_handle"
+    - "revocation_covers_all_six_handle_kinds"
+    - "revocation_epoch_is_not_forget_fence_generation"
+    - "cargo test -p memory-authorization --lib: 29 passed; 0 failed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

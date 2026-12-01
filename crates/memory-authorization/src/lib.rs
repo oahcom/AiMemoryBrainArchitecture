@@ -16,6 +16,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod revocation;
+
+pub use revocation::{
+    evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
+    RevocationState, RevocationVerdict,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
