@@ -554,3 +554,4 @@ Registration boundary: this row records design content, review evidence and a me
 >>>>>>> f378449e1 (docs(roadmap): align 14-crate topology and DDL ownership under Owner Ruling O-6 (#2180) (AID-2026-944))
 >>>>>>> b982c0a82 (docs(work-items): register AID-2026-826 for the O-5 payload binding unit)
 >>>>>>> 18bda0c0c (docs(work-items): register AID-2026-826 for the O-5 payload binding unit)
+| [AID-2026-568](AID-2026-568/manifest.yaml) | Distinguish incomplete Session Evidence API reads from confirmed missing evidence and add GraphQL quota degradation | USER-PRINCIPAL-DELEGATED | GATE/CI/TEST / R1 | IN_PROGRESS | prompt-v1.md — SHA-256 `278c50baf99c5e307adc17670d38a6e7125176de3ee12cc1c1cbbda00af7d0b5` — blob pin `e4224eda12d58729dea2a25dbbd1197d3227d748` — provenance NOT_VERIFIED | NOT_RECORDED | PENDING — NOT_ASSIGNED | NOT_ASSIGNED |

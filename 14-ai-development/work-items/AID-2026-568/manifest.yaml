@@ -1,0 +1,218 @@
+work_item_id: AID-2026-568
+title: "Distinguish incomplete Session Evidence API reads from confirmed missing evidence and add GraphQL quota degradation"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This change corrects the validator's classification of exhausted GitHub API
+  quota and unexpected read failures, and adds GraphQL fallback for Issue
+  timeline and pull-request record reads. It preserves the existing evidence
+  contract and all required evidence rules. No workflow file, threshold,
+  effective date, baseline, branch-protection setting, ruleset or required
+  context declaration is modified.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6d2090fbbc3f3887e4d14fb3d207c5f82781dc11"
+tracking_issue: "NOT_ASSIGNED"
+prompt_id: AID-2026-568-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+prompt_file_blob_sha: "e4224eda12d58729dea2a25dbbd1197d3227d748"
+prompt_sha256: "278c50baf99c5e307adc17670d38a6e7125176de3ee12cc1c1cbbda00af7d0b5"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct the Session Evidence validator's handling of GitHub API quota
+    exhaustion and incomplete remote reads. Ensure that a quota rejection or
+    unexpected exception cannot be reported as a confirmed missing evidence
+    item. Add bounded REST quota retries and GraphQL degradation for Issue
+    timeline and pull-request record reads, preserving the existing evidence
+    contract and fail-closed behavior.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_quota_degradation.py"
+    - "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not relax, remove or redefine any Session Evidence required field."
+    - "Do not change resolvable-reference requirements or Issue/body reference consistency."
+    - "Do not change NONE declaration and NO evidence requirements."
+    - "Do not change LEGACY_UNDECLARED or N/A compatibility behavior."
+    - "Do not change the permanent INCOMPLETE rule for non-empty post_reference_edit_at."
+    - "Do not change workflow files, required-context declarations or their triggers."
+    - "Do not change thresholds, effective dates, baselines, branch protection or rulesets."
+    - "Do not modify the affected pull requests' branches or evidence content."
+    - "Do not introduce quota-dependent test behavior or silently convert incomplete reads into PASS."
+  change_boundary: >-
+    Implementation is limited to the Session Evidence validator and its
+    quota-degradation regression tests. REST remains the primary read
+    transport; exhausted REST reads can degrade to GraphQL using its separate
+    quota budget. When neither transport can establish the required facts,
+    validation remains INCOMPLETE. MISSING is reserved for confirmed content
+    violations. This work item does not alter the evidence contract or any
+    repository enforcement configuration.
+
+evidence:
+  - >-
+    Local reproduction established that Session Evidence was the largest
+    single blocker: 12 of 15 open pull requests were red on this required
+    context.
+  - >-
+    The validator reads Issue timelines and pull-request records through
+    GitHub REST. Once the REST budget was exhausted, GitHub returned HTTP 403
+    with the response body "API rate limit exceeded for user ID 81014746".
+  - >-
+    The single-pull-request execution path caught IncompleteValidationError
+    through its ValidationError base class and printed a concrete MISSING
+    diagnostic followed by AI-SESSION-EVIDENCE: MISSING and exit code 1.
+    This incorrectly represented an inability to complete remote validation
+    as a confirmed content violation.
+  - >-
+    The resulting false MISSING verdict caused authors to edit already-correct
+    pull-request bodies and consume additional API quota without resolving
+    the underlying failure. The 12 affected pull requests and the
+    GraphQL-degradation blocker associated with #1921 / AID-2026-503 and
+    #1860 compounded the quota contention.
+  - >-
+    The implementation now catches IncompleteValidationError before
+    ValidationError in main(), emits INCOMPLETE diagnostics and
+    AI-SESSION-EVIDENCE: INCOMPLETE, and exits 2. Unexpected exceptions
+    likewise produce INCOMPLETE and exit 2 rather than MISSING.
+  - >-
+    HTTP 403 responses containing "rate limit" are classified as quota
+    rejections, alongside HTTP 429. Retry-After is honored, bounded
+    exponential backoff is retained, and exhausted diagnostics identify
+    rate limiting and retryability.
+  - >-
+    Issue timeline reads degrade from REST to paginated GraphQL
+    timelineItems(itemTypes:[CROSS_REFERENCED_EVENT]). Pull-request record
+    reads degrade to a GraphQL pullRequest query. Both fallback paths emit
+    SESSION-EVIDENCE SOURCE: GraphQL diagnostics.
+  - >-
+    REST and GraphQL use separate quota budgets. If both transports fail,
+    the resulting INCOMPLETE diagnostic identifies both failure causes.
+  - >-
+    The existing evidence contract remains unchanged: required fields,
+    resolvable references, issue_refs subset of the pull-request body,
+    NONE with NO, LEGACY_UNDECLARED with N/A, and permanent INCOMPLETE
+    when post_reference_edit_at is non-empty.
+  - >-
+    Added tests/session_evidence/test_quota_degradation.py with 11 regression
+    tests covering GraphQL timeline equivalence, REST-to-GraphQL degradation,
+    pagination, pull-request GraphQL fallback, dual-transport failure,
+    quota classification, unexpected exceptions, genuine missing evidence,
+    undeclared Issue fixtures and HTTP 403 rate-limit classification.
+  - >-
+    The quota-rejection regression was mutation-checked: mapping quota
+    rejection to PASS with exit 0 without judging evidence causes
+    test_quota_rejection_is_incomplete_and_never_missing to fail. Restoring
+    the implementation returns the suite to OK. This mutation check is
+    documented in the test module docstring.
+  - >-
+    Executed python -m unittest discover -s tests/session_evidence -p
+    "test_*.py": 267 tests, OK. The previous suite contained 256 tests.
+  - >-
+    Pull request #1953 is on branch fix/session-evidence-quota-incomplete,
+    based on 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11, with head
+    ae05a262785f24149a67171972983e5954dc893f. The measured implementation
+    diff contains two files, +798/-13.
+  - >-
+    No workflow file, threshold, effective date, baseline, branch-protection
+    setting, ruleset or required-context declaration is touched.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: implementation
+  - path: "tests/session_evidence/test_quota_degradation.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    executed_prompt_sha256: "278c50baf99c5e307adc17670d38a6e7125176de3ee12cc1c1cbbda00af7d0b5"
+    executed_prompt_bytes: "7207"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Corrected the Session Evidence validator's verdict mapping so that
+    incomplete remote validation cannot be reported as a confirmed missing
+    evidence item. IncompleteValidationError is now handled before its
+    ValidationError base class. The validator prints INCOMPLETE diagnostics,
+    writes AI-SESSION-EVIDENCE: INCOMPLETE and exits 2. Unexpected exceptions
+    also produce INCOMPLETE rather than MISSING.
+
+    Classified HTTP 403 responses containing "rate limit" as quota
+    rejections, alongside HTTP 429. Preserved Retry-After handling and
+    bounded exponential backoff. Exhausted retry diagnostics explicitly
+    identify rate limiting and retryability.
+
+    Added GraphQL degradation for Issue timeline reads using paginated
+    timelineItems(itemTypes:[CROSS_REFERENCED_EVENT]) and for pull-request
+    record reads using a GraphQL pullRequest query. Both paths identify
+    their source as GraphQL. If both transports fail, the INCOMPLETE
+    diagnostic preserves both causes.
+
+    Added 11 regression tests in test_quota_degradation.py. Verified
+    equivalence of GraphQL timeline resolution, fallback behavior,
+    pagination, quota classification, genuine MISSING behavior, unexpected
+    exception handling and fail-closed behavior.
+
+    The complete Session Evidence suite ran 267 tests successfully.
+    A mutation check demonstrated that incorrectly mapping quota rejection
+    to PASS is detected by the regression suite.
+
+    The evidence contract and all enforcement configuration remain unchanged.
+  files_changed:
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_quota_degradation.py"
+    - "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest discover -s tests/session_evidence -p \"test_*.py\" -> 267 tests, OK"
+    - "Mutation check: mapping quota rejection to PASS causes test_quota_rejection_is_incomplete_and_never_missing to fail; restoring the implementation returns the suite to OK."
+    - "11 new regression tests in tests/session_evidence/test_quota_degradation.py."
+    - "Exact-Head CI verification: PENDING."
+    - "Independent exact-Head review: PENDING."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
