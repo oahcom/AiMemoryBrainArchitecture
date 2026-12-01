@@ -159,7 +159,7 @@ acceptance_criteria:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_ASSIGNED
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: "Independent exact-Head review has not been recorded."

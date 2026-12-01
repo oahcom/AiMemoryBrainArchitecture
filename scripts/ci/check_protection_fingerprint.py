@@ -46,7 +46,7 @@ UNVERIFIABLE_FIELDS = (
 )
 SUMMARY_FIELDS = ("enabled", "contexts", "enforcement_level")
 ENFORCEMENT_RANK = {"off": 0, "non_admins": 1, "everyone": 2}
-FALLBACK_HTTP_STATUSES = {401, 403, 404}
+FALLBACK_HTTP_STATUSES = {401, 403, 404, 429}
 GRAPHQL_VERIFIABLE_FIELDS = (
     "strict", "contexts", "enforce_admins",
     "required_conversation_resolution", "required_pull_request_reviews",
@@ -758,16 +758,18 @@ def main(
             selected_endpoint = "summary"
 
         else:
-            # auto: try the complete endpoint first; only auth/visibility statuses degrade.
+            # auto: try the complete endpoint first; auth/visibility errors degrade.
+            # HTTP 429 also degrades: REST quota is exhausted, while GraphQL uses
+            # an independent rate-limit bucket.
             try:
                 full_payload = payload_fetcher(args.repo, args.branch, token)
             except ApiError as exc:
                 if exc.status not in FALLBACK_HTTP_STATUSES:
                     raise
                 degraded = True
-                if exc.status == 403:
+                if exc.status in (403, 429):
                     print(
-                        "REST_QUOTA_EXHAUSTED: /protection returned HTTP 403"
+                        f"REST_QUOTA_EXHAUSTED: /protection returned HTTP {exc.status}"
                     )
                 else:
                     print(
