@@ -1,4 +1,4 @@
-work_item_id: AID-2026-915
+work_item_id: AID-2026-917
 title: "Replace Two E2E Fail-Closed Exit-Code Assertions with Error-Class Assertions"
 class: CODE/TEST
 risk: R1
@@ -14,9 +14,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c"
 tracking_issue: null
-prompt_file: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
-prompt_sha256: "204ba05c0b762415b21567d8b7ee91f4342d71ad0bbb31e7a1a7ac3e5275fa0f"
-prompt_file_blob_sha: "9f6af07f946e62248fb5510b389fc09737f0b73c"
+prompt_file: "14-ai-development/work-items/AID-2026-917/prompt-v1.md"
+prompt_sha256: "a3b5695b399f5eeda1264cfebb6d1620e3fb61fecede9c21eebb0249d9131041"
+prompt_file_blob_sha: "baf62f377dfa337e2d20337217ff1a736ef7f737"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -44,11 +44,11 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-915/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-917/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-917/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-915/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-917/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -59,12 +59,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "6b0f12e5-619c-83ee-8e9c-7fc5c0d7e71a"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
-    executed_prompt_sha256: "204ba05c0b762415b21567d8b7ee91f4342d71ad0bbb31e7a1a7ac3e5275fa0f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-917/prompt-v1.md"
+    executed_prompt_sha256: "a3b5695b399f5eeda1264cfebb6d1620e3fb61fecede9c21eebb0249d9131041"
     executed_prompt_bytes: 4496
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-915/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-917/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED

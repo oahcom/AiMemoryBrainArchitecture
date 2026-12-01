@@ -20,15 +20,15 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-915 — Session Evidence
+# AID-2026-917 — Session Evidence
 
 ## Work item identification
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base: `origin/main` = `1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c`
 - Branch: `fix/e2e-vs-01-stderr-assertions`
-- Work Item ID: `AID-2026-915`
-- Claim reference: `refs/heads/aid-claims/AID-2026-915`
+- Work Item ID: `AID-2026-917`
+- Claim reference: `refs/heads/aid-claims/AID-2026-917`
 - Target: `crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs`
 
 ## Session output
@@ -72,7 +72,7 @@ The manifest describes the two error-class assertions and the test-only scope.
 
 ### PR body
 
-Produced the Chinese PR description for AID-2026-915, including:
+Produced the Chinese PR description for AID-2026-917, including:
 
 - Required four-line work-item metadata.
 - Per-issue evidence table.
