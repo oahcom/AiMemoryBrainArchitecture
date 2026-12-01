@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-605
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2012
+  source_branch: test/aid-2026-605-sc-atomicity-linearization-evidence
+  created_at: "2026-12-01T13:53:43Z"
+  expires_at: "2026-12-15T13:53:43Z"
+  nonce: "32740d437231b3e019ccfa650be0578e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-605/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-605
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
