@@ -18,7 +18,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
 ---
 
-# AID-2026-569 — Bind authorization freshness to the final publication visibility commit
+# AID-2026-642 — Bind authorization freshness to the final publication visibility commit
 
 Repository: `oahcom/AiMemoryBrainArchitecture`  
 Branch: `feat/aid-permission-freshness-binding`  

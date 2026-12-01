@@ -22,7 +22,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-569 Session Evidence
+# AID-2026-642 Session Evidence
 
 ## Session role
 
@@ -38,7 +38,7 @@ The implementation is associated with branch `feat/aid-permission-freshness-bind
 
 The task snapshot is:
 
-`14-ai-development/work-items/AID-2026-569/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-642/prompt-v1.md`
 
 The assigned task required:
 

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-569
+work_item_id: AID-2026-642
 title: "Bind authorization freshness to the final publication visibility commit"
 class: CODE/ARCH
 risk: R2
@@ -45,7 +45,7 @@ scope:
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "Cargo.lock"
-    - "14-ai-development/work-items/AID-2026-569/"
+    - "14-ai-development/work-items/AID-2026-642/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - >-
@@ -88,7 +88,7 @@ scope:
       and Storage's visibility commit remains OPEN.
 
 evidence:
-  - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+  - "14-ai-development/work-items/AID-2026-642/session-evidence.md"
   - "Local Rust test, Clippy, and formatting results recorded in session evidence."
 
 documentation:
@@ -98,24 +98,24 @@ documentation:
     relationship: english-mirror
   - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     relationship: chinese-mirror
-  - path: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-642/prompt-v1.md"
     relationship: executed-prompt-snapshot
-  - path: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-642/session-evidence.md"
     relationship: implementation-and-verification-evidence
 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: "6b0eaf66-f224-83e9-8e63-c29f7682dba6"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
-    executed_prompt_sha256: "b6f48601501020b9709335ad4a78eb8f610e870cbe4561d71d9c0db9763f3ea3"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-642/prompt-v1.md"
+    executed_prompt_sha256: "cb1b73bc4292c644112a6ffae4d7598d9971dddd74c3b4ecc2fd4d8d38c78967"
     executed_prompt_bytes: "8804"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-642/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
-prompt_sha256: "b6f48601501020b9709335ad4a78eb8f610e870cbe4561d71d9c0db9763f3ea3"
+prompt_file: "14-ai-development/work-items/AID-2026-642/prompt-v1.md"
+prompt_sha256: "cb1b73bc4292c644112a6ffae4d7598d9971dddd74c3b4ecc2fd4d8d38c78967"
 prompt_bytes: "8804"
 prompt_file_blob_sha: "9eaff14ff6b4826b0f8829aeb23eebe10aa759d9"
 prompt_commit_trace_initial_registration: null
@@ -161,9 +161,9 @@ implementation:
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "Cargo.lock"
-    - "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-569/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-642/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-642/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-642/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
