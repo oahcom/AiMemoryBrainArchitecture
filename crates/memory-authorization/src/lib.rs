@@ -37,9 +37,13 @@ pub use break_glass::{
     BreakGlassGrantRef, BreakGlassObligation, MAX_BREAK_GLASS_LIFETIME_SECS,
     MAX_ORDINARY_LEASE_SECS, REQUIRED_APPROVER_COUNT,
 };
-pub use decision_cache::{
+pub use decision_cache::legacy::{
     AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
-    DecisionCacheKey,
+    LegacyDecisionCacheKey,
+};
+pub use decision_cache::{
+    CacheEntry, CacheError, CacheLookup, CacheState, DecisionBindings, DecisionCache,
+    DecisionCacheKey, ValidityBounds, ValidityWindow,
 };
 pub use delegation::{
     validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
