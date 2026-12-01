@@ -72,6 +72,12 @@ pub struct AuthorityRestoreGate {
     pub required_projections: Vec<AuthoritativeFenceProjection>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AuthorityWatermarks {
+    pub max_d_fence_generation: u64,
+    pub max_i_permission_epoch: u64,
+}
+
 #[derive(Clone, Debug)]
 pub struct AuthoritativeForgetFence {
     path: PathBuf,
@@ -117,6 +123,17 @@ impl AuthoritativeForgetFence {
             )?;
         }
 
+        // A legacy projection remains UNKNOWN until D explicitly reissues it.
+        // It is excluded from authority watermarks and cannot establish authority.
+        // Prevent row deletion: derived MAX watermarks must not decrease.
+        conn.execute_batch(
+            "CREATE TRIGGER IF NOT EXISTS authoritative_forget_projections_no_delete
+             BEFORE DELETE ON authoritative_forget_projections
+             BEGIN
+                 SELECT RAISE(ABORT, 'authoritative projections cannot be deleted');
+             END;",
+        )?;
+
         Ok(Self { path })
     }
 
@@ -124,6 +141,30 @@ impl AuthoritativeForgetFence {
         let conn = Connection::open(&self.path)?;
         conn.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")?;
         Ok(conn)
+    }
+
+    /// Returns the maxima of verified D-issued namespace projections.
+    ///
+    /// LEGACY_UNVERIFIED rows are UNKNOWN, not authority evidence, and are
+    /// deliberately excluded until replaced by an explicit D reissuance.
+    /// Empty stores return 0/0, matching the former singleton's initial state.
+    pub fn authority_watermarks(
+        &self,
+    ) -> Result<AuthorityWatermarks, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+        Ok(conn.query_row(
+            "SELECT COALESCE(MAX(d_fence_generation), 0),
+                    COALESCE(MAX(i_permission_epoch), 0)
+             FROM authoritative_forget_projections
+             WHERE issuer=?1",
+            [D_AUTHORITY_ISSUER],
+            |row| {
+                Ok(AuthorityWatermarks {
+                    max_d_fence_generation: row.get::<_, i64>(0)? as u64,
+                    max_i_permission_epoch: row.get::<_, i64>(1)? as u64,
+                })
+            },
+        )?)
     }
 
     pub fn is_namespace_fenced(
@@ -198,47 +239,52 @@ impl AuthoritativeForgetFence {
             .optional()?;
 
         if let Some((issuer, old_gen, old_cursor, old_epoch, old_digest)) = existing {
-            if issuer != D_AUTHORITY_ISSUER {
+            if issuer != D_AUTHORITY_ISSUER && issuer != "LEGACY_UNVERIFIED" {
                 return Err(AuthoritativeFenceError::NonAuthoritativeIssuer(
                     "stored projection has no verified D issuer",
                 ));
             }
 
-            let old_gen = old_gen as u64;
-            let old_cursor = old_cursor as u64;
-            let old_epoch = old_epoch as u64;
+            // Only an already verified D projection participates in regression
+            // checks. Legacy values are untrusted and must not constrain D's
+            // first explicit reissuance.
+            if issuer == D_AUTHORITY_ISSUER {
+                let old_gen = old_gen as u64;
+                let old_cursor = old_cursor as u64;
+                let old_epoch = old_epoch as u64;
 
-            if old_gen == projection.d_fence_generation
-                && old_cursor == projection.d_commit_cursor
-                && old_epoch == projection.i_permission_epoch
-                && old_digest == projection.reason_digest
-            {
-                tx.commit()?;
-                return Ok(());
-            }
+                if old_gen == projection.d_fence_generation
+                    && old_cursor == projection.d_commit_cursor
+                    && old_epoch == projection.i_permission_epoch
+                    && old_digest == projection.reason_digest
+                {
+                    tx.commit()?;
+                    return Ok(());
+                }
 
-            if projection.d_fence_generation < old_gen {
-                return Err(AuthoritativeFenceError::AuthorityRegression(
-                    "D fence generation moved backwards",
-                ));
-            }
+                if projection.d_fence_generation < old_gen {
+                    return Err(AuthoritativeFenceError::AuthorityRegression(
+                        "D fence generation moved backwards",
+                    ));
+                }
 
-            if projection.d_commit_cursor < old_cursor {
-                return Err(AuthoritativeFenceError::AuthorityRegression(
-                    "D commit cursor moved backwards",
-                ));
-            }
+                if projection.d_commit_cursor < old_cursor {
+                    return Err(AuthoritativeFenceError::AuthorityRegression(
+                        "D commit cursor moved backwards",
+                    ));
+                }
 
-            if projection.i_permission_epoch < old_epoch {
-                return Err(AuthoritativeFenceError::AuthorityRegression(
-                    "I permission epoch moved backwards",
-                ));
-            }
+                if projection.i_permission_epoch < old_epoch {
+                    return Err(AuthoritativeFenceError::AuthorityRegression(
+                        "I permission epoch moved backwards",
+                    ));
+                }
 
-            if projection.d_fence_generation == old_gen {
-                return Err(AuthoritativeFenceError::AuthorityConflict(
-                    "same D generation has different projection contents",
-                ));
+                if projection.d_fence_generation == old_gen {
+                    return Err(AuthoritativeFenceError::AuthorityConflict(
+                        "same D generation has different projection contents",
+                    ));
+                }
             }
 
             tx.execute(
@@ -552,6 +598,135 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap()
+    }
+
+    #[test]
+    fn authority_watermarks_are_derived_from_d_issued_projections() {
+        let path = temp("derived-watermarks");
+        let store = AuthoritativeForgetFence::open(&path).unwrap();
+
+        let empty = store.authority_watermarks().unwrap();
+        assert_eq!(
+            empty,
+            AuthorityWatermarks {
+                max_d_fence_generation: 0,
+                max_i_permission_epoch: 0,
+            }
+        );
+
+        store.apply_projection(&projection("ns-a", 5, 7)).unwrap();
+        store.apply_projection(&projection("ns-b", 9, 3)).unwrap();
+
+        assert_eq!(
+            store.authority_watermarks().unwrap(),
+            AuthorityWatermarks {
+                max_d_fence_generation: 9,
+                max_i_permission_epoch: 7,
+            }
+        );
+
+        drop(store);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn legacy_projection_is_excluded_until_explicit_d_reissuance() {
+        let path = temp("legacy-watermarks");
+
+        // Simulate a database created before issuer binding was introduced.
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE authoritative_forget_projections (
+                 namespace_key TEXT PRIMARY KEY,
+                 d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
+                 d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                 i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                 reason_digest TEXT NOT NULL,
+                 recorded_at TEXT NOT NULL
+             );
+             INSERT INTO authoritative_forget_projections
+                 (namespace_key, d_fence_generation, d_commit_cursor,
+                  i_permission_epoch, reason_digest, recorded_at)
+             VALUES ('ns-legacy', 100, 100, 200, 'legacy', 'old');",
+        )
+        .unwrap();
+        drop(conn);
+
+        let store = AuthoritativeForgetFence::open(&path).unwrap();
+
+        // Migration labels the old row UNKNOWN; it is not authority evidence.
+        assert!(store.is_namespace_fenced("ns-legacy").unwrap());
+        assert_eq!(
+            store.authority_watermarks().unwrap(),
+            AuthorityWatermarks {
+                max_d_fence_generation: 0,
+                max_i_permission_epoch: 0,
+            }
+        );
+
+        // D can explicitly reissue with values below the untrusted legacy values.
+        store.apply_projection(&projection("ns-legacy", 1, 2)).unwrap();
+
+        assert_eq!(
+            store.authority_watermarks().unwrap(),
+            AuthorityWatermarks {
+                max_d_fence_generation: 1,
+                max_i_permission_epoch: 2,
+            }
+        );
+
+        let issuer: String = store
+            .connect()
+            .unwrap()
+            .query_row(
+                "SELECT issuer FROM authoritative_forget_projections
+                 WHERE namespace_key='ns-legacy'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(issuer, D_AUTHORITY_ISSUER);
+
+        drop(store);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn derived_watermarks_cannot_decrease_through_projection_deletion() {
+        let path = temp("watermark-no-delete");
+        let store = AuthoritativeForgetFence::open(&path).unwrap();
+
+        store.apply_projection(&projection("ns-a", 5, 7)).unwrap();
+        store.apply_projection(&projection("ns-b", 9, 3)).unwrap();
+
+        let before = store.authority_watermarks().unwrap();
+
+        let conn = store.connect().unwrap();
+        assert!(
+            conn.execute(
+                "DELETE FROM authoritative_forget_projections
+                 WHERE namespace_key='ns-b'",
+                [],
+            )
+            .is_err()
+        );
+        drop(conn);
+
+        assert_eq!(store.authority_watermarks().unwrap(), before);
+
+        // Normal forward updates remain permitted.
+        store.apply_projection(&projection("ns-a", 6, 8)).unwrap();
+
+        assert_eq!(
+            store.authority_watermarks().unwrap(),
+            AuthorityWatermarks {
+                max_d_fence_generation: 9,
+                max_i_permission_epoch: 8,
+            }
+        );
+
+        drop(store);
+        let _ = fs::remove_file(path);
     }
 
     #[test]
