@@ -1,0 +1,10 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T071435Z-0270a7a30fcf
+work_item_id: AID-2026-514
+actor: oahcom
+created_at: '2026-12-01T07:14:35Z'
+reason: base-branch health gate implementation PR
+related_pr: 1929
+claim_ref_sha: 68f56b95befe118c14ba4e605de766eb6bfc6e2b
+repository: oahcom/AiMemoryBrainArchitecture
