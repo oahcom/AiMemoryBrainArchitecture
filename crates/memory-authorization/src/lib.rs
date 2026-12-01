@@ -64,11 +64,13 @@ pub use decision_cache::{
     DecisionCacheKey,
 };
 pub use delegation::{
-    validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
-    DelegationGrantRef, EffectiveDelegation, MAX_DELEGATION_DEPTH,
+    validate_delegation_chain, DelegationChain, DelegationChainV2, DelegationDepthConfig,
+    DelegationError, DelegationGrant, DelegationGrantRef, DelegationGrantV2, EffectiveDelegation,
+    EffectiveDelegationV2, MAX_DELEGATION_DEPTH, MAX_DELEGATION_HARD_DEPTH,
 };
 pub use delegation_validity::{
-    validate_delegation_validity, DelegationValidityError, DelegationValidityTarget,
+    validate_delegation_validity, validate_delegation_validity_v2, DelegationEpochCheck,
+    DelegationValidityError, DelegationValidityTarget,
 };
 pub use epoch_registry::{
     EpochAssessment, EpochDomain, EpochRegistryError, InvalidationSeq, PermissionEpochRegistry,

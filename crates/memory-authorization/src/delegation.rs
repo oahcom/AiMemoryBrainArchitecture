@@ -1,10 +1,29 @@
+//! Executable contract for the delegation chain: structure, monotonic narrowing
+//! and the depth ceiling.
+//!
+//! Owner ruling O-6 keeps the v1 types and their constructors byte-for-byte and
+//! adds the v2 contract alongside them: [`DelegationGrantV2`] is a v1 grant bound
+//! to one policy domain and the epoch it is valid under. Owner ruling O-7 makes
+//! the depth limit authority-injected: [`DelegationDepthConfig`] can only be
+//! built at or below [`MAX_DELEGATION_HARD_DEPTH`], and the v2 entry point treats
+//! a missing configuration as fail-closed.
+
 use std::collections::HashSet;
 
 use memory_domain::OpaqueId;
 
-use crate::{AuthorizationAudience, AuthorizationOperation, PrincipalRef, ScopeSet, Timestamp};
+use crate::delegation_validity::DelegationValidityError;
+use crate::epoch_registry::EpochDomain;
+use crate::{
+    AuthorizationAudience, AuthorizationOperation, PermissionEpoch, PrincipalRef, ScopeSet,
+    Timestamp,
+};
 
+/// Default and system-hard ceiling on the number of links in one chain.
 pub const MAX_DELEGATION_DEPTH: usize = 4;
+
+/// Hard ceiling no injected configuration may exceed.
+pub const MAX_DELEGATION_HARD_DEPTH: usize = MAX_DELEGATION_DEPTH;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DelegationGrantRef(pub OpaqueId);
@@ -28,6 +47,58 @@ pub struct DelegationChain {
     pub grants: Vec<DelegationGrant>,
 }
 
+/// v2 grant: a v1 grant plus the epoch dimension that says under which domain
+/// epoch it is valid.
+///
+/// The two dimensions are private and set together, so a v2 grant can never be
+/// built without them; that is what makes the epoch comparison in
+/// [`crate::delegation_validity::validate_delegation_validity_v2`] total.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DelegationGrantV2 {
+    grant: DelegationGrant,
+    domain: EpochDomain,
+    chain_epoch: PermissionEpoch,
+}
+
+impl DelegationGrantV2 {
+    pub fn new(grant: DelegationGrant, domain: EpochDomain, chain_epoch: PermissionEpoch) -> Self {
+        Self {
+            grant,
+            domain,
+            chain_epoch,
+        }
+    }
+
+    pub fn as_v1(&self) -> &DelegationGrant {
+        &self.grant
+    }
+
+    pub fn domain(&self) -> &EpochDomain {
+        &self.domain
+    }
+
+    pub const fn chain_epoch(&self) -> PermissionEpoch {
+        self.chain_epoch
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DelegationChainV2 {
+    pub grants: Vec<DelegationGrantV2>,
+}
+
+/// A v1 chain carries no epoch dimension, so there is no faithful v2 form of it.
+///
+/// This conversion always fails on purpose: inventing a domain or an epoch here
+/// would silently upgrade a chain into a contract it was never issued under.
+impl TryFrom<&DelegationChain> for DelegationChainV2 {
+    type Error = DelegationError;
+
+    fn try_from(_chain: &DelegationChain) -> Result<Self, Self::Error> {
+        Err(DelegationError::MissingEpochDimension)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EffectiveDelegation {
     pub grantor: PrincipalRef,
@@ -37,6 +108,14 @@ pub struct EffectiveDelegation {
     pub scopes: ScopeSet,
     pub issued_at: Timestamp,
     pub expires_at: Timestamp,
+}
+
+/// The effective authority of a v2 chain, bound to the epoch it was proven under.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EffectiveDelegationV2 {
+    pub effective: EffectiveDelegation,
+    pub domain: EpochDomain,
+    pub chain_epoch: PermissionEpoch,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -50,19 +129,64 @@ pub enum DelegationError {
     OwnershipTransferDenied,
     InvalidTimeWindow,
     EmptyEffectiveAuthority,
+    /// A v1 chain was offered where the v2 epoch contract is required.
+    MissingEpochDimension,
+}
+
+/// Authority-injected delegation depth limit.
+///
+/// There is deliberately no `with_max_depth`-style builder on the chain: the
+/// limit arrives as configuration, is rejected when zero or when it exceeds
+/// [`MAX_DELEGATION_HARD_DEPTH`], and the v2 entry point fails closed when it is
+/// absent.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DelegationDepthConfig(usize);
+
+impl DelegationDepthConfig {
+    pub fn new(limit: usize) -> Result<Self, DelegationValidityError> {
+        if limit == 0 {
+            return Err(DelegationValidityError::DepthPolicyInvalid);
+        }
+
+        if limit > MAX_DELEGATION_HARD_DEPTH {
+            return Err(DelegationValidityError::DepthPolicyExceedsHardCeiling);
+        }
+
+        Ok(Self(limit))
+    }
+
+    pub const fn limit(self) -> usize {
+        self.0
+    }
+
+    /// Re-checks the stored limit, so a future constructor that skips
+    /// [`Self::new`] cannot widen the ceiling.
+    pub fn checked_limit(self) -> Result<usize, DelegationValidityError> {
+        Self::new(self.0).map(Self::limit)
+    }
 }
 
 pub fn validate_delegation_chain(
     chain: &DelegationChain,
 ) -> Result<EffectiveDelegation, DelegationError> {
-    if chain.grants.is_empty() {
+    let grants: Vec<&DelegationGrant> = chain.grants.iter().collect();
+
+    validate_chain_depth(&grants, MAX_DELEGATION_DEPTH)
+}
+
+/// Single chain algorithm shared by v1 and v2; only the depth ceiling differs.
+pub(crate) fn validate_chain_depth(
+    grants: &[&DelegationGrant],
+    max_depth: usize,
+) -> Result<EffectiveDelegation, DelegationError> {
+    if grants.is_empty() {
         return Err(DelegationError::EmptyChain);
     }
-    if chain.grants.len() > MAX_DELEGATION_DEPTH {
+    if grants.len() > max_depth {
         return Err(DelegationError::DepthExceeded);
     }
 
-    let root = &chain.grants[0];
+    let root = grants[0];
     let mut operations = root.operations.clone();
     let mut scopes = root.scopes.scopes().to_vec();
     let mut seen = HashSet::new();
@@ -82,7 +206,7 @@ pub fn validate_delegation_chain(
 
     let mut previous = root;
 
-    for grant in &chain.grants[1..] {
+    for grant in &grants[1..] {
         if !previous.allow_further_delegation {
             return Err(DelegationError::FurtherDelegationDenied);
         }
@@ -113,15 +237,13 @@ pub fn validate_delegation_chain(
         return Err(DelegationError::EmptyEffectiveAuthority);
     }
 
-    let issued_at = chain
-        .grants
+    let issued_at = grants
         .iter()
         .map(|grant| &grant.issued_at)
         .max()
         .expect("non-empty chain")
         .clone();
-    let expires_at = chain
-        .grants
+    let expires_at = grants
         .iter()
         .map(|grant| &grant.expires_at)
         .min()
@@ -146,7 +268,7 @@ pub fn validate_delegation_chain(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
+    use memory_domain::{ScopeKind, ScopeRef};
 
     fn principal(value: &str) -> PrincipalRef {
         PrincipalRef::new(value).unwrap()
@@ -239,6 +361,30 @@ mod tests {
         assert_eq!(
             validate_delegation_chain(&value),
             Err(DelegationError::OwnershipTransferDenied)
+        );
+    }
+
+    #[test]
+    fn delegation_depth_config_rejects_zero_and_values_above_the_hard_ceiling() {
+        assert_eq!(
+            DelegationDepthConfig::new(0),
+            Err(DelegationValidityError::DepthPolicyInvalid)
+        );
+        assert_eq!(
+            DelegationDepthConfig::new(MAX_DELEGATION_HARD_DEPTH + 1),
+            Err(DelegationValidityError::DepthPolicyExceedsHardCeiling)
+        );
+        let limit = DelegationDepthConfig::new(2).expect("limit inside the ceiling");
+        assert_eq!(limit.limit(), 2);
+        assert_eq!(limit.checked_limit(), Ok(2));
+    }
+
+    #[test]
+    fn delegation_v1_chain_cannot_be_converted_to_the_v2_epoch_contract() {
+        let v1 = chain(vec![grant("g1", "B", "C", true)]);
+        assert_eq!(
+            DelegationChainV2::try_from(&v1),
+            Err(DelegationError::MissingEpochDimension)
         );
     }
 }
