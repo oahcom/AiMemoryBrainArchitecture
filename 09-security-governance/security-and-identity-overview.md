@@ -13,7 +13,7 @@ document_metadata:
         value: "d37c652efd8a17a6fd6e3c7c7c4f8a97dac6521563cbea3a466fa287265951ef"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob 26a990e44709d8604ae515a2a63b510400fd8471"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
