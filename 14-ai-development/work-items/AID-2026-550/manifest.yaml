@@ -19,6 +19,54 @@ prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196
 prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: "Remediate the SQLite Forget Fence single-authority divergence by adding D/I single-authority projection modules across the event-store and canonical storage crates, and add executable E2E-VS-01 vertical-slice test coverage."
+  in_scope:
+    - "Add the authoritative Forget Fence projection module to the SQLite event-store crate."
+    - "Add the authoritative Forget Fence projection module to the SQLite canonical storage crate."
+    - "Add and register the E2E-VS-01 vertical-slice test implementation."
+    - "Record the work-item registration and implementation evidence in the work-item manifest, prompt, session evidence, and work-item index."
+  out_of_scope:
+    - "Modifying legacy compatibility APIs."
+    - "Weakening or bypassing existing CI gates."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "Keep D/I single-authority projection behavior implemented in the respective SQLite crates."
+    - "Keep E2E-VS-01 test coverage in its dedicated integration test source."
+    - "Preserve the existing work-item identity, prompt pins, session evidence, and review state."
+
+evidence:
+  - type: schema_validation
+    description: "On origin/main at fbf3b5076, python scripts/ci/check_work_item_manifest_schema.py --tree origin/main --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json reported Manifest schema v2: total=270 compliant=149 and AC4 violations: 1 manifest, identifying AID-2026-550 as missing documentation, with scope, evidence, documentation, and implementation also reported as new legacy-ratchet regressions. The command returned rc=1."
+    verification_status: VERIFIED
+  - type: schema_validation
+    description: "The same schema validation command on PR #1924 merge commit d545cfa14, containing the AID-2026-545 patch and main fbf3b5076, reported the same AID-2026-550 missing-key findings."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-architecture-blueprint.md"
+    relationship: design
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-event-store-sqlite/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: code
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -30,11 +78,17 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
 
-documentation:
-  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
-    relationship: normative
-  - path: "13-engineering-decisions/technology-architecture-blueprint.md"
-    relationship: design
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #1919 introduced D/I single-authority Forget Fence projection modules in the SQLite event-store and canonical storage crates, added E2E-VS-01 vertical-slice test coverage, and updated the associated work-item records and index. PR #1919 was squash-merged as 224630c34c334beae3882bd6ff9f2ee85c3e0fda."
+  files_changed:
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+  tests:
+    - "PR #1919 added the E2E-VS-01 vertical-slice test source at crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs. No cargo test execution result is asserted by this manifest."
 
 review:
   required: true
