@@ -1,0 +1,65 @@
+work_item_id: AID-2026-565
+title: "Add focused MA job.terminal event mapping and EventStore acceptance tests"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds bounded acceptance tests for the existing MA job.terminal event mapping and EventStore::accept() idempotency contract; does not change production implementation."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6d2090fbbc3f3887e4d14fb3d207c5f82781dc11"
+tracking_issue: "#1944"
+prompt_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+prompt_sha256: "da5c958aac91b158c359cd3d30d3dd3edf535468688a2c43ec3208542e820d3d"
+prompt_file_blob_sha: "f5b4498d1ce7fcfdb062d034e61c1652307fd352"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  - "Add crates/brain-cli/tests/ma_job_terminal_event.rs."
+  - "Add exactly four focused tests for MA job.terminal event mapping and EventStore::accept() idempotency."
+  - "Do not change production implementation or EventStore."
+
+evidence:
+  - "The repository search supplied for this registration reported zero job.terminal keyword matches and no existing AID covering this slice."
+  - "The prior AID-2026-562 local artifact set was not pushed and is superseded because the immutable claim ref for AID-2026-562 is held by another claimant."
+  - "The new base is origin/main at 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11."
+  - "Authorization and tracking carrier: GitHub Issue #1944."
+
+documentation:
+  - path: "14-ai-development/README.md"
+    relationship: normative
+
+implementation:
+  status: NOT_STARTED
+  summary: "Registration only. The bounded M1 test implementation has not started; no production implementation or EventStore changes are authorized."
+  files_changed: []
+  tests: []
+  commit_sha: null
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - 1944
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    executed_prompt_sha256: "da5c958aac91b158c359cd3d30d3dd3edf535468688a2c43ec3208542e820d3d"
+    executed_prompt_bytes: "4281"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
