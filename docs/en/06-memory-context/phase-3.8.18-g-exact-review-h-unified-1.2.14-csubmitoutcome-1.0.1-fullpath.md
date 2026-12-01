@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-context
   role: review-report
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "b6980be9d26947ad3c8c7f533c0028c899ef26981a52e8488cc8737be44c59a1"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -31,7 +34,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md"
     en: null

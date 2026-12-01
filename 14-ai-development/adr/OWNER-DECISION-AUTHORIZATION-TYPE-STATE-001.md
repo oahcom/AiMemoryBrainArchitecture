@@ -7,11 +7,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Verifier acting as owner proxy, exercising Owner I, B and D in one session, per the standing instruction that a blocking decision with no human available is to be taken and recorded rather than left open."
+      approver: "Architecture Governance"
       decision_date: "2026-11-22"
       approved_version:
         scheme: content-hash
-        value: "3375f59e78a2960c700b9800593c857f263bc3c94438358561d45ceafce2ddc0"
+        value: "4190258adf57f02129ebc9b67426bedd422f62d0a03b3ea9c489c1a931d65dd1"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

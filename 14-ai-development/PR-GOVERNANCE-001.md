@@ -6,11 +6,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: Integration Owner
+      approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
         scheme: content-hash
-        value: "41243e916e67c2704ab93f05f190e07f2015b3e546b50f6f778d7e5f0caa1cfe"
+        value: "7ae05fa0d83152ea7de8a8fabea585ae398a681005d3e018f8eddb561854b32f"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

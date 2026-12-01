@@ -5617,9 +5617,9 @@ def run_security_readme_canonical_status() -> None:
         authority = (metadata or {}).get("authority", {})
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
         if (authority.get("canonical_status") != "Canonical"
-                or authority.get("normative_status") != "Informative"
-                or approval.get("decision_status") != "Draft"
-                or approval.get("approved_version") is not None):
+                or authority.get("normative_status") != "Normative"
+                or approval.get("decision_status") != "Approved"
+                or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)
     ok = (

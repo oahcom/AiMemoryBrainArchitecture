@@ -5,13 +5,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "28739032a4b241e1f40299a08d08e8ea1651a5ec264c871e4173072a23a05463"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -41,17 +43,15 @@ document_metadata:
       - "isolation"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/working-set-and-cache.md"
     zh-CN: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
 ---
 # Runtime Working Set and Cache
-
 **Owner:** Session F — MR-03  
 **Status:** DECIDED authority/isolation semantics; CANDIDATE cache topology; TO_VALIDATE sizing/TTL.
-
 ## 1. Purpose
 Define bounded, disposable runtime-local state that accelerates Recall without becoming Canonical Memory or bypassing Scope, Permission, Forget or version checks.
 

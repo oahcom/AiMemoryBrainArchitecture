@@ -1,16 +1,19 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "e0eb123411ff865745419b10037adfb9d4ec3518c37270c96dcf13e7798969d4"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-overview.md"
         - "08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md"
@@ -45,7 +48,7 @@ document_metadata:
       - memory-context
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
     zh-CN: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"

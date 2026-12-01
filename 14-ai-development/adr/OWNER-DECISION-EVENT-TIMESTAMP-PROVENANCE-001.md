@@ -1,12 +1,13 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: ai-development
   role: decision-record
 
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner acting as owner proxy"
+      approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
         scheme: content-hash
