@@ -1,4 +1,4 @@
-work_item_id: AID-2026-568
+work_item_id: AID-2026-571
 title: "Read PR_BOUND events when authorising a work-item claim binding"
 class: GATE/CI/TEST
 risk: R1
@@ -24,7 +24,7 @@ scope:
     - "scripts/ci/check_work_item_claims.py"
     - "scripts/ci/test_claim_work_item_id.py"
     - ".github/workflows/work-item-id-claim.yml"
-    - "14-ai-development/work-items/AID-2026-568/"
+    - "14-ai-development/work-items/AID-2026-571/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Rewriting, deleting or releasing any existing A claim ref, claim record or PR_BOUND event"
@@ -42,12 +42,12 @@ scope:
     - "schema_version 1 and 2 events are both accepted; a v2 event must record issue_number and source_branch and may only confirm what the claim records."
     - "Occupancy remains durable: no transfer releases an id."
 
-evidence: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-571/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-571/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-571/prompt-v1.md"
     relationship: reference
   - path: "scripts/ci/check_work_item_claims.py"
     relationship: implementation
@@ -62,16 +62,16 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
-    executed_prompt_sha256: "708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f"
-    executed_prompt_bytes: 1955
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-571/prompt-v1.md"
+    executed_prompt_sha256: "59da9d62260d2644e26d3416865358330aef1adf170b62862499e363f1215b28"
+    executed_prompt_bytes: 3451
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-571/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
-prompt_sha256: "708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f"
-prompt_file_blob_sha: "f525b19b6017387f628270f09378c9386f397ef4"
+prompt_file: "14-ai-development/work-items/AID-2026-571/prompt-v1.md"
+prompt_sha256: "59da9d62260d2644e26d3416865358330aef1adf170b62862499e363f1215b28"
+prompt_file_blob_sha: "3d01d7cde49cadc472a87af4b09b0327e8d1cbd9"
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -80,7 +80,7 @@ review:
   implementation_identity: "Implementing AI session (subagent) produced the implementation and tests; the operator applies and verifies mechanically"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-571/session-evidence.md"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: null
@@ -106,9 +106,9 @@ implementation:
     - "scripts/ci/check_work_item_claims.py"
     - "scripts/ci/test_claim_work_item_id.py"
     - ".github/workflows/work-item-id-claim.yml"
-    - "14-ai-development/work-items/AID-2026-568/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-571/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-571/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-571/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Windows PowerShell / Python 3.12: python scripts/ci/test_claim_work_item_id.py -> Ran 70 tests, OK"

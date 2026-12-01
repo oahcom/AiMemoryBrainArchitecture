@@ -1,4 +1,49 @@
-# AID-2026-565 task book — read `PR_BOUND` events when authorising a claim binding
+---
+document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-571/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Records the task book supplied for the implementing session. The work-item identifier was corrected after a concurrent claim collision. Prompt provenance remains NOT_VERIFIED."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "AI task book for AID-2026-571 PR_BOUND claim binding"
+    canonical_scope_id: "ai-development/aid-2026-571-claim-binding-task-book"
+    canonical_scope_keywords:
+      - "AID-claim"
+      - "PR_BOUND"
+      - "claim-rebind"
+      - "task-book"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# AID-2026-571 task book — read `PR_BOUND` events when authorising a claim binding
 
 Operator-supplied work package `CLAIM-REBIND`. Reproduced verbatim in substance.
 

@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-571/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AI session evidence for AID-2026-568 PR_BOUND claim binding"
-    canonical_scope_id: "ai-development/aid-2026-565-session-evidence"
+    canonical_scope: "AI session evidence for AID-2026-571 PR_BOUND claim binding"
+    canonical_scope_id: "ai-development/aid-2026-571-session-evidence"
     canonical_scope_keywords:
       - "AID-claim"
       - "PR_BOUND"
@@ -43,12 +43,12 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2026-568 Session Evidence
+# AID-2026-571 Session Evidence
 
 ## Session role / use case
 
 The implementing AI session wrote the checker change, the workflow token wiring
-and the offline tests for AID-2026-568. The user is the repository operator: the
+and the offline tests for AID-2026-571. The user is the repository operator: the
 operator supplied the task book, publishes the claim ref and its ledger
 projection, runs the gates, and reports the measurements.
 
@@ -57,24 +57,28 @@ was given, and it does not claim that any CI context passed.
 
 ## Actual AI input
 
-The session received the task book reproduced verbatim at
-`14-ai-development/work-items/AID-2026-568/prompt-v1.md` (1955 bytes,
-SHA-256 `708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f`).
+The implementing session received the operator-supplied CLAIM-REBIND task
+book. Its required behaviour was to make the work-item claim checker consume
+append-only PR_BOUND events while preserving the create-only claim record and
+durable occupancy rules.
 
-Its operative constraints were:
+The task required:
 
-- The claim record is create-only, so a binding that was written at claim time can
-  never be rewritten. The append-only `PR_BOUND` event family is the only
-  mechanism that may move a binding.
-- Exactly one valid event replaces the record binding; zero leaves it in force;
-  two or more fail closed and must never fall back to the record.
-- `claim_ref_sha` must equal the current claim ref object SHA. An event from an
-  older claim lifecycle is not evidence about this one.
-- A transfer is authorised only from a verified closed-unmerged predecessor. An
-  open predecessor would leave two pull requests holding one delivery; a merged
-  one already delivered through that path.
-- Do not widen any rule to make a gate green. Do not change branch protection. Do
-  not call `PUT /merge`. Occupancy stays durable.
+- Zero valid PR_BOUND events to leave the record binding in force.
+- Exactly one valid event matching the current claim ref object SHA to replace
+  the effective binding.
+- Two or more valid events to fail closed without falling back to the record.
+- A transfer to be authorised only from a verified closed-unmerged predecessor.
+- Binding changes to remain append-only and auditable.
+- No relaxation of binding rules, branch-protection changes, or PUT /merge.
+
+The current prompt snapshot is stored at
+`14-ai-development/work-items/AID-2026-571/prompt-v1.md`.
+Its current SHA-256 and byte count are recorded in the manifest. The original
+prompt snapshot identity is historical evidence and is not asserted to be the
+identity of the renumbered file.
+
+The original prompt provenance remains NOT_VERIFIED.
 
 ## Adjudication
 
