@@ -21,6 +21,8 @@ use std::sync::Mutex;
 pub mod audit;
 pub mod break_glass;
 pub mod decision_cache;
+pub mod delegation;
+pub mod delegation_validity;
 pub mod epoch_registry;
 pub mod forget_fence;
 pub mod issuer_trust;
@@ -38,6 +40,13 @@ pub use break_glass::{
 pub use decision_cache::{
     AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
     DecisionCacheKey,
+};
+pub use delegation::{
+    validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
+    DelegationGrantRef, EffectiveDelegation, MAX_DELEGATION_DEPTH,
+};
+pub use delegation_validity::{
+    validate_delegation_validity, DelegationValidityError, DelegationValidityTarget,
 };
 pub use epoch_registry::{
     CurrencyAssessment, EpochError, InvalidationEvent, PermissionEpochRegistry, PolicyDomain,

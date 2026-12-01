@@ -1,0 +1,9 @@
+work_item_id: AID-2026-817
+title: "feat(authz): executable Delegation chain and DelegationValidity contracts (#1962, #2010)"
+status: IN_PROGRESS
+owner: ai-agent
+created_at: "2026-12-01"
+related_issues:
+  - "#1962"
+  - "#2010"
+  - "#1872"
