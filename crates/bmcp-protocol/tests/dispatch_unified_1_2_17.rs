@@ -1,85 +1,52 @@
 use bmcp_protocol::parse_dispatch;
 use bmcp_protocol::unified_1_2_17::{
-    specs::{BranchSpec, Trigger, BRANCHES},
+    specs::{BranchSpec, BRANCHES},
     Unified1217Error,
 };
 use bmcp_protocol::{DispatchError, DispatchMessage, DispatchValidationState};
-use serde_json::{Map, Value};
-
-fn set_string(object: &mut Map<String, Value>, field: &str, value: &str) {
-    object.insert(field.to_owned(), Value::String(value.to_owned()));
-}
-
-fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
-    match trigger {
-        Trigger::Const(expected) => value.as_str() == Some(expected),
-        Trigger::Enum(allowed) => value
-            .as_str()
-            .is_some_and(|actual| allowed.contains(&actual)),
-        Trigger::IsNull => value.is_null(),
-        Trigger::IsString => value.is_string(),
-    }
-}
+use serde_json::Value;
 
 fn minimal_valid_message(spec: &BranchSpec) -> Value {
-    let mut object = Map::new();
-
-    for field in spec
-        .envelope_required
-        .iter()
-        .chain(spec.branch_required.iter())
-    {
-        set_string(&mut object, field, "fixture");
-    }
-
-    set_string(&mut object, "message_type", spec.message_type);
-
-    for (field, expected) in spec.envelope_consts {
-        set_string(&mut object, field, expected);
-    }
-
-    for (field, allowed) in spec.enums {
-        set_string(&mut object, field, allowed[0]);
-    }
-
-    loop {
-        let mut changed = false;
-
-        for condition in spec.conditions {
-            let trigger_value = object.get(condition.field).cloned().unwrap_or(Value::Null);
-
-            if !trigger_matches(&condition.trigger, &trigger_value) {
-                continue;
-            }
-
-            for field in condition.then_required {
-                if !object.contains_key(*field) {
-                    set_string(&mut object, field, "fixture");
-                    changed = true;
-                }
-            }
-
-            for field in condition.then_forbidden {
-                if object.remove(*field).is_some() {
-                    changed = true;
-                }
-            }
-
-            for (field, expected) in condition.then_consts {
-                let expected_value = Value::String((*expected).to_owned());
-                if object.get(*field) != Some(&expected_value) {
-                    object.insert((*field).to_owned(), expected_value);
-                    changed = true;
-                }
-            }
+    let filename = match spec.message_type {
+        "COC_RECOVERY_CUTOFF_BATCH" => "coc_recovery_cutoff_batch.json",
+        "PARTICIPANT_SET_RECONCILIATION" => "participant_set_reconciliation.json",
+        "OWNER_LOCAL_PENDING_GATE" => "owner_local_pending_gate.json",
+        "OWNER_LOCAL_GATE_RELEASE" => "owner_local_gate_release_i.json",
+        "RECOVERY_EPOCH_COMPLETED" => "recovery_epoch_completed.json",
+        "JF10_PREPARE_INTENT_REGISTERED" => "jf10_prepare_intent_registered.json",
+        "JF10_PREPARED_PARTICIPANT_REGISTERED" => {
+            "jf10_prepared_participant_registered.json"
         }
-
-        if !changed {
-            break;
+        "JF10_I_TERMINAL_DECISION_OBSERVED" => {
+            "jf10_i_terminal_decision_observed.json"
         }
-    }
+        "JF10_STORAGE_PARTICIPANT_RESOLVED" => {
+            "jf10_storage_participant_resolved.json"
+        }
+        "JF10_BRIDGE_RECONCILIATION_RECORDED" => {
+            "jf10_bridge_reconciliation_recorded.json"
+        }
+        "C_PROVIDER_OUTCOME_RECORDED" => "c_provider_outcome_recorded.json",
+        other => panic!("no valid fixture for {other}"),
+    };
 
-    Value::Object(object)
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid")
+        .join(filename);
+
+    let contents = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+
+    let value: Value = serde_json::from_str(&contents)
+        .unwrap_or_else(|error| panic!("invalid fixture {}: {error}", path.display()));
+
+    assert_eq!(
+        value["message_type"].as_str(),
+        Some(spec.message_type),
+        "fixture discriminator differs from branch"
+    );
+
+    value
 }
 
 fn branch(message_type: &str) -> &'static BranchSpec {

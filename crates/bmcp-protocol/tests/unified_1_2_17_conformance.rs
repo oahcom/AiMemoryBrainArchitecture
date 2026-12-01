@@ -132,6 +132,7 @@ fn schema_envelope_consts(schema: &Value) -> BTreeMap<String, String> {
         .collect()
 }
 
+#[allow(dead_code)]
 fn properties_for<'a>(schema: &'a Value, branch: &'a Value) -> BTreeMap<String, &'a Value> {
     let mut result = BTreeMap::new();
     for (name, value) in common_properties(schema) {
@@ -162,6 +163,7 @@ fn required_for(schema: &Value, branch: &Value) -> BTreeSet<String> {
     result
 }
 
+#[allow(dead_code)]
 fn value_for(property: &Value) -> Value {
     if let Some(value) = property.get("const") {
         return value.clone();
@@ -203,6 +205,7 @@ fn value_for(property: &Value) -> Value {
     }
 }
 
+#[allow(dead_code)]
 fn trigger_matches_schema(if_node: &Value, object: &Map<String, Value>) -> bool {
     let Some(properties) = if_node["properties"].as_object() else {
         return false;
@@ -225,6 +228,7 @@ fn trigger_matches_schema(if_node: &Value, object: &Map<String, Value>) -> bool 
     })
 }
 
+#[allow(dead_code)]
 fn apply_then(
     then_node: &Value,
     object: &mut Map<String, Value>,
@@ -257,32 +261,40 @@ fn apply_then(
     }
 }
 
-fn minimal_object(schema: &Value, branch: &Value) -> Value {
-    let properties = properties_for(schema, branch);
-    let required = required_for(schema, branch);
-    let mut object = Map::new();
-    for field in required {
-        let property = properties
-            .get(&field)
-            .unwrap_or_else(|| panic!("required field {field} has no property schema"));
-        object.insert(field, value_for(property));
-    }
+fn minimal_object(_schema: &Value, branch: &Value) -> Value {
+    let message_type = schema_message_type(branch);
+    let filename = match message_type.as_str() {
+        "COC_RECOVERY_CUTOFF_BATCH" => "coc_recovery_cutoff_batch.json",
+        "PARTICIPANT_SET_RECONCILIATION" => "participant_set_reconciliation.json",
+        "OWNER_LOCAL_PENDING_GATE" => "owner_local_pending_gate.json",
+        "OWNER_LOCAL_GATE_RELEASE" => "owner_local_gate_release_i.json",
+        "RECOVERY_EPOCH_COMPLETED" => "recovery_epoch_completed.json",
+        "JF10_PREPARE_INTENT_REGISTERED" => "jf10_prepare_intent_registered.json",
+        "JF10_PREPARED_PARTICIPANT_REGISTERED" => {
+            "jf10_prepared_participant_registered.json"
+        }
+        "JF10_I_TERMINAL_DECISION_OBSERVED" => {
+            "jf10_i_terminal_decision_observed.json"
+        }
+        "JF10_STORAGE_PARTICIPANT_RESOLVED" => {
+            "jf10_storage_participant_resolved.json"
+        }
+        "JF10_BRIDGE_RECONCILIATION_RECORDED" => {
+            "jf10_bridge_reconciliation_recorded.json"
+        }
+        "C_PROVIDER_OUTCOME_RECORDED" => "c_provider_outcome_recorded.json",
+        other => panic!("no valid fixture for {other}"),
+    };
 
-    let conditions = schema_conditions(branch);
-    for _ in 0..=conditions.len() {
-        let before = object.clone();
-        for condition in &conditions {
-            let if_node = schema_if_node(branch, &condition.path);
-            if trigger_matches_schema(if_node, &object) {
-                let then_node = schema_then_node(branch, &condition.path);
-                apply_then(then_node, &mut object, &properties);
-            }
-        }
-        if before == object {
-            break;
-        }
-    }
-    Value::Object(object)
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid")
+        .join(filename);
+
+    let contents = fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+
+    serde_json::from_str(&contents)
+        .unwrap_or_else(|error| panic!("invalid fixture {}: {error}", path.display()))
 }
 
 fn sorted(values: impl IntoIterator<Item = String>) -> Vec<String> {
@@ -472,12 +484,14 @@ fn table_conditions(spec: &specs::BranchSpec) -> Vec<ExpectedCondition> {
         .collect()
 }
 
+#[allow(dead_code)]
 fn schema_if_node<'a>(branch: &'a Value, path: &str) -> &'a Value {
     let node = schema_node_at_path(branch, path);
     node.get("if")
         .unwrap_or_else(|| panic!("schema conditional path {path:?} has no if node"))
 }
 
+#[allow(dead_code)]
 fn schema_then_node<'a>(branch: &'a Value, path: &str) -> &'a Value {
     let node = schema_node_at_path(branch, path);
     node.get("then")
