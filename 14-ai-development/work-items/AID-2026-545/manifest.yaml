@@ -40,3 +40,36 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+scope:
+  objective: "Complete the registered Phase 3 architecture convergence, bilingual mirror synchronization, and Single-Source-of-Truth Roadmap work."
+  in_scope:
+    - "Implement the Phase 3 architecture convergence deliverables authorized by this work item."
+    - "Synchronize the corresponding bilingual documentation mirrors."
+    - "Update the Single-Source-of-Truth Roadmap documentation."
+  out_of_scope:
+    - "Claiming Owner acceptance or approval that has not been recorded."
+    - "Changing CI or runtime invariants."
+  contract:
+    - "Preserve existing governance and acceptance boundaries."
+    - "Keep implementation evidence and review status independently verifiable."
+
+evidence:
+  - type: registration
+    description: "Work item registration and implementation scope recorded in this manifest."
+    verification_status: VERIFIED
+  - type: implementation
+    description: "Implementation and test evidence must be recorded after execution."
+    verification_status: Unverified
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-545/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-545/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_STARTED
+  summary: "Phase 3 architecture convergence, bilingual mirror synchronization, and Single-Source-of-Truth Roadmap implementation."
+  files_changed: []
+  tests: []
