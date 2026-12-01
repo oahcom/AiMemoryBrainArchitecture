@@ -221,6 +221,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Class-level prevention: the job that runs this same check in
+      # `gates.yml` (`Work Item manifest schema (read-only baseline)`) is NOT a
+      # required context, so a newly authored manifest with missing top-level
+      # keys reached main without any required check failing -- AID-2026-550
+      # and AID-2026-560 both did. This job IS required (`Work-item claim
+      # uniqueness`), so the same script, the same pinned baseline and the same
+      # ratchet run here.
+      #
+      # The ratchet is unchanged: findings already pinned in the baseline tree
+      # stay tolerated; only new findings -- a manifest outside the legacy
+      # cohort, or a regression in a cohort manifest -- fail the run. Full
+      # history is required because the baseline tree is re-validated from its
+      # own commit.
+      - name: Enforce Work Item manifest schema and legacy ratchet
+        run: >-
+          python3 scripts/ci/check_work_item_manifest_schema.py
+          --tree HEAD
+          --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
