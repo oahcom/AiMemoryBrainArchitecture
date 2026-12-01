@@ -17,7 +17,8 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-01"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "224630c34c334beae3882bd6ff9f2ee85c3e0fda"
+base_commit_sha: "b04689335aaf26518bf5cedfe7203e790a8bfd11"
+tracking_issue: "#1926"
 prompt_id: AID-2026-552-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
@@ -32,7 +33,8 @@ scope:
     the fingerprint checker on any change instead of only on a loosening, and
     require every accepted baseline update to carry an append-only record that
     states what changed, what was observed, and that the actor is unknowable.
-  issue_refs: []
+  issue_refs:
+    - "#1926"
   in_scope:
     - "scripts/ci/check_protection_fingerprint.py"
     - "scripts/ci/test_check_protection_fingerprint.py"
@@ -114,7 +116,8 @@ documentation:
 
 session_evidence:
   - role: IMPLEMENTATION_SESSION
-    issue_refs: []
+    issue_refs:
+      - "#1926"
     implementing_ai_session: "NOT_AVAILABLE"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
