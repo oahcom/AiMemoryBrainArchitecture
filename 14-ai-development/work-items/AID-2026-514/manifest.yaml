@@ -21,8 +21,8 @@ prompt_id: AID-2026-514-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
-prompt_file_blob_sha: ded654e2f7f3c2c9401d88fafab0e90550bf826c
-prompt_sha256: a235604f3e70ae0315743d6e37ac137542a99767fbb121f867ac649729bfb0e8
+prompt_file_blob_sha: 7c6e8c6e0367a6d847d232d4ddab8c8661478fad
+prompt_sha256: 39e10b12aec5ea483461ce95102d88f7a7baaa3055b0f40166acb55be2a82166
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -48,10 +48,11 @@ scope:
     - "No change to any other workflow or checker."
     - "No change to 14-ai-development/PR-GOVERNANCE-001.md."
     - "No .md without document_metadata front matter."
-    - "Only the Work Item manifest schema (read-only baseline) entry dated 2026-12-08 remains; remove an entry in the change that observes its check green. The hygiene change adds only the exact path for this allowlist to ALLOWED_DATA_PATHS in scripts/ci/check_repository_hygiene.py; no other line of that gate and no directory-wide allowance is added."
+    - "The allowlist ships empty because the measured base is green. Remove an entry in the change that observes its check green. The hygiene change adds only the exact path for this allowlist to ALLOWED_DATA_PATHS in scripts/ci/check_repository_hygiene.py; no other line of that gate and no directory-wide allowance is added."
   change_boundary: >-
     The implementation is confined to the base-branch health checker, its
-    dedicated offline tests, its one-entry dated allowlist, its workflow, and
+    dedicated offline tests, its dated allowlist mechanism (shipped empty),
+    its workflow, and
     one exact-path data-file admission in the repository hygiene gate. The
     three work-item records and INDEX row document the change. Existing
     workflows, checkers, branch-protection settings, required contexts, and
@@ -59,27 +60,62 @@ scope:
 
 evidence:
   - >-
-    The measured base main@ada32fbb74a113f61e650b9b4dd8dbc87afd7968 has
-    21 latest check runs: 18 success, 2 skipped (Required context drift and
-    Session identity preflight), and 1 failure (Audit red required merges)
-    completed at 2026-12-01T06:00:21Z.
+    At main@ada32fbb74a113f61e650b9b4dd8dbc87afd7968, the measured latest
+    check-runs payload contained 21 runs: 18 success, 2 skipped (Required
+    context drift and Session identity preflight), and 1 failure (Audit red
+    required merges), completed at 2026-12-01T06:00:21Z. The local live check
+    printed EXEMPTED_BASE Audit red required merges 2026-12-08 followed by
+    BASE_BRANCH_HEALTH PASS 0 ada32fbb7..., exit 0. The initial allowlist
+    carried the Audit exemption.
   - >-
-    At main@038d9ea50, the Base branch health job reported two unhealthy
-    checks: Audit red required merges at 2026-12-01T06:59:57Z and Work Item
-    manifest schema (read-only baseline) at 2026-12-01T06:58:54Z. Both were
-    dated in the allowlist through 2026-12-08. The job printed
-    EXEMPTED_BASE Audit red required merges 2026-12-08 and exited 1 with
-    BASE_BRANCH_HEALTH VIOLATION 1 because the schema check was not yet
-    exempted at that run.
+    At BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82, the pull-request
+    Base branch health job printed:
+    UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z;
+    UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline)
+    2026-12-01T06:58:54Z; EXEMPTED_BASE Audit red required merges 2026-12-08;
+    BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82.
+    It exited 1. The manifest-schema exemption was added in response, so
+    both unhealthy contexts were then represented by dated entries.
   - >-
-    At BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11, the gate reported
-    Work Item manifest schema (read-only baseline) unhealthy at
-    2026-12-01T08:21:52Z, reported
-    STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08,
-    and reported EXEMPTED_BASE Work Item manifest schema (read-only baseline)
-    2026-12-08. The audit had become green on main, so its entry was removed
-    in this change as required by the stale-entry rule. The run printed
+    At BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11, the pull-request
+    Base branch health job printed:
+    UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline)
+    2026-12-01T08:21:52Z;
+    STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08;
+    EXEMPTED_BASE Work Item manifest schema (read-only baseline) 2026-12-08;
     BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11.
+    It exited 1. Audit red required merges had become green on main.
+    Its now-stale entry was removed in the change observing that green
+    result. The manifest-schema entry remained because that check was
+    still unhealthy.
+  - >-
+    At BASE_SHA 7115dd1df652e263f96546431e0bd4c6b67d5706, the pull-request
+    job printed:
+    STALE_BASE_HEALTH_EXEMPTION Work Item manifest schema (read-only baseline)
+    2026-12-08;
+    BASE_BRANCH_HEALTH VIOLATION 1 7115dd1df652e263f96546431e0bd4c6b67d5706.
+    The GET check-runs measurement returned 21 runs and no unhealthy
+    check. Work Item manifest schema (read-only baseline) and
+    Audit red required merges were both success. The remaining
+    manifest-schema exemption was therefore stale and was removed in
+    the change observing its check green. The job reported the stale
+    entry as a violation until that removal.
+  - >-
+    The exemption-removal sequence is therefore explicit: the Audit
+    exemption was removed after its check was observed green at
+    BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11; the
+    manifest-schema exemption was removed after its check was observed
+    green at BASE_SHA 7115dd1df652e263f96546431e0bd4c6b67d5706.
+    Both removals follow the rule that an entry dies in the change
+    observing its check green.
+  - >-
+    The shipped scripts/ci/config/base-health-allowlist.yaml contains
+    entries: []. This is the correct completed state: main carried two
+    red checks when the gate was written, both were repaid on main before
+    this pull request merged, and both dated entries were removed when
+    their respective checks were observed green. An empty list is not
+    an unfinished exemption file; retaining either entry would create
+    a stale-exemption violation.
   - >-
     Repository hygiene (hard gate) failed with the exact line:
     new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'.
@@ -90,7 +126,7 @@ evidence:
   - >-
     The 13-test local unittest run completed successfully.
   - >-
-    The local live check against the measured base printed
+    The local live check against the original measured base printed
     EXEMPTED_BASE Audit red required merges 2026-12-08 followed by
     BASE_BRANCH_HEALTH PASS 0 ada32fbb7..., with exit code 0.
 
@@ -109,8 +145,8 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-514/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
-    executed_prompt_sha256: a235604f3e70ae0315743d6e37ac137542a99767fbb121f867ac649729bfb0e8
-    executed_prompt_bytes: 13282
+    executed_prompt_sha256: 39e10b12aec5ea483461ce95102d88f7a7baaa3055b0f40166acb55be2a82166
+    executed_prompt_bytes: 12962
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 
@@ -154,6 +190,10 @@ implementation:
     - "LOCAL: live check against main@ada32fbb7 -> EXEMPTED_BASE Audit red required merges 2026-12-08; BASE_BRANCH_HEALTH PASS 0 ada32fbb7...; exit 0"
     - "CI: Base branch health at BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82 -> two UNHEALTHY_BASE lines; Audit exemption reported; VIOLATION 1; exit 1"
     - "CI: Base branch health at BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11 -> schema UNHEALTHY_BASE, stale Audit exemption, schema EXEMPTED_BASE, VIOLATION 1; exit 1"
+    - "CI: Base branch health at BASE_SHA 7115dd1df652e263f96546431e0bd4c6b67d5706 -> stale manifest-schema exemption, VIOLATION 1; check-runs API returned 21 runs with no unhealthy check and both previously exempted checks success"
+    - "CI: Audit exemption removed when Audit red required merges was observed green at BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11"
+    - "CI: Manifest-schema exemption removed when Work Item manifest schema (read-only baseline) was observed green at BASE_SHA 7115dd1df652e263f96546431e0bd4c6b67d5706"
+    - "CI: Shipped allowlist has entries: [] because both checks were observed green and retaining either entry would be stale"
     - "CI: Repository hygiene (hard gate) -> new-file admission violation for scripts/ci/config/base-health-allowlist.yaml; exact-path admission added"
 
 review:

@@ -257,111 +257,56 @@ Base branch: `main`
 
 Repository date: `2026-12-01`
 
-Original measured base SHA:
-`ada32fbb74a113f61e650b9b4dd8dbc87afd7968`
+The measured history is:
 
-The latest check-runs API payload for the original measured base contained
-21 runs:
+| Base SHA | Observed check-run state | Allowlist state at measurement | Result |
+| --- | --- | --- | --- |
+| `ada32fbb74a113f61e650b9b4dd8dbc87afd7968` | 21 runs: 18 success, 2 skipped (`Required context drift`, `Session identity preflight`), and 1 failure (`Audit red required merges`) completed at `2026-12-01T06:00:21Z` | One Audit exemption | Local live check printed `EXEMPTED_BASE Audit red required merges 2026-12-08` and `BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`; exit 0 |
+| `038d9ea500e5f45279acf9e01d2335eedbecba82` | Audit red required merges at `2026-12-01T06:59:57Z`; Work Item manifest schema (read-only baseline) at `2026-12-01T06:58:54Z` | Audit exemption; schema exemption not yet added | CI printed both `UNHEALTHY_BASE` lines, `EXEMPTED_BASE Audit red required merges 2026-12-08`, and `BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`; exit 1. The schema exemption was subsequently added. |
+| `6d2090fbbc3f3887e4d14fb3d207c5f82781dc11` | Work Item manifest schema (read-only baseline) unhealthy at `2026-12-01T08:21:52Z`; Audit red required merges green | Two exemptions before stale-entry removal | CI printed the schema `UNHEALTHY_BASE` line, `STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08`, `EXEMPTED_BASE Work Item manifest schema (read-only baseline) 2026-12-08`, and `BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`; exit 1. The Audit exemption was removed in the change observing Audit green. |
+| `7115dd1df652e263f96546431e0bd4c6b67d5706` | 21 latest check runs; no unhealthy check. Both Work Item manifest schema (read-only baseline) and Audit red required merges were success. | One remaining schema exemption, now stale | CI printed `STALE_BASE_HEALTH_EXEMPTION Work Item manifest schema (read-only baseline) 2026-12-08` and `BASE_BRANCH_HEALTH VIOLATION 1 7115dd1df652e263f96546431e0bd4c6b67d5706`; exit 1. The schema exemption was removed in the change observing schema green. |
 
-- 18 success
-- 2 skipped: `Required context drift` and `Session identity preflight`
-- 1 failure: `Audit red required merges`
-- The failure completed at `2026-12-01T06:00:21Z`
+The exemption-removal sequence is part of the measured behavior:
 
-The `Work Item manifest schema (read-only baseline)` check failed at
-`main@ff14b1b39` and was success at `main@ada32fbb7`. A later measurement
-at `main@038d9ea50` showed it failing again for manifests merged by other
-work items `AID-2026-550` and `AID-2026-560`, which are missing `scope`,
-`evidence`, `documentation`, and `implementation`.
+- The Audit exemption was removed in the change that observed
+  `Audit red required merges` green at `6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`.
+- The manifest-schema exemption was removed in the change that observed
+  `Work Item manifest schema (read-only baseline)` green at
+  `7115dd1df652e263f96546431e0bd4c6b67d5706`.
 
-At `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82`, the pull-request
-Base branch health job printed:
-
-```text
-UNHEALTHY_BASE failure Audit red required merges 2026-12-01T06:59:57Z
-UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T06:58:54Z
-EXEMPTED_BASE Audit red required merges 2026-12-08
-BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82
-```
-
-It exited 1. The allowlist was subsequently extended to date both reds.
-
-At `BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`, the gate printed:
-
-```text
-UNHEALTHY_BASE failure Work Item manifest schema (read-only baseline) 2026-12-01T08:21:52Z
-STALE_BASE_HEALTH_EXEMPTION Audit red required merges 2026-12-08
-EXEMPTED_BASE Work Item manifest schema (read-only baseline) 2026-12-08
-BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11
-```
-
-`Audit red required merges` was green on main again. Its allowlist entry
-was therefore removed in this change, as required: an entry is removed in
-the change that observes its check green, and a stale entry is a violation.
-The manifest-schema entry remains because that check is still unhealthy.
-
-The repository hygiene hard gate also reported the exact admission failure:
-
-```text
-new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'
-```
-
-The hygiene gate admits new non-code data files only through exact paths
-in `ALLOWED_DATA_PATHS`; directory-wide YAML allowances are forbidden.
-The answer is one exact-path admission for
-`scripts/ci/config/base-health-allowlist.yaml`, consumed only by
-`scripts/ci/check_base_branch_health.py`, with no other change to that gate.
-
-The shipped allowlist contains only the still-unhealthy manifest-schema
-entry:
+The shipped allowlist is:
 
 ```yaml
-entries:
-  - context: "Work Item manifest schema (read-only baseline)"
-    reason: "Manifests merged on main by AID-2026-550 and AID-2026-560 fail the schema ratchet and are being repaid under those work items; this exemption dates the red without hiding it."
-    work_item_id: "AID-2026-514"
-    expires_on: "2026-12-08"
+entries: []
 ```
 
-A dated exemption is carried while its matching check is unhealthy.
-It is removed in the change that observes that check green. Keeping an
-entry after the check turns green makes the entry stale and is itself
-a violation.
+This empty list is the correct shipped state because both checks became green on main before this pull request merged, and an exemption must be removed in the change that observes its check green; retaining either entry would create a stale-exemption violation.
 
 ## Local verification facts supplied by the operator
 
-The 13 unit tests pass locally.
+The 13 offline unit tests pass locally:
 
-The first local live check against `main@ada32fbb7...` printed:
+`python -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v`
 
-`EXEMPTED_BASE Audit red required merges 2026-12-08`
+Result: 13 tests, OK.
 
-followed by:
+The exemption rules remain covered by those 13 offline tests, including:
 
-`BASE_BRANCH_HEALTH PASS 0 ada32fbb7...`
+- An exemption valid on its expiry date.
+- An expired exemption remaining a violation.
+- A stale exemption remaining a violation.
+- An undeclared red check with an empty allowlist remaining a violation.
+- An empty `entries: []` being structurally valid.
 
-It exited 0.
-
-The pull-request job at `BASE_SHA 038d9ea500e5f45279acf9e01d2335eedbecba82`
-printed both unhealthy lines, the Audit exemption, and
-`BASE_BRANCH_HEALTH VIOLATION 1 038d9ea500e5f45279acf9e01d2335eedbecba82`.
-It exited 1. The second exemption was added in response.
-
-The subsequent pull-request job at
-`BASE_SHA 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11` printed the schema
-unhealthy line, the stale Audit exemption, the schema exemption, and
-`BASE_BRANCH_HEALTH VIOLATION 1 6d2090fbbc3f3887e4d14fb3d207c5f82781dc11`.
-It exited 1. This run demonstrated that the Audit exemption had become
-stale after the check turned green. The Audit entry was removed in this
-change; the manifest-schema exemption remains.
+The live measurements are the four-base arc recorded above. The first live check against `ada32fbb7...` passed with the Audit exemption. The two advanced-base runs correctly reported violations while an unhealthy check was not yet exempted or a stale exemption remained. The final measured base at `7115dd1df...` had no unhealthy checks; its remaining exemption was stale and was removed.
 
 Repository hygiene failed with:
-`new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'`.
-The exact path was then added to `ALLOWED_DATA_PATHS` for the single
-consumer `scripts/ci/check_base_branch_health.py`.
 
-These are local and pull-request job observations, not independent-review
-or Owner-acceptance evidence.
+`new-file admission violation: no allowlist rule for 'scripts/ci/config/base-health-allowlist.yaml'`.
+
+The exact path was then added to `ALLOWED_DATA_PATHS` for the single consumer `scripts/ci/check_base_branch_health.py`.
+
+These are operator-supplied local and pull-request job observations, not independent-review or Owner-acceptance evidence.
 
 ## Work-item record requirements
 
