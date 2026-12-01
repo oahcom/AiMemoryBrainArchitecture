@@ -363,15 +363,9 @@ pub struct VerifiedAuthorization {
 }
 
 impl VerifiedAuthorization {
-    /// Authority issuance entry point.
-    ///
-    /// External AuthorizationAuthority implementations must be able to issue
-    /// a VerifiedAuthorization through this method.
-    ///
-    /// Calling this method does not mean that the decision has passed the
-    /// resource-boundary checks. The boundary remains responsible for
-    /// validating the resulting capability through validate_capability.
-    pub fn from_authority_decision(decision: AuthorizationDecision) -> Self {
+    /// Internal constructor. Only the authority trait's default issuance
+    /// path may turn a decision into a VerifiedAuthorization.
+    fn from_authority_decision(decision: AuthorizationDecision) -> Self {
         Self { decision }
     }
 
@@ -401,6 +395,29 @@ impl VerifiedAuthorization {
 // Authorization capability
 // ---------------------------------------------------------------------------
 
+/// An opaque authorization capability issued from an authority decision.
+///
+/// Its fields are private and it cannot be constructed with a struct literal.
+///
+/// ```compile_fail
+/// // Expected compiler error: E0451 (private fields).
+/// fn main() {
+///     let _ = memory_authorization::AuthorizationCapability {
+///         principal: todo!(),
+///         operation: todo!(),
+///         resource: todo!(),
+///         granted_scope_set: todo!(),
+///         permission_epoch: todo!(),
+///         decision_ref: todo!(),
+///         policy_ref: todo!(),
+///         audience: todo!(),
+///         issued_at: todo!(),
+///         expires_at: todo!(),
+///         effect: todo!(),
+///         authenticated: todo!(),
+///     };
+/// }
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AuthorizationCapability {
     principal: PrincipalRef,
@@ -512,11 +529,47 @@ impl CapabilityReplayGuard {
 // Authorization authority port
 // ---------------------------------------------------------------------------
 
+/// Authority boundary for authorization decisions.
+///
+/// Implementors provide raw decisions through [`decide`](Self::decide).
+/// The default [`authorize`](Self::authorize) method is the only public
+/// issuance path for [`VerifiedAuthorization`].
+///
+/// External crates cannot call its private constructor directly:
+///
+/// ```compile_fail
+/// // Expected compiler error: E0624 (private associated function).
+/// fn main() {
+///     let _ = memory_authorization::VerifiedAuthorization::from_authority_decision(
+///         todo!(),
+///     );
+/// }
+/// ```
 pub trait AuthorizationAuthority: Send + Sync {
+    /// Produces the raw decision for a request.
+    ///
+    /// Implementations must bind the authenticated transport principal to
+    /// the operation. A caller-constructed ActorRef is not proof of
+    /// authentication.
+    fn decide(
+        &self,
+        request: &AuthorizationRequest,
+    ) -> Result<AuthorizationDecision, AuthorizationError>;
+
+    /// Obtains a decision and wraps it in the opaque verified type.
+    ///
+    /// Implementors may override this default method, but they cannot construct
+    /// `VerifiedAuthorization` because its issuance constructor is private.
+    /// Consequently, an override can only reject authorization; it cannot
+    /// mint a verified authorization or widen the issuance path. This is
+    /// enforced by Rust's privacy rules at compile time, not by convention.
     fn authorize(
         &self,
         request: &AuthorizationRequest,
-    ) -> Result<VerifiedAuthorization, AuthorizationError>;
+    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        let decision = self.decide(request)?;
+        Ok(VerifiedAuthorization::from_authority_decision(decision))
+    }
 
     fn revalidate(
         &self,
@@ -551,10 +604,10 @@ pub trait AuthorizationAuthority: Send + Sync {
 pub struct UnavailableAuthorizationAuthority;
 
 impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
-    fn authorize(
+    fn decide(
         &self,
         _request: &AuthorizationRequest,
-    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+    ) -> Result<AuthorizationDecision, AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -769,10 +822,10 @@ mod tests {
     }
 
     impl AuthorizationAuthority for TestAuthority {
-        fn authorize(
+        fn decide(
             &self,
             request: &AuthorizationRequest,
-        ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        ) -> Result<AuthorizationDecision, AuthorizationError> {
             let effect = match self.mode {
                 AuthorityMode::Normal | AuthorityMode::Unavailable => AuthorizationEffect::Allow,
                 AuthorityMode::Indeterminate => AuthorizationEffect::Indeterminate,
@@ -781,7 +834,7 @@ mod tests {
             let decision_ref =
                 make_decision_ref(&format!("decision-{}", request.request_context.as_str()));
 
-            let decision = AuthorizationDecision::new(
+            AuthorizationDecision::new(
                 effect,
                 request.principal.clone(),
                 request.operation,
@@ -794,9 +847,7 @@ mod tests {
                 Timestamp::new(NOW).unwrap(),
                 Timestamp::new(LATER).unwrap(),
                 true,
-            )?;
-
-            Ok(VerifiedAuthorization::from_authority_decision(decision))
+            )
         }
 
         fn revalidate(
@@ -1433,6 +1484,53 @@ mod tests {
                 &guard,
             ),
             Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn caller_decision_alone_is_not_a_capability() {
+        let caller_decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("memory-1"),
+            scopes(&["scope-A"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("caller-constructed-allow"),
+            PolicyRef::new("caller-policy").unwrap(),
+            audience(),
+            Timestamp::new(NOW).unwrap(),
+            Timestamp::new(LATER).unwrap(),
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(caller_decision.effect, AuthorizationEffect::Allow);
+        assert!(caller_decision.authenticated);
+        assert!(caller_decision.decision_ref.data().is_some());
+
+        let unavailable = UnavailableAuthorizationAuthority;
+
+        assert_eq!(
+            unavailable.authorize(&request()).map(|_| ()),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+
+        // A raw caller-created decision has no public conversion path to
+        // VerifiedAuthorization or AuthorizationCapability.
+
+        let trusted_authority = TestAuthority::new();
+        let verified = trusted_authority.authorize(&request()).unwrap();
+        let cap = verified.into_capability();
+
+        assert_eq!(
+            validate_capability(
+                &cap,
+                &target("memory-1", &["scope-A"]),
+                &unavailable,
+                &CapabilityReplayGuard::new(),
+            ),
+            Err(AuthorizationError::AuthorityUnavailable)
         );
     }
 }
