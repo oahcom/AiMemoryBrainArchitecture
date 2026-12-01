@@ -47,19 +47,12 @@ reply that carries the ruling (`reply-6b0eaf18-192907.md`, SHA-256
 the operating session's stores, not in this repository, so their provenance is
 NOT_VERIFIED.
 
-## AI-visible output
-
-The session produced the scope ruling (D1, D2 and D5 implemented; D3, D4 and D6
-recorded only), the replacement bodies for `mark_forgotten`,
-`AttachmentDeferReason`, `attachment_decision`, `resume`, and the tests.
-
 ## Implementation summary
 
-- `src/evidence.rs`: an already-registered entry can receive a forget fence.
-  The transition is monotonic and leaves identity, role, scope and provenance
+- `src/evidence.rs`: an already-registered entry can receive a forget fence. The
+  transition is monotonic and leaves identity, role, scope and provenance
   untouched; a forgotten entry cannot be re-registered back to `Available`.
-  `AttachmentDecision::Defer` carries `AttachmentDeferReason` instead of a
-  free-text `String`.
+  `AttachmentDecision::Defer` carries `AttachmentDeferReason` instead of text.
 - `src/lib.rs`: `MemoryCompiler::resume` no longer runs the staging or
   publication stages and no longer reports `Published`; it returns
   `CompilerError::PublicationReceiptUnavailable` until recovery can resolve the
