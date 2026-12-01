@@ -39,6 +39,8 @@ scope:
     - "scripts/ci/check_protection_change_records.py"
     - "scripts/ci/test_check_protection_change_records.py"
     - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
     - "14-ai-development/governance/protection-change-records/schema.json"
     - "14-ai-development/governance/protection-change-records/records/PCR-2026-001.yaml"
     - "14-ai-development/governance/protection-change-records/records/PCR-2026-002.yaml"
@@ -94,6 +96,8 @@ documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
   - path: "14-ai-development/governance/protection-change-records/README.md"
+    relationship: normative
+  - path: "14-ai-development/governance/protection-change-records/README.en.md"
     relationship: normative
   - path: "14-ai-development/governance/protection-change-records/schema.json"
     relationship: schema
