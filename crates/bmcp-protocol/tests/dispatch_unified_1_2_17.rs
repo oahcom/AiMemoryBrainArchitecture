@@ -1,6 +1,6 @@
 use bmcp_protocol::parse_dispatch;
 use bmcp_protocol::unified_1_2_17::{
-    specs::{BranchSpec, Trigger, BRANCHES},
+    specs::{BranchSpec, Trigger, BRANCHES, ENVELOPE_FIELDS},
     Unified1217Error,
 };
 use bmcp_protocol::{DispatchError, DispatchMessage, DispatchValidationState};
@@ -18,6 +18,16 @@ fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
             .is_some_and(|actual| allowed.contains(&actual)),
         Trigger::IsNull => value.is_null(),
         Trigger::IsString => value.is_string(),
+    }
+}
+
+fn pattern_sample(pattern: &str) -> &'static str {
+    match pattern {
+        "^[0-9a-f]{64}$" => {
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+        "^(0|[1-9][0-9]*)$" => "1",
+        _ => panic!("unsupported envelope pattern in test fixture: {pattern}"),
     }
 }
 
@@ -74,6 +84,36 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
             break;
         }
     }
+
+    for rule in ENVELOPE_FIELDS {
+        if let Some(expected) = rule.const_value {
+            set_string(&mut object, rule.field, expected);
+        }
+
+        if let Some(expected) = rule.type_name {
+            match expected {
+                "string" => {
+                    if !object
+                        .get(rule.field)
+                        .is_some_and(Value::is_string)
+                    {
+                        set_string(&mut object, rule.field, "fixture");
+                    }
+                }
+                other => panic!(
+                    "unsupported envelope field type in test fixture: {} = {other}",
+                    rule.field
+                ),
+            }
+        }
+
+        if let Some(pattern) = rule.pattern {
+            set_string(&mut object, rule.field, pattern_sample(pattern));
+        }
+    }
+
+    // The branch discriminator must remain authoritative after envelope rules.
+    set_string(&mut object, "message_type", spec.message_type);
 
     Value::Object(object)
 }

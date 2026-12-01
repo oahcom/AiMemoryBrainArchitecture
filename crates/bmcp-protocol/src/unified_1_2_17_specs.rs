@@ -17,6 +17,14 @@ pub enum Trigger {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FieldRule {
+    pub field: &'static str,
+    pub const_value: Option<&'static str>,
+    pub type_name: Option<&'static str>,
+    pub pattern: Option<&'static str>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ConditionSpec {
     /// Stable path of the `if`/`then` node inside the branch `allOf` tree.
     pub path: &'static str,
@@ -36,6 +44,267 @@ pub struct BranchSpec {
     pub enums: &'static [(&'static str, &'static [&'static str])],
     pub conditions: &'static [ConditionSpec],
 }
+
+pub static ENVELOPE_FIELDS: &[FieldRule] = &[
+    FieldRule {
+        field: "schema_id",
+        const_value: Some("bmcp.coc-jf10-unified"),
+        type_name: None,
+        pattern: None,
+    },
+    FieldRule {
+        field: "schema_version",
+        const_value: Some("1.3.0"),
+        type_name: None,
+        pattern: None,
+    },
+    FieldRule {
+        field: "message_type",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "message_id",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "message_nonce",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "audience",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "sender_authority_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "sender_subject_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "issuer_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "subject_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "owner_record_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "policy_domain_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "causal_order_profile_ref",
+        const_value: Some("CausalOrderProfile/1.0"),
+        type_name: None,
+        pattern: None,
+    },
+    FieldRule {
+        field: "causal_order_coordinator_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "causal_order_domain_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "canonicalization_profile_id",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "digest_algorithm",
+        const_value: Some("SHA-256"),
+        type_name: None,
+        pattern: None,
+    },
+    FieldRule {
+        field: "payload_digest",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^[0-9a-f]{64}$"),
+    },
+    FieldRule {
+        field: "integrity_proof_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "channel_binding_proof_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "key_id_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "key_version",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "signature",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "created_at",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "owner_signature_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "coc_commit_proof_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "coc_record_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "coc_record_position",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "coc_entry_digest",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^[0-9a-f]{64}$"),
+    },
+    FieldRule {
+        field: "coc_previous_entry_digest",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^[0-9a-f]{64}$"),
+    },
+    FieldRule {
+        field: "signature_profile_id",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "schema_artifact_revision",
+        const_value: Some("1.2.17"),
+        type_name: None,
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_transport_context_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_transport_context_digest",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^[0-9a-f]{64}$"),
+    },
+    FieldRule {
+        field: "origin_received_bytes_digest",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^[0-9a-f]{64}$"),
+    },
+    FieldRule {
+        field: "origin_issuer_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_sender_authority_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_sender_subject_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_authentication_context_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_channel_binding_proof_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "origin_received_at",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "signing_sequence_namespace_ref",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: None,
+    },
+    FieldRule {
+        field: "signing_record_sequence",
+        const_value: None,
+        type_name: Some("string"),
+        pattern: Some("^(0|[1-9][0-9]*)$"),
+    },
+];
 
 pub static BRANCHES: &[BranchSpec] = &[
     BranchSpec {
@@ -376,7 +645,13 @@ pub static BRANCHES: &[BranchSpec] = &[
             "request_ledger_root",
             "admission_ledger_root",
         ],
-        enums: &[("owner_kind", &["I", "D", "C"])],
+        enums: &[
+            ("owner_kind", &[
+                "I",
+                "D",
+                "C",
+            ]),
+        ],
         conditions: &[],
     },
     BranchSpec {
@@ -521,8 +796,14 @@ pub static BRANCHES: &[BranchSpec] = &[
             "owner_specific_high_waters_digest",
         ],
         enums: &[
-            ("owner_kind", &["I", "D", "C"]),
-            ("release_type", &["OUTAGE_ADMISSION_RELEASE_ONLY"]),
+            ("owner_kind", &[
+                "I",
+                "D",
+                "C",
+            ]),
+            ("release_type", &[
+                "OUTAGE_ADMISSION_RELEASE_ONLY",
+            ]),
         ],
         conditions: &[],
     },
@@ -979,24 +1260,31 @@ pub static BRANCHES: &[BranchSpec] = &[
             "participant_ledger_version",
             "participant_tuple_digest",
         ],
-        enums: &[(
-            "i_terminal_outcome",
-            &[
+        enums: &[
+            ("i_terminal_outcome", &[
                 "COMMIT_WON",
                 "REVOCATION_WON",
                 "INDETERMINATE_ABORTED",
                 "UNKNOWN",
                 "IN_DOUBT",
-            ],
-        )],
-        conditions: &[ConditionSpec {
-            path: "allOf/2",
-            field: "i_terminal_outcome",
-            trigger: Trigger::Enum(&["COMMIT_WON", "REVOCATION_WON", "INDETERMINATE_ABORTED"]),
-            then_required: &["receipt_consumption_proof_ref"],
-            then_forbidden: &[],
-            then_consts: &[],
-        }],
+            ]),
+        ],
+        conditions: &[
+            ConditionSpec {
+                path: "allOf/2",
+                field: "i_terminal_outcome",
+                trigger: Trigger::Enum(&[
+    "COMMIT_WON",
+    "REVOCATION_WON",
+    "INDETERMINATE_ABORTED",
+]),
+                then_required: &[
+                    "receipt_consumption_proof_ref",
+                ],
+                then_forbidden: &[],
+                then_consts: &[],
+            },
+        ],
     },
     BranchSpec {
         message_type: "JF10_STORAGE_PARTICIPANT_RESOLVED",
@@ -1104,25 +1392,36 @@ pub static BRANCHES: &[BranchSpec] = &[
             "publication_receipt_ref",
             "non_publication_proof_ref",
         ],
-        enums: &[(
-            "storage_resolution_outcome",
-            &["COMMITTED", "ROLLED_BACK", "UNKNOWN"],
-        )],
+        enums: &[
+            ("storage_resolution_outcome", &[
+                "COMMITTED",
+                "ROLLED_BACK",
+                "UNKNOWN",
+            ]),
+        ],
         conditions: &[
             ConditionSpec {
                 path: "allOf/2",
                 field: "storage_resolution_outcome",
                 trigger: Trigger::Const("COMMITTED"),
-                then_required: &["publication_receipt_ref"],
-                then_forbidden: &["non_publication_proof_ref"],
+                then_required: &[
+                    "publication_receipt_ref",
+                ],
+                then_forbidden: &[
+                    "non_publication_proof_ref",
+                ],
                 then_consts: &[],
             },
             ConditionSpec {
                 path: "allOf/3",
                 field: "storage_resolution_outcome",
                 trigger: Trigger::Const("ROLLED_BACK"),
-                then_required: &["non_publication_proof_ref"],
-                then_forbidden: &["publication_receipt_ref"],
+                then_required: &[
+                    "non_publication_proof_ref",
+                ],
+                then_forbidden: &[
+                    "publication_receipt_ref",
+                ],
                 then_consts: &[],
             },
         ],
@@ -1221,10 +1520,13 @@ pub static BRANCHES: &[BranchSpec] = &[
             "c_provider_outcome_ref",
             "reconciliation_root",
         ],
-        enums: &[(
-            "reconciliation_state",
-            &["PENDING", "UNKNOWN", "RECONCILED_TERMINAL"],
-        )],
+        enums: &[
+            ("reconciliation_state", &[
+                "PENDING",
+                "UNKNOWN",
+                "RECONCILED_TERMINAL",
+            ]),
+        ],
         conditions: &[],
     },
     BranchSpec {
@@ -1364,16 +1666,15 @@ pub static BRANCHES: &[BranchSpec] = &[
             "coc_participant_intent_ref",
             "coc_absence_reason",
         ],
-        enums: &[(
-            "provider_outcome",
-            &[
+        enums: &[
+            ("provider_outcome", &[
                 "HANDOFF_ACCEPTED",
                 "HANDOFF_REJECTED",
                 "NOT_INVOKED",
                 "UNKNOWN",
                 "IN_DOUBT",
-            ],
-        )],
+            ]),
+        ],
         conditions: &[
             ConditionSpec {
                 path: "allOf/1/allOf/0",
@@ -1391,7 +1692,10 @@ pub static BRANCHES: &[BranchSpec] = &[
                 path: "allOf/1/allOf/1",
                 field: "provider_outcome",
                 trigger: Trigger::Const("HANDOFF_REJECTED"),
-                then_required: &["provider_request_ref", "provider_outcome_evidence_ref"],
+                then_required: &[
+                    "provider_request_ref",
+                    "provider_outcome_evidence_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1399,15 +1703,24 @@ pub static BRANCHES: &[BranchSpec] = &[
                 path: "allOf/1/allOf/2",
                 field: "provider_outcome",
                 trigger: Trigger::Const("NOT_INVOKED"),
-                then_required: &["not_invoked_proof_ref"],
-                then_forbidden: &["provider_receipt_ref"],
+                then_required: &[
+                    "not_invoked_proof_ref",
+                ],
+                then_forbidden: &[
+                    "provider_receipt_ref",
+                ],
                 then_consts: &[],
             },
             ConditionSpec {
                 path: "allOf/1/allOf/3",
                 field: "provider_outcome",
-                trigger: Trigger::Enum(&["UNKNOWN", "IN_DOUBT"]),
-                then_required: &["unknown_reason_ref"],
+                trigger: Trigger::Enum(&[
+    "UNKNOWN",
+    "IN_DOUBT",
+]),
+                then_required: &[
+                    "unknown_reason_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1427,7 +1740,10 @@ pub static BRANCHES: &[BranchSpec] = &[
                 path: "allOf/3",
                 field: "provider_outcome",
                 trigger: Trigger::Const("HANDOFF_REJECTED"),
-                then_required: &["provider_request_ref", "provider_outcome_evidence_ref"],
+                then_required: &[
+                    "provider_request_ref",
+                    "provider_outcome_evidence_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1435,15 +1751,22 @@ pub static BRANCHES: &[BranchSpec] = &[
                 path: "allOf/4",
                 field: "provider_outcome",
                 trigger: Trigger::Const("NOT_INVOKED"),
-                then_required: &["not_invoked_proof_ref"],
+                then_required: &[
+                    "not_invoked_proof_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
             ConditionSpec {
                 path: "allOf/5",
                 field: "provider_outcome",
-                trigger: Trigger::Enum(&["UNKNOWN", "IN_DOUBT"]),
-                then_required: &["unknown_reason_ref"],
+                trigger: Trigger::Enum(&[
+    "UNKNOWN",
+    "IN_DOUBT",
+]),
+                then_required: &[
+                    "unknown_reason_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1451,7 +1774,9 @@ pub static BRANCHES: &[BranchSpec] = &[
                 path: "allOf/6",
                 field: "coc_participant_intent_ref",
                 trigger: Trigger::IsNull,
-                then_required: &["coc_absence_reason"],
+                then_required: &[
+                    "coc_absence_reason",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1460,14 +1785,21 @@ pub static BRANCHES: &[BranchSpec] = &[
                 field: "coc_participant_intent_ref",
                 trigger: Trigger::IsString,
                 then_required: &[],
-                then_forbidden: &["coc_absence_reason"],
+                then_forbidden: &[
+                    "coc_absence_reason",
+                ],
                 then_consts: &[],
             },
             ConditionSpec {
                 path: "allOf/8",
                 field: "provider_outcome",
-                trigger: Trigger::Enum(&["HANDOFF_ACCEPTED", "HANDOFF_REJECTED"]),
-                then_required: &["participant_reservation_ref"],
+                trigger: Trigger::Enum(&[
+    "HANDOFF_ACCEPTED",
+    "HANDOFF_REJECTED",
+]),
+                then_required: &[
+                    "participant_reservation_ref",
+                ],
                 then_forbidden: &[],
                 then_consts: &[],
             },
@@ -1490,7 +1822,9 @@ pub static BRANCHES: &[BranchSpec] = &[
                     "signing_record_sequence",
                 ],
                 then_forbidden: &[],
-                then_consts: &[("owner_authority", "C")],
+                then_consts: &[
+                    ("owner_authority", "C"),
+                ],
             },
         ],
     },

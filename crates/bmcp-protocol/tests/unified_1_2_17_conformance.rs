@@ -150,7 +150,21 @@ fn required_for(schema: &Value, branch: &Value) -> BTreeSet<String> {
     result
 }
 
-fn value_for(property: &Value) -> Value {
+fn value_for(property: &Value, definitions: &Map<String, Value>) -> Value {
+    let property = if let Some(reference) = property.get("$ref").and_then(Value::as_str) {
+        let name = reference
+            .strip_prefix("#/$defs/")
+            .unwrap_or_else(|| panic!("fixture has unsupported property $ref {reference:?}"));
+
+        let name = name.replace("~1", "/").replace("~0", "~");
+
+        definitions
+            .get(&name)
+            .unwrap_or_else(|| panic!("fixture property $ref {reference:?} has no definition"))
+    } else {
+        property
+    };
+
     if let Some(value) = property.get("const") {
         return value.clone();
     }
@@ -217,6 +231,7 @@ fn apply_then(
     then_node: &Value,
     object: &mut Map<String, Value>,
     properties: &BTreeMap<String, &Value>,
+    definitions: &Map<String, Value>,
 ) {
     if let Some(required) = then_node["required"].as_array() {
         for field in required {
@@ -227,7 +242,7 @@ fn apply_then(
                 let property = properties.get(field).unwrap_or_else(|| {
                     panic!("conditional required field {field} has no property schema")
                 });
-                object.insert(field.to_owned(), value_for(property));
+                object.insert(field.to_owned(), value_for(property, definitions));
             }
         }
     }
@@ -240,12 +255,13 @@ fn apply_then(
     }
     if let Some(items) = then_node["allOf"].as_array() {
         for item in items {
-            apply_then(item, object, properties);
+            apply_then(item, object, properties, definitions);
         }
     }
 }
 
 fn minimal_object(schema: &Value, branch: &Value) -> Value {
+    let definitions = definitions(schema);
     let properties = properties_for(schema, branch);
     let required = required_for(schema, branch);
     let mut object = Map::new();
@@ -253,7 +269,7 @@ fn minimal_object(schema: &Value, branch: &Value) -> Value {
         let property = properties
             .get(&field)
             .unwrap_or_else(|| panic!("required field {field} has no property schema"));
-        object.insert(field, value_for(property));
+        object.insert(field, value_for(property, definitions));
     }
 
     let conditions = schema_conditions(branch);
@@ -263,7 +279,7 @@ fn minimal_object(schema: &Value, branch: &Value) -> Value {
             let if_node = schema_if_node(branch, &condition.path);
             if trigger_matches_schema(if_node, &object) {
                 let then_node = schema_then_node(branch, &condition.path);
-                apply_then(then_node, &mut object, &properties);
+                apply_then(then_node, &mut object, &properties, definitions);
             }
         }
         if before == object {
