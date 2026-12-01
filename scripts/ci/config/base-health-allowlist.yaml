@@ -1,0 +1,8 @@
+# Exemptions are dated promises to repay; expires_on is the last valid UTC day.
+# A stale entry that no longer matches an unhealthy check is itself a violation.
+# Remove an entry in the change that observes its check green; a stale entry is a violation.
+entries:
+  - context: "Work Item manifest schema (read-only baseline)"
+    reason: "Manifests merged on main by AID-2026-550 and AID-2026-560 fail the schema ratchet and are being repaid under those work items; this exemption dates the red without hiding it."
+    work_item_id: "AID-2026-514"
+    expires_on: "2026-12-08"

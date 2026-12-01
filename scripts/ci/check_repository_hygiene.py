@@ -162,6 +162,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # check_required_context_drift.py. Exact path, not a scripts/**/*.yaml
     # allowance.
     "scripts/ci/config/required-context-drift-baseline.yaml",
+    # AID-2026-514: admit the base-health exemption data consumed only by
+    # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
+    "scripts/ci/config/base-health-allowlist.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
