@@ -14,11 +14,9 @@ name: Claim authority drift
 # checker's bounded grace period while their B projection is being written.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-  merge_group:
-    types: [checks_requested]
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 

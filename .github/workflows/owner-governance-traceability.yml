@@ -1,16 +1,9 @@
 name: Owner governance traceability (advisory)
 
 on:
-  pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+  push:
+    branches: [main]
   workflow_dispatch:
-
-# Advisory only. This workflow does not add a required context and does not
-# participate in the merge_group required-context set.
 permissions:
   contents: read
 

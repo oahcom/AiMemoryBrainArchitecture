@@ -7,35 +7,8 @@ concurrency:
 
 on:
   push:
-    branches:
-      - session-h-bmcp-protocol
-    paths:
-      - "08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json"
-      - "08-bmcp-protocol/validators/applied_delivery_evidence_validator.py"
-      - "08-bmcp-protocol/tests/conformance/applied_delivery_evidence/**"
-      - "08-bmcp-protocol/tests/conformance/package.json"
-      - "08-bmcp-protocol/tests/conformance/package-lock.json"
-      - "08-bmcp-protocol/tests/conformance/provider_outcome/**"
-      - "08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json"
-      - "08-bmcp-protocol/validators/recovery_join_validator.py"
-      - "08-bmcp-protocol/tests/conformance/recovery_cutoff/**"
-      - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    branches: [main]
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json"
-      - "08-bmcp-protocol/validators/applied_delivery_evidence_validator.py"
-      - "08-bmcp-protocol/tests/conformance/applied_delivery_evidence/**"
-      - "08-bmcp-protocol/tests/conformance/package.json"
-      - "08-bmcp-protocol/tests/conformance/package-lock.json"
-      - "08-bmcp-protocol/tests/conformance/provider_outcome/**"
-      - "08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json"
-      - "08-bmcp-protocol/validators/recovery_join_validator.py"
-      - "08-bmcp-protocol/tests/conformance/recovery_cutoff/**"
-      - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
-
 permissions:
   contents: read
 

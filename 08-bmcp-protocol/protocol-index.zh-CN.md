@@ -213,3 +213,107 @@ Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQU
 H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处置。Architecture Owner MUST 独立批准规范基线及生命周期状态转换。两项批准 MUST 标明精确审查版本并提供可审计证据。
 
 在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
+
+## Unified 1.2.17 候选基线收敛台账（CANDIDATE）
+
+### 状态与权威边界
+
+**状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+
+本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。
+
+现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。实测最高构件修订号 1.2.17 以及提议中的候选基线，均不构成 canonical current version 声明（`08-bmcp-protocol/protocol-index.zh-CN.md:108-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:189-199`）。
+
+本台账不构成批准、批准式确认、取代或归档。此前的构件修订号继续保留其已记录的身份和证据；下文任何拟议替代处置仍然只是提案，不是终态生命周期转换（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
+
+现有 `## Message types` 区段及其 22 行、6 列表格不属于本台账的修改范围。本台账作为追加章节存在，不修改该表格（`08-bmcp-protocol/protocol-index.zh-CN.md` §Message types；`08-bmcp-protocol/scripts/check_protocol_index.py`）。
+
+### 两条版本轴（实测）
+
+Unified schema 包含两条不同的版本轴：
+
+| 版本轴 | 实测声明 | 含义 | 溯源 |
+|---|---|---|---|
+| 构件修订号（artifact revision） | `schema_artifact_revision = 1.2.17` | 标识单个 schema 构件修订版本。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280` |
+| 线上族版本（wire family version） | `schema_version = 1.3.0` | 标识协议族线上版本。自构件修订号 1.2.9 起，该值持续为 1.3.0。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json:2025-2027` |
+
+未来声明 canonical current 时必须明确指出所指的是哪一条版本轴。未加限定的 `current 1.2.17` 存在歧义，因为 1.2.17 是构件修订号，而实测线上族版本为 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。
+
+构件修订号 1.2.13、1.2.14、1.2.15、1.2.16 和 1.2.17 的顶层 `description` 前 120 个字符完全相同，尽管这些修订之间存在实测结构变化。因此，该 description 不能作为实际版本间结构增量的证据。指针实测才是本台账所记录结构变化的溯源依据（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:5`）。
+
+### 1.2.0 → 1.2.16 收敛台账
+
+下表包含 16 个以前一版本为比较基准的条目，从构件修订号 1.2.1 至 1.2.16。构件修订号 1.2.0 是该序列的实测起始构件，未提供其前一版本的增量。1.2.5 至 1.2.6 的条目单独保留，因为其实测指针新增数和删除数均为零（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.0.schema.json`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.6.schema.json`）。
+
+| 构件修订号 | 相对前一版本的实测增量 | 引入或重命名的字段族 | 溯源 | 面向 1.2.17 的处置 |
+|---|---|---|---|---|
+| 1.2.1 | 指针 `+348 / -3 / ~3`；`minLength=211`、`required=270`、`pattern=46`、`enum=13`。 | COC commit-proof 和 record 引用；provider outcome 与 storage-resolution 字段；owner-signature 和 no-handoff proof 引用。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.1.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.2 | 指针 `+184 / -83 / ~3`；`minLength=217`、`required=292`、`pattern=53`、`enum=15`。 | Admission state；participant intent 和 attempt 引用；owner admission、boundary、ledger、high-water 和 local-sequence 字段。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.2.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.3 | 指针 `+64 / -0 / ~10`；`minLength=224`、`required=303`、`pattern=55`、`enum=15`。 | Owner-admission 和 participant-intent 要求；owner-local sequence 和 high-water 条件要求。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.3.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.4 | 指针 `+12 / -1 / ~17`；`minLength=224`、`required=304`、`pattern=55`、`enum=16`。 | Provider-outcome 条件字段以及重新排序的 owner-admission 要求引用。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.4.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.5 | 指针 `+261 / -52 / ~4`；`minLength=232`、`required=352`、`pattern=71`、`enum=16`。 | Admission ledger、admission set、batch-entry、barrier、attempt 和 owner-snapshot 结构；`owner_snapshots` 从 array 变为 object。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.5.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.6 | 指针 `+0 / -0 / ~4`；`minLength=232`、`required=352`、`pattern=71`、`enum=16`。 | 没有指针新增或删除；发生 4 处取值变化，包括 `$id`、`description`、`title` 和一处 description 值。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.6.schema.json` | STRUCTURALLY-EQUAL（实测） |
+| 1.2.7 | 指针 `+6 / -0 / ~6`；`minLength=233`、`required=352`、`pattern=71`、`enum=16`。 | Common-envelope signature profile、key-reference 描述、key-version 描述及相关签名元数据。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.7.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.8 | 指针 `+4 / -0 / ~4`；`minLength=233`、`required=352`、`pattern=72`、`enum=16`。 | Owner-snapshot attestation digest 及相关 pattern/type 声明。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.8.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.9 | 指针 `+394 / -107 / ~54`；`minLength=234`、`required=421`、`pattern=70`、`enum=21`。 | Common-envelope 线上版本变为 `1.3.0`；扩展 COC manifest、participant、quorum 和 commit-proof 结构。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json:2025-2027`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.10 | 指针 `+1 / -0 / ~4`；`minLength=234`、`required=421`、`pattern=70`、`enum=21`。 | Outage-admission release type 变为 `OUTAGE_ADMISSION_RELEASE_ONLY`。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.10.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.11 | 指针 `+4 / -0 / ~27`；`minLength=234`、`required=422`、`pattern=70`、`enum=21`。 | Common-envelope `schema_artifact_revision`，以及扩展的 subject、owner-authority、causal-order、integrity 和 channel-binding 要求。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.11.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.12 | 指针 `+85 / -52 / ~6`；`minLength=234`、`required=435`、`pattern=70`、`enum=21`。 | Owner-specific high-water 结构及 inventory-epoch、producer-registration、provider-attempt、receipt、reservation 和 work-item high-water 字段。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.12.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.13 | 指针 `+3 / -6 / ~9`；`minLength=233`、`required=434`、`pattern=70`、`enum=21`。 | 条件要求中的 provider request 和 provider outcome evidence 引用；移除先前的 participant-intent 引用。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.14 | 指针 `+6 / -0 / ~6`；`minLength=234`、`required=435`、`pattern=70`、`enum=21`。 | `forget_fence_generation_high_water` 及相关类型声明。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.15 | 指针 `+73 / -0 / ~7`；`minLength=241`、`required=448`、`pattern=71`、`enum=21`。 | Origin-authentication 和 transport-context 信封字段族，包括 issuer、channel-binding、received-at、sender-authority、sender-subject 以及 transport-context 引用和摘要。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json` | CANDIDATE-REPLACED（仅提案） |
+| 1.2.16 | 指针 `+46 / -4 / ~31`；`minLength=247`、`required=455`、`pattern=72`、`enum=21`。 | `permission_epoch`、`scope_generation_ref`、`provider_idempotency_namespace_ref`、dependency-closure cursor/root、final-request-boundary generation；I 分支 inventory 字段重命名为 `producer_domain_inventory_epoch_ref`。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:2499`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:3258`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:3269` | CANDIDATE-REPLACED（仅提案） |
+
+### 1.2.17 增量及其分叉
+
+构件修订号 1.2.17 相对 1.2.16 的实测增量为指针 `+45 / -0 / ~7`。其实测非空约束声明包括 `required=464`，相对 455 增加；`minLength=251`，相对 247 增加。新增或扩展的字段族包括 `owner_snapshot_ref`、`owner_snapshot_digest`、`owner_snapshot_attestation_ref`、`owner_snapshot_attestation_digest`、`owner_ledger_root`、`scope_generation_ref`、`anti_rollback_anchor_ref`、`owner_specific_high_waters` 和 `owner_specific_high_waters_digest`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+
+**分叉 1 — I 分支 inventory 字段名**
+
+1.2.17 的条件要求在 `$defs/ownerSnapshot/allOf[0]/then/properties/owner_specific_high_waters/required` 第三项中使用 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`）。I 分支对象设置了 `additionalProperties: false`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`），定义的是 `producer_domain_inventory_epoch_ref`，而不是 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`），并且其自身 required 列表要求 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`）。对应的 1.2.16 条件要求使用的是 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:2499`）。
+
+处置：**DIVERGENT（已登记，OPEN）**。该不匹配登记为 schema 内部结构缺陷。I 分支字段名裁定仍为 OPEN。任何修正均属于单独的后续 schema 变更，并需要 Owner 裁定；本台账不提供 schema 补丁。
+
+**分叉 2 — 复制粘贴的顶层 description**
+
+构件修订号 1.2.13、1.2.14、1.2.15、1.2.16 和 1.2.17 的顶层 `description` 前 120 个字符完全相同，均以 `Schema artifact revision 1.2.x. Corrects C Provider Outcome HANDOFF_REJECTED structural requirements ...` 开头。该重复文本无法描述这些构件之间实测的指针增量（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:5`）。
+
+处置：**DIVERGENT（已登记，OPEN）**。保留 description 作为构件文本，但不将其作为版本间结构变化的证据。指针实测继续作为溯源依据。任何 description 修正均属于需要 Owner 裁定的单独 schema/文档变更。
+
+**分叉 3 — applied-delivery-evidence description**
+
+`bmcp.applied-delivery-evidence-1.0.0.schema.json` 的 description 特别引用 Unified 1.2.15 Gateway C Provider Outcome messages（`08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json:5`）。
+
+处置：**DIVERGENT（已登记，OPEN）**。该 description 被视为针对 1.2.15 的文本引用，而不是证明 Unified 构件修订号 1.2.17 具有相同版本范围的证据。该 description 是否需要另行更新仍为 OPEN，属于需要 Owner 裁定的单独 schema 变更。
+
+### 冲突登记表及处置
+
+| 编号 | 冲突声明及溯源 | 以哪份为准及原因 | 另一份的处理方式 | 残余风险 / OPEN |
+|---|---|---|---|---|
+| C-a | `canonical current version: NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）与拟议的 1.2.17 候选基线（`08-bmcp-protocol/protocol-index.zh-CN.md:191-195`）。 | canonical-current 状态以明确的 NOT DECLARED 声明为准。后续 1.2.17 文本只对候选提案有效，因为其状态明确保持 CANDIDATE。 | 候选基线文本被限定为提案，不得覆盖或替换 NOT DECLARED。它仍可作为候选证据引用。 | H Owner 和 Architecture Owner 的批准输入仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。 |
+| C-b | 构件修订号 1.2.17 与线上族版本 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | 两项声明分别对各自版本轴有效：`schema_artifact_revision` 标识 1.2.17；`schema_version` 标识 1.3.0。schema 中明确命名的属性和常量构成区分依据。 | 两个值互不覆盖。任何未限定的 `current 1.2.17` 表述均降级为有歧义的非权威引用。 | canonical-current 声明必须点名版本轴；目前没有提供此类声明（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。 |
+| C-c | 条件要求使用 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`），而封闭的 I 分支对象定义并要求 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`）。 | I 分支字段词汇以字段定义和分支自身的 required 列表为准，因为它们在 `additionalProperties: false` 条件下明确标识实际属性。冲突的条件要求登记为内部缺陷，不静默视为有效别名。 | `inventory_epoch_ref` 条件引用降级为已记录的分叉要求，不视为额外的有效 I 分支属性。 | schema 仍存在内部结构分叉。修正需要单独的 schema 变更及 Owner 裁定。 |
+| C-d | Summary 和 A 节标题声明 93 与 5599（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-25`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`），而实测各节数据行总计为 5613，A 节为 107 行。A 节含有 1.0.2 行；F 节声明 1.0.2 已在 A 节审计，不重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`）。 | 实测各节数据行数决定当前审计中物理存在的行数：A=107，A 至 G 合计 5613。各节标题声明值之和仍为 5599，但属于另一项相互冲突的声明计数。A 节的 1.0.2 行决定这些行的实际位置；F 节不重复声明决定其所表达的不重复列出意图。 | 93 和 5599 保留为历史声明，但降级为不能代表当前实测各节数据行的聚合计数。F 节的不重复声明不会消除物理存在于 A 节的 1.0.2 行。 | 5613 实测行与 5599 声明值之间的 14 行差异，以及 A 节 107 实测行与 93 声明约束之间的差异，仍是计数协调证据。不静默删除或重算任何表格行。 |
+| C-e | 审计包含 `88bf4875` 基线章节，并引用 `#500` 和 `f3ddeb76`；protocol index 将 `2f8c00d8` 标识为其审计基线（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/protocol-index.zh-CN.md:23`）。当前 lane 基线为 `d448fd6f657c70e6748870745848e81989e65983`。 | 本候选基线 lane 的身份以提供的当前 lane 基线 `d448fd6f657c70e6748870745848e81989e65983` 为准。没有证据证明任何较早的审计锚点与该基线相同。 | `88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 保留为历史审计引用，不作为当前候选 lane 的审计锚点。 | 经验证的审计运行或明确映射到 `d448fd6f657c70e6748870745848e81989e65983` 的审计锚点仍为 OPEN。`88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 之间的确切关系未提供。 |
+| C-f | 共享契约提出 `OWNER-SNAPSHOT-CONTRACT-1.2.18`（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`），候选 schema 构件则为 1.2.17（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | schema 的 `schema_artifact_revision` 决定 schema 构件版本轴；phase 契约中明确命名的 `OWNER-SNAPSHOT-CONTRACT` 决定共享契约版本。两者的版本主体不同。 | 不将 `OWNER-SNAPSHOT-CONTRACT-1.2.18` 解释为替代 schema 修订号，也不将其视为 schema 1.2.17 已被替代的证据。该值仍可作为共享契约提案引用。 | 共享契约与候选 schema 具体字段要求之间的关系仍受该契约的 Owner 流程约束。契约声明 RecoveryJoin 1.0.2 标识保持不变，未来升级到 1.0.3 时必须同步迁移文件名和测试命名（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`）。 |
+
+### 仍缺少的转正输入
+
+在候选提案考虑改变状态之前，仍需以下输入：
+
+1. **H Owner 的版本发布与替代规则。** 用于确定如何提议将候选构件修订号作为替代版本的版本发布和生命周期规则仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
+2. **Architecture Owner 对 canonical-current 的独立裁定。** 需要单独的 Architecture Owner 输入，明确是否声明 canonical current version，以及该声明指向哪条版本轴，目前仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:110-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
+3. **1.2.17 I 分支字段名分叉裁定。** 条件要求中的 `inventory_epoch_ref` 与 I 分支的 `producer_domain_inventory_epoch_ref` 之间的冲突仍为 OPEN（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+
+本台账不替代上述任何输入，也不记录任何 ratification gate 已完成（`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
+
+### 非主张事项
+
+本候选台账不主张：
+
+- 生产一致性或生产运行时符合性；所记录证据涉及 schema 构件及其结构和非空约束实测数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
+- 超出明确标识的 schema 和契约证据之外的 C、D、I 或 Storage 权威（`08-bmcp-protocol/protocol-index.zh-CN.md:189-211`）。
+- D 已采纳任何 proof 或 proof profile；**OPEN — evidence not supplied**。
+- Owner 已接受候选基线；现有状态仍为 CANDIDATE，且等待 ratification（`08-bmcp-protocol/protocol-index.zh-CN.md:191`）。
+- Unified schema 构件修订号 1.2.17 已通过完整安全审计；现有证据证明的是非空约束审计覆盖，而不是一般意义上的安全审计结果（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
+- 已声明 `canonical current version`；现有声明仍为 `NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。
