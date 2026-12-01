@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-525
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2015
+  source_branch: feat/aid-commit-sequence-scope
+  created_at: "2026-12-01T12:53:20Z"
+  expires_at: "2026-12-15T12:53:20Z"
+  nonce: "8bf844e03532109b5cf015d41816d40a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-525/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-525
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
