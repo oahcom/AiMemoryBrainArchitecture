@@ -1,0 +1,42 @@
+work_item_id: AID-2026-550
+title: "Remediate SQLite Forget Fence single-authority divergence and add E2E-VS-01 vertical-slice tests"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Adds D/I single-authority Forget Fence projection modules across event-store and canonical storage crates and executable E2E-VS-01 vertical-slice tests without modifying legacy compatibility APIs or weakening CI gates."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ada32fbb74a113f61e650b9b4dd8dbc87afd7968"
+tracking_issue: "#1874"
+prompt_file: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196"
+prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0e591e-b3a4-83ec-a5b2-8f246bd3413f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    executed_prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196"
+    executed_prompt_bytes: 1307
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
