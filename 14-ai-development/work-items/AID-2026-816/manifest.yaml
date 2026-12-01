@@ -1,0 +1,9 @@
+work_item_id: AID-2026-816
+title: "feat(authz): executable BreakGlass and ScopeBinding contracts (#1989, #2009)"
+status: IN_PROGRESS
+owner: ai-agent
+created_at: "2026-12-01"
+related_issues:
+  - "#1989"
+  - "#2009"
+  - "#1872"
