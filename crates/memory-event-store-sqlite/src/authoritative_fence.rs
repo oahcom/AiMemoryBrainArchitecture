@@ -72,6 +72,35 @@ pub struct AuthorityRestoreGate {
     pub required_projections: Vec<AuthoritativeFenceProjection>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CanonicalFenceTargetKind {
+    Memory,
+    Version,
+}
+
+impl CanonicalFenceTargetKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Memory => "Memory",
+            Self::Version => "Version",
+        }
+    }
+}
+
+/// Canonical identity is (target_kind, target_id).
+/// namespace_key is an associated scope, not target identity.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthoritativeTargetFenceProjection {
+    pub target_kind: CanonicalFenceTargetKind,
+    pub target_id: String,
+    pub namespace_key: String,
+    pub issuer: String,
+    pub d_fence_generation: u64,
+    pub d_commit_cursor: u64,
+    pub i_permission_epoch: u64,
+    pub reason_digest: String,
+}
+
 #[derive(Clone, Debug)]
 pub struct AuthoritativeForgetFence {
     path: PathBuf,
@@ -97,6 +126,20 @@ impl AuthoritativeForgetFence {
                  reason_digest TEXT NOT NULL,
                  recorded_at TEXT NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS authoritative_target_fences (
+                 target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory', 'Version')),
+                 target_id TEXT NOT NULL,
+                 namespace_key TEXT NOT NULL,
+                 issuer TEXT NOT NULL,
+                 d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
+                 d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                 i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                 reason_digest TEXT NOT NULL,
+                 recorded_at TEXT NOT NULL,
+                 PRIMARY KEY (target_kind, target_id)
+             );
+             CREATE INDEX IF NOT EXISTS idx_authoritative_target_fences_namespace
+             ON authoritative_target_fences(namespace_key);
              DROP TABLE IF EXISTS authority_watermarks;",
         )?;
 
@@ -325,6 +368,173 @@ impl AuthoritativeForgetFence {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6,
                      strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
             params![
+                projection.namespace_key,
+                projection.issuer,
+                projection.d_fence_generation as i64,
+                projection.d_commit_cursor as i64,
+                projection.i_permission_epoch as i64,
+                projection.reason_digest
+            ],
+        )?;
+
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn is_target_fenced(
+        &self,
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<bool, AuthoritativeFenceError> {
+        if target_id.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection("empty target_id"));
+        }
+
+        let conn = self.connect()?;
+        Ok(conn.query_row(
+            "SELECT EXISTS(
+                 SELECT 1 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2
+             )",
+            params![target_kind.as_str(), target_id],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// Record a D-issued projection for one canonical target.
+    ///
+    /// Monotonicity is per target, exactly like the namespace projections: a
+    /// projection for one target says nothing about any other target.
+    pub fn apply_target_projection(
+        &self,
+        projection: &AuthoritativeTargetFenceProjection,
+    ) -> Result<(), AuthoritativeFenceError> {
+        if projection.target_id.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection("empty target_id"));
+        }
+
+        if projection.namespace_key.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty namespace_key",
+            ));
+        }
+
+        if projection.issuer != D_AUTHORITY_ISSUER {
+            return Err(AuthoritativeFenceError::NonAuthoritativeIssuer(
+                "target projection was not issued by D",
+            ));
+        }
+
+        if projection.reason_digest.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty reason_digest",
+            ));
+        }
+
+        for value in [
+            projection.d_fence_generation,
+            projection.d_commit_cursor,
+            projection.i_permission_epoch,
+        ] {
+            if value == 0 || value > i64::MAX as u64 {
+                return Err(AuthoritativeFenceError::InvalidProjection(
+                    "authority values must be positive SQLite integers",
+                ));
+            }
+        }
+
+        let mut conn = self.connect()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let existing = tx
+            .query_row(
+                "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
+                        i_permission_epoch, reason_digest
+                 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2",
+                params![projection.target_kind.as_str(), projection.target_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, i64>(4)?,
+                        row.get::<_, String>(5)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        if let Some((namespace, issuer, generation, cursor, epoch, digest)) = existing {
+            if issuer != D_AUTHORITY_ISSUER {
+                return Err(AuthoritativeFenceError::NonAuthoritativeIssuer(
+                    "stored target projection has no verified D issuer",
+                ));
+            }
+
+            if namespace == projection.namespace_key
+                && generation as u64 == projection.d_fence_generation
+                && cursor as u64 == projection.d_commit_cursor
+                && epoch as u64 == projection.i_permission_epoch
+                && digest == projection.reason_digest
+            {
+                tx.commit()?;
+                return Ok(());
+            }
+
+            let (generation, cursor, epoch) = (generation as u64, cursor as u64, epoch as u64);
+            if projection.d_fence_generation < generation
+                || projection.d_commit_cursor < cursor
+                || projection.i_permission_epoch < epoch
+            {
+                return Err(AuthoritativeFenceError::AuthorityRegression(
+                    "target projection moved backwards",
+                ));
+            }
+
+            if projection.d_fence_generation == generation {
+                return Err(AuthoritativeFenceError::AuthorityConflict(
+                    "same target generation has different projection contents",
+                ));
+            }
+
+            tx.execute(
+                "UPDATE authoritative_target_fences
+                 SET namespace_key=?1,
+                     issuer=?2,
+                     d_fence_generation=?3,
+                     d_commit_cursor=?4,
+                     i_permission_epoch=?5,
+                     reason_digest=?6,
+                     recorded_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                 WHERE target_kind=?7 AND target_id=?8",
+                params![
+                    projection.namespace_key,
+                    projection.issuer,
+                    projection.d_fence_generation as i64,
+                    projection.d_commit_cursor as i64,
+                    projection.i_permission_epoch as i64,
+                    projection.reason_digest,
+                    projection.target_kind.as_str(),
+                    projection.target_id
+                ],
+            )?;
+
+            tx.commit()?;
+            return Ok(());
+        }
+
+        tx.execute(
+            "INSERT INTO authoritative_target_fences
+             (target_kind, target_id, namespace_key, issuer,
+              d_fence_generation, d_commit_cursor,
+              i_permission_epoch, reason_digest, recorded_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                     strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+            params![
+                projection.target_kind.as_str(),
+                projection.target_id,
                 projection.namespace_key,
                 projection.issuer,
                 projection.d_fence_generation as i64,

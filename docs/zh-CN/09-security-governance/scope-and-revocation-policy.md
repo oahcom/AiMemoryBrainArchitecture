@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "dde10ab6b1f0613fca9cd2c72bd41e54685f7d0c3c50cb4e257a364da38bbc29"
+        value: "34328ae98d22852600ba7da92ef324754779433a529b7e2c0113c71a5ad2c1b0"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -52,6 +52,9 @@ document_metadata:
 本文件定义 Scope 授权、撤销、缓存新鲜度与重新授权要求。当前权限检查不得由历史 receipt 或过期缓存替代。
 
 **翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文逐字副本。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+
+- **DECIDED（Phase 1）：** 撤销语义、`PermissionEpoch` 单调推进与传播、边界重新授权矩阵及禁止静默恢复均已决定；撤销后的恢复 MUST 通过追加携带新 provenance 和新 epoch 的独立后继对象完成，历史严格保持 append-only。
+- 外部接收方证明与端到端执行证据仍为 **OPEN**，不改变已决定的 Phase 1 撤销与恢复语义。
 
 **本次语义收敛摘要：**
 
