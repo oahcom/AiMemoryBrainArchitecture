@@ -447,12 +447,19 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  required: true\n"
             "  status: APPROVED\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
             "  reviewed_base_sha: null\n"
             "  reviewed_head_sha: null\n"
+        )
+
+        self.assertEqual(
+            set(check_repository_hygiene._review_violation_codes(
+                invalid_manifest
+            )),
+            {"REVIEW_STATUS_INVALID"},
         )
 
         ancestor = self.commit({
