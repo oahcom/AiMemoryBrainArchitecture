@@ -209,7 +209,11 @@ def _validate_signers(
 
     for index, signer in enumerate(signers):
         location = f"{where}.signers[{index}]"
-        if not _check_keys(signer, SIGNER_KEYS, SIGNER_KEYS, location, errors):
+        # signed_on is checked below so a missing date receives the same
+        # date-validation diagnostic as a malformed date.
+        if not _check_keys(
+            signer, {"role", "identity"}, SIGNER_KEYS, location, errors
+        ):
             valid = False
             continue
 
@@ -454,8 +458,11 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
         for artifact_index, artifact in enumerate(artifacts):
             artifact_where = f"{where}.artifacts[{artifact_index}]"
+            # status is validated below rather than treated as a structural key:
+            # this keeps an otherwise identifiable artifact registered for the
+            # disk inventory comparison even when its status is absent.
             if not _check_keys(
-                artifact, {"version", "filename", "schema_id", "status"},
+                artifact, {"version", "filename", "schema_id"},
                 ARTIFACT_KEYS, artifact_where, errors
             ):
                 continue
