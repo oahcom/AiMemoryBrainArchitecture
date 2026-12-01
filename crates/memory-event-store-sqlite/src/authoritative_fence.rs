@@ -57,6 +57,34 @@ pub struct AuthoritativeFenceProjection {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CanonicalFenceTargetKind {
+    Memory,
+    Version,
+}
+
+impl CanonicalFenceTargetKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Memory => "Memory",
+            Self::Version => "Version",
+        }
+    }
+}
+
+/// Canonical identity is (target_kind, target_id).
+/// namespace_key is an associated scope, not target identity.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthoritativeTargetFenceProjection {
+    pub target_kind: CanonicalFenceTargetKind,
+    pub target_id: String,
+    pub namespace_key: String,
+    pub d_fence_generation: u64,
+    pub d_commit_cursor: u64,
+    pub i_permission_epoch: u64,
+    pub reason_digest: String,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AuthorityWatermarks {
     pub max_d_fence_generation: u64,
     pub max_i_permission_epoch: u64,
@@ -92,7 +120,20 @@ impl AuthoritativeForgetFence {
                  reason_digest TEXT NOT NULL,
                  recorded_at TEXT NOT NULL
              );
-             CREATE TABLE IF NOT EXISTS authority_watermarks (
+             CREATE TABLE IF NOT EXISTS authoritative_target_fences (
+                target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory', 'Version')),
+                target_id TEXT NOT NULL,
+                namespace_key TEXT NOT NULL,
+                d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
+                d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                reason_digest TEXT NOT NULL,
+                recorded_at TEXT NOT NULL,
+                PRIMARY KEY (target_kind, target_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_authoritative_target_fences_namespace
+            ON authoritative_target_fences(namespace_key);
+            CREATE TABLE IF NOT EXISTS authority_watermarks (
                  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
                  max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0),
                  max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)
@@ -225,6 +266,149 @@ impl AuthoritativeForgetFence {
              VALUES (?1, ?2, ?3, ?4, ?5,
                      strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
             params![
+                projection.namespace_key,
+                projection.d_fence_generation as i64,
+                projection.d_commit_cursor as i64,
+                projection.i_permission_epoch as i64,
+                projection.reason_digest
+            ],
+        )?;
+
+        let updated = AuthorityWatermarks {
+            max_d_fence_generation: current
+                .max_d_fence_generation
+                .max(projection.d_fence_generation),
+            max_i_permission_epoch: current
+                .max_i_permission_epoch
+                .max(projection.i_permission_epoch),
+        };
+
+        tx.execute(
+            "UPDATE authority_watermarks
+             SET max_d_fence_generation=?1, max_i_permission_epoch=?2
+             WHERE singleton=1",
+            params![
+                updated.max_d_fence_generation as i64,
+                updated.max_i_permission_epoch as i64
+            ],
+        )?;
+
+        tx.commit()?;
+        Ok(updated)
+    }
+
+    pub fn is_target_fenced(
+        &self,
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<bool, AuthoritativeFenceError> {
+        if target_id.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty target_id",
+            ));
+        }
+
+        let conn = self.connect()?;
+        Ok(conn.query_row(
+            "SELECT EXISTS(
+                 SELECT 1 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2
+             )",
+            params![target_kind.as_str(), target_id],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub fn apply_target_projection(
+        &self,
+        projection: &AuthoritativeTargetFenceProjection,
+    ) -> Result<AuthorityWatermarks, AuthoritativeFenceError> {
+        if projection.target_id.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty target_id",
+            ));
+        }
+        if projection.namespace_key.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty namespace_key",
+            ));
+        }
+        if projection.reason_digest.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty reason_digest",
+            ));
+        }
+
+        for value in [
+            projection.d_fence_generation,
+            projection.d_commit_cursor,
+            projection.i_permission_epoch,
+        ] {
+            if value == 0 || value > i64::MAX as u64 {
+                return Err(AuthoritativeFenceError::InvalidProjection(
+                    "authority values must be positive SQLite integers",
+                ));
+            }
+        }
+
+        let mut conn = self.connect()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let existing = tx
+            .query_row(
+                "SELECT namespace_key, d_fence_generation, d_commit_cursor,
+                        i_permission_epoch, reason_digest
+                 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2",
+                params![projection.target_kind.as_str(), projection.target_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, String>(4)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        if let Some((namespace, generation, cursor, epoch, digest)) = existing {
+            if namespace == projection.namespace_key
+                && generation as u64 == projection.d_fence_generation
+                && cursor as u64 == projection.d_commit_cursor
+                && epoch as u64 == projection.i_permission_epoch
+                && digest == projection.reason_digest
+            {
+                let watermarks = Self::read_watermarks(&tx)?;
+                tx.commit()?;
+                return Ok(watermarks);
+            }
+
+            return Err(AuthoritativeFenceError::AuthorityConflict(
+                "canonical target already has a different projection",
+            ));
+        }
+
+        let current = Self::read_watermarks(&tx)?;
+        if projection.d_fence_generation < current.max_d_fence_generation
+            || projection.i_permission_epoch < current.max_i_permission_epoch
+        {
+            return Err(AuthoritativeFenceError::AuthorityRegression(
+                "target projection is below an authority watermark",
+            ));
+        }
+
+        tx.execute(
+            "INSERT INTO authoritative_target_fences
+             (target_kind, target_id, namespace_key,
+              d_fence_generation, d_commit_cursor,
+              i_permission_epoch, reason_digest, recorded_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7,
+                     strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+            params![
+                projection.target_kind.as_str(),
+                projection.target_id,
                 projection.namespace_key,
                 projection.d_fence_generation as i64,
                 projection.d_commit_cursor as i64,
@@ -597,6 +781,119 @@ mod tests {
             Err(AuthoritativeFenceError::InvalidProjection(_))
         ));
 
+        drop(store);
+        let _ = fs::remove_file(path);
+    }
+
+    fn target_projection(
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+        namespace: &str,
+        generation: u64,
+        epoch: u64,
+        digest: &str,
+    ) -> AuthoritativeTargetFenceProjection {
+        AuthoritativeTargetFenceProjection {
+            target_kind,
+            target_id: target_id.to_owned(),
+            namespace_key: namespace.to_owned(),
+            d_fence_generation: generation,
+            d_commit_cursor: generation,
+            i_permission_epoch: epoch,
+            reason_digest: digest.to_owned(),
+        }
+    }
+
+    #[test]
+    fn df_02_idempotent_target_projection() {
+        let path = temp("df-02-target-idempotent");
+        let store = AuthoritativeForgetFence::open(&path).unwrap();
+
+        let p = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-001",
+            "ns-a",
+            2,
+            3,
+            "digest-a",
+        );
+
+        let expected = AuthorityWatermarks {
+            max_d_fence_generation: 2,
+            max_i_permission_epoch: 3,
+        };
+
+        assert_eq!(store.apply_target_projection(&p).unwrap(), expected);
+        assert_eq!(store.apply_target_projection(&p).unwrap(), expected);
+
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-001")
+            .unwrap());
+
+        let mut conflict = p.clone();
+        conflict.reason_digest = "digest-b".to_owned();
+
+        assert!(matches!(
+            store.apply_target_projection(&conflict),
+            Err(AuthoritativeFenceError::AuthorityConflict(_))
+        ));
+
+        drop(store);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn df_05_same_namespace_different_targets_not_conflated() {
+        let path = temp("df-05-distinct-targets");
+        let store = AuthoritativeForgetFence::open(&path).unwrap();
+
+        let memory = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-001",
+            "ns-shared",
+            5,
+            7,
+            "digest-memory",
+        );
+        let version = target_projection(
+            CanonicalFenceTargetKind::Version,
+            "version-001",
+            "ns-shared",
+            5,
+            7,
+            "digest-version",
+        );
+
+        store.apply_target_projection(&memory).unwrap();
+        store.apply_target_projection(&version).unwrap();
+
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-001")
+            .unwrap());
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Version, "version-001")
+            .unwrap());
+
+        assert!(!store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-002")
+            .unwrap());
+        assert!(!store
+            .is_target_fenced(CanonicalFenceTargetKind::Version, "version-002")
+            .unwrap());
+
+        let conn = store.connect().unwrap();
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM authoritative_target_fences
+                 WHERE namespace_key='ns-shared'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(count, 2);
+
+        drop(conn);
         drop(store);
         let _ = fs::remove_file(path);
     }
