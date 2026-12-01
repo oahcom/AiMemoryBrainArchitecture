@@ -248,7 +248,7 @@ implementation:
     workflow-shape checker passing. The remaining 18 findings are outside
     this work item's scope. GitHub Actions execution, independent review,
     Owner acceptance, merge, and Issue closure are not claimed.
-  pull_request: PLACEHOLDER_PR_NUMBER
+  pull_request: 1902
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_RUN
