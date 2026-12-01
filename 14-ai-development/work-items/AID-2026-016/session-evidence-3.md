@@ -52,6 +52,8 @@ document_metadata:
 
 This is the third implementation session for work item AID-2026-016 in the oahcom/AiMemoryBrainArchitecture repository. The implementing AI was ChatGPT, account acct5, session `6b0ea4d5-ddbc-83ec-88f8-f95be3386856`. The target pull request uses base branch `main`.
 
+implementing_ai_session: 6b0ea4d5-ddbc-83ec-88f8-f95be3386856
+
 The session addressed two confirmed memory-context implementation defects: caller-controlled content hashes being copied into materialized snapshots without verification, and rendered-byte budget overflow failing instead of using the deterministic candidate-selection mechanism. The work was limited to the authorized Rust implementation and test changes, together with the associated work-item evidence artifacts.
 
 ## Actual AI input

@@ -244,7 +244,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-016/session-evidence-2.md"
   - role: "Third implementation session for work item AID-2026-016, addressing memory-context content-hash integrity and rendered-byte budget selection."
     issue_refs: []
-    implementing_ai_session: "ChatGPT-6b0ea4d5-ddbc-83ec-88f8-f95be3386856-acct5"
+    implementing_ai_session: "6b0ea4d5-ddbc-83ec-88f8-f95be3386856"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-016/prompt-v3.md"
     executed_prompt_sha256: "df07193ab2f4d91bf1a76883a800c9e7988fc16315cd17f3a98d7a2ab3646e87"
     executed_prompt_bytes: 9652
