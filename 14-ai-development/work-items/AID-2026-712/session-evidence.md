@@ -2,22 +2,20 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Implementation behaviour and local test measurements are coordinator-reported. The session identifier is supplied, but original platform-transmitted prompt bytes and prompt provenance are not independently verified."
     usage_status: Active
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
-  bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
+  steward: "Architecture Governance"
 ---
 
 # Session role / use case
@@ -27,6 +25,12 @@ evidence for SC-10 and SC-16 from
 `10-storage-consistency/storage-physical-consistency-contract.md` §8.
 
 implementing_ai_session: 6b0ead03-b4f4-83ec-bc74-766fca1fb707 (chatgpt-session-ops, acct5)
+
+Pull request: #2005, head branch `test/aid-2026-622-sc-visibility-boundary`, base `main` at
+`d448fd6f657c70e6748870745848e81989e65983`. The branch name carries the original work-item id
+`AID-2026-622` because the GitHub API accepts no head-branch change for an open pull request;
+`source_branch` is not ownership evidence. The tree is identical to branch
+`test/aid-2026-712-sc-visibility-boundary`.
 
 ## Actual AI input
 
