@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-916
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2139
+  source_branch: feat/bmcp-1.2.17-strict-validation
+  created_at: "2026-12-01T20:19:19Z"
+  expires_at: "2026-12-15T20:19:19Z"
+  nonce: "3da2f0e78a00752e79b544884f660cdf"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-916/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-916
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
