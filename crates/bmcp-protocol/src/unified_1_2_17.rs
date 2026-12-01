@@ -14,8 +14,6 @@ pub struct Unified1217ValidationReport {
     pub conditionals_evaluated: usize,
 }
 
-/// A message that passed the unified 1.2.17 envelope validator, together with
-/// the branch spec that accepted it and the original root object.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Unified1217ValidatedMessage {
     pub branch: &'static specs::BranchSpec,
@@ -47,6 +45,45 @@ pub enum Unified1217Error {
     },
     ForbiddenFieldPresent {
         field: &'static str,
+    },
+    FieldNotObject {
+        field: &'static str,
+    },
+    NestedFieldNotObject {
+        field: &'static str,
+        key: &'static str,
+    },
+    FieldNotArray {
+        field: &'static str,
+    },
+    FieldNotString {
+        field: &'static str,
+    },
+    ObjectRequiredViolation {
+        field: &'static str,
+        missing: &'static str,
+    },
+    NestedObjectRequiredViolation {
+        field: &'static str,
+        key: &'static str,
+        missing: &'static str,
+    },
+    ArrayMinItemsViolation {
+        field: &'static str,
+        minimum: usize,
+        actual: usize,
+    },
+    StringPatternViolation {
+        field: &'static str,
+        pattern: specs::StringPattern,
+        actual: String,
+    },
+    ArrayItemDiscriminatorViolation {
+        field: &'static str,
+        index: usize,
+        discriminator: &'static str,
+        allowed: &'static [&'static str],
+        actual: String,
     },
 }
 
@@ -81,6 +118,57 @@ impl fmt::Display for Unified1217Error {
             Self::ForbiddenFieldPresent { field } => {
                 write!(f, "forbidden field {field} is present")
             }
+            Self::FieldNotObject { field } => {
+                write!(f, "{field}: value must be an object")
+            }
+            Self::NestedFieldNotObject { field, key } => {
+                write!(f, "{field}.{key}: value must be an object")
+            }
+            Self::FieldNotArray { field } => {
+                write!(f, "{field}: value must be an array")
+            }
+            Self::FieldNotString { field } => {
+                write!(f, "{field}: value must be a string")
+            }
+            Self::ObjectRequiredViolation { field, missing } => {
+                write!(f, "{field}: object is missing required key {missing}")
+            }
+            Self::NestedObjectRequiredViolation {
+                field,
+                key,
+                missing,
+            } => {
+                write!(f, "{field}.{key}: object is missing required key {missing}")
+            }
+            Self::ArrayMinItemsViolation {
+                field,
+                minimum,
+                actual,
+            } => {
+                write!(
+                    f,
+                    "{field}: requires at least {minimum} items, got {actual}"
+                )
+            }
+            Self::StringPatternViolation {
+                field,
+                pattern,
+                actual,
+            } => {
+                write!(f, "{field}: value {actual:?} does not match {pattern:?}")
+            }
+            Self::ArrayItemDiscriminatorViolation {
+                field,
+                index,
+                discriminator,
+                allowed,
+                actual,
+            } => {
+                write!(
+                    f,
+                    "{field}[{index}].{discriminator}: value {actual:?} is not one of {allowed:?}"
+                )
+            }
         }
     }
 }
@@ -104,6 +192,139 @@ fn trigger_matches(trigger: specs::Trigger, value: Option<&Value>) -> bool {
         (specs::Trigger::IsString, Some(value)) => value.is_string(),
         _ => false,
     }
+}
+
+fn is_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn pattern_matches(pattern: specs::StringPattern, value: &str) -> bool {
+    match pattern {
+        specs::StringPattern::LowerHex64 => is_sha256(value),
+    }
+}
+
+fn validate_field_constraints(
+    spec: &'static specs::BranchSpec,
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), Unified1217Error> {
+    for constraint in spec.field_constraints {
+        match *constraint {
+            specs::FieldConstraint::ObjectRequired { field, required } => {
+                let Some(value) = object.get(field) else {
+                    continue;
+                };
+                let Some(nested) = value.as_object() else {
+                    return Err(Unified1217Error::FieldNotObject { field });
+                };
+                for required_field in required {
+                    if !nested.contains_key(*required_field) {
+                        return Err(Unified1217Error::ObjectRequiredViolation {
+                            field,
+                            missing: required_field,
+                        });
+                    }
+                }
+            }
+            specs::FieldConstraint::NestedObjectRequired {
+                field,
+                key,
+                required,
+            } => {
+                let Some(value) = object.get(field) else {
+                    continue;
+                };
+                let Some(nested) = value.as_object() else {
+                    return Err(Unified1217Error::FieldNotObject { field });
+                };
+                let Some(child_value) = nested.get(key) else {
+                    continue;
+                };
+                let Some(child) = child_value.as_object() else {
+                    return Err(Unified1217Error::NestedFieldNotObject { field, key });
+                };
+                for required_field in required {
+                    if !child.contains_key(*required_field) {
+                        return Err(Unified1217Error::NestedObjectRequiredViolation {
+                            field,
+                            key,
+                            missing: required_field,
+                        });
+                    }
+                }
+            }
+            specs::FieldConstraint::ArrayMinItems { field, minimum } => {
+                let Some(value) = object.get(field) else {
+                    continue;
+                };
+                let Some(items) = value.as_array() else {
+                    return Err(Unified1217Error::FieldNotArray { field });
+                };
+                if items.len() < minimum {
+                    return Err(Unified1217Error::ArrayMinItemsViolation {
+                        field,
+                        minimum,
+                        actual: items.len(),
+                    });
+                }
+            }
+            specs::FieldConstraint::StringPattern { field, pattern } => {
+                let Some(value) = object.get(field) else {
+                    continue;
+                };
+                let Some(actual) = value.as_str() else {
+                    return Err(Unified1217Error::FieldNotString { field });
+                };
+                if !pattern_matches(pattern, actual) {
+                    return Err(Unified1217Error::StringPatternViolation {
+                        field,
+                        pattern,
+                        actual: actual.to_owned(),
+                    });
+                }
+            }
+            specs::FieldConstraint::ArrayItemDiscriminator {
+                field,
+                discriminator,
+                allowed,
+            } => {
+                let Some(value) = object.get(field) else {
+                    continue;
+                };
+                let Some(items) = value.as_array() else {
+                    continue;
+                };
+                for (index, item) in items.iter().enumerate() {
+                    let Some(item_object) = item.as_object() else {
+                        return Err(Unified1217Error::ArrayItemDiscriminatorViolation {
+                            field,
+                            index,
+                            discriminator,
+                            allowed,
+                            actual: item.to_string(),
+                        });
+                    };
+                    let actual = item_object
+                        .get(discriminator)
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    if !allowed.contains(&actual) {
+                        return Err(Unified1217Error::ArrayItemDiscriminatorViolation {
+                            field,
+                            index,
+                            discriminator,
+                            allowed,
+                            actual: actual.to_owned(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn validate_unified_1_2_17_envelope(
@@ -179,6 +400,8 @@ pub fn validate_unified_1_2_17_envelope_report(
             }
         }
     }
+
+    validate_field_constraints(spec, object)?;
 
     Ok(Unified1217ValidationReport {
         spec,
