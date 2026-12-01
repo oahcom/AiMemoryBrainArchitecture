@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "4b9ab7af065f57a923f3e142fbd7c9edef2f12c35e9d63ef5277d620fe996782"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for ownership and semantic boundaries). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 24bc5867749d234238e6d75aadd4119f359de9f8."
     usage_status: Active
@@ -38,10 +40,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/data-flows.md"
 ---
 # System Data Flows
-
 **Status:** DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets.  
 **Scope:** End-to-end logical data paths. Internal extraction, retrieval, lifecycle, and BMCP algorithms are delegated to their subsystem specifications.
-
 ## 1. Design rules
 
 1. Durable Event acceptance is separate from semantic compilation.

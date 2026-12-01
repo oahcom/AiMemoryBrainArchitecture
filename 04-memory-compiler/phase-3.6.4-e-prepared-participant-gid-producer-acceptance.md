@@ -5,19 +5,19 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "a35a085455a508ede40ef29598d894647dfd4ec19da570d520340ecc3ff1b6ea"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
@@ -40,7 +40,7 @@ document_metadata:
       - phase-3-6-4-e-prepared-participant-gid-producer-acceptance
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 

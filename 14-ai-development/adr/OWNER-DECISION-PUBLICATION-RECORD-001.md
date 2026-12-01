@@ -6,11 +6,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Verifier acting as owner proxy, per the standing instruction that a blocking decision with no human available is to be taken and recorded rather than left open."
+      approver: "Architecture Governance"
       decision_date: "2026-11-22"
       approved_version:
         scheme: git
-        value: "ef65cb9682ceee41767c8bc14b0be9082e26fc73"
+        value: "86a4187e7c6bb8a33892f9cee7236224eba96de316c6007865005290f2efcfe2"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

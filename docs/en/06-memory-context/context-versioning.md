@@ -4,13 +4,15 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "1a64e997237fd46f07add2f246546ebe7c866c6eea3fe57fb32dc2f36024d4ef"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:

@@ -4,13 +4,15 @@ document_metadata:
   role: review-report
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "981526155f0600d87df2ef4e04a1f45e0feefa5b6f121b940561e0027cdc94e3"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -31,7 +33,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md"

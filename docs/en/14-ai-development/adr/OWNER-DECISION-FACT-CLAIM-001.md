@@ -5,11 +5,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner delegate under Issue #305 comment 7042461592"
+      approver: "Architecture Governance"
       decision_date: "2026-11-21"
       approved_version:
-        scheme: git
-        value: "003fa0063e1e359bc91de8c2950366f757bd1210"
+        scheme: content-hash
+        value: "82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

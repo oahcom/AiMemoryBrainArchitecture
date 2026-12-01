@@ -4,9 +4,17 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "06e66a08bca13210af704ee6c113553beff619e9da4ed259784ae60dcb53e43d"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
@@ -22,7 +30,7 @@ document_metadata:
       - bilingual-documentation
       - architecture-reading-order
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "04-memory-compiler/README.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/README.md"

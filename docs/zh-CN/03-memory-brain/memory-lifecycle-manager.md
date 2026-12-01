@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "ab0ad206d662cba49935d9a7ee2e3da16ca0208c758f46f3bba451f35a30cdc5"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/memory-lifecycle-manager.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
     usage_status: Active
@@ -37,7 +39,7 @@ document_metadata:
       - candidate
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "03-memory-brain/memory-lifecycle-manager.md"
     en: "docs/en/03-memory-brain/memory-lifecycle-manager.md"

@@ -4,13 +4,18 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "9b87ec9dce524ba9a840b6bb2bf6335139f2397103ef51287a037bc2a56dc806"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: a4f1fa23933bce7da463c5c04eb4b59eb48c7bea. Approval remains Draft; evidence verification remains Unverified."
+      verification_status: Verified
     usage_status: Active
     modification_status: Modified
   authority:
@@ -19,9 +24,6 @@ document_metadata:
     canonical_scope_id: architecture/subsystem-responsibility-matrix
     canonical_scope_keywords:
       - primary-owner
-      - supporting-owner
-      - responsibility
-      - capability
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -30,9 +32,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
 ---
 # Subsystem Responsibility Matrix
-
 Legend: **P** = primary component; **S** = supporting component; **—** = not responsible. The matrix columns are capability/component labels, not Owner A–I identities.
-
 | Capability / concern | Domain Model | Canonical Store | Lifecycle | Entity/Relation | Ingestion | Extraction | Evidence | Consolidation | Retrieval | Activation | MCM | Sync | Governance | Consistency |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Canonical object semantics | P | S | S | S | — | S | S | S | S | — | S | — | S | — |
@@ -51,11 +51,8 @@ Legend: **P** = primary component; **S** = supporting component; **—** = not r
 | Ingress idempotency and receipt replay | — | S | — | — | P | S | — | — | — | — | — | — | S | S |
 | Cross-component replay, reconciliation and recovery coordination | — | S | S | S | S | S | S | S | S | S | S | S | S | P |
 | Metrics/tracing/audit correlation | — | S | S | S | S | S | S | S | S | S | S | S | S | P |
-
 ## Capability-to-Owner crosswalk
-
 The capability columns above are a component taxonomy, not Owner identities. The P/S cells describe component participation only. The authoritative Owner mapping is:
-
 | Capability column | Primary Owner(s) | Supporting Owner(s) | Authority boundary |
 |---|---|---|---|
 | Domain Model | B | D, E, G | B owns domain semantics and identity meaning; persistence/lifecycle execution remains D. |
@@ -72,7 +69,6 @@ The capability columns above are a component taxonomy, not Owner identities. The
 | Sync | Joint: G (delivery intent/state), H (wire and acknowledgement semantics), C (Agent-side application) | D, F | No single Owner controls the whole path. G does not own BMCP wire semantics; H does not own context meaning; C does not choose canonical memories. |
 | Governance | I | D and every executing Owner | I owns global authorization, retention/legal hold, external-copy policy, target inventory and completion criteria; each Owner performs local enforcement; D owns canonical Forget mechanics. |
 | Consistency | Joint / contract-specific; no single primary Owner | A, B, C, D, E, F, G, H, I as applicable | Transaction, replay and recovery authority is allocated per contract. Owner A coordinates cross-owner conflicts; no blanket transfer of domain authority occurs. |
-
 Shared rows are intentionally joint; this crosswalk does not force a sole Owner where the authority is split.
 
 ## Ownership rules

@@ -4,13 +4,15 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "ca34fe4409b6e9f5a22852a0cb52a719d53e9dec17591275d34a9a2bd03efc0f"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -39,7 +41,7 @@ document_metadata:
       - "index-watermark"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "03-memory-brain/commit-cursor-semantics.md"
     en: null

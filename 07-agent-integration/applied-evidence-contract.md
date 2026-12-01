@@ -4,13 +4,15 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "502269f6246013d858b62bbdb1212d2c8359ea750b0f229da68abe6b63dfa312"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-091"
@@ -38,7 +40,7 @@ document_metadata:
       - agent-integration
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/07-agent-integration/applied-evidence-contract.md"
     zh-CN: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
@@ -50,10 +52,8 @@ Date: 2026-11-26
 Owners: C (inference-boundary attestation), G (delivery projection), H (protocol/adapter receipt)
 Issues: #1124, #1135, #1180
 Status: Direction decided; exact-version C/G/H acceptance pending.
-
 ## State ownership and projection
 C/H own evidence of what the Adapter actually did at the inference boundary. G owns desired ContextVersion and the G DeliveryIntent/Delivery projection. G must not manufacture Applied from local persistence.
-
 Mapping:
 - G Prepared: durable DeliveryIntent exists for an exact ContextVersion.
 - G Delivered: payload handoff/transport receipt exists; this does not imply C/H Accepted or Applied.

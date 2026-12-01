@@ -4,12 +4,18 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "54abfd57d86f288ee6b5d040dc2c297eef37c57ebe473dec6950b4ba351511b2"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: c372dc0f8a725ccfd972887c6c8631542c94665d. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
     modification_status: Modified
@@ -22,7 +28,7 @@ document_metadata:
       - architecture-guide
       - logical-components
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "01-system-architecture/system-overview.md"
     en: null

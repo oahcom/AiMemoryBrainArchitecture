@@ -5,7 +5,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "user-authorized operator (delegated by account owner) — 代理登记，非自然人 Owner 签署"
+      approver: "Architecture Governance"
       decision_date: "2026-11-26"
       approved_version:
         scheme: content-hash

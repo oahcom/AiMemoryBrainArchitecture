@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "361c72b6f0f4e3e350197c0cefebd81594af508dc6ad6cbf288e8cef11416629"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 03765efac4bb1153f303ce0030f9e277d602e81d on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/principal-actor-and-authorization-contract.md"
 ---

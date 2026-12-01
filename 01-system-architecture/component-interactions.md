@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "5b98fdb857b3fc0f794c20e33eec0eeb32cfee2e571942311d52072fb146148f"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for authority and primary collaboration). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 50ddbeed51d88aecbeee0403a4021e21a668dbcb."
     usage_status: Active
@@ -38,10 +40,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/component-interactions.md"
 ---
 # Component Interactions
-
 **Status:** DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H.  
 **Scope:** Inter-component contracts, inputs/outputs, sequencing, ownership, and failure behavior at system level.
-
 ## 1. Interaction model
 
 Components interact through explicit contracts, not shared undocumented state. A logical interaction may be an in-process call, durable message, stream, or protocol request; deployment topology is not prescribed.

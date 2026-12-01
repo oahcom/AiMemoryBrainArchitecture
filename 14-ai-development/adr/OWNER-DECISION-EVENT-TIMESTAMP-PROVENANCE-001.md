@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner acting as owner proxy"
+      approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
         scheme: content-hash

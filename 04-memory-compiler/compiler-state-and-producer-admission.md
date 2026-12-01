@@ -4,10 +4,12 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "9268d6ef0c009a9ec05a177956a14c1adc540113c6b6d46cc263e4e8f514d588"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -39,18 +41,16 @@ document_metadata:
       - "barrier"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
 ---
 # Compiler State Machine and D Producer Admission Interface
-
 **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
 **Owner:** Session E — Memory Compiler.
 **Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed.
-
 ## 1. Identity hierarchy
 
 | Identity | Stability | Meaning |

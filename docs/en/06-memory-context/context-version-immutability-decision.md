@@ -4,13 +4,15 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "fde105fefada1197af6da4e3ffd798b3933063488fa63333ca639aea81a2445f"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
@@ -38,7 +40,7 @@ document_metadata:
       - memory-context
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "06-memory-context/context-version-immutability-decision.md"
     zh-CN: "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"

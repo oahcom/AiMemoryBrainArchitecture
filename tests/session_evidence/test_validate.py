@@ -1968,7 +1968,7 @@ REPO_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
 WORKFLOW_PATH = os.path.join(
-    REPO_ROOT, ".github", "workflows", "session-evidence.yml"
+    REPO_ROOT, ".github", "workflows", "architecture-consistency.yml"
 )
 
 # The production policy boundary. Nothing in this suite read the workflow's

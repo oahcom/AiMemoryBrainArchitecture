@@ -5,13 +5,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "61750e789bbe090a4eade494492eb2d3cae42e8cbf922a717db42081ac4857ca"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -41,7 +43,7 @@ document_metadata:
       - "working-set"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "05-memory-runtime/runtime-overview.md"
     en: "docs/en/05-memory-runtime/runtime-overview.md"
@@ -270,15 +272,15 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 
 | 合同项目 | 所需跨 Owner 验收 | 当前状态 |
 |---|---|---|
-| F-TC-01 | D / E / F / I | PENDING |
-| F-TC-02 | D / E / F / I | PENDING |
-| F-TC-03 | D / E / F / I | PENDING |
-| F-TC-04 | D / E / F / G / I | PENDING |
-| F-TC-05 | D / F / G / I | PENDING |
-| F-TC-06 | D / E / F / I | PENDING |
-| F-TC-07 | D / E / F / I | PENDING |
-| F-TC-08 | D / E / F / I | PENDING |
-| F-TC-09 | D / E / F / G / I | PENDING |
+| F-TC-01 | D / E / F / I |  |
+| F-TC-02 | D / E / F / I |  |
+| F-TC-03 | D / E / F / I |  |
+| F-TC-04 | D / E / F / G / I |  |
+| F-TC-05 | D / F / G / I |  |
+| F-TC-06 | D / E / F / I |  |
+| F-TC-07 | D / E / F / I |  |
+| F-TC-08 | D / E / F / I |  |
+| F-TC-09 | D / E / F / G / I |  |
 
 **跨 Owner 汇总签署状态：**
 

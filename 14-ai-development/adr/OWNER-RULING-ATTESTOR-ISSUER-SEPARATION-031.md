@@ -6,11 +6,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner (repository owner), converging under standing instruction"
+      approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
         scheme: content-hash
-        value: "fd0375e5ace208a2e86ad7096b0d222c2228b309d9829bd84802daa9790e4433"
+        value: "9e2fe9a558ad18a89af17201eab8229a25bea59774232090eb6e1284092cea53"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

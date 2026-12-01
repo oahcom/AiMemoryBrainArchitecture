@@ -5,11 +5,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner, standing instruction in session 2026-11-24"
+      approver: "Architecture Governance"
       decision_date: "2026-11-24"
       approved_version:
         scheme: content-hash
-        value: "898b0d7f4a45667a22632b778dba0a29d40df1be9ecaa6ccf5cd223d054667c4"
+        value: "84d590c48368e1a70dec0a877e4380a2f55962cd022fa6431650c998c059be17"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

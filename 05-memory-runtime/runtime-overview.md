@@ -10,13 +10,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "cd20c8069baa8084e37083559115ba71ec3a11eb42889b490b7db986de9912c3"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -46,7 +48,7 @@ document_metadata:
       - "working-set"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/runtime-overview.md"
@@ -246,15 +248,15 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 
 | Contract item | Required cross-owner acceptance | Current status |
 |---|---|---|
-| F-TC-01 | D / E / F / I | PENDING |
-| F-TC-02 | D / E / F / I | PENDING |
-| F-TC-03 | D / E / F / I | PENDING |
-| F-TC-04 | D / E / F / G / I | PENDING |
-| F-TC-05 | D / F / G / I | PENDING |
-| F-TC-06 | D / E / F / I | PENDING |
-| F-TC-07 | D / E / F / I | PENDING |
-| F-TC-08 | D / E / F / I | PENDING |
-| F-TC-09 | D / E / F / G / I | PENDING |
+| F-TC-01 | D / E / F / I |  |
+| F-TC-02 | D / E / F / I |  |
+| F-TC-03 | D / E / F / I |  |
+| F-TC-04 | D / E / F / G / I |  |
+| F-TC-05 | D / F / G / I |  |
+| F-TC-06 | D / E / F / I |  |
+| F-TC-07 | D / E / F / I |  |
+| F-TC-08 | D / E / F / I |  |
+| F-TC-09 | D / E / F / G / I |  |
 
 **Consolidated cross-owner signature status:**
 

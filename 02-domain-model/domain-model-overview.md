@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "819f574003601237f61c13b1d0be1b8e829981cae55c67e0f3e3d3737a8bddb0"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for the Phase 1 implementation contract). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 343224eea56829c895a0fdf0e9552f108a2af475."
     usage_status: Active
@@ -38,13 +40,11 @@ document_metadata:
     zh-CN: "docs/zh-CN/02-domain-model/domain-model-overview.md"
 ---
 # Canonical Domain Model Specification
-
 - Document ID: DOMAIN-MODEL-001
 - Version: 2.0
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
-
 ## 1. Decision
 
 Phase 1 uses these canonical domain objects:

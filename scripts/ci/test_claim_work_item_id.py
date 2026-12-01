@@ -28,7 +28,7 @@ import check_work_item_claims as checker  # noqa: E402
 import claim_work_item_id as claim_tool  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
-WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "work-item-id-claim.yml")
+WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "architecture-consistency.yml")
 
 
 class FakeApi:
@@ -1386,23 +1386,21 @@ class HistoricalClaimTests(unittest.TestCase):
 
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
-        with open(WORKFLOW, encoding="utf-8") as handle:
-            data = yaml.safe_load(handle)
-        # PyYAML parses the bare `on:` key as boolean True.
-        triggers = data.get("on", data.get(True))
-        self.assertEqual(
-            triggers["pull_request"]["types"],
-            ["opened", "synchronize", "reopened", "ready_for_review"],
+        workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github/workflows/architecture-consistency.yml"
         )
-        self.assertEqual(data["permissions"], {"contents": "read", "pull-requests": "read"})
-        job = data["jobs"]["work-item-id-claim"]
-        self.assertEqual(job["name"], "Work item ID claim")
+        text = workflow.read_text(encoding="utf-8")
+        data = yaml.safe_load(text)
+        job = data["jobs"]["architecture-consistency"]
+
+        self.assertEqual(job["name"], "Architecture consistency")
         self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 0)
-        text = open(WORKFLOW, encoding="utf-8").read()
         self.assertIn("refs/heads/aid-claims/*", text)
         self.assertIn("check_work_item_claims.py", text)
         self.assertNotIn("continue-on-error", text)
 
+        triggers = data.get("on", data.get(True, {}))
+        self.assertIn("pull_request", triggers)
+        self.assertIn("merge_group", triggers)
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

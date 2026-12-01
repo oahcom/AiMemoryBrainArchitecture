@@ -5,14 +5,22 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "dc975145ec171cd6b8a180b0715d4de090b47a44f515f3e72a3ea05fd044598b"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    normative_status: Normative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: null

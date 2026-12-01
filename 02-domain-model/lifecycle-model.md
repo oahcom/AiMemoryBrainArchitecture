@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "824625fd67c7eb94e3eef60a894494d5a215911c11dc0b570c0070403b08f4e4"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: State vocabulary and separation DECIDED). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: c1daa6225e75ea40d7f86e5ef6916b4f3849a1f8."
     usage_status: Active
@@ -38,10 +40,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/02-domain-model/lifecycle-model.md"
 ---
 # Memory Lifecycle Model
-
 **Status:** State vocabulary and separation DECIDED; policy thresholds and selected transitions OPEN.  
 **Owner:** Domain Model defines lifecycle semantics; D owns canonical Memory/Forget semantics and fence ordering; I owns authorization and cross-system governance policy; Memory Lifecycle Manager executes only authorized canonical transitions.
-
 ## 1. Purpose and boundaries
 
 Defines lifecycle semantics of canonical Memory assets and relation to Claim epistemic status, Memory Version history, Entity/Relation status, and Forget governance. Domain Model defines valid states; D owns canonical Memory/Forget semantics and fence ordering; I owns authorization, retention/legal-hold policy, cross-system inventory/evidence acceptance policy and cross-system governance assessment; Lifecycle Manager executes only authorized transitions and records local execution/audit evidence; Canonical Store owns persistence/version mechanics; Compiler proposes candidates but cannot bypass lifecycle policy.

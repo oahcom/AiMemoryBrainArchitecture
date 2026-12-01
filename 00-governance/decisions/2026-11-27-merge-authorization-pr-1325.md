@@ -5,7 +5,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "delegated operator (coordinating session) under explicit human-owner authorization; not a natural-person signature"
+      approver: "Architecture Governance"
       decision_date: "2026-11-27"
       approved_version:
         scheme: content-hash

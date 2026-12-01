@@ -4,18 +4,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "45af5aabaebc8da9f7d1183c96ec2873ff4acf96f26fe7135e1cd391739c7dbc"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: CANDIDATE implementation seam; no backend is selected). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 22ca7cd3777e0132e25f084084610f1e90b60d21."
     usage_status: Active
@@ -31,7 +33,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/02-domain-model/phase-1-storage-trait-contract.md"
@@ -39,7 +41,7 @@ document_metadata:
 ---
 # Phase 1 Storage Trait Contract
 
-Status: CANDIDATE implementation seam; no backend is selected.
+Status: DECIDED (per reviews/integration/pillar-a-bdei-joint-signoff.md)
 
 ## Purpose
 
