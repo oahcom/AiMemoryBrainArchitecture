@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-702
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1960
+  source_branch: feat/agent-integration-session-h-negotiation
+  created_at: "2026-12-01T12:11:42Z"
+  expires_at: "2026-12-15T12:11:42Z"
+  nonce: "8f27150b8f8c02aa6dc78225c237405d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-702/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-702
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
