@@ -117,11 +117,22 @@ documentation:
 evidence: 14-ai-development/work-items/AID-2026-287/evidence.md
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent reviewer is assigned or recorded. This manifest does not
-    claim that either ruling file has undergone independent review.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent reviewer is assigned or recorded. This manifest does not
+  #     claim that either ruling file has undergone independent review.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

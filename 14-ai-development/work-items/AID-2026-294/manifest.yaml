@@ -149,3 +149,13 @@ prompt_file_blob_sha: "a9437b105f26f2cb55dab015325363f6e334699e"
 # Initial registration exception no longer applies after merge.
 prompt_commit_trace_initial_registration: false
 
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -217,8 +217,19 @@ acceptance:
 
   status: PENDING_CI
 review:
-  independent_reviewer: NOT_ASSIGNED
-  status: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   independent_reviewer: NOT_ASSIGNED
+  #   status: NOT_RECORDED
 carrier:
   branch: fix/aid-268-manifest-blob-pins
   pull_request: PENDING
