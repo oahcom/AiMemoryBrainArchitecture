@@ -19,6 +19,38 @@ prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6
 prompt_file_blob_sha: "2555ef7d93c5ed03f27f45bcfc1ca90a845a3cc4"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Expose the D/I single-authority Forget Fence projection API through the
+    production brain CLI and add a CLI vertical-slice regression test.
+  in_scope:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    - "14-ai-development/work-items/AID-2026-560/"
+  out_of_scope:
+    - "Changing legacy forget semantics or claim-carrier line anchors"
+    - "Weakening existing CI gates, thresholds, or required checks"
+    - "Editing another work item or pull request"
+  contract:
+    - "The brain forget-authoritative verb projects the authoritative fence state."
+    - "The CLI vertical-slice test fails closed on regression."
+    - "Existing claim-carrier anchors remain satisfied."
+
+evidence: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+
+documentation:
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+  - path: "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    relationship: reference
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -40,3 +72,17 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The production brain forget-authoritative CLI verb and its vertical-slice
+    regression test were merged with PR #1922 (commit 038d9ea50). This
+    manifest backfills the schema fields the registration omitted; it does
+    not change the merged implementation.
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+  tests:
+    - "Reported on the authoring session: E2E tests 3/3 PASS; cargo clippy -p brain-cli --all-targets -D warnings PASS; cargo fmt --all -- --check PASS; verify_claim_carrier.py PASS (26 anchors)."

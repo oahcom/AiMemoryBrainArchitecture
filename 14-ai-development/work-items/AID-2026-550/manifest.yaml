@@ -19,6 +19,41 @@ prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196
 prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Enforce D/I single-authority Forget Fence projections in the SQLite
+    event store and canonical storage crates, and add executable E2E-VS-01
+    vertical-slice coverage, without changing legacy compatibility APIs.
+  in_scope:
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-550/"
+  out_of_scope:
+    - "Changing legacy forget compatibility APIs or their semantics"
+    - "Weakening existing CI gates, thresholds, or required checks"
+    - "Editing another work item or pull request"
+  contract:
+    - "Exactly one component owns forget-fence authority per projection path."
+    - "Projection and restore paths fail closed when the fence generation does not match."
+    - "E2E-VS-01 exercises the vertical slice end to end."
+
+evidence: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    relationship: reference
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -40,3 +75,19 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    D/I single-authority Forget Fence projection modules and the E2E-VS-01
+    vertical-slice test were merged with PR #1919 (commit 224630c34). This
+    manifest backfills the schema fields the registration omitted; it does
+    not change the merged implementation.
+  files_changed:
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+  tests:
+    - "Reported on the authoring session: event-store fence 44/44 passed; storage fence 62/62 passed; E2E-VS-01 2/2 passed; workspace Clippy -D warnings PASS; formatting PASS."
