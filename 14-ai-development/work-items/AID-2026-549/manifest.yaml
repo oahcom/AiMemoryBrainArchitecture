@@ -52,7 +52,7 @@ documentation:
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
-    implementing_ai_session: "6b0ddbc8-8a74-83ec-a113-463aea06f441"
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-549/prompt-v1.md"
     executed_prompt_sha256: "cac2b95fcd1aa54879376d0a12c94bf1506024a48ef870d2b07b8df9771b9b4d"
     executed_prompt_bytes: 10915
