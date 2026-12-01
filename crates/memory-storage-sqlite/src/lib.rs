@@ -106,7 +106,6 @@ fn schema_migration_checksum(sql: &str) -> String {
     format!("{hash:016x}")
 }
 
-
 pub struct SqliteMemoryStorage {
     connection: Connection,
 }
@@ -238,7 +237,6 @@ impl SqliteMemoryStorage {
         }
     }
 
-
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, StorageError> {
         serde_json::to_string(value).map_err(|_| StorageError::InvalidSchema)
     }
@@ -325,7 +323,6 @@ impl SqliteMemoryStorage {
 
         Ok(sequence)
     }
-
 
     fn read_version_row(
         &self,
@@ -1683,7 +1680,11 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(recorded_at.len(), 24, "RFC3339 UTC milliseconds: {recorded_at}");
+        assert_eq!(
+            recorded_at.len(),
+            24,
+            "RFC3339 UTC milliseconds: {recorded_at}"
+        );
         assert_eq!(&recorded_at[4..5], "-");
         assert_eq!(&recorded_at[10..11], "T");
         assert!(recorded_at.ends_with('Z'));
@@ -1705,7 +1706,6 @@ mod tests {
             "fence timestamp must come from the SQLite UTC clock"
         );
     }
-
 
     #[test]
     fn sqlite_committed_state_survives_close_and_reopen() {

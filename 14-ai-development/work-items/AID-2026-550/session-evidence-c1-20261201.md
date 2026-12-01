@@ -32,6 +32,8 @@ work item's own records. It is carried by a separate branch targeting `main`.
 
 ## Actual AI input
 
+implementing_ai_session: 6b0ea9d3-3ec4-83ec-9b54-e808efe23199
+
 The executed prompt snapshot is committed at
 `14-ai-development/work-items/AID-2026-550/prompt-c1-20261201.md`. Its recorded
 identity is 14,555 bytes, SHA-256
