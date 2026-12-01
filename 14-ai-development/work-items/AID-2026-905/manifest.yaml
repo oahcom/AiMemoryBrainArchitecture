@@ -105,6 +105,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-905/implementation-patch-plan.md"
     relationship: design
+  - path: "14-ai-development/work-items/AID-2026-905/authority-status-register.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
     relationship: evidence
 

@@ -21,7 +21,9 @@ document_metadata:
 # AID-2026-905 — Local cargo pre-validation snapshot
 
 Purpose: a baseline of the three gates on this branch, so the same three gates can be re-run on a
-new `main` after the Pillar A baseline (BMCP 1.2.17 and its sibling PRs) lands, and the two results
+new `main` after the **candidate** Pillar A baseline is accepted by the Owner lane (see
+`authority-status-register.md` — BMCP 1.2.17 is not an approved baseline, and a PR number is not
+approval), and the two results
 can be diffed instead of re-argued.
 
 Measured on: `f28e23cbcd3530118bc39b9c91bab6cc9bf1e139`
@@ -116,7 +118,7 @@ re-running.
 - It is not a statement about `main`. It is this branch's tree only.
 - It does not declare any contract checkpoint PASS.
 
-## Re-run procedure after the Pillar A baseline lands
+## Re-run procedure after the candidate Pillar A baseline is accepted
 
 1. `git fetch origin main`
 2. Re-run the three commands above on the rebased tree.

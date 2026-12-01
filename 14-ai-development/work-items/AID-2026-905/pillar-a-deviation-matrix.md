@@ -44,6 +44,11 @@ Verified equivalence facts, so the comparison below is valid against the candida
   `1.2.17`, local `HEAD` carries 18, and the diff is 104 added lines on the baseline side. Every
   schema-level row below therefore also holds against #2062; a protocol-index prose row would not.
 
+**Provenance discipline.** PR `#2062` appears here only as the location of candidate text that this
+work item was compared against. A draft PR number is not approval, and this document asserts no
+`DECIDED` status for BMCP 1.2.17. A non-qualifying local file that claims Owner authority is recorded
+as 不作为依据 in `authority-status-register.md` and is not relied on anywhere in this matrix.
+
 Implementation compared: `AppliedPosition`, `ReplicaServingDecision`, `ProjectionState`,
 `ProjectionGateDecision`, `ProjectionGateReason`, `AntiRollbackAnchor`, `AnchorBinding`,
 `RestoreOutcome`, `ParticipantIdentity`, `TerminalDecision`, `TerminalRecord`, `GidReplay`,
