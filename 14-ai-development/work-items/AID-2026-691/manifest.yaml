@@ -1,0 +1,124 @@
+work_item_id: AID-2026-691
+title: "Bind the authorization decision cache to every decision dimension and the minimum validity"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  Adds a fail-closed decision cache contract inside one security crate: a
+  cached ALLOW must never survive an epoch advance, a lapsed validity or an
+  unreadable state. The change is confined to a new module plus two lines of
+  lib.rs wiring, adds no dependency, and touches no adapter, storage or
+  governance logic.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "14cd18886f7b0d4d3df36ee39763b553ae31f03f"
+tracking_issue: "#2071"
+
+scope:
+  objective: >-
+    Make §4 (line 210), §4.2 and §5 of the principal/actor authorization
+    contract executable: cache keys bind all ten decision dimensions, entries
+    expire no later than the decision, credential, delegation and policy
+    validity, and an epoch advance or any unknown state forces reauthorization
+    instead of returning a cached ALLOW.
+  issue: "#2071"
+  issue_refs:
+    - "#2071"
+  in_scope:
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-691/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-691/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "No change to ai-memory-adapter or chatgpt-session-ops."
+    - "No new dependency, storage engine, async runtime or feature flag."
+    - "No change to existing authorization validation, replay guard or error variants."
+  change_boundary: >-
+    One new module of 394 lines (code plus inline tests) and a two-line module
+    declaration and re-export in lib.rs; one work-item record and one INDEX row.
+
+evidence:
+  - >-
+    A key is refused at construction when any of principal, operation,
+    resource, ownership scope, applicability scopes, audience, purpose,
+    permission epoch, delegation chain ref or environment is absent or blank.
+  - >-
+    Key equality is scope-order insensitive because scopes are sorted, and
+    length-prefixed labels keep the same two values from collapsing when they
+    are placed in different dimensions.
+  - >-
+    The stored expiry is the minimum of the four validities; a missing or
+    already elapsed bound refuses the write, and a lookup at or past the
+    minimum returns Stale.
+  - >-
+    A lookup under a newer epoch returns Stale and removes the entry, so the
+    old epoch can never be served from cache.
+  - >-
+    A corrupt entry, an unparseable `now` or a poisoned mutex returns Miss, and
+    Indeterminate cannot be constructed into an entry at all.
+
+documentation:
+  - path: "crates/memory-authorization/src/decision_cache.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-691/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-691/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#2071"
+    implementing_ai_session: "m08-authz-decision-cache-2026-12-01"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-691/session-evidence.md"
+    session_reference_status: RECORDED
+
+implementation:
+  status: IMPLEMENTED
+  summary: |
+    `DecisionCacheKey::new` validates ten dimensions and renders them into one
+    length-prefixed canonical fingerprint (the planned `scope_binding`
+    fingerprint idea, implemented locally because that module is unmerged).
+    `CacheEntry::new` rejects Indeterminate and an empty decision ref.
+    `DecisionCache::insert` refuses an unknown, unparseable or elapsed validity
+    and stores `min(decision, credential, delegation, policy)`; it evicts the
+    least-recently-used entry once `capacity` is exceeded. `DecisionCache::lookup`
+    returns Hit only for a live entry whose epoch equals the caller's current
+    epoch, and returns Stale or Miss for lapsed, epoch-stale, corrupt or
+    unreadable state.
+  files_changed:
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-691/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-691/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "LOCAL: cargo test -p memory-authorization --lib -> 31 passed, 0 failed (8 decision_cache_* tests)"
+    - "LOCAL: cargo clippy -p memory-authorization --all-targets -- -D warnings -> clean"
+    - "LOCAL: cargo fmt -p memory-authorization -- --check -> clean"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
