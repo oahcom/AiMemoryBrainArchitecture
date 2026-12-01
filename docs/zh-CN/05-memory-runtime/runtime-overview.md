@@ -196,7 +196,9 @@ Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14
 
 ## Phase 3 合同冻结补充条款——候选跨 Owner 合同（2026-11-30）
 
-**状态：CANDIDATE — 等待跨 Owner 验收。** 本补充条款是用于 Phase 3 合同收敛的提案。不得将其表述为已经由 Owner D/E/G/H/I 决定、冻结或接受。本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本补充条款不得覆盖或提升上述元数据状态。
+**状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；`crates/memory-domain` 和 `crates/memory-authorization` 中已合入的强类型 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是权威的身份、Scope 和 Epoch 基线；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
+
+**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，不表示其 Schema 或操作流程已获接受，也不会改变本文件 frontmatter：`decision_status: Draft`、`verification_status: Unverified` 和 `normative_status: Informative`。本段不声称任何实现或测试已经完成。
 
 ### Runtime 合同与所有权
 

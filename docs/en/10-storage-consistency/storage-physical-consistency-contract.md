@@ -13,7 +13,7 @@ document_metadata:
         value: "8a0ff86256168e2234e4c5a855f1171801da80a5f2de00605a138fde752e9dc6"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-098/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -348,3 +348,22 @@ Each evidence package MUST contain the test procedure, environment and version i
 Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
 
 **Acceptance Boundary:** This addendum becomes normative only after explicit D, E, I, and Storage acceptance. Until then, it is a candidate contract; implementation claims and all eight evidence gates retain their existing verification status.
+
+## 10. Owner Ruling — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
+
+This section records the OWNER DECIDED ruling effective 2026-12-01 and is authoritative for logical Fence/Cursor issuance and FTS5 admission.
+
+| Decision area | Authoritative ruling | Status |
+| --- | --- | --- |
+| Logical Fence/Cursor authority | D is the sole logical Fence/Cursor issuer. Local SQLite auto-increment sequence divergence is prohibited. | `DECIDED` |
+| FTS5 | FTS5 remains an external-content index candidate and may be merged with concurrent tests. | `TO_VALIDATE` |
+
+FTS5 is admitted for merge only as an external-content index with concurrent tests. Its status is automatically upgraded from `TO_VALIDATE` to `DECIDED` once all of the following conditions pass:
+
+1. `SC-04..18` pass.
+2. `TAB-G1..G5` pass.
+3. Forget-erasure consistency passes.
+
+All three promotion conditions are mandatory. Until all three pass, FTS5 retains `TO_VALIDATE` status. Implementation claims or partial evidence do not independently authorize promotion.
+
+The logical Fence/Cursor authority ruling is `DECIDED` immediately and does not depend on FTS5 validation or promotion.

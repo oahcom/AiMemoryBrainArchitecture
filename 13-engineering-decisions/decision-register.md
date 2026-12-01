@@ -77,6 +77,30 @@ document_metadata:
 | C-DEC-005 | `CANDIDATE` | C | 分层能力注册表仍处于候选阶段。 | `INDEX_ONLY` |
 | C-DEC-006 | `CANDIDATE` | C | 相关决策主题仍处于候选阶段，尚未完成最终评审或批准。 | `INDEX_ONLY` |
 
+### 5.1 业主 Phase 1 裁决记录（2026-12-01）
+
+以下五条记录登记业主已作出的范围限定决定。登记表只索引这些决定，不扩张其适用范围，也不证明实现或验证已经完成。
+
+| 标识 | 状态 | 分区 | 决定、范围限定与证据锚点 | Phase | 复核条件 | 处置 |
+|---|---|---|---|---|---|---|
+| C-DEC-007 | `DECIDED` | C / Architecture | 保留现有 13 个物理 Cargo crate，不作破坏性合并；按四个逻辑支柱映射至 12 个职责 crate，并将 `crates/brain-cli` 单列为 `E2E-VS-01` 垂直切片总装入口。逻辑支柱仅是文档/架构口径单位，物理 crate 仍是编译与依赖单位。证据锚点：`ARCHITECTURE_ROADMAP.md`；`#1988`、`#2001`、`#2043`。 | Phase 1 | 复核 Cargo workspace 仍包含原有 13 个物理 crate，且路线图映射与 workspace 清单一致；任何拓扑变更须另行裁决。 | `INDEX_ONLY` |
+| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` 是 Phase 1 唯一 `DECIDED` 协议基线。范围仅覆盖 Phase 1 协议冻结与一致性判断，不表示超出该版本的协议能力已被采纳。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 1 | 复核协议门禁、基线引用及相关文档均指向 BMCP `1.2.17`；协议基线变更须形成新的明确业主决定。 | `INDEX_ONLY` |
+| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` 中超出 `1.2.17` 的特性统一归为 Phase 2 演进项，不得作为 Phase 1 冻结或合入的阻塞条件。此决定仅调整阶段归属，不预先批准任何 `1.3.0` 特性的最终设计。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 2 | 复核 Phase 1 文档、门禁及验收条件未将 `1.3.0` 特性列为前置要求；Phase 2 特性须另行评审和决定。 | `INDEX_ONLY` |
+| C-DEC-010 | `DECIDED` | C / Security & Identity | Phase 1 禁止静默 reinstatement。任何恢复必须以带新 provenance 的新 Revision/Claim 追加，保持 append-only；`ActorRef`、`ScopeRef` 与单调 `Epoch` 以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入的强类型为权威基准。范围不包括外部联邦或密钥轮换的详细方案。证据锚点：`#2022`；`crates/memory-domain`；`crates/memory-authorization`。 | Phase 1 | 复核撤销后恢复路径不会重活化或改写原 Revision/Claim，且身份、Scope、Epoch 使用上述强类型；联邦与密钥轮换另按 Phase 2 复核。 | `INDEX_ONLY` |
+| C-DEC-011 | `DECIDED` | C / Storage | D 是唯一逻辑 Fence/Cursor 签发者；本地 SQLite 自增序列不得形成分叉签发权。FTS5 保持 `TO_VALIDATE`，仅允许作为外部内容索引进入并发测；只有 `SC-04..18`、`TAB-G1..G5` 与 Forget 擦除一致性全部通过后，才自动升格为 `DECIDED`。证据锚点：`#2022`；`crates/memory-event-store-sqlite`。 | Phase 1 | 复核所有 Fence/Cursor 均来自 D 的权威签发路径，且不存在本地 SQLite 分叉序列；FTS5 升格条件须有 `SC-04..18`、`TAB-G1..G5` 和 Forget 擦除一致性的完整全绿证据。 | `INDEX_ONLY` |
+
+### 5.1 业主 Phase 1 裁决记录（2026-12-01）
+
+以下五条记录登记业主已作出的范围限定决定。登记表只索引这些决定，不扩张其适用范围，也不证明实现或验证已经完成。
+
+| 标识 | 状态 | 分区 | 决定、范围限定与证据锚点 | Phase | 复核条件 | 处置 |
+|---|---|---|---|---|---|---|
+| C-DEC-007 | `DECIDED` | C / Architecture | 保留现有 13 个物理 Cargo crate，不作破坏性合并；按四个逻辑支柱映射至 12 个职责 crate，并将 `crates/brain-cli` 单列为 `E2E-VS-01` 垂直切片总装入口。逻辑支柱仅是文档/架构口径单位，物理 crate 仍是编译与依赖单位。证据锚点：`ARCHITECTURE_ROADMAP.md`；`#1988`、`#2001`、`#2043`。 | Phase 1 | 复核 Cargo workspace 仍包含原有 13 个物理 crate，且路线图映射与 workspace 清单一致；任何拓扑变更须另行裁决。 | `INDEX_ONLY` |
+| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` 是 Phase 1 唯一 `DECIDED` 协议基线。范围仅覆盖 Phase 1 协议冻结与一致性判断，不表示超出该版本的协议能力已被采纳。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 1 | 复核协议门禁、基线引用及相关文档均指向 BMCP `1.2.17`；协议基线变更须形成新的明确业主决定。 | `INDEX_ONLY` |
+| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` 中超出 `1.2.17` 的特性统一归为 Phase 2 演进项，不得作为 Phase 1 冻结或合入的阻塞条件。此决定仅调整阶段归属，不预先批准任何 `1.3.0` 特性的最终设计。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 2 | 复核 Phase 1 文档、门禁及验收条件未将 `1.3.0` 特性列为前置要求；Phase 2 特性须另行评审和决定。 | `INDEX_ONLY` |
+| C-DEC-010 | `DECIDED` | C / Security & Identity | Phase 1 禁止静默 reinstatement。任何恢复必须以带新 provenance 的新 Revision/Claim 追加，保持 append-only；`ActorRef`、`ScopeRef` 与单调 `Epoch` 以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入的强类型为权威基准。范围不包括外部联邦或密钥轮换的详细方案。证据锚点：`#2022`；`crates/memory-domain`；`crates/memory-authorization`。 | Phase 1 | 复核撤销后恢复路径不会重活化或改写原 Revision/Claim，且身份、Scope、Epoch 使用上述强类型；联邦与密钥轮换另按 Phase 2 复核。 | `INDEX_ONLY` |
+| C-DEC-011 | `DECIDED` | C / Storage | D 是唯一逻辑 Fence/Cursor 签发者；本地 SQLite 自增序列不得形成分叉签发权。FTS5 保持 `TO_VALIDATE`，仅允许作为外部内容索引进入并发测；只有 `SC-04..18`、`TAB-G1..G5` 与 Forget 擦除一致性全部通过后，才自动升格为 `DECIDED`。证据锚点：`#2022`；`crates/memory-event-store-sqlite`。 | Phase 1 | 复核所有 Fence/Cursor 均来自 D 的权威签发路径，且不存在本地 SQLite 分叉序列；FTS5 升格条件须有 `SC-04..18`、`TAB-G1..G5` 和 Forget 擦除一致性的完整全绿证据。 | `INDEX_ONLY` |
+
 ## 6. 跨分区 ADR 索引
 
 以下条目属于 `14-ai-development/adr/` 分区。本表仅提供跨分区导航，不修改其正文、状态或治理效力。
