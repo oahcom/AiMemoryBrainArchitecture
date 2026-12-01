@@ -156,13 +156,14 @@ def classify_primary(
     any_pin: bool,
     pinned_ok: bool,
     commit_reachable: bool,
+    unpinned_mismatch: bool = False,
 ) -> str:
     # This precedence is part of the public audit contract.
     if not digest_present or not implementation_present:
         return "NO_TRACE"
     if not any_pin:
         return "DIGEST_UNPINNED"
-    if not pinned_ok:
+    if not pinned_ok or unpinned_mismatch:
         return "DIGEST_MISMATCH"
     if not commit_reachable:
         return "COMMIT_UNREACHABLE"
@@ -375,6 +376,7 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
         head_matches: list[bool] = []
         pin_results: list[bool] = []
         has_any_pin = False
+        has_unpinned_mismatch = False
         blob_bytes = None
 
         for candidate in verified:
@@ -408,6 +410,8 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
                 or real(candidate_commit_pin)
             ):
                 add_finding("digest_unpinned")
+                if not head_ok or not bytes_ok:
+                    has_unpinned_mismatch = True
                 continue
 
             has_any_pin = True
@@ -501,6 +505,7 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
             any_pin=has_any_pin,
             pinned_ok=pinned_ok,
             commit_reachable=commit_dimension == "REACHABLE",
+            unpinned_mismatch=has_unpinned_mismatch,
         )
 
         registration_eligible = initial_registration_eligible(
@@ -520,7 +525,11 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
         if not verified:
             prompt_dimension = "ABSENT"
         elif has_any_pin:
-            prompt_dimension = "PINNED_OK" if pinned_ok else "UNPINNED_MISMATCH"
+            prompt_dimension = (
+                "PINNED_OK"
+                if pinned_ok and not has_unpinned_mismatch
+                else "UNPINNED_MISMATCH"
+            )
         elif "digest_unpinned" in findings:
             prompt_dimension = "UNPINNED_MISMATCH"
         else:
