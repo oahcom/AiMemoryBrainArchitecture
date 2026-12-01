@@ -48,9 +48,9 @@ E2E-VS-01 命令实现及其两个集成测试由本 PR 之前的提交 `05fe0e3
 
 `14-ai-development/work-items/AID-2026-713/prompt-v1.md`
 
-- Prompt SHA-256: `702d4b8550fbb0e2f84196c4e452ca44da79c7c9ca0b407afd314565b0836b3a`
-- Prompt bytes: `9602`
-- Prompt blob SHA: `950985cd30e76e9a9faa2d551c22d6bde803f704`
+- Prompt SHA-256: `526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708`
+- Prompt bytes: `9622`
+- Prompt blob SHA: `5406b079dc08da023b00bdff18191995bb147c9c`
 - Prompt provenance: `NOT_VERIFIED`
 
 本记录描述本次实际授权范围和执行约束，不将事后整理的提示词快照声明为已经独立验证的原始输入。
@@ -239,8 +239,8 @@ Claim references and projection:
 8. PR merge 状态及合并结果。
 9. Prompt 原始来源与执行时输入之间的独立 provenance 验证：`NOT_VERIFIED`。
 10. Implementing AI session identifier：`NOT_RECORDED`。
-11. Claim runner 的原始观测输出及 A/B 投影值，待协调方回填。
-12. Prompt SHA-256、字节数及 Git blob SHA，待协调方计算并回填。
+11. Claim runner 的观测输出与 A/B 投影值由协调方按 claim 日志与账本逐字回填；它们只证明该时刻的账本状态。
+12. Prompt SHA-256、字节数及 Git blob SHA 由协调方按提交字节计算；它们只证明字节与声明一致，不证明提示词来源。
 
 本记录中的 `exit=0` 和测试通过数字仅表示所列命令在上述本机环境中的实际执行结果，不表示 CI 通过、治理门禁通过、独立审查完成或 Owner acceptance 已发生。
 
