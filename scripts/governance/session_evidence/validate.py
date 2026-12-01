@@ -12,6 +12,10 @@ sufficient, and it does not prove which model produced it. A
 ``AI-SESSION-EVIDENCE: PRESENT`` verdict means "the files exist and their
 bytes are unchanged", nothing more.
 
+Check 13 runs only when explicitly opted in; it proves only that an MA
+receipt declaration is self-consistent, nothing more. It does not prove
+that MA persisted anything.
+
 Evidence-state vocabulary: an evidence section may instead carry one state
 word, and the three states are three distinct claims:
 
@@ -74,6 +78,10 @@ check enforces instead of borrowing an ordinal that does not exist::
         commit for historical source pins.
         executed_prompt_sha256 and executed_prompt_bytes match the executed
         prompt snapshot blob.
+
+    13  check_13_ma_receipt_declaration_binding
+        Opt-in only; disabled by default. Checks MA receipt declaration
+        consistency only; it does not prove MA persistence.
 
 ``05`` and ``08`` were never written; ``07`` and ``10`` were deleted in
 #1031 as unreachable duplicates of rules the manifest parser still enforces.
@@ -3098,6 +3106,413 @@ def check_12_blob_pin_integrity(
         ) from exc
 
 
+MA_RECEIPT_BINDING_ENV = "AI_SESSION_EVIDENCE_MA_RECEIPT_BINDING"
+MA_RECEIPT_BINDING_OFF = "off"
+MA_RECEIPT_BINDING_WARN = "warn"
+
+MA_RECEIPT_CONTRACT_VERSION = "0.2"
+MA_RECEIPT_OPERATION = "store"
+
+MA_RECEIPT_RESULT_FIELDS = frozenset(
+    {
+        "memory_id",
+        "request_id",
+        "request_digest",
+        "scope_key",
+        "content_hash",
+    }
+)
+
+MA_RECEIPT_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
+MA_RECEIPT_WORK_ITEM_ID_RE = re.compile(
+    r"^wi_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-"
+    r"[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+)
+
+
+def _ma_receipt_location(
+    manifest_path: str,
+    entry_number: int,
+) -> str:
+    return f"{manifest_path} entry #{entry_number} ma_receipt_ref"
+
+
+def _ma_receipt_error(
+    manifest_path: str,
+    entry_number: int,
+    reason: str,
+) -> ValidationError:
+    return ValidationError(
+        f"{_ma_receipt_location(manifest_path, entry_number)}: {reason}"
+    )
+
+
+def _ma_receipt_reject_duplicate_json_keys(pairs):
+    """Build a JSON object while rejecting duplicate member names."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def _ma_receipt_require_object(value, name, manifest_path, entry_number):
+    if not isinstance(value, dict):
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"{name} must be a JSON object",
+        )
+    return value
+
+
+def _ma_receipt_require_string(
+    value,
+    name,
+    manifest_path,
+    entry_number,
+):
+    if not isinstance(value, str) or not value:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"{name} must be a non-empty string",
+        )
+    return value
+
+
+def _ma_receipt_require_digest(
+    value,
+    name,
+    manifest_path,
+    entry_number,
+):
+    value = _ma_receipt_require_string(
+        value,
+        name,
+        manifest_path,
+        entry_number,
+    )
+    if MA_RECEIPT_DIGEST_RE.fullmatch(value) is None:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"{name} must be 64 lowercase hexadecimal characters",
+        )
+    return value
+
+
+def _ma_receipt_require_uuid4(
+    value,
+    name,
+    manifest_path,
+    entry_number,
+):
+    import uuid
+
+    value = _ma_receipt_require_string(
+        value,
+        name,
+        manifest_path,
+        entry_number,
+    )
+    try:
+        parsed = uuid.UUID(value)
+    except (ValueError, AttributeError):
+        parsed = None
+
+    if (
+        parsed is None
+        or parsed.version != 4
+        or str(parsed) != value
+    ):
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"{name} must be a canonical lowercase UUIDv4",
+        )
+    return value
+
+
+def _validate_ma_operation_receipt(
+    ctx: ValidationContext,
+    manifest_path: str,
+    entry_number: int,
+    receipt_path: str,
+) -> None:
+    """Check that a declared MA receipt is self-consistent.
+
+    Passing this declaration check proves only that the receipt declaration
+    is internally consistent with the declared request and repository. It
+    does not prove MA persistence or that MA performed the declared operation.
+    """
+    location = _ma_receipt_location(manifest_path, entry_number)
+
+    validate_canonical_evidence_path(receipt_path, location)
+    tree_item = _validate_regular_file(
+        receipt_path,
+        ctx.tree_by_path,
+        location,
+    )
+
+    try:
+        receipt_text = gh_blob_text(
+            ctx.repo,
+            tree_item["sha"],
+            receipt_path,
+        )
+    except ValidationError as exc:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"cannot read receipt from the head tree: {exc}",
+        ) from exc
+
+    try:
+        import json
+
+        receipt = json.loads(
+            receipt_text,
+            object_pairs_hook=_ma_receipt_reject_duplicate_json_keys,
+        )
+    except (json.JSONDecodeError, UnicodeError, ValueError) as exc:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            f"invalid receipt JSON: {exc}",
+        ) from exc
+
+    receipt = _ma_receipt_require_object(
+        receipt,
+        "receipt",
+        manifest_path,
+        entry_number,
+    )
+
+    expected_top_level = {
+        "contract_version",
+        "operation",
+        "request_id",
+        "payload",
+        "result",
+    }
+    if set(receipt) != expected_top_level:
+        missing = sorted(expected_top_level - set(receipt))
+        extra = sorted(set(receipt) - expected_top_level)
+        details = []
+        if missing:
+            details.append(f"missing top-level fields: {', '.join(missing)}")
+        if extra:
+            details.append(f"unexpected top-level fields: {', '.join(extra)}")
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "; ".join(details),
+        )
+
+    if receipt["contract_version"] != MA_RECEIPT_CONTRACT_VERSION:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "contract_version must be '0.2'",
+        )
+
+    if receipt["operation"] != MA_RECEIPT_OPERATION:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "operation must be 'store'; 'store_typed' is not accepted",
+        )
+
+    request_id = _ma_receipt_require_string(
+        receipt["request_id"],
+        "request_id",
+        manifest_path,
+        entry_number,
+    )
+
+    payload = _ma_receipt_require_object(
+        receipt["payload"],
+        "payload",
+        manifest_path,
+        entry_number,
+    )
+    scope = _ma_receipt_require_object(
+        payload.get("scope"),
+        "payload.scope",
+        manifest_path,
+        entry_number,
+    )
+    memory = _ma_receipt_require_object(
+        payload.get("memory"),
+        "payload.memory",
+        manifest_path,
+        entry_number,
+    )
+
+    work_item_id = _ma_receipt_require_string(
+        scope.get("work_item_id"),
+        "payload.scope.work_item_id",
+        manifest_path,
+        entry_number,
+    )
+    if MA_RECEIPT_WORK_ITEM_ID_RE.fullmatch(work_item_id) is None:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "payload.scope.work_item_id must be a canonical wi_-prefixed UUIDv4",
+        )
+
+    repository = _ma_receipt_require_string(
+        scope.get("repository"),
+        "payload.scope.repository",
+        manifest_path,
+        entry_number,
+    )
+    if repository != ctx.repo:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            (
+                "payload.scope.repository does not match the validator "
+                f"repository {ctx.repo!r}"
+            ),
+        )
+
+    request_content_hash = _ma_receipt_require_digest(
+        memory.get("content_hash"),
+        "payload.memory.content_hash",
+        manifest_path,
+        entry_number,
+    )
+
+    result = _ma_receipt_require_object(
+        receipt["result"],
+        "result",
+        manifest_path,
+        entry_number,
+    )
+    if set(result) != MA_RECEIPT_RESULT_FIELDS:
+        missing = sorted(MA_RECEIPT_RESULT_FIELDS - set(result))
+        extra = sorted(set(result) - MA_RECEIPT_RESULT_FIELDS)
+        details = []
+        if missing:
+            details.append(f"missing result fields: {', '.join(missing)}")
+        if extra:
+            details.append(f"unexpected result fields: {', '.join(extra)}")
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "; ".join(details),
+        )
+
+    _ma_receipt_require_uuid4(
+        result["memory_id"],
+        "result.memory_id",
+        manifest_path,
+        entry_number,
+    )
+    result_request_id = _ma_receipt_require_string(
+        result["request_id"],
+        "result.request_id",
+        manifest_path,
+        entry_number,
+    )
+    if result_request_id != request_id:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            "result.request_id does not match top-level request_id",
+        )
+
+    _ma_receipt_require_digest(
+        result["request_digest"],
+        "result.request_digest",
+        manifest_path,
+        entry_number,
+    )
+    _ma_receipt_require_digest(
+        result["scope_key"],
+        "result.scope_key",
+        manifest_path,
+        entry_number,
+    )
+    result_content_hash = _ma_receipt_require_digest(
+        result["content_hash"],
+        "result.content_hash",
+        manifest_path,
+        entry_number,
+    )
+    if result_content_hash != request_content_hash:
+        raise _ma_receipt_error(
+            manifest_path,
+            entry_number,
+            (
+                "result.content_hash does not match "
+                "payload.memory.content_hash"
+            ),
+        )
+
+
+def check_13_ma_receipt_declaration_binding(
+    ctx: ValidationContext,
+    manifest_path: str,
+    entries: list[dict],
+) -> None:
+    """Check optional MA receipt declarations; this proves declaration
+    self-consistency only and does not prove MA persistence.
+    """
+    mode = os.environ.get(
+        MA_RECEIPT_BINDING_ENV,
+        MA_RECEIPT_BINDING_OFF,
+    ).strip().lower()
+
+    if mode == MA_RECEIPT_BINDING_OFF:
+        return
+    if mode != MA_RECEIPT_BINDING_WARN:
+        raise ValidationError(
+            f"{MA_RECEIPT_BINDING_ENV} must be 'off' or 'warn', got {mode!r}"
+        )
+
+    seen_receipt_paths = set()
+
+    for entry_number, entry in enumerate(entries, start=1):
+        receipt_path = entry.get("ma_receipt_ref")
+
+        # The manifest field is optional. warn mode checks declarations that
+        # are present; it does not make receipt declarations mandatory.
+        if receipt_path is None:
+            continue
+
+        try:
+            if not isinstance(receipt_path, str) or not receipt_path:
+                raise _ma_receipt_error(
+                    manifest_path,
+                    entry_number,
+                    "ma_receipt_ref must be a non-empty string",
+                )
+
+            if receipt_path in seen_receipt_paths:
+                raise _ma_receipt_error(
+                    manifest_path,
+                    entry_number,
+                    f"duplicate ma_receipt_ref {receipt_path!r}",
+                )
+            seen_receipt_paths.add(receipt_path)
+
+            _validate_ma_operation_receipt(
+                ctx,
+                manifest_path,
+                entry_number,
+                receipt_path,
+            )
+        except ValidationError as exc:
+            print(
+                f"WARNING: MA Receipt Declaration Binding Gate: {exc}",
+                file=sys.stderr,
+            )
+
 # ---------------------------------------------------------------------------
 # Context loading and orchestration
 # ---------------------------------------------------------------------------
@@ -3272,6 +3687,11 @@ def _check_manifest_entries(
     )
     check_11_prompt_snapshot_hashes(ctx, entries)
     check_12_blob_pin_integrity(ctx, manifest_path)
+    check_13_ma_receipt_declaration_binding(
+        ctx,
+        manifest_path,
+        entries,
+    )
 
 
 def _load_context(
