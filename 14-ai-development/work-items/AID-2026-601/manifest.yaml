@@ -1,0 +1,59 @@
+work_item_id: AID-2026-601
+title: "Executable delegation-chain core (rules 1-4) in memory-authorization"
+class: CODE
+risk: R2
+risk_rationale: "Adds a fail-closed delegation-chain validator to the authorization crate without changing existing capability validation or any adapter."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#1962"
+prompt_file: "14-ai-development/work-items/AID-2026-601/prompt-v1.md"
+prompt_sha256: "45c56c75c8d1051a1f6ca50b3ef08639e8e54fc6c9a4cdc63cc230c4c22c840a"
+prompt_file_blob_sha: "3f40de017ca5cb87b0385221edb07f507f6eb941"
+scope:
+  objective: "Implement delegation rules 1-4 as an executable Rust chain validator with unit tests; rules 5-8 follow in a stacked part 2."
+  in_scope: ["crates/memory-authorization/src/delegation.rs", "delegation_* unit tests for rules 1-4"]
+  out_of_scope: ["Validity composition (revocation, expiry, ownership invariant, break-glass bound): part 2", "Existing capability validation, adapter crates, governance, CI and INDEX"]
+  contract:
+    - "Rule 1: delegation is deny-by-default and explicitly opt-in."
+    - "Rule 2: a delegate never exceeds the grantor/grant intersection."
+    - "Rule 3: depth is bounded and cycles are rejected."
+    - "Rule 4: re-delegation requires the explicit parent flag."
+evidence:
+  - type: unit_tests
+    description: "cargo-check --test -p memory-authorization: 27 passed, 0 failed (22 pre-existing + 4 rule tests + 1 positive path)."
+    verification_status: VERIFIED
+  - type: lint
+    description: "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
+    verification_status: VERIFIED
+  - type: formatting
+    description: "cargo fmt -p memory-authorization -- --check: exit 0."
+    verification_status: VERIFIED
+documentation:
+  - {path: "crates/memory-authorization/src/delegation.rs", relationship: implementation}
+  - {path: "crates/memory-authorization/src/lib.rs", relationship: implementation}
+  - {path: "14-ai-development/work-items/AID-2026-601/session-evidence.md", relationship: evidence}
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1962"]
+    implementing_ai_session: "cae8ce8d-b736-8bb1-8768-ed6468dc620a"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-601/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: "Added the delegation chain core with fail-closed validation for rules 1-4 and 4 unit tests; lib.rs only registers and re-exports the module."
+  files_changed: ["crates/memory-authorization/src/delegation.rs", "crates/memory-authorization/src/lib.rs"]
+  tests:
+    - "delegation_deny_by_default_without_grant"
+    - "delegation_never_exceeds_grantor_intersection"
+    - "delegation_depth_and_cycle_are_bounded"
+    - "delegation_requires_explicit_further_delegation"
+    - "delegation_valid_chain_yields_effective_intersection"
+review: {required: true, status: PENDING, implementation_identity: "AI-assisted author-side implementation", reviewer_identity: NOT_ASSIGNED, evidence_refs: [], blocker_reason: NOT_AVAILABLE, exception_ref: null, reviewed_base_sha: null, reviewed_head_sha: null}

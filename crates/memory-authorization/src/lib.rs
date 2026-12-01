@@ -8,6 +8,13 @@
 //! Replay protection is instance-scoped. Callers must retain and share the
 //! same CapabilityReplayGuard across operations that share a replay domain.
 
+mod delegation;
+
+pub use delegation::{
+    validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
+    DelegationGrantRef, EffectiveDelegation, DEFAULT_MAX_DELEGATION_DEPTH,
+};
+
 use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
