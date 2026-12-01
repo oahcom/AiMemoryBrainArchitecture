@@ -24,9 +24,11 @@ document_metadata:
 
 Authoring session for a documentation-alignment change in
 `09-security-governance/`. The session was driven by the coordinator, which
-delivered the repository documents verbatim to one ChatGPT session
-(`6b0eabae-a4ac-83ec-a6c4-4083a57de4bc`) and landed the returned text without
-rewriting it. The coordinator did not author normative prose.
+delivered the repository documents verbatim to one ChatGPT session and landed
+the returned text without rewriting it. The coordinator did not author
+normative prose.
+
+implementing_ai_session: 6b0eabae-a4ac-83ec-a6c4-4083a57de4bc
 
 ## Actual AI input
 
