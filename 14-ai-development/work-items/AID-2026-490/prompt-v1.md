@@ -40,7 +40,7 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
-  steward: R29 Authority Maintainer (delegated)
+  steward: "Architecture Governance"
 ---
 
 # AID-2026-490 — Execution Prompt Snapshot
