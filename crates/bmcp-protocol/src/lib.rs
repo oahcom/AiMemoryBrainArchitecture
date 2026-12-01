@@ -1723,6 +1723,9 @@ pub enum DispatchMessage {
     // Structural parser exists; complete semantic validation is not claimed.
     StoragePreparedParticipantReceipt(Box<storage_receipt::PreparedParticipantReceipt>),
     StorageStorageResolutionProofStructurallyUnvalidated(StructurallyUnvalidatedMessage),
+
+    /// The complete message passed the unified 1.2.17 envelope validator.
+    Unified1217Validated(crate::unified_1_2_17::Unified1217ValidatedMessage),
 }
 
 impl DispatchMessage {
@@ -1775,6 +1778,7 @@ impl DispatchMessage {
             Self::StorageStorageResolutionProofStructurallyUnvalidated(_) => {
                 "Storage.StorageResolutionProof"
             }
+            Self::Unified1217Validated(message) => message.branch.message_type,
         }
     }
 
@@ -1784,6 +1788,8 @@ impl DispatchMessage {
             Self::AppliedDeliveryEvidenceRecorded(_) => {
                 DispatchValidationState::SemanticallyValidated
             }
+
+            Self::Unified1217Validated(_) => DispatchValidationState::SemanticallyValidated,
 
             Self::StoragePreparedParticipantReceipt(_) => {
                 DispatchValidationState::StructurallyParsed
@@ -1817,7 +1823,38 @@ pub enum DispatchError {
     UnknownMessageType(String),
     InvalidEvidence(validate::EvidenceError),
     InvalidStorageReceipt(validate::EvidenceError),
+    InvalidUnified1217(crate::unified_1_2_17::Unified1217Error),
 }
+
+/// Message types dispatched through the unified 1.2.17 validator.
+pub const UNIFIED_1_2_17_MESSAGE_TYPES: &[&str] = &[
+    "COC_RECOVERY_CUTOFF_BATCH",
+    "PARTICIPANT_SET_RECONCILIATION",
+    "OWNER_LOCAL_PENDING_GATE",
+    "OWNER_LOCAL_GATE_RELEASE",
+    "RECOVERY_EPOCH_COMPLETED",
+    "JF10_PREPARE_INTENT_REGISTERED",
+    "JF10_PREPARED_PARTICIPANT_REGISTERED",
+    "JF10_I_TERMINAL_DECISION_OBSERVED",
+    "JF10_STORAGE_PARTICIPANT_RESOLVED",
+    "JF10_BRIDGE_RECONCILIATION_RECORDED",
+    "C_PROVIDER_OUTCOME_RECORDED",
+];
+
+/// Message types retaining their pre-existing dispatch paths.
+pub const LEGACY_DISPATCH_MESSAGE_TYPES: &[&str] = &[
+    "APPLIED_DELIVERY_EVIDENCE_RECORDED",
+    "COC_PARTICIPANT_MANIFEST",
+    "I_JF10_TERMINAL_DECISION_OBSERVED",
+    "OWNER_ADMISSION_ENTRY",
+    "OWNER_ADMISSION_SNAPSHOT_ATTESTATION",
+    "OWNER_GATE_RELEASE_ATTESTATION",
+    "RECOVERY_CUTOFF_BATCH",
+    "RECOVERY_JOIN_PROOF",
+    "STORAGE_JF10_PARTICIPANT_RESOLVED",
+    "Storage.PreparedParticipantReceipt",
+    "Storage.StorageResolutionProof",
+];
 
 /// Strictly parse a root-level BMCP message and dispatch on its `message_type`.
 ///
@@ -1829,15 +1866,16 @@ pub enum DispatchError {
 /// APPLIED_DELIVERY_EVIDENCE_RECORDED continues through the existing
 /// semantic evidence validator.
 ///
+/// The 11 unified 1.2.17 message types are validated through the unified
+/// envelope validator. A validation failure is returned as an error and
+/// never downgraded to a discriminator-only result.
+///
 /// Storage.PreparedParticipantReceipt is passed to its existing
 /// message-specific structural parser.
 ///
-/// The remaining 20 known message types are strictly parsed as JSON but only
-/// their root `message_type` discriminator is recognized.
-///
-/// Those 20 messages are not passed through message-specific schema or
-/// semantic validation. Their complete root objects are preserved without
-/// claiming that their payloads have been validated.
+/// The remaining 9 recognized legacy message types retain their original
+/// root-discriminator-only behavior. Their complete root objects are
+/// preserved without claiming that their payloads have been validated.
 pub fn parse_dispatch(raw: &[u8]) -> Result<DispatchMessage, DispatchError> {
     let value = strict_json::parse_strict(raw).map_err(DispatchError::InvalidJson)?;
 
@@ -1848,6 +1886,15 @@ pub fn parse_dispatch(raw: &[u8]) -> Result<DispatchMessage, DispatchError> {
         .ok_or(DispatchError::MissingMessageType)?
         .as_str()
         .ok_or(DispatchError::MessageTypeNotString)?;
+
+    if UNIFIED_1_2_17_MESSAGE_TYPES.contains(&message_type) {
+        let branch = crate::unified_1_2_17::validate_unified_1_2_17_envelope(&value)
+            .map_err(DispatchError::InvalidUnified1217)?;
+
+        return Ok(DispatchMessage::Unified1217Validated(
+            crate::unified_1_2_17::Unified1217ValidatedMessage { branch, value },
+        ));
+    }
 
     match message_type {
         "APPLIED_DELIVERY_EVIDENCE_RECORDED" => {
@@ -1866,66 +1913,10 @@ pub fn parse_dispatch(raw: &[u8]) -> Result<DispatchMessage, DispatchError> {
                 },
             ),
         ),
-        "COC_RECOVERY_CUTOFF_BATCH" => Ok(
-            DispatchMessage::CocRecoveryCutoffBatchStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "COC_RECOVERY_CUTOFF_BATCH",
-                    value,
-                },
-            ),
-        ),
-        "C_PROVIDER_OUTCOME_RECORDED" => Ok(
-            DispatchMessage::CProviderOutcomeRecordedStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "C_PROVIDER_OUTCOME_RECORDED",
-                    value,
-                },
-            ),
-        ),
         "I_JF10_TERMINAL_DECISION_OBSERVED" => Ok(
             DispatchMessage::IJf10TerminalDecisionObservedStructurallyUnvalidated(
                 StructurallyUnvalidatedMessage {
                     message_type: "I_JF10_TERMINAL_DECISION_OBSERVED",
-                    value,
-                },
-            ),
-        ),
-        "JF10_BRIDGE_RECONCILIATION_RECORDED" => Ok(
-            DispatchMessage::Jf10BridgeReconciliationRecordedStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "JF10_BRIDGE_RECONCILIATION_RECORDED",
-                    value,
-                },
-            ),
-        ),
-        "JF10_I_TERMINAL_DECISION_OBSERVED" => Ok(
-            DispatchMessage::Jf10ITerminalDecisionObservedStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "JF10_I_TERMINAL_DECISION_OBSERVED",
-                    value,
-                },
-            ),
-        ),
-        "JF10_PREPARED_PARTICIPANT_REGISTERED" => Ok(
-            DispatchMessage::Jf10PreparedParticipantRegisteredStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "JF10_PREPARED_PARTICIPANT_REGISTERED",
-                    value,
-                },
-            ),
-        ),
-        "JF10_PREPARE_INTENT_REGISTERED" => Ok(
-            DispatchMessage::Jf10PrepareIntentRegisteredStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "JF10_PREPARE_INTENT_REGISTERED",
-                    value,
-                },
-            ),
-        ),
-        "JF10_STORAGE_PARTICIPANT_RESOLVED" => Ok(
-            DispatchMessage::Jf10StorageParticipantResolvedStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "JF10_STORAGE_PARTICIPANT_RESOLVED",
                     value,
                 },
             ),
@@ -1952,44 +1943,12 @@ pub fn parse_dispatch(raw: &[u8]) -> Result<DispatchMessage, DispatchError> {
                 },
             ),
         ),
-        "OWNER_LOCAL_GATE_RELEASE" => Ok(
-            DispatchMessage::OwnerLocalGateReleaseStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "OWNER_LOCAL_GATE_RELEASE",
-                    value,
-                },
-            ),
-        ),
-        "OWNER_LOCAL_PENDING_GATE" => Ok(
-            DispatchMessage::OwnerLocalPendingGateStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "OWNER_LOCAL_PENDING_GATE",
-                    value,
-                },
-            ),
-        ),
-        "PARTICIPANT_SET_RECONCILIATION" => Ok(
-            DispatchMessage::ParticipantSetReconciliationStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "PARTICIPANT_SET_RECONCILIATION",
-                    value,
-                },
-            ),
-        ),
         "RECOVERY_CUTOFF_BATCH" => Ok(DispatchMessage::RecoveryCutoffBatchStructurallyUnvalidated(
             StructurallyUnvalidatedMessage {
                 message_type: "RECOVERY_CUTOFF_BATCH",
                 value,
             },
         )),
-        "RECOVERY_EPOCH_COMPLETED" => Ok(
-            DispatchMessage::RecoveryEpochCompletedStructurallyUnvalidated(
-                StructurallyUnvalidatedMessage {
-                    message_type: "RECOVERY_EPOCH_COMPLETED",
-                    value,
-                },
-            ),
-        ),
         "RECOVERY_JOIN_PROOF" => Ok(DispatchMessage::RecoveryJoinProofStructurallyUnvalidated(
             StructurallyUnvalidatedMessage {
                 message_type: "RECOVERY_JOIN_PROOF",
@@ -2043,6 +2002,15 @@ mod dispatch_tests {
         .unwrap()
     }
 
+    fn assert_discriminator_only_rejected(message_type: &str) {
+        let raw = raw_message(message_type);
+
+        assert!(matches!(
+            parse_dispatch(&raw),
+            Err(DispatchError::InvalidUnified1217(_))
+        ));
+    }
+
     fn assert_unvalidated(raw: &[u8], expected_type: &str) {
         let message = parse_dispatch(raw).expect("dispatch should succeed");
 
@@ -2076,6 +2044,9 @@ mod dispatch_tests {
             | DispatchMessage::StorageStorageResolutionProofStructurallyUnvalidated(value) => {
                 value.value
             }
+            DispatchMessage::Unified1217Validated(_) => {
+                panic!("expected root-discriminator-only message")
+            }
             DispatchMessage::AppliedDeliveryEvidenceRecorded(_)
             | DispatchMessage::StoragePreparedParticipantReceipt(_) => {
                 panic!("expected root-discriminator-only message")
@@ -2108,18 +2079,12 @@ mod dispatch_tests {
 
     #[test]
     fn dispatch_coc_recovery_cutoff_batch() {
-        assert_unvalidated(
-            &raw_message("COC_RECOVERY_CUTOFF_BATCH"),
-            "COC_RECOVERY_CUTOFF_BATCH",
-        );
+        assert_discriminator_only_rejected("COC_RECOVERY_CUTOFF_BATCH");
     }
 
     #[test]
     fn dispatch_c_provider_outcome_recorded() {
-        assert_unvalidated(
-            &raw_message("C_PROVIDER_OUTCOME_RECORDED"),
-            "C_PROVIDER_OUTCOME_RECORDED",
-        );
+        assert_discriminator_only_rejected("C_PROVIDER_OUTCOME_RECORDED");
     }
 
     #[test]
@@ -2132,42 +2097,27 @@ mod dispatch_tests {
 
     #[test]
     fn dispatch_jf10_bridge_reconciliation_recorded() {
-        assert_unvalidated(
-            &raw_message("JF10_BRIDGE_RECONCILIATION_RECORDED"),
-            "JF10_BRIDGE_RECONCILIATION_RECORDED",
-        );
+        assert_discriminator_only_rejected("JF10_BRIDGE_RECONCILIATION_RECORDED");
     }
 
     #[test]
     fn dispatch_jf10_i_terminal_decision_observed() {
-        assert_unvalidated(
-            &raw_message("JF10_I_TERMINAL_DECISION_OBSERVED"),
-            "JF10_I_TERMINAL_DECISION_OBSERVED",
-        );
+        assert_discriminator_only_rejected("JF10_I_TERMINAL_DECISION_OBSERVED");
     }
 
     #[test]
     fn dispatch_jf10_prepared_participant_registered() {
-        assert_unvalidated(
-            &raw_message("JF10_PREPARED_PARTICIPANT_REGISTERED"),
-            "JF10_PREPARED_PARTICIPANT_REGISTERED",
-        );
+        assert_discriminator_only_rejected("JF10_PREPARED_PARTICIPANT_REGISTERED");
     }
 
     #[test]
     fn dispatch_jf10_prepare_intent_registered() {
-        assert_unvalidated(
-            &raw_message("JF10_PREPARE_INTENT_REGISTERED"),
-            "JF10_PREPARE_INTENT_REGISTERED",
-        );
+        assert_discriminator_only_rejected("JF10_PREPARE_INTENT_REGISTERED");
     }
 
     #[test]
     fn dispatch_jf10_storage_participant_resolved() {
-        assert_unvalidated(
-            &raw_message("JF10_STORAGE_PARTICIPANT_RESOLVED"),
-            "JF10_STORAGE_PARTICIPANT_RESOLVED",
-        );
+        assert_discriminator_only_rejected("JF10_STORAGE_PARTICIPANT_RESOLVED");
     }
 
     #[test]
@@ -2196,26 +2146,17 @@ mod dispatch_tests {
 
     #[test]
     fn dispatch_owner_local_gate_release() {
-        assert_unvalidated(
-            &raw_message("OWNER_LOCAL_GATE_RELEASE"),
-            "OWNER_LOCAL_GATE_RELEASE",
-        );
+        assert_discriminator_only_rejected("OWNER_LOCAL_GATE_RELEASE");
     }
 
     #[test]
     fn dispatch_owner_local_pending_gate() {
-        assert_unvalidated(
-            &raw_message("OWNER_LOCAL_PENDING_GATE"),
-            "OWNER_LOCAL_PENDING_GATE",
-        );
+        assert_discriminator_only_rejected("OWNER_LOCAL_PENDING_GATE");
     }
 
     #[test]
     fn dispatch_participant_set_reconciliation() {
-        assert_unvalidated(
-            &raw_message("PARTICIPANT_SET_RECONCILIATION"),
-            "PARTICIPANT_SET_RECONCILIATION",
-        );
+        assert_discriminator_only_rejected("PARTICIPANT_SET_RECONCILIATION");
     }
 
     #[test]
@@ -2228,10 +2169,7 @@ mod dispatch_tests {
 
     #[test]
     fn dispatch_recovery_epoch_completed() {
-        assert_unvalidated(
-            &raw_message("RECOVERY_EPOCH_COMPLETED"),
-            "RECOVERY_EPOCH_COMPLETED",
-        );
+        assert_discriminator_only_rejected("RECOVERY_EPOCH_COMPLETED");
     }
 
     #[test]

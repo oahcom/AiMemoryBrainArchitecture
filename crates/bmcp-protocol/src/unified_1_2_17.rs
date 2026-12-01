@@ -14,6 +14,14 @@ pub struct Unified1217ValidationReport {
     pub conditionals_evaluated: usize,
 }
 
+/// A message that passed the unified 1.2.17 envelope validator, together with
+/// the branch spec that accepted it and the original root object.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Unified1217ValidatedMessage {
+    pub branch: &'static specs::BranchSpec,
+    pub value: serde_json::Value,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Unified1217Error {
     RootNotObject,
