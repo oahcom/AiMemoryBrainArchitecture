@@ -2,6 +2,7 @@
 document_metadata:
   domain: architecture
   role: design-specification
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
