@@ -1,0 +1,127 @@
+work_item_id: AID-2026-562
+title: "Fail the protection fingerprint on any changed field, rebuilt on the current checker"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This work changes the exit semantics of the branch-protection fingerprint
+  checker. A TIGHTENED-only drift currently returns exit code 0, so a baseline
+  can lag the platform indefinitely while the ratchet stays green. The change
+  makes any difference between the recorded baseline and the live protection
+  payload a failure. An incorrect implementation could either hide real
+  loosening or turn ordinary baseline synchronization into a permanent red gate.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "42a488f63657c8ca0bb4317ae722e20fe3826394"
+tracking_issue: "NONE"
+prompt_file: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+prompt_sha256: "78414bd40b5c639d7ad2229bb537ca6f94723983eb38622fda1548a599108036"
+prompt_file_blob_sha: "9529716a12cdb9a518e145c14a64c364f9a5d041"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Make full-mode protection-fingerprint verification fail closed on any
+    changed field, keep the TIGHTENED/LOOSENED classification as diagnostics,
+    and print a sorted ONLY_BASE / ONLY_LIVE context diff. Rebuilt on the
+    current 875-line checker because the withdrawn #1840 branch predates the
+    GraphQL fallback and conflicts on the same file.
+  in_scope:
+    - "Change both full-endpoint call sites in check_protection_fingerprint.py main() so the exit code is driven by changed, not loosened."
+    - "Keep classify_field / classify_contexts / classify_reviews unchanged; classification stays diagnostic."
+    - "Add report_context_drift printing ONLY_BASE, ONLY_LIVE, BASE_COUNT, LIVE_COUNT and RESULT: FAIL."
+    - "Preserve the summary exit-code 2 contract, the --write behaviour and the GraphQL fallback."
+    - "Port the seven regression tests from the withdrawn #1840 verbatim."
+  files_out_of_scope:
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - ".github/workflows/protection-fingerprint.yml"
+    - "GitHub branch protection or any required status context"
+    - "Credential handling and the summary fallback"
+  change_boundary: >-
+    Two implementation files, one work-item record. No baseline, workflow,
+    credential, branch-protection or required-context change is included.
+
+evidence:
+  - "origin/main before the change: check_protection_fingerprint.py is 875 lines; line 849 (GraphQL branch) and line 853 (REST branch) both discard changed via `_, loosened, _`; line 854 returns 1 if loosened else 0."
+  - "git log -S 'return 1 if loosened else 0' origin/main -- scripts/ci/check_protection_fingerprint.py -> only 2dc3d17e1; no later commit altered the decision."
+  - "Live GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection -> HTTP 200, 23 required contexts, strict true."
+  - "Baseline fingerprint.contexts = 23; the two sets are equal, so CHANGED=0 and tightening cannot redden main on merge."
+  - "Typed probe on the unmodified main checker with the real payload injected: LIVE-REST vs baseline -> 0 field(s) changed, EXIT=0; LIVE-GRAPHQL fallback vs baseline -> 0 field(s) changed, EXIT=0."
+  - "After the change: TIGHTENED-only fixture -> 1 field(s) changed, 0 loosened, 1 tightened, EXIT=1 (was EXIT=0)."
+  - "After the change: LOOSENED-only fixture -> 1 loosened, EXIT=1 (no regression)."
+  - "After the change: real baseline vs real live payload -> 0 field(s) changed, EXIT=0."
+  - "After the change: real baseline vs live plus one context -> DIRECTION=TIGHTENED, PROTECTION_CONTEXT_DRIFT, BASE_COUNT 23, LIVE_COUNT 24, RESULT: FAIL, EXIT=1."
+  - "python -m unittest test_check_protection_fingerprint -> Ran 75 tests; OK."
+  - "GitHub Actions CI has not been run at registration time; independent review and Owner acceptance have not been obtained."
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-562/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-562/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-562/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+    relationship: evidence
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Both full-endpoint comparisons now bind the changed count and the exit code
+    is 1 whenever any fingerprint field differs from the recorded baseline;
+    TIGHTENED and LOOSENED remain diagnostic labels. Context drift prints a
+    sorted ONLY_BASE / ONLY_LIVE block. Summary and degraded paths keep exit
+    code 2 and --write keeps its existing behaviour.
+  pull_request: "#1939"
+  merge_commit: ""
+  implementation_commit: "2f7ecd379cf731eb6f3f4202474f082b56ac998f"
+  ci_status: NOT_CLAIMED
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-562/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-562/evidence.md"
+    - "14-ai-development/work-items/AID-2026-562/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest test_check_protection_fingerprint -> Ran 75 tests; OK."
+    - "TIGHTENED-only: EXIT=1."
+    - "LOOSENED-only: EXIT=1."
+    - "CHANGED=0 with the real main baseline and the real live payload: EXIT=0."
+    - "One added context: EXIT=1 with an ONLY_LIVE drift block."
+    - "GitHub Actions CI: NOT RUN at registration time."
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+    executed_prompt_sha256: "78414bd40b5c639d7ad2229bb537ca6f94723983eb38622fda1548a599108036"
+    executed_prompt_bytes: 4030
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-562/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "delegated subagent run PROTECTION-FIX-REBUILD (R1)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
