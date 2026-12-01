@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-    usage_status: Active
+    usage_status: Superseded
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
@@ -19,6 +19,10 @@ document_metadata:
     en: null
     zh-CN: null
 ---
+
+> **SUPERSEDED:** This plan is superseded because #2080 rewrote the target files on `origin/main`, invalidating v1's deletion ranges and line-number assumptions (`commit 113b3885ac`; `08-bmcp-protocol/protocol-index.md`; `08-bmcp-protocol/protocol-index.zh-CN.md`).
+> Use `revert-plan-v2.md` as the replacement plan. This file is retained as an audit record and must not be deleted.
+> The executor must change this document's front matter `usage_status` from `Active` to `Superseded`.
 
 # Revert Plan — BMCP 1.2.17 Phase 1 DECIDED Segment
 
