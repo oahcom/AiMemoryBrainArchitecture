@@ -77,9 +77,20 @@ carrier:
   draft: false
   merge_authorization: "Only after all 16 required contexts succeed on the exact final PR Head, branch freshness is rechecked, and conflicts are resolved."
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  natural_person_owner_acceptance: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   status: NOT_GRANTED
   note: "Registration alignment only. The ruling applied is a delegated Owner ruling recorded in the dispatch brief; this work item claims no independent review and no acceptance."
