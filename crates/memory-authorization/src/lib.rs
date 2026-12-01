@@ -16,6 +16,10 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod reason;
+
+pub use reason::{AuthorizationAuditRecord, ReasonCode};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
