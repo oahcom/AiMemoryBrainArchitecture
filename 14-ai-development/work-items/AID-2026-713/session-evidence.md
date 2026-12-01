@@ -48,9 +48,9 @@ E2E-VS-01 命令实现及其两个集成测试由本 PR 之前的提交 `05fe0e3
 
 `14-ai-development/work-items/AID-2026-713/prompt-v1.md`
 
-- Prompt SHA-256: `526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708`
-- Prompt bytes: `9622`
-- Prompt blob SHA: `5406b079dc08da023b00bdff18191995bb147c9c`
+- Prompt SHA-256: `702d4b8550fbb0e2f84196c4e452ca44da79c7c9ca0b407afd314565b0836b3a`
+- Prompt bytes: `9602`
+- Prompt blob SHA: `950985cd30e76e9a9faa2d551c22d6bde803f704`
 - Prompt provenance: `NOT_VERIFIED`
 
 本记录描述本次实际授权范围和执行约束，不将事后整理的提示词快照声明为已经独立验证的原始输入。

@@ -24,10 +24,10 @@ documentation:
   - {path: "crates/brain-cli/tests/e2e_vs_01.rs", relationship: evidence}
   - {path: "14-ai-development/work-items/AID-2026-713/prompt-v1.md", relationship: reference}
 session_evidence:
-  - {role: IMPLEMENTER, issue_refs: [], implementing_ai_session: NOT_RECORDED, executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md", executed_prompt_sha256: 526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708, executed_prompt_bytes: 9622, executed_prompt_provenance: NOT_VERIFIED, session_reference_status: NOT_RECORDED, session_evidence_ref: "14-ai-development/work-items/AID-2026-713/session-evidence.md"}
+  - {role: IMPLEMENTER, issue_refs: [], implementing_ai_session: NOT_RECORDED, executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md", executed_prompt_sha256: 702d4b8550fbb0e2f84196c4e452ca44da79c7c9ca0b407afd314565b0836b3a, executed_prompt_bytes: 9602, executed_prompt_provenance: NOT_VERIFIED, session_reference_status: NOT_RECORDED, session_evidence_ref: "14-ai-development/work-items/AID-2026-713/session-evidence.md"}
 prompt_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
-prompt_sha256: 526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708
-prompt_file_blob_sha: 5406b079dc08da023b00bdff18191995bb147c9c
+prompt_sha256: 702d4b8550fbb0e2f84196c4e452ca44da79c7c9ca0b407afd314565b0836b3a
+prompt_file_blob_sha: 950985cd30e76e9a9faa2d551c22d6bde803f704
 prompt_commit_trace_initial_registration: true
 review: {required: true, status: PENDING, implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identifier NOT_RECORDED; original prompt provenance NOT_VERIFIED", reviewer_identity: NOT_ASSIGNED, evidence_refs: [], blocker_reason: null, exception_ref: null, reviewed_base_sha: null, reviewed_head_sha: null}
 implementation:
