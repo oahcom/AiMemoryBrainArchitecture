@@ -1,0 +1,37 @@
+work_item_id: AID-2026-715
+title: "Reproducible evidence for SC-07 / SC-08 / SC-11 storage-consistency checkpoints"
+class: CODE/ARCH
+risk: R1
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced Rust test code and PR text; executor performed mechanical application, compilation and local verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+scope:
+  objective: >-
+    Add one brain-cli integration test file producing reproducible evidence for
+    checkpoint rows SC-07, SC-08 and SC-11. Evidence only: the rows stay
+    DOCUMENTED_ONLY pending Owner acceptance.
+  in_scope:
+    - "crates/brain-cli/tests/sc_receipt_and_fence_authority.rs"
+    - "14-ai-development/work-items/AID-2026-715/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any crates/*/src change or new Cargo dependency"
+    - "Reclassifying SC-07 / SC-08 / SC-11 as PASS"
+    - "Governance, CI or claim-registry behaviour change"
+evidence: "14-ai-development/work-items/AID-2026-715/session-evidence.md"
+documentation: [{ path: "14-ai-development/work-items/AID-2026-715/session-evidence.md", relationship: evidence },
+  { path: "crates/brain-cli/tests/sc_receipt_and_fence_authority.rs", relationship: implementation }]
+session_evidence: [{ role: IMPLEMENTER, issue_refs: [], implementing_ai_session: "6b0eacc9-ea10-83ec-9807-2d48af91604c",
+    session_reference_status: RECORDED, session_evidence_ref: "14-ai-development/work-items/AID-2026-715/session-evidence.md" }]
+implementation:
+  status: IMPLEMENTED
+  files_changed: ["crates/brain-cli/tests/sc_receipt_and_fence_authority.rs", "14-ai-development/work-items/AID-2026-715/", "14-ai-development/work-items/INDEX.md"]
+  tests: ["cargo test -p brain-cli --test sc_receipt_and_fence_authority -- 3 passed; 0 failed",
+    "cargo test --no-fail-fast (workspace) -- 861 passed; 0 failed"]
