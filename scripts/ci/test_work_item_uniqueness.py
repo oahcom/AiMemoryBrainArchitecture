@@ -26,6 +26,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from check_work_item_uniqueness import a_claim_authorises
+
 SCRIPT = Path(__file__).with_name("check_work_item_uniqueness.py")
 LEGACY = Path(__file__).with_name("fixtures") / "legacy_shared_id_rule_1413.py"
 REPO = Path(__file__).resolve().parents[2]
@@ -1196,6 +1198,522 @@ class SharedIdHistoryRegression(unittest.TestCase):
             "VIOLATION",
             "".join(new.stdout for _, _, _, new in self.rows),
         )
+
+
+class AClaimBranchAuthorisationTests(unittest.TestCase):
+    """A claims use explicit PR identity or exact PR_BOUND event evidence."""
+
+    WORK_ITEM_ID = "AID-2026-279"
+    CLAIM_REF_SHA = "1" * 40
+
+    def make_record(
+        self,
+        *,
+        status: str = "CLAIMED",
+        pull_request_number: int | None = None,
+        source_branch: str | None = "fix/example",
+    ) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": status,
+            "claim": {
+                "pull_request_number": pull_request_number,
+                "source_branch": source_branch,
+            },
+        }
+
+    def make_event(
+        self,
+        *,
+        pull_request: int = 42,
+        claim_ref_sha: str | None = None,
+        event_type: str = "PR_BOUND",
+        work_item_id: str | None = None,
+    ) -> dict:
+        return {
+            "event_type": event_type,
+            "work_item_id": work_item_id or self.WORK_ITEM_ID,
+            "related_pr": pull_request,
+            "claim_ref_sha": claim_ref_sha or self.CLAIM_REF_SHA,
+        }
+
+    def test_explicit_matching_pr_binding_authorises(self):
+        record = self.make_record(pull_request_number=42)
+
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                42,
+                events=None,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_unbound_claim_is_not_authorised_by_source_branch_alone(self):
+        record = self.make_record(
+            pull_request_number=None,
+            source_branch="fix/example",
+        )
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=None,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_exact_pr_bound_event_authorises_unbound_claim(self):
+        record = self.make_record(pull_request_number=None)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(),
+            ],
+        }
+
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_event_for_another_pr_does_not_authorise(self):
+        record = self.make_record(pull_request_number=None)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(pull_request=41),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_event_for_another_claim_sha_does_not_authorise(self):
+        record = self.make_record(pull_request_number=None)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(claim_ref_sha="2" * 40),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_event_for_another_work_item_does_not_authorise(self):
+        record = self.make_record(pull_request_number=None)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(work_item_id="AID-2026-280"),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_non_pr_bound_event_does_not_authorise(self):
+        record = self.make_record(pull_request_number=None)
+        events = {
+            self.WORK_ITEM_ID: [
+                self.make_event(event_type="RENEWED"),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_duplicate_matching_events_are_ambiguous(self):
+        record = self.make_record(pull_request_number=None)
+        event = self.make_event()
+        events = {
+            self.WORK_ITEM_ID: [
+                event,
+                dict(event),
+            ],
+        }
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                42,
+                events=events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+    def test_terminal_claim_never_authorises(self):
+        for status in ("MERGED", "ABANDONED", "EXPIRED"):
+            with self.subTest(status=status):
+                record = self.make_record(
+                    status=status,
+                    pull_request_number=None,
+                )
+                events = {
+                    self.WORK_ITEM_ID: [
+                        self.make_event(),
+                    ],
+                }
+
+                self.assertFalse(
+                    a_claim_authorises(
+                        record,
+                        42,
+                        events=events,
+                        claim_ref_sha=self.CLAIM_REF_SHA,
+                    )
+                )
+
+    def test_post_merge_push_preserves_existing_authorisation(self):
+        record = self.make_record(
+            pull_request_number=None,
+            source_branch=None,
+        )
+
+        self.assertTrue(
+            a_claim_authorises(
+                record,
+                None,
+                events=None,
+                claim_ref_sha=None,
+            )
+        )
+
+    def test_post_merge_push_still_rejects_terminal_claim(self):
+        record = self.make_record(
+            status="MERGED",
+            pull_request_number=None,
+            source_branch=None,
+        )
+
+        self.assertFalse(
+            a_claim_authorises(
+                record,
+                None,
+                events=None,
+                claim_ref_sha=None,
+            )
+        )
+
+class AClaimBranchWorkflowTests(unittest.TestCase):
+    """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
+
+    def test_both_jobs_pass_head_ref_for_pr_and_merge_group(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}",
+            workflow,
+        )
+        self.assertIn(
+            'BRANCH="${MG_HEAD_REF#refs/heads/}"',
+            workflow,
+        )
+
+        # document-management and work-item-uniqueness each invoke the
+        # checker once for pull_request and once for merge_group.
+        self.assertEqual(
+            workflow.count('--pull-request-head-ref "$PR_HEAD_REF"'),
+            2,
+        )
+        self.assertEqual(
+            workflow.count('--pull-request-head-ref "$BRANCH"'),
+            2,
+        )
+        self.assertEqual(
+            workflow.count("--pull-request-head-ref"),
+            4,
+        )
+
+        # Both required-context jobs independently validate and resolve
+        # the PR context before their business steps.
+        self.assertEqual(
+            workflow.count("python3 scripts/ci/pr_context.py --github-env"),
+            2,
+        )
+        self.assertEqual(
+            workflow.count("Self-check PR context resolution"),
+            2,
+        )
+
+        # The helper must forward optional arguments to the checker.
+        self.assertIn(
+            '"$@"',
+            workflow,
+        )
+
+def test_push_paths_do_not_pass_head_ref(self):
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+
+    # Job 1: work-item-uniqueness uses a shell case statement.
+    case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
+    self.assertEqual(len(case_dispatches), 1)
+
+    case_push = case_dispatches[0].split("            push)", 1)
+    self.assertEqual(len(case_push), 2)
+    case_push_block = case_push[1].split("            *)", 1)[0]
+
+    self.assertNotIn(
+        "--pull-request-head-ref",
+        case_push_block,
+        "work-item-uniqueness push path must not pass --pull-request-head-ref",
+    )
+
+    # Job 2: document-management uses an if/elif event dispatch chain.
+    if_dispatches = workflow.split(
+        'if [ "$EVENT_NAME" = "pull_request" ]; then'
+    )[1:]
+    self.assertEqual(len(if_dispatches), 1)
+
+    if_dispatch = if_dispatches[0]
+    push_branch = if_dispatch.split(
+        'elif [ "$EVENT_NAME" = "push" ]; then',
+        1,
+    )
+    self.assertEqual(len(push_branch), 2)
+
+    # Stop at the next event branch or the end of this dispatch block.
+    push_block = push_branch[1].split(
+        'elif [ "$EVENT_NAME" =',
+        1,
+    )[0]
+
+    self.assertNotIn(
+        "--pull-request-head-ref",
+        push_block,
+        "document-management push path must not pass --pull-request-head-ref",
+    )
+
+
+class BProjectionOwnershipTests(unittest.TestCase):
+    """Null-bound B projections require exact corresponding A-branch evidence."""
+
+    _UNSET = object()
+
+    def setUp(self):
+        from check_work_item_uniqueness import is_own_claim
+
+        self.is_own_claim = is_own_claim
+        self.pull_request = 1840
+        self.head_ref = "fix/claim-null-pr-authorization"
+        self.work_item_id = "AID-2026-491"
+
+        self.b_claim = {
+            "work_item_id": self.work_item_id,
+            "status": "CLAIMED",
+            "repository": REPOSITORY,
+            "pull_request": None,
+            "reservation": {
+                "method": "git-ref",
+                "ref": f"refs/heads/aid-claims/{self.work_item_id}",
+            },
+        }
+
+        self.a_record = {
+            "work_item_id": self.work_item_id,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": None,
+                "source_branch": self.head_ref,
+            },
+        }
+
+    def owns(
+        self,
+        *,
+        claim=_UNSET,
+        a_record=_UNSET,
+        pull_request=_UNSET,
+        repository=_UNSET,
+        head_ref=_UNSET,
+    ):
+        return self.is_own_claim(
+            self.b_claim if claim is self._UNSET else claim,
+            self.pull_request if pull_request is self._UNSET else pull_request,
+            REPOSITORY if repository is self._UNSET else repository,
+            self.a_record if a_record is self._UNSET else a_record,
+            self.head_ref if head_ref is self._UNSET else head_ref,
+        )
+
+    def test_explicit_b_binding_to_current_pr_is_own_without_a_fallback(self):
+        claim = {
+            **self.b_claim,
+            "pull_request": self.pull_request,
+        }
+
+        self.assertTrue(
+            self.is_own_claim(
+                claim,
+                self.pull_request,
+                REPOSITORY,
+                None,
+                None,
+            )
+        )
+
+    def test_explicit_b_binding_to_another_pr_is_not_overridden_by_branch(self):
+        claim = {
+            **self.b_claim,
+            "pull_request": 1818,
+        }
+
+        self.assertFalse(self.owns(claim=claim))
+
+    def test_null_bound_projection_with_matching_a_branch_is_own(self):
+        self.assertTrue(self.owns())
+
+    def test_null_bound_projection_with_mismatched_a_branch_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": {
+                **self.a_record["claim"],
+                "source_branch": "fix/some-other-branch",
+            },
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_missing_or_empty_a_branch_is_not_own(self):
+        for source_branch in (None, ""):
+            with self.subTest(source_branch=source_branch):
+                a_record = {
+                    **self.a_record,
+                    "claim": {
+                        **self.a_record["claim"],
+                        "source_branch": source_branch,
+                    },
+                }
+
+                self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_manual_a_branch_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": {
+                **self.a_record["claim"],
+                "source_branch": "manual",
+            },
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_non_string_a_branch_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": {
+                **self.a_record["claim"],
+                "source_branch": 42,
+            },
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_without_a_record_is_not_own(self):
+        self.assertFalse(self.owns(a_record=None))
+
+    def test_null_bound_projection_with_wrong_a_record_id_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "work_item_id": "AID-2026-999",
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_terminal_a_record_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "status": "MERGED",
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_without_a_claim_mapping_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": None,
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_conflicting_a_pr_binding_is_not_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": {
+                **self.a_record["claim"],
+                "pull_request_number": 1818,
+            },
+        }
+
+        self.assertFalse(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_matching_a_pr_binding_is_own(self):
+        a_record = {
+            **self.a_record,
+            "claim": {
+                **self.a_record["claim"],
+                "pull_request_number": self.pull_request,
+            },
+        }
+
+        self.assertTrue(self.owns(a_record=a_record))
+
+    def test_null_bound_projection_with_wrong_reservation_ref_is_not_own(self):
+        claim = {
+            **self.b_claim,
+            "reservation": {
+                "method": "git-ref",
+                "ref": "refs/heads/work-item-claims",
+            },
+        }
+
+        self.assertFalse(self.owns(claim=claim))
+
+    def test_null_bound_projection_without_reservation_mapping_is_not_own(self):
+        claim = {
+            **self.b_claim,
+            "reservation": None,
+        }
+
+        self.assertFalse(self.owns(claim=claim))
+
+    def test_null_bound_projection_from_another_repository_is_not_own(self):
+        self.assertFalse(
+            self.owns(repository="another-owner/another-repository")
+        )
+
+    def test_null_bound_projection_without_pull_request_identity_is_not_own(self):
+        self.assertFalse(self.owns(pull_request=None))
+
+    def test_null_bound_projection_without_head_ref_is_not_own(self):
+        for head_ref in (None, ""):
+            with self.subTest(head_ref=head_ref):
+                self.assertFalse(self.owns(head_ref=head_ref))
 
 
 if __name__ == "__main__":
