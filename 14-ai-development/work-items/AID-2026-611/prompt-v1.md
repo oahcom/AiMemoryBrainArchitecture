@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Prompt text as transmitted to the implementing session. Bytes and digest are measured from the committed blob; the platform-side transmission record is not independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # AID-2026-611 — Executed prompt snapshot (v1)
 
 Task: implement section 2 of
