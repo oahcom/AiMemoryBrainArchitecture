@@ -1,0 +1,144 @@
+work_item_id: AID-2026-554
+title: "Fail closed when an unpinned nested prompt digest mismatches an audited head"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This change modifies the primary classification of prompt-to-commit
+  evidence. It makes mixed pinned/unpinned evidence fail closed when an
+  unpinned candidate disagrees with the audited Git tree or its declared
+  byte count. The change preserves the existing all-unpinned population
+  classification and the existing ratchet exemption semantics.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  ChatGPT-produced implementation and regression-test artefacts;
+  executor performs mechanical application and verification.
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 224630c34c334beae3882bd6ff9f2ee85c3e0fda
+
+scope:
+  objective: >-
+    Restore fail-closed primary prompt traceability classification when a
+    candidate declares a prompt digest without its own immutable pin and
+    that digest or its declared byte count disagrees with the audited Git
+    head, including when another candidate has a valid immutable pin.
+  in_scope:
+    - "scripts/ci/check_prompt_commit_trace.py"
+    - "scripts/ci/test_check_prompt_commit_trace.py"
+    - "14-ai-development/work-items/AID-2026-554/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the existing digest_unpinned ratchet exemption."
+    - "Changing blob-pin or commit-pin verification semantics."
+    - "Changing prompt candidate collection or exact path-and-digest pin inheritance."
+    - "Changing commit reachability semantics."
+    - "Changing the historical prompt-to-commit ratchet baseline."
+    - "Changing unrelated prompt evidence classifications or workflows."
+  contract:
+    - >-
+      Primary classification retains the existing NO_TRACE precedence when
+      the digest or implementation is absent.
+    - >-
+      When no candidate has an immutable pin, primary classification remains
+      DIGEST_UNPINNED, including when an unpinned candidate has a head mismatch
+      or declared byte-count mismatch.
+    - >-
+      When at least one candidate has an immutable pin, any candidate without
+      its own pin whose digest does not match the audited head or whose
+      declared byte count does not match the audited file makes primary
+      classification DIGEST_MISMATCH.
+    - >-
+      An unpinned candidate mismatch must also prevent prompt_dimension from
+      being PINNED_OK, even when all independently pinned candidates pass.
+    - >-
+      The digest_unpinned and digest_head_mismatch findings remain independently
+      observable; an unpinned mismatch is not relabelled or suppressed.
+    - >-
+      classify_primary retains backward-compatible five-argument calls by
+      adding an optional unpinned_mismatch argument with a default of false.
+    - >-
+      The changed precedence is that an unpinned candidate mismatch is
+      considered after the no-pin population check and before commit
+      reachability: mixed pinned/unpinned mismatching evidence is
+      DIGEST_MISMATCH, while an all-unpinned population remains
+      DIGEST_UNPINNED.
+    - >-
+      The ratchet exemption for the existing digest_unpinned semantic
+      migration is unchanged.
+
+evidence: "14-ai-development/work-items/AID-2026-554/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-554/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-554/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_prompt_commit_trace.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_prompt_commit_trace.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1746"
+    implementing_ai_session: "6b0e68fa-2c64-83ec-8f34-ddeec9c8b073"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-554/prompt-v1.md"
+    executed_prompt_sha256: "c87c0666c7299e47759a7045db5c1e7c38b4a2f33ed7439669ab0e05e0447a8e"
+    executed_prompt_bytes: 9403
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-554/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-554/prompt-v1.md"
+prompt_sha256: "c87c0666c7299e47759a7045db5c1e7c38b4a2f33ed7439669ab0e05e0447a8e"
+prompt_file_blob_sha: "74b3fa5a2e9009b71aa967106d72d20a1c3ecd87"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced implementation; coordinator local execution; implementing session identified by conv_id."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added explicit unpinned-mismatch input to primary classification.
+    Unpinned candidates whose digest or declared byte count disagrees with
+    the audited head now invalidate mixed pinned/unpinned traceability.
+    The all-unpinned population retains DIGEST_UNPINNED. The prompt
+    dimension cannot report PINNED_OK for the mixed mismatch state.
+    Existing digest_unpinned ratchet exemption semantics are unchanged.
+  files_changed:
+    - "scripts/ci/check_prompt_commit_trace.py"
+    - "scripts/ci/test_check_prompt_commit_trace.py"
+    - "14-ai-development/work-items/AID-2026-554/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-554/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-554/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      Pre-change control on main 224630c34:
+      python -X utf8 -m unittest scripts.ci.test_check_prompt_commit_trace
+      reported Ran 44 tests / OK.
+    - >-
+      Pre-change reproduction: real audit() returned
+      primary_status=TRACEABLE, prompt_dimension=PINNED_OK,
+      findings=['digest_head_mismatch', 'digest_unpinned'].
+    - >-
+      Main baseline control: 269 manifests; zero manifests carried
+      digest_head_mismatch and zero were TRACEABLE with a head mismatch.
+    - >-
+      Added test_unpinned_nested_mismatch_overrides_top_level_blob_pin_and_ratchets.
+      Post-change execution and exact-head verification remain pending.
