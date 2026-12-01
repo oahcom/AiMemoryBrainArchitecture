@@ -45,9 +45,12 @@ Verified equivalence facts, so the comparison below is valid against the candida
   schema-level row below therefore also holds against #2062; a protocol-index prose row would not.
 
 **Provenance discipline.** PR `#2062` appears here only as the location of candidate text that this
-work item was compared against. A draft PR number is not approval, and this document asserts no
-`DECIDED` status for BMCP 1.2.17. A non-qualifying local file that claims Owner authority is recorded
-as 不作为依据 in `authority-status-register.md` and is not relied on anywhere in this matrix.
+work item was compared against (branch head `4922faaa`; the PR has since merged as `a52f851605`, and
+the two schema files used for the comparison were byte-identical at `4922faaa` and at this work item's
+base). A PR number is not approval. Per the Lane E ruling recorded in `authority-status-register.md`,
+BMCP 1.2.17 is a **`CANDIDATE` Phase 1 comparison baseline** — never a normative approval and never
+"已获规范批准". A non-qualifying local file that claims Owner authority is recorded as 不作为依据 in
+`authority-status-register.md` and is not relied on anywhere in this matrix.
 
 Implementation compared: `AppliedPosition`, `ReplicaServingDecision`, `ProjectionState`,
 `ProjectionGateDecision`, `ProjectionGateReason`, `AntiRollbackAnchor`, `AnchorBinding`,

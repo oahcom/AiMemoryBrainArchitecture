@@ -64,6 +64,30 @@ claim, so this work item was rebound to `AID-2026-908`. The rename is content-eq
 identifier string and the four prompt hashes changed; no source file, test or matrix row was
 touched. 29 identifier occurrences were replaced across 8 files.
 
+Change record for the pull request: `#2070 CLOSED（未合入），工作保留在本地 cff40648be，待开放 PR ≤25 后重提`.
+The branch was never pushed beyond `6d51243c05`, so the four later commits exist only in the local
+object database; nothing was merged. Per the operator, a new PR is not opened until the open-PR count
+is at or below 25, and the prepared body is kept at `pr-body.txt` for that moment.
+
+Change record for authority status (2026-12-02): the earlier entry in `authority-status-register.md`
+that said the `DECIDED` sentence was never committed was **wrong** — it was read from a stale
+`origin/main` ref. Re-verified: `113b3885ac` (`#2080`, `AID-2026-707`) landed it, and it is still
+present at `origin/main` `3ed0f068f4` (`protocol-index.md:203`, zh-CN `:199`,
+`decision-register.md` `C-DEC-008`). The landing work item itself carries
+`acceptance_authority: NOT_ASSIGNED` and its session evidence says "Owner acceptance is not recorded.".
+Lane E has ruled the `DECIDED` status invalid with `CANDIDATE` as the revert target, while BMCP 1.2.17
+remains usable as a **Phase 1 comparison baseline only**. That ruling is relayed, not yet in the
+repository tree, and is recorded as such.
+
+Change record for the prompt snapshot hashes: an earlier PowerShell round trip
+(`Get-Content -Raw` + `Set-Content`, default CP936 decoding) corrupted the UTF-8 in two artifacts —
+32 em dashes plus two ellipses in `prompt-v1.md`, one em dash in `prompt-followup-sc13.md`. Repaired
+by restoring the intended characters; residual mojibake is zero. Because the bytes changed, the pins
+were recomputed: `prompt_sha256` = `executed_prompt_sha256` =
+`04e330b8282c0b14b281c1e720b9d38a21e3ddee19951c69cde4d989e8af8755`,
+`executed_prompt_bytes` = `33188`, `prompt_file_blob_sha` = `5df0ac11c3ba2ba1e7c9ef6aa63a131b262e5bf1`.
+This is a repair of an encoding defect, not a content change.
+
 The A claim and the PR body still need the one-shot follow-up recorded in
 `D:\code\opencode-supervisor\PENDING_QUOTA_ACTIONS.md`.
 
@@ -174,20 +198,28 @@ Module: `src/crash_recovery_profile.rs`; tests: `tests/sc18_backup_restore_profi
 RTO is counted in reconciliation steps, not wall-clock time, because the contract forbids inferring
 durability from timing and the repository forbids sleep-based tests.
 
-### Failover — explicitly not provided by this backend
+### Failover — ownership assigned to the orchestration layer (was: recorded as capability absence)
 
 `crates/memory-storage-sqlite` has no failover path. It opens one SQLite file (or `:memory:`), owns
 one `rusqlite::Connection`, and has no notion of a standby, a leader election, a promotion or a
 demotion. `replica_visibility.rs` deliberately models a **reader** that must prove an applied
 position before serving; it does not model a writer taking over.
 
-Therefore the failover branch of SC-18 is **not evidenced here and cannot be evidenced here**. It is
-not a gap in this work item's tests; it is an absent capability of the declared backend profile. If
-SC-18 is to be closed, the failover half must be evidenced by whichever layer owns promotion —
-candidates visible in this repository are the process/orchestration layer that constructs the
-storage handle, or a future backend that declares a replication role. Deciding which layer owns it
-is an architecture question for the storage contract owner, not something this work item can settle
-by inventing a promotion API inside the SQLite adapter.
+Earlier this work item recorded that as a capability absence with undecided ownership. **Lane E has
+since assigned ownership: the failover branch of SC-18 belongs to the orchestration layer that
+constructs the storage handle** — not to this adapter. Recorded here as a relayed ruling (the ruling
+file is not yet in the repository tree; see `authority-status-register.md`).
+
+Consequences, stated plainly:
+
+- The failover half of SC-18 is **out of scope for this backend** and is not a defect in this work
+  item's tests. It must be evidenced by the layer that opens, closes and swaps the storage handle.
+- This adapter's obligation is limited to what it can prove: a restored or re-opened handle reports a
+  trustworthy position, refuses a stale applied position (`replica_serving_decision`), and refuses a
+  pre-Fence backup (`restore_backup_with_gate`). Those are the hooks the orchestration layer needs.
+- The adapter must **not** grow a promotion API to manufacture the missing half. Inventing one here
+  would put promotion authority inside the persistence layer, which contradicts the D-only fence
+  direction.
 
 What *is* evidenced on this backend: backup, restore, rollback refusal and recovery reconciliation.
 
@@ -272,7 +304,9 @@ work item.
 
 ## Open gaps (not claimed as closed)
 
-1. **Failover** — the backend has no failover path; see the dedicated section above.
+1. **Failover** — owned by the orchestration layer that constructs the storage handle (Lane E ruling,
+   recorded above). Out of scope for this adapter; the adapter's obligations are the serving,
+   applied-position and restore gates, which are evidenced.
 2. **Cross-store atomicity** (SC-17) — the ledger proves stable identity, durable prepare/terminal
    records, deterministic replay and a single terminal authority across two independent stores. It
    does not and cannot prove that the two stores commit atomically. `resolve_gid_terminal_authority`

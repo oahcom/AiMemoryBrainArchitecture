@@ -107,7 +107,7 @@ Rejected-restore invariance is checked through the same handle: `canonical_autho
 ## SC-13 tests adjusted accordingly
 
 1. `pre_fence_backup_cannot_resurrect_forgotten_data`
-2. `restore_rejects_missing_or_foreign_anchor` 鈥?missing anchor file 鈬?`InvalidSchema`; a valid
+2. `restore_rejects_missing_or_foreign_anchor` —missing anchor file 鈬?`InvalidSchema`; a valid
    anchor file with a different `anchor_id` 鈬?`InvalidSchema`; a candidate with no
    `restore_anchor_binding` row 鈬?`InvalidSchema`.
 3. `restore_of_matching_backup_activates_and_preserves_watermarks`

@@ -60,16 +60,49 @@ Observed content (4 `DECIDED` hits, lines 195/199/201/207), first hit verbatim:
 
 > `**Status: DECIDED.** BMCP 1.2.17 is the sole authoritative Phase 1 protocol baseline.`
 
-Where it actually exists: the **working trees** of `D:\code\AiMemoryBrainArchitecture` and
-`D:\code\wt-aid707` only. Verified against history: `git grep -n "DECIDED" origin/main --
-08-bmcp-protocol/protocol-index.md` returns nothing, the local main `HEAD` (`8492044f7a`) returns
-nothing, and `git status --porcelain` reports both files as `M`.
+**Correction (2026-12-02): my earlier reading was taken from a stale `origin/main` ref and was
+wrong.** The sentence is committed. Re-verified against `origin/main` after `git fetch`:
 
-So **no commit in this repository asserts that sentence.** It is uncommitted local text in two
-checkouts.
+- `113b3885ac` — `docs(governance): converge Pillar A architecture decisions (AID-2026-707)`
+  (`#2080`, `2026-12-01 23:52:14 +0800`) — introduced the line into main.
+- It is still present at the current `origin/main` = `3ed0f068f4`
+  (`docs(owner): land the 2026-12-01 architecture rulings …`, `#2078`, `2026-12-02 00:20:32 +0800`):
+  - `08-bmcp-protocol/protocol-index.md:203` —
+    `**Status: DECIDED.** BMCP 1.2.17 is the sole authoritative Phase 1 protocol baseline.`
+  - `08-bmcp-protocol/protocol-index.zh-CN.md:199` — `**状态：DECIDED。** …`
+  - `13-engineering-decisions/decision-register.md` — row `C-DEC-008` marks BMCP `1.2.17` `DECIDED`.
 
-**Status: 待撤回.** Not edited by this lane (not this work item's file, and the main checkout is out
-of scope).
+That makes the case **stronger**, not weaker, because the landing work item disclaims its own
+authority:
+
+- `AID-2026-707/manifest.yaml` → `acceptance_authority: NOT_ASSIGNED`, `status: DISPATCHED`.
+- `AID-2026-707/session-evidence.md` → "Owner acceptance is not recorded." and
+  `| Owner acceptance | NOT_RECORDED |`.
+
+And the same file that says `DECIDED` also says, in the same commit range:
+
+- `**Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**` for the
+  "Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)";
+- `canonical current version: NOT DECLARED` (`protocol-index.md:114`);
+- document front matter `decision_status: Draft`, `verification_status: Unverified`,
+  `normative_status: Informative`, `canonical_status: Non-Canonical`, with the text itself stating
+  that the `DECIDED` section "MUST NOT override or upgrade these metadata values".
+
+So main currently asserts a `DECIDED` baseline, an unratified `CANDIDATE` ledger, and
+`NOT DECLARED`, simultaneously.
+
+**Lane E ruling recorded (as relayed by the operator on 2026-12-02).** The ruling invalidates the
+`DECIDED` claim, sets the revert target to `CANDIDATE`, and keeps BMCP 1.2.17 usable as a **Phase 1
+comparison baseline only**. Provenance caveat, checked rather than assumed: the cited file
+`OWNER-RULING-bmcp-1217-status-2026-12-01.md` is **not yet in the repository tree** —
+`git ls-tree -r origin/main | grep OWNER-RULING` returns only
+`14-ai-development/adr/OWNER-RULING-ATTESTOR-ISSUER-SEPARATION-031.md` and
+`14-ai-development/adr/OWNER-RULING-AUTHORIZATION-PRESENCE-GATE-025.md`. The ruling is therefore
+recorded here as a **pending in-repo landing**, not as an audited authority. When it lands, replace
+this paragraph with its commit and signer.
+
+**Status: 待撤回** (`DECIDED` → `CANDIDATE`). Not edited by this lane: not this work item's file, and
+the main checkout is out of scope.
 
 ## C. `D:\code\chatgpt-session-ops\prompts\63-owner-ruling-20261201-doc-fold.md` — 待撤回
 
