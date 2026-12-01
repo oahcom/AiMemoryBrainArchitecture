@@ -54,18 +54,18 @@ fn ledger_tracks_multiple_attempts_per_delivery() {
 }
 
 #[test]
-fn ledger_rejects_duplicate_attempt_id() {
+fn ledger_accepts_exact_duplicate_attempt_idempotently() {
     let delivery = delivery("delivery-1");
     let first = DeliveryAttempt::first(delivery.clone(), attempt_id("attempt-1"));
-    let duplicate = DeliveryAttempt::first(delivery, attempt_id("attempt-1"));
+    let duplicate = first.clone();
 
     let mut ledger = DeliveryLedger::new();
 
     ledger.record(first).unwrap();
-    assert_eq!(
-        ledger.record(duplicate),
-        Err(memory_context::ContextError::DuplicateOperationId)
-    );
+    ledger.record(duplicate).unwrap();
+
+    assert_eq!(ledger.attempt_count(&delivery), 1);
+    assert_eq!(ledger.attempts_for(&delivery).len(), 1);
 }
 
 #[test]
@@ -123,6 +123,19 @@ fn ack_for_unknown_delivery_is_unknown() {
 }
 
 #[test]
+fn ack_for_unrecorded_attempt_is_unknown() {
+    let delivery = delivery("delivery-1");
+    let first = DeliveryAttempt::first(delivery.clone(), attempt_id("attempt-1"));
+
+    let mut ledger = DeliveryLedger::new();
+    ledger.record(first).unwrap();
+
+    let ack = DeliveryAck::new(delivery, attempt_id("attempt-never-recorded"));
+
+    assert_eq!(ledger.classify_ack(&ack), AckDisposition::UnknownAttempt);
+}
+
+#[test]
 fn ack_targets_delivery_not_attempt() {
     let delivery = delivery("delivery-1");
     let first = DeliveryAttempt::first(delivery.clone(), attempt_id("attempt-1"));
@@ -133,7 +146,7 @@ fn ack_targets_delivery_not_attempt() {
     ledger.record(second).unwrap();
 
     let first_ack = DeliveryAck::new(delivery.clone(), attempt_id("attempt-1"));
-    let second_ack = DeliveryAck::new(delivery.clone(), attempt_id("attempt-2"));
+    let second_ack = DeliveryAck::new(delivery, attempt_id("attempt-2"));
 
     assert_eq!(first_ack.delivery_id(), second_ack.delivery_id());
     assert_ne!(
