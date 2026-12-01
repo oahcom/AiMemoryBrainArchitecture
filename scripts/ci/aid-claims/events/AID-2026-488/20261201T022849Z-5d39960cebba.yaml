@@ -1,0 +1,10 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T022849Z-5d39960cebba
+work_item_id: AID-2026-488
+actor: oahcom
+created_at: '2026-12-01T02:28:49Z'
+reason: ' Work item AID-2026-488 is delivered by pull request 1907'
+related_pr: 1907
+claim_ref_sha: e0a7492a38287ab491c2172d0f44828ebee2e8d6
+repository: oahcom/AiMemoryBrainArchitecture
