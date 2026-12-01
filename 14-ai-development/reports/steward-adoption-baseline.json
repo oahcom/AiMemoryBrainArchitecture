@@ -1,11 +1,11 @@
 {
-  "classified": 1555,
-  "governed": 1578,
+  "classified": 1598,
+  "governed": 1598,
   "missing": [],
   "normative_status": {
-    "Informative": 1380,
-    "Normative": 175
+    "Informative": 1420,
+    "Normative": 178
   },
-  "pin": "37c344c0108c2961ccebc8ccbf8ff1fc7ba4b3c0",
-  "present": 1555
+  "pin": "8ba3c213edc16b41706a4575e3e18dcecd50f030",
+  "present": 1598
 }

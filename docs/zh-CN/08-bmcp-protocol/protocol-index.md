@@ -3,7 +3,6 @@ document_metadata:
   steward: "Owner H — BMCP Protocol"
   domain: protocol
   role: index
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft

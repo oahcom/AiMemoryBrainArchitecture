@@ -1,3 +1,43 @@
+---
+document_metadata:
+  steward: "B — Domain Model Architect"
+  domain: architecture
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Draft adversarial test matrix defining cross-domain execution layers, failure scenarios, expected outcomes, and required verification evidence."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # ARCH-CONVERGENCE-001 — Adversarial Test Matrix
 # ARCH-CONVERGENCE-001 — 对抗性测试矩阵
 

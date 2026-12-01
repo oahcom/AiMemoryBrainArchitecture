@@ -3,7 +3,6 @@ document_metadata:
   steward: "B — Domain Model Architect"
   domain: domain-model
   role: design-specification
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
