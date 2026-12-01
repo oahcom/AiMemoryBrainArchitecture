@@ -69,7 +69,7 @@ scope:
 
 evidence:
   authoring_session:
-    implementing_ai_session: "NOT_AVAILABLE"
+    implementing_ai_session: "6b0ea9be-3a44-83ec-8639-8897b74ea8ca"
     rounds: "NOT_RECORDED"
     source_prompt_archive: "prompt-v1.md"
     provenance: NOT_VERIFIED
@@ -114,12 +114,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs:
       - "#1874"
-    implementing_ai_session: "NOT_AVAILABLE"
+    implementing_ai_session: "6b0ea9be-3a44-83ec-8639-8897b74ea8ca"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
     executed_prompt_sha256: "9aa2d59b00f5be2b24df0000397932b39f0b432309ea0f8b55740d4850aeb2cb"
     executed_prompt_bytes: 5228
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
 
 review:

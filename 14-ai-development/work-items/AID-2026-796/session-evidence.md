@@ -58,9 +58,9 @@ This session record documents the AI-assisted implementation work for AID-2026-7
 
 The work corrects the SQLite authoritative Forget Fence implementation so that D remains the sole issuer of logical Fence generation and commit cursor values, while storage persists and validates namespace-specific projections without independently maintaining authority sequences.
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: 6b0ea9be-3a44-83ec-8639-8897b74ea8ca
 
-The record was prepared by the execution agent under controlled orchestration. No platform-side session identifier, signed session export, or cryptographic proof of the implementing session identity was supplied. The implementing session identifier is therefore explicitly recorded as `NOT_AVAILABLE`.
+The identifier recorded above is the authoring conversation that produced the implementation diff. No platform-side signature or signed session export is attached to this record, so the identity is recorded but its provenance remains `NOT_VERIFIED`.
 
 ## Authoring scope
 
@@ -155,7 +155,7 @@ These are local execution results. They are not GitHub Actions results or indepe
 
 provenance: NOT_VERIFIED
 
-The implementing AI session identifier is `NOT_AVAILABLE`. No platform-side session attestation, signed export, or cryptographic proof of the implementing session is attached.
+The implementing AI session identifier is `6b0ea9be-3a44-83ec-8639-8897b74ea8ca`. No platform-side session attestation, signed export, or cryptographic proof of that session is attached.
 
 The authorization prompt snapshot is:
 
