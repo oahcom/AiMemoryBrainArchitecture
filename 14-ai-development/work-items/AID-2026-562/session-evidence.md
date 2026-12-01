@@ -37,6 +37,10 @@ This session records the AI-assisted documentation-link remediation for Issue #1
 
 ## Actual AI input
 
+implementing_ai_session: 6b0d81ad-f8c0-83ec-8942-179d0655c2d1
+
+The implementing_ai_session value is the platform conversation ID. Its platform-side provenance is not independently verified.
+
 The AI was asked to prepare precise `documentation:` YAML declarations for the two affected work-item manifests and the governance records for the remediation.
 
 The input identified the existing repository documents selected for the declarations:
