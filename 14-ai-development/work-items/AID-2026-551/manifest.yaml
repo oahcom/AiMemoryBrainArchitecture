@@ -1,0 +1,207 @@
+work_item_id: AID-2026-551
+title: "Make merge-group required checks event-applicable and move protection reads to GraphQL"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change scopes two existing merge-group CI gates to merge_group events
+  while preserving explicit NOT_APPLICABLE success on other events and
+  fail-closed behavior on actual merge_group events. It moves branch
+  protection reads to GraphQL but does not modify required context names,
+  branch protection, rulesets, baselines or unrelated governance gates.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "32525ce6a62c5b894e002d5424ded456acc21dfb"
+tracking_issue: "NOT_ASSIGNED"
+prompt_id: AID-2026-551-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+prompt_file_blob_sha: "6019ae7f96f11b3ace0e00e0b76d71112c08ea09"
+prompt_sha256: "bdc1f37a185d328b33331109f4aebc8ded782512e4926812dd9d70d4274d739b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct the applicability and protection-evidence behavior of the
+    merge-group coverage and merge-group payload-dependency required checks.
+    Ordinary pull_request events must emit explicit NOT_APPLICABLE results
+    without invoking the protection API. Actual merge_group events must
+    continue to validate the main branch protection rule through GraphQL
+    and fail closed when that evidence is unavailable or invalid.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - ".github/workflows/merge-group-coverage.yml"
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/check_red_required_merges.py."
+    - "Do not modify required-context declarations or required check names."
+    - "Do not modify branch protection, rulesets or their enforcement settings."
+    - "Do not modify merge-group coverage or payload-dependency baselines."
+    - "Do not weaken merge_group fail-closed behavior or payload violation exit 1."
+    - "Do not modify AID-2026-543 or AID-2026-503."
+    - "Do not use merge conflict strategies that discard either side's changes."
+  change_boundary: >-
+    On non-merge_group GitHub Actions events, both checkers return exit 0 with
+    an explicit NOT_APPLICABLE result before any API call. On merge_group,
+    GraphQL must identify exactly one main branch protection rule with
+    required status checks enabled and a non-empty, valid required context
+    list. Missing, duplicate, malformed or unavailable protection evidence
+    remains INCOMPLETE with exit 2. Actual payload dependency violations
+    remain exit 1. No required context, branch protection, ruleset or
+    baseline policy is changed.
+
+evidence:
+  - >-
+    The user-provided failure report records five failing tests in
+    test_check_merge_group_coverage.py and one failing test in
+    test_check_merge_group_payload_dependencies.py. The reported GraphQL
+    tests patched PAYLOAD_FETCHER externally, but run_checker replaced that
+    patch with its own REST-shaped fixture when contexts was supplied.
+  - >-
+    The reported GraphQL test cases did not create workflow files in their
+    temporary workflow directories. The empty directories therefore caused
+    missing-provider or workflow-scan incomplete outcomes before the intended
+    GraphQL assertions could be tested.
+  - >-
+    The coverage checker's offline path accepted an empty declared context
+    list and returned PASS for zero contexts. This regressed the previous
+    fail-closed behavior, which treats an empty required context inventory
+    as INCOMPLETE with exit 2.
+  - >-
+    The payload-dependency checker already rejects an empty context list
+    before scanning workflows. Its existing empty-list behavior is retained
+    and an offline empty-context regression test is included.
+  - >-
+    The user's observed CI evidence identifies REST branch-protection
+    endpoint HTTP 403 core API rate-limit responses as the cause of
+    INCOMPLETE results on ordinary pull_request runs. The same checker run
+    had passed earlier on the same head, consistent with a transient quota
+    failure rather than a stable workflow configuration defect.
+  - >-
+    The supplied repository evidence records a GraphQL branchProtectionRules
+    connection with one main rule, required status checks enabled and 23
+    required contexts. The implementation must preserve that evidence
+    contract and fail closed if it cannot be obtained on merge_group.
+  - >-
+    The user reports that AID-2026-550 and AID-2026-560 on main also lack
+    the same four manifest blocks. This work item adds the required blocks
+    to its own manifest and does not claim to repair those existing main
+    regressions.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_merge_group_coverage.py"
+    relationship: implementation
+  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_coverage.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    relationship: implementation
+  - path: ".github/workflows/merge-group-coverage.yml"
+    relationship: implementation
+  - path: ".github/workflows/merge-group-payload-dependencies.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0e7757-a864-83ec-bcb4-0cf25780a7a8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    executed_prompt_sha256: "bdc1f37a185d328b33331109f4aebc8ded782512e4926812dd9d70d4274d739b"
+    executed_prompt_bytes: 8147
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Corrected the merge-group coverage checker's empty-context behavior:
+    an empty offline or live required-context list is INCOMPLETE with exit 2,
+    rather than being treated as successful coverage of zero contexts.
+
+    Updated the coverage regression tests so GraphQL cases pass their
+    GraphQL-shaped payloads directly through the fetcher argument and create
+    a valid merge-group workflow in the temporary workflow directory.
+    The tests retain the existing REST-shaped fixture for tests that
+    intentionally exercise the local normalized protection payload path.
+
+    Updated the payload-dependency regression tests so the exact GraphQL
+    acceptance case and malformed/missing/duplicate/disabled-rule cases
+    create a valid merge-group workflow and pass their GraphQL-shaped
+    payloads directly through the fetcher argument. Added explicit coverage
+    for an empty offline context file returning INCOMPLETE with exit 2.
+
+    Both suites retain a non-merge_group test using a fetcher that fails
+    immediately if invoked, proving that pull_request events return
+    NOT_APPLICABLE without making a protection API call.
+
+    The payload-dependency checker already rejected an empty context list;
+    that fail-closed behavior and the hard exit 1 for actual payload
+    dependency violations are preserved. No branch protection, ruleset,
+    required-context declaration, baseline or unrelated gate is changed.
+  files_changed:
+    - "scripts/ci/check_merge_group_coverage.py"
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_coverage.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - ".github/workflows/merge-group-coverage.yml"
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      python -m unittest discover -s scripts/ci
+      -p 'test_check_merge_group_coverage.py' -> prior run: 5 failures;
+      rerun after this correction: PENDING.
+    - >-
+      python -m unittest discover -s scripts/ci
+      -p 'test_check_merge_group_payload_dependencies.py' -> prior run:
+      1 failure; rerun after this correction: PENDING.
+    - "git diff --check -> PENDING."
+    - >-
+      check_work_item_manifest_schema.py against the target tree and baseline
+      -> PENDING; this manifest adds scope, evidence, documentation and
+      implementation blocks to avoid introducing the four reported
+      missing-key regressions.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."

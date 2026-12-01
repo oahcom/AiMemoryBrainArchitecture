@@ -36,6 +36,7 @@ jobs:
       - name: Run live merge group coverage check
         env:
           GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set +e
@@ -48,4 +49,21 @@ jobs:
           status=${PIPESTATUS[0]}
 
           grep '^MERGE GROUP COVERAGE:' "$log_file" >> "$GITHUB_STEP_SUMMARY" || true
-          exit "$status"
+
+          case "$status" in
+            0)
+              exit 0
+              ;;
+            1)
+              echo "::error::Merge group coverage violations detected."
+              exit 1
+              ;;
+            2)
+              echo "::error::Merge group coverage is incomplete; authoritative platform facts could not be verified."
+              exit 2
+              ;;
+            *)
+              echo "::error::Merge group coverage checker failed with unexpected exit code ${status}."
+              exit "$status"
+              ;;
+          esac
