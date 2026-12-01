@@ -40,6 +40,8 @@ scope:
     - "scripts/ci/test_check_protection_fingerprint.py"
     - "scripts/ci/check_protection_change_records.py"
     - "scripts/ci/test_check_protection_change_records.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/check_repository_hygiene.py"
     - "14-ai-development/governance/protection-change-records/README.md"
     - "14-ai-development/governance/protection-change-records/README.en.md"
     - "14-ai-development/governance/protection-change-records/README.en.md"
@@ -106,6 +108,8 @@ documentation:
   - path: "scripts/ci/check_protection_change_records.py"
     relationship: implementation
   - path: "scripts/ci/test_check_protection_change_records.py"
+    relationship: implementation
+  - path: "scripts/ci/check_repository_hygiene.py"
     relationship: implementation
   - path: "scripts/ci/check_protection_fingerprint.py"
     relationship: implementation

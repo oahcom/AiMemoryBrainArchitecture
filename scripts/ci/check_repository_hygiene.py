@@ -275,6 +275,18 @@ BASELINE_FILE_RE = re.compile(
 # pattern; a sibling with a different name must stay refused.
 GOV_DOC_001_INHERITANCE_RE = re.compile(r"\.governance/GOV-DOC-001-inheritance\.json")
 
+# AID-2026-552: branch-protection change records are append-only data files.
+# The pattern is bounded to the record ids that
+# check_protection_change_records.py validates, plus the one schema beside them.
+# A bare directory allowance would admit any YAML that lands next to a record.
+PROTECTION_CHANGE_RECORD_RE = re.compile(
+    r"14-ai-development/governance/protection-change-records/records/"
+    r"PCR-[0-9]{4}-[0-9]{3}\.yaml"
+)
+PROTECTION_CHANGE_RECORD_SCHEMA_RE = re.compile(
+    r"14-ai-development/governance/protection-change-records/schema\.json"
+)
+
 # The derived supersession index is admitted by exact path only.
 # This is not a directory pattern: other JSON files under .governance
 # remain refused until separately reviewed and explicitly admitted.
@@ -468,6 +480,12 @@ def is_allowed_new_path(path):
         return True
 
     if BASELINE_FILE_RE.fullmatch(path):
+        return True
+
+    if PROTECTION_CHANGE_RECORD_RE.fullmatch(path):
+        return True
+
+    if PROTECTION_CHANGE_RECORD_SCHEMA_RE.fullmatch(path):
         return True
 
     if GOV_DOC_001_INHERITANCE_RE.fullmatch(path):
