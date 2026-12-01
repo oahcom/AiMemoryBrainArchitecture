@@ -1,0 +1,139 @@
+work_item_id: AID-2026-793
+title: SQLite 存储一致性不变量集成测试
+class: TEST
+risk: R1
+risk_rationale: 仅新增集成测试与 dev-dependencies，不改生产代码、不改治理/CI 配置
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 017cc3a90c3139d7347fcb5eb06af7aa3924e57b
+prompt_id: AID-2026-793-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+prompt_file_blob_sha: 7dc6255df09101de346444068c3faef5250c1d9a
+prompt_sha256: 80e97bacf320ccbd3fffb0ede27626f623ad9b24baec7d8c9e64ad53af470a7a
+prompt_bytes: 5899
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: 为 memory-store 门面增加基于真实 SQLite 文件数据库的存储一致性集成测试，覆盖版本、提交序列、幂等、发布及不可变性约束。
+  issue: "#2052"
+  issue_refs:
+    - "#2052"
+  in_scope:
+    - crates/memory-store/tests/storage_consistency.rs
+    - crates/memory-store/Cargo.toml
+    - Cargo.lock
+    - 14-ai-development/work-items/AID-2026-793/
+    - 14-ai-development/work-items/INDEX.md
+  out_of_scope:
+    - 不改生产 Rust 代码
+    - 不改 claim 语义
+    - 不改 workflow、branch protection 或 required contexts
+    - 不改 scripts/ci/config/main-required-contexts.json
+    - 不改 14-ai-development/PR-GOVERNANCE-001.md
+    - 不改 base-health allowlist
+  contract:
+    - Current 指针始终指向最近提交版本；历史版本仍可读取，非交集 scope 返回 Ok(None)。
+    - 版本号严格递增且无跳号；全局 commit_sequence 从 1 开始连续递增，变更列表按升序返回；非法版本号被拒绝且不产生版本行。
+    - 相同 key、digest 重放返回完全相同的 receipt，不增加 versions 和 commit_log 行；相同 key、digest 但 payload 不同仍返回首次 receipt。
+    - 相同 key 使用不同 digest，或绑定不同 memory，均返回 IdempotencyConflict，不增加版本行；错误 digest 的解析请求同样被拒绝。
+    - 准备阶段版本行持久化但保持隐藏，current 指针不变；失败提交不影响原指针和历史版本；成功发布后版本可读、指针推进且状态为 Published。
+    - 重复使用已有 version_id 提交新内容返回 InvalidReference；版本行数不变，原版本号及内容摘要保持不变。
+    - 证据文件必须可解析。
+    - 不得声称已完成独立评审或 Owner 验收。
+evidence:
+  - "本地实测：cargo test -p memory-store --test storage_consistency；test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s。"
+  - "本地编译：Finished `test` profile ... in 16.56s；运行环境需将 mingw64 bin 前置于 PATH 并设置 CC=gcc。"
+  - "远端 CI head 8a65cebec：rust-workspace-test = SUCCESS。"
+  - "远端 CI head 8a65cebec：Rust clippy (hard gate) = SUCCESS。"
+  - "远端 CI head 8a65cebec：Rust format (hard gate) = SUCCESS。"
+  - "远端 CI head 8a65cebec：Rust doctests (hard gate) = SUCCESS。"
+  - "远端 CI head 8a65cebec：GOV-DOC-002 metadata checks = SUCCESS。"
+  - "远端 CI head 8a65cebec：GOV-DOC-001 structural checks = SUCCESS。"
+  - "远端 CI head 8a65cebec：Work Item manifest schema (read-only baseline) = SUCCESS。"
+  - "远端 CI head 8a65cebec：Work Item registry validator (hard gate) = SUCCESS。"
+  - "远端 CI head 8a65cebec：Prompt-to-commit trace (ratchet) = SUCCESS。"
+  - "远端 CI head 8a65cebec：Work-item claim uniqueness = SUCCESS。"
+  - "远端 CI head 8a65cebec：Base branch health = FAILURE；Claim authority drift = FAILURE；Repository hygiene (hard gate) = FAILURE；Required context drift = FAILURE；Session Evidence = FAILURE。仅 Session Evidence 属本次目标。"
+  - "claim ref：refs/heads/aid-claims/AID-2026-793；claim commit：04ed0e19e9d32b350b89f473b539b6594bf12f06。"
+  - "claim pull_request_number: 1977；created_at: 2026-12-01T13:04:53Z；expires_at: 2026-12-15T13:04:53Z。"
+  - "B 投影已补：CLAIMED AID-2026-793; existing A authority; B projection updated。"
+  - "NOT_RECORDED: 独立评审。"
+  - "NOT_RECORDED: Owner 验收。"
+  - "NOT_RECORDED: 合并结果。"
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-793/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-793/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-793/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-store/tests/storage_consistency.rs"
+    relationship: code
+  - path: "crates/memory-store/Cargo.toml"
+    relationship: implementation
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2052"
+    implementing_ai_session: "6b0eb912-5600-83ec-9e84-f1ba4c606fb5"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-793/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+    executed_prompt_sha256: 80e97bacf320ccbd3fffb0ede27626f623ad9b24baec7d8c9e64ad53af470a7a
+    executed_prompt_bytes: 5899
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "test/store-consistency-invariants@8a65cebec2b73c191848463a7b54c124e5074b00"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IN_PROGRESS
+  summary: 新增基于真实 SQLite 文件数据库的六项存储一致性集成测试，并在 memory-store 的 dev-dependencies 中引入 SQLite 适配器及 rusqlite；未修改生产代码。
+  files_changed:
+    - Cargo.lock
+    - crates/memory-store/Cargo.toml
+    - crates/memory-store/tests/storage_consistency.rs
+    - 14-ai-development/work-items/AID-2026-793/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-793/evidence.md
+    - 14-ai-development/work-items/AID-2026-793/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-793/prompt-v1.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "cargo test -p memory-store --test storage_consistency：6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s。"
+    - "编译完成：Finished `test` profile ... in 16.56s。环境需 mingw64 bin 前置于 PATH，并设置 CC=gcc。"
+    - "rust-workspace-test：SUCCESS。"
+    - "Rust clippy (hard gate)：SUCCESS。"
+    - "Rust format (hard gate)：SUCCESS。"
+    - "Rust doctests (hard gate)：SUCCESS。"
+    - "GOV-DOC-002 metadata checks：SUCCESS。"
+    - "GOV-DOC-001 structural checks：SUCCESS。"
+    - "Work Item manifest schema (read-only baseline)：SUCCESS。"
+    - "Work Item registry validator (hard gate)：SUCCESS。"
+    - "Prompt-to-commit trace (ratchet)：SUCCESS。"
+    - "Work-item claim uniqueness：SUCCESS。"
+    - "Base branch health：FAILURE。"
+    - "Claim authority drift：FAILURE。"
+    - "Repository hygiene (hard gate)：FAILURE。"
+    - "Required context drift：FAILURE。"
+    - "Session Evidence：FAILURE。"
+acceptance:
+  status: NOT_ASSIGNED
+  note: 不主张独立评审或 Owner 验收；GitHub Issue #2052 保持打开。
