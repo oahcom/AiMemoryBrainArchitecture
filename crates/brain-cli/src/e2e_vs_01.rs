@@ -144,13 +144,18 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
     let sidecar = PathBuf::from(format!("{}.compiler-status", output_path.display()));
     let status = fs::read_to_string(&sidecar)
         .map_err(|e| format!("hop compiler: missing compiler status: {e}"))?;
-    if !status.starts_with("compiler stage blocked:") {
-        return Err(format!(
-            "hop compiler: unexpected status: {}",
-            status.trim()
-        ));
-    }
-    println!("{}", json!({"hop":"compiler","disposition":"blocked"}));
+    // `compile` writes `CompilerStageOutcome::notice()`, which renders
+    // `stage.disposition` as "compiler stage <disposition>: <detail>". The slice
+    // reads that word back instead of restating it, so no hop can name a
+    // disposition the compiler did not produce.
+    let (head, _) = status
+        .split_once(": ")
+        .ok_or_else(|| format!("hop compiler: unexpected status: {}", status.trim()))?;
+    let disposition = head
+        .strip_prefix("compiler stage ")
+        .filter(|word| matches!(*word, "published" | "blocked" | "suppressed" | "failed"))
+        .ok_or_else(|| format!("hop compiler: unexpected status: {}", status.trim()))?;
+    println!("{}", json!({"hop":"compiler","disposition":disposition}));
 
     let bytes =
         fs::read(&output_path).map_err(|e| format!("hop context: missing snapshot: {e}"))?;
@@ -209,7 +214,13 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
     );
 
     compile.map_err(|error| format!("hop compile: {error}"))?;
-    println!("{}", json!({"hop":"result","ok":true}));
+    // `ok` means the five hops ran and every slice gate held; `publication`
+    // carries the compiler's own disposition so `ok:true` cannot be read as
+    // "the compiler published".
+    println!(
+        "{}",
+        json!({"hop":"result","ok":true,"publication":disposition})
+    );
 
     remove(&input_path);
     remove(&output_path);

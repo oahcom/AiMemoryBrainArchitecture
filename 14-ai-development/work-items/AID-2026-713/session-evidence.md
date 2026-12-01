@@ -103,9 +103,10 @@ E2E-VS-01 命令实现及其两个集成测试由本 PR 之前的提交 `05fe0e3
 
 - `domain`：对内置 fixture 执行 `Event::validate()` 和 `Claim::validate()`。
 - `store`：重开 event store，断言恰好存在一条 pending compile intent，并且 `read_current` 返回 `memory-version-demo-001`。
-- `compiler`：断言 `.compiler-status` sidecar 以 `compiler stage blocked:` 开头。该状态是 typed `Blocked`，表示拒绝发布，不表示编译失败。
+- `compiler`：从 `.compiler-status` sidecar 的 `compiler stage <disposition>: ...` 前缀读出处置词，并要求它属于 `published` / `blocked` / `suppressed` / `failed`；该 hop 输出该词作为 `disposition`，不另写字面量。默认 fixture 下为 typed `Blocked`，表示拒绝发布，不表示编译失败。
 - `context`：断言 snapshot JSON 的 `context_version == 1`、恰好一条 entry，且 `rendered_bytes` 不超过 `--max-rendered-bytes` 预算。预算超限时该 hop 不输出记录，且不产生 `result` 记录。
 - `cli`：重开 delivery root，断言 `session-demo-001` 存在 version 1 的 applied payload。
+- `result`：输出 `{"hop":"result","ok":true,"publication":"<disposition>"}`，`publication` 取编译器自己给出的处置词（默认 fixture 下为 `blocked`）。`ok:true` 只表示五个 hop 的切片断言全部通过，不表示发布成功；交付与发布门的独立性是 `brain compile` 的既有行为，不在本 PR 范围内改动。
 
 本 PR 自带的两个集成测试位于：
 

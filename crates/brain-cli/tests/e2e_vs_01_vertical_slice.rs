@@ -690,6 +690,10 @@ fn e2e_vs_01_reports_all_successful_hops() {
     assert!(rows[3]["rendered_bytes"].as_u64().unwrap() > 0);
     assert_eq!(rows[4]["delivery"], "applied");
     assert_eq!(rows[5]["ok"], true);
+    assert_eq!(
+        rows[5]["publication"], "blocked",
+        "`ok:true` must stay distinguishable from a published disposition"
+    );
 }
 
 #[test]
