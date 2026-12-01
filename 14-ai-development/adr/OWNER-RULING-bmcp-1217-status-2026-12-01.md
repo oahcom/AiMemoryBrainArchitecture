@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Approved
       approved_version:
         scheme: content-hash
-        value: "2db7ce6fd9d3bf20d07d63f18590a3f203c89c9028c526c1148a34dc0d4186e0"
+        value: "bed940cd1052baf0febf6d0f1ad2a298d5950e365098f0b80d4a057433d6bc46"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -577,3 +577,23 @@ BMCP 1.2.17 的正式追认必须由 H Owner 与 Architecture Owner 分别完成
 不得依赖固定行号：行号会随前置段落增删而漂移，锚串定位结果才是回退及引用修复后的定稿依据。
 
 本勘误不改变 §2 的裁定结论，只更正执行前提。
+
+## Addendum: decision register scope
+
+### A1 回退范围
+结论：回退 `CANDIDATE` **必须包含 `C-DEC-008`**；只回退四份索引中的两份，仍会留下索引与登记册的状态矛盾。  
+依据：`decision-register.md` 是独立的决策登记记录，不是 `protocol-index` 的派生副本；其 `C-DEC-008=DECIDED` 与本裁定的回退范围直接冲突。  
+不改登记册时，`C-DEC-008` 不会被本裁定自动撤销，也不应推定二者互相覆盖；必须在登记册中另补一条明确撤销 `C-DEC-008` 的 C-DEC 记录。
+
+### A2 证据锚
+结论：`#2062`、`#1999`、`#2022` 作为唯一证据锚**不满足仓库内可审计要求**。  
+依据：PR 是评审载体而非内容标识，其内容可被后续 force-push 改写，且 PR 编号不进入 commit graph，无法固定被采纳的具体内容。  
+最小替代锚格式：`commit:<40hex>#<随该提交稳定的 hunk 标识> · <path>:<line-anchor>`；每条记录必须指向可在仓库历史中定位的提交内容及对应文件锚点。
+
+### A3 重复登记
+结论：`:87`/`:99` 所属的 §5 与 §5.1 整表重复，是登记册唯一性规范缺陷，要求独立修复单；**目前无脚本读取该文件，所以是未被门禁覆盖的规范缺陷，不是门禁失败**。  
+依据：重复范围涵盖 `C-DEC-007` 至 `C-DEC-011`，并非仅 `C-DEC-008`/`009` 两行的排版重复。  
+门禁最小判据：以登记册全部决策行作为输入，以 `C-DEC` ID 为唯一键；同一 ID 出现超过一次即失败，并报告重复 ID、全部行号及对应章节。  
+该唯一性检查应由独立 PR 引入并纳入 CI，避免与本次状态回退混为一项变更。
+
+本附录不改变 §2 的裁定结论。
