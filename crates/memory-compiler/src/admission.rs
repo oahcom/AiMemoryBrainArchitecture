@@ -460,6 +460,7 @@ impl AdmissionStore {
                 artifact_ref TEXT NOT NULL,
                 artifact_version TEXT NOT NULL,
                 request_digest TEXT NOT NULL,
+                request_json TEXT NOT NULL,
                 receipt_json TEXT NOT NULL
              );
              CREATE TABLE IF NOT EXISTS canonical_commits (
@@ -485,6 +486,29 @@ impl AdmissionStore {
                 signature        TEXT NOT NULL
              );"
         )?;
+
+        // Migrate v1 publication receipts. Legacy rows receive an empty
+        // request_json and are deliberately rejected by the replay path.
+        let has_request_json = {
+            let mut statement = self.connection.prepare(
+                "PRAGMA table_info(publication_receipts)",
+            )?;
+            let columns = statement.query_map([], |row| row.get::<_, String>(1))?;
+            let mut found = false;
+            for column in columns {
+                if column? == "request_json" {
+                    found = true;
+                    break;
+                }
+            }
+            found
+        };
+        if !has_request_json {
+            self.connection.execute_batch(
+                "ALTER TABLE publication_receipts
+                 ADD COLUMN request_json TEXT NOT NULL DEFAULT '';",
+            )?;
+        }
         Ok(())
     }
 
@@ -969,15 +993,28 @@ impl AdmissionStore {
         request: PublicationGateRequest,
     ) -> Result<PublicationReceipt, AdmissionError> {
         validate_publication_request(&request)?;
+        let request_json = bounded_request_json(&request)?;
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some((digest, receipt_json)) = tx.query_row(
-            "SELECT request_digest,receipt_json FROM publication_receipts WHERE publication_id=?1",
+        if let Some((digest, stored_request_json, receipt_json)) = tx.query_row(
+            "SELECT request_digest,request_json,receipt_json
+             FROM publication_receipts WHERE publication_id=?1",
             [request.publication_operation_id.as_str()],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
         ).optional()? {
-            if digest != request.request_digest { return Err(AdmissionError::IdempotencyConflict); }
+            if digest != request.request_digest
+                || stored_request_json.is_empty()
+                || stored_request_json != request_json
+            {
+                return Err(AdmissionError::IdempotencyConflict);
+            }
             let receipt = decode(&receipt_json)?;
             tx.commit()?;
             return Ok(receipt);
@@ -1047,8 +1084,19 @@ impl AdmissionStore {
             protocol_sequence: next_sequence,
             visible: true,
         };
-        tx.execute("INSERT INTO publication_receipts(publication_id,artifact_ref,artifact_version,request_digest,receipt_json) VALUES(?1,?2,?3,?4,?5)",
-            params![request.publication_operation_id.as_str(), request.artifact_ref.as_str(), request.artifact_version.as_str(), request.request_digest, encode(&receipt)?])?;
+        tx.execute(
+            "INSERT INTO publication_receipts
+             (publication_id,artifact_ref,artifact_version,request_digest,request_json,receipt_json)
+             VALUES(?1,?2,?3,?4,?5,?6)",
+            params![
+                request.publication_operation_id.as_str(),
+                request.artifact_ref.as_str(),
+                request.artifact_version.as_str(),
+                request.request_digest,
+                request_json,
+                encode(&receipt)?,
+            ],
+        )?;
         tx.execute(
             "UPDATE admission_meta SET protocol_sequence=?1 WHERE singleton=1",
             [next_sequence as i64],
