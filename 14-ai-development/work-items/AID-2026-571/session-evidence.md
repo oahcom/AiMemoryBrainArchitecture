@@ -80,6 +80,28 @@ identity of the renumbered file.
 
 The original prompt provenance remains NOT_VERIFIED.
 
+## AI-visible output
+
+The AI-assisted work produced the following observable validation results:
+
+1. Before the claim rebinding, the claim validator rejected AID-2026-568 for PR #1951 because its claim was bound to PR #1953. The validator exited with status 1:
+
+   `CLAIM_INVALID AID-2026-568 ... claim is bound to pull request 1953, this change is 1951`
+
+2. After rebinding the work item to AID-2026-571, the PR #1951 CI check `Work item ID claim` completed successfully. The local claim validation also passed:
+
+   `PASS (claim_refs=156 checked=1 violations=0)`
+
+3. Independent positive and negative validation was performed using a temporary repository and the `_PR_STATES` test seam, without network access:
+   - Positive case: when the A authority claim event exists, validation passed with zero violations and exit status 0.
+   - Negative case: when the B projection has no corresponding event, validation rejected the claim with exit status 1, reporting that the claim was bound to pull request 1818 while the change was pull request 1951.
+
+4. The offline claim validator test suite completed successfully:
+
+   `Ran 70 tests ... OK`
+
+These results establish the observed claim-binding behavior and the successful targeted validations. They do not establish that all CI checks are green, that an independent review has been completed, or that Owner acceptance has been granted.
+
 ## Adjudication
 
 The design questions were put to the ChatGPT adjudication session
