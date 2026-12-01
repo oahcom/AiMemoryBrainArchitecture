@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -49,6 +49,7 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-overview.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Agent Integration 架构总览
 

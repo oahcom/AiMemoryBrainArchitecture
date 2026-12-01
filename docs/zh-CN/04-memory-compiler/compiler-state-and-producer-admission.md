@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -41,6 +41,7 @@ document_metadata:
     source: "04-memory-compiler/compiler-state-and-producer-admission.md"
     en: "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
     zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Compiler 状态机与 D Producer Admission 接口
 

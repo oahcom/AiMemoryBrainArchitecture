@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -44,6 +44,7 @@ document_metadata:
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-architecture-completion.md"
     en: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 > **来源说明：** 本文件是 PR #430 的中文工作副本，不是 commit `b5658b088fade8a15dc78ca9dbde19d2f6753564` 中的历史材料。历史材料已单独保存在分支 `recovery/agent-integration-13-section-source-b5658b0`；本 PR 副本继续保持 Non-Canonical / Informative。

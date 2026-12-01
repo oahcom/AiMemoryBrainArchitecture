@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -46,6 +46,7 @@ document_metadata:
   bilingual_counterpart:
     en: "docs/en/03-memory-brain/canonical-memory-store.md"
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Canonical Memory Store
 

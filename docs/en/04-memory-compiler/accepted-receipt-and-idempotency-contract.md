@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -41,6 +41,7 @@ document_metadata:
     source: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Accepted Receipt, Compiler Completion and Idempotency Contract
 

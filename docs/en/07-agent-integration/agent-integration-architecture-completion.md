@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -44,6 +44,7 @@ document_metadata:
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-architecture-completion.md"
     zh-CN: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 > **Provenance:** This is the PR #430 English working copy, not the historical source at commit `b5658b088fade8a15dc78ca9dbde19d2f6753564`. The historical source is separately preserved on branch `recovery/agent-integration-13-section-source-b5658b0`; this PR copy remains Non-Canonical / Informative.

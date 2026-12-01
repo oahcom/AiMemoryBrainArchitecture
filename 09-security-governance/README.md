@@ -4,7 +4,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -43,6 +43,7 @@ document_metadata:
   bilingual_counterpart:
     en: "docs/en/09-security-governance/README.md"
     zh-CN: "docs/zh-CN/09-security-governance/README.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Security, Identity & Governance

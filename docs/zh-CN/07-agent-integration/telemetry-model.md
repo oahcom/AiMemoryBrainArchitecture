@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -41,6 +41,7 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: "07-agent-integration/telemetry-model.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Agent Telemetry Model（Agent 遥测模型）

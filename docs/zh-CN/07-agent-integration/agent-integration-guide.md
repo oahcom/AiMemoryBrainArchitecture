@@ -4,7 +4,7 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -44,6 +44,7 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: "07-agent-integration/agent-integration-guide.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Agent 集成——架构指南

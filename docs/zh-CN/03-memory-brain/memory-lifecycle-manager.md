@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -42,6 +42,7 @@ document_metadata:
     source: "03-memory-brain/memory-lifecycle-manager.md"
     en: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     zh-CN: null
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Memory Lifecycle Manager（记忆生命周期管理器）

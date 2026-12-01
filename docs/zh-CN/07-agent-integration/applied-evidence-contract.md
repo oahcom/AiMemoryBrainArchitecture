@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -42,6 +42,7 @@ document_metadata:
   bilingual_counterpart:
     source: "07-agent-integration/applied-evidence-contract.md"
     en: "docs/en/07-agent-integration/applied-evidence-contract.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # C/G Applied 证据契约
 决议 ID：APPLIED-EVIDENCE-01

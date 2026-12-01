@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -27,6 +27,7 @@ document_metadata:
     source: null
     en: "docs/en/04-memory-compiler/extraction-and-normalization.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Extraction and Normalization

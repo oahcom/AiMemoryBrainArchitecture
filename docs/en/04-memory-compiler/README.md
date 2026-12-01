@@ -4,7 +4,7 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -26,6 +26,7 @@ document_metadata:
   bilingual_counterpart:
     source: "04-memory-compiler/README.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/README.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Memory Compiler — Reading Guide

@@ -4,7 +4,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version:
@@ -44,6 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/README.md"
     zh-CN: "docs/zh-CN/03-memory-brain/README.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 
 # Memory Brain — Canonical Source Index

@@ -4,7 +4,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -42,6 +42,7 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: "09-security-governance/README.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # 安全、身份与治理
 

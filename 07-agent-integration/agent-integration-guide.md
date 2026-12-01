@@ -4,7 +4,7 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -31,9 +31,9 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     canonical_scope: "Agent Integration explanatory architecture guide"
-    canonical_scope_id: null
+    canonical_scope_id: "agent-integration/agent-integration-guide"
     canonical_scope_keywords:
       - agent-integration
       - MCP
@@ -45,6 +45,7 @@ document_metadata:
   bilingual_counterpart:
     en: "docs/en/07-agent-integration/agent-integration-guide.md"
     zh-CN: "docs/zh-CN/07-agent-integration/agent-integration-guide.md"
+  steward: "user-authorized operator (delegated by account owner)"
 ---
 # Agent Integration — Architecture Guide
 
