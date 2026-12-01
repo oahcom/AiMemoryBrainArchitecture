@@ -13,6 +13,10 @@
 //! // shape or size constraints.
 //! // TODO(decision): `DuplicateKey` payloads contain
 //! // `"<key> at line L column C"` rather than a stable bare key name.
+//! // TODO(decision): ``InvalidJson`` is a fallback variant; this file uses
+//! // both the variant and a message fragment to distinguish missing fields,
+//! // type errors, syntax errors, and trailing garbage. New cases must assert
+//! // a message fragment as well.
 //!
 //! 本文件的这些 case 是**现状证据**，断言的是当前实现的行为；实现变更时这些断言会失败，届时按新决策更新。
 
@@ -35,6 +39,24 @@ fn expect_err(case: &str, raw: &str) -> EngineeringMemoryError {
         Ok(_) => panic!("case={case} expected error but parse succeeded; raw={raw}"),
         Err(error) => error,
     }
+}
+
+fn expect_invalid_json(case: &str, raw: &str, needle: &str) -> String {
+    match expect_err(case, raw) {
+        EngineeringMemoryError::InvalidJson(message) => {
+            assert!(
+                message.contains(needle),
+                "case={case} expected InvalidJson containing {needle:?}, got {message:?}"
+            );
+            message
+        }
+        other => panic!("case={case} expected InvalidJson, got {other:?}"),
+    }
+}
+
+fn expect_missing_field(case: &str, field: &str) {
+    let raw = remove_field(field);
+    expect_invalid_json(case, &raw, &format!("missing field `{field}`"));
 }
 
 fn expect_ok(case: &str, raw: &str) -> EngineeringMemory {
@@ -441,11 +463,7 @@ fn embedding_null_accepted() {
 #[test]
 fn embedding_nan_in_raw_json() {
     let raw = with_field("embedding", "[NaN]");
-    let err = expect_err("embedding_nan_in_raw_json", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=embedding_nan_in_raw_json expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("embedding_nan_in_raw_json", &raw, "expected value");
 }
 
 #[test]
@@ -555,62 +573,32 @@ fn duplicate_metadata_source() {
 
 #[test]
 fn missing_id() {
-    let raw = remove_field("id");
-    let err = expect_err("missing_id", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_id expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_id", "id");
 }
 
 #[test]
 fn missing_session_id() {
-    let raw = remove_field("session_id");
-    let err = expect_err("missing_session_id", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_session_id expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_session_id", "session_id");
 }
 
 #[test]
 fn missing_content() {
-    let raw = remove_field("content");
-    let err = expect_err("missing_content", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_content expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_content", "content");
 }
 
 #[test]
 fn missing_metadata() {
-    let raw = remove_field("metadata");
-    let err = expect_err("missing_metadata", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_metadata expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_metadata", "metadata");
 }
 
 #[test]
 fn missing_created_at() {
-    let raw = remove_field("created_at");
-    let err = expect_err("missing_created_at", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_created_at expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_created_at", "created_at");
 }
 
 #[test]
 fn missing_access_count() {
-    let raw = remove_field("access_count");
-    let err = expect_err("missing_access_count", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_access_count expected InvalidJson, got {err:?}"
-    );
+    expect_missing_field("missing_access_count", "access_count");
 }
 
 #[test]
@@ -620,10 +608,10 @@ fn missing_last_accessed() {
         raw.trim_end().ends_with('}'),
         "case=missing_last_accessed helper must preserve closing brace"
     );
-    let err = expect_err("missing_last_accessed", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=missing_last_accessed expected InvalidJson, got {err:?}"
+    expect_invalid_json(
+        "missing_last_accessed",
+        &raw,
+        "missing field `last_accessed`",
     );
 }
 
@@ -645,21 +633,13 @@ fn missing_embedding_accepted() {
 #[test]
 fn access_count_wrong_type() {
     let raw = with_field("access_count", r#""zero""#);
-    let err = expect_err("access_count_wrong_type", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=access_count_wrong_type expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("access_count_wrong_type", &raw, "expected i32");
 }
 
 #[test]
 fn embedding_wrong_type() {
     let raw = with_field("embedding", r#""not-an-array""#);
-    let err = expect_err("embedding_wrong_type", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=embedding_wrong_type expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("embedding_wrong_type", &raw, "expected a sequence");
 }
 
 #[test]
@@ -676,11 +656,7 @@ fn metadata_number_accepted() {
 #[test]
 fn session_id_wrong_type() {
     let raw = with_field("session_id", "5");
-    let err = expect_err("session_id_wrong_type", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=session_id_wrong_type expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("session_id_wrong_type", &raw, "expected a string");
 }
 
 // -----------------------------------------------------------------------------
@@ -690,21 +666,13 @@ fn session_id_wrong_type() {
 #[test]
 fn trailing_json_object() {
     let raw = format!("{BASE}{{}}");
-    let err = expect_err("trailing_json_object", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=trailing_json_object expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("trailing_json_object", &raw, "trailing characters");
 }
 
 #[test]
 fn trailing_character() {
     let raw = format!("{BASE}x");
-    let err = expect_err("trailing_character", &raw);
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=trailing_character expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("trailing_character", &raw, "trailing characters");
 }
 
 // -----------------------------------------------------------------------------
@@ -713,27 +681,19 @@ fn trailing_character() {
 
 #[test]
 fn empty_input() {
-    let err = expect_err("empty_input", "");
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=empty_input expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("empty_input", "", "EOF while parsing a value");
 }
 
 #[test]
 fn array_input() {
-    let err = expect_err("array_input", "[]");
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=array_input expected InvalidJson, got {err:?}"
-    );
+    expect_invalid_json("array_input", "[]", "expected struct EngineeringMemory");
 }
 
 #[test]
 fn null_input() {
-    let err = expect_err("null_input", "null");
-    assert!(
-        matches!(err, EngineeringMemoryError::InvalidJson(_)),
-        "case=null_input expected InvalidJson, got {err:?}"
+    expect_invalid_json(
+        "null_input",
+        "null",
+        "invalid type: null, expected struct EngineeringMemory",
     );
 }
