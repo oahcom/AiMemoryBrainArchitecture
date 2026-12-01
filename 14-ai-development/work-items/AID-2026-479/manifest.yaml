@@ -1,0 +1,250 @@
+work_item_id: AID-2026-479
+title: "Make Merge-Group Pull Request Context Resolution Fail Closed"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded CI governance correction to make pull-request context
+  resolution explicit and fail-closed for merge_group events in two existing
+  workflows. It adds a shared standard-library resolver and focused tests,
+  and updates the bilingual-docs and branch-freshness workflows to pass
+  merge-group-safe base and head SHA inputs. Pull-request event values remain
+  unchanged. Operator-supplied local evidence reports 7 focused tests passing,
+  11 branch-freshness tests passing, 120 of 120 test files reachable, and a
+  reduction from 42 to 24 payload-dependency findings. The remaining 24
+  findings are outside this work item's scope. GitHub Actions execution,
+  independent review, Owner acceptance, merge, and Issue closure are not
+  claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e4f1ce748707a165a93a76fb2b987229061e4cd1"
+tracking_issue: "#1898"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: >-
+        The implementation inventory, byte counts, local test results,
+        deterministic reachability result, payload-dependency finding counts,
+        and required-context count are operator-supplied facts. This record
+        does not claim GitHub Actions execution, independent reproduction,
+        independent review, Owner acceptance, merge, or Issue closure.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Work-item authorization, implementation scope, and evidence record for
+      fail-closed pull-request context resolution in merge_group workflows.
+    canonical_scope_id: ai-development/work-item/AID-2026-479
+    canonical_scope_keywords:
+      - merge-group
+      - pull-request-context
+      - fail-closed
+      - pr-context-resolution
+      - ci-governance
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-479/prompt-v1.md"
+    prompt_sha256: "88d693575df940ccfaad32140776f2e7cb828300b4f3f18768bf5175179f7938"
+    prompt_bytes: "7306"
+    prompt_file_blob_sha: "427afe3d508fb66a592603ce8c64f1377d29dec4"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-479/prompt-v1.md"
+prompt_sha256: "88d693575df940ccfaad32140776f2e7cb828300b4f3f18768bf5175179f7938"
+prompt_file_blob_sha: "427afe3d508fb66a592603ce8c64f1377d29dec4"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make PR context resolution explicit and fail-closed for merge_group events
+    in bilingual-docs and branch-freshness workflows. Preserve pull_request
+    event values, resolve the associated PR from the merge-group head SHA,
+    and write the resolved PR context to GITHUB_ENV for downstream steps.
+  in_scope:
+    - "scripts/ci/pr_context.py"
+    - "scripts/ci/test_pr_context.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - ".github/workflows/branch-freshness.yml"
+    - "14-ai-development/work-items/AID-2026-479/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-479/evidence.md"
+    - "14-ai-development/work-items/AID-2026-479/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-479/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify any other workflow or checker."
+    - "Do not modify PR-GOVERNANCE-001.md."
+    - "Do not modify platform protected-branch settings, required contexts, or rulesets."
+    - "Do not use an allowlist or # merge-group: not-supported exemption to hide findings."
+    - "Do not remediate the remaining 24 existing findings; they belong to document-management.yml, repository-hygiene.yml, session-evidence.yml, and session-identity-ratchet.yml."
+    - "Do not change values resolved for pull_request events."
+    - "Do not change the meaning of existing workflow checks or treat unresolved PR context as valid empty data."
+    - "Do not claim GitHub Actions execution, independent review, Owner acceptance, merge, or Issue closure."
+  contract:
+    - "For pull_request events, resolve context from the existing environment variables and event payload without changing the resulting values."
+    - "For merge_group events, use HEAD_SHA to call GET /repos/{owner}/{repo}/commits/{sha}/pulls and identify the associated pull request."
+    - "Zero associated pull requests is an INCOMPLETE condition and returns exit 2."
+    - "Multiple associated pull requests are an INCOMPLETE condition and return exit 2."
+    - "HTTP 401 and HTTP 403 failures are fail-closed INCOMPLETE conditions and return exit 2."
+    - "Network errors are fail-closed INCOMPLETE conditions and return exit 2."
+    - "HTTP 403 rate-limit responses use 5s, 15s, and 45s backoff retries; if the required PR context remains unavailable, return exit 2."
+    - "An empty PR body is a valid resolved value when a unique associated PR has been identified; absence of an associated PR is not valid and must never be represented by an empty body."
+    - "The resolver uses only the Python standard library."
+    - "pr_context.py --github-env writes the resolved context to GITHUB_ENV for subsequent workflow steps."
+    - "The two modified workflows use PR_BASE_SHA and PR_HEAD_SHA inputs with pull_request and merge_group event-specific fallbacks."
+    - "The merge_group base SHA remains merge_group.base_sha."
+    - "The two modified workflows do not contain PR_BODY:, PR_NUMBER:, HEAD_SHA:, or BASE_SHA: environment-variable injection line names."
+    - "No allowlist and no # merge-group: not-supported exemption are used to suppress or conceal findings."
+    - "The deterministic payload-dependency result decreases from 42 findings to 24 findings across 22 contexts; the 24 remaining findings are outside this work item's scope."
+    - "A context-resolution failure is INCOMPLETE and returns exit 2; it must not silently pass with empty PR data."
+    - "The existing branch-freshness self-check remains wired, and the PR-context resolver has its own focused self-check."
+    - "The work item does not assert that the modified workflows have executed in GitHub Actions."
+  evidence:
+    - "Repository: oahcom/AiMemoryBrainArchitecture."
+    - "Base branch: main."
+    - "Base commit: e4f1ce748707a165a93a76fb2b987229061e4cd1."
+    - "Work item: AID-2026-479."
+    - "Claim ref: refs/heads/aid-claims/AID-2026-479."
+    - "Delivery branch: feat/2026-12-01-aid-2026-479-pr-context."
+    - "Date: 2026-12-01."
+    - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+    - "Attribution: user-authorized operator (delegated by account owner)."
+    - "Implementing ChatGPT session: 6b0e18cc-cfe8-83ec-8652-bd9ad53fe284."
+    - "scripts/ci/pr_context.py: 14622 bytes."
+    - "scripts/ci/test_pr_context.py: 9734 bytes."
+    - ".github/workflows/bilingual-docs.yml: 5489 bytes."
+    - ".github/workflows/branch-freshness.yml: 1937 bytes."
+    - "Operator-reported command: python scripts/ci/test_pr_context.py."
+    - "Operator-reported result: Ran 7 tests; OK."
+    - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>."
+    - "Operator-reported result: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)."
+    - "The operator reports that the finding count was 42 before this batch and 24 after this batch."
+    - "The operator attributes 18 cleared findings to bilingual-docs.yml lines 76/77/78/90/91/92/93 (14 findings) and branch-freshness.yml lines 46/47 (4 findings)."
+    - "The remaining 24 findings are in document-management.yml, repository-hygiene.yml, session-evidence.yml, and session-identity-ratchet.yml; this batch does not modify those workflows."
+    - "Operator-reported command: python scripts/ci/check_test_reachability.py."
+    - "Operator-reported result: 120 test files, 120 reachable, 0 unreachable."
+    - "Operator-reported gate wiring result: 40 gate scripts, 2 unwired, 2 baselined."
+    - "Operator-reported command: python scripts/ci/test_check_branch_freshness.py."
+    - "Operator-reported result: 11/11 passed."
+    - "The operator reports that GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection returned 22 required contexts and strict: true."
+    - "The 7 focused PR-context tests are reported as passing in the operator's local execution."
+    - "The PR-context resolver uses HEAD_SHA and GET /repos/{owner}/{repo}/commits/{sha}/pulls for merge_group association lookup."
+    - "The resolver treats zero or multiple associated PRs, HTTP 401/403, and network failures as INCOMPLETE exit 2."
+    - "The resolver retries HTTP 403 rate-limit responses with 5s/15s/45s backoff."
+    - "The resolver permits an empty body only after a unique associated PR has been resolved."
+    - "The workflows write resolved PR context through pr_context.py --github-env to GITHUB_ENV."
+    - "The modified workflows use PR_BASE_SHA and PR_HEAD_SHA rather than the prohibited PR_BODY:, PR_NUMBER:, HEAD_SHA:, or BASE_SHA: environment-variable injection line names."
+    - "No allowlist or # merge-group: not-supported exemption was used."
+    - "GitHub Actions workflow execution has not been reported."
+    - "Independent review, Owner acceptance, merge, and Issue closure have not occurred or are not asserted."
+
+documentation:
+  - path: "scripts/ci/pr_context.py"
+    kind: source_code
+    relationship: implementation
+    normative_status: Informative
+  - path: "scripts/ci/test_pr_context.py"
+    kind: test_code
+    relationship: evidence
+    normative_status: Informative
+  - path: ".github/workflows/bilingual-docs.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: ".github/workflows/branch-freshness.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-479/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-479/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-479/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-479/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1898"
+    implementing_ai_session: "6b0e18cc-cfe8-83ec-8652-bd9ad53fe284"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-479/prompt-v1.md"
+    executed_prompt_sha256: "88d693575df940ccfaad32140776f2e7cb828300b4f3f18768bf5175179f7938"
+    executed_prompt_bytes: 7306
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-479/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The shared PR-context resolver, focused tests, and two workflow updates
+    have been produced on the delivery branch. Operator-supplied local evidence
+    reports 7 focused PR-context tests passing, 11 branch-freshness tests
+    passing, 120 of 120 test files reachable, and a reduction from 42 to 24
+    payload-dependency findings across 22 required contexts. The remaining
+    findings are outside this work item's scope. No GitHub Actions execution,
+    independent review, Owner acceptance, merge, or Issue closure is claimed.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/pr_context.py"
+    - "scripts/ci/test_pr_context.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - ".github/workflows/branch-freshness.yml"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/test_pr_context.py — Ran 7 tests; OK"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON> — MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_test_reachability.py — 120 test files, 120 reachable, 0 unreachable; Gate wiring: 40 gate scripts, 2 unwired, 2 baselined"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/test_check_branch_freshness.py — 11/11 passed"
+    - "EXECUTED_BY_OPERATOR: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection — 22 required contexts; strict: true"
+    - "NOT_RUN: GitHub Actions workflow execution"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"
