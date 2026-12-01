@@ -20,7 +20,11 @@ fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
 fn minimal_valid_message(spec: &BranchSpec) -> Value {
     let mut object = Map::new();
 
-    for field in spec.envelope_required.iter().chain(spec.branch_required.iter()) {
+    for field in spec
+        .envelope_required
+        .iter()
+        .chain(spec.branch_required.iter())
+    {
         set_string(&mut object, field, "fixture");
     }
 

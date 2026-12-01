@@ -79,7 +79,10 @@ fn collect_schema_files(directory: &Path, files: &mut Vec<PathBuf>) {
 
         if path.is_dir() {
             collect_schema_files(&path, files);
-        } else if path.extension().is_some_and(|extension| extension == "json") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
             files.push(path);
         }
     }
@@ -124,16 +127,14 @@ fn schema_message_type_inventory_matches_unified_1_2_17_coverage() {
         .map(|branch| branch.message_type.to_owned())
         .collect();
 
-    let missing_from_schema: BTreeSet<String> =
-        unified_types.difference(&types).cloned().collect();
+    let missing_from_schema: BTreeSet<String> = unified_types.difference(&types).cloned().collect();
 
     assert!(
         missing_from_schema.is_empty(),
         "unified 1.2.17 BRANCHES contain message types absent from the schema inventory: {missing_from_schema:?}"
     );
 
-    let actual_uncovered: BTreeSet<String> =
-        types.difference(&unified_types).cloned().collect();
+    let actual_uncovered: BTreeSet<String> = types.difference(&unified_types).cloned().collect();
 
     let expected_sorted: BTreeSet<String> = UNCOVERED_BY_UNIFIED
         .iter()
@@ -151,8 +152,7 @@ fn schema_message_type_inventory_matches_unified_1_2_17_coverage() {
         .collect();
 
     assert_eq!(
-        actual_uncovered,
-        expected_sorted,
+        actual_uncovered, expected_sorted,
         "schema message types not covered by unified 1.2.17 BRANCHES: {actual_uncovered:?}\n\
          schema 新增但 crates 未登记: {schema_new_but_not_registered:?}\n\
          白名单过期: {stale_whitelist:?}"
