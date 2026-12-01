@@ -1,0 +1,79 @@
+work_item_id: AID-2026-704
+title: "Add an executable issuer-trust contract for contract §1.4"
+class: CODE/AUTHORIZATION
+risk: R2
+risk_rationale: "Adds a new fail-closed public contract module and inline tests inside the isolated memory-authorization crate. It does not change adapters, storage, the authorization authority, existing capability validation, workflows, branch protection or required contexts."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+
+scope:
+  objective: >-
+    Land contract §1.4 (Issuer and trust, L105-107) as executable Rust:
+    four-dimension trust matching, non-transitive trust, overlapping key
+    rotation with explicit key IDs, immediate revocation, distinguishable
+    fail-closed reason codes, an indeterminate-clock rejection, and an audit
+    record carrying no key material or signature bytes.
+  in_scope:
+    - "crates/memory-authorization/src/issuer_trust.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-704/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "ai-memory-adapter and chatgpt-session-ops"
+    - "Adapters, storage crates, the authorization authority and capability validation"
+    - "Merge, new governance PR, workflows, branch protection and required contexts"
+    - "Any existing aid-claims ref"
+  contract:
+    - "Trust matches tenant, audience, credential type and time window; any mismatch rejects."
+    - "Trust is not transitive: A trusts B and B trusts C does not authorize C."
+    - "Rotation allows overlapping keys; a key outside its window is rejected and key IDs are explicit."
+    - "Key or issuer revocation is immediately effective."
+    - "Unknown issuer, unknown key, invalid signature, wrong audience, expired/not-yet-valid and revoked credentials fail closed with distinct codes."
+    - "An indeterminate clock is rejected."
+    - "Every decision yields an audit record with issuer, key_id, outcome and reason code, without key material or signature bytes."
+
+evidence: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-704/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-authorization/src/issuer_trust.rs"
+    relationship: code
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: ["#2063"]
+    implementing_ai_session: "M08 subagent (opencode session; model 9router_hermes)"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added crates/memory-authorization/src/issuer_trust.rs with the §1.4 trust
+    contract and seven inline tests, plus the module declaration and public
+    re-exports in lib.rs. Local test, clippy and fmt pass in the worktree;
+    independent exact-Head review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-authorization/src/issuer_trust.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-704/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-704/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 29 passed, 0 failed (7 new issuer_trust_* tests)"
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: clean"
+    - "cargo fmt -p memory-authorization -- --check: clean"
