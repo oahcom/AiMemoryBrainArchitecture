@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "This prompt is the executor-supplied instruction set that produced the five source replacement pairs and the regression test for AID-2026-554. Its digest is measured from the committed LF-normalised Git blob. Platform-side transmission provenance is not independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 ﻿Same conversation, next deliverable. You decided IMPLEMENT NOW for #1746. I will execute it mechanically. Produce exact artefacts; I will not edit your text.
 
 CONTEXT (measured today, main 224630c34)

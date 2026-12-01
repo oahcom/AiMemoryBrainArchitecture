@@ -50,9 +50,9 @@ The executed prompt is intended to be recorded as:
 The executor must substitute the measured prompt snapshot values into
 the manifest:
 
-- Size: `8645` bytes
-- SHA-256: `b2cd2349a8fd4e4d029d0637c105fb536a1b40dc6d2a3963193ed8b3da2d2988`
-- Git blob: `f977e67251a1d53788f80948ce9ff850ba733efd`
+- Size: `9403` bytes
+- SHA-256: `c87c0666c7299e47759a7045db5c1e7c38b4a2f33ed7439669ab0e05e0447a8e`
+- Git blob: `74b3fa5a2e9009b71aa967106d72d20a1c3ecd87`
 
 Prompt provenance remains NOT_VERIFIED. The measurements must be taken
 from the actual committed prompt snapshot, not inferred from this document.
