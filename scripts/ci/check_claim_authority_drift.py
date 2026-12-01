@@ -233,7 +233,11 @@ def load_a_record(raw: str, expected_id: str, description: str) -> dict[str, Any
     return record
 
 
-def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
+def load_a_authority(
+    args: argparse.Namespace,
+    historical_non_claim: list[dict[str, str]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Load active A records and optionally collect historical non-claims."""
     records: dict[str, dict[str, Any]] = {}
 
     if args.offline:
@@ -272,6 +276,51 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         if not work_item_id:
             raise IncompleteError(f"invalid empty A claim ref: {ref}")
         path = f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
+
+        commit_result = git("rev-parse", "--verify", f"{ref}^{{commit}}")
+        if commit_result.returncode != 0:
+            raise IncompleteError(
+                f"cannot resolve A claim ref {ref} as a commit: "
+                f"{commit_result.stderr.strip()[:300]}"
+            )
+        commit = commit_result.stdout.strip()
+        if not commit:
+            raise IncompleteError(
+                f"A claim ref {ref} resolved to an empty commit id"
+            )
+
+        tree_result = git("cat-file", "-t", f"{commit}^{{tree}}")
+        if tree_result.returncode != 0 or tree_result.stdout.strip() != "tree":
+            detail = tree_result.stderr.strip() or tree_result.stdout.strip()
+            raise IncompleteError(
+                f"cannot read A claim commit tree {commit}: "
+                f"{detail[:300]}"
+            )
+
+        record_result = git("cat-file", "-e", f"{commit}:{path}")
+        if record_result.returncode != 0:
+            error = record_result.stderr.strip()
+            # Git uses this diagnostic when the requested path is absent
+            # from an otherwise readable commit tree. Do not treat other
+            # cat-file failures as evidence that this ref is not a claim.
+            if (
+                "does not exist in" in error
+                or ("path " in error and " does not exist" in error)
+            ):
+                if historical_non_claim is not None:
+                    historical_non_claim.append(
+                        {
+                            "id": work_item_id,
+                            "ref": ref,
+                            "commit": commit,
+                        }
+                    )
+                continue
+            raise IncompleteError(
+                f"cannot verify A claim record {ref}:{path}: "
+                f"{error[:300]}"
+            )
+
         raw = read_git_file(ref, path, "A claim record")
         records[work_item_id] = load_a_record(
             raw, work_item_id, f"A record {ref}:{path}"
@@ -482,13 +531,21 @@ def main() -> int:
 
     try:
         now = current_time(args.now)
-        a_records = load_a_authority(args)
+        historical_non_claim: list[dict[str, str]] = []
+        a_records = load_a_authority(args, historical_non_claim)
         b_records = load_b_authority(args)
         baseline = parse_baseline(REPO_ROOT / args.baseline)
 
         lines, in_flight = compare_authorities(
             a_records, b_records, now, args.grace_hours
         )
+
+        for item in historical_non_claim:
+            print(
+                f"NOTE: HISTORICAL_NON_CLAIM {item['id']} "
+                f"ref={item['ref']} commit={item['commit']} "
+                f"reason=no-record-in-tree"
+            )
 
         for line in lines:
             print(line)
@@ -525,6 +582,14 @@ def main() -> int:
                 "verdict": verdict,
                 "a_count": len(a_records),
                 "b_count": len(b_records),
+                "historical_non_claim": [
+                    {
+                        "id": item["id"],
+                        "ref": item["ref"],
+                        "commit": item["commit"],
+                    }
+                    for item in historical_non_claim
+                ],
                 "in_flight": in_flight,
                 "violations": violations,
                 "baselined": [
