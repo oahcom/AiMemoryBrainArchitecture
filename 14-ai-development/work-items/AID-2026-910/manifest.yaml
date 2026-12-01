@@ -1,0 +1,113 @@
+work_item_id: AID-2026-910
+title: "Add the memory-runtime retrieval suppression cursor contract"
+class: RUNTIME
+risk: R1
+risk_rationale: >-
+  The change adds a new standalone crate with pure types and functions: no clock, no I/O, no storage,
+  and `memory-domain` as the only dependency. It does not modify any existing crate, any public
+  contract of `memory-domain`, or any checker, workflow or branch-protection setting.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "fe01d2c0083154ff363238781d770cad4786f2a8"
+tracking_issue: "#2093"
+prompt_file: "14-ai-development/work-items/AID-2026-910/prompt-v1.md"
+prompt_sha256: "809198653f9c348a2ce60ab7783712072afe5f532723e6dbeb84188dafd4f934"
+prompt_file_blob_sha: "5c919af2216b2b00f9da4de97f9d88ae53c6a109"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Implement the typed-cursor discipline that `05-memory-runtime/retrieval-engine.md` states but no
+    crate implements: candidates produced at generation must pass a suppression checkpoint before they
+    can be emitted, suppression must be monotone and idempotent, and an unresolvable authority ordering
+    must suppress the affected content rather than disclose it.
+  in_scope:
+    - "crates/memory-runtime/"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-910/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing crate, including memory-domain public contracts."
+    - "Introducing a clock, I/O, storage access, or an async runtime."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "`emit_results` MUST accept only an `EmissionCursor`, so a `CandidateCursor` cannot be emitted."
+    - "A suppression checkpoint MUST be applied between candidate generation and emission."
+    - "Suppression MUST be monotone: a suppressed reference never returns at a later checkpoint."
+    - "Applying the same checkpoint twice MUST equal applying it once."
+    - "When the current authority ordering cannot be established, the affected content MUST be suppressed."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-runtime: 13 passed, 0 failed, 0 ignored, plus 1 compile_fail doctest."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-runtime --all-targets -- -D warnings: success, no warnings. cargo fmt -p memory-runtime --check: clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-910/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-910/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-910/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-runtime/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/tests/retrieval_suppression.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2093"
+    implementing_ai_session: "6b0edaaa-39c0-83e8-a91f-f59b6444fbe5"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-910/prompt-v1.md"
+    executed_prompt_sha256: "809198653f9c348a2ce60ab7783712072afe5f532723e6dbeb84188dafd4f934"
+    executed_prompt_bytes: 7329
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-910/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    New crate `memory-runtime` with `candidate_generation`, `apply_suppression_checkpoint` and
+    `emit_results`. The checkpoint converts a `CandidateCursor` into an `EmissionCursor`, records the
+    suppressed references, and never restores them; `FinalAuthorityState::Unavailable` suppresses
+    every candidate at that checkpoint. Local `cargo test -p memory-runtime` reports 13 passed plus one
+    compile_fail doctest; clippy and fmt are clean. Exact-Head CI, independent review and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/tests/retrieval_suppression.rs"
+  tests:
+    - "PASS: candidate cursor cannot be emitted without a checkpoint (compile_fail doctest)."
+    - "PASS: suppression is monotone across checkpoints."
+    - "PASS: applying the checkpoint twice equals applying it once."
+    - "PASS: unavailable authority ordering suppresses every candidate."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
