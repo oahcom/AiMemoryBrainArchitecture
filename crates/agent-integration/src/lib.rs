@@ -3,6 +3,7 @@
 //! This crate does not perform model inference, network transport, persistence,
 //! BMCP negotiation, or production telemetry.
 
+pub mod capability;
 use memory_context::{validate_snapshot, ContextError, ContextSnapshot};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
