@@ -1,0 +1,48 @@
+work_item_id: AID-2026-714
+title: "SC-06 torn-write and incomplete-transaction evidence tests"
+class: TEST
+risk: R1
+risk_rationale: Test-only file; adds no src change, dependency or workflow change, and cannot weaken an existing gate.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+scope:
+  objective: "Produce reproducible evidence that torn/tampered payload bytes fail closed and that an uncompleted transaction leaves no observable row after reopen (SC-06)."
+  in_scope: ["crates/brain-cli/tests/sc_durability_torn_write.rs", "14-ai-development/work-items/AID-2026-714/", "14-ai-development/work-items/INDEX.md"]
+  out_of_scope: ["Any src/ change or new dependency.", "Changing the contract or its checkpoint statuses."]
+evidence: "14-ai-development/work-items/AID-2026-714/session-evidence.md"
+documentation:
+  - {path: "crates/brain-cli/tests/sc_durability_torn_write.rs", relationship: implementation}
+  - {path: "14-ai-development/work-items/AID-2026-714/session-evidence.md", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-714/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0eaad6-d59c-83ec-961a-7d64c06a5505"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-714/prompt-v1.md"
+    executed_prompt_sha256: 50765b3ec4e9f9d8cbb9f7aef66bbfa88dd6c53f9c52701a1dfb78a3bb08e4ef
+    executed_prompt_bytes: 1113
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-714/session-evidence.md"
+implementation:
+  status: IN_PROGRESS
+  summary: "Test-only evidence for SC-06; local suites green; no checkpoint PASS claimed."
+  files_changed:
+    - "crates/brain-cli/tests/sc_durability_torn_write.rs"
+    - "14-ai-development/work-items/AID-2026-714/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-714/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-714/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: sc_06_torn_payload_row_fails_closed - equal-length in-place byte corruption of the stored version_json makes read_version and read_current return InvalidSchema or TransactionUnavailable, never a partial row."
+    - "PASS: sc_06_uncompleted_transaction_invisible_after_reopen - a StaleVersion second commit followed by abort leaves exactly one visible record and the second version id appears nowhere."
+    - "Local: `cargo test -p brain-cli --test sc_durability_torn_write` -> 2 passed, 0 failed, exit 0 (isolated target directory)."
+    - "Local: `cargo test --workspace --no-fail-fast` -> 70 targets, 862 passed, 0 failed, exit 0."
