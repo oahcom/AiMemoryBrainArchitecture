@@ -13,7 +13,7 @@ document_metadata:
         value: "5eec7a10934214805c4b701a80e6153abefbcea7926cdb9e28e25740493e3808"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 26a990e44709d8604ae515a2a63b510400fd8471 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
