@@ -1,3 +1,23 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Task snapshot records the authorized scope and the coordinator-reported local measurements. Original platform-transmitted prompt bytes and provenance are not independently verified."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+
 # AID-2026-651 executing instruction
 
 Repository: `oahcom/AiMemoryBrainArchitecture`. Crate: `crates/memory-authorization`.

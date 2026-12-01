@@ -34,9 +34,9 @@ delegated M08 subagent session and applied by the coordinator; no UUID-form or
 ## Actual AI input
 
 The task snapshot is recorded at
-`14-ai-development/work-items/AID-2026-651/prompt-v1.md` (2435 bytes, SHA-256
-`0ab52335774defb2a8f450f01f07d42e09801775891a103a24ad2e7b260bbf33`, Git blob
-`0cf01949c1851a5180bdf59144f287deeeacb1e7`). Original platform prompt bytes are
+`14-ai-development/work-items/AID-2026-651/prompt-v1.md` (3097 bytes, SHA-256
+`5db5557c6f6b4944f86d02790ce2026286489eeb0b863eedbce9beeb81bdad1d`, Git blob
+`b9a1875db01b5b9d79d00ceafe97fc4cd24b58df`). Original platform prompt bytes are
 not independently verified.
 
 ## AI-visible output
