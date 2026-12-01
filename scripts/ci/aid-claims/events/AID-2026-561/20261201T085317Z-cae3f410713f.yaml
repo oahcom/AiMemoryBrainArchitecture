@@ -1,0 +1,10 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T085317Z-cae3f410713f
+work_item_id: AID-2026-561
+actor: oahcom
+created_at: '2026-12-01T08:53:17Z'
+reason: PR 1948 carries the advisory domain write-lease mechanism for AID-2026-561
+related_pr: 1948
+claim_ref_sha: 5c7f2584974dc2722a56df10e89b60f8610b2453
+repository: oahcom/AiMemoryBrainArchitecture
