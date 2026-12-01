@@ -16,6 +16,9 @@ use memory_event_store_sqlite::{
     PayloadEventStoreExt, SqliteEventStore,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::fts5::{
+    Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexWatermark,
+};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
     SqliteMemoryStorage,
@@ -606,4 +609,240 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
             let _ = std::fs::remove_file(std::path::PathBuf::from(sidecar));
         }
     }
+}
+
+// TEC-006 selects SQLite FTS5 for E2E-VS-01; TAB-001 keeps canonical persistence outside brain-adapter-sdk (blueprint:801).
+#[test]
+fn e2e_vs_01_fts5_retrieval_is_watermark_gated_and_fence_suppressed() {
+    let path = temp_path("vs01-fts5");
+    let alice_scope = scope("user:alice");
+    let bob_scope = scope("user:bob");
+    let mut storage = SqliteMemoryStorage::open(&path).expect("open FTS5 storage");
+
+    commit_memory(&mut storage, "m-secret", "user:alice", "secret material");
+    commit_memory(&mut storage, "m-public", "user:bob", "public material");
+
+    storage
+        .upsert_fts5_entry(
+            "m-secret",
+            "version-m-secret",
+            "secret material",
+            std::slice::from_ref(&alice_scope),
+        )
+        .expect("index secret memory");
+    storage
+        .upsert_fts5_entry(
+            "m-public",
+            "version-m-public",
+            "public material",
+            std::slice::from_ref(&bob_scope),
+        )
+        .expect("index public memory");
+
+    let request = Fts5SearchRequest {
+        partition_id: "p-vs01".into(),
+        query: "material".into(),
+        limit: 10,
+        consistency: Fts5ConsistencyMode::Strict,
+    };
+
+    assert!(matches!(
+        storage.search_fts5(&request, std::slice::from_ref(&alice_scope)),
+        Err(StorageError::StaleVersion)
+    ));
+
+    storage
+        .advance_fts5_watermark(&IndexWatermark {
+            partition_id: "p-vs01".into(),
+            generation: 1,
+            applied_canonical_cursor: 0,
+            applied_lifecycle_cursor: 0,
+            schema_version: "1".into(),
+        })
+        .expect("advance initial FTS5 watermark");
+
+    let alice_response = storage
+        .search_fts5(&request, std::slice::from_ref(&alice_scope))
+        .expect("strict Alice search");
+    assert_eq!(alice_response.hits.len(), 1);
+    assert_eq!(alice_response.hits[0].memory_id, "m-secret");
+    assert_eq!(
+        alice_response.completeness,
+        Fts5SearchCompleteness::Complete
+    );
+
+    let bob_response = storage
+        .search_fts5(&request, std::slice::from_ref(&bob_scope))
+        .expect("strict Bob search");
+    assert_eq!(bob_response.hits.len(), 1);
+    assert_eq!(bob_response.hits[0].memory_id, "m-public");
+
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: opaque("m-secret"),
+        memory_id: opaque("m-secret"),
+        d_fence_generation: 5,
+        d_commit_cursor: 100,
+        i_permission_epoch: 3,
+        reason_digest: "sha256:vs01-fts5-forget".into(),
+    };
+
+    assert!(storage
+        .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&alice_scope))
+        .is_ok());
+
+    assert!(matches!(
+        storage.search_fts5(&request, std::slice::from_ref(&alice_scope)),
+        Err(StorageError::StaleVersion)
+    ));
+
+    storage
+        .advance_fts5_watermark(&IndexWatermark {
+            partition_id: "p-vs01".into(),
+            generation: 2,
+            applied_canonical_cursor: 5,
+            applied_lifecycle_cursor: 3,
+            schema_version: "1".into(),
+        })
+        .expect("advance FTS5 watermark past authoritative fence");
+
+    let alice_response = storage
+        .search_fts5(&request, std::slice::from_ref(&alice_scope))
+        .expect("strict Alice search after forget");
+    assert!(alice_response.hits.is_empty());
+    assert_eq!(
+        alice_response.completeness,
+        Fts5SearchCompleteness::Complete
+    );
+
+    let bob_response = storage
+        .search_fts5(&request, std::slice::from_ref(&bob_scope))
+        .expect("strict Bob search after Alice forget");
+    assert_eq!(bob_response.hits.len(), 1);
+    assert_eq!(bob_response.hits[0].memory_id, "m-public");
+
+    // Exercise Version fencing independently of lifecycle mutation.
+    commit_memory(
+        &mut storage,
+        "m-version-only",
+        "user:alice",
+        "version fenced material",
+    );
+    storage
+        .upsert_fts5_entry(
+            "m-version-only",
+            "version-m-version-only",
+            "version fenced material",
+            std::slice::from_ref(&alice_scope),
+        )
+        .expect("index version-fenced memory");
+
+    let alice_response = storage
+        .search_fts5(&request, std::slice::from_ref(&alice_scope))
+        .expect("strict Alice search before version fence");
+    assert_eq!(alice_response.hits.len(), 1);
+    assert_eq!(alice_response.hits[0].memory_id, "m-version-only");
+    assert!(storage
+        .read_memory(
+            &opaque("m-version-only"),
+            std::slice::from_ref(&alice_scope),
+        )
+        .expect("read version-fenced memory before fence")
+        .is_some());
+
+    let version_fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Version,
+        target_id: opaque("version-m-version-only"),
+        memory_id: opaque("m-version-only"),
+        d_fence_generation: 5,
+        d_commit_cursor: 102,
+        i_permission_epoch: 3,
+        reason_digest: "sha256:vs01-fts5-version-fence".into(),
+    };
+    assert!(storage
+        .apply_authoritative_forget_fence(&version_fence, std::slice::from_ref(&alice_scope))
+        .is_ok());
+
+    assert!(storage
+        .read_memory(
+            &opaque("m-version-only"),
+            std::slice::from_ref(&alice_scope),
+        )
+        .expect("read version-fenced memory")
+        .is_some());
+
+    // The watermark remains current at canonical cursor 5 and lifecycle cursor 3.
+    let alice_response = storage
+        .search_fts5(&request, std::slice::from_ref(&alice_scope))
+        .expect("strict Alice search after version fence");
+    assert!(alice_response.hits.is_empty());
+    assert_eq!(
+        alice_response.completeness,
+        Fts5SearchCompleteness::Complete
+    );
+
+    let bob_response = storage
+        .search_fts5(&request, std::slice::from_ref(&bob_scope))
+        .expect("strict Bob search after version fence");
+    assert_eq!(bob_response.hits.len(), 1);
+    assert_eq!(bob_response.hits[0].memory_id, "m-public");
+
+    drop(storage);
+
+    let _ = fs::remove_file(&path);
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        let _ = fs::remove_file(PathBuf::from(sidecar));
+    }
+}
+
+#[test]
+fn e2e_vs_01_adapter_sdk_has_no_canonical_persistence_authority() {
+    const ADAPTER_MANIFEST: &str = include_str!("../../agent-integration/Cargo.toml");
+
+    let dependencies = ADAPTER_MANIFEST
+        .split_once("[dependencies]")
+        .map(|(_, rest)| {
+            rest.lines()
+                .take_while(|line| !line.trim_start().starts_with('['))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .expect("adapter manifest must contain [dependencies]");
+
+    const BOUNDARY_MESSAGE: &str =
+        "adapter SDK must not gain canonical persistence authority (TAB-001 / blueprint:801)";
+
+    for forbidden in [
+        "memory-storage",
+        "memory-storage-sqlite",
+        "memory-event-store",
+        "memory-event-store-sqlite",
+        "rusqlite",
+        "sqlx",
+    ] {
+        assert!(
+            !dependencies.contains(forbidden),
+            "{BOUNDARY_MESSAGE}: forbidden dependency {forbidden}"
+        );
+    }
+
+    const ADAPTER_SOURCE: &str = include_str!("../../agent-integration/src/lib.rs");
+
+    for forbidden in ["memory_storage", "memory_event_store", "rusqlite"] {
+        assert!(
+            !ADAPTER_SOURCE.contains(forbidden),
+            "{BOUNDARY_MESSAGE}: forbidden source reference {forbidden}"
+        );
+    }
+
+    assert!(
+        dependencies.contains("memory-context"),
+        "{BOUNDARY_MESSAGE}: dependency section must contain memory-context"
+    );
+    assert!(
+        dependencies.contains("memory-domain"),
+        "{BOUNDARY_MESSAGE}: dependency section must contain memory-domain"
+    );
 }
