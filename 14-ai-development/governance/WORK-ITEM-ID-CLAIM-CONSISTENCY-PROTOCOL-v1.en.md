@@ -232,9 +232,13 @@ Both are **negative checks**: they can veto a binding but never establish one. A
 
 `PR_BOUND` is an append-only authorization: once a merge relied on it, a later tightening of the schema cannot retroactively make it unauthorized. Therefore:
 
-- `schema_version: 1` events (no `issue_number`, no `source_branch`) keep their original contract and stay authorizing under the v1 rules. Two such events exist on main: `AID-2026-448 → #1795` and `AID-2026-465 → #1844`; both claims record `issue_number: null`.
+- `schema_version: 1` events **assert nothing** about `issue_number` or `source_branch`, so there is no contradiction to compare. They stay authorizing under the v1 contract, and both negative checks apply to v2 events only. The dispatch is by version, never by guessing from a missing field.
 - `schema_version: 2` is the contract for new events; a v2 event missing either field is malformed (`CLAIM_EVENT_INVALID`), not legacy.
-- Making `issue_number` unconditionally required would immediately invalidate both existing bindings; distinguishing by version instead of applying one rule everywhere is exactly what avoids that retroactive revocation.
+- The writer publishes v2 events only, so there is no legitimate path that creates a new v1 event.
+
+The 2026-12-01 inventory of main (`refs/heads/aid-claim-events/*`) found twelve `PR_BOUND` events, all v1: `AID-2026-448 → #1795`, `AID-2026-465 → #1844`, `AID-2026-466 → #1881`, `AID-2026-477 → #1895`, `AID-2026-478 → #1896`, `AID-2026-488 → #1907`, `AID-2026-489 → #1902`, `AID-2026-493 → #1908`, `AID-2026-494 → #1912`, `AID-2026-522 → #1864`, `AID-2026-540 → #1882`, `AID-2026-546 → #1893`.
+
+`AID-2026-466` is the case that decides the rule: its claim records `issue_number: 1701`, while the v1 event binding it carries no `issue_number` at all. Applying "a claim that records a number must be matched by an event that records it" unconditionally to v1 events would retroactively revoke a binding that already decided the merge of #1881. The rule is therefore: **"a claim that records an issue must be matched by a v2 event that records the same issue"**. For v1 events an absent field means "not asserted" and is never compared with the claim.
 
 Residual: a claim created before `--issue` recorded `issue_number: null` and is immutable, so its binding can only record `issue_number: null` and carries no verifiable issue association. New claims should pass `--issue`.
 

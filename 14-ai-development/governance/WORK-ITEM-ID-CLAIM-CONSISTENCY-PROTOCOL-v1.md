@@ -228,9 +228,13 @@ source_branch 与当前分支同名
 
 `PR_BOUND` 是 append-only 的授权凭据：一旦某次合入依赖它，事后收紧 schema 不能把它追溯成未授权。因此：
 
-- `schema_version: 1` 事件（无 `issue_number`、无 `source_branch`）保持原契约，继续按 v1 规则授权。main 上现存两条属此类：`AID-2026-448 → #1795`、`AID-2026-465 → #1844`，二者 claim 的 `issue_number` 均为 `null`。
+- `schema_version: 1` 事件**不宣告** `issue_number` 与 `source_branch`，因此不存在可比对的矛盾。它们继续按 v1 契约授权，两条否定校验只作用于 v2 事件。这是按版本分派，而不是按字段缺失与否猜测。
 - `schema_version: 2` 是新事件的契约；v2 事件缺任一字段属于 malformed（`CLAIM_EVENT_INVALID`），不按 legacy 处理。
-- 若把 `issue_number` 设为无条件必填，上述两条既有绑定会立即失效；按版本区分而不是一刀切，正是为了避免这种追溯性撤销。
+- writer 只发布 v2 事件，不存在新增 v1 事件的正规路径。
+
+2026-12-01 对 main 的盘点（`refs/heads/aid-claim-events/*`）共 12 条 `PR_BOUND`，全部为 v1：`AID-2026-448 → #1795`、`AID-2026-465 → #1844`、`AID-2026-466 → #1881`、`AID-2026-477 → #1895`、`AID-2026-478 → #1896`、`AID-2026-488 → #1907`、`AID-2026-489 → #1902`、`AID-2026-493 → #1908`、`AID-2026-494 → #1912`、`AID-2026-522 → #1864`、`AID-2026-540 → #1882`、`AID-2026-546 → #1893`。
+
+决定兼容规则的正是 `AID-2026-466`：它的 claim 记录 `issue_number: 1701`，而绑它的 v1 事件没有任何 `issue_number`。若把「claim 有号 → 事件必须同号」无条件施加到 v1 事件，这条已经决定合入 #1881 的绑定会被追溯撤销。因此规则是：**「claim 有号时事件必须携带且匹配」只适用于 v2 事件**；对 v1 事件，缺失即「未宣告」，不与 claim 比对。
 
 残留：`--issue` 之前创建的 claim 记录 `issue_number: null` 且不可改写，其绑定只能记录 `issue_number: null`，没有可验证的 Issue 关联；新建 claim 应带 `--issue`。
 

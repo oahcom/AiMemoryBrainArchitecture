@@ -48,3 +48,16 @@
 - 新增校验的代码位置与测试输出（含兼容性回归）
 - 本 PR 自身 claim 结果
 - 未做/做不了的部分与原因
+
+## 重派补充（2026-12-01，上游 429 中断后重派）
+
+- Windows PowerShell，禁止 WSL。
+- 仓库 `D:\code\AiMemoryBrainArchitecture`，token `D:\code\_aimb\.ghtok`，自建独立 worktree。
+- `#1844` 已合入 main，绑定机制实际入口是 `scripts/ci/bind_claim_to_pull_request.py`，事件写在
+  `refs/heads/aid-claim-events/<AID>/<event_id>`，以 claim commit 为唯一 parent、create-only，
+  schema 必填 7 字段：`work_item_id`、`event_type`、`actor`、`created_at`、`reason`、`related_pr`、
+  `claim_ref_sha`。以这个已合入实现为基线做补强，不另造一套。
+- 已确认现存 `PR_BOUND` 事件涉及 `AID-2026-448`、`AID-2026-465`、`AID-2026-522`；先精确盘点再定
+  兼容策略，`issue_number` 不能无条件必填。
+- 不碰 `required-context-audit` 相关文件。
+- 完成后按任务书「回报」清单回报。

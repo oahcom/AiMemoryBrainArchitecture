@@ -43,10 +43,10 @@ scope:
     - "A PR_BOUND event with schema_version 2 records issue_number and source_branch."
     - "The writer refuses a binding whose issue is not a real closing issue reference of the target pull request."
     - "The writer refuses a binding whose pull request head branch differs from the claim's source_branch."
-    - "The checker refuses a binding whose event issue_number or source_branch contradicts the claim record."
+    - "The checker refuses a v2 binding whose event issue_number or source_branch contradicts the claim record."
     - "Branch equality alone never authorizes a binding; it can only veto one."
     - "A claim that records no issue_number can never be given one by an event."
-    - "schema_version 1 PR_BOUND events already published keep authorizing under the v1 contract."
+    - "schema_version 1 PR_BOUND events assert neither identity field and keep authorizing under the v1 contract, including AID-2026-466, whose claim records issue_number 1701."
 
 evidence: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
 
@@ -80,15 +80,15 @@ session_evidence:
       - "#1888"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
-    executed_prompt_sha256: "d15bbf6322d50cb0481afa2b93cfea12712de93777f3e8dfb5476737f445e2aa"
-    executed_prompt_bytes: 3605
+    executed_prompt_sha256: "c060bd7293664c795e6890d97fc7acc991f521df2ace285894fe349c1fbecb81"
+    executed_prompt_bytes: 4491
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-544/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
-prompt_sha256: "d15bbf6322d50cb0481afa2b93cfea12712de93777f3e8dfb5476737f445e2aa"
-prompt_file_blob_sha: "f9d5fa33f7b6e0f02f94a45c7cfe3e87c48a2e6f"
+prompt_sha256: "c060bd7293664c795e6890d97fc7acc991f521df2ace285894fe349c1fbecb81"
+prompt_file_blob_sha: "cc364b37e98584ffc5c62d8736fdece671c55101"
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -110,11 +110,17 @@ implementation:
     verifies its head branch and closing-issue references against the claim
     record, and publishes a schema_version 2 event that records issue_number and
     source_branch. The uniqueness checker validates v2 events and applies the
-    same two negative checks on the authorization path, while v1 events keep
-    their original contract. Offline tests cover same branch with the wrong
-    issue, correct issue with the wrong branch, an unlinked issue, a fabricated
-    issue, and both live v1 events. CI, independent review and acceptance are not
-    established by the supplied facts.
+    same two negative checks on the authorization path. The compatibility rule
+    is version dispatch rather than field-set guessing: a v1 event asserts
+    neither identity field, so it keeps authorizing under the contract that was
+    in force when it was published. The inventory that forced this choice is the
+    twelve v1 events on main, of which AID-2026-466 binds a claim recording
+    issue_number 1701 from an event recording none; comparing an absent field
+    with the claim would have revoked a binding that already decided a merge.
+    Offline tests cover same branch with the wrong issue, correct issue with the
+    wrong branch, an unlinked issue, a fabricated issue, a v1 regression for
+    AID-2026-448, AID-2026-465 and AID-2026-466, and the malformed-v2 cases. CI,
+    independent review and acceptance are not established by the supplied facts.
   files_changed:
     - "scripts/ci/bind_claim_to_pull_request.py"
     - "scripts/ci/check_work_item_uniqueness.py"
@@ -129,7 +135,6 @@ implementation:
     - "14-ai-development/work-items/AID-2026-544/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_bind_claim_to_pull_request — Ran 17 tests, OK"
-    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_uniqueness_pr_bound — Ran 18 tests, OK"
-    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_uniqueness — Ran 34 tests, OK"
-    - "Windows PowerShell / Python: cd scripts/ci; python -m unittest test_work_item_claims — OK"
+    - "Windows PowerShell / Python 3.12: python -m unittest test_work_item_uniqueness_pr_bound test_bind_claim_to_pull_request — Ran 36 tests, OK"
+    - "Windows PowerShell / Python 3.12: python -m unittest test_work_item_uniqueness — OK (one pre-existing collection error in test_push_paths_do_not_pass_head_ref, unchanged by this work)"
+    - "Windows PowerShell / Python 3.12: python -m unittest test_work_item_claims — OK"

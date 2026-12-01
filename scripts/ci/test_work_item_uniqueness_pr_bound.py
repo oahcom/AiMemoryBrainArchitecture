@@ -324,8 +324,8 @@ class IdentityBindingTests(unittest.TestCase):
     def test_correct_issue_with_the_wrong_branch_does_not_bind(self):
         self.assertFalse(self.binds(source_branch="feat/some-other-branch"))
 
-    def test_claim_with_an_issue_is_not_bound_by_an_event_without_one(self):
-        self.assertFalse(self.binds(schema_version=1, issue_number=ABSENT))
+    def test_claim_with_an_issue_is_not_bound_by_a_v2_event_without_one(self):
+        self.assertFalse(self.binds(issue_number=None))
 
     def test_claim_without_an_issue_cannot_be_given_one(self):
         claim = {"issue_number": None, "source_branch": self.BRANCH}
@@ -383,10 +383,13 @@ class IdentityBindingTests(unittest.TestCase):
 
 
 class LegacyEventCompatibilityTests(unittest.TestCase):
-    """The two PR_BOUND events that already exist on main must keep binding.
+    """The v1 PR_BOUND events already published on main must keep binding.
 
-    Their records are reproduced verbatim from
-    refs/heads/aid-claim-events/AID-2026-448/... and .../AID-2026-465/...
+    Their records are reproduced from
+    ``refs/heads/aid-claim-events/AID-2026-448/...``, ``.../AID-2026-465/...``
+    and ``.../AID-2026-466/...``. AID-2026-466 is the case that decides the
+    compatibility rule: its claim records an issue number while its v1 event
+    does not, so the two cannot be compared.
     """
 
     def setUp(self):
@@ -468,6 +471,42 @@ class LegacyEventCompatibilityTests(unittest.TestCase):
                 "repository": "oahcom/AiMemoryBrainArchitecture",
             },
             1844,
+        )
+
+    def test_aid_2026_466_bound_to_pr_1881_still_binds(self):
+        """The legacy binding whose claim does record an issue number.
+
+        AID-2026-466's claim records ``issue_number: 1701``, but the v1 event
+        that binds it was published before ``issue_number`` existed on events.
+        A v1 event asserts nothing about the issue, so the absent field must
+        not be compared with the claim: doing that would revoke a binding that
+        already decided the merge of #1881.
+        """
+        self.assert_legacy_binding_survives(
+            "AID-2026-466",
+            {
+                "principal": "oahcom",
+                "actor": "oahcom",
+                "issue_number": 1701,
+                "pull_request_number": None,
+                "source_branch": "fix/1701-review-contract-migration",
+            },
+            {
+                "schema_version": 1,
+                "event_type": "PR_BOUND",
+                "event_id": "20261130T203802Z-f6d5b3019d9b",
+                "work_item_id": "AID-2026-466",
+                "actor": "oahcom",
+                "created_at": "2026-11-30T20:38:02Z",
+                "reason": (
+                    "SALVAGE carrier replaces closed #1818 for the same work "
+                    "item"
+                ),
+                "related_pr": 1881,
+                "claim_ref_sha": "0230fbeee04b2486e90987acbbdb95327f69abb9",
+                "repository": "oahcom/AiMemoryBrainArchitecture",
+            },
+            1881,
         )
 
 

@@ -95,13 +95,28 @@ events:
       equality_is_not_authorization: true
 
   # Compatibility: schema_version 1 PR_BOUND events predate the v2 fields and
-  # remain valid and authorizing exactly as before. Two such events exist on
-  # main (AID-2026-448 -> #1795, AID-2026-465 -> #1844) and both bind claims
-  # whose issue_number is null; requiring the v2 fields unconditionally would
-  # silently revoke them. Version 2 is therefore required for new events only,
-  # and a v2 event that omits either field is malformed, not legacy.
+  # remain valid and authorizing exactly as before. Twelve such events are
+  # published on main; one of them, AID-2026-466 -> #1881, binds a claim that
+  # records issue_number 1701 from an event that records none. Requiring the v2
+  # fields, or comparing an absent field against the claim, would silently
+  # revoke bindings that already decided merges. Version 2 is therefore required
+  # for new events only, and a v2 event that omits either field is malformed,
+  # not legacy.
   compatibility:
     v1_events_remain_authorizing: true
+    v1_inventory_2026_12_01:
+      - "AID-2026-448 -> #1795"
+      - "AID-2026-465 -> #1844"
+      - "AID-2026-466 -> #1881 (claim records issue_number 1701)"
+      - "AID-2026-477 -> #1895"
+      - "AID-2026-478 -> #1896"
+      - "AID-2026-488 -> #1907"
+      - "AID-2026-489 -> #1902"
+      - "AID-2026-493 -> #1908"
+      - "AID-2026-494 -> #1912"
+      - "AID-2026-522 -> #1864"
+      - "AID-2026-540 -> #1882"
+      - "AID-2026-546 -> #1893"
     v2_required_for_new_events: true
     rationale: >-
       An append-only authorization that already decided a merge cannot be

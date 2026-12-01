@@ -79,10 +79,20 @@ Its operative constraints were:
 - Do not reopen `#1859`; do not rewrite any existing A claim; do not hand-edit the
   B ledger.
 
-The operator also supplied the observed state of the two live event refs:
-`AID-2026-448/20261130T155521Z-pr1795-34705b88` and
-`AID-2026-465/20261130T160429Z-7a805ac27601`, neither of which carries an
-`issue_number`, and both of whose claims record `issue_number: null`.
+The operator also supplied the observed state of the live event refs. The session
+then inventoried `refs/heads/aid-claim-events/*` itself: twelve `PR_BOUND` events,
+all `schema_version: 1`, none carrying `issue_number` or `source_branch`
+(`AID-2026-448 → #1795`, `AID-2026-465 → #1844`, `AID-2026-466 → #1881`,
+`AID-2026-477 → #1895`, `AID-2026-478 → #1896`, `AID-2026-488 → #1907`,
+`AID-2026-489 → #1902`, `AID-2026-493 → #1908`, `AID-2026-494 → #1912`,
+`AID-2026-522 → #1864`, `AID-2026-540 → #1882`, `AID-2026-546 → #1893`).
+
+One of them decides the compatibility rule: `AID-2026-466`'s claim records
+`issue_number: 1701`, while the v1 event binding it records no issue at all.
+Applying "a claim that records an issue must be matched by an event that records
+it" to v1 events would have retroactively revoked a binding that already decided
+the merge of #1881. The rule was therefore scoped to v2 events, where the field
+is mandatory by contract.
 
 ## AI-visible output
 
@@ -96,16 +106,29 @@ The session produced:
 - `scripts/ci/check_work_item_uniqueness.py`: version-aware event validation (v2
   requires both new fields; v1 stays valid) and
   `event_matches_claim_identity`, applied inside `event_binds_claim` so the
-  authorization path inherits the same checks.
+  authorization path inherits the same checks. Both identity comparisons are
+  scoped to v2 events: a v1 event asserts neither field, so it is never compared
+  against the claim.
 - `scripts/ci/aid-claims/schema.yaml`: the v2 `PR_BOUND` contract, the two rules,
-  and the compatibility rationale.
+  the twelve-event compatibility inventory, and the compatibility rationale.
 - `scripts/ci/claim_work_item.py`: `--issue` passthrough so a new claim records the
   issue the later binding must match.
-- Tests: `test_bind_claim_to_pull_request.py` (17 tests) and
-  `test_work_item_uniqueness_pr_bound.py` (18 tests, including two regressions that
-  reproduce the live v1 events verbatim).
+- Tests: `test_bind_claim_to_pull_request.py` and
+  `test_work_item_uniqueness_pr_bound.py` (36 tests together), including v1
+  regressions that reproduce `AID-2026-448`, `AID-2026-465` and `AID-2026-466`
+  from the live event records, and the malformed-v2 cases.
 - Protocol text in `WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md` and its English
-  mirror: R4.1 and R4.1.1.
+  mirror: R4.1 and R4.1.1, with the real inventory and the `AID-2026-466` case
+  that forces the version-scoped rule.
+
+## Claim and pull request
+
+The operator created Issue #1888, Draft PR #1892 and the A claim
+`refs/heads/aid-claims/AID-2026-544` through the controlled writer
+(`claim_work_item.py --id AID-2026-544 --pull-request 1892 --issue 1888`). The
+claim records `issue_number: 1888`, `pull_request_number: 1892` and
+`source_branch: feat/aid-2026-544-pr-binding-issue-branch`; the B projection row
+was written by the same tool.
 
 ## Execution boundary
 

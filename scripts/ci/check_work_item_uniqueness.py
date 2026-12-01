@@ -719,7 +719,7 @@ def read_aid_claim_events(
     return parsed, problems
 
 def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
-    """The negative identity checks a PR_BOUND event must survive.
+    """The negative identity checks a v2 PR_BOUND event must survive.
 
     A matching pull request number and claim-ref SHA are necessary but not
     sufficient: the event may only confirm what the claim already records.
@@ -727,21 +727,27 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     * ``issue_number`` must equal the claim's. A claim that records an issue
       must be matched by an event that records it; a claim that records none
       can never be given one by an event.
-    * ``source_branch``, when the event carries it, must equal the claim's.
-      Equality is a negative check only — protocol R4: a branch name is not
-      proof of pull request identity, so it can veto a binding but never
-      authorize one.
+    * ``source_branch`` must equal the claim's. Equality is a negative check
+      only — protocol R4: a branch name is not proof of pull request identity,
+      so it can veto a binding but never authorize one.
 
-    Absent fields are the schema_version 1 contract and are not invented here;
-    a v2 event missing either field is rejected by read_aid_claim_events.
+    ``schema_version: 1`` events assert neither field, so there is nothing to
+    contradict: they are read under the contract that was in force when they
+    were published and keep authorizing (protocol R4.1.1). Twelve such events
+    exist on main, and one of them — AID-2026-466 -> #1881 — binds a claim that
+    records ``issue_number: 1701``. Comparing its absent field against the
+    claim's would revoke a binding that already decided a merge, so the
+    comparison is scoped to the version that introduced the field. A v2 event
+    missing either field is rejected by read_aid_claim_events.
     """
+    if event.get("schema_version", 1) < 2:
+        return True
     claim = claim if isinstance(claim, dict) else {}
     if event.get("issue_number") != claim.get("issue_number"):
         return False
-    if "source_branch" in event:
-        claim_branch = claim.get("source_branch")
-        if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
-            return False
+    claim_branch = claim.get("source_branch")
+    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
+        return False
     return True
 
 
