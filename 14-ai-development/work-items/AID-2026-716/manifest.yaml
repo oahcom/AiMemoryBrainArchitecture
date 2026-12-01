@@ -1,0 +1,141 @@
+work_item_id: AID-2026-716
+title: "Encode TAB-G1..G5 freeze gates as executable Rust acceptance tests"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change adds one integration-test file under crates/brain-cli/tests plus this
+  work-item evidence directory. It adds no runtime code, no dependency, no workflow,
+  branch-protection or required-context change. Assertions read only observable behaviour
+  (returned values, process exit status, stdout/stderr, file bytes); one gate is
+  registered as an #[ignore]d test because its acceptance evidence is external to the
+  repository. Passing these tests is explicitly not Gate A acceptance.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Convert the frozen TAB-G1..TAB-G5 gate definitions into reproducible Rust
+    assertions, classifying each gate as TEST_PROVABLE_NOW, PARTIAL or NOT_PROVABLE and
+    recording every non-provability explicitly instead of asserting it away.
+  in_scope:
+    - "crates/brain-cli/tests/tab_g_acceptance_gates.rs"
+    - "14-ai-development/work-items/AID-2026-716/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any crates/*/src file."
+    - "Adding dependencies or dev-dependencies."
+    - "Changing GitHub Actions workflows, branch protection, required contexts, or the main-required-contexts snapshot."
+    - "Declaring TAB-G1..G5 or Gate A accepted, or declaring the architecture frozen."
+  contract:
+    - >-
+      Each TAB-G gate MUST be represented by exactly one #[test] whose name starts with
+      tab_g1_ .. tab_g5_.
+    - >-
+      Assertions MUST be derived from observable behaviour only and MUST NOT read
+      comments or documentation strings.
+    - >-
+      A gate whose acceptance evidence is external MUST be registered as an #[ignore]d
+      test naming the missing condition, or listed in the PR's Explicit non-claims
+      section; both forms MUST be registered in the file header comment.
+    - >-
+      The E2E-VS-01 contract crates brain-ingress, brain-storage, brain-context and
+      brain-adapter-sdk are absent; equivalent crates MUST be used as labelled stand-ins
+      and the absence MUST be recorded as a non-claim.
+    - >-
+      The test file MUST be deterministic, MUST remove its own temporary files including
+      -wal and -shm siblings, and MUST NOT sleep or touch the network.
+
+evidence: "14-ai-development/work-items/AID-2026-716/session-evidence.md"
+
+documentation:
+  - path: "crates/brain-cli/tests/tab_g_acceptance_gates.rs"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-716/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: 6b0eac89-721c-83ec-acc3-3ecba7579480
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-716/prompt-v1.md"
+    executed_prompt_sha256: be6997e47842b5a793e189518b274a25fa9b3c4105be1864665e7b06625b1ad7
+    executed_prompt_bytes: 2749
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-716/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-716/prompt-v1.md"
+prompt_sha256: be6997e47842b5a793e189518b274a25fa9b3c4105be1864665e7b06625b1ad7
+prompt_file_blob_sha: 7ef94b31aa9ecd3957cdff8fa939d44af34fdf85
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output (ChatGPT session 6b0eac89); coordinator local execution and measurement; original prompt provenance not verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Added crates/brain-cli/tests/tab_g_acceptance_gates.rs with one test per TAB-G gate.
+    G1 proves the adapter-SDK stand-in declares no persistence dependency and that the
+    four E2E-VS-01 crates are absent; G2 proves storage-enforced identity, version chain,
+    idempotency replay/conflict, stale-version rejection, idempotent delete and targeted
+    forget; G3 proves typed adapter errors and context-version sequence enforcement; G4
+    proves protected-region and protected-marker refusal, cross-namespace invisibility
+    and the observable change ledger; G5 is registered as #[ignore] because owner
+    sign-off and release criteria are external. Local: 4 passed, 1 ignored, exit 0;
+    workspace 70 targets, 862 passed, 0 failed, exit 0. CI, independent exact-Head review
+    and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/brain-cli/tests/tab_g_acceptance_gates.rs"
+    - "14-ai-development/work-items/AID-2026-716/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-716/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-716/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: cargo test -p brain-cli --test tab_g_acceptance_gates — 4 passed; 0 failed;
+      1 ignored; exit=0, no compiler warnings (clean-room target
+      D:\code\_lcs\target-scmatrix-6, WinGet WinLibs gcc).
+    - >-
+      PASS: cargo test --no-fail-fast (workspace) — exit=0; 70 test targets;
+      862 passed; 0 failed; 1 ignored.
+    - >-
+      PASS: tab_g1_adapter_boundary_and_missing_crates — agent-integration manifest
+      declares no memory-storage/-sqlite, memory-event-store/-sqlite or memory-store
+      dependency, and none of the four E2E-VS-01 crate directories exists.
+    - >-
+      PASS: tab_g2_storage_identity_version_idempotency_and_deletion — replay returns the
+      stored receipt, a changed request digest returns IdempotencyConflict, a stale
+      expected_current_version returns StaleVersion, repeated forget returns the same
+      fence sequence, and an unrelated namespace stays readable.
+    - >-
+      PASS: tab_g3_typed_errors_and_context_version_sequence — Tier3 rejected for
+      ApplyFullBoundaryMemory with required/actual tiers, version 3 after version 1
+      yields VersionGap current=1 received=3, applied snapshot retained.
+    - >-
+      PASS: tab_g4_protection_scope_and_change_ledger — SystemInstructions write refused,
+      "<|system|>" marker refused in BrainManagedMemory, cross-namespace read is None,
+      change ledger exposes the committed version only in its own namespace.
+    - >-
+      IGNORED: tab_g5_external_release_evidence — NOT_PROVABLE; owner sign-off records,
+      release-criteria acceptance and operational checks live outside this repository.
+    - >-
+      NOT_RECORDED: GitHub Actions results for this branch.
+    - >-
+      NOT_RECORDED: independent exact-Head review and Owner acceptance.
