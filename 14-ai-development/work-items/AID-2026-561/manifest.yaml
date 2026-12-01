@@ -14,6 +14,11 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
 
+prompt_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+prompt_sha256: "45b099f050b6284713217b54caa11507e206e4734a2662c926ec9beae837e93e"
+prompt_file_blob_sha: "1563138ed29616a60ca4b17ce7eec4a97c4d99e7"
+prompt_commit_trace_initial_registration: true
+
 scope:
   in_scope:
     - "Add an opaque `IssuedFence` value type to the Event Store contract with private fields and no public constructor."
@@ -50,6 +55,8 @@ documentation:
     relationship: code
   - path: "10-storage-consistency/storage-physical-consistency-contract.md"
     relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
     relationship: evidence
 
@@ -58,6 +65,10 @@ session_evidence:
     issue_refs:
       - "#1125"
     implementing_ai_session: "6b0eac09-ad2c-83ec-8fcf-b81488b1b93f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+    executed_prompt_sha256: "45b099f050b6284713217b54caa11507e206e4734a2662c926ec9beae837e93e"
+    executed_prompt_bytes: 14441
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
 
