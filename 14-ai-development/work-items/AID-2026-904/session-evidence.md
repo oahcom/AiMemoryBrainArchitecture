@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-902 Session Evidence
+# AID-2026-904 Session Evidence
 
 ## Session role / use case
 
@@ -35,8 +35,8 @@ author or repair any logic.
 
 ## Actual AI input
 
-Task snapshot: `14-ai-development/work-items/AID-2026-902/prompt-v1.md`
-(SHA-256 `7d6f9be111d349b46c3b4714d7ad70bf91668839548449ffcf8576b5998e1d32`, 33221 bytes).
+Task snapshot: `14-ai-development/work-items/AID-2026-904/prompt-v1.md`
+(SHA-256 `e3a65d6be1effbe54f7010ddce5526486db55286a719584885219256c91439ee`, 33221 bytes).
 
 The first reply refused on an SC-13 interface gap (anchor identity binding). The coordinator closed
 the gap by amending the interface in the same conversation 鈥?adding an explicit anchor file path to
