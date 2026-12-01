@@ -375,14 +375,100 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertIn("review_contract_violation_count=0", result.stdout)
         self.assertIn("review_contract_scan_complete=true", result.stdout)
 
+    # The ratchet is a review-contract gate, so it is scoped to the changes
+    # that can move it: a work-item manifest or the review baseline. A PR that
+    # touches neither cannot make review debt worse, and running the ratchet
+    # over an untouched manifest tree turned historical debt on `main`
+    # (AID-2026-003's `REVIEW_NODE_MISSING appeared after the freeze commit`)
+    # into a red on unrelated `crates/**` work.
+    def test_crates_only_change_skips_the_review_ratchet(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml"
+        )
+        # The base already carries an unrecorded violation: if the ratchet ran
+        # against this head it would report one new finding and fail.
+        base = self.commit({
+            manifest_path: self.review_fixture_text(status="APPROVED"),
+        })
+        head = self.commit({
+            "crates/hygiene-probe/src/lib.rs": "pub fn probe() {}\n",
+            "14-ai-development/work-items/INDEX.md": (
+                "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
+                "| [AID-2099-999](AID-2099-999/manifest.yaml) |\n"
+            ),
+        })
+
+        result = self.run_checker(base, head)
+
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        )
+        self.assertIn("Repository new-file admission passed:", result.stdout)
+        self.assertNotIn("review_contract_", result.stdout)
+        self.assertNotIn("review contract regression:", result.stderr)
+
+    # Scoping out one input must not scope out the other: a manifest or
+    # baseline change still runs the ratchet and still fails the same way.
+    def test_manifest_or_baseline_change_still_runs_the_review_ratchet(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml"
+        )
+
+        with self.subTest(input="manifest"):
+            base = self.seed_base()
+            head = self.commit({
+                manifest_path: self.review_fixture_text(status="APPROVED"),
+            })
+
+            result = self.run_checker(base, head)
+
+            self.assertEqual(
+                result.returncode,
+                1,
+                msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+            )
+            self.assertIn("review_contract_new_findings=1", result.stdout)
+
+        with self.subTest(input="baseline"):
+            base = self.commit({
+                "README.md": "Baseline fixture content\n",
+                manifest_path: self.review_fixture_text(status="APPROVED"),
+            })
+            head = self.commit({
+                check_repository_hygiene.REVIEW_BASELINE_PATH: (
+                    self.review_baseline(
+                        [(manifest_path, "REVIEW_STATUS_INVALID")]
+                    )
+                ),
+            })
+
+            result = self.run_checker(base, head)
+
+            self.assertEqual(
+                result.returncode,
+                1,
+                msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+            )
+            self.assertIn("review_contract_baseline_growth=1", result.stdout)
+
     # A missing baseline is an unreadable condition, not an empty inventory.
+    # The head has to move a review-contract input (here: the manifest) for the
+    # ratchet to run at all; a change that touches neither input is scoped out
+    # by `test_crates_only_change_skips_the_review_ratchet`.
     def test_absent_review_baseline_is_incomplete(self):
         base = self.commit(
             {"README.md": "Base repository content\n"},
             with_baseline=False,
         )
         head = self.commit(
-            {"scripts/new_gate.py": "print('hello')\n"},
+            {
+                "scripts/new_gate.py": "print('hello')\n",
+                "14-ai-development/work-items/AID-2099-999/manifest.yaml": (
+                    self.review_fixture_text()
+                ),
+            },
             with_baseline=False,
         )
 
@@ -441,13 +527,17 @@ class RepositoryHygieneTests(unittest.TestCase):
         manifest_path = (
             "14-ai-development/work-items/AID-2099-999/manifest.yaml"
         )
+        # `reviewer_identity: NOT_AVAILABLE` is the implementation sentinel in
+        # the reviewer slot, which adds REVIEW_IDENTITY_INVALID on top of
+        # REVIEW_STATUS_INVALID. This fixture must carry exactly one code so the
+        # one-entry baseline below can grandfather it by identity.
         invalid_manifest = (
             "work_item_id: AID-2099-999\n"
             "review:\n"
             "  required: true\n"
             "  status: APPROVED\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
