@@ -16,6 +16,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod forget_fence;
+
+pub use forget_fence::{
+    ForgetFenceAdmission, ForgetFenceError, ForgetFenceGuard, ForgetFenceRef, ForgetFenceResult,
+    ForgetFenceSnapshot, ForgetFenceSource, ForgetFenceState, ProtectedAccess, ResourceLifecycle,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
