@@ -119,6 +119,32 @@ evidence:
     allowlist therefore replaces that stale entry with exactly the three red
     contexts measured at main@f299f822. Those entries date the red checks;
     they do not hide or waive the underlying failures.
+  - >-
+    The follow-up branch was updated with main at
+    d448fd6f657c70e6748870745848e81989e65983. The latest check runs on
+    main@d448fd6f contain exactly five failures: Required context drift
+    baseline, Protection fingerprint, Audit red required merges, Repository
+    hygiene (hard gate), and Base branch health. The gate reported the other
+    four as UNHEALTHY_BASE. Required context drift baseline reported
+    UNDECLARED_BASELINE_DEBT: extra_in_snapshot for Session identity preflight,
+    Session identity ratchet, Work-item claim uniqueness, Session Evidence
+    self-test (head), and Session Evidence self-test (base); the required-
+    context snapshot still lists contexts the platform no longer requires.
+  - >-
+    Protection fingerprint reported
+    PROTECTION FINGERPRINT: 2 field(s) changed, 2 loosened, 0 tightened.
+    Audit red required merges reported RED_REQUIRED_MERGE for Claim authority
+    drift failure on commits 7724550e8, f299f8221, and 0a8d3a597.
+    Repository hygiene (hard gate) reported
+    review contract regression: '14-ai-development/work-items/AID-2099-999/manifest.yaml':
+    REVIEW_IDENTITY_INVALID. Work Item manifest schema (read-only baseline)
+    and Claim authority drift were success on main.
+  - >-
+    The allowlist set at main@d448fd6f is exactly the four measured red checks
+    other than the gate's own Base branch health report: Required context
+    drift baseline, Protection fingerprint, Audit red required merges, and
+    Repository hygiene (hard gate). Each entry dates a red without hiding it
+    and must be removed in the change that observes its check green.
 
 documentation:
   - path: "14-ai-development/work-items/AID-2026-514/manifest.yaml"

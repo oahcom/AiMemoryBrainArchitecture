@@ -1,17 +1,21 @@
 # Exemptions are dated promises to repay; expires_on is the last valid UTC day.
 # A stale entry that no longer matches an unhealthy check is itself a violation.
 # Remove an entry in the change that observes its check green; a stale entry is a violation.
-# This set is exactly the red set measured at main@f299f822; remove each entry in the change that observes its check green; this file dates a red without hiding it.
+# This set is exactly the red set measured at main@d448fd6f, excluding Base branch health itself; remove each entry in the change that observes its check green; this file dates a red without hiding it.
 entries:
   - context: "Required context drift baseline"
     reason: "The required-context snapshot lists contexts the platform no longer requires, and repayment is owed by the work item that owns that snapshot."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
   - context: "Protection fingerprint"
-    reason: "The protection payload changed two fields and loosened both without tightening any field, and repayment is owed by the work item that owns that payload."
+    reason: "The protection payload reports two changed fields, both loosened and none tightened, and repayment is owed by the work item that owns that payload."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
   - context: "Audit red required merges"
-    reason: "The audit's own subject matter remains red, and repayment is owed by the work item that owns that audit debt."
+    reason: "The audit reports Claim authority drift failure on merged commits 7724550e8, f299f8221, and 0a8d3a597, and repayment is owed by the work item that owns the audit debt."
+    work_item_id: "AID-2026-514"
+    expires_on: "2026-12-08"
+  - context: "Repository hygiene (hard gate)"
+    reason: "The review-contract migration has a REVIEW_IDENTITY_INVALID regression in 14-ai-development/work-items/AID-2099-999/manifest.yaml, and repayment is owed by the work item that owns that manifest."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
