@@ -1,6 +1,6 @@
-# AID-2026-602 — Session evidence
+# AID-2026-796 — Session evidence
 
-Work item: `AID-2026-602`
+Work item: `AID-2026-796`
 Repository: `oahcom/AiMemoryBrainArchitecture`
 Base branch: `main`
 Base commit: `d448fd6f657c70e6748870745848e81989e65983`
