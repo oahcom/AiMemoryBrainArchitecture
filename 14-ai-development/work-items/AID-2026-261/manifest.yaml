@@ -77,9 +77,20 @@ tests:
   required_context: "GOV-DOC-001 structural checks"
   execution_evidence: "PR #1383 synchronized Head 81680b0f61d79ebc9a3fa2f54c19db94d66b94d9: GOV-DOC-001 and both suites passed; all 16 required contexts success in run set 45941445883/45941445902/45941445918/45941445932/45941445933/45941445940/45941446418."
 review:
-  status: NOT_ASSIGNED
-  independent_reviewer: NOT_ASSIGNED
-  natural_person_owner_acceptance: NOT_RECORDED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   independent_reviewer: NOT_ASSIGNED
+  #   natural_person_owner_acceptance: NOT_RECORDED
 acceptance:
   gate: PENDING_OWNER_ACCEPTANCE
 

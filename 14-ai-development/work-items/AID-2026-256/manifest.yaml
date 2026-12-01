@@ -72,7 +72,18 @@ implementation:
   pull_request: 1380
   merge_commit_sha: "46dac1b1e198c8d88daff5a34faf759ecb075869"
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "Registration-layer correction only; no Owner acceptance asserted."

@@ -31,6 +31,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-251/prompt-v2.md"
     relationship: reference
+  - path: "14-ai-development/reports/review-contract-migration-report.md"
+    relationship: reference
+  - path: "14-ai-development/reports/review-contract-migration-report.en.md"
+    relationship: reference
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
