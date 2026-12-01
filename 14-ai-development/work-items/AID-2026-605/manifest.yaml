@@ -1,0 +1,61 @@
+work_item_id: AID-2026-605
+title: "Add reproducible SC-01/SC-02/SC-03 atomicity and linearization evidence tests"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds one brain-cli test file that observes the public storage read boundary; it changes no production source, workflow, required context or branch-protection setting."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+scope:
+  objective: "Produce deterministic evidence for SC-01, SC-02 and SC-03 of the storage physical consistency contract without asserting Owner acceptance."
+  in_scope:
+    - "Add crates/brain-cli/tests/sc_atomicity_linearization.rs with three tests that use the public storage API only."
+    - "Show the committed write set is observed together, that an aborted or prepared write leaks no subset, and that the linearization point is the durable commit."
+  out_of_scope:
+    - "Changing any crate source, dependency manifest or production API."
+    - "Creating a new aid-claims ref or reusing another work item identity."
+    - "Declaring SC-01, SC-02 or SC-03 PASS, or claiming Owner acceptance or independent review."
+evidence:
+  - type: reproducible_test_run
+    description: "cargo test -p brain-cli --test sc_atomicity_linearization: 3 passed, 0 failed, 0 ignored, exit 0."
+  - type: workspace_regression_run
+    description: "cargo test --no-fail-fast across the workspace: exit 0, 861 passed, 0 failed, 0 ignored over 70 suites in an isolated per-worktree target directory."
+documentation:
+  - path: "crates/brain-cli/tests/sc_atomicity_linearization.rs"
+    relationship: code
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-605/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-605/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-605/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implemented_prompt_file: "14-ai-development/work-items/AID-2026-605/prompt-v1.md"
+    implementing_ai_session: "6b0eacd2-67f4-83ec-ab27-3aefcfc7ed19"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-605/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: "Added one brain-cli integration test file producing evidence for SC-01, SC-02 and SC-03 through the public storage read API. No production source changed."
+  files_changed:
+    - "crates/brain-cli/tests/sc_atomicity_linearization.rs"
+  tests:
+    - "sc_01_write_set_commits_atomically_or_not_at_all: all six write-set items are observable together after one commit_version."
+    - "sc_02_abort_leaks_no_partial_write_or_success_receipt: stale-CAS conflict, durable-but-hidden preparation and aborted publication leak no item; the retried publication then exposes all six."
+    - "sc_03_linearization_point_is_durable_commit_not_response: a preparation terminated before commit stays invisible after process abort; a commit that returned before abort is visible after reopen."
+    - "Local run 3 passed, 0 failed, exit 0. No PASS claim is made; SC-01/SC-02/SC-03 remain DOCUMENTED_ONLY."
