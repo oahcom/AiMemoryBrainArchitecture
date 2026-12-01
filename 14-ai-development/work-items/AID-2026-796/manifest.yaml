@@ -1,0 +1,124 @@
+work_item_id: AID-2026-796
+title: "Repair AID-2026-517 review evidence references to restore the repository hygiene hard gate"
+class: GATE/CI/REPAIR
+risk: R2
+risk_rationale: >-
+  The change rewrites four malformed review.evidence_refs entries in an
+  existing merged work-item manifest so that each reference resolves in the
+  reviewed Git tree or matches the permitted in-repository GitHub URL form.
+  It does not touch the authoritative review-contract scanner, required
+  contexts, workflows, branch protection, rulesets or baselines. No genuine
+  finding is suppressed: the invalid references are replaced with verifiable
+  evidence that already exists.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Make the review contract of AID-2026-517 satisfy the review-evidence
+    resolution rule already enforced by check_repository_hygiene.py, so the
+    required context "Repository hygiene (hard gate)" stops reporting a new
+    REVIEW_EVIDENCE_REFS_INVALID finding on main.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-517/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-796/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing scripts/ci/check_repository_hygiene.py or any other checker."
+    - "Changing any GitHub Actions workflow, its on: declarations or job names."
+    - "Changing branch protection or rulesets."
+    - "Adding required checks."
+    - "Adding entries to scripts/ci/baselines/* to hide a genuine finding."
+    - "Reclassifying any failing required context as exempt, skipped or passing."
+  contract:
+    - >-
+      Every review.evidence_refs entry MUST resolve through
+      git cat-file on the reviewed commit, or match
+      ^https://github.com/oahcom/AiMemoryBrainArchitecture/(pull|issues|commit)/[A-Za-z0-9._-]+(#issuecomment-[0-9]+)?$.
+    - >-
+      The nine-field review contract MUST remain unchanged; no field may be
+      added, removed or renamed, and review.status MUST remain PASSED with its
+      original reviewed_base_sha and reviewed_head_sha.
+    - >-
+      No original verification claim may be deleted without leaving the same
+      claim in a verifiable artifact.
+
+evidence: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/ci/baselines/review-contract.txt"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "NONE"
+    implementing_ai_session: 6b0ec96f-cb28-83e9-8c96-92a1c928b3bd
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
+    executed_prompt_sha256: ed010903df576949fa3f2d9737c641755fd4dbeafffb23e6920bbb46d4282827
+    executed_prompt_bytes: 6691
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
+prompt_sha256: ed010903df576949fa3f2d9737c641755fd4dbeafffb23e6920bbb46d4282827
+prompt_file_blob_sha: d08549df02619d36c47f635eb75022805852fb8d
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identifier recorded; original prompt provenance not verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Replaced the four non-resolvable review.evidence_refs entries of
+    AID-2026-517 with references that resolve: the sibling prompt snapshot
+    and session evidence in the reviewed tree, the merged pull request and the
+    merged commit. review.status, both reviewed SHAs and every historical
+    implementation claim are unchanged. Local repository hygiene on the
+    candidate commit reports review_contract_new_findings=0. Post-merge CI,
+    independent exact-Head review and Owner acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-517/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-796/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: python -X utf8 scripts/ci/check_repository_hygiene.py
+      --base 0a8d3a597fde21478772107cafc04c729f47b290
+      --head <candidate> — exit 0, review_contract_violation_count=0,
+      review_contract_new_findings=0.
+    - >-
+      PASS: git cat-file -e on each repository-relative evidence reference of
+      AID-2026-517 at the candidate commit.
+    - >-
+      NOT_RECORDED: exact-Head GitHub Actions conclusions.
+    - >-
+      NOT_RECORDED: independent exact-Head review.
+    - >-
+      NOT_RECORDED: Owner acceptance.
