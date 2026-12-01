@@ -20,7 +20,7 @@ prompt_file_blob_sha: "6b0cffabf4003de9140e0108d14814502f233ed5"
 prompt_commit_trace_initial_registration: true
 
 scope:
-  objective: "Make 'every declared Unified 1.2.17 message_type is inhabited by a conforming wire document' an enforced property, and correct the single artifact constraint that made it false for COC_RECOVERY_CUTOFF_BATCH."
+  objective: "Make 'every declared Unified 1.2.17 message_type is inhabited by a conforming wire document' an enforced property, and correct the single artifact constraint that made this false for COC_RECOVERY_CUTOFF_BATCH."
   in_scope:
     - "Restore the ownerSnapshot I-owner inventory epoch binding to the 1.2.16 name producer_domain_inventory_epoch_ref."
     - "Add wire-level conformance fixtures for all eleven Unified 1.2.17 message types."
@@ -62,36 +62,36 @@ documentation:
   - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
     relationship: design
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/test_unified_1_2_17_wire_fixtures.py"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/expected.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/participant_set_reconciliation.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_pending_gate.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_gate_release_i.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/recovery_epoch_completed.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepare_intent_registered.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepared_participant_registered.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_i_terminal_decision_observed.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_storage_participant_resolved.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_bridge_reconciliation_recorded.json"
-    relationship: test
+    relationship: code
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/c_provider_outcome_recorded.json"
-    relationship: test
+    relationship: code
 
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "ses_de4fb1bdbffeK5RK6uAt7PN4n6"
+    implementing_ai_session: "6b0ed234-bc28-83ec-9056-62680c56f03c"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-711/prompt-v1.md"
     executed_prompt_sha256: "245770849bb8cac58de318a2c2c6361a0f941e6afa26feca928c6207189df56f"
     executed_prompt_bytes: 1615

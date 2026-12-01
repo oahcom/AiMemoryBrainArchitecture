@@ -24,7 +24,7 @@ document_metadata:
 
 Spec-convergence session for AID-2026-711, working only inside `08-bmcp-protocol/` on the Unified COC/JF-10 artifact 1.2.17 and its conformance fixtures.
 
-implementing_ai_session: ses_de4fb1bdbffeK5RK6uAt7PN4n6
+implementing_ai_session: 6b0ed234-bc28-83ec-9056-62680c56f03c
 
 ## Actual AI input
 
