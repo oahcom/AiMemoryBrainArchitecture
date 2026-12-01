@@ -369,6 +369,7 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 | CompletedWithPolicyException | All non-excepted requirements Confirmed; every residual has active approved exception | Exception resolved/expired (then Reopened) or new review | Approval, scope, rationale, expiry, risk owner, controls and disclosure |
 | Failed | Definitive non-compliance or policy denial prevents completion | Remediation/retry explicitly reopens operation | Failure reason, target, attempt, owner; never silently reset |
 | Reopened | New target/domain, inventory seal invalidation, late derivative, restore resurrection or expired exception | New seal and re-evaluation; returns to appropriate pending state | Prior proof retained as superseded, new reason/epoch/targets recorded |
+| Reinstatement — DECIDED | A previously revoked, forgotten, suppressed or otherwise invalidated entity is requested for restoration | Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活旧实体 | New Revision / Claim identity, new provenance, append-only record and authorization evidence |
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
 

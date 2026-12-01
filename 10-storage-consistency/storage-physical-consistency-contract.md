@@ -197,7 +197,11 @@ AID-2026-089 / merged PR #1232 is the governing direction for this boundary:
 - Storage-local Fence rows are derived, rebuildable projections. They MUST NOT allocate an independent sequence/generation/cursor, define target/lineage coverage, authorize reads/publication or declare Forget completion.
 - I alone owns authorization, global policy and Global Forget Completion. Physical erasure remains distinct from logical suppression.
 
-This candidate does not create a second Fence authority. A Storage projection stores the exact D-issued generation/cursor and enough typed target/Scope/lineage data to enforce it; it never advances the logical generation itself.
+**Status: DECIDED — Logical Fence / Cursor authority.**
+
+D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projection 只能持久化并执行 D 签发的精确 generation / cursor，以及必要的 typed target / Scope / lineage 数据；Storage 不得创建、签发或推进逻辑 generation / cursor。
+
+明确禁止本地 SQLite 自增序列分叉：`authoritative_fence` 只能作为既有存储侧实现承载 D 签发的权威值，不得形成独立 Fence / Cursor 序列、第二签发者或与 D 不一致的本地逻辑时钟。
 
 ### 6.2 Projection freshness and serving gate
 
