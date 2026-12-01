@@ -1,0 +1,120 @@
+work_item_id: AID-2026-651
+title: "Executable Forget fence, retention and legal-hold contract in memory-authorization"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  Fence and retention checks decide whether suppressed or legally held content can
+  still be read, exported, delivered or deleted. The change is confined to the
+  standalone memory-authorization crate and its unit tests; it adds no dependency,
+  performs no I/O, and changes no other crate, workflow or claim semantics.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#2036"
+prompt_file: "14-ai-development/work-items/AID-2026-651/prompt-v1.md"
+prompt_sha256: "0ab52335774defb2a8f450f01f07d42e09801775891a103a24ad2e7b260bbf33"
+prompt_file_blob_sha: "0cf01949c1851a5180bdf59144f287deeeacb1e7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Turn the resource lifecycle / retention / legal hold / Forget fence step of
+    the authorization contract into an executable, fail-closed Rust contract with
+    admission and commit-point checks and unit tests.
+  in_scope:
+    - "crates/memory-authorization/src/forget_fence.rs"
+    - "crates/memory-authorization/src/lib.rs (module declaration and re-exports only)"
+    - "14-ai-development/work-items/AID-2026-651/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing capability, scope, epoch, replay or delegation enforcement."
+    - "Adding dependencies, I/O, a clock or a storage-side fence implementation."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or claim semantics."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - >-
+      `ForgetFenceState::Unknown` MUST be handled exactly like `Active`; only
+      `Inactive` permits protected read/write/export/delivery.
+    - >-
+      Admission MUST deny protected access under a blocking fence; only
+      non-sensitive management metadata under a separately declared availability
+      policy may be exempt, and protected resources are never widened by it.
+    - >-
+      A fence armed between admission and commit MUST be rejected with
+      `ForgetFenceError::FenceActivatedMidFlight`.
+    - >-
+      A legal hold MUST block deletion with `RETENTION_BLOCKED` and MUST NOT block
+      reads.
+    - >-
+      Every retry/replay MUST revalidate; a source error, indeterminate window or
+      unknown lifecycle MUST deny.
+
+evidence: "14-ai-development/work-items/AID-2026-651/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-authorization/src/forget_fence.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-651/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-651/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2036"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-651/prompt-v1.md"
+    executed_prompt_sha256: 0ab52335774defb2a8f450f01f07d42e09801775891a103a24ad2e7b260bbf33
+    executed_prompt_bytes: 2435
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-651/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local execution and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added `crates/memory-authorization/src/forget_fence.rs` with
+    `ForgetFenceState`, `ForgetFenceRef`, `ResourceLifecycle`, `ProtectedAccess`,
+    `ForgetFenceSource` and `ForgetFenceGuard` (admission, commit recheck,
+    deletion), returning `FORGET_FENCE_ACTIVE`, `RETENTION_BLOCKED` and
+    `AUTHORIZATION_INDETERMINATE` logical codes. `lib.rs` only gained the module
+    declaration and re-exports. Independent review and Owner acceptance are not
+    asserted.
+  files_changed:
+    - "crates/memory-authorization/src/forget_fence.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-651/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-651/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-651/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: cargo test -p memory-authorization -- 29 passed; 0 failed (22
+      pre-existing + 7 forget_fence_*).
+    - >-
+      PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings
+      (exit 0).
+    - >-
+      PASS: cargo fmt -p memory-authorization -- --check (exit 0).
+    - "NOT_RECORDED: exact-Head CI, independent review and Owner acceptance."
