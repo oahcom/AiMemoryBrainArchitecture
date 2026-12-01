@@ -13,13 +13,13 @@ document_metadata:
         value: "8a3c06b66713e7ad594d50aeaa5509adeda880ed205567299f52b32a5cb14e2a"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler design specification: compiler-overview"
@@ -493,3 +493,60 @@ PR #459 在五个阶段之上增加执行生命周期覆盖层：Operation Ident
 固定版本的 Compiler Stage Contract §6.3 仍是规范目标：已完成阶段必须具有 Durable Result 和可恢复的 Next-stage Intent；Recovery 必须识别最后一个 Durable Stage Result，并从该结果继续，而不是重复执行已产生外部可见效果的操作。#459 的内存标记和有界 `resume` 实现并未满足或证明这些持久化要求。生产 Conformance 还需要另行授权的持久化 Execution Record、Durable Stage Result/Intent、Lease Provider 语义、权威 Permission/Forget 检查、Publication Outcome Resolution，以及 D/Storage 跨服务集成。本架构 PR 未授权也未声称这些能力。
 
 PR #459 合并时的验证记录报告 31 个 Compiler Tests 和 141 个 Workspace Tests 通过。这是 #459 合并时附带的证据，不是 #429 当前精确 Head 的新测试结果，也不证明持久化恢复或生产集成。本 PR 将单独报告自身精确 Head 的测试命令与输出。
+
+## 实现映射
+
+| 规范关注点 | Crate | 入口点 | 状态 |
+|---|---|---|---|
+| 五阶段编译流水线（§7） | memory-compiler | `crates/memory-compiler/src/lib.rs` — `MemoryCompiler::compile()` | IMPLEMENTED（参考流水线） |
+| 准入账本与工作状态转换（§7、§28） | memory-compiler | `crates/memory-compiler/src/admission.rs` — `AdmissionStore` | PARTIAL（本地 SQLite 准入账本） |
+| 证据与溯源附加（§19、§20） | memory-compiler | `crates/memory-compiler/src/evidence.rs` — `EvidenceRegistry` | PARTIAL |
+| 发布授权与可见性（§12、§28） | memory-compiler | `crates/memory-compiler/src/publication_authority.rs` — `AdmissionPublicationAuthority` | PARTIAL |
+| 持久化授权决策（§12） | memory-compiler, memory-authorization | `crates/memory-compiler/tests/authorization_authority.rs`；`crates/memory-authorization/src/lib.rs` | PARTIAL |
+| 事件回执摘要兼容性（§17、§28） | memory-compiler, memory-event-store, memory-event-store-sqlite | `crates/memory-compiler/tests/event_store_digest_compat.rs` | IMPLEMENTED（已测试回执兼容性） |
+| 规范提交边界（§21、§28） | memory-domain, memory-compiler | `crates/memory-domain/src/canonical_commit.rs`；`crates/memory-compiler/src/admission.rs` | PARTIAL |
+| 存储抽象与提交回执（§21） | memory-storage, memory-storage-sqlite, memory-store | `crates/memory-storage/src/lib.rs` — `MemoryStorage`；`crates/memory-store/src/lib.rs` — `MemoryStore` | PARTIAL |
+| 编译器命令与 Forget 操作 | brain-cli | `crates/brain-cli/src/main.rs` — `compile`、`forget`、`forget-authoritative` | IMPLEMENTED |
+| Runtime 集成与执行前置条件（§26） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| 面向协议的入口与授权接口 | bmcp-protocol | `crates/bmcp-protocol/src/` | PARTIAL |
+| Context 发布与消费者映射（§25） | memory-context | UNMAPPED | UNMAPPED |
+
+## 偏差
+
+| 规范陈述 | 观察到的实现 | 偏差等级（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| §7 定义五个阶段，Provenance 是横切关注点，而非第六个阶段。 | 参考编译器公开了 IngestionStage、ExtractionStage、NormalizationStage、StagingStage 和 PublicationGate，并设有独立的 EvidenceRegistry。 | PARTIAL | `crates/memory-compiler/src/lib.rs`；`crates/memory-compiler/src/evidence.rs` |
+| §7 要求每个阶段先提交其幂等结果，再推进 durable cursor。 | 实现公开了阶段执行和准入工作状态转换，但尚未确立完整的持久化阶段结果/cursor 协议。 | PARTIAL | `crates/memory-compiler/src/lib.rs`；`crates/memory-compiler/src/admission.rs` |
+| §9 要求阶段身份键绑定工作身份、阶段名称与版本、输入摘要及 scope；相同键对应不同输入时必须视为完整性冲突。 | 根据提供的实现证据，尚无法确立对指定键组成及冲突行为的完整符合性。 | PARTIAL | NOT VERIFIED |
+| §10 要求在 ingress 时原子提交 event log 与 compile-intent/outbox，并以可恢复方式发布阶段结果。 | 提供的实现确立了准入账本和事件回执摘要兼容性，但尚未确立完整的跨存储原子性契约。 | PARTIAL | `crates/memory-compiler/src/admission.rs`；`crates/memory-compiler/tests/event_store_digest_compat.rs` |
+| §11 要求重启后从最后一个已提交的阶段回执恢复，支持 DLQ，并通过 Forget-fence 使排队或已租赁的工作失效。 | 已存在 fence 抑制和准入状态转换；但尚未确立任意阶段的持久化恢复能力。 | PARTIAL | `crates/memory-compiler/tests/authoritative_fence_suppression.rs`；`crates/memory-compiler/src/admission.rs` |
+| §12 要求在 ingress、每次 lease、source 解引用、canonical write 和 replay 时进行授权；缓存键必须绑定 scope、epoch 和 source version。 | 授权决策验证和发布 fence 抑制已有测试，但尚未证明所有边界均完整满足授权契约。 | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`；`crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
+| §14 要求完整的运行指标族，并禁止将原始内容放入指标标签。 | 提供的实现证据尚未确立所要求的指标及标签安全行为。 | PARTIAL | NOT VERIFIED |
+| §20.2 要求候选 IR 满足九项有效性条件，包括摘要/跨度绑定、显式 unknown，以及与源证据关联的 provenance。 | 已存在证据附加和规范化接口，但尚未确立对全部九项条件的符合性。 | PARTIAL | `crates/memory-compiler/src/evidence.rs`；`crates/memory-compiler/src/lib.rs` |
+| §25 要求提供消费者验收证据；MC-AT-19 和 MC-AT-20 仍为 PLANNED_NOT_RUN。 | 验收矩阵尚未证明这两项受消费者映射阻塞的行已完成执行。 | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+
+## 未实现项
+
+| 项目 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| D 权威 producer 注册与 ForgetFence | 尚未确立权威 producer 注册和 ForgetFence 的生产服务集成；本地准入机制不能证明 D 权威边界已经建立。 | D | MO-3 |
+| I PermissionEpoch 授权服务 | 尚未确立生产级 I 权威 PermissionEpoch 服务及其完整授权边界集成。 | Architecture Owner | MO-3 |
+| 持久化阶段结果与下一阶段 intent | 实现尚未确立阶段结果与后续阶段 intent 的原子持久化提交，也未确立等效的可恢复 journal。 | CRATES/Compiler | MO-2 |
+| 任意阶段恢复 | `resume` 接受已经提供的 `NormalizedIR`，仅运行 Staging 至 PublicationGate；它不会重建 NormalizedIR，也不会持久化 publication receipt。 | CRATES/Compiler | MO-2 |
+| 持久化 lease provider | 本地准入账本尚未确立生产级持久化 lease 获取、所有权及恢复能力。 | CRATES/Compiler | MO-3 |
+| 跨服务发布原子性 | 所需服务之间的原子发布以及持久化 canonical 可见性边界仍未实现。 | Architecture Owner | MO-3 |
+| MC-AT-19 和 MC-AT-20 消费者验收 | 由于消费者映射受阻，两项验收仍为 PLANNED_NOT_RUN。 | CRATES/Context | MO-3 |
+| 七项生产 Runtime 集成前置条件 | §26 将参考编译器界定为非生产 Runtime 集成；Issue #7 已关闭（not_planned），并标记为 DEFERRED_TO_ENGINEERING_PHASE，七项生产前置条件尚未获授权。 | Architecture Owner | MO-3 |
+| §13 队列分道与量化预算 | 所要求的队列分离、背压策略和数值性能预算尚未通过提供的实现证据得到确立。 | CRATES/Runtime | MO-2 |
+| §14 完整可观测性指标族 | backlog、各阶段延迟、DLQ 率、commit lag、watermark lag 和 Forget-fence 取消指标尚未作为完整实现得到确立。 | CRATES/Runtime | MO-2 |
+
+## 责任 Owner
+
+| 领域 | 责任 Owner | 所有权证据 |
+|---|---|---|
+| 整体架构权威与生产集成授权 | H Owner | Owner Ruling 2026-12-01 |
+| 架构决策、跨支柱边界与集成前置条件 | Architecture Owner | Owner Ruling 2026-12-01 |
+| D 权威 producer 注册与 ForgetFence | D | Owner Ruling 2026-12-01 |
+| 编译器实现、准入账本与流水线执行 | CRATES/Compiler | Owner Ruling 2026-12-01；`crates/memory-compiler/` |
+| 架构文档与双语文档一致性 | ARCH_DOC | Owner Ruling 2026-12-01；`scripts/check_bilingual_docs.py` |
+| 文档生命周期、治理策略与元数据强制检查 | META_GOV | Owner Ruling 2026-12-01；`00-governance/architecture-document-management-policy.md` |
