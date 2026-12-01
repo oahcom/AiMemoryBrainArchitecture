@@ -203,6 +203,18 @@ D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projec
 
 明确禁止本地 SQLite 自增序列分叉：`authoritative_fence` 只能作为既有存储侧实现承载 D 签发的权威值，不得形成独立 Fence / Cursor 序列、第二签发者或与 D 不一致的本地逻辑时钟。
 
+#### Logical Fence and Cursor Issuance Authority
+
+D is the sole authoritative issuer of logical Fence and Cursor values across all storage backends.
+
+All storage backends MUST obtain logical Fence/Cursor values from D and MUST preserve their authority and ordering semantics.
+
+SQLite-local auto-increment sequences MUST NOT independently issue, reconstruct, fork, or replace logical Fence/Cursor values.
+
+A SQLite sequence MAY exist as an implementation-local physical storage mechanism, but it MUST NOT be treated as an independent logical Fence/Cursor authority.
+
+Restoration, replay, replication, and backend migration MUST preserve the logical Fence/Cursor authority established by D and MUST NOT introduce a competing issuer.
+
 ### 6.2 Projection freshness and serving gate
 
 Before serving or publishing affected data, Storage MUST establish that its projection covers the latest applicable D Fence snapshot/cursor for the target and source lineage. A missing, stale, corrupt, rolled-back, incomplete or insufficiently scoped projection MUST fail closed. A projection may be rebuilt from D's authoritative source; it may not be rebuilt by guessing from local row order or namespace alone.
@@ -220,6 +232,25 @@ A restore or failover MUST NOT expose a pre-Fence image merely because its local
 5. expose only after every required gate is current; otherwise remain unavailable for affected data.
 
 The exact independent anti-rollback anchor, trust root, key lifecycle and multi-node quorum mechanism are not frozen by this candidate. Their absence is a blocker, not permission to rely on a backup's own monotonic counter.
+
+### 6.4 FTS5 Validation Status
+
+Status: TO_VALIDATE
+
+FTS5 MAY be merged as an external-content index while validation remains in progress.
+
+FTS5 MUST NOT become the authoritative source of stored memory content, logical Fence/Cursor values, or Forget-erasure state.
+
+Promotion from TO_VALIDATE to DECIDED is permitted only after all of the following conditions have been demonstrated with reproducible evidence:
+
+1. SC-04 through SC-18 pass.
+2. TAB-G1 through TAB-G5 pass.
+3. Forget-erasure consistency is demonstrated across the authoritative storage state and the FTS5 external-content index.
+4. Index reconstruction and synchronization do not restore erased content or expose content excluded by the authoritative Forget state.
+
+Until every condition passes, the normative status remains TO_VALIDATE.
+
+Merging FTS5 establishes the availability of an external-content indexing implementation only; it does not establish validation completion, authoritative content ownership, Forget-erasure consistency, or DECIDED status.
 
 ## 7. Owner boundaries and cross-domain joins
 

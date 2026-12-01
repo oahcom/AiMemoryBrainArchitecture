@@ -198,6 +198,18 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 
 本候选规范不创建第二个 Fence 权威。Storage 投影存储 D 签发的精确 generation/cursor 及执行所需的 typed target/Scope/lineage 数据；不得自行推进逻辑 generation。
 
+#### 逻辑 Fence 和 Cursor 签发权威
+
+D 是所有存储后端中逻辑 Fence 和 Cursor 值的唯一权威签发方。
+
+所有存储后端 MUST 从 D 获取逻辑 Fence/Cursor 值，并 MUST 保持其权威性和顺序语义。
+
+SQLite 本地 auto-increment 序列 MUST NOT 独立签发、重建、分叉或替代逻辑 Fence/Cursor 值。
+
+SQLite 序列 MAY 作为实现内部的物理存储机制存在，但 MUST NOT 被视为独立的逻辑 Fence/Cursor 权威来源。
+
+恢复、重放、复制和后端迁移 MUST 保留由 D 建立的逻辑 Fence/Cursor 权威，并 MUST NOT 引入竞争签发方。
+
 ### 6.2 投影新鲜度与服务门控
 
 在服务或发布受影响数据前，Storage 必须证明其投影覆盖该 target 及 source lineage 适用的最新 D Fence snapshot/cursor。缺失、过期、损坏、回滚、不完整或 Scope 不足的投影必须 fail closed。投影可以从 D 权威源重建，但不得从本地行顺序或 namespace 猜测重建。
@@ -215,6 +227,25 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
 独立防回滚锚点、信任根、密钥生命周期及多节点 quorum 的精确定义尚未由本候选规范冻结。它们的缺失是阻塞项，不能成为依赖备份自身单调计数器的理由。
+
+### 6.4 FTS5 验证状态
+
+状态：TO_VALIDATE
+
+在验证仍在进行期间，MAY 将 FTS5 作为 external-content index 合并。
+
+FTS5 MUST NOT 成为已存储记忆内容、逻辑 Fence/Cursor 值或 Forget 擦除状态的权威来源。
+
+只有在以下全部条件均通过可复现证据证明后，才允许将状态从 TO_VALIDATE 提升为 DECIDED：
+
+1. SC-04 至 SC-18 全部通过。
+2. TAB-G1 至 TAB-G5 全部通过。
+3. 权威存储状态与 FTS5 external-content index 之间的 Forget 擦除一致性得到证明。
+4. 索引重建和同步不会恢复已擦除内容，也不会暴露被权威 Forget 状态排除的内容。
+
+在全部条件通过之前，规范性状态必须保持 TO_VALIDATE。
+
+合并 FTS5 仅证明 external-content 索引实现已经具备；这不代表验证已经完成、不代表其拥有权威内容所有权、不代表 Forget 擦除一致性已经得到证明，也不代表状态已经达到 DECIDED。
 
 ## 7. Owner 边界与跨域关联
 

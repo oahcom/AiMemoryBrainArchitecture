@@ -261,6 +261,24 @@ ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`
 
 **Reinstatement（撤销后恢复）— DECIDED:** Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活、重新激活或覆盖旧 Revision / Claim。恢复不得沿用旧实体的 provenance 作为新授权依据。
 
+### 撤销与仅追加恢复
+
+状态：DECIDED
+
+Phase 1 禁止通过恢复或重新激活先前的权威状态来重新建立已撤销的身份、Revision 或 Claim。
+
+撤销后的恢复 MUST 创建具有新来源证明的新 Revision 或 Claim。
+
+新 Revision 或 Claim MUST 具有独立身份，并 MUST 追加到权威历史记录中。
+
+MUST NOT 通过修改、重新激活或重用已撤销记录来逆转撤销操作。
+
+所有恢复操作 MUST 保持严格的仅追加历史和单调 epoch 校验。
+
+ActorRef 和 ScopeRef 是 actor 与 scope 身份的权威强类型；已经合并的 memory-domain 和 memory-authorization 单调 epoch 校验实现构成相应的 Phase 1 实现权威。
+
+外部联邦和详细的密钥轮换机制仍属于 Phase 2 演进候选项。
+
 ### 11. Revocation handle and linearization
 
 A revocation handle MUST bind exactly one target type and target identifier, issuer, policy domain, PermissionEpoch and authoritative revocation event sequence number. The target pair MUST resolve to the revoked Principal, ProducerIdentity, delegation, grant, resource/action permission, external recipient permission, Adapter capability registration or session/task/environment binding; the issuer MUST identify the authoritative event issuer, the domain and epoch the affected authorization generation, and the sequence number that event in that issuer's ordered domain stream.

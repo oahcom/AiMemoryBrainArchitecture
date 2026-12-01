@@ -84,7 +84,25 @@ stateDiagram-v2
  Verified --> Retracted: verification invalidated
 ~~~
 
-Transitions are append-only status revisions/events. **OPEN:** whether reinstatement is allowed. Candidate rule: create a new Claim linked by correction/reinstatement semantics rather than mutate a retracted Claim.
+Transitions are append-only status revisions/events.
+
+### Revocation and Append-Only Recovery
+
+Status: DECIDED
+
+Reinstatement of a revoked identity, Revision, or Claim by restoring or reactivating its previous authoritative state is forbidden in Phase 1.
+
+Recovery after revocation MUST create a new Revision or Claim with new provenance.
+
+The new Revision or Claim MUST have a distinct identity and MUST be appended to the authoritative history.
+
+Revocation MUST NOT be reversed by mutating, reactivating, or reusing the revoked record.
+
+All recovery operations MUST preserve strictly append-only history and monotonic epoch validation.
+
+ActorRef and ScopeRef are the authoritative strong types for actor and scope identity, and the merged memory-domain and memory-authorization monotonic epoch validation implementations establish the corresponding Phase 1 implementation authority.
+
+External federation and detailed key-rotation mechanisms remain Phase 2 evolution candidates.
 
 ## 3. Intent, plan, prediction, and outcome
 
@@ -199,7 +217,7 @@ Time metadata can expose routines and location patterns; apply scope and permiss
 
 ## 12. Open decisions and interfaces
 
-- **OPEN:** fuzzy-time representation and claim reinstatement.
+- **OPEN:** fuzzy-time representation.
 - **CANDIDATE:** bitemporal query contract: valid at T, known by T2.
 - **TO_VALIDATE:** confidence calibration, evidence strength rubric, source trust maintenance.
 - Compiler supplies modality, source type, derivation method, and time provenance.

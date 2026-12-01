@@ -89,7 +89,25 @@ stateDiagram-v2
  Verified --> Retracted: verification invalidated
 ```
 
-状态转换以追加方式记录修订/事件。**OPEN：** 是否允许恢复已撤回命题。候选规则：创建具有 Correction/Reinstatement 语义的新 Claim 并关联原 Claim，而不是修改 Retracted Claim 本身。
+状态转换以追加方式记录修订/事件。
+
+### 撤销与仅追加恢复
+
+状态：DECIDED
+
+Phase 1 禁止通过恢复或重新激活先前的权威状态来重新建立已撤销的身份、Revision 或 Claim。
+
+撤销后的恢复 MUST 创建具有新来源证明的新 Revision 或 Claim。
+
+新 Revision 或 Claim MUST 具有独立身份，并 MUST 追加到权威历史记录中。
+
+MUST NOT 通过修改、重新激活或重用已撤销记录来逆转撤销操作。
+
+所有恢复操作 MUST 保持严格的仅追加历史和单调 epoch 校验。
+
+ActorRef 和 ScopeRef 是 actor 与 scope 身份的权威强类型；已经合并的 memory-domain 和 memory-authorization 单调 epoch 校验实现构成相应的 Phase 1 实现权威。
+
+外部联邦和详细的密钥轮换机制仍属于 Phase 2 演进候选项。
 
 ## 3. Intent、Plan、Prediction 与 Outcome
 
@@ -207,7 +225,7 @@ Epistemic 变更采用追加修订/事件。并发的验证、撤回和争议操
 
 ## 12. 开放决策与接口
 
-- **OPEN：** 模糊时间表示和 Claim 恢复机制。
+- **OPEN：** 模糊时间表示。
 - **CANDIDATE：** 双时态查询契约：在 T 时有效，并且在 T2 时已知。
 - **TO_VALIDATE：** Confidence 校准、Evidence Strength 评估规则、来源 Trust 维护。
 - Compiler 提供 Modality、来源类型、派生方法和时间来源链。

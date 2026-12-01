@@ -238,6 +238,24 @@ ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`
 
 **Reinstatement（撤销后恢复）— DECIDED:** Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活、重新激活或覆盖旧 Revision / Claim。恢复不得沿用旧实体的 provenance 作为新授权依据。
 
+### Revocation and Append-Only Recovery
+
+Status: DECIDED
+
+Reinstatement of a revoked identity, Revision, or Claim by restoring or reactivating its previous authoritative state is forbidden in Phase 1.
+
+Recovery after revocation MUST create a new Revision or Claim with new provenance.
+
+The new Revision or Claim MUST have a distinct identity and MUST be appended to the authoritative history.
+
+Revocation MUST NOT be reversed by mutating, reactivating, or reusing the revoked record.
+
+All recovery operations MUST preserve strictly append-only history and monotonic epoch validation.
+
+ActorRef and ScopeRef are the authoritative strong types for actor and scope identity, and the merged memory-domain and memory-authorization monotonic epoch validation implementations establish the corresponding Phase 1 implementation authority.
+
+External federation and detailed key-rotation mechanisms remain Phase 2 evolution candidates.
+
 ### 11. Revocation handle and linearization
 
 A revocation handle MUST bind exactly one target type and target identifier, issuer, policy domain, PermissionEpoch and authoritative revocation event sequence number. The target pair MUST resolve to the revoked Principal, ProducerIdentity, delegation, grant, resource/action permission, external recipient permission, Adapter capability registration or session/task/environment binding; the issuer MUST identify the authoritative event issuer, the domain and epoch the affected authorization generation, and the sequence number that event in that issuer's ordered domain stream.
