@@ -4,7 +4,7 @@ class: CODE/ARCH
 risk: R2
 risk_rationale: "Defines the ordering scope of canonical commits and centralizes SQLite sequence allocation across direct commits and prepared-version publication. Incorrect allocation could cause duplicate, regressing, or misleading change cursors; the change is bounded to the existing storage transaction boundary and preserves the established list_changes cursor contract."
 status: DISPATCHED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED

@@ -63,11 +63,16 @@ Not run / not claimed:
 - Independent exact-Head review: PENDING.
 - Acceptance authority: NOT_ASSIGNED.
 - Owner acceptance: not asserted.
-- Branch push: not yet performed.
-- Pull request: not yet opened; the PR number is not yet available.
-- Merge: not performed or claimed.
+- Branch push: performed; branch `feat/aid-commit-sequence-scope` is pushed at head `279fb451334e2e0a24c65503d3ee9d64f1899801`.
+- Base update: `main` was merged into the branch by merge commit `0673df57f`, whose parent includes `2dde1c8ab`.
+- Pull request: opened as [#2015](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2015), titled `feat(storage): define authority-wide canonical commit sequence`; not merged.
+- A claim: created for AID-2026-525 at `refs/heads/aid-claims/AID-2026-525`; create 201; claim commit `66aad847e05aae89db60940e1c4e396a387c1a4e`.
+- B projection: repaired; result reported as `CLAIMED AID-2026-525; existing A authority; B projection updated`.
+- CI at head `279fb4513`: `pass=1 / pending=31 / fail=0`. All 31 required contexts are `QUEUED` because no GitHub Actions runner is available; this is not a CI pass.
+- Earlier CI run at head `0673df57f` had 12 failures before the A claim was created, including `Work item ID claim` reporting `UNCLAIMED_ID AID-2026-525`; the claim-related finding has since been addressed by the A claim.
 - No tracking issue was created or referenced for this work item.
+- Merge and Owner acceptance are not claimed.
 
 ## Evidence boundary
 
-This record captures the targeted crate test result and the implementation state reported for this session. It does not establish workspace-wide validation, formatting or lint cleanliness, CI success, independent review, merge, or Owner acceptance.
+This record captures the final implementation state and the validation results reported for the current branch head. Local validation passed: `cargo test -p memory-storage-sqlite` (62 unit tests and 6 integration tests, 0 failed), `cargo test -p brain-cli`, `cargo test --workspace`, `cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings`, and `cargo fmt --all -- --check`. Repository checks also passed: `check_repository_hygiene.py --head-tree-only` (0 violations), `check_line_endings.py`, `check_markdown_link_integrity.py`, and `check_work_item_registry.py`. `check_work_item_documentation_links.py` reports only the pre-existing AID-2026-545 finding covered by the baseline. CI at head `279fb4513` is not complete: 1 context passed, 31 required contexts remain queued, and none failed. This record does not establish CI success, independent exact-Head review, merge, or Owner acceptance.
