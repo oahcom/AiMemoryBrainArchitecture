@@ -6,10 +6,19 @@ contexts: main can remain red without blocking merges, and the debt is never
 repaid. This gate inspects the base commit's latest check runs and permits
 only explicitly dated exemptions.
 
-Incomplete observations are never evidence of an unhealthy base. In
-particular, rate limits, connection failures, malformed responses, empty
-results, and truncated pagination must produce INCOMPLETE rather than
-VIOLATION or PASS.
+Incomplete observations are never evidence of an unhealthy base. INCOMPLETE
+and VIOLATION are mutually exclusive verdicts: rate limits, connection
+failures, malformed responses, empty results, and truncated pagination must
+produce INCOMPLETE rather than VIOLATION or PASS. Only a complete, non-empty
+observation can establish a health verdict.
+
+Intentional deviation from issue #1925 item 5, effective 2026-12-01:
+the 5/15/45-second retry and sleep sequence is deliberately omitted.
+Actions tokens have repository-wide quotas, and rate-limit responses cannot
+reasonably recover within those delays. Retrying amplifies shared quota
+consumption and misrepresents an unavailable observation as recoverable.
+HTTP 403 rate limits and connection failures therefore produce INCOMPLETE
+after a single request, with stable reason codes.
 
 Exit codes:
     0: The base branch is healthy, including valid dated exemptions.
@@ -269,12 +278,20 @@ def _fetch_check_runs(
             30,
         )
     except Exception as exc:
+        # Intentional deviation from issue #1925 item 5, effective
+        # 2026-12-01: connection failures are single-attempt INCOMPLETE;
+        # retrying would consume shared repository quota without
+        # establishing that a subsequent observation can succeed.
         raise IncompleteVerdict(
             "API_CONNECTION_ERROR",
             _safe_detail(exc),
         ) from exc
 
     if status == 403 and b"rate limit" in body.lower():
+        # Intentional deviation from issue #1925 item 5, effective
+        # 2026-12-01: omit 5/15/45-second retries and sleep because
+        # repository-wide Actions quotas cannot recover within those
+        # delays; retries amplify shared quota consumption.
         raise IncompleteVerdict(
             "API_RATE_LIMIT",
             "HTTP_403",

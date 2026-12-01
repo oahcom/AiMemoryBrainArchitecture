@@ -3,13 +3,17 @@
 # Remove an entry in the change that observes its check green; a stale entry is a violation.
 #
 # Every entry is tied to an existing ownership carrier and a repayment work item.
-# These entries cover only the four externally owned failures observed on
+# These entries cover only the three externally owned failures observed on
 # main@d448fd6f657c70e6748870745848e81989e65983 on 2026-12-01.
 # They do not exempt Base branch health itself or incomplete observations.
 #
 # PR #1970 carries the dated debt registration.
 # PR #2038 addresses the self-triggering push evaluation defect.
 # PR #2055 addresses required-context drift baseline alignment.
+#
+# Repository hygiene is deliberately not exempted. S4 has corrected the
+# REVIEW_EVIDENCE_REFS_INVALID finding in AID-2026-517 on its branch.
+# Keep the exemption removed so it cannot become stale after S4 is merged.
 
 entries:
   - context: "Protection fingerprint"
@@ -19,11 +23,6 @@ entries:
 
   - context: "Audit red required merges"
     reason: "Externally owned required-merge audit failure; repayment and dated exemption tracked by PR #1970."
-    work_item_id: "AID-2026-514"
-    expires_on: "2026-12-08"
-
-  - context: "Repository hygiene (hard gate)"
-    reason: "Externally owned repository hygiene self-check failure; repayment and dated exemption tracked by PR #1970."
     work_item_id: "AID-2026-514"
     expires_on: "2026-12-08"
 
