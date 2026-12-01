@@ -1,0 +1,110 @@
+work_item_id: AID-2026-572
+title: "Order authorization timestamps by instant and accept sub-second decision lifetimes"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  Timestamp comparison decides whether an authorization decision or capability has expired. String
+  ordering of variable-precision RFC 3339 fractions can accept an expired capability or reject a live
+  one. The change is confined to the `Timestamp` comparison in the standalone memory-authorization
+  crate and its unit tests; it does not change stored timestamp text, the accepted wire format, scope
+  or epoch enforcement, or any other crate.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "0a8d3a597fde21478772107cafc04c729f47b290"
+tracking_issue: "#1968"
+prompt_file: "14-ai-development/work-items/AID-2026-572/prompt-v1.md"
+prompt_sha256: "60dcb77276d58d85e806d2922c631adbb7fd48408dbef100fd5faa370682cf75"
+prompt_file_blob_sha: "141f67805c811a0acf4444cebfafd65c7630b4c7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make `memory_authorization::Timestamp` compare by the instant it denotes instead of by its raw
+    string, so that expiry checks and decision-lifetime validation agree with the accepted
+    variable-precision RFC 3339 form.
+  in_scope:
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-572/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the accepted timestamp wire format or the stored text of a Timestamp."
+    - "Changing memory-domain timestamp validation or any other shared crate."
+    - "Changing scope, epoch, revocation, replay or capability enforcement."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "`Timestamp` MUST order by instant, so 12:00:00.9Z sorts after 12:00:00.10Z."
+    - "Two spellings of the same instant MUST compare equal."
+    - "`AuthorizationDecision::new` MUST accept a decision whose expiry is later than issuance even when the two are in the same second."
+    - "A capability MUST be valid immediately before its expiry and expired at the exact expiry instant."
+    - "The change MUST NOT alter the accepted timestamp syntax or stored timestamp text."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-authorization: 26 passed, 0 failed, 0 ignored; the four new tests run in that count."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-authorization --all-targets -- -D warnings: success, no warnings. cargo fmt -p memory-authorization --check: clean."
+    verification_status: VERIFIED
+  - type: defect_record
+    description: "Before the change, `Timestamp` derived `Ord` from the raw string, so `AuthorizationDecision::new` compared `expires_at <= issued_at` lexically and `Timestamp::is_expired_at` compared `now >= self` lexically."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-572/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-572/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-572/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1968"
+    implementing_ai_session: "6b0e5a7f-61e4-83ec-93f9-1458a93098bc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-572/prompt-v1.md"
+    executed_prompt_sha256: "60dcb77276d58d85e806d2922c631adbb7fd48408dbef100fd5faa370682cf75"
+    executed_prompt_bytes: 2149
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-572/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    `Timestamp` now implements `PartialEq`, `Eq`, `PartialOrd` and `Ord` by instant: the second part is
+    compared as text (fixed width) and the fractional part is compared digit by digit at equal
+    precision after trailing-zero normalisation, so equivalent spellings compare equal. The derived
+    `Eq`/`Ord`/`PartialEq`/`PartialOrd` were removed. Four regression tests were added. Local
+    `cargo test -p memory-authorization` reports 26 passed, 0 failed; clippy and fmt are clean.
+    Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-authorization/src/lib.rs"
+  tests:
+    - "PASS: timestamp_order_compares_fractional_seconds_numerically."
+    - "PASS: timestamp_order_treats_equivalent_fractional_forms_as_equal."
+    - "PASS: authorization_decision_accepts_subsecond_positive_lifetime."
+    - "PASS: capability_expires_at_exact_fractional_boundary."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

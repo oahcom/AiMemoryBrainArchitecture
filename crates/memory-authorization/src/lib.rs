@@ -12,6 +12,7 @@ use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
@@ -187,7 +188,7 @@ impl AuthorizationResourceRef {
 // Timestamp
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 pub struct Timestamp(String);
 
 impl Timestamp {
@@ -211,6 +212,53 @@ impl Timestamp {
 }
 
 // ---------------------------------------------------------------------------
+impl PartialEq for Timestamp {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Timestamp {}
+
+impl PartialOrd for Timestamp {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Timestamp {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let left = self.0.strip_suffix('Z').unwrap_or(&self.0);
+        let right = other.0.strip_suffix('Z').unwrap_or(&other.0);
+
+        let (left_seconds, left_fraction) = left.split_once('.').unwrap_or((left, ""));
+        let (right_seconds, right_fraction) = right.split_once('.').unwrap_or((right, ""));
+
+        match left_seconds.cmp(right_seconds) {
+            Ordering::Equal => {}
+            ordering => return ordering,
+        }
+
+        // Fractions are decimal digits, so compare them at equal precision.
+        // Trailing zeroes do not change the represented instant.
+        let left_fraction = left_fraction.trim_end_matches('0').as_bytes();
+        let right_fraction = right_fraction.trim_end_matches('0').as_bytes();
+        let precision = left_fraction.len().max(right_fraction.len());
+
+        for index in 0..precision {
+            let left_digit = left_fraction.get(index).copied().unwrap_or(b'0');
+            let right_digit = right_fraction.get(index).copied().unwrap_or(b'0');
+
+            match left_digit.cmp(&right_digit) {
+                Ordering::Equal => {}
+                ordering => return ordering,
+            }
+        }
+
+        Ordering::Equal
+    }
+}
+
 // Operations
 // ---------------------------------------------------------------------------
 
@@ -1531,6 +1579,80 @@ mod tests {
                 &CapabilityReplayGuard::new(),
             ),
             Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    #[test]
+    fn timestamp_order_compares_fractional_seconds_numerically() {
+        let later = Timestamp::new("2026-11-27T12:00:00.9Z").unwrap();
+        let earlier = Timestamp::new("2026-11-27T12:00:00.10Z").unwrap();
+
+        assert!(later > earlier);
+    }
+
+    #[test]
+    fn timestamp_order_treats_equivalent_fractional_forms_as_equal() {
+        let short = Timestamp::new("2026-11-27T12:00:00.1Z").unwrap();
+        let long = Timestamp::new("2026-11-27T12:00:00.10Z").unwrap();
+
+        assert_eq!(short, long);
+        assert_eq!(short.cmp(&long), std::cmp::Ordering::Equal);
+    }
+
+    #[test]
+    fn authorization_decision_accepts_subsecond_positive_lifetime() {
+        let decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("memory-subsecond-lifetime"),
+            scopes(&["scope-A"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("subsecond-positive-lifetime"),
+            PolicyRef::new("test-policy").unwrap(),
+            audience(),
+            Timestamp::new("2026-11-27T12:00:00.1Z").unwrap(),
+            Timestamp::new("2026-11-27T12:00:00.2Z").unwrap(),
+            true,
+        );
+
+        assert!(decision.is_ok());
+    }
+
+    #[test]
+    fn capability_expires_at_exact_fractional_boundary() {
+        let decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("memory-fractional-expiry"),
+            scopes(&["scope-A"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("fractional-expiry-boundary"),
+            PolicyRef::new("test-policy").unwrap(),
+            audience(),
+            Timestamp::new(NOW).unwrap(),
+            Timestamp::new("2026-11-27T12:00:00.10Z").unwrap(),
+            true,
+        )
+        .unwrap();
+        let cap = VerifiedAuthorization::from_authority_decision(decision).into_capability();
+        let target = target("memory-fractional-expiry", &["scope-A"]);
+
+        let mut before_expiry = TestAuthority::new();
+        before_expiry.now = Timestamp::new("2026-11-27T12:00:00.09Z").unwrap();
+
+        assert_eq!(
+            validate(&cap, &target, &before_expiry, &CapabilityReplayGuard::new(),),
+            Ok(())
+        );
+
+        let mut at_expiry = TestAuthority::new();
+        at_expiry.now = Timestamp::new("2026-11-27T12:00:00.10Z").unwrap();
+
+        assert_eq!(
+            validate(&cap, &target, &at_expiry, &CapabilityReplayGuard::new(),),
+            Err(AuthorizationError::DecisionExpired)
         );
     }
 }
