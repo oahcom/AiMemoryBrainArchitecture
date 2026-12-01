@@ -10,7 +10,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "Implementation behavior and local test measurements are coordinator-reported. The session identifier is supplied; original platform-transmitted prompt bytes and prompt provenance are not independently verified."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-703 Session Evidence
+# AID-2026-792 Session Evidence
 
 ## Session role / use case
 
@@ -36,7 +36,7 @@ not independently verified.
 
 The task snapshot is recorded at:
 
-`14-ai-development/work-items/AID-2026-703/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-792/prompt-v1.md`
 
 The authorized task required, for
 `crates/memory-event-store-sqlite/src/forget_fence.rs`:

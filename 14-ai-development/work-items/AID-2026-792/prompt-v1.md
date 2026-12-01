@@ -1,4 +1,23 @@
-# AID-2026-703 — Authorized task (v1)
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Task snapshot records the authorized scope and coordinator-reported measurements. Original platform-transmitted prompt bytes and provenance are not independently verified; the document_metadata block is a repository-required wrapper around the executed snapshot body."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  steward: "Architecture Governance"
+---
+# AID-2026-792 — Authorized task (v1)
 
 Eliminate the SQLite ForgetFence sequence fork so **D is the sole logical
 Fence/Cursor issuer** and Storage only persists and validates D-issued values.
