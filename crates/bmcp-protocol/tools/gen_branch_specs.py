@@ -13,6 +13,7 @@ Do not edit the generated file by hand.
 """
 import json
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,7 @@ SCHEMA = os.path.join(
     REPO, "08-bmcp-protocol", "schemas", "bmcp.coc-jf10-unified-1.2.17.schema.json"
 )
 OUT = os.path.join(CRATE, "src", "unified_1_2_17_specs.rs")
+TMP = OUT + ".tmp"
 
 
 def rust_str(value):
@@ -77,8 +79,40 @@ def parse_condition(path, node):
     }
 
 
+def write_atomic(content):
+    """Format a same-directory temporary file before atomically replacing OUT."""
+    try:
+        with open(TMP, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content)
+
+        subprocess.run(
+            ["rustfmt", "--edition", "2021", TMP],
+            check=True,
+            shell=False,
+        )
+
+        os.replace(TMP, OUT)
+
+    except BaseException:
+        try:
+            os.unlink(TMP)
+        except FileNotFoundError:
+            pass
+        raise
+
+    finally:
+        # Also clean up if interruption or an unexpected failure occurs
+        # outside the explicitly handled operations.
+        try:
+            os.unlink(TMP)
+        except FileNotFoundError:
+            pass
+
+
 def main():
-    schema = json.load(open(SCHEMA, encoding="utf-8"))
+    with open(SCHEMA, encoding="utf-8") as handle:
+        schema = json.load(handle)
+
     defs = schema["$defs"]
 
     lines = []
@@ -127,14 +161,18 @@ def main():
         ref = branch["allOf"][0]["$ref"]
         if not ref.startswith("#/$defs/"):
             raise SystemExit("non-local ref: %s" % ref)
-        envelope = defs[ref[len("#/$defs/"):]]
+        envelope = defs[ref[len("#/$defs/") :]]
         envelope_required = list(envelope["required"])
         if seen_envelope is None:
             seen_envelope = envelope_required
         elif envelope_required != seen_envelope:
             raise SystemExit("envelope required varies across branches")
 
-        inline = [part for part in branch["allOf"][1:] if "required" in part or "properties" in part]
+        inline = [
+            part
+            for part in branch["allOf"][1:]
+            if "required" in part or "properties" in part
+        ]
         branch_required = []
         declared = list(envelope["properties"].keys())
         enums = []
@@ -162,10 +200,12 @@ def main():
         block.append("    BranchSpec {\n")
         block.append("        message_type: %s,\n" % rust_str(message_type))
         block.append(
-            "        envelope_required: %s,\n" % rust_list([rust_str(f) for f in envelope_required], 8)
+            "        envelope_required: %s,\n"
+            % rust_list([rust_str(f) for f in envelope_required], 8)
         )
         block.append(
-            "        branch_required: %s,\n" % rust_list([rust_str(f) for f in branch_required], 8)
+            "        branch_required: %s,\n"
+            % rust_list([rust_str(f) for f in branch_required], 8)
         )
         block.append("        declared: %s,\n" % rust_list([rust_str(f) for f in declared], 8))
         if enums:
@@ -224,10 +264,12 @@ def main():
     lines.append("];\n")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write("".join(lines))
+    write_atomic("".join(lines))
 
-    print("wrote %s (%d bytes, %d branches)" % (OUT, os.path.getsize(OUT), len(schema["oneOf"])))
+    print(
+        "wrote %s (%d bytes, %d branches)"
+        % (OUT, os.path.getsize(OUT), len(schema["oneOf"]))
+    )
 
 
 if __name__ == "__main__":
