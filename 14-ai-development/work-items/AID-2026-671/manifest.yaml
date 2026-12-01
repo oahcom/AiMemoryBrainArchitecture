@@ -1,0 +1,104 @@
+work_item_id: AID-2026-671
+title: "Bind payload claims to the authenticated authorization context"
+class: AUTHZ/SECURITY
+risk: R2
+risk_rationale: >-
+  Section 10 of the principal/actor/authorization contract is the guard that stops a payload from
+  asserting its own identity. Without an executable check, a producer, adapter, tenant, project,
+  environment or issuer string is accepted on its own authority. The change is confined to the
+  memory-authorization crate and its inline tests.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#2066"
+prompt_file: "14-ai-development/work-items/AID-2026-671/prompt-v1.md"
+prompt_sha256: "01415c8903643b746413adeeded321d20b311d35335effa1345284922a7fa7bf"
+prompt_file_blob_sha: "046bc9dd18618acd8add565ecd60c032d75a0ef5"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the payload-claim rule executable: compare every claim dimension with the authenticated
+    context, fail closed on anything that cannot be compared, and keep a match from standing in for
+    signature/session verification.
+  in_scope:
+    - "crates/memory-authorization/src/binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-671/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing memory-domain or any other crate."
+    - "Wiring compare_claims into an adapter, transport or service boundary."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Defining ActorRef/ScopeRef wire or domain types, which B owns."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-authorization: 28 passed, 0 failed (22 pre-existing + 6 new binding_* tests)."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0, no warnings. cargo fmt -p memory-authorization -- --check: exit 0, no diff."
+    verification_status: VERIFIED
+  - type: size_budget
+    description: "git diff --numstat over crates/: 400 insertions, 0 deletions (393 binding.rs + 7 lib.rs)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-671/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-671/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-671/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/binding.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2066"
+    implementing_ai_session: "9router/hermes (opencode 2.4 subagent, M08 partition executor)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-671/prompt-v1.md"
+    executed_prompt_sha256: "01415c8903643b746413adeeded321d20b311d35335effa1345284922a7fa7bf"
+    executed_prompt_bytes: 2753
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-671/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Payload claim binding added: seven compared dimensions, a transport-only authenticated context,
+    fail-closed handling for unknown fields, absent claims, blank/wildcard values and absent
+    authenticated dimensions, and a rejection record limited to decision, field name and correlation
+    id. Six inline tests cover the six contract semantics.
+  files_changed:
+    - "crates/memory-authorization/src/binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+  tests:
+    - "PASS: binding_every_dimension_is_compared_and_audited."
+    - "PASS: binding_matching_claims_are_accepted_but_not_credentials."
+    - "PASS: binding_missing_or_wildcard_claim_fails_closed."
+    - "PASS: binding_missing_authenticated_dimension_fails_closed."
+    - "PASS: binding_caller_constructed_actor_ref_is_not_identity."
+    - "PASS: binding_unknown_claim_field_and_blank_correlation_are_rejected."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
