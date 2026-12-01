@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED semantics unless marked otherwise). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 24ed93dcd5c3a27bcb79bb434b3c8ea8361cbc89."
+      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED semantics unless marked otherwise). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 24ed93dcd5c3a27bcb79bb434b3c8ea8361cbc89. Translation mirror of 02-domain-model/core-entities.md. The Phase 3.6 / 3.8 constraint sections that #1988 delivered here first are now backfilled into that canonical source."
     usage_status: Active
     modification_status: Modified
     supersession:

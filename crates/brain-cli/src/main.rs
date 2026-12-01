@@ -1031,7 +1031,8 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
 
 fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     use memory_event_store_sqlite::authoritative_fence::{
-        AuthoritativeForgetFence, AuthorityRestoreGate,
+        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
+        D_AUTHORITY_ISSUER,
     };
 
     let mut fence_path = None;
@@ -1074,13 +1075,30 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
     let fence =
         AuthoritativeForgetFence::open(&fence_path).map_err(|error| format!("{error:?}"))?;
 
+    // The fence is per namespace, so the operator-declared D generation and I
+    // epoch are applied to every namespace that carries a projection. Storage
+    // supplies the cursor and digest it already holds; it never invents them.
+    let required_projections = fence
+        .projections()
+        .map_err(|error| format!("{error:?}"))?
+        .into_iter()
+        .map(|stored| AuthoritativeFenceProjection {
+            namespace_key: stored.namespace_key,
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: required_d_fence_generation,
+            d_commit_cursor: stored.d_commit_cursor,
+            i_permission_epoch: required_i_permission_epoch,
+            reason_digest: stored.reason_digest,
+        })
+        .collect();
+
     let purged = fence
         .restore_backup_with_gate(
             &backup_path,
             &live_path,
             &AuthorityRestoreGate {
-                required_d_fence_generation,
-                required_i_permission_epoch,
+                required_targets: Vec::new(),
+                required_projections,
             },
         )
         .map_err(|error| format!("{error:?}"))?;

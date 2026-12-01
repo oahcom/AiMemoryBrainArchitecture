@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "d53b6ed82c75daf6cf62d6fbcebe9b8c6075317766d997fed3a4d60d3bcab4ae"
+        value: "9fb9f8668570326ccc026d39222bdd1f342000a2caa56830139ba9164aeb067b"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -119,7 +119,11 @@ Forgotten 对内容身份而言是终态。如果以后再次提供相同信息�
 
 ### Archived → Active
 
-需要明确的恢复授权、重新验证 Scope/Evidence/当前有效性，以及新的 Version 或 Lifecycle Event。禁止静默重新激活。
+恢复要求显式的恢复授权，并重新验证 Scope、证据与当前有效性，同时产生新版本或生命周期事件。
+
+**DECIDED（Phase 1）：** 禁止静默恢复。不得通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史记录 MUST 严格保持 append-only，不得通过生命周期状态变更覆盖或抹除历史。
+
+`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，只能创建具有新 Memory 身份和新 provenance 的全新 Memory；原已遗忘 Memory 及其历史证据 MUST 保持不变。
 
 ## 5. Claim 认知生命周期
 

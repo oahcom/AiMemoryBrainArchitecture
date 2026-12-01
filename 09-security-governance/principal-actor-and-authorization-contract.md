@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "28bcee2ad71f75e4ec2f4a99e8b492fc0684284a5ebe941f3fc69262ee2d1b60"
+        value: "fd85f7de612398ecb5ce6813eba7037848402ee87e65fe4e745ea562a706780a"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -52,10 +52,10 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- Status: **DECIDED**
-- ActorRef / ScopeRef 的强类型定义与引用语义，以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入实现为权威基准。
-- Epoch 必须满足单调性校验；授权判定必须使用当前有效 Epoch，禁止以旧 Epoch、过期授权或本地缓存状态覆盖权威判定。
-- Phase 1 不再以 B/H 联合审批作为上述强类型及 Epoch 核心语义的冻结前置条件。
+- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST use the strong types and reference semantics already merged in `crates/memory-domain` and `crates/memory-authorization` as the authoritative implementation baseline.
+- **DECIDED (Phase 1):** `PermissionEpoch` MUST be validated monotonically. Epoch regression MUST be rejected.
+- **DECIDED (Phase 1):** Authorization decisions MUST use the current valid epoch. Older epochs, expired authorization, and local caches MUST NOT override current authoritative authorization state.
+- **CANDIDATE (Phase-2):** External identity federation, credential formats, key rotation, cross-domain trust, and deployment consistency SLAs remain Phase 2 evolution items and MUST NOT block Phase 1.
 - Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
 
 ## 1. Identity model
@@ -117,7 +117,7 @@ A request carries a resolved scope tuple, not an arbitrary list of strings:
 
 `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`
 
-Not every operation requires every dimension. Each action/resource class declares required dimensions. Missing required dimension is DENY/INDETERMINATE, never a wildcard.
+**DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class. Required dimensions MUST NOT be inferred from the required scope set, target-construction parameters, or a scope list supplied by the caller. Any resource class declared as environment-dependent MUST include the `environment` dimension. A missing, undeclared, or ambiguous required-dimension declaration or binding MUST result in DENY/INDETERMINATE. Missing dimensions MUST NOT be treated as wildcards.
 
 | Dimension | Meaning | Binding source |
 |---|---|---|
@@ -130,7 +130,7 @@ Not every operation requires every dimension. Each action/resource class declare
 | session | session isolation | authenticated session binding, expiring |
 | environment | world/save/simulation/tenant environment | authoritative Environment registry / authenticated environment adapter |
 
-The tuple is a set of typed bindings with provenance and validity, not a positional wire schema. Environment must be bound whenever a Memory, Event, action or query is environment-dependent. An environment label supplied only in free text is insufficient.
+**DECIDED:** The tuple is a set of strongly typed bindings carrying provenance and validity, not a positional wire schema. Every binding MUST record its authenticated source, which MUST be one of: authenticated tenant membership, authenticated subject, registered project membership, registered Agent Principal, workload credential, task issuance, session binding, or environment registry. A scope declaration from an unauthenticated source MUST result in DENY. Identity asserted by the payload is only a claim to be compared against authenticated identity and MUST NOT substitute for authentication. Validity MUST be determined from the authoritative registry's `active`, `suspended`, `closed`, or `revoked` state; inability to establish validity MUST result in DENY. The `tenant` dimension MUST derive its value from the tenant field of the Environment Scope. `ScopeKind` is a closed eight-kind enumeration and MUST NOT be extended with a `Tenant` kind.
 
 ### 2.1 Ownership Scope and applicability Scope
 
@@ -261,22 +261,21 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **DECIDED INT-P0-02（Phase 1 类型与授权语义）:** ActorRef / ScopeRef 使用强类型；ScopeRef 的引用语义及授权边界以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。Epoch 使用单调校验，授权判定必须基于当前有效 Epoch。上述核心语义不再处于 OPEN。
-- H transport binding、外部身份联邦及跨域信任协议属于 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **CANDIDATE (Phase-2):** exact issuer federation、外部 credential federation format、key management、跨域 trust、epoch partitioning 的部署细节及跨域 consistency SLA，待后续安全工程与部署威胁评估冻结；不阻塞 Phase 1。Phase 1 ActorRef / ScopeRef 强类型及 Epoch 单调性仍以 `crates/memory-domain`、`crates/memory-authorization` 为权威。
-- **DECIDED:** B 的 ActorRef / ScopeRef 强类型语义以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准；Epoch 单调性校验及基于当前有效 Epoch 的授权判定一并冻结。Phase 1 不再将其列为待协调的 Candidate。
+- **CANDIDATE (Phase-2):** External issuer federation, credential formats, key rotation and KMS, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. These items MUST NOT block Phase 1 baseline freeze or integration.
+- **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
 
 ---
 
 ## Phase 3 targeted remediation — authenticated identity and permission binding
 
-**Status: DECIDED — Phase 1 ActorRef / ScopeRef / Epoch / authorization semantics.**
+**Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance and PermissionEpoch invalidation; CANDIDATE (Phase-2) for external issuer federation and key rotation.**
 
-ActorRef、ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch，并在受保护边界执行重新授权。
+The Phase 1 decisions use the same authoritative baseline defined in this document's B3 and B4 sections: the merged strong types and reference semantics in `crates/memory-domain` and `crates/memory-authorization`, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation.
 
-H transport binding、外部身份联邦、密钥轮换及跨域信任协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and key-rotation details remain Phase 2 evolution items.
 
 ### 9. Cross-module identity binding
 
