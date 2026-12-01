@@ -88,14 +88,25 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
 
 review:
-  status: NOT_ASSIGNED
-  note: "Independent review has not been recorded. Section 9 of the standard requires an exact-Head governance review for changes to it; that review is the next action and is not claimed here."
-
-# ---------------------------------------------------------------------------
-# AC2 of Issue #262 requires the risk assessment itself to be answerable. This
-# entry names the Issue; it does not claim the Issue's declaration state.
-# ---------------------------------------------------------------------------
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: "Independent review has not been recorded. Section 9 of the standard requires an exact-Head governance review for changes to it; that review is the next action and is not claimed here."
+  # 
+  # # ---------------------------------------------------------------------------
+  # # AC2 of Issue #262 requires the risk assessment itself to be answerable. This
+  # # entry names the Issue; it does not claim the Issue's declaration state.
+  # # ---------------------------------------------------------------------------
+  # 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs:

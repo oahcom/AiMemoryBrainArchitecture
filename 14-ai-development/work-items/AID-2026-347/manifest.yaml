@@ -128,11 +128,22 @@ acceptance_criteria:
     expected_result: "41 + 27 + 7 tests pass; both scripts import only the standard library."
 
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    Independent review has not been assigned or recorded. No independent
-    reviewer approval or review completion is claimed.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     Independent review has not been assigned or recorded. No independent
+  #     reviewer approval or review completion is claimed.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""
