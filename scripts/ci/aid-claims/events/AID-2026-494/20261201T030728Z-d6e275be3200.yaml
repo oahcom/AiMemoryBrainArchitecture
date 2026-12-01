@@ -1,0 +1,10 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T030728Z-d6e275be3200
+work_item_id: AID-2026-494
+actor: oahcom
+created_at: '2026-12-01T03:07:28Z'
+reason: 'PR #1906 and #1910 were superseded; this is the active delivery PR for AID-2026-494.'
+related_pr: 1912
+claim_ref_sha: 42cdb8ed5e7e236f61d96e7990ca194e4a65f7ae
+repository: oahcom/AiMemoryBrainArchitecture
