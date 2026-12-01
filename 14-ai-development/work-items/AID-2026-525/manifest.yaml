@@ -1,0 +1,131 @@
+schema_version: "2"
+work_item_id: AID-2026-525
+title: "Close OPEN-RECOMPILE-01 and implement root-identity recompile semantics"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Changes compiler admission semantics for explicit recompile while fixing the root ProducerWorkItemId as the sole barrier identity; a wrong identity rule would either split barrier accounting or let a recompile evade an existing fence."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f299f8221"
+tracking_issue: ""
+prompt_file: "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+prompt_sha256: "a37757c6cdba09c6868af22a92173a23d1df06e4f343f339998e8fc0001bb5e9"
+prompt_file_blob_sha: "1ad59618408558c8a9a3688b78928d284c53f1d8"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Resolve OPEN-RECOMPILE-01 as NO and implement recompile using the original root ProducerWorkItemId as the sole barrier identity, without creating an independent child ProducerWorkItemId or a new producer admission."
+  in_scope:
+    - "Define the recompile identity and lineage contract."
+    - "Implement MemoryCompiler::recompile and its validation rules."
+    - "Persist recompile lineage with an idempotency key based on root work item and derivation run."
+    - "Preserve the original accepted receipt, root work item, source lineage, and scope binding."
+    - "Add focused integration tests for success, idempotency, and rejection conditions."
+    - "Align English and Chinese architecture, receipt, forget-fence, and decision-log documentation."
+  out_of_scope:
+    - "Changing the existing compile() API or behavior."
+    - "Creating a new ProducerWorkItemId for recompile."
+    - "Creating a new producer_work row, producer admission, or AcceptedReceipt."
+    - "Claiming that a local fence check replaces D or I authority."
+    - "Claiming CI success, independent review, or Owner acceptance."
+  contract:
+    - "OPEN-RECOMPILE-01 = NO: no independent child ProducerWorkItemId is required."
+    - "The original root ProducerWorkItemId is the only barrier identity for the complete recompile lineage."
+    - "A recompile uses a new DerivationRunId and immutable output artifact identity, linked to the original accepted receipt, root work item, source lineage, and scope."
+    - "Recompile creates no independent child work item, producer_work row, producer admission, or AcceptedReceipt."
+    - "A future D-explicit child representation must preserve the root ProducerWorkItemId as barrier identity and be explicitly confirmed by D before dispatch."
+
+evidence:
+  - type: schema_validation
+    description: "Local implementation verification completed: cargo test -p memory-compiler --no-fail-fast reported 159 passed and 0 failed; cargo check -p memory-compiler completed successfully. These are local results only; CI and Owner acceptance are not asserted."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-525/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/src/admission.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/tests/recompile_open_recompile_01.rs"
+    relationship: code
+  - path: "04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: normative
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.md"
+    relationship: normative
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    relationship: normative
+  - path: "04-memory-compiler/decision-change-log.md"
+    relationship: reference
+  - path: "04-memory-compiler/decision-change-log.zh-CN.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: reference
+  - path: "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
+    relationship: reference
+  - path: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "__SESSION_ID__"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    executed_prompt_sha256: "a37757c6cdba09c6868af22a92173a23d1df06e4f343f339998e8fc0001bb5e9"
+    executed_prompt_bytes: 4479
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Resolved OPEN-RECOMPILE-01 as NO. Implemented recompile with the original ProducerWorkItemId as the sole barrier identity, a new DerivationRunId and immutable artifact lineage, durable idempotent lineage recording, and fail-closed validation of receipt, source, scope, dependency closure, and local fence generation. Recompile creates no child work item, producer_work row, producer admission, or AcceptedReceipt."
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-525/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-525/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-525/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "crates/memory-compiler/src/lib.rs"
+    - "crates/memory-compiler/src/admission.rs"
+    - "crates/memory-compiler/tests/recompile_open_recompile_01.rs"
+    - "04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    - "04-memory-compiler/decision-change-log.md"
+    - "04-memory-compiler/decision-change-log.zh-CN.md"
+    - "docs/en/04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    - "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
+    - "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+  tests:
+    - "cargo test -p memory-compiler --no-fail-fast -> 159 passed; 0 failed (local execution)"
+    - "cargo check -p memory-compiler -> PASS (local execution)"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
