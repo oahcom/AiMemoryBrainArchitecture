@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: review-report
-  steward: R29 Authority Maintainer (delegated)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
