@@ -214,6 +214,21 @@ H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处
 
 在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
 
+## Phase 1 协议基线（Owner 裁决，2026-12-01）
+
+| 协议版本 | 状态 | 阶段 | 权威依据 |
+|---|---|---|---|
+| BMCP 1.2.17 | DECIDED | Phase 1 | Architecture Owner 裁决，2026-12-01 |
+| BMCP 1.3.0 | CANDIDATE | Phase 2 | 延后的协议演进 |
+
+BMCP 1.2.17 是 Phase 1 唯一已决议的协议基线。所有 Phase 1 要求与一致性检查 MUST 使用 BMCP 1.2.17 作为协议版本权威依据。
+
+BMCP 1.3.0 及其版本专属功能属于 Phase 2 演进候选项。它们 MUST NOT 被视为 Phase 1 前置条件，MUST NOT 阻塞 Phase 1 冻结，也 MUST NOT 覆盖 BMCP 1.2.17 基线。
+
+不得仅因为某项 Phase 2 功能已经具有 schema、validator、参考实现或测试工件，就把它表示为 Phase 1 要求。
+
+本裁决的范围：只决定 Phase 1 协议基线，不决定更早 Unified 工件的生命周期处置，不归档任何工件，也不把 1.2.0 至 1.2.16 的拟议取代转为已批准的转换；那些仍是下方批准闸门下的提案。本文档自身的元数据（`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`、`canonical_status: Non-Canonical`）描述的是该工件自己的生命周期，不因本基线裁决而升格。
+
 ## Unified 1.2.17 候选基线收敛台账（CANDIDATE）
 
 ### 状态与权威边界
