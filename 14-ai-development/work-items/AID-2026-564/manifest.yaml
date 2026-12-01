@@ -1,0 +1,145 @@
+work_item_id: AID-2026-564
+title: "Preserve GOV-DOC-002 diagnostics on malformed metadata"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change prevents an advisory census from raising an uncaught ParseError
+  when it encounters malformed YAML front matter. The authoritative
+  document-management scan continues to report malformed front matter as
+  DM-01. The change is narrowly scoped to the advisory census and its
+  regression test; it does not weaken authoritative validation or alter
+  claim semantics, workflow configuration, branch protection, or required
+  contexts.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 42a488f63657c8ca0bb4317ae722e20fe3826394
+
+scope:
+  objective: >-
+    Preserve authoritative GOV-DOC-002 DM-01 diagnostics for malformed
+    front matter while making the prose-only advisory census tolerate
+    ParseError and continue counting independent prose-only documents.
+  in_scope:
+    - "scripts/check_document_management.py"
+    - "scripts/test_check_document_management.py"
+    - "14-ai-development/work-items/AID-2026-564/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing authoritative DM-01 or other document-management validation decisions."
+    - "Changing work-item claim creation, claim validation, immutable claim references, or claim-ledger semantics."
+    - "Changing GitHub Actions workflows, branch protection, required contexts, or unrelated CI configuration."
+    - "Expanding implementation changes beyond the two existing Python files."
+  contract:
+    - >-
+      The authoritative document scan MUST continue to report malformed
+      front matter as DM-01.
+    - >-
+      The prose-only advisory census MUST handle ParseError locally and
+      MUST NOT emit an uncaught exception or traceback for malformed
+      metadata.
+    - >-
+      A malformed document MUST NOT prevent the advisory census from
+      counting unrelated prose-only documents.
+    - >-
+      T130 MUST exercise duplicate steward keys and an independent
+      prose-only status document.
+    - >-
+      T130 MUST verify the authoritative DM-01 failure, absence of a
+      traceback, and an advisory count of exactly one governed document.
+    - >-
+      The change MUST NOT modify claim semantics, workflow configuration,
+      branch protection, or required contexts.
+
+evidence: "14-ai-development/work-items/AID-2026-564/session-evidence.md"
+
+documentation:
+  - path: "scripts/check_document_management.py"
+    relationship: implementation
+  - path: "scripts/test_check_document_management.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-564/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#481"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-564/prompt-v1.md"
+    executed_prompt_sha256: 3b32feef33ec9294fca2bf2ae828b0396135e4ba49b19337a6fb379c1bf01318
+    executed_prompt_bytes: 4391
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-564/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-564/prompt-v1.md"
+prompt_sha256: 3b32feef33ec9294fca2bf2ae828b0396135e4ba49b19337a6fb379c1bf01318
+prompt_file_blob_sha: d73dac7397b92ca10cda94a6ff0627b4f433b20a
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identifier recorded; original prompt provenance not verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The advisory prose-only census now handles malformed front matter
+    without replacing the authoritative DM-01 diagnostic with an uncaught
+    ParseError. T130 covers duplicate steward keys and verifies that an
+    independent prose-only document remains counted. The local
+    document-management suite passes with 392/392;1 skipped. PR #1927
+    reports GOV-DOC-002 metadata checks SUCCESS. The AID claim was
+    established through the repository allocator with A authority and
+    B projection updated. Post-merge CI, independent exact-Head review,
+    and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/check_document_management.py"
+    - "scripts/test_check_document_management.py"
+    - "14-ai-development/work-items/AID-2026-564/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-564/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-564/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: python scripts/test_check_document_management.py —
+      392/392;1 skipped; exit=0.
+    - >-
+      PASS: T130 test_prose_only_survives_malformed_front_matter —
+      authoritative DM-01 failure is reported on stderr; no traceback
+      appears in combined stdout/stderr; the independent prose-only
+      document remains counted as 1 governed document(s).
+    - >-
+      PASS: PR #1927 check GOV-DOC-002 metadata checks —
+      measured status SUCCESS.
+    - >-
+      PASS: repository claim allocator —
+      command returned "CLAIMED AID-2026-564; A authority; B projection updated".
+    - >-
+      PASS: A authority ref reported as
+      refs/heads/aid-claims/AID-2026-564 at
+      6b208ba2c4fe13515b6a175d1f1dadb738c46397.
+    - >-
+      PASS: B ledger projection reported with status CLAIMED,
+      pull_request 1927, reservation.method migration, and the
+      corresponding A ref commit SHA.
+    - >-
+      NOT_RECORDED: post-merge CI and final merge outcome.
+    - >-
+      NOT_RECORDED: independent exact-Head review.
+    - >-
+      NOT_RECORDED: Owner acceptance.

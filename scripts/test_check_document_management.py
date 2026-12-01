@@ -80,7 +80,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 392 executed and skipped test cases.
-EXPECTED_AGGREGATE = 392
+EXPECTED_AGGREGATE = 393
 
 
 def doc(body: str) -> str:
@@ -1418,6 +1418,7 @@ def run_prose_status_census() -> None:
     test_prose_only_work_item_status_is_counted_not_blocking()
     test_frontmatter_clears_the_prose_only_count()
     test_prose_only_status_counts_files_outside_work_items()
+    test_prose_only_survives_malformed_front_matter()
 
 def test_prose_only_work_item_status_is_counted_not_blocking() -> None:
     """A prose-only status is counted, never failed.
@@ -1526,6 +1527,75 @@ def test_prose_only_status_counts_files_outside_work_items() -> None:
             f"{[l for l in out.splitlines() if 'governed document(s)' in l]}",
         )
 
+
+def test_prose_only_survives_malformed_front_matter() -> None:
+    """Malformed metadata remains a DM-01 failure without crashing the census.
+
+    The authoritative scan reports duplicate YAML keys on stderr. The
+    advisory census must independently survive the same ParseError and
+    continue counting unrelated prose-only documents.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+
+        malformed = root / "00-governance" / "malformed.md"
+        malformed.write_text(
+            doc(
+                BASE
+                + '  steward: "first steward"\n'
+                + '  steward: "second steward"'
+            ),
+            encoding="utf-8",
+        )
+
+        work = root / "14-ai-development" / "work-items"
+        work.mkdir(parents=True, exist_ok=True)
+        prose_only = work / "AID-X.md"
+        prose_only.write_text(
+            "# AID-X\n\n"
+            "- Status: PROPOSED — pending owner adoption\n",
+            encoding="utf-8",
+        )
+
+        code, out, err = _run_capture(root)
+        combined = out + err
+
+        fail_reported = "FAIL: " in err
+        dm01_reported = "DM-01 frontmatter unparseable" in err
+        traceback_present = (
+            "Traceback (most recent call last)" in combined
+        )
+        notice_lines = [
+            line
+            for line in out.splitlines()
+            if line.startswith(
+                "::notice::advisory (non-blocking):"
+            )
+        ]
+        census_counted = any(
+            "1 governed document(s)" in line
+            for line in notice_lines
+        )
+
+        ok = (
+            code == 1
+            and fail_reported
+            and dm01_reported
+            and not traceback_present
+            and bool(notice_lines)
+            and census_counted
+        )
+
+        record(
+            "T130 prose-only census survives malformed front matter",
+            ok,
+            f"  exit={code} (expected 1 for authoritative DM-01 failure); "
+            f"FAIL reported on stderr={fail_reported}; "
+            f"DM-01 reported on stderr={dm01_reported}; "
+            f"traceback in combined output={traceback_present}; "
+            f"advisory notice lines={notice_lines!r}; "
+            f"expected independent census count=1: {census_counted}",
+        )
 
 def run_shallow_history() -> None:
     """T70: an unanswerable question from a shallow clone is not a violation."""

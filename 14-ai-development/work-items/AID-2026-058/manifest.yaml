@@ -132,33 +132,44 @@ independent_reviewer: REQ-05-INDEPENDENT-REVIEW-SESSION-01
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: APPROVED
-  prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
-  # Latest round first. report_ref is the report a reader should open; the
-  # first round is kept because the status above is only meaningful against it.
-  report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-05-INDEPENDENT.md"
-  prior_report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-04-INDEPENDENT.md"
-  rounds_completed: 5
-  # Round 3 re-measured every round-2 correction against the tree and found them
-  # closed: the AC5 line numbers (499 / 513), the `grep -c` = 2 versus anchored
-  # = 4 distinction, zero history hits for both input files, and the reproduced
-  # empty-baseline defect. It also found finding F5's causal claim wrong —
-  # f640ba50 is an ancestor of the base, so it cannot have falsified anything —
-  # and the AC5 supersession entry truncating the prompt's exception clause.
-  # Both are applied in this revision.
-  # OD-26 directed that this work item stay DISPATCHED and this status stay
-  # CHANGES_APPLIED_AWAITING_RE_REVIEW until an independent reviewer confirms
-  # every blocking finding closed. OD-26 itself is not in this file's
-  # owner_decisions, which carry OD-23; the ruling is recorded in
-  # AID-2026-060's manifest, where it is the reason that work item exists.
-  # Round 4 returned APPROVE with no blocking item; its three notes were applied
-  # afterwards, so round 5 read those three edits specifically and returned
-  # APPROVE again. That APPROVE is of this file's content, not of the work it
-  # describes: implementation.status is still NOT_STARTED. The only bytes changed
-  # after round 5's verdict are this block's two status fields and the report
-  # pointers, which the verdict does not depend on.
-  approval_source: "REVIEW-05 returned APPROVE, no blocking item, reviewing the increment applied after round 4. After it, this commit also rewrote `risk_rationale` to quote the failure output as measured (`1 errors`, not `0 errors`) and marked the OD-23 quotation as quoted rather than prescribed; no acceptance criterion, finding or owner decision changed."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: APPROVED
+  #   prior_status: CHANGES_APPLIED_AWAITING_RE_REVIEW
+  #   # Latest round first. report_ref is the report a reader should open; the
+  #   # first round is kept because the status above is only meaningful against it.
+  #   report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-05-INDEPENDENT.md"
+  #   prior_report_ref: "14-ai-development/work-items/AID-2026-058/REVIEW-04-INDEPENDENT.md"
+  #   rounds_completed: 5
+  #   # Round 3 re-measured every round-2 correction against the tree and found them
+  #   # closed: the AC5 line numbers (499 / 513), the `grep -c` = 2 versus anchored
+  #   # = 4 distinction, zero history hits for both input files, and the reproduced
+  #   # empty-baseline defect. It also found finding F5's causal claim wrong —
+  #   # f640ba50 is an ancestor of the base, so it cannot have falsified anything —
+  #   # and the AC5 supersession entry truncating the prompt's exception clause.
+  #   # Both are applied in this revision.
+  #   # OD-26 directed that this work item stay DISPATCHED and this status stay
+  #   # CHANGES_APPLIED_AWAITING_RE_REVIEW until an independent reviewer confirms
+  #   # every blocking finding closed. OD-26 itself is not in this file's
+  #   # owner_decisions, which carry OD-23; the ruling is recorded in
+  #   # AID-2026-060's manifest, where it is the reason that work item exists.
+  #   # Round 4 returned APPROVE with no blocking item; its three notes were applied
+  #   # afterwards, so round 5 read those three edits specifically and returned
+  #   # APPROVE again. That APPROVE is of this file's content, not of the work it
+  #   # describes: implementation.status is still NOT_STARTED. The only bytes changed
+  #   # after round 5's verdict are this block's two status fields and the report
+  #   # pointers, which the verdict does not depend on.
+  #   approval_source: "REVIEW-05 returned APPROVE, no blocking item, reviewing the increment applied after round 4. After it, this commit also rewrote `risk_rationale` to quote the failure output as measured (`1 errors`, not `0 errors`) and marked the OD-23 quotation as quoted rather than prescribed; no acceptance criterion, finding or owner decision changed."
+  # 
 implementation:
   status: NOT_STARTED
   branch: PENDING
