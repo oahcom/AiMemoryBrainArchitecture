@@ -299,6 +299,7 @@ pub fn engineering_memory_digest(
     memory.digest()
 }
 
+/// 判断字符串是否为规范的小写、非 nil UUID。
 fn is_uuid(value: &str) -> bool {
     let bytes = value.as_bytes();
 
@@ -311,10 +312,14 @@ fn is_uuid(value: &str) -> bool {
             if *byte != b'-' {
                 return false;
             }
-        } else if !byte.is_ascii_hexdigit() {
+        } else if !matches!(*byte, b'0'..=b'9' | b'a'..=b'f') {
             return false;
         }
     }
 
-    true
+    // 拒绝 nil UUID：去掉连字符后必须至少存在一个非零字符。
+    bytes
+        .iter()
+        .filter(|&&byte| byte != b'-')
+        .any(|&byte| byte != b'0')
 }
