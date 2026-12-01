@@ -1,9 +1,9 @@
 {
   "experiment": {
-    "date": "2026-12-01",
-    "head": "5afd60c867a575b1380acf87022d941b90b33482",
-    "pr": "#1993",
-    "run": "46642636804"
+    "date": "2026-11-25",
+    "head": "b5cf4f2578de0e9aa2ba3e7e86a110ce1d8f69d9",
+    "pr": "#1038",
+    "run": "138943464904"
   },
   "fingerprint": {
     "allow_deletions": false,
@@ -11,9 +11,8 @@
     "allow_fork_syncing": false,
     "block_creations": false,
     "contexts": [
-      "Architecture consistency",
-      "Protocol consistency",
-      "rust-clippy",
+      "BMCP conformance suite (hard gate)",
+      "GOV-DOC-001 structural checks",
       "rust-workspace-test"
     ],
     "enforce_admins": true,
@@ -27,9 +26,8 @@
   "schema_version": 4,
   "summary_fingerprint": {
     "contexts": [
-      "Architecture consistency",
-      "Protocol consistency",
-      "rust-clippy",
+      "BMCP conformance suite (hard gate)",
+      "GOV-DOC-001 structural checks",
       "rust-workspace-test"
     ],
     "enabled": true,

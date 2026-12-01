@@ -1,0 +1,544 @@
+name: Repository hygiene
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "14-ai-development/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+      - ".gitattributes"
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  # The PR-body gate below reads each queue member's body through
+  # `scripts/governance/merge_group/candidate.py` (`GET /pulls/{n}`), which
+  # needs this scope on `merge_group`. It was `contents: read` only.
+  pull-requests: read
+
+jobs:
+  repository-hygiene:
+    name: Repository hygiene (hard gate)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Self-check the gate
+        run: python3 scripts/test_check_repository_hygiene.py
+
+      # One invocation, not two. This job used to run the script here with no
+      # --base/--head and again below with them. The first run silently skipped
+      # new-file admission and printed the same line a full run prints, so the
+      # step name claimed a check it had not performed; deleting the second
+      # step would have left the gate green with admission gone (#1212). The
+      # script now refuses an unqualified run (exit 2, SKIPPED), and the range
+      # is supplied here, where the head-tree checks and new-file admission
+      # then run together in this one step.
+      - name: Check committed repository hygiene and new-file admission
+        env:
+          # merge_group: the range is the queue candidate against the queue
+          # base; pull_request: the PR head against its base; push: event.before.
+          # PR aliases keep the merge_group payload as the first choice while
+          # placing a nonempty fallback after every pull_request token.
+          PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+          PR_HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 scripts/ci/check_repository_hygiene.py \
+            --base "$PR_BASE_SHA" \
+            --head "$PR_HEAD_SHA"
+
+      # The tree was honest and the PR body lied (#1630: a body claiming
+      # `reviews/architecture/SYS-RISK-001-REVIEW.md` §D on a file whose last
+      # section is `## C.`). Nothing in this repository read the body for
+      # claims: `check_bilingual_docs.py` reads only the BILINGUAL-MANIFEST
+      # declaration, session-evidence reads only its own block. This step
+      # validates every `path`, `path:line` and `path §section` the body claims
+      # against HEAD_SHA, fail-closed. Fenced blocks are the only escape hatch.
+      - name: Self-check PR body path claims gate
+        run: python3 scripts/ci/test_check_pr_body_path_claims.py
+
+      # The PR-body preflight has its own regression tests. Run them from the
+      # repository root because the test imports scripts.ci.precheck_pr_body
+      # using its fully qualified package path. This also keeps the test
+      # reachable by the repository-hygiene test-reachability gate.
+      - name: Self-check PR body preflight
+        run: python3 -m scripts.ci.test_precheck_pr_body
+
+      # Resolve the actual PR context before the body gate. The helper supports
+      # pull_request and merge_group; push must skip it because it is unsupported.
+      - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
+      - name: Check PR body path claims
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # merge_group carries no pull_request object. The shared resolver
+          # supplies the queue context; candidate.py rebinds PR_NUMBER/PR_BODY
+          # for each member before executing the body gate.
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -eu
+
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              python3 scripts/ci/check_pr_body_path_claims.py
+              ;;
+            merge_group)
+              # The queue ref names only the last entry; the shared resolver
+              # runs this gate once per member body, with PR_BODY bound to that
+              # member (candidate.py:551).
+              if [ ! -f scripts/governance/merge_group/candidate.py ]; then
+                echo "::error::Missing scripts/governance/merge_group/candidate.py"
+                exit 2
+              fi
+
+              python3 scripts/governance/merge_group/candidate.py \
+                --output "$RUNNER_TEMP/merge-group-members.json" \
+                --exec "python3 scripts/ci/check_pr_body_path_claims.py"
+              ;;
+            push)
+              echo "SKIPPED(no-pull-request-body): push event"
+              exit 0
+              ;;
+            *)
+              echo "::error::Unsupported event for PR body path claims: $GITHUB_EVENT_NAME"
+              exit 2
+              ;;
+          esac
+
+      # Every committed manifest, not the one AID-2026-001 names. The other
+      # strict-parse job hard-codes a single path in both its `paths:` filter
+      # and its body, so the rest were parsed by nothing. This step carries no
+      # `paths:` filter of its own: the job around it runs on every pull
+      # request, which is the point (AID-2026-078 AC4). The gate's self-check
+      # runs first, for the same reason the other gates in this file do.
+      - name: Check every work-item manifest parses
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" || python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+          (cd scripts/ci && python3 -m unittest test_check_manifest_parse)
+          python3 scripts/ci/check_manifest_parse.py
+
+      - name: Measure manifest blob-pin baseline and negative sample
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
+          GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
+          echo "Resolved merge-candidate base: $BASE_SHA"
+
+          set +e
+
+          # Historical base may predate the ledger and explicit reference modes.
+          # These exceptions are deliberately scoped to base-only measurement.
+          python3 scripts/ci/check_manifest_blob_pins.py \
+            --commit "$BASE_SHA" \
+            --allow-missing-ledger \
+            --allow-missing-reference-mode \
+            --allow-legacy-prompt-pairs
+          base_status=$?
+
+          # The immutable negative sample remains under the strict default.
+          python3 scripts/ci/assert_manifest_blob_pin_negative.py \
+            --commit 9a2063ae1fa5d905b3817cd4eddba065a06daa73
+          negative_status=$?
+
+          # Candidate verification must remain strict: missing ledger is INCOMPLETE.
+          python3 scripts/ci/check_manifest_blob_pins.py \
+            --commit "$GITHUB_SHA" \
+            --diff-base "$BASE_SHA"
+          candidate_status=$?
+          set -e
+
+          if [ "$base_status" -gt 1 ]; then
+            echo "::warning::Base manifest blob-pin measurement was incomplete (ref=$BASE_SHA, exit=$base_status); candidate differential scan will still run."
+            {
+              echo "## Manifest blob-pin base measurement"
+              echo
+              echo "- Ref: \`$BASE_SHA\`"
+              echo "- Result: incomplete (exit $base_status)"
+              echo "- The base measurement is advisory; candidate differential measurement remains authoritative."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$negative_status" -gt 1 ] || \
+             [ "$candidate_status" -gt 1 ]; then
+            echo "INCOMPLETE: negative-sample or candidate scan could not be completed"
+            exit 2
+          fi
+
+          if [ "$negative_status" -ne 0 ]; then
+            echo "VIOLATION: immutable negative sample was not rejected with expected evidence"
+            exit 1
+          fi
+
+      - name: Ratchet manifest blob pins
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          git fetch --no-tags origin "$BASELINE_REF"
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-id manifest-blob-pins \
+            --baseline scripts/ci/baselines/manifest-blob-pins.txt \
+            --baseline-ref "$BASELINE_REF" \
+            --format schema \
+            --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope blob -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+      - name: Ratchet unresolved manifest blob-pin diagnostics
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-id manifest-blob-pins-unresolved \
+            --baseline scripts/ci/baselines/manifest-blob-pins-unresolved.txt \
+            --baseline-ref "$BASELINE_REF" \
+            --format schema \
+            --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope unresolved -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+
+      - name: Self-check manifest blob pin verification
+        run: |
+          python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_failure_set_diff.py
+          python3 tests/test_manifest_pin_ledger.py
+          python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
+
+      - name: Self-check repository hygiene ratchet wiring
+        run: |
+          python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
+
+      # The review contract is now a base-tree inventory intersected with the
+      # base tree's findings, not "whatever the base tree happened to contain".
+      # A ratchet that is only exercised through the gate is a ratchet nobody
+      # has shown to reject anything, so the A-T cases run as their own step.
+      - name: Self-check the review contract baseline
+        run: |
+          python3 -m unittest discover \
+            -s scripts/ci/tests \
+            -p "test_review_contract_baseline.py"
+          python3 -m unittest discover \
+            -s scripts/ci/tests \
+            -p "test_migrate_review_contract.py"
+
+      - name: Self-check manifest blob-pin base resolution and negative assertion
+        run: |
+          set -euo pipefail
+          python3 -m unittest \
+            scripts/ci/test_resolve_manifest_blob_pin_base.py \
+            scripts/ci/test_assert_manifest_blob_pin_negative.py
+
+      - name: Measure manifest base-pointer baseline and negative sample
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
+          GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(python3 scripts/ci/resolve_manifest_blob_pin_base.py)"
+          echo "Resolved merge-candidate base for base pointers: $BASE_SHA"
+
+          set +e
+
+          # Base is historical context, not the candidate being admitted.
+          # A BASELINE_NEW-only mismatch is allowed here so a PR can repair
+          # findings that predate the current baseline. Candidate verification
+          # below remains strict and must reproduce the exact registered set.
+          base_output="$(python3 scripts/ci/check_manifest_base_pointers.py \
+            --commit "$BASE_SHA" \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt 2>&1)"
+          base_status=$?
+          printf '%s\n' "$base_output"
+
+          base_new_only=0
+          if [ "$base_status" -eq 1 ] && \
+             printf '%s\n' "$base_output" | grep -q '^BASELINE_NEW ' && \
+             ! printf '%s\n' "$base_output" | grep -q '^BASELINE_STALE '; then
+            base_new_only=1
+          fi
+
+          # Negative cases are exercised in real temporary Git repositories.
+          python3 scripts/ci/test_check_manifest_base_pointers.py
+          negative_status=$?
+
+          # Candidate verification uses the same read-only exact-set baseline.
+          python3 scripts/ci/check_manifest_base_pointers.py \
+            --commit "$GITHUB_SHA" \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt
+          candidate_status=$?
+
+          set -e
+
+          if [ "$base_status" -gt 1 ] || \
+             [ "$negative_status" -gt 1 ] || \
+             [ "$candidate_status" -gt 1 ]; then
+            echo "INCOMPLETE: at least one base-pointer scan could not be completed"
+            exit 2
+          fi
+
+          if [ "$negative_status" -ne 0 ]; then
+            echo "VIOLATION: base-pointer negative-case tests failed"
+            exit 1
+          fi
+
+          if { [ "$base_status" -ne 0 ] && [ "$base_new_only" -ne 1 ]; } || \
+             [ "$candidate_status" -ne 0 ]; then
+            echo "VIOLATION: base-pointer finding set differs from its registered baseline"
+            exit 1
+          fi
+
+          if [ "$base_new_only" -eq 1 ]; then
+            echo "Base has historical BASELINE_NEW findings; candidate exact-set verification passed."
+            {
+              echo "## Manifest base-pointer base measurement"
+              echo
+              echo "- Ref: `$BASE_SHA`"
+              echo "- Result: historical BASELINE_NEW mismatch"
+              echo "- Candidate verification remains strict and must match the registered finding set exactly."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Ratchet manifest base pointers
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASELINE_REF" || {
+            echo "INCOMPLETE: event has no authoritative base commit"
+            exit 2
+          }
+          git fetch --no-tags origin "$BASELINE_REF"
+          CANDIDATE_SHA="$(git rev-parse HEAD)"
+          python3 scripts/ci/gate_ratchet.py \
+            --baseline-ref "$BASELINE_REF" \
+            --baseline-id manifest-base-pointers \
+            --baseline scripts/ci/baselines/manifest-base-pointers.txt \
+            --format schema \
+            --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
+
+      - name: Self-check manifest blob pin verification
+        run: |
+          python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_failure_set_diff.py
+          python3 tests/test_manifest_pin_ledger.py
+
+      - name: Self-check manifest blob-pin base resolution and negative assertion
+        run: |
+          set -euo pipefail
+          python3 -m unittest \
+            scripts/ci/test_resolve_manifest_blob_pin_base.py \
+            scripts/ci/test_assert_manifest_blob_pin_negative.py
+
+      - name: Self-check the line-ending gate
+        run: python3 scripts/test_check_line_endings.py
+
+      # Reads the committed HEAD tree, not the working tree, so a CRLF blob
+      # cannot be laundered by a checkout. Exemptions live only in
+      # .gitattributes as `-text`; the gate asks Git rather than keeping a list.
+      - name: Check committed line endings
+        run: python3 scripts/ci/check_line_endings.py
+
+      # The hand-written list below is an instance of test coverage; this pair
+      # is the rule, so a new test_*.py cannot land without a workflow running
+      # it. The gate's own self-check runs first: a gate nobody executes is the
+      # defect it exists to catch.
+      - name: Self-check the test-reachability gate
+        run: python3 scripts/ci/test_check_test_reachability.py
+      - name: Self-test independent scope classification ledgers
+        run: python3 scripts/ci/test_scope_classification_ledgers.py
+
+      - name: Check that every test file is reachable from a workflow
+        run: python3 scripts/ci/check_test_reachability.py
+
+      - name: Self-check source revision pointer verification
+        run: python3 scripts/test_check_source_revision_pointers.py
+
+      # The ratchet retired on the day it went green: AID-2026-342 replaced the
+      # last two NON_BLOB_REFERENCE entries, so this is now a hard gate and its
+      # baseline file is deleted. A baseline with nothing left in it is the
+      # exemption the ratchet rules forbid.
+      - name: Verify source revision pointers
+        run: python3 scripts/check_source_revision_pointers.py
+
+      # Each listed file is unreachable by unittest discover; discovery here would silently run
+      # nothing. The explicit list is the defect tracked by #834.
+      - name: Run unreachable self-checks from the repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in \
+            08-bmcp-protocol/tests/test_protocol_index_consistency.py \
+            13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
+            reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
+            reviews/req06-evaluation-pilot/test_evaluate.py \
+            scripts/governance/bilingual/test_bilingual_scripts.py \
+            scripts/governance/evidence/test_evidence_tiering.py \
+            scripts/governance/evidence/test_template_example_executable.py \
+            scripts/test_check_source_revision_pointers.py \
+            scripts/test_precheck_delivery.py \
+            tests/test_check_bilingual_docs_full.py \
+            tests/test_policy_inheritance.py; do
+            echo "Running $f"
+            python3 -m unittest "$f"
+          done
+
+      - name: Run unreachable self-checks that require their own directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd experiments/req08-local-agent-exchange-proof
+            python3 -m unittest test_exchange_demo
+          )
+          (
+            cd experiments/req08-portable-exchange-fixture
+            python3 -m unittest test_portable_exchange
+          )
+
+      # Run from this directory because test_status_migration imports sibling modules by bare name.
+      # Probe for PyYAML first because the bare CI interpreter does not otherwise guarantee that dependency.
+      - name: Self-check the status-migration gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" || python3 -m pip install --quiet --disable-pip-version-check pyyaml
+          cd scripts/governance/status_migration
+          python3 -m unittest test_status_migration
+
+      # Run from this directory because test_check_traceability imports its checker by bare name.
+      - name: Self-check the traceability gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts
+          python3 -m unittest test_check_traceability
+          python3 -m unittest test_check_traceability_sanitize
+
+      # The four T-04 assertions (one row per AID, work_item_id equals its
+      # directory, every row resolves to a manifest, every manifest is
+      # indexed) read only the tree. They were unreachable because
+      # `run_check` called `parse_registry` first inside the same try, so the
+      # missing `00-governance/requirements-registry.yaml` took the whole run
+      # with it (#1071). This step runs that half alone.
+      #
+      # It is not `|| true` and it is not a new workflow: it is a step in the
+      # job that is already a required context. `merge=union` on
+      # `14-ai-development/work-items/INDEX.md` is only safe because this
+      # runs — union turns a visible conflict into a silent duplicate row,
+      # and this is what refuses the duplicate (#1064, #1069).
+      - name: Check INDEX rows against the work-item tree
+        run: python3 scripts/check_traceability.py --index-only
+
+      # PR-GOVERNANCE-001 §7 declares the required check contexts on `main`.
+      # Two artifacts can contradict that declaration: this tree (a renamed job
+      # leaves the document claiming a context nothing produces) and the branch
+      # protection payload (a context added to protection without a document
+      # change, or removed from protection while the document still lists it).
+      # This holds the declaration to both. The payload is read through
+      # `GET /branches/main`, which needs Contents (read) -- the permission this
+      # job already has. The `/protection` endpoint needs Administration (read),
+      # which the token vocabulary cannot express, and is not used.
+      # Exit 2 (INCOMPLETE) is a failure here too: an unreadable condition, or an
+      # unreadable platform, must never read as green.
+      - name: Check declared check contexts are produced and protected
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check_declared_check_contexts.py
+
+      # Run from this directory because test_check_declared_check_contexts
+      # imports its checker by bare name.
+      - name: Self-check the declared-check-contexts gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts
+          python3 -m unittest -v test_check_declared_check_contexts
+
+      # A declared context produced by a workflow that never subscribes to
+      # `merge_group` is absent from every queue candidate, and the declared-
+      # contexts gate cannot see it: it compares names, not event wiring.
+      # #1453 dropped the `merge_group` block from document-management.yml and
+      # `GOV-DOC-002 metadata checks` left the queue silently. This holds the
+      # declaration to the wiring, and document-management.yml to target-branch
+      # serialization (`queue: max`, `merge_group.base_ref`).
+      - name: Check platform-required contexts are wired to merge_group
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check_required_contexts_merge_group.py
+
+      - name: Self-check the merge_group wiring gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts
+          python3 -m unittest -v test_check_required_contexts_merge_group
+
+      - name: Probe declared-check-contexts exit contracts
+        run: python3 scripts/probe_declared_check_contexts.py
+
+      - name: Mutation-test declared-check-contexts invariants
+        run: python3 scripts/run_declared_check_contexts_mutation_tests.py
+
+      # PR #1014 split session-evidence.yml into three jobs to fix a defect that
+      # survived 18 consecutive failing runs. Nothing stops it being collapsed
+      # back, and the collapse is silent: the gate keeps reporting PASS while it
+      # has stopped being independent. This holds the workflow to that shape.
+      # It lives here, not in tests/session_evidence/, because that directory is
+      # checked out from the base revision by design and so could never see a
+      # change to the workflow under test. Exit 2 (INCOMPLETE) is a failure here
+      # too: an unreadable condition must never read as green.
+      - name: Check the session-evidence workflow keeps its three-job shape
+        run: python3 scripts/check_session_evidence_workflow_shape.py
+
+      # Run from this directory because the self-check imports its checker by
+      # bare name.
+      - name: Self-check the session-evidence workflow shape gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts
+          python3 -m unittest test_check_session_evidence_workflow_shape
+
+      # #262 AC6: the claim carrier pins every assertion of the review in issue
+      # comment 7153382475 to a source line, and the validator is fail-closed --
+      # C4 is whole-line equality, so a true prefix fails. Both halves run here:
+      # the validator is a gate-shaped script (verify_*.py) and the test that
+      # proves it rejects mutations is a test_*.py, and neither may land unwired.
+      - name: Validate the #262 AC6 claim carrier
+        run: python3 scripts/ci/verify_claim_carrier.py --root .
+
+      - name: Self-check the claim carrier validator
+        run: python3 -m unittest tests.claim_carrier.test_verify_claim_carrier -v

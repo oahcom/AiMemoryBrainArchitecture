@@ -1,0 +1,29 @@
+name: Owner governance traceability (advisory)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  owner-governance-traceability:
+    name: Owner governance traceability (advisory)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run focused unit tests
+        run: python3 -m unittest -v tests/session_evidence/test_check_owner_governance_traceability.py
+
+      - name: Run owner governance traceability checks
+        run: python3 scripts/ci/check_owner_governance_traceability.py --baseline scripts/ci/baselines/owner-governance-traceability.txt
