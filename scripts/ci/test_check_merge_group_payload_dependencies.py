@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,12 +17,54 @@ import check_merge_group_payload_dependencies as checker
 
 
 def protection_payload(contexts):
+    """Return the normalized PAYLOAD_FETCHER contract."""
     return {
         "required_status_checks": {
             "contexts": contexts,
             "strict": True,
         }
     }
+
+
+def graphql_payload(
+    contexts,
+    pattern="main",
+    requires=True,
+):
+    """Build a raw GraphQL response for fetch_protection_payload tests."""
+    return {
+        "data": {
+            "repository": {
+                "branchProtectionRules": {
+                    "nodes": [
+                        {
+                            "pattern": pattern,
+                            "requiresStatusChecks": requires,
+                            "requiredStatusCheckContexts": contexts,
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
+
+class FakeHTTPResponse:
+    """Minimal context-manager response accepted by urllib.request.urlopen."""
+
+    def __init__(self, document, status=200, headers=None):
+        self.document = document
+        self.status = status
+        self.headers = headers if headers is not None else {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+    def read(self):
+        return json.dumps(self.document).encode("utf-8")
 
 
 def line_of(content, needle):
@@ -48,9 +91,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.workflow_dir = self.root / "workflows"
         self.workflow_dir.mkdir()
-        self.allowlist_file = (
-            self.root / "merge-group-payload-allowlist.yaml"
-        )
+        self.allowlist_file = self.root / "merge-group-payload-allowlist.yaml"
         self.context = "Payload Check"
 
     def tearDown(self):
@@ -85,6 +126,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         fetcher=None,
         sleep=None,
         today=None,
+        event="merge_group",
     ):
         args = [
             "--workflow-dir",
@@ -97,13 +139,14 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
             args.extend(extra_args)
 
         if contexts is not None and fetcher is None:
-            fetcher = lambda repo, branch, token: (
-                protection_payload(contexts)
+            fetcher = lambda repo, branch, token: protection_payload(
+                contexts
             )
 
         output = io.StringIO()
 
         with (
+            patch.dict(os.environ, {"GITHUB_EVENT_NAME": event}),
             patch.object(
                 checker,
                 "PAYLOAD_FETCHER",
@@ -128,6 +171,20 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
             result = checker.main(args)
 
         return result, output.getvalue()
+
+    def call_graphql_fetcher(self, document):
+        """Exercise GraphQL parsing at the HTTP-fetch layer, not the seam."""
+        response = FakeHTTPResponse(document)
+        with patch.object(
+            checker.urllib.request,
+            "urlopen",
+            return_value=response,
+        ):
+            return checker.fetch_protection_payload(
+                "oahcom/AiMemoryBrainArchitecture",
+                "main",
+                "test-token",
+            )
 
     def write_allowlist(self, entries):
         self.allowlist_file.write_text(
@@ -191,10 +248,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         result, output = self.run_checker([self.context])
 
         self.assertEqual(result, 1)
-        line = line_of(
-            content,
-            "github.event.pull_request.head.sha",
-        )
+        line = line_of(content, "github.event.pull_request.head.sha")
         self.assertIn(
             f"PAYLOAD_DEPENDENCY {self.context} "
             f"(checks.yml:{line}) github.event.pull_request",
@@ -223,10 +277,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         result, output = self.run_checker([self.context])
 
         self.assertEqual(result, 0)
-        self.assertIn(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: PASS",
-            output,
-        )
+        self.assertIn("MERGE GROUP PAYLOAD DEPENDENCIES: PASS", output)
 
     def test_empty_fallback_is_a_violation(self):
         content = self.workflow(
@@ -238,10 +289,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         result, output = self.run_checker([self.context])
 
         self.assertEqual(result, 1)
-        line = line_of(
-            content,
-            "github.event.pull_request.body",
-        )
+        line = line_of(content, "github.event.pull_request.body")
         self.assertIn(
             f"PAYLOAD_DEPENDENCY {self.context} "
             f"(checks.yml:{line}) github.event.pull_request",
@@ -362,9 +410,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         )
         self.write_workflow(content)
 
-        self.write_allowlist([
-            self.valid_allowlist_entry()
-        ])
+        self.write_allowlist([self.valid_allowlist_entry()])
 
         result, output = self.run_checker([self.context])
 
@@ -372,19 +418,14 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         self.assertNotIn("PAYLOAD_DEPENDENCY", output)
 
         self.write_allowlist([
-            self.valid_allowlist_entry(
-                expires_on="2026-11-30"
-            )
+            self.valid_allowlist_entry(expires_on="2026-11-30")
         ])
 
         result, output = self.run_checker([self.context])
 
         self.assertEqual(result, 1)
         self.assertIn("ALLOWLIST expired", output)
-        line = line_of(
-            content,
-            "github.event.pull_request.head.sha",
-        )
+        line = line_of(content, "github.event.pull_request.head.sha")
         self.assertIn(
             f"PAYLOAD_DEPENDENCY {self.context} "
             f"(checks.yml:{line}) github.event.pull_request",
@@ -402,10 +443,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
 
     def test_http_401_returns_incomplete(self):
         def fetcher(repo, branch, token):
-            raise checker.ProtectionHTTPError(
-                401,
-                "Bad credentials",
-            )
+            raise checker.ProtectionHTTPError(401, "Bad credentials")
 
         self.write_workflow(
             self.workflow("    steps:\n      - run: echo safe\n")
@@ -450,15 +488,10 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
             self.workflow("    steps:\n      - run: echo safe\n")
         )
 
-        result, output = self.run_checker(
-            extra_args=["--offline"]
-        )
+        result, output = self.run_checker(extra_args=["--offline"])
 
         self.assertEqual(result, 2)
-        self.assertIn(
-            "--offline requires --contexts-file",
-            output,
-        )
+        self.assertIn("--offline requires --contexts-file", output)
 
         contexts_file = self.root / "contexts.txt"
         contexts_file.write_text(
@@ -547,9 +580,7 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
             (
                 index
                 for index, line in enumerate(detector_lines)
-                if line.strip().startswith(
-                    "status=${PIPESTATUS[0]}"
-                )
+                if line.strip().startswith("status=${PIPESTATUS[0]}")
             ),
             None,
         )
@@ -662,6 +693,119 @@ class MergeGroupPayloadDependencyTests(unittest.TestCase):
         for token in forbidden:
             with self.subTest(token=token):
                 self.assertNotIn(token, content)
+
+    def test_pull_request_event_is_not_applicable_without_fetch(self):
+        def forbidden(*args):
+            self.fail("pull_request event must not call protection fetcher")
+
+        result, output = self.run_checker(
+            fetcher=forbidden,
+            event="pull_request",
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("NOT_APPLICABLE event=pull_request", output)
+        self.assertIn(
+            "MERGE GROUP PAYLOAD DEPENDENCIES: NOT_APPLICABLE",
+            output,
+        )
+
+    def test_merge_group_rate_limit_remains_hard_incomplete(self):
+        calls = []
+        delays = []
+
+        def rate_limited(*args):
+            calls.append(args)
+            raise checker.ProtectionHTTPError(
+                403,
+                "API rate limit exceeded",
+            )
+
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
+        )
+
+        result, output = self.run_checker(
+            fetcher=rate_limited,
+            sleep=delays.append,
+            event="merge_group",
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(delays, [5, 15, 45])
+        self.assertIn("RATE_LIMITED", output)
+        self.assertIn(
+            "MERGE GROUP PAYLOAD DEPENDENCIES: INCOMPLETE",
+            output,
+        )
+
+    def test_graphql_exact_rule_is_accepted(self):
+        document = graphql_payload([self.context])
+        normalized = self.call_graphql_fetcher(document)
+
+        self.assertEqual(
+            normalized,
+            {"required_status_checks": {"contexts": [self.context]}},
+        )
+
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
+        )
+        result, output = self.run_checker(
+            fetcher=lambda *args: normalized,
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn(
+            "MERGE GROUP PAYLOAD DEPENDENCIES: PASS 1 context(s)",
+            output,
+        )
+
+    def test_graphql_missing_duplicate_or_disabled_rule_is_incomplete(self):
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
+        )
+
+        missing = graphql_payload(
+            [self.context],
+            pattern="release",
+        )
+        disabled = graphql_payload(
+            [self.context],
+            requires=False,
+        )
+        duplicate = graphql_payload([self.context])
+        rule = duplicate["data"]["repository"][
+            "branchProtectionRules"
+        ]["nodes"][0]
+        duplicate["data"]["repository"][
+            "branchProtectionRules"
+        ]["nodes"].append(dict(rule))
+
+        cases = (
+            (
+                missing,
+                "branch protection rule for 'main' is missing",
+            ),
+            (
+                disabled,
+                "required status checks are disabled",
+            ),
+            (
+                duplicate,
+                "duplicate branch protection rules",
+            ),
+        )
+
+        for document, expected_error in cases:
+            with self.subTest(expected_error=expected_error):
+                with self.assertRaises(
+                    checker.ProtectionPayloadError
+                ) as caught:
+                    self.call_graphql_fetcher(document)
+
+                self.assertIn(expected_error, str(caught.exception))
 
 
 if __name__ == "__main__":
