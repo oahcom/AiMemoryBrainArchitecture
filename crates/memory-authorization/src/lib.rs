@@ -19,6 +19,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
 pub mod audit;
+pub mod break_glass;
 pub mod decision_cache;
 pub mod epoch_registry;
 pub mod forget_fence;
@@ -26,8 +27,14 @@ pub mod issuer_trust;
 mod obligation;
 pub mod payload_binding;
 pub mod revocation;
+pub mod scope_binding;
 
 pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
+pub use break_glass::{
+    validate_break_glass, BreakGlassAuditRecord, BreakGlassError, BreakGlassGrant,
+    BreakGlassGrantRef, BreakGlassObligation, MAX_BREAK_GLASS_LIFETIME_SECS,
+    MAX_ORDINARY_LEASE_SECS, REQUIRED_APPROVER_COUNT,
+};
 pub use decision_cache::{
     AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
     DecisionCacheKey,
@@ -52,6 +59,9 @@ pub use payload_binding::{
 pub use revocation::{
     evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
     RevocationState, RevocationVerdict,
+};
+pub use scope_binding::{
+    validate_scope_binding, RequiredDimensions, ScopeBinding, ScopeBindingError, ScopeDimension,
 };
 
 // ---------------------------------------------------------------------------
