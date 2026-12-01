@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-908 — Authority status register (不作为依据 / 待撤回)
+# AID-2026-915 — Authority status register (不作为依据 / 待撤回)
 
 Purpose: record what is **not** a valid authority claim, so no downstream document silently adopts
 one. This is a register, not an adjudication. Nothing outside this work item is edited.
@@ -172,7 +172,7 @@ are registered here only so they are not mistaken for evidence.
 - `git grep -n "OWNER_RULING_20261201"` in this branch returns exactly **two** hits, both inside this
   register (the heading of section A and this line). No other file in this work item references the
   file, and no file in this work item cites it as authority.
-- `git grep -n "DECIDED" -- "14-ai-development/work-items/AID-2026-908/*"`: **7 hits in 3 files**
+- `git grep -n "DECIDED" -- "14-ai-development/work-items/AID-2026-915/*"`: **7 hits in 3 files**
   (register 5, patch plan 1, session evidence 1). None of them asserts the status: five quote the
   disputed sentence in order to refute it, and the rest name the claim (`DECIDED 无效`, `R-6`). The
   earlier "0 hits" line was wrong and is replaced by this count — the honest statement is "no

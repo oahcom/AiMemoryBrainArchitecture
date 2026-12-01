@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-908 — Pillar A interface deviation matrix
+# AID-2026-915 — Pillar A interface deviation matrix
 
 Scope: the five additive modules and their DTOs that this work item introduced in
 `crates/memory-storage-sqlite/`, compared against the Pillar A candidate contract.

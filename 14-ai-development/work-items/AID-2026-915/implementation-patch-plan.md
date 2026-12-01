@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-908 — Implementation patch plan (plan only, no code)
+# AID-2026-915 — Implementation patch plan (plan only, no code)
 
 Scope: the 15 implementation-side rows of `pillar-a-deviation-matrix.md`. This is a **plan**, not a
 patch. No `.rs` file is touched, nothing is pushed, PR #2070 stays frozen.

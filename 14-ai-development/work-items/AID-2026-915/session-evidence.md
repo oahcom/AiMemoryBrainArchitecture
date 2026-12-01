@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-908 Session Evidence
+# AID-2026-915 Session Evidence
 
 ## Session role / use case
 
@@ -57,17 +57,25 @@ No logic was authored or repaired by the coordinator.
 | `AID-2026-902` | Claimed by a concurrent lane within seconds of the local `ls-remote`. Renumbered. |
 | `AID-2026-904` | Claimed by PR 1988 (`docs/m14-domain-model-phase-fold`). Renumbered. |
 | `AID-2026-905` | **Collided with another lane's claim** (`ses_dcdff3c9df`, ruling-2/3 status upgrade; `refs/heads/aid-claims/AID-2026-905` and `-906` both existed). The local directory was my own unclaimed self-allocated number and would have clashed. Renumbered to `AID-2026-908`. |
-| `AID-2026-908` | Free at last check (`git ls-remote --heads origin "refs/heads/aid-claims/AID-2026-908"` returned nothing; highest claim refs observed were 905/906). **Not claimed**: the GitHub API returned HTTP 403 (token quota exhausted) and PR creation/patching was frozen by an operator order. |
+| `AID-2026-908` | **Occupied without a pull request.** `refs/heads/aid-claims/AID-2026-908` exists at `695b523c09` and `claim_work_item.py` reports it "belongs to pull request None". By then `aid-claims/AID-2026-909`…`-914` were also taken (highest claim ref = 914). Renumbered to `AID-2026-915`. |
+| `AID-2026-915` | Free at the time of the check (`git ls-remote --heads origin "refs/heads/aid-claims/AID-2026-915"` returned nothing). Claimed against PR `#2123` by the operator after this commit (`claim_work_item.py --id AID-2026-915 --pull-request 2123 --repair-projection`). |
 
-Change record for the 905 → 908 rename: the original `AID-2026-905` conflicted with another lane's
-claim, so this work item was rebound to `AID-2026-908`. The rename is content-equivalent — only the
-identifier string and the four prompt hashes changed; no source file, test or matrix row was
-touched. 29 identifier occurrences were replaced across 8 files.
+Change record for the identifier chain `905 → 908 → 915`: the original `AID-2026-905` conflicted with
+another lane's claim, so the work item was first rebound to `AID-2026-908` (29 identifier occurrences
+replaced across 8 files). `AID-2026-908` then turned out to be occupied **without a pull request** —
+`refs/heads/aid-claims/AID-2026-908` = `695b523c09`, claim owner "pull request None" — so it was rebound
+again to `AID-2026-915` (33 occurrences across 8 files). Both hops are content-equivalent: only the
+identifier string and the four prompt pins change; no source file, test or matrix row is touched.
+`AID-2026-908` is preserved here **as history only**, not as a live identifier for this work item.
 
-Change record for the pull request: `#2070 CLOSED（未合入），工作保留在本地 cff40648be，待开放 PR ≤25 后重提`.
-The branch was never pushed beyond `6d51243c05`, so the four later commits exist only in the local
-object database; nothing was merged. Per the operator, a new PR is not opened until the open-PR count
-is at or below 25, and the prepared body is kept at `pr-body.txt` for that moment.
+Change record for the pull request: `#2070 CLOSED（未合入）`. The branch had never been pushed beyond
+`6d51243c05`, so the later commits existed only in the local object database and nothing was merged.
+
+Change record for PR `#2123` (2026-12-02): the operator pushed `test/aid-sc10-12-13-17-18-evidence`
+(`6d51243c05..cc62fcaccb`) and opened PR `#2123`. Verified here: the remote branch head is
+`cc62fcaccb4a98223b3a39c6afe4b2e4c71decb1`. The pull request itself was **not** re-verified by this
+lane — the GitHub API still returns HTTP 403 (token quota exhausted) — so its number and state are
+recorded as operator-reported.
 
 Change record for authority status (2026-12-02): the earlier entry in `authority-status-register.md`
 that said the `DECIDED` sentence was never committed was **wrong** — it was read from a stale
@@ -86,8 +94,8 @@ Change record for the prompt snapshot hashes: an earlier PowerShell round trip
 32 em dashes plus two ellipses in `prompt-v1.md`, one em dash in `prompt-followup-sc13.md`. Repaired
 by restoring the intended characters; residual mojibake is zero. Because the bytes changed, the pins
 were recomputed: `prompt_sha256` = `executed_prompt_sha256` =
-`04e330b8282c0b14b281c1e720b9d38a21e3ddee19951c69cde4d989e8af8755`,
-`executed_prompt_bytes` = `33188`, `prompt_file_blob_sha` = `5df0ac11c3ba2ba1e7c9ef6aa63a131b262e5bf1`.
+`fcc3fbf87e427a26663819b441526c1b680ed6e4ace2cac3539c28eec66d0164`,
+`executed_prompt_bytes` = `33188`, `prompt_file_blob_sha` = `80d33545e7ca1c3662a1bdcf6ae962970b713589`.
 This is a repair of an encoding defect, not a content change.
 
 Change record for the ruling landing (2026-12-02): the Lane E rulings are no longer an operator relay.
