@@ -3,7 +3,9 @@ import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest.mock import patch
 
 import check_protection_fingerprint as checker
 
@@ -101,7 +103,7 @@ class ProtectionFingerprintTests(unittest.TestCase):
 
     def run_main(
         self, argv, fetcher=None, directory=None, summary_fetcher=None,
-        environ=None,
+        graphql_fetcher=None, environ=None,
     ):
         output = io.StringIO()
         errors = io.StringIO()
@@ -109,6 +111,12 @@ class ProtectionFingerprintTests(unittest.TestCase):
         summary_fetcher = summary_fetcher or (
             lambda repo, branch, token: self.live_summary_payload
         )
+        if graphql_fetcher is None:
+            def graphql_fetcher(repo, branch, token):
+                raise checker.ApiError(
+                    "GraphQL fallback disabled by offline test harness",
+                    401,
+                )
         args = list(argv)
         if directory is not None:
             args += ["--fingerprint", str(Path(directory) / "fingerprint.json")]
@@ -117,6 +125,7 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 args,
                 payload_fetcher=fetcher,
                 summary_payload_fetcher=summary_fetcher,
+                graphql_payload_fetcher=graphql_fetcher,
                 environ={"GITHUB_TOKEN": "test-token"} if environ is None else environ,
             )
         return code, output.getvalue(), errors.getvalue()
@@ -159,6 +168,70 @@ class ProtectionFingerprintTests(unittest.TestCase):
                     "full-fingerprint field(s) unverifiable",
                     out,
                 )
+
+    def test_http_errors_close_response_for_rest_and_graphql(self):
+        cases = (
+            (
+                "REST",
+                lambda: checker._request_json(
+                    "https://api.github.com/test",
+                    "test-token",
+                    "protection",
+                ),
+            ),
+            (
+                "GraphQL",
+                lambda: checker.fetch_graphql_payload(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    "main",
+                    "test-token",
+                ),
+            ),
+        )
+
+        for label, invoke in cases:
+            with self.subTest(endpoint=label):
+                response_body = io.BytesIO(b"unauthorized")
+                http_error = urllib.error.HTTPError(
+                    url="https://api.github.com/test",
+                    code=401,
+                    msg="Unauthorized",
+                    hdrs=None,
+                    fp=response_body,
+                )
+
+                with patch.object(
+                    checker.urllib.request,
+                    "urlopen",
+                    side_effect=http_error,
+                ):
+                    with self.assertRaises(checker.ApiError) as raised:
+                        invoke()
+
+                self.assertEqual(raised.exception.status, 401)
+                self.assertTrue(response_body.closed)
+
+    def test_run_main_uses_offline_graphql_fallback_by_default(self):
+        def unauthorized(repo, branch, token):
+            raise checker.ApiError("HTTP 401", 401)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=unauthorized,
+            )
+
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(err, "")
+        self.assertIn("DEGRADED:", out)
+        self.assertIn(
+            "GRAPHQL_DEGRADED: GraphQL fallback disabled by offline test harness",
+            out,
+        )
+        self.assertIn("UNVERIFIABLE strict", out)
 
     def test_http_200_strict_true_to_false_fails_full_comparison(self):
         live = payload()

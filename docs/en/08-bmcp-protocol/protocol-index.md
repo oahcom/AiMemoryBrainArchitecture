@@ -2,6 +2,7 @@
 document_metadata:
   domain: protocol
   role: index
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -186,3 +187,31 @@ A BMCP-local validator may check schema validity, required fields, types, enums,
 ## RecoveryJoin 1.0.2 conformance boundary
 
 The RecoveryJoin schema, validator and conformance tests are present. The validator checks JSON/schema structure and deterministic D typed-watermark/Fence tuple bindings. It returns `UNKNOWN` when D-authoritative membership-proof authentication or Fence currentness verification is not supplied. This does not mean D adopted the proposed proof format or that production/runtime conformance exists.
+
+## BMCP Schema Consolidation & Canonical Baseline
+
+**Status: CANDIDATE — PENDING H OWNER & ARCHITECTURE OWNER RATIFICATION.** This section is a proposal only and does not establish an approved protocol decision, canonical baseline, supersession, or archival decision.
+
+The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
+
+### Proposed Candidate Baseline
+
+Proposed candidate baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number establishes artifact ordering only, not canonical authority or production readiness.
+
+### Proposed Lifecycle Dispositions
+
+- `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval by both the H Owner and Architecture Owner is recorded.
+- `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval by both the H Owner and Architecture Owner is recorded.
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`: proposed candidate baseline only; canonical-current status remains undeclared pending the same approvals.
+
+### Equivalence Requirements
+
+Recovery Cutoff, Recovery Join, attestation, and related schemas remain `EQUIVALENCE-REQUIRED`. No automatic supersession or archival is permitted based solely on version ordering or filename chronology.
+
+Equivalence MUST include field-level and semantic mapping of message types, required/optional fields, constraints, lifecycle meaning, producer/consumer responsibilities, and authority boundaries. Unresolved mappings MUST remain `OPEN` and MUST NOT be represented as equivalent.
+
+### Ratification Gate
+
+The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify the canonical baseline and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
+
+Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
