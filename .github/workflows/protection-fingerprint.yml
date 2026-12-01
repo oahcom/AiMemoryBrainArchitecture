@@ -1,0 +1,68 @@
+name: Protection fingerprint
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protection-fingerprint:
+    name: Protection fingerprint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run offline tests
+        working-directory: scripts/ci
+        run: python3 -m unittest -v test_check_protection_fingerprint
+
+      - name: Check live protection fingerprint
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_file="$(mktemp)"
+          trap 'rm -f "$output_file"' EXIT
+
+          set +e
+          python3 scripts/ci/check_protection_fingerprint.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --branch main 2>&1 | tee "$output_file"
+          checker_status=${PIPESTATUS[0]}
+          set -e
+
+          grep '^PROTECTION FINGERPRINT:' "$output_file" >> "$GITHUB_STEP_SUMMARY" || true
+
+          if grep -Eq '^DEGRADED: /protection returned HTTP (401|403|404)' "$output_file"; then
+            diagnostic="The workflow credential cannot read the root branch-protection endpoint. The checker entered summary-only mode, which is INCOMPLETE and must remain failing. Verify that the PROTECTION_FINGERPRINT_TOKEN repository secret contains a credential authorized to read GET /repos/${GITHUB_REPOSITORY}/branches/main/protection."
+
+            echo "::error::$diagnostic"
+
+            {
+              echo
+              echo "### Protection fingerprint credential failure"
+              echo
+              echo "$diagnostic"
+              echo
+              echo "The full twelve-field fingerprint was not verified. Exit code 2 is intentional."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$checker_status" -eq 2 ]; then
+            echo "::error::Protection fingerprint verification is INCOMPLETE. A successful full /protection response is required."
+          fi
+
+          exit "$checker_status"
