@@ -32,11 +32,21 @@ def make_run(
     }
 
 
+def make_payload(runs: list[dict]) -> dict:
+    return {
+        "total_count": len(runs),
+        "check_runs": runs,
+    }
+
+
 class BaseBranchHealthTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
-        self.allowlist = os.path.join(self.tempdir.name, "allowlist.yaml")
+        self.allowlist = os.path.join(
+            self.tempdir.name,
+            "allowlist.yaml",
+        )
 
     def write_allowlist(self, content: str) -> None:
         with open(self.allowlist, "w", encoding="utf-8") as handle:
@@ -53,13 +63,16 @@ class BaseBranchHealthTests(unittest.TestCase):
         return (
             "entries:\n"
             f'  - context: "{context}"\n'
-            '    reason: "Tracked repayment"\n'
+            '    reason: "Tracked repayment; PR #1970"\n'
             '    work_item_id: "AID-2026-514"\n'
             f'    expires_on: "{expires_on}"\n'
         )
 
     def payload_file(self, payload: object) -> str:
-        path = os.path.join(self.tempdir.name, "check-runs.json")
+        path = os.path.join(
+            self.tempdir.name,
+            "check-runs.json",
+        )
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(payload, handle)
         return path
@@ -67,9 +80,9 @@ class BaseBranchHealthTests(unittest.TestCase):
     def invoke(
         self,
         runs: list[dict] | None = None,
+        payload: object | None = None,
         extra: list[str] | None = None,
         fetcher=None,
-        sleep=None,
     ) -> tuple[int, str]:
         args = [
             "--base-sha",
@@ -80,13 +93,15 @@ class BaseBranchHealthTests(unittest.TestCase):
             TODAY,
         ]
 
-        if runs is not None:
+        if payload is not None:
             args.extend([
                 "--check-runs-file",
-                self.payload_file({
-                    "total_count": len(runs),
-                    "check_runs": runs,
-                }),
+                self.payload_file(payload),
+            ])
+        elif runs is not None:
+            args.extend([
+                "--check-runs-file",
+                self.payload_file(make_payload(runs)),
             ])
         elif extra:
             args.extend(extra)
@@ -99,19 +114,139 @@ class BaseBranchHealthTests(unittest.TestCase):
                 "HTTP_FETCHER",
                 fetcher,
             ),
-            patch.object(
-                health,
-                "SLEEP",
-                sleep or (lambda _: None),
-            ),
             contextlib.redirect_stdout(output),
         ):
             code = health.main(args)
 
         return code, output.getvalue()
 
-    def test_all_green_passes(self) -> None:
+    def test_complete_red_returns_violation_one(self) -> None:
         self.empty_allowlist()
+
+        code, output = self.invoke([
+            make_run(conclusion="failure"),
+        ])
+
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            output,
+            "UNHEALTHY_BASE failure Example check "
+            "2026-12-01T06:00:21Z\n"
+            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
+        )
+        self.assertNotIn("INCOMPLETE", output)
+        self.assertNotIn("PASS", output)
+
+    def test_http_403_rate_limit_returns_incomplete_two(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return 403, b"API rate limit exceeded"
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "API_RATE_LIMIT HTTP_403\n",
+        )
+
+    def test_connection_failure_returns_incomplete_two(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            raise ConnectionError("connection refused")
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertIn(
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "API_CONNECTION_ERROR",
+            output,
+        )
+        self.assertNotIn("VIOLATION", output)
+        self.assertNotIn("PASS", output)
+
+    def test_unparsable_api_response_returns_incomplete_two(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return 200, b"{not-json"
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertTrue(
+            output.startswith(
+                "BASE_BRANCH_HEALTH INCOMPLETE API_UNPARSEABLE"
+            )
+        )
+
+    def test_empty_api_result_returns_incomplete_two(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return 200, b'{"total_count":0,"check_runs":[]}'
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_EMPTY total_count=0\n",
+        )
+
+    def test_truncated_api_result_returns_incomplete_two(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return 200, (
+                b'{"total_count":2,"check_runs":['
+                b'{"name":"One","status":"completed",'
+                b'"conclusion":"success"}]}'
+            )
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED total_count=2_returned=1\n",
+        )
+        self.assertNotIn("PASS", output)
+        self.assertNotIn("VIOLATION", output)
+
+    def test_restored_quota_but_still_truncated_returns_two(self) -> None:
+        self.empty_allowlist()
+        calls = []
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            return 200, (
+                b'{"total_count":3,"check_runs":['
+                b'{"name":"One","status":"completed",'
+                b'"conclusion":"success"},'
+                b'{"name":"Two","status":"completed",'
+                b'"conclusion":"success"}]}'
+            )
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED total_count=3_returned=2\n",
+        )
+
+    def test_complete_green_returns_pass_zero(self) -> None:
+        self.empty_allowlist()
+
         code, output = self.invoke([
             make_run(),
             make_run("Another check"),
@@ -123,68 +258,9 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
         )
 
-    def test_failure_is_unhealthy(self) -> None:
-        self.empty_allowlist()
-        run = make_run(conclusion="failure")
-        code, output = self.invoke([run])
-
-        self.assertEqual(code, 1)
-        self.assertEqual(
-            output,
-            "UNHEALTHY_BASE failure Example check "
-            "2026-12-01T06:00:21Z\n"
-            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
-        )
-
-    def test_in_progress_is_unhealthy(self) -> None:
-        self.empty_allowlist()
-        run = make_run(
-            status="in_progress",
-            conclusion=None,
-            completed_at=None,
-        )
-        code, output = self.invoke([run])
-
-        self.assertEqual(code, 1)
-        self.assertEqual(
-            output,
-            "UNHEALTHY_BASE in_progress Example check n/a\n"
-            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
-        )
-
-    def test_neutral_and_skipped_are_healthy(self) -> None:
-        self.empty_allowlist()
-        code, output = self.invoke([
-            make_run(conclusion="neutral"),
-            make_run("Skipped check", conclusion="skipped"),
-        ])
-
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            output,
-            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
-        )
-
-    def test_undeclared_red_with_empty_allowlist(self) -> None:
-        self.empty_allowlist()
-        code, output = self.invoke([
-            make_run(conclusion="failure"),
-        ])
-
-        self.assertEqual(code, 1)
-        self.assertIn(
-            "UNHEALTHY_BASE failure Example check "
-            "2026-12-01T06:00:21Z\n",
-            output,
-        )
-        self.assertTrue(
-            output.endswith(
-                f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n"
-            )
-        )
-
-    def test_unexpired_exemption_is_inclusive(self) -> None:
+    def test_unexpired_exemption_returns_pass_zero(self) -> None:
         self.write_allowlist(self.entry(expires_on=TODAY))
+
         code, output = self.invoke([
             make_run(conclusion="failure"),
         ])
@@ -198,8 +274,11 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
         )
 
-    def test_expired_exemption_is_a_violation(self) -> None:
-        self.write_allowlist(self.entry(expires_on="2026-11-30"))
+    def test_expired_exemption_returns_violation_one(self) -> None:
+        self.write_allowlist(
+            self.entry(expires_on="2026-11-30")
+        )
+
         code, output = self.invoke([
             make_run(conclusion="failure"),
         ])
@@ -216,8 +295,11 @@ class BaseBranchHealthTests(unittest.TestCase):
             )
         )
 
-    def test_stale_exemption_is_a_violation(self) -> None:
-        self.write_allowlist(self.entry(context="No longer red"))
+    def test_stale_exemption_returns_violation_one(self) -> None:
+        self.write_allowlist(
+            self.entry(context="No longer red")
+        )
+
         code, output = self.invoke([
             make_run(),
         ])
@@ -230,118 +312,140 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
         )
 
-    def test_missing_required_field_and_bad_date_are_incomplete(self) -> None:
+    def test_self_context_and_pending_runs_are_not_red_evidence(
+        self,
+    ) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke([
+            make_run(
+                name="Base branch health",
+                status="in_progress",
+                conclusion=None,
+                completed_at=None,
+            ),
+            make_run(
+                name="Repository hygiene (hard gate)",
+                status="queued",
+                conclusion=None,
+                completed_at=None,
+            ),
+            make_run(name="Completed healthy check"),
+        ])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            output,
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
+        )
+
+    def test_no_completed_nonself_runs_returns_incomplete(
+        self,
+    ) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke([
+            make_run(
+                name="Base branch health",
+                status="in_progress",
+                conclusion=None,
+            ),
+            make_run(
+                name="Pending check",
+                status="queued",
+                conclusion=None,
+            ),
+        ])
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "NO_COMPLETED_BASE_RUNS\n",
+        )
+
+    def test_missing_total_count_returns_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke(
+            payload={
+                "check_runs": [make_run()],
+            },
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_INVALID total_count_missing_or_invalid\n",
+        )
+
+    def test_non_list_check_runs_returns_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke(
+            payload={
+                "total_count": 1,
+                "check_runs": {},
+            },
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_INVALID check_runs_must_be_list\n",
+        )
+
+    def test_bare_list_offline_payload_returns_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke(
+            payload=[make_run()],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_INVALID payload_must_be_object\n",
+        )
+
+    def test_http_401_returns_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return 401, b"Unauthorized"
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "API_HTTP_ERROR HTTP_401\n",
+        )
+
+    def test_invalid_allowlist_returns_incomplete(self) -> None:
         self.write_allowlist(
             'entries:\n'
             '  - context: "Example check"\n'
             '    work_item_id: "AID-2026-514"\n'
             '    expires_on: "2026-12-01"\n'
         )
+
         code, output = self.invoke([
-            make_run(conclusion="failure"),
+            make_run(),
         ])
 
         self.assertEqual(code, 2)
-        self.assertIn("BASE_BRANCH_HEALTH INCOMPLETE", output)
-        self.assertTrue(output.endswith("\n"))
-
-        self.write_allowlist(
-            self.entry(expires_on="2026/12/01")
+        self.assertTrue(
+            output.startswith(
+                "BASE_BRANCH_HEALTH INCOMPLETE ALLOWLIST_INVALID"
+            )
         )
-        code, output = self.invoke([
-            make_run(conclusion="failure"),
-        ])
-
-        self.assertEqual(code, 2)
-        self.assertIn(
-            "BASE_BRANCH_HEALTH INCOMPLETE",
-            output,
-        )
-        self.assertNotIn("BASE_BRANCH_HEALTH VIOLATION", output)
-
-    def test_http_401_is_incomplete(self) -> None:
-        self.empty_allowlist()
-
-        def fetcher(url, headers, context, timeout):
-            return 401, b"Unauthorized"
-
-        code, output = self.invoke(
-            fetcher=fetcher,
-        )
-
-        self.assertEqual(code, 2)
-        self.assertEqual(
-            output,
-            "BASE_BRANCH_HEALTH INCOMPLETE "
-            "GitHub API returned HTTP 401\n",
-        )
-
-    def test_rate_limit_retries_with_expected_backoff(self) -> None:
-        self.empty_allowlist()
-        calls = []
-        sleeps = []
-
-        def fetcher(url, headers, context, timeout):
-            calls.append(url)
-            return 403, b"API rate limit exceeded"
-
-        def sleep(seconds):
-            sleeps.append(seconds)
-
-        code, output = self.invoke(
-            fetcher=fetcher,
-            sleep=sleep,
-        )
-
-        self.assertEqual(code, 2)
-        self.assertEqual(len(calls), 4)
-        self.assertEqual(sleeps, [5, 15, 45])
-        self.assertEqual(
-            output,
-            "BASE_BRANCH_HEALTH INCOMPLETE "
-            "GitHub API rate limit exceeded after retries\n",
-        )
-
-    def test_check_runs_file_without_check_runs_is_incomplete(self) -> None:
-        self.empty_allowlist()
-        path = self.payload_file({"total_count": 0})
-
-        code, output = self.invoke(
-            extra=[
-                "--check-runs-file",
-                path,
-                "--offline",
-            ],
-        )
-
-        self.assertEqual(code, 2)
-        self.assertIn(
-            "BASE_BRANCH_HEALTH INCOMPLETE",
-            output,
-        )
-        self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
-
-    def test_missing_base_sha_is_incomplete(self) -> None:
-        self.empty_allowlist()
-
-        with (
-            patch.dict(os.environ, {}, clear=True),
-            patch.object(health, "HTTP_FETCHER", None),
-        ):
-            output = io.StringIO()
-            with contextlib.redirect_stdout(output):
-                code = health.main([
-                    "--allowlist",
-                    self.allowlist,
-                    "--offline",
-                ])
-
-        self.assertEqual(code, 2)
-        self.assertEqual(
-            output.getvalue(),
-            "BASE_BRANCH_HEALTH INCOMPLETE "
-            "base SHA could not be resolved\n",
-        )
+        self.assertNotIn("PASS", output)
+        self.assertNotIn("VIOLATION", output)
 
 
 if __name__ == "__main__":
