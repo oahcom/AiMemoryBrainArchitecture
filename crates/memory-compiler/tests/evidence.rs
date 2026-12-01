@@ -299,13 +299,189 @@ fn restricted_evidence_defers_attachment_with_its_reason() {
 }
 
 #[test]
-fn available_evidence_attaches() {
+fn available_evidence_requires_scope_verification() {
     let mut registry = EvidenceRegistry::new();
     register(&mut registry, available("ev-1"));
 
     assert_eq!(
         registry.attachment_decision(&oid("ev-1")),
+        AttachmentDecision::Defer {
+            reason: "scope required: evidence attachment requires scope verification".into(),
+        }
+    );
+}
+
+#[test]
+fn available_evidence_attaches_with_matching_single_scope() {
+    let mut registry = EvidenceRegistry::new();
+    register(&mut registry, available("ev-1"));
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1")]),
         AttachmentDecision::Attach
+    );
+}
+
+#[test]
+fn available_evidence_attaches_with_matching_multiple_scopes() {
+    let mut registry = EvidenceRegistry::new();
+
+    register(
+        &mut registry,
+        entry(
+            "ev-1",
+            EvidenceRole::Supports,
+            EvidenceAvailability::Available,
+            vec![scope("user-1"), scope("user-2")],
+        ),
+    );
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1"), scope("user-2")],),
+        AttachmentDecision::Attach
+    );
+}
+
+#[test]
+fn available_evidence_defers_when_required_scope_is_missing() {
+    let mut registry = EvidenceRegistry::new();
+    register(&mut registry, available("ev-1"));
+
+    assert!(matches!(
+        registry.attachment_decision_for_scopes(
+            &oid("ev-1"),
+            &[scope("user-1"), scope("user-2")],
+        ),
+        AttachmentDecision::Defer { reason } if reason.starts_with("scope mismatch:")
+    ));
+}
+
+#[test]
+fn available_evidence_defers_on_mismatched_scope() {
+    let mut registry = EvidenceRegistry::new();
+    register(&mut registry, available("ev-1"));
+
+    assert!(matches!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-2")]),
+        AttachmentDecision::Defer { reason } if reason.starts_with("scope mismatch:")
+    ));
+}
+
+#[test]
+fn available_evidence_defers_when_required_scopes_are_empty() {
+    let mut registry = EvidenceRegistry::new();
+    register(&mut registry, available("ev-1"));
+
+    assert!(matches!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[]),
+        AttachmentDecision::Defer { reason } if reason.starts_with("scope required:")
+    ));
+}
+
+#[test]
+fn available_evidence_defers_when_required_scope_is_invalid() {
+    let mut registry = EvidenceRegistry::new();
+    register(&mut registry, available("ev-1"));
+
+    let invalid_scope = ScopeRef {
+        scope_id: oid("user-1"),
+        scope_kind: ScopeKind::User,
+        namespace_key: String::new(),
+    };
+
+    assert!(matches!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[invalid_scope]),
+        AttachmentDecision::Defer { reason } if reason.starts_with("invalid scope:")
+    ));
+}
+
+#[test]
+fn unavailable_evidence_still_defers_with_existing_reason() {
+    let mut registry = EvidenceRegistry::new();
+
+    register(
+        &mut registry,
+        entry(
+            "ev-1",
+            EvidenceRole::Supports,
+            EvidenceAvailability::Unavailable,
+            vec![scope("user-1")],
+        ),
+    );
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1")]),
+        AttachmentDecision::Defer {
+            reason: "unavailable: source payload is not retained".into(),
+        }
+    );
+}
+
+#[test]
+fn restricted_evidence_still_defers_with_existing_reason() {
+    let mut registry = EvidenceRegistry::new();
+
+    register(
+        &mut registry,
+        entry(
+            "ev-1",
+            EvidenceRole::Supports,
+            EvidenceAvailability::Restricted,
+            vec![scope("user-1")],
+        ),
+    );
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1")]),
+        AttachmentDecision::Defer {
+            reason: "restricted: evidence is not currently attachable".into(),
+        }
+    );
+}
+
+#[test]
+fn forgotten_evidence_still_defers_with_existing_reason() {
+    let mut registry = EvidenceRegistry::new();
+
+    register(
+        &mut registry,
+        entry(
+            "ev-1",
+            EvidenceRole::Supports,
+            EvidenceAvailability::Forgotten,
+            vec![scope("user-1")],
+        ),
+    );
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("ev-1"), &[scope("user-1")]),
+        AttachmentDecision::Defer {
+            reason: "forgotten: source was erased under a forget fence".into(),
+        }
+    );
+}
+
+#[test]
+fn unknown_evidence_remains_unknown_with_matching_scopes() {
+    let registry = EvidenceRegistry::new();
+
+    assert_eq!(
+        registry.attachment_decision_for_scopes(&oid("missing"), &[scope("user-1")]),
+        AttachmentDecision::UnknownEvidence {
+            evidence_id: oid("missing"),
+        }
+    );
+}
+
+#[test]
+fn unknown_evidence_remains_unknown_without_scopes() {
+    let registry = EvidenceRegistry::new();
+
+    assert_eq!(
+        registry.attachment_decision(&oid("missing")),
+        AttachmentDecision::UnknownEvidence {
+            evidence_id: oid("missing"),
+        }
     );
 }
 

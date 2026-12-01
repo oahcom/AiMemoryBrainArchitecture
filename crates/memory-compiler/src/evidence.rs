@@ -27,7 +27,10 @@
 
 use std::collections::BTreeMap;
 
-use memory_domain::{DomainError, Evidence, EvidenceAvailability, EvidenceExtension, OpaqueId};
+use memory_domain::{
+    scope_set_contains_all, DomainError, Evidence, EvidenceAvailability, EvidenceExtension,
+    OpaqueId, ScopeRef,
+};
 
 // ---------------------------------------------------------------------------
 // Registration outcomes
@@ -139,7 +142,9 @@ impl EvidenceRegistry {
         };
 
         match &entry.extension.availability {
-            EvidenceAvailability::Available => AttachmentDecision::Attach,
+            EvidenceAvailability::Available => AttachmentDecision::Defer {
+                reason: "scope required: evidence attachment requires scope verification".into(),
+            },
             EvidenceAvailability::Unavailable => AttachmentDecision::Defer {
                 reason: "unavailable: source payload is not retained".into(),
             },
@@ -153,6 +158,61 @@ impl EvidenceRegistry {
                 reason: "forgotten: source was erased under a forget fence".into(),
             },
         }
+    }
+
+    pub fn attachment_decision_for_scopes(
+        &self,
+        evidence_id: &OpaqueId,
+        required_scopes: &[ScopeRef],
+    ) -> AttachmentDecision {
+        let Some(entry) = self.evidence.get(evidence_id) else {
+            return AttachmentDecision::UnknownEvidence {
+                evidence_id: evidence_id.clone(),
+            };
+        };
+
+        match &entry.extension.availability {
+            EvidenceAvailability::Unavailable => {
+                return AttachmentDecision::Defer {
+                    reason: "unavailable: source payload is not retained".into(),
+                };
+            }
+            EvidenceAvailability::Restricted => {
+                return AttachmentDecision::Defer {
+                    reason: "restricted: evidence is not currently attachable".into(),
+                };
+            }
+            EvidenceAvailability::Forgotten => {
+                return AttachmentDecision::Defer {
+                    reason: "forgotten: source was erased under a forget fence".into(),
+                };
+            }
+            EvidenceAvailability::Available => {}
+        }
+
+        if required_scopes.is_empty() {
+            return AttachmentDecision::Defer {
+                reason: "scope required: citing claim must declare at least one valid scope".into(),
+            };
+        }
+
+        if required_scopes
+            .iter()
+            .any(|scope| scope.validate().is_err())
+        {
+            return AttachmentDecision::Defer {
+                reason: "invalid scope: required scope failed domain validation".into(),
+            };
+        }
+
+        if !scope_set_contains_all(&entry.evidence.scope_refs, required_scopes) {
+            return AttachmentDecision::Defer {
+                reason: "scope mismatch: evidence scope set does not cover all citing claim scopes"
+                    .into(),
+            };
+        }
+
+        AttachmentDecision::Attach
     }
 }
 
