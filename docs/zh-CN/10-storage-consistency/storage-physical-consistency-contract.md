@@ -18,8 +18,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Source inspection of the default branch recorded 2026-12-01 in section 10; the durability, crash, replica and restore evidence the checkpoints require is still absent."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -263,7 +263,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 ### 当前源代码差异，必须显式处置
 
-当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施。
+当前默认分支仍存在两条自行生成序列值的 Fence 写入路径：`crates/memory-storage-sqlite/src/lib.rs` 中 Storage 本地的 `canonical_forget_fences` 与 `next_fence_sequence`；以及 `crates/memory-event-store-sqlite/src/forget_fence.rs` 中 namespace 键控的 `forget_fence` 与 `fence_meta.next_seq`。此外还有一条在本文档写成之后加入的路径，它不生成任何序列值：`apply_authoritative_forget_fence` 持久化调用方提供的 D generation/cursor 与 I PermissionEpoch，依据已持久化的水位线拒绝陈旧与冲突输入，并被所有读取门控与旧表合并检查。这些仍然只是实现观察，不是已接受架构。两条生成序列的路径不符合 AID-2026-089 所述的单一权威方向，而三者共存这一状态本身也未被本候选规范所规定。精确引用、逐条状态与剩余整改记录在第 10 节。迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施。
 
 ### 审查处置
 
@@ -282,14 +282,14 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 ### 核心原子性要求
 
-1. 生产者准入、权威验证与持久化发布必须构成一个可恢复的事务边界。
-2. 每次被接受的写入在持久化之前必须验证当前由 D 签发的逻辑 Fence 和由 I 签发的 PermissionEpoch。
-3. Storage 不得独立生成、递增、重建或替代任何权威序列号。
-4. Fence 验证与事件发布必须针对并发权威状态变更进行串行化。
-5. 被拒绝、过期或使用陈旧权限的准入不得产生部分可见的已提交事件。
-6. 成功发布必须在进程重启后保留，并满足已配置的持久性保证。
-7. 恢复必须保留权威状态的单调性，并拒绝陈旧或冲突的快照。
-8. 多副本必须收敛到相同的权威顺序，不得独立创建逻辑权威。
+1. **AA-01** —— 生产者准入、权威验证与持久化发布必须构成一个可恢复的事务边界。
+2. **AA-02** —— 每次被接受的写入在持久化之前必须验证当前由 D 签发的逻辑 Fence 和由 I 签发的 PermissionEpoch。
+3. **AA-03** —— Storage 不得独立生成、递增、重建或替代任何权威序列号。
+4. **AA-04** —— Fence 验证与事件发布必须针对并发权威状态变更进行串行化。
+5. **AA-05** —— 被拒绝、过期或使用陈旧权限的准入不得产生部分可见的已提交事件。
+6. **AA-06** —— 成功发布必须在进程重启后保留，并满足已配置的持久性保证。
+7. **AA-07** —— 恢复必须保留权威状态的单调性，并拒绝陈旧或冲突的快照。
+8. **AA-08** —— 多副本必须收敛到相同的权威顺序，不得独立创建逻辑权威。
 
 ### D/I 权威验证与 Storage 原子协调协议
 
@@ -350,3 +350,62 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
 **验收边界：** 本补充条款仅在 D、E、I 和 Storage 明确接受后成为规范性契约。在此之前，它始终属于候选契约；实现声明和全部八项证据门禁均保持现有验证状态。
+## 10. 实现状态记录——基于 2026-12-01 源码核对
+
+本节记录默认分支对上述条款的实际实现情况。本节只是源码核对记录：它不提供第 8 节归入 `EVIDENCE_REQUIRED` 的任何崩溃、刷盘、副本、恢复或防回滚证据，也不改变任何检查点结论。核对的默认分支 HEAD：`f299f8221`。核对的文件：`crates/memory-storage-sqlite/src/lib.rs`、`crates/memory-storage-sqlite/src/authoritative_fence.rs`、`crates/memory-event-store-sqlite/src/forget_fence.rs`、`crates/memory-storage/src/lib.rs`。
+
+### 10.1 代码树中存在的 Fence 写入路径
+
+| 写入路径 | 入口 | Fence 值来源 | 是否推进水位线 | 对 6.1 的状态 |
+|---|---|---|---|---|
+| 旧规范存储 | `MemoryStorage::forget_memory` / `forget_version`（lib.rs:1052、1125） | 由 `next_fence_sequence`（lib.rs:210-225）生成 `MAX(fence_sequence)+1`，在 1096 与 1192 调用 | 否 | 不满足——序列由 Storage 签发 |
+| D/I 权威投影 | `SqliteMemoryStorage::apply_authoritative_forget_fence`（authoritative_fence.rs:87） | 由调用方提供 `d_fence_generation`、`d_commit_cursor`、`i_permission_epoch`；不生成任何值 | 是，同一事务内（authoritative_fence.rs:196-211） | 部分满足——AA-03 要求的形态已存在 |
+| 事件存储的 namespace Fence | `ForgetFence::record_forget`（forget_fence.rs:102-151） | `fence_meta.next_seq`，在 127 读取、在 146 递增 | 无此概念 | 不满足——完全没有 D/I 输入 |
+
+三条路径均可由公开 API 触达。抑制本身不是缺陷：每个读取门控都同时检查旧表与权威表——`read_version_row`（lib.rs:250-252）、`list_changes`（lib.rs:1232-1241）、`resolve_idempotency`（lib.rs:1304-1310）——因此任一写入路径写入的行都会被扣留。缺陷在于三个写入方都能独立生成状态，且没有任何一条路径对其余两条具备权威性。
+
+### 10.2 权威路径确立了与未确立的内容
+
+经核对确立：
+
+1. 三个输入值必须非零且能落入 `i64`，否则返回 `InvalidSchema`（authoritative_fence.rs:94-104）；
+2. `Memory` 目标的 `target_id` 必须等于其 `memory_id`，否则返回 `InvalidReference`（106-110）；
+3. 完全相同的元组重放会直接返回已存水位线而不写入（158-169）；
+4. 同一目标的不同元组返回 `IdempotencyConflict`（169）；
+5. generation 或 epoch 低于已持久化水位线时返回 `StaleVersion`（173-176）；
+6. 投影行、水位线更新与 `Forgotten` 生命周期写入在同一个 `BEGIN IMMEDIATE` 事务中提交（112-226）。
+
+未确立：
+
+1. 调用方提供的值从不与 D 或 I 自身的当前状态比对。单调性只针对 Storage 自己的高水位线执行，因此调用方给出一个超前于 D 真实游标的 generation 也会被接受，水位线随之推进。该投影属于调用方自述，不构成权威校验。
+2. 两条生成序列的路径从不读取也不推进 `canonical_authority_watermarks`。旧路径可以在权威水位线仍为零时向调用方返回本地 `fence_sequence`，两个数值空间彼此无关且不可比较。
+3. 没有任何机制调和规范存储投影与事件存储的 namespace Fence。同一个逻辑 Forget 可以在两处各记录一次且取值不同，双方都不会拒绝对方。
+4. 备份激活后没有任何恢复或故障转移路径以 D 为基准重新锚定水位线，因此 6.3 属于未实现，而不仅是未被证据覆盖。
+5. 事件存储的恢复门控按 namespace 相等进行清除（`load_fences`，forget_fence.rs:225-258，在 190 使用），这正是 6.2 禁止的"以 namespace 代替类型化目标"：它过度清除同 namespace 的记录，且无法表达类型化目标或血缘覆盖。
+
+### 10.3 补充条款整改计划的当前状态
+
+| 计划项 | 依据 | 状态 |
+|---|---|---|
+| `canonical_forget_fences` 停止签发权威 | AA-03、6.1 | 部分满足——D/I 投影已存在并接入读取门控，但 `next_fence_sequence` 仍在生成，且仍由 `forget_memory` / `forget_version` 返回 |
+| `forget_fence` / `next_seq` 停止签发权威 | AA-03、6.1 | 不满足——`record_forget` 不接受任何 D/I 输入，也没有校验挂点 |
+| 现有本地序列值的迁移 | 补充条款"迁移必须……" | 不存在——没有迁移对来源无法确认的记录进行分类，也没有读取路径拒绝无法验证的记录 |
+
+### 10.4 补充条款与检查点的对应
+
+| 条款 | 要求 | 违反时失败的检查点 |
+|---|---|---|
+| AA-01 | 准入、验证与发布构成一个可恢复边界 | SC-01、SC-02、SC-03、SC-06、SC-17 |
+| AA-02 | 每次被接受的写入在持久化前验证当前 D Fence 与 I epoch | SC-11、SC-12 |
+| AA-03 | Storage 从不生成、递增、重建或替代权威序列号 | SC-11、SC-14 |
+| AA-04 | Fence 验证与发布针对并发权威变更串行化 | SC-06、SC-09、SC-17 |
+| AA-05 | 被拒绝、过期或陈旧的准入不留下部分可见提交 | SC-02、SC-12 |
+| AA-06 | 成功发布在已声明的持久性模型内经受重启 | SC-04、SC-05、SC-18 |
+| AA-07 | 恢复保留权威状态单调性并拒绝陈旧或冲突快照 | SC-13、SC-17、SC-18 |
+| AA-08 | 多副本在不自创权威的前提下收敛到同一顺序 | SC-10、SC-17、SC-18 |
+
+该对应表只是阅读辅助，不构成重新分类：`EVIDENCE_REQUIRED` 行仍为 `FAIL`，`DOCUMENTED_ONLY` 行仍保持第 8 节所记结论。
+
+### 10.5 结论
+
+10.1 至 10.3 未满足八项证据门禁中的任何一项，也未收窄其中任何一项。它们只收窄了一件此前模糊的事：SC-11 中"仍存在当前实现差异"这句话现在有了带精确行号的含义，补充条款的整改计划也有了逐项状态而非一串意向。文档状态仍为 `Draft / Candidate / Informative`；本节所记录的任何内容都不构成 D、E、I 或 Storage 的接受。

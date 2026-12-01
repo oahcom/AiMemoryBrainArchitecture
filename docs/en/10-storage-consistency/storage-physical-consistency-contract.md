@@ -18,8 +18,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Source inspection of the default branch recorded 2026-12-01 in section 10; the durability, crash, replica and restore evidence the checkpoints require is still absent."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -255,7 +255,7 @@ To change an evidence-required row to PASS, the evidence package must pin the ex
 
 ### Current source-level discrepancy requiring explicit disposition
 
-The current main snapshot contains Storage-local `canonical_forget_fences` and local sequence-generation code in `crates/memory-storage-sqlite/src/lib.rs`; the separate `crates/memory-event-store-sqlite/src/forget_fence.rs` also contains a namespace-keyed `forget_fence` table and `next_seq` authority. These are implementation observations, not accepted architecture. They do not satisfy the AID-2026-089 single-authority direction as written. The physical contract requires a D-derived projection and no Storage-owned Fence sequence. The exact migration, code path ownership and runtime remediation are outside this documentation-only Work Item and require D/Storage review and separately authorized implementation.
+The default branch still contains two Fence write paths that mint their own sequence values: Storage-local `canonical_forget_fences` with `next_fence_sequence` in `crates/memory-storage-sqlite/src/lib.rs`, and a namespace-keyed `forget_fence` / `fence_meta.next_seq` in `crates/memory-event-store-sqlite/src/forget_fence.rs`. A third path, added after this candidate was written, mints nothing: `apply_authoritative_forget_fence` persists caller-supplied D generation/cursor and I PermissionEpoch values, rejects stale and conflicting input against a persisted watermark, and is consulted by every read gate alongside the legacy table. These are implementation observations, not accepted architecture. The two minting paths do not satisfy the AID-2026-089 single-authority direction as written, and the coexistence of all three is itself unspecified by this candidate. Exact references, per-clause status and remaining remediation are recorded in section 10. The migration, code path ownership and runtime remediation remain outside this documentation-only Work Item and require D/Storage review and separately authorized implementation.
 
 ### Review disposition
 
@@ -274,14 +274,14 @@ This addendum does not supersede or modify the document frontmatter status (`Dra
 
 ### Core Atomicity Requirements
 
-1. Producer admission, authority validation, and durable publication MUST form one recoverable transaction boundary.
-2. Every accepted write MUST validate the current D-issued logical fence and I-issued PermissionEpoch before becoming durable.
-3. Storage MUST NOT independently generate, increment, reconstruct, or substitute authority sequence numbers.
-4. Fence validation and event publication MUST be serialized against concurrent authority changes.
-5. A rejected, expired, or stale admission MUST NOT produce a partially visible committed event.
-6. A successful publication MUST survive process restart and satisfy the configured durability guarantees.
-7. Recovery MUST preserve monotonic authority state and MUST reject stale or conflicting snapshots.
-8. Replicas MUST converge on the same authoritative ordering without independently inventing logical authority.
+1. **AA-01** — Producer admission, authority validation, and durable publication MUST form one recoverable transaction boundary.
+2. **AA-02** — Every accepted write MUST validate the current D-issued logical fence and I-issued PermissionEpoch before becoming durable.
+3. **AA-03** — Storage MUST NOT independently generate, increment, reconstruct, or substitute authority sequence numbers.
+4. **AA-04** — Fence validation and event publication MUST be serialized against concurrent authority changes.
+5. **AA-05** — A rejected, expired, or stale admission MUST NOT produce a partially visible committed event.
+6. **AA-06** — A successful publication MUST survive process restart and satisfy the configured durability guarantees.
+7. **AA-07** — Recovery MUST preserve monotonic authority state and MUST reject stale or conflicting snapshots.
+8. **AA-08** — Replicas MUST converge on the same authoritative ordering without independently inventing logical authority.
 
 ### D/I Authority Validation & Storage Atomic Coordination Protocol
 
@@ -342,3 +342,62 @@ Each evidence package MUST contain the test procedure, environment and version i
 Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
 
 **Acceptance Boundary:** This addendum becomes normative only after explicit D, E, I, and Storage acceptance. Until then, it is a candidate contract; implementation claims and all eight evidence gates retain their existing verification status.
+## 10. Implementation state of record — source-verified 2026-12-01
+
+This section records what the default branch actually implements for the clauses above. It is a source-inspection record only: it supplies none of the crash, flush, replica, restore or anti-rollback evidence that section 8 classifies as `EVIDENCE_REQUIRED`, and it changes no checkpoint result. Verified default-branch HEAD: `f299f8221`. Files inspected: `crates/memory-storage-sqlite/src/lib.rs`, `crates/memory-storage-sqlite/src/authoritative_fence.rs`, `crates/memory-event-store-sqlite/src/forget_fence.rs`, `crates/memory-storage/src/lib.rs`.
+
+### 10.1 Fence write paths present in the tree
+
+| Write path | Entry point | Fence value origin | Advances the watermark | Status against 6.1 |
+|---|---|---|---|---|
+| Legacy canonical storage | `MemoryStorage::forget_memory` / `forget_version` (lib.rs:1052, 1125) | `MAX(fence_sequence)+1` minted in `next_fence_sequence` (lib.rs:210-225), called at 1096 and 1192 | No | NOT SATISFIED — Storage issues the sequence |
+| D/I authoritative projection | `SqliteMemoryStorage::apply_authoritative_forget_fence` (authoritative_fence.rs:87) | Supplied `d_fence_generation`, `d_commit_cursor`, `i_permission_epoch`; nothing minted | Yes, in the same transaction (authoritative_fence.rs:196-211) | PARTIAL — the shape AA-03 requires is present |
+| Event-store namespace fence | `ForgetFence::record_forget` (forget_fence.rs:102-151) | `fence_meta.next_seq`, read at 127 and incremented at 146 | No such concept | NOT SATISFIED — no D/I input exists at all |
+
+All three are reachable from public APIs. Suppression is not the defect: every read gate consults both the legacy table and the authoritative table — `read_version_row` (lib.rs:250-252), `list_changes` (lib.rs:1232-1241) and `resolve_idempotency` (lib.rs:1304-1310) — so a row written by either path is withheld. The defect is that three writers can independently mint state and no path is authoritative for the other two.
+
+### 10.2 What the authoritative path establishes, and what it does not
+
+Established by inspection:
+
+1. all three supplied values must be non-zero and fit `i64`, otherwise `InvalidSchema` (authoritative_fence.rs:94-104);
+2. a `Memory` target must equal its `memory_id`, otherwise `InvalidReference` (106-110);
+3. replay of the identical tuple returns the stored watermarks without writing (158-169);
+4. a different tuple for the same target returns `IdempotencyConflict` (169);
+5. a generation or epoch below the persisted watermark returns `StaleVersion` (173-176);
+6. the projection row, the watermark update and the `Forgotten` lifecycle write commit in one `BEGIN IMMEDIATE` transaction (112-226).
+
+Not established:
+
+1. The caller's values are never checked against D's or I's own current state. Monotonicity is enforced only against Storage's own high-water mark, so a caller that supplies a generation ahead of D's real cursor is accepted and the watermark moves with it. The projection is caller-attested, not authority-verified.
+2. The two minting paths never read or advance `canonical_authority_watermarks`. A legacy `fence_sequence` can be returned to a caller while the authoritative watermark stays at zero, and the two numeric spaces are unrelated and uncomparable.
+3. Nothing reconciles the canonical-storage projection with the event-store namespace fence. One logical Forget can be recorded once in each with different values, and neither rejects the other.
+4. No restore or failover path re-anchors the watermark against D after a backup is activated, so 6.3 is unimplemented rather than merely unevidenced.
+5. The event-store restore gate purges by namespace equality (`load_fences`, forget_fence.rs:225-258, applied at 190), which is the namespace-as-target substitution 6.2 forbids: it over-purges co-namespaced records and cannot express typed target or lineage coverage.
+
+### 10.3 Remediation status of the addendum plan
+
+| Plan item | Required by | Status |
+|---|---|---|
+| `canonical_forget_fences` stops issuing authority | AA-03, 6.1 | PARTIAL — the D/I projection exists and is read-gated, but `next_fence_sequence` still mints and is still returned by `forget_memory` / `forget_version` |
+| `forget_fence` / `next_seq` stops issuing authority | AA-03, 6.1 | NOT SATISFIED — `record_forget` takes no D/I input and has no validation hook |
+| Migration of existing locally generated values | Addendum, "Migration MUST..." | NOT PRESENT — no migration classifies records whose provenance cannot be established, and no read path refuses an unverifiable record |
+
+### 10.4 Addendum clause to checkpoint map
+
+| Clause | Requirement | Checkpoints that fail if it is violated |
+|---|---|---|
+| AA-01 | admission, validation and publication form one recoverable boundary | SC-01, SC-02, SC-03, SC-06, SC-17 |
+| AA-02 | every accepted write validates the current D fence and I epoch before durability | SC-11, SC-12 |
+| AA-03 | Storage never generates, increments, reconstructs or substitutes authority sequence numbers | SC-11, SC-14 |
+| AA-04 | fence validation and publication serialize against concurrent authority changes | SC-06, SC-09, SC-17 |
+| AA-05 | a rejected, expired or stale admission leaves no partially visible commit | SC-02, SC-12 |
+| AA-06 | a successful publication survives restart within the declared durability model | SC-04, SC-05, SC-18 |
+| AA-07 | recovery preserves monotonic authority state and rejects stale or conflicting snapshots | SC-13, SC-17, SC-18 |
+| AA-08 | replicas converge on the same ordering without inventing authority | SC-10, SC-17, SC-18 |
+
+The map is a reading aid, not a reclassification: the `EVIDENCE_REQUIRED` rows stay `FAIL` and the `DOCUMENTED_ONLY` rows stay as recorded in section 8.
+
+### 10.5 Result
+
+Sections 10.1-10.3 satisfy none of the eight evidence gates and narrow none of them. They narrow one thing that was previously ambiguous: the remark in SC-11 that a "current implementation discrepancy remains" now has an exact, line-referenced meaning, and the addendum's remediation plan has a per-item status instead of a list of intentions. The document remains `Draft / Candidate / Informative`; nothing recorded here is D, E, I or Storage acceptance.
