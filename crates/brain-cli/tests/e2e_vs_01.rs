@@ -98,3 +98,44 @@ fn e2e_vs_01_zero_budget_is_rejected_before_any_hop() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("--max-rendered-bytes must be greater than zero"));
 }
+
+#[test]
+fn e2e_vs_01_rejects_an_invalid_fixture_before_the_store_hop() {
+    let dir = std::env::temp_dir().join(format!(
+        "brain-e2e-bad-fixture-{}-{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    std::fs::create_dir_all(&dir).expect("create fixture directory");
+    let path = dir.join("event.json");
+
+    let mut fixture: Value = serde_json::from_str(include_str!("../fixtures/event.json"))
+        .expect("fixture is valid JSON");
+    fixture["event"]["event_kind"] = Value::String(String::new());
+    std::fs::write(&path, serde_json::to_vec(&fixture).unwrap()).expect("write broken fixture");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_brain"))
+        .args(["e2e-vs-01", "--fixture"])
+        .arg(&path)
+        .output()
+        .expect("failed to run brain e2e-vs-01");
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(
+        !output.status.success(),
+        "a fixture that fails domain validation must fail the slice"
+    );
+    let hops: Vec<_> = records(&output)
+        .iter()
+        .map(|r| r["hop"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        !hops.iter().any(|hop| hop == "store"),
+        "the store hop must not run on an invalid fixture; hops were {hops:?}"
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("brain: hop domain:"),
+        "stderr:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

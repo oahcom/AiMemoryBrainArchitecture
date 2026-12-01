@@ -28,7 +28,21 @@ fn remove(path: &Path) {
 
 pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut budget = 65_536usize;
+    let mut fixture_path: Option<PathBuf> = None;
     while let Some(arg) = args.next() {
+        if arg == "--fixture" || arg.starts_with("--fixture=") {
+            let value = if let Some(value) = arg.strip_prefix("--fixture=") {
+                value.to_owned()
+            } else {
+                args.next()
+                    .ok_or_else(|| "argument error: --fixture requires a value".to_owned())?
+            };
+            if value.is_empty() {
+                return Err("argument error: --fixture requires a value".into());
+            }
+            fixture_path = Some(PathBuf::from(value));
+            continue;
+        }
         let value = if arg == "--max-rendered-bytes" {
             Some(args.next().ok_or_else(|| {
                 "argument error: --max-rendered-bytes requires a value".to_owned()
@@ -48,8 +62,16 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
         return Err("argument error: --max-rendered-bytes must be greater than zero".into());
     }
 
+    // The domain hop validates the same bytes the store hop hands to `compile`,
+    // so a fixture override cannot diverge from what gets written to disk.
+    let fixture = match fixture_path {
+        Some(path) => fs::read_to_string(&path)
+            .map_err(|e| format!("hop domain: fixture read {}: {e}", path.display()))?,
+        None => FIXTURE.to_owned(),
+    };
+
     let input: Input =
-        serde_json::from_str(FIXTURE).map_err(|e| format!("hop domain: fixture: {e}"))?;
+        serde_json::from_str(&fixture).map_err(|e| format!("hop domain: fixture: {e}"))?;
     input
         .event
         .validate()
@@ -68,7 +90,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> 
     let store_path = unique("store.sqlite");
     let event_path = unique("event.sqlite");
     let delivery_root = unique("delivery");
-    fs::write(&input_path, FIXTURE).map_err(|e| format!("hop store: fixture write: {e}"))?;
+    fs::write(&input_path, &fixture).map_err(|e| format!("hop store: fixture write: {e}"))?;
 
     let compile = crate::run_compile(
         [
