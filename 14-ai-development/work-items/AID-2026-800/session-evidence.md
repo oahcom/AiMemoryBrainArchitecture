@@ -112,3 +112,49 @@ Every other test in that file passes, including the two added admission tests.
 - Any performance number, threshold or baseline: this work item adds
   measurement entry points only. No benchmark was run in measurement mode, and
   no result is claimed.
+
+## 8. Pillar A candidate deviation check (2026-12-01, architecture-first window)
+
+Method: fetched the six Pillar A candidate heads by `refs/pull/<n>/head`
+(`#2062`, `#2022`, `#1988`, `#2001`, `#2043`, `#1999`), merged all six onto this
+branch's head in a scratch worktree, and re-ran the suite there. None of the six
+touches `crates/`; every change is documentation, work-item registration or
+Python conformance fixtures, so the merge is additive.
+
+Pre-validation in the composed tree (scratch worktree, same toolchain):
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `cargo test --workspace --all-targets --no-fail-fast` | exit 0 |
+| `cargo test --workspace --doc` | exit 0 |
+| `python -m unittest tests.conformance.unified_1_2_17.test_unified_1_2_17_wire_fixtures` | 8 tests, OK |
+
+Findings, all non-blocking:
+
+- **D1 — layer, not deviation.** The 1.2.17 candidate baseline governs the
+  Unified single-message wire family (`message_type` `oneOf` branches under
+  `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json`). The
+  benchmark's BMCP entry point is the MCP `tools/call` request body through
+  `bmcp_server::handle_request_body`, which the candidate documents do not
+  constrain: no occurrence of `tools/call` or of the tool name in the merged
+  documentation. A 1.2.17 envelope benchmark is therefore a separate addition,
+  deferred until the artifact is declared canonical.
+- **D2 — scope of the claim.** `#1988` adds CANDIDATE constraints for Final
+  Request Evidence and Applied consumption. The benchmark builds `Memory` and
+  `MemoryVersion` directly through the store facade, so it measures the domain
+  path, not the payload-trust boundary. The benchmark must not be cited as
+  evidence for those constraints; nothing in them invalidates its fixtures.
+- **D3 — dependency, not deviation.** `#2001` resolves the `AID-2026-517`
+  review evidence refs. That same finding is what makes `Repository hygiene
+  (hard gate)` red at `d448fd6f6` and therefore on the carrier PR. It is a
+  dependency to wait for, not a defect to repair here.
+- **D4 — policy text does not bind a harness.** `#2001` also adds the revocation
+  handle, epoch high-water and cache/lease rules to the security policy. They
+  constrain protected operations, not a benchmark that constructs its own
+  SQLite store; no benchmark change follows.
+
+Conclusion: no interface deviation between this work item and the six Pillar A
+candidates as they stand. The branch is rebased-ready but intentionally not
+pushed while the candidate baselines are unmerged.
