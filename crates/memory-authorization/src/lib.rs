@@ -30,6 +30,10 @@ pub enum AuthorizationError {
     OperationMismatch,
     ResourceMismatch,
     AudienceMismatch,
+    /// The capability epoch is not the authority's current high-watermark.
+    ///
+    /// Both older and future epochs are rejected. Only an exact match
+    /// establishes that the capability carries the current epoch.
     EpochStale,
     DecisionExpired,
     DecisionRevoked,
@@ -645,7 +649,9 @@ pub fn validate_capability(
     // 8. Check the authoritative epoch high-watermark.
     let high_watermark = authority.permission_epoch_high_watermark(&capability.principal)?;
 
-    if capability.permission_epoch < high_watermark {
+    // Only the exact authoritative epoch is admissible.
+    // Older and future epochs both fail closed.
+    if capability.permission_epoch != high_watermark {
         return Err(AuthorizationError::EpochStale);
     }
 
@@ -991,6 +997,62 @@ mod tests {
         assert_eq!(
             validate(&cap, &target("memory-1", &["scope-A"]), &authority, &guard,),
             Err(AuthorizationError::EpochStale)
+        );
+    }
+
+    // 3b. A capability with a future epoch must not bypass the
+    // authoritative high-watermark check.
+    #[test]
+    fn authz_rejects_epoch_above_high_watermark() {
+        let mut authority = TestAuthority::new();
+        authority.set_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let cap = capability(
+            "negative-epoch-future-023",
+            "memory-epoch-future-023",
+            &["scope-A"],
+            6,
+            AuthorizationEffect::Allow,
+        );
+
+        assert_eq!(
+            validate(
+                &cap,
+                &target("memory-epoch-future-023", &["scope-A"]),
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::EpochStale)
+        );
+    }
+
+    // 3c. A capability with an epoch exactly matching the authoritative
+    // high-watermark passes the epoch check and subsequent validation.
+    #[test]
+    fn authz_accepts_epoch_equal_to_high_watermark() {
+        let mut authority = TestAuthority::new();
+        authority.set_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let cap = capability(
+            "positive-epoch-current-024",
+            "memory-epoch-current-024",
+            &["scope-A"],
+            5,
+            AuthorizationEffect::Allow,
+        );
+
+        assert_eq!(
+            validate(
+                &cap,
+                &target("memory-epoch-current-024", &["scope-A"]),
+                &authority,
+                &guard,
+            ),
+            Ok(())
         );
     }
 
