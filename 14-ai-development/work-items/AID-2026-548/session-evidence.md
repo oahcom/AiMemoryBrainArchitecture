@@ -97,7 +97,7 @@ The baseline file was not modified. Nothing was added to `ALLOWED_STEWARDS`.
 
 The negative probe file was never committed to this branch.
 
-## AI-visible output and adjudication
+## AI-visible output
 
 The ChatGPT session adjudicated the four candidate repairs. Verbatim
 conclusions:
