@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-919
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2137
+  source_branch: reland/m07a-relation-registry-tests
+  created_at: "2026-12-01T20:20:23Z"
+  expires_at: "2026-12-15T20:20:23Z"
+  nonce: "2ae85fc99d1ac2fa665e44510e70bbb6"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-919/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-919
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
