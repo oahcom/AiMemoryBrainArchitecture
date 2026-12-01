@@ -270,3 +270,60 @@ OPEN：
 NOT FROZEN。
 
 相关冲突登记条目：CF-006、CF-007、CF-008、CF-011、CF-012。
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| 规范 Memory 身份与不可变版本 | memory-domain, memory-store | memory-domain src/canonical_commit.rs: CanonicalCommitSubjectV1; memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| Claim 身份与认知语义 | memory-domain | memory-domain src/claim_identity.rs: classify | IMPLEMENTED |
+| Entity、Relation、Evidence 与溯源模型 | memory-domain | memory-domain src/provenance_graph.rs: ProvenanceGraph | IMPLEMENTED |
+| 规范修订版本与生命周期门面 | memory-store | memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| Forget Fence 与非破坏性遗忘机制 | memory-event-store-sqlite | memory-event-store-sqlite src/forget_fence.rs: ForgetFence | IMPLEMENTED |
+| 恢复授权门控 | memory-event-store-sqlite | memory-event-store-sqlite src/authoritative_fence.rs: AuthorityRestoreGate | IMPLEMENTED |
+| 携带 Scope 的授权 | memory-authorization, memory-domain | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| 事件接收与处理状态 | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| SQLite 规范存储与权威水位 | memory-storage-sqlite | memory-storage-sqlite src/authoritative_fence.rs: AuthoritativeCanonicalFence | PARTIAL |
+| Memory Brain 端到端垂直切片 | brain-cli, memory-store, memory-context, memory-compiler | brain-cli src/main.rs | PARTIAL |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| Memory 身份与不可变版本是 Brain 的规范资产 | 已提供规范提交身份与修订版本门面；现有证据未能证明所有身份/版本不变量 | PARTIAL | crates/memory-domain/src/canonical_commit.rs |
+| Claim 与候选 Fact 语义受 ADR 约束 | 已有 Claim 身份分类；没有 FactRecord 实现或 ADR 决策的证据 | PARTIAL | 03-memory-brain/memory-brain-overview.md |
+| Entity 身份、类型化 Relation、Evidence 引用与 Provenance 溯源属于领域职责 | 已提供领域类型、关系注册表与溯源图 | PARTIAL | crates/memory-domain/src/provenance_graph.rs |
+| 规范修订版本支持历史解释与查询 | 已提供 MemoryRevision 和修订写入门面；现有证据未能证明历史查询行为 | PARTIAL | crates/memory-store/src/lib.rs |
+| Forget 不是 Memory 生命周期状态 | Forget Fence 与权威 Fence 组件具有专门测试 | NONE | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
+| Archived 恢复要求明确授权及可审计的状态转换 | 已提供 AuthorityRestoreGate 和 Fence 测试；完整转换语义尚未得到证明 | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs |
+| 受保护资产携带所有权 Scope 与适用范围 Scope | 已提供 ScopeRef 以及授权请求/决策类型；所列证据中没有授权 crate 的测试 | PARTIAL | crates/memory-authorization/src/lib.rs |
+| 时间戳保留源精度与时区；有效时间区间默认采用左闭右开边界 | 已列出 TimeValue，但没有精度、时区和区间一致性的证据 | PARTIAL | crates/memory-domain/src/lib.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| FactRecord 模型及其受 ADR 约束的语义 | 所提供证据列出了 Claim 类型和身份分类，但没有 FactRecord 实现或 ADR 决策 | Architecture Owner | MO-2 |
+| Scope 与权限执行一致性测试 | 已存在授权请求和决策类型，但没有列出授权测试 | CRATES/B | MO-2 |
+| Event Store 接收一致性测试 | 已列出 EventStore 及其处理类型，但没有列出 Event Store 测试 | CRATES/E | MO-2 |
+| SQLite 规范存储一致性测试 | 已列出 SqliteMemoryStorage 和权威 Fence 类型，但没有列出测试 | CRATES/Storage | MO-2 |
+| 历史查询行为与时间边界一致性 | 所提供证据没有指出历史查询测试或时间边界一致性测试 | CRATES/Storage | MO-2 |
+| 完整的恢复转换审计语义 | 已提供恢复门控，但所提供证据未能证明完整且可审计的生命周期转换契约 | D | MO-2 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| 规范 Memory 身份、不可变版本与生命周期权威 | D | 03-memory-brain/canonical-memory-store.md |
+| Claim、Entity、Relation、Evidence 与 Provenance 领域语义 | CRATES/B | 03-memory-brain/memory-brain-guide.md |
+| 规范修订版本门面与持久化契约 | CRATES/Storage | crates/memory-store/src/lib.rs |
+| Forget 机制、Forget Fence 与恢复权威 | D | 03-memory-brain/forget-fence-operation-and-publication-gate.md |
+| 携带 Scope 的引用与权限语义 | CRATES/B | 03-memory-brain/memory-brain-overview.md |
+| 事件接收与编译发布边界 | CRATES/E | crates/memory-compiler/src/admission.rs |
+| Context 规划与交付边界 | CRATES/G | crates/memory-context/src/delivery_lifecycle.rs |
+| Brain CLI 垂直切片集成 | CRATES/CLI | crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs |
+| BMCP wire protocol 边界，不属于 Brain 职责 | H Owner | 03-memory-brain/memory-brain-overview.md |

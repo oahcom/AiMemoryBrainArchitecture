@@ -13,7 +13,7 @@ document_metadata:
         value: "d461da87654a5d8fe16b3f5fe9e7de329ece029b6283881b4548e74b6745fb3b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for the Phase 1 implementation contract). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 343224eea56829c895a0fdf0e9552f108a2af475."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -641,3 +641,58 @@ Strictest-wins = REQUEST CHANGES.
 The correction preserves both Owner decisions as DECIDED FOR CONVERGENCE.
 
 This entry does not constitute Formal Acceptance, Schema Freeze or implementation conformance.
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Canonical domain objects: Event, Memory, Claim, Entity, Relation, Evidence and scope references | memory-domain | memory-domain src/lib.rs: Memory | IMPLEMENTED |
+| Stable canonical identity and commit subject representation | memory-domain | memory-domain src/canonical_commit.rs: CanonicalCommitSubjectV1 | IMPLEMENTED |
+| Claim identity classification and revision management | memory-domain | memory-domain src/claim_identity.rs: classify | IMPLEMENTED |
+| Canonical memory revisions and optimistic revision writes | memory-store | memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| Provenance lineage and derivation relationships | memory-domain | memory-domain src/provenance_graph.rs: ProvenanceGraph | IMPLEMENTED |
+| Scope and permission decision representation | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| Event acceptance and processing-state representation | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| Durable event payloads and authoritative Forget Fence | memory-event-store-sqlite | memory-event-store-sqlite src/authoritative_fence.rs: AuthoritativeForgetFence | PARTIAL |
+| Evidence registration and compiler publication admission | memory-compiler | memory-compiler src/evidence.rs: EvidenceRegistry | IMPLEMENTED |
+| Canonical SQLite storage and authoritative canonical fences | memory-storage-sqlite | memory-storage-sqlite src/authoritative_fence.rs: AuthoritativeCanonicalFence | PARTIAL |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| Canonical objects use stable typed opaque identifiers | Domain objects and opaque identifiers are represented in the domain crate | NONE | crates/memory-domain/tests/phase2_acceptance.rs |
+| Claim epistemic state is separate from other lifecycle and temporal dimensions | Claim and epistemic domain types exist; full cross-dimensional persistence behavior is not established | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| Conflicting Claims are preserved with identity and revision distinctions | Claim identity classification and revision registry are implemented; complete conflict-resolution evidence is not established | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| Evidence and Provenance remain distinct | Evidence registration and provenance graph have separate domain representations | NONE | crates/memory-compiler/tests/evidence.rs |
+| Derived assets retain source and derivation lineage | Provenance and derivation-edge representations exist; governance-dependent lineage guarantees are not established | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| Scope checks occur at every read/write boundary | Authorization request and decision types exist; complete boundary enforcement is not demonstrated | PARTIAL | 02-domain-model/scope-and-permission-model.md |
+| Canonical Memory updates use optimistic concurrency | Revision writes and storage commit interfaces exist; complete concurrency guarantees are not established | PARTIAL | crates/memory-store/tests/cross_crate_contract.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Complete scope and permission enforcement at every read/write boundary | Authorization types exist, but no dedicated tests are supplied for the authorization crate | CRATES/B | MO-2 |
+| Event-store acceptance conformance tests | EventStore interfaces and event-state types exist, but the crate has no supplied tests | CRATES/E | MO-2 |
+| Storage-trait conformance tests | MemoryStorage commit and prepare interfaces exist, but the crate has no supplied tests | CRATES/Storage | MO-2 |
+| SQLite canonical-storage conformance tests | SqliteMemoryStorage and authoritative canonical fence modules exist, but the crate has no supplied tests | CRATES/Storage | MO-2 |
+| Complete physical Fact/Claim storage schema and SQL layout | The specification explicitly leaves physical storage schema and SQL layout undecided | Architecture Owner | MO-2 |
+| Complete governance-dependent lineage and conflict-resolution guarantees | Domain representations exist, but the supplied evidence does not establish all governance and resolution guarantees | CRATES/B | MO-2 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Domain objects, canonical identity and claim semantics | CRATES/B | 02-domain-model/core-entities.md |
+| Canonical memory authority, versions, lifecycle and Forget Fence | D | 02-domain-model/lifecycle-model.md |
+| Provenance, evidence and derivation semantics | CRATES/B | 02-domain-model/relationships-and-provenance.md |
+| Scope and permission model | CRATES/B | 02-domain-model/scope-and-permission-model.md |
+| Canonical memory revision facade and persistence contract | CRATES/Storage | 02-domain-model/phase-1-memory-store.md |
+| SQLite canonical storage and fence implementation | CRATES/Storage | 02-domain-model/phase-1-sqlite-adapter-contract.md |
+| Event ingestion and compilation lifecycle | CRATES/E | 02-domain-model/lifecycle-model.md |
+| Documentation governance and approval boundary | META_GOV | 02-domain-model/domain-model-overview.md |
