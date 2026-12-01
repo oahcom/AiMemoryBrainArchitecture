@@ -468,7 +468,7 @@ The four root documents remain the normative C-owned source baseline. The guide 
 |---|---|---|
 | H `08-bmcp-protocol/protocol-index.md` | `a5b64941cdc783b385348de1b22e0eaace2c003d` | Index now records RecoveryJoin 1.0.2 artifacts; artifact presence is not D proof adoption, production conformance, or a complete C-H operation registry |
 | H `08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json` | `bbac8742401249230c629e858d033a09cd8f3acb` | RecoveryJoin 1.0.2 schema/validator/fixtures exist; this does not establish D proof adoption, production conformance, or a frozen C-H operation registry |
-| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE |
+| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE; Phase 2 evolution candidate; not a Phase 1 dependency |
 | H `08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | `afa294bc42a8488e4569e6a8bdf5437c7a90e247` | Candidate remediation; exact CI and H/I/D acceptance pending |
 | H `08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | `7b73491c765091728af6f5306b9efd502cf7f30a` | Resolver reference/tests added; real C ledger resolver and C/G acceptance open |
 | H `08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json` | `2ce8776ca5ee5e014b234dc3eb34a7cb7961e608` | One versioned evidence schema; not a complete family operation registry |

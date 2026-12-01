@@ -468,7 +468,7 @@ Reconnect 时，先处理当前 I Authorization/PermissionEpoch 和 D ForgetFenc
 |---|---|---|
 | H `08-bmcp-protocol/protocol-index.md` | `a5b64941cdc783b385348de1b22e0eaace2c003d` | Index 已登记 RecoveryJoin 1.0.2 工件；这仅证明工件存在，不代表 D Proof Adoption、生产 Conformance 或完整 C-H Operation Registry |
 | H `08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json` | `bbac8742401249230c629e858d033a09cd8f3acb` | RecoveryJoin 1.0.2 Schema/Validator/Fixture 已存在；不代表 D Proof Adoption、生产 Conformance 或 C-H Operation Registry 冻结 |
-| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE |
+| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE；Phase 2 演进候选项；不构成 Phase 1 依赖 |
 | H `08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | `afa294bc42a8488e4569e6a8bdf5437c7a90e247` | Candidate Remediation；Exact CI 和 H/I/D Owner Acceptance Pending |
 | H `08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | `7b73491c765091728af6f5306b9efd502cf7f30a` | 已增加 Resolver Reference/Test；真实 C Ledger Resolver 和 C/G Acceptance OPEN |
 | H `08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json` | `2ce8776ca5ee5e014b234dc3eb34a7cb7961e608` | 单一版本化 Evidence Schema；不是完整 Family Operation Registry |
