@@ -1,0 +1,11 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T004704Z-d87cb71ba669
+work_item_id: AID-2026-477
+actor: oahcom
+created_at: '2026-12-01T00:47:04Z'
+reason: AID-2026-477 implementation PR; the claim record predates PR creation and
+  carries pull_request null.
+related_pr: 1895
+claim_ref_sha: a752cb6310957cfaf50d632f0acc69f958af743b
+repository: oahcom/AiMemoryBrainArchitecture
