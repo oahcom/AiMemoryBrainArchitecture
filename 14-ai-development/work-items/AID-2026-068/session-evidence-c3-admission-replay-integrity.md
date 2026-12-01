@@ -58,6 +58,8 @@ patch, its integration tests, the AID-2026-068 scope extension, and this carrier
 - Code commit: `81bf530121752e0267f798d011bf6babafee816b`
 - Branch: `c3/p1-admission-replay-integrity`
 - ChatGPT conversation: `6b0eae00-bbf0-83ec-8aac-931d830bebfa`
+
+implementing_ai_session: 6b0eae00-bbf0-83ec-8aac-931d830bebfa
 - Provenance: `NOT_VERIFIED`
 
 ## Actual AI input
