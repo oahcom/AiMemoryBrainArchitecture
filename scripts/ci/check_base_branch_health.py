@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""Fail closed when a pull request targets an unhealthy base branch.
+
+A red-base pathology exists when failing checks on main are not required
+contexts: main can remain red without blocking merges, and the debt is never
+repaid. This gate inspects the base commit's latest check runs and permits
+only explicitly dated exemptions.
+
+Exit codes:
+    0: The base branch is healthy, including valid dated exemptions.
+    1: The base branch has health violations.
+    2: The health verdict is incomplete and cannot be trusted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import importlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable
+
+import yaml
+
+
+CONTRACT_VERSION = "1"
+HEALTHY_CONCLUSIONS = {"success", "neutral", "skipped"}
+REQUIRED_ALLOWLIST_FIELDS = {
+    "context",
+    "reason",
+    "work_item_id",
+    "expires_on",
+}
+
+HTTP_FETCHER: Callable[
+    [str, dict[str, str], str, int],
+    tuple[int, bytes],
+] | None = None
+
+SLEEP: Callable[[float], None] = time.sleep
+
+
+def _default_http_fetcher(
+    url: str,
+    headers: dict[str, str],
+    context: str,
+    timeout: int,
+) -> tuple[int, bytes]:
+    request = urllib.request.Request(
+        url,
+        headers=headers,
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        try:
+            return exc.code, exc.read()
+        finally:
+            exc.close()
+
+
+def _incomplete(reason: str) -> int:
+    print(f"BASE_BRANCH_HEALTH INCOMPLETE {reason}")
+    return 2
+
+
+def _resolve_base_sha(args: argparse.Namespace) -> str | None:
+    if args.base_sha:
+        return args.base_sha.strip() or None
+
+    environment_sha = os.environ.get("BASE_SHA", "").strip()
+    if environment_sha:
+        return environment_sha
+
+    # Offline operation must never invoke context resolution that might
+    # inspect a GitHub event or make an API request.
+    if args.offline or args.check_runs_file:
+        return None
+
+    try:
+        module = importlib.import_module("pr_context")
+        context = module.resolve_context()
+        if not isinstance(context, dict):
+            return None
+
+        value = context.get("BASE_SHA")
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    except Exception:
+        return None
+
+    return None
+
+
+def _load_allowlist(path: str) -> tuple[list[dict[str, Any]] | None, str | None]:
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            document = yaml.safe_load(handle)
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        return None, f"allowlist unreadable or malformed: {exc}"
+
+    if not isinstance(document, dict):
+        return None, "allowlist must be a YAML mapping"
+
+    if set(document) != {"entries"}:
+        return None, "allowlist must contain exactly the top-level entries key"
+
+    entries = document["entries"]
+    if not isinstance(entries, list):
+        return None, "allowlist entries must be a list"
+
+    validated: list[dict[str, Any]] = []
+
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            return None, f"allowlist entry {index} must be a mapping"
+
+        if set(entry) != REQUIRED_ALLOWLIST_FIELDS:
+            return None, (
+                f"allowlist entry {index} must contain exactly "
+                "context, reason, work_item_id, expires_on"
+            )
+
+        for field in REQUIRED_ALLOWLIST_FIELDS - {"expires_on"}:
+            if not isinstance(entry[field], str) or not entry[field].strip():
+                return None, (
+                    f"allowlist entry {index} has an invalid {field}"
+                )
+
+        expires_on = entry["expires_on"]
+        if (
+            not isinstance(expires_on, str)
+            or re.fullmatch(r"\d{4}-\d{2}-\d{2}", expires_on) is None
+        ):
+            return None, (
+                f"allowlist entry {index} has a non-YYYY-MM-DD expires_on"
+            )
+
+        try:
+            dt.date.fromisoformat(expires_on)
+        except ValueError:
+            return None, (
+                f"allowlist entry {index} has an invalid expires_on date"
+            )
+
+        validated.append(entry)
+
+    return validated, None
+
+
+def _load_check_runs_file(path: str) -> list[dict[str, Any]]:
+    with open(path, "r", encoding="utf-8") as handle:
+        payload = json.load(handle)
+
+    if isinstance(payload, list):
+        check_runs = payload
+    elif isinstance(payload, dict) and "check_runs" in payload:
+        check_runs = payload["check_runs"]
+    else:
+        raise ValueError("payload must contain check_runs or be a bare list")
+
+    if not isinstance(check_runs, list):
+        raise ValueError("check_runs must be a list")
+
+    if not all(isinstance(run, dict) for run in check_runs):
+        raise ValueError("every check run must be a JSON object")
+
+    return check_runs
+
+
+def _fetch_check_runs(
+    repo: str,
+    base_sha: str,
+) -> list[dict[str, Any]]:
+    api_url = os.environ.get(
+        "GITHUB_API_URL",
+        "https://api.github.com",
+    ).rstrip("/")
+
+    url = (
+        f"{api_url}/repos/{repo}/commits/{base_sha}"
+        "/check-runs?filter=latest&per_page=100"
+    )
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    fetcher = HTTP_FETCHER or _default_http_fetcher
+
+    retry_delays = (5, 15, 45)
+
+    for attempt in range(4):
+        try:
+            status, body = fetcher(
+                url,
+                headers,
+                "base-branch-health",
+                30,
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                f"GitHub API request failed: {exc}"
+            ) from exc
+
+        if status == 403 and b"rate limit" in body.lower():
+            if attempt < len(retry_delays):
+                SLEEP(retry_delays[attempt])
+                continue
+            raise RuntimeError("GitHub API rate limit exceeded after retries")
+
+        if status != 200:
+            raise RuntimeError(f"GitHub API returned HTTP {status}")
+
+        try:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise RuntimeError(
+                f"GitHub API returned an unparsable body: {exc}"
+            ) from exc
+
+        if not isinstance(payload, dict):
+            raise RuntimeError("GitHub API payload must be a JSON object")
+
+        check_runs = payload.get("check_runs")
+        if not isinstance(check_runs, list):
+            raise RuntimeError("GitHub API check_runs must be a list")
+
+        if not all(isinstance(run, dict) for run in check_runs):
+            raise RuntimeError("GitHub API check_runs contains a non-object")
+
+        return check_runs
+
+    raise RuntimeError("GitHub API request exhausted retries")
+
+
+def _run_is_healthy(run: dict[str, Any]) -> bool:
+    return (
+        run.get("status") == "completed"
+        and run.get("conclusion") in HEALTHY_CONCLUSIONS
+    )
+
+
+def _run_unhealthy_label(run: dict[str, Any]) -> str:
+    if run.get("status") != "completed":
+        status = run.get("status")
+        return str(status) if status is not None else "null"
+
+    conclusion = run.get("conclusion")
+    return str(conclusion) if conclusion is not None else "null"
+
+
+def _evaluate(
+    check_runs: list[dict[str, Any]],
+    entries: list[dict[str, Any]],
+    base_sha: str,
+    today: dt.date,
+) -> int:
+    unhealthy_runs = [
+        run for run in check_runs if not _run_is_healthy(run)
+    ]
+
+    for run in unhealthy_runs:
+        conclusion_or_status = _run_unhealthy_label(run)
+        name = run.get("name")
+        if not isinstance(name, str) or not name:
+            name = "n/a"
+
+        completed_at = run.get("completed_at")
+        if not isinstance(completed_at, str) or not completed_at:
+            completed_at = "n/a"
+
+        print(
+            f"UNHEALTHY_BASE {conclusion_or_status} "
+            f"{name} {completed_at}"
+        )
+
+    unhealthy_contexts = {
+        run.get("name")
+        for run in unhealthy_runs
+        if isinstance(run.get("name"), str)
+    }
+
+    matched_contexts: set[str] = set()
+    violations = 0
+
+    for entry in entries:
+        context = entry["context"]
+        expires_on = dt.date.fromisoformat(entry["expires_on"])
+
+        if context not in unhealthy_contexts:
+            print(
+                f"STALE_BASE_HEALTH_EXEMPTION "
+                f"{context} {entry['expires_on']}"
+            )
+            violations += 1
+            continue
+
+        matched_contexts.add(context)
+
+        if expires_on < today:
+            print(
+                f"EXPIRED_BASE_HEALTH_EXEMPTION "
+                f"{context} {entry['expires_on']}"
+            )
+            violations += 1
+        else:
+            print(
+                f"EXEMPTED_BASE {context} {entry['expires_on']}"
+            )
+
+    for run in unhealthy_runs:
+        context = run.get("name")
+
+        if not isinstance(context, str) or context not in matched_contexts:
+            violations += 1
+
+    if violations:
+        print(
+            f"BASE_BRANCH_HEALTH VIOLATION {violations} {base_sha}"
+        )
+        return 1
+
+    print(f"BASE_BRANCH_HEALTH PASS 0 {base_sha}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check the latest check runs of a pull request base."
+    )
+    parser.add_argument("--base-sha")
+    parser.add_argument(
+        "--repo",
+        default="oahcom/AiMemoryBrainArchitecture",
+    )
+    parser.add_argument(
+        "--allowlist",
+        default="scripts/ci/config/base-health-allowlist.yaml",
+    )
+    parser.add_argument("--check-runs-file")
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--format", choices=("text",), default="text")
+    parser.add_argument("--today")
+
+    args = parser.parse_args(argv)
+
+    base_sha = _resolve_base_sha(args)
+    if not base_sha:
+        return _incomplete("base SHA could not be resolved")
+
+    if args.today:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.today) is None:
+            return _incomplete("today must use YYYY-MM-DD")
+        try:
+            today = dt.date.fromisoformat(args.today)
+        except ValueError:
+            return _incomplete("today is not a valid calendar date")
+    else:
+        today = dt.datetime.now(dt.timezone.utc).date()
+
+    entries, allowlist_error = _load_allowlist(args.allowlist)
+    if allowlist_error:
+        return _incomplete(allowlist_error)
+
+    assert entries is not None
+
+    try:
+        if args.check_runs_file:
+            check_runs = _load_check_runs_file(args.check_runs_file)
+        elif args.offline:
+            return _incomplete(
+                "--offline requires --check-runs-file"
+            )
+        else:
+            check_runs = _fetch_check_runs(args.repo, base_sha)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        return _incomplete(f"check-runs payload unavailable: {exc}")
+    except RuntimeError as exc:
+        return _incomplete(str(exc))
+
+    return _evaluate(check_runs, entries, base_sha, today)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

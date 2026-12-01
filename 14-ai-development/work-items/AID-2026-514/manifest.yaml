@@ -1,0 +1,144 @@
+work_item_id: AID-2026-514
+title: "Add a fail-closed base-branch health gate with dated exemptions"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change addresses resource cleanup and deterministic test execution in CI.
+  It is limited to checker and test behavior, introduces no runtime dependencies,
+  and does not modify branch protection or existing required contexts.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ada32fbb74a113f61e650b9b4dd8dbc87afd7968"
+tracking_issue: "#1925"
+prompt_id: AID-2026-514-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+prompt_file_blob_sha: "826d28076e1d5535e85ac67d6120e1eabbfc339a"
+prompt_sha256: "71835044ad984e0aa70b52fe635f1ae4bec5814573ce76ac9e229f6780d0b57f"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Require a pull request's base branch to be green, fail closed on any unread
+    verdict, and carry only dated exemptions that expire and cannot outlive
+    the red they name.
+  issue: "#1925"
+  issue_refs:
+    - "#1925"
+  in_scope:
+    - "scripts/ci/check_base_branch_health.py"
+    - "scripts/ci/test_check_base_branch_health.py"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - ".github/workflows/base-branch-health.yml"
+    - "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "No branch-protection/ruleset write and no required-context change; adding Base branch health to required contexts is a separate platform action by the repository administrator."
+    - "No change to any other workflow or checker."
+    - "No change to 14-ai-development/PR-GOVERNANCE-001.md."
+    - "No .md without document_metadata front matter."
+    - "No exemption beyond the single dated entry."
+  change_boundary: >-
+    The implementation is confined to the base-branch health checker, its
+    dedicated offline tests, its one-entry dated allowlist, and its workflow.
+    The three work-item records and INDEX row document the change. Existing
+    workflows, checkers, branch-protection settings, required contexts, and
+    governance standards remain unchanged.
+
+evidence:
+  - >-
+    The measured base main@ada32fbb74a113f61e650b9b4dd8dbc87afd7968 has
+    21 latest check runs: 18 success, 2 skipped (Required context drift and
+    Session identity preflight), and 1 failure (Audit red required merges)
+    completed at 2026-12-01T06:00:21Z.
+  - >-
+    Work Item manifest schema (read-only baseline) failed at main@ff14b1b39
+    and is success at main@ada32fbb7. It therefore has no allowlist entry;
+    carrying a green context would create a stale-exemption violation.
+  - >-
+    The shipped allowlist contains exactly one entry: Audit red required
+    merges, with expires_on 2026-12-08.
+  - >-
+    The 13-test local unittest run completed successfully.
+  - >-
+    The local live check against the measured base printed
+    EXEMPTED_BASE Audit red required merges 2026-12-08 followed by
+    BASE_BRANCH_HEALTH PASS 0 ada32fbb7..., with exit code 0.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    relationship: evidence
+  - path: "scripts/ci/check_base_branch_health.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1925"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    executed_prompt_sha256: "71835044ad984e0aa70b52fe635f1ae4bec5814573ce76ac9e229f6780d0b57f"
+    executed_prompt_bytes: "10124"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    The gate resolves the base SHA in priority order from --base-sha, BASE_SHA,
+    and pr_context.resolve_context()["BASE_SHA"]. It considers success, neutral,
+    and skipped healthy conclusions only when status is completed. Every
+    unhealthy check is reported through an UNHEALTHY_BASE line.
+
+    The checker fails closed with BASE_BRANCH_HEALTH INCOMPLETE and exit 2
+    for HTTP 401/404 and other non-200 responses, network/TLS failures,
+    unparsable payloads, and missing or non-list check_runs data. HTTP 403
+    rate-limit responses receive three retries with 5, 15, and 45 second
+    backoff delays.
+
+    The YAML allowlist contains dated exemptions. The expiry date is inclusive;
+    expired matching entries and stale entries that no longer match an
+    unhealthy context are violations. Offline JSON payload support and
+    injectable HTTP_FETCHER and SLEEP support deterministic tests.
+
+    The workflow runs on pull_request, merge_group, and push to main. It
+    obtains pull-request and merge-queue base context through
+    pr_context.py --github-env and checks the pushed main SHA on push events.
+  files_changed:
+    - "scripts/ci/check_base_branch_health.py"
+    - "scripts/ci/test_check_base_branch_health.py"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - ".github/workflows/base-branch-health.yml"
+    - "14-ai-development/work-items/AID-2026-514/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-514/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-514/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "LOCAL: python -m unittest discover -s scripts/ci -p 'test_check_base_branch_health.py' -v -> 13 tests, OK"
+    - "LOCAL: live check against main@ada32fbb7 -> EXEMPTED_BASE Audit red required merges 2026-12-08; BASE_BRANCH_HEALTH PASS 0 ada32fbb7...; exit 0"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
