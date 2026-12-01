@@ -1,0 +1,137 @@
+{
+  "policy_version": "1.0.0",
+  "policy_status": "DRAFT",
+  "format": "restricted-json-compatible-yaml",
+  "version_ordering": {
+    "scheme": "semver-major-minor-patch",
+    "comparison": "numeric-tuple",
+    "components": ["major", "minor", "patch"],
+    "allow_lexicographic_comparison": false,
+    "require_ascending_registration": true,
+    "require_contiguous_patch_series": true
+  },
+  "artifact_identity": {
+    "filename_pattern": "^bmcp\\.(?P<family>[a-z0-9-]+)-(?P<version>0|[1-9][0-9]*\\.(?:0|[1-9][0-9]*\\.(?:0|[1-9][0-9]*)))(?:-(?P<suffix>[a-z0-9-]+))?\\.schema\\.json$",
+    "digest_algorithm": "sha256",
+    "digest_encoding": "lowercase-hex",
+    "digest_input": "exact-artifact-file-bytes",
+    "schema_id_validation": "exact-registered-value"
+  },
+  "default_artifact_status": "CANDIDATE",
+  "allowed_artifact_statuses": [
+    "CANDIDATE",
+    "CANONICAL",
+    "SUPERSEDED",
+    "ARCHIVED"
+  ],
+  "required_signatories": [
+    "H_OWNER",
+    "ARCHITECTURE_OWNER"
+  ],
+  "signature_requirements": {
+    "require_distinct_signer_records": true,
+    "require_signer_identity": true,
+    "require_signing_date": true,
+    "require_signature_evidence_reference": true,
+    "require_decision_evidence_reference": true,
+    "require_record_signature": true,
+    "cryptographic_verification": "NOT_IMPLEMENTED"
+  },
+  "canonical_declaration": null,
+  "supersession_records": [],
+  "equivalence_required_families": [
+    "bmcp.recovery-cutoff",
+    "bmcp.recovery-join",
+    "bmcp.i-owner-snapshot-attestation"
+  ],
+  "families": [
+    {
+      "family": "bmcp.applied-ack",
+      "artifacts": [
+        {
+          "version": "1.1.0",
+          "filename": "bmcp.applied-ack-1.1.0-jf10-bridge.schema.json",
+          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-ack/1.1.0/jf10-bridge"
+        },
+        {
+          "version": "1.1.1",
+          "filename": "bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json",
+          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-ack/1.1.1/jf10-postgresql-prepared-gid"
+        }
+      ]
+    },
+    {
+      "family": "bmcp.applied-delivery-evidence",
+      "artifacts": [
+        {
+          "version": "1.0.0",
+          "filename": "bmcp.applied-delivery-evidence-1.0.0.schema.json",
+          "schema_id": "https://schemas.aimba.dev/bmcp.applied-delivery-evidence-1.0.0.schema.json"
+        }
+      ]
+    },
+    {
+      "family": "bmcp.coc-jf10-unified",
+      "highest_observed": "1.2.17",
+      "artifacts": [
+        {"version": "1.2.0", "filename": "bmcp.coc-jf10-unified-1.2.0.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.0"},
+        {"version": "1.2.1", "filename": "bmcp.coc-jf10-unified-1.2.1.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.1"},
+        {"version": "1.2.2", "filename": "bmcp.coc-jf10-unified-1.2.2.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.2"},
+        {"version": "1.2.3", "filename": "bmcp.coc-jf10-unified-1.2.3.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.3"},
+        {"version": "1.2.4", "filename": "bmcp.coc-jf10-unified-1.2.4.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.4"},
+        {"version": "1.2.5", "filename": "bmcp.coc-jf10-unified-1.2.5.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.5"},
+        {"version": "1.2.6", "filename": "bmcp.coc-jf10-unified-1.2.6.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.6"},
+        {"version": "1.2.7", "filename": "bmcp.coc-jf10-unified-1.2.7.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.7"},
+        {"version": "1.2.8", "filename": "bmcp.coc-jf10-unified-1.2.8.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.8"},
+        {"version": "1.2.9", "filename": "bmcp.coc-jf10-unified-1.2.9.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.9"},
+        {"version": "1.2.10", "filename": "bmcp.coc-jf10-unified-1.2.10.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.10"},
+        {"version": "1.2.11", "filename": "bmcp.coc-jf10-unified-1.2.11.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.11"},
+        {"version": "1.2.12", "filename": "bmcp.coc-jf10-unified-1.2.12.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.12"},
+        {"version": "1.2.13", "filename": "bmcp.coc-jf10-unified-1.2.13.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.13"},
+        {"version": "1.2.14", "filename": "bmcp.coc-jf10-unified-1.2.14.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.14"},
+        {"version": "1.2.15", "filename": "bmcp.coc-jf10-unified-1.2.15.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.15"},
+        {"version": "1.2.16", "filename": "bmcp.coc-jf10-unified-1.2.16.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.16"},
+        {"version": "1.2.17", "filename": "bmcp.coc-jf10-unified-1.2.17.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.17"}
+      ]
+    },
+    {
+      "family": "bmcp.i-owner-snapshot-attestation",
+      "artifacts": [
+        {
+          "version": "1.0.0",
+          "filename": "bmcp.i-owner-snapshot-attestation-1.0.0.schema.json",
+          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.i-owner-snapshot-attestation/1.0.0"
+        }
+      ]
+    },
+    {
+      "family": "bmcp.recovery-cutoff",
+      "artifacts": [
+        {"version": "1.0.0", "filename": "bmcp.recovery-cutoff-1.0.0.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.0"},
+        {"version": "1.0.1", "filename": "bmcp.recovery-cutoff-1.0.1.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.1"},
+        {"version": "1.0.2", "filename": "bmcp.recovery-cutoff-1.0.2.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.2"},
+        {"version": "1.0.3", "filename": "bmcp.recovery-cutoff-1.0.3.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.3"},
+        {"version": "1.0.4", "filename": "bmcp.recovery-cutoff-1.0.4.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.4"},
+        {"version": "1.0.5", "filename": "bmcp.recovery-cutoff-1.0.5.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-cutoff/1.0.5"}
+      ]
+    },
+    {
+      "family": "bmcp.recovery-join",
+      "artifacts": [
+        {"version": "1.0.0", "filename": "bmcp.recovery-join-1.0.0.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.0"},
+        {"version": "1.0.1", "filename": "bmcp.recovery-join-1.0.1.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.1"},
+        {"version": "1.0.2", "filename": "bmcp.recovery-join-1.0.2.schema.json", "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2"}
+      ]
+    },
+    {
+      "family": "bmcp.storage-prepared-participant-proof",
+      "artifacts": [
+        {
+          "version": "1.0.0",
+          "filename": "bmcp.storage-prepared-participant-proof-1.0.0.schema.json",
+          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.storage-prepared-participant-proof/1.0.0"
+        }
+      ]
+    }
+  ]
+}
