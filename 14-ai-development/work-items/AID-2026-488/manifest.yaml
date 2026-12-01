@@ -1,0 +1,250 @@
+work_item_id: AID-2026-488
+title: "Make Repository Hygiene and Session Identity Workflows Merge-Group Payload Safe"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded CI governance correction to remove six merge-group payload
+  dependency findings from two existing workflows by using the existing
+  scripts/ci/pr_context.py resolver and merge-group-safe event fallbacks.
+  The resolver was introduced by AID-2026-479 and is not modified by this work
+  item. Operator-supplied local evidence reports that the payload-dependency
+  finding count decreased from 24 to 18 across 22 required contexts, and that
+  the repository-hygiene unit test suite ran 138 tests with OK (skipped=1).
+  The remaining 18 findings belong to document-management.yml and
+  session-evidence.yml and are outside this work item's scope. GitHub Actions
+  execution, independent review, Owner acceptance, merge, and Issue closure
+  are not claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dac5e639dc4927a917e18fd47c87287521d59f6b"
+tracking_issue: "#1904"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: >-
+        The implementation inventory, byte counts, local repository-
+        hygiene test result, payload-dependency finding counts, and required-
+        context count are operator-supplied facts. This record does not claim
+        GitHub Actions execution, independent reproduction, independent
+        review, Owner acceptance, merge, or Issue closure.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Work-item authorization, implementation scope, and evidence record for
+      merge-group payload dependency corrections in repository-hygiene and
+      session-identity workflows.
+    canonical_scope_id: ai-development/work-item/AID-2026-488
+    canonical_scope_keywords:
+      - merge-group
+      - payload-dependencies
+      - repository-hygiene
+      - session-identity
+      - ci-governance
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
+    prompt_bytes: "7626"
+    prompt_file_blob_sha: "52e8f19daed966fabf042ae75707ad81c6c9c47c"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
+prompt_file_blob_sha: "52e8f19daed966fabf042ae75707ad81c6c9c47c"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the six reported merge-group payload dependency findings in
+    repository-hygiene.yml and session-identity-ratchet.yml by migrating the
+    affected PR context resolution to the existing scripts/ci/pr_context.py
+    resolver where applicable and by adding a merge_group base-SHA fallback.
+    Preserve push-event behavior, pull_request values, merge-group candidate
+    member rebinding, and all unrelated workflow behavior.
+  in_scope:
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+    - "14-ai-development/work-items/AID-2026-488/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-488/evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/pr_context.py."
+    - "Do not modify scripts/ci/check_repository_hygiene.py."
+    - "Do not modify any workflow other than repository-hygiene.yml and session-identity-ratchet.yml."
+    - "Do not modify platform protected-branch settings, required contexts, or rulesets."
+    - "Do not use an allowlist or # merge-group: not-supported exemption to hide findings."
+    - "Do not remediate the remaining 18 findings in document-management.yml and session-evidence.yml."
+    - "Do not change pull_request event values or push-event behavior."
+    - "Do not change merge-group candidate member PR_NUMBER/PR_BODY rebinding."
+    - "Do not claim GitHub Actions execution, independent review, Owner acceptance, merge, or Issue closure."
+  contract:
+    - "The existing scripts/ci/pr_context.py resolver introduced by AID-2026-479 is reused without modification."
+    - "The repository-hygiene job retains the visible name Repository hygiene (hard gate)."
+    - "The repository-hygiene step Check committed repository hygiene and new-file admission uses PR_BASE_SHA and PR_HEAD_SHA environment names."
+    - "The repository-hygiene SHA expressions use merge_group, then pull_request, then push before/sha fallbacks in that order."
+    - "Each github.event.pull_request.* expression has a non-empty || fallback."
+    - "The push event continues to resolve its base and head values from github.event.before and github.sha."
+    - "The repository-hygiene step Resolve current PR context runs only for pull_request and merge_group events, exposes only GITHUB_TOKEN in its step environment, and invokes python3 scripts/ci/pr_context.py --github-env."
+    - "The resolver writes PR_NUMBER, PR_BODY, BASE_SHA, and HEAD_SHA to GITHUB_ENV."
+    - "The Check PR body path claims step no longer injects HEAD_SHA or PR_BODY environment-variable names and inherits the resolved values from GITHUB_ENV."
+    - "The push branch of Check PR body path claims continues to print SKIPPED(no-pull-request-body): push event and exit 0."
+    - "The merge_group branch continues to invoke scripts/governance/merge_group/candidate.py --exec \"python3 scripts/ci/check_pr_body_path_claims.py\"."
+    - "The merge-group candidate runner continues to rebind PR_NUMBER and PR_BODY for each member so a queue-tail PR body cannot be used as a member PR body."
+    - "The session-identity job retains the visible name Session identity preflight."
+    - "Resolve trusted base commit adds github.event.merge_group.base_sha as a fallback for PR_BASE_SHA."
+    - "The session-identity EVENT_NAME branch, 40-character SHA validation, git cat-file -e check, and Session identity ratchet job remain unchanged."
+    - "The pull_request event value for the session-identity base SHA remains unchanged."
+    - "The reported batch clears five findings in repository-hygiene.yml and one finding in session-identity-ratchet.yml."
+    - "The repository-hygiene findings were reported at pre-change lines 50, 51, 81, and 82, with two findings at pre-change line 82."
+    - "The session-identity finding was reported at pre-change line 55."
+    - "The payload-dependency finding count changes from 24 before this batch to 18 after this batch across 22 required contexts."
+    - "The remaining 18 findings belong to document-management.yml and session-evidence.yml and are not modified by this work item."
+    - "No allowlist or # merge-group: not-supported exemption is used."
+    - "The work item does not assert that the modified workflows have executed in GitHub Actions."
+
+evidence:
+  - "Repository: oahcom/AiMemoryBrainArchitecture."
+  - "Base branch: main."
+  - "Base commit: dac5e639dc4927a917e18fd47c87287521d59f6b."
+  - "Work item: AID-2026-488."
+  - "Claim ref: refs/heads/aid-claims/AID-2026-488."
+  - "Delivery branch: feat/2026-12-01-merge-group-payload-repository-hygiene."
+  - "Date: 2026-12-01."
+  - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+  - "Attribution: user-authorized operator (delegated by account owner)."
+  - "Implementing ChatGPT session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa."
+  - ".github/workflows/repository-hygiene.yml: 25335 bytes."
+  - ".github/workflows/session-identity-ratchet.yml: 3175 bytes."
+  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14528 bytes."
+  - "14-ai-development/work-items/AID-2026-488/evidence.md: 8242 bytes."
+  - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6599 bytes."
+  - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 7626 bytes."
+  - "Operator-reported platform protection request: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection."
+  - "Operator-reported platform protection result: 22 required contexts; strict: true."
+  - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>."
+  - "Operator-reported result before this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)."
+  - "Operator-reported result after this batch: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)."
+  - "The operator reports that this batch cleared six findings."
+  - "The operator attributes five cleared findings to repository-hygiene.yml pre-change lines 50, 51, 81, and 82; line 82 accounts for two findings, github.event.pull_request and PR_BODY."
+  - "The operator attributes one cleared finding to session-identity-ratchet.yml pre-change line 55."
+  - "The remaining 18 findings belong to document-management.yml and session-evidence.yml; this batch does not modify those workflows."
+  - "Operator-reported command: python -m unittest scripts.test_check_repository_hygiene."
+  - "Operator-reported result: Ran 138 tests; OK (skipped=1)."
+  - "The existing scripts/ci/pr_context.py resolver was introduced by AID-2026-479 and was not modified in this batch."
+  - "The repository-hygiene workflow adds Resolve current PR context for pull_request and merge_group events and invokes python3 scripts/ci/pr_context.py --github-env."
+  - "The repository-hygiene workflow continues to use github.event.before and github.sha for push-event base and head values."
+  - "The repository-hygiene merge_group path continues to use candidate.py to rebind PR_NUMBER and PR_BODY for each member."
+  - "The session-identity workflow adds github.event.merge_group.base_sha as a fallback for PR_BASE_SHA."
+  - "No allowlist or # merge-group: not-supported exemption was used."
+  - "GitHub Actions workflow execution has not occurred."
+  - "Independent exact-Head review has not occurred."
+  - "Owner acceptance has not occurred."
+  - "The changes have not been merged."
+  - "The Tracking Issue has not been closed."
+
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: ".github/workflows/session-identity-ratchet.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1904"
+    implementing_ai_session: "6b0e262f-9f18-83ec-ab83-0bd132ec5faa"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    executed_prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
+    executed_prompt_bytes: "7626"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Two existing workflows have been updated to use the existing PR-context
+    resolver and merge-group-safe SHA fallback behavior. The operator reports
+    that six payload-dependency findings were cleared, reducing the result
+    from 24 to 18 findings across 22 required contexts. The remaining 18
+    findings belong to document-management.yml and session-evidence.yml and
+    are outside this work item's scope. The local repository-hygiene unit
+    test suite ran 138 tests with OK (skipped=1). No GitHub Actions execution,
+    independent review, Owner acceptance, merge, or Issue closure is claimed.
+  pull_request: PENDING
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/session-identity-ratchet.yml"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python -m unittest scripts.test_check_repository_hygiene — Ran 138 tests; OK (skipped=1)"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON> — before this batch: VIOLATION 24 violation(s) across 22 context(s); after this batch: VIOLATION 18 violation(s) across 22 context(s)"
+    - "EXECUTED_BY_OPERATOR: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection — 22 required contexts; strict: true"
+    - "NOT_RUN: GitHub Actions workflow execution"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"
+    - "NOT_DONE: merge"
+    - "NOT_DONE: Tracking Issue closure"
