@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-430/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-557/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -33,10 +33,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Session evidence for the Owner-authored task input and implementation context of AID-2026-430."
-    canonical_scope_id: "ai-development/aid-2026-430-session-evidence"
+    canonical_scope: "Session evidence for the Owner-authored task input and implementation context of AID-2026-557."
+    canonical_scope_id: "ai-development/aid-2026-557-session-evidence"
     canonical_scope_keywords:
-      - "AID-2026-430"
+      - "AID-2026-557"
       - "implementing session"
       - "prompt snapshot"
       - "T-09"
@@ -49,13 +49,13 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-430 — Session evidence
+# AID-2026-557 — Session evidence
 
 ## Session role / use case
 
 **Session role:** IMPLEMENTER / OWNER-AUTHORED TASK INPUT.
 
-**Use case:** Define the exact implementation boundary for PR #1704:
+**Use case:** Define the exact implementation boundary for PR #1883:
 enforce INDEX Prompt-cell parity with the corresponding work-item manifest's
 top-level `prompt_bytes` and `prompt_sha256`, preserve the historical finding
 ratchet, and retain the existing required workflow and regression-test
@@ -63,10 +63,10 @@ integration.
 
 ## Session identification
 
-- Work item: `AID-2026-430`.
+- Work item: `AID-2026-557`.
 - Tracking issue: `#1540`.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
-- Pull request: `#1704`.
+- Pull request: `#1883`.
 - PR head supplied for the original implementation record: `fbbfca1084d8532d5ad77964120b868667408af0`.
 - Base commit: `f1313bbe6783535518889ee0aa77a9e130a287b1`.
 - Session role: `IMPLEMENTER`.
@@ -76,11 +76,11 @@ implementing_ai_session: 6b0cf54b-8138-83ec-955b-9e467416d8a8
 
 ## Executed prompt snapshot
 
-- Snapshot path: `14-ai-development/work-items/AID-2026-430/prompt-v1.md`.
+- Snapshot path: `14-ai-development/work-items/AID-2026-557/prompt-v1.md`.
 - Snapshot authorship: Owner-authored fixed task input in this session.
 - Snapshot byte count: `12069`.
-- Snapshot SHA-256: `3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f`.
-- Git blob OID: `204d6b8ca947fc026ef29de540073b9c0ed75498`.
+- Snapshot SHA-256: `c9fe2a8f78f04332b5d302d265d6f3ab1505b15460279720a0dd2d661cce1c2d`.
+- Git blob OID: `9349b58f74d46a3004f350f0dbbdd1a91134c68c`.
 - Prompt provenance: `NOT_VERIFIED` until the exact committed bytes and corresponding session transmission are verified.
 - Session reference status: `RECORDED`.
 
@@ -93,12 +93,12 @@ manifest/session-evidence update.
 
 The Owner supplied the following task input for this session:
 
-- PR #1704's actual changed-file list;
+- PR #1883's actual changed-file list;
 - PR head `fbbfca1084d8532d5ad77964120b868667408af0`;
 - the complete PR body, including the T-09 defect description, baseline
   findings, test statements, and negative-verification cases;
 - the base commit `f1313bbe6783535518889ee0aa77a9e130a287b1`;
-- the Owner authorization assigning `AID-2026-430`;
+- the Owner authorization assigning `AID-2026-557`;
 - the implementing session UUID recorded above;
 - the instruction that the prompt snapshot itself be authored as the fixed
   implementation input.
@@ -119,7 +119,7 @@ The authored work-item package consists of:
 4. `session-evidence.md` — this record of the implementing session and
    prompt snapshot.
 
-The package also requires one AID-2026-430 row in
+The package also requires one AID-2026-557 row in
 `14-ai-development/work-items/INDEX.md`.
 
 ## Execution and verification boundary
@@ -133,7 +133,7 @@ This record does not claim that the coordinator has:
 - reproduced the PR-author-reported tests or negative fixtures;
 - completed independent exact-Head review;
 - obtained Owner acceptance;
-- merged PR #1704.
+- merged PR #1883.
 
 The prompt pins in this record are the supplied measured values for the
 unchanged `prompt-v1.md`. The coordinator must preserve that file byte-for-byte
@@ -145,16 +145,24 @@ The following values must agree:
 
 | Field | Required value |
 |---|---|
-| Work item ID | `AID-2026-430` |
-| Directory | `14-ai-development/work-items/AID-2026-430/` |
-| PR | `#1704` |
+| Work item ID | `AID-2026-557` |
+| Directory | `14-ai-development/work-items/AID-2026-557/` |
+| PR | `#1883` |
 | Implementing session | `6b0cf54b-8138-83ec-955b-9e467416d8a8` |
-| Prompt snapshot | `14-ai-development/work-items/AID-2026-430/prompt-v1.md` |
+| Prompt snapshot | `14-ai-development/work-items/AID-2026-557/prompt-v1.md` |
 | Prompt bytes | `12069` |
-| Prompt SHA-256 | `3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f` |
-| Prompt Git blob OID | `204d6b8ca947fc026ef29de540073b9c0ed75498` |
-| Session evidence | `14-ai-development/work-items/AID-2026-430/session-evidence.md` |
+| Prompt SHA-256 | `c9fe2a8f78f04332b5d302d265d6f3ab1505b15460279720a0dd2d661cce1c2d` |
+| Prompt Git blob OID | `9349b58f74d46a3004f350f0dbbdd1a91134c68c` |
+| Session evidence | `14-ai-development/work-items/AID-2026-557/session-evidence.md` |
 
 The `implementing_ai_session` identifier must remain an exact standalone line
 in this file and must also be recorded in the manifest's implementing-session
 attribution.
+
+
+## Numbering errata (2026-12-01)
+This work item is renumbered from AID-2026-430 to AID-2026-557.
+The former holder PR #1704 was closed unmerged at 2026-11-30T19:08:53Z; the claim ledger still records `status: CLAIMED`, `reservation.method: migration`, and no `expires_at`.
+Consequently, later uses of AID-2026-430 report `VIOLATION: AID-2026-430 is already CLAIMED in the claim ledger by pull request 1704`.
+AID-2026-557 was allocated by the create-only claim authority and bound to PR #1883.
+AID-2026-430 remains a permanent tombstone and must never be reused.

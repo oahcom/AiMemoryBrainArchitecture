@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-557/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-29"
-      last_verification_note: "Owner-authored task input for PR #1704. Its exact file-byte pins must be computed after this file is committed; implementation, CI, independent review and acceptance are not certified by this prompt."
+      last_verification_note: "Owner-authored task input for PR #1883. Its exact file-byte pins must be computed after this file is committed; implementation, CI, independent review and acceptance are not certified by this prompt."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -33,10 +33,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Owner-authored implementation task input for AID-2026-430: enforce INDEX prompt evidence parity with work-item manifests."
-    canonical_scope_id: "ai-development/aid-2026-430-prompt-v1"
+    canonical_scope: "Owner-authored implementation task input for AID-2026-557: enforce INDEX prompt evidence parity with work-item manifests."
+    canonical_scope_id: "ai-development/aid-2026-557-prompt-v1"
     canonical_scope_keywords:
-      - "AID-2026-430"
+      - "AID-2026-557"
       - "INDEX"
       - "prompt parity"
       - "manifest"
@@ -50,11 +50,11 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-430 — Enforce INDEX prompt evidence parity with manifests
+# AID-2026-557 — Enforce INDEX prompt evidence parity with manifests
 
 ## 1. Assignment and objective
 
-You are implementing the Owner-authorized work item for PR #1704 in
+You are implementing the Owner-authorized work item for PR #1883 in
 `oahcom/AiMemoryBrainArchitecture`.
 
 The objective is to make the work-item INDEX's prompt evidence declarations
@@ -65,9 +65,9 @@ The required check is T-09, implemented in
 workflow context. It must detect inconsistent, incomplete, malformed, or
 undeclared prompt evidence claims without silently accepting them.
 
-This work item covers the change already proposed by PR #1704:
+This work item covers the change already proposed by PR #1883:
 
-- PR: #1704
+- PR: #1883
 - Title: `fix(gov): enforce INDEX prompt evidence parity with manifests`
 - Head commit supplied for this task: `fbbfca1084d8532d5ad77964120b868667408af0`
 - Base branch: `main`
@@ -188,10 +188,10 @@ In scope:
 - `.github/workflows/repository-hygiene.yml`;
 - the six corrected prompt declarations and one corrected status cell in
   `14-ai-development/work-items/INDEX.md`;
-- the AID-2026-430 work-item records and its INDEX registration.
+- the AID-2026-557 work-item records and its INDEX registration.
 
 The INDEX changes must remain limited to the six corrected `Prompt` cells and
-the one corrected `Status` cell described by PR #1704.
+the one corrected `Status` cell described by PR #1883.
 
 ## 7. Explicit exclusions
 
@@ -264,7 +264,7 @@ new regression tests run through the existing self-check step.
 AC10 — No unrelated INDEX edits
 
 The INDEX diff is limited to the six `Prompt` cell corrections and the one
-`Status` cell correction described in PR #1704.
+`Status` cell correction described in PR #1883.
 
 AC11 — No overclaiming
 
@@ -297,7 +297,7 @@ the commit, command, exit status, and captured output for each actual run.
 
 ## 10. Delivery and governance requirements
 
-- Register this work item as `AID-2026-430`.
+- Register this work item as `AID-2026-557`.
 - Keep the manifest's `work_item_id`, directory name, INDEX row, PR body, and
   authoritative claim record consistent.
 - Record the supplied implementing session UUID exactly.

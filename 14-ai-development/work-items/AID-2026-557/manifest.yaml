@@ -1,4 +1,4 @@
-work_item_id: AID-2026-430
+work_item_id: AID-2026-557
 title: "Enforce INDEX prompt evidence parity with work-item manifests"
 class: GATE/TEST
 risk: R2
@@ -38,7 +38,7 @@ scope:
     - "scripts/ci/baselines/t09-index-prompt.txt: explicit ratchet for the pre-existing findings."
     - ".github/workflows/repository-hygiene.yml: keep T-09 in the existing required repository-hygiene context."
     - "14-ai-development/work-items/INDEX.md: six Prompt cell corrections and one Status cell correction only."
-    - "14-ai-development/work-items/AID-2026-430/: this work item's registration and evidence records."
+    - "14-ai-development/work-items/AID-2026-557/: this work item's registration and evidence records."
   out_of_scope:
     - "Bulk repair of the 95 historical T-09 findings or approximately 80 manifests."
     - "Changing unrelated INDEX Review or Acceptance cells."
@@ -59,15 +59,15 @@ scope:
     - "Run from both --index-only and the default checker entry point."
     - "Keep the check in the existing required repository-hygiene context."
     - "Keep the baseline ratchet fail-closed for both new and no-longer-reproducing findings."
-    - "Limit INDEX edits to the six Prompt cells and one Status cell specified by PR #1704."
+    - "Limit INDEX edits to the six Prompt cells and one Status cell specified by PR #1883."
 
 evidence:
-  - "PR #1704 body identifies the defect as stale INDEX Prompt and Status cells that were not detected by T-03 or T-04."
-  - "PR #1704 reports six Prompt cell corrections and one Status cell correction."
-  - "PR #1704 reports 95 pre-existing findings: 41 INCOMPLETE, 39 UNDECLARED, and 15 BYTES_MISSING."
-  - "PR #1704 reports that scripts/ci/baselines/t09-index-prompt.txt enumerates those findings and enforces a shrink-only ratchet."
-  - "PR #1704 reports 14 new T-09 regression tests and 47 combined traceability tests passing."
-  - "PR #1704 reports test reachability of 106 test files, all reachable."
+  - "PR #1883 body identifies the defect as stale INDEX Prompt and Status cells that were not detected by T-03 or T-04."
+  - "PR #1883 reports six Prompt cell corrections and one Status cell correction."
+  - "PR #1883 reports 95 pre-existing findings: 41 INCOMPLETE, 39 UNDECLARED, and 15 BYTES_MISSING."
+  - "PR #1883 reports that scripts/ci/baselines/t09-index-prompt.txt enumerates those findings and enforces a shrink-only ratchet."
+  - "PR #1883 reports 14 new T-09 regression tests and 47 combined traceability tests passing."
+  - "PR #1883 reports test reachability of 106 test files, all reachable."
   - "These test and measurement statements are preserved as PR-author-reported evidence; they are not independently reproduced by this manifest."
 
 acceptance_criteria:
@@ -109,11 +109,11 @@ acceptance_criteria:
     expected_result: "Both remain pending until separately authorized evidence is recorded."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-557/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-430/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-557/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-430/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-557/session-evidence.md"
     relationship: evidence
   - path: "scripts/check_traceability.py"
     relationship: implementation
@@ -126,10 +126,10 @@ documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
 
-prompt_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
-prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+prompt_file: "14-ai-development/work-items/AID-2026-557/prompt-v1.md"
+prompt_sha256: "c9fe2a8f78f04332b5d302d265d6f3ab1505b15460279720a0dd2d661cce1c2d"
 prompt_bytes: 12069
-prompt_file_blob_sha: "204d6b8ca947fc026ef29de540073b9c0ed75498"
+prompt_file_blob_sha: "9349b58f74d46a3004f350f0dbbdd1a91134c68c"
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -146,13 +146,13 @@ review:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    PR #1704 proposes T-09 parity enforcement between INDEX Prompt cells and
+    PR #1883 proposes T-09 parity enforcement between INDEX Prompt cells and
     top-level manifest prompt declarations, an explicit historical-finding
     baseline, regression tests, required workflow wiring, and seven narrowly
     scoped INDEX cell corrections. The implementation facts and test results
     are taken from the PR head and PR description; this work-item registration
     does not independently certify CI or review outcomes.
-  pull_request: 1704
+  pull_request: 1883
   merge_commit: ""
   implementation_commit: "fbbfca1084d8532d5ad77964120b868667408af0"
   ci_status: NOT_CLAIMED
@@ -194,9 +194,9 @@ session_evidence:
     issue_refs:
       - "#1540"
     implementing_ai_session: "6b0cf54b-8138-83ec-955b-9e467416d8a8"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-430/prompt-v1.md"
-    executed_prompt_sha256: "3f8daecb9388a34999cc473e436c4e4fbb18eb80bb4240a851ff43f7e180e21f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-557/prompt-v1.md"
+    executed_prompt_sha256: "c9fe2a8f78f04332b5d302d265d6f3ab1505b15460279720a0dd2d661cce1c2d"
     executed_prompt_bytes: 12069
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-430/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-557/session-evidence.md"

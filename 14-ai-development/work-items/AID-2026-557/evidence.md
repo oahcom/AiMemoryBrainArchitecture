@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-430/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-557/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-29"
-      last_verification_note: "This record preserves PR #1704 facts and author-reported measurements. It does not independently reproduce the PR's tests, CI checks, or negative fixtures."
+      last_verification_note: "This record preserves PR #1883 facts and author-reported measurements. It does not independently reproduce the PR's tests, CI checks, or negative fixtures."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -33,10 +33,10 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Evidence record for AID-2026-430; it does not establish normative requirements, independent review, or Owner acceptance."
-    canonical_scope_id: "ai-development/aid-2026-430-evidence"
+    canonical_scope: "Evidence record for AID-2026-557; it does not establish normative requirements, independent review, or Owner acceptance."
+    canonical_scope_id: "ai-development/aid-2026-557-evidence"
     canonical_scope_keywords:
-      - "AID-2026-430"
+      - "AID-2026-557"
       - "T-09"
       - "INDEX prompt parity"
     canonical_conflict_status: None
@@ -48,13 +48,13 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-430 — Evidence
+# AID-2026-557 — Evidence
 
 ## E1 — Work-item identity and PR scope
 
-- Work item: `AID-2026-430`.
+- Work item: `AID-2026-557`.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
-- Pull request: #1704.
+- Pull request: #1883.
 - PR title: `fix(gov): enforce INDEX prompt evidence parity with manifests`.
 - Supplied PR head: `fbbfca1084d8532d5ad77964120b868667408af0`.
 - Base branch: `main`.
@@ -91,7 +91,7 @@ The comparison is intentionally against the manifest declaration. Existing
 prompt/blob-pin checks remain responsible for comparing manifest pins to the
 committed prompt file and Git blob.
 
-## E3 — Baseline evidence reported by PR #1704
+## E3 — Baseline evidence reported by PR #1883
 
 The PR description reports the following pre-existing findings on its base:
 
@@ -118,7 +118,7 @@ The stated baseline contract is shrink-only:
 These counts and the baseline behavior are PR-author-reported and have not
 been independently reproduced by this evidence record.
 
-## E4 — Test and measurement statements reported by PR #1704
+## E4 — Test and measurement statements reported by PR #1883
 
 The PR description reports:
 
