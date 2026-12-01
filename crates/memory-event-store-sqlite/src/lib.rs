@@ -42,6 +42,71 @@ pub struct SqliteEventStore {
     connection: Connection,
 }
 
+/// A physical `compile_outbox` row identifier.
+///
+/// This is a SQLite database identifier. It is not a D-issued commit cursor, a
+/// logical sequence, or an authority generation, and Storage must not mint one
+/// of those (storage-physical-consistency-contract.md:85, :175, :222, :309).
+///
+/// The tuple field is private, so a caller outside this crate cannot construct
+/// one from an integer and cannot turn one back into an integer: the only way
+/// to obtain a value is to read it back from the store.
+///
+/// The type itself is reachable, so the `compile_fail` cases below fail on
+/// construction rather than on an unresolved import:
+///
+/// ```
+/// fn reachable<T>() {}
+/// reachable::<memory_event_store_sqlite::CompileOutboxRow>();
+/// ```
+///
+/// ```compile_fail
+/// use memory_event_store_sqlite::CompileOutboxRow;
+/// let _forged = CompileOutboxRow(1);
+/// ```
+///
+/// ```compile_fail
+/// use memory_event_store_sqlite::CompileOutboxRow;
+/// let _forged: CompileOutboxRow = 1_i64.into();
+/// ```
+///
+/// ```compile_fail
+/// use memory_event_store_sqlite::CompileOutboxRow;
+/// let _forged: CompileOutboxRow = Default::default();
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct CompileOutboxRow(i64);
+
+impl std::fmt::Display for CompileOutboxRow {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}", self.0)
+    }
+}
+
+/// A physical `accepted_events` row identifier.
+///
+/// Same seal as [`CompileOutboxRow`]: a caller outside this crate cannot forge
+/// one, so a Storage-assigned row number cannot be passed off as a logical
+/// cursor or authority value.
+///
+/// ```compile_fail
+/// use memory_event_store_sqlite::AcceptedEventRow;
+/// let _forged = AcceptedEventRow(1);
+/// ```
+///
+/// ```compile_fail
+/// use memory_event_store_sqlite::AcceptedEventRow;
+/// let _forged: AcceptedEventRow = 1_i64.into();
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct AcceptedEventRow(i64);
+
+impl std::fmt::Display for AcceptedEventRow {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}", self.0)
+    }
+}
+
 /// A pending compile intent read from the durable compile outbox.
 ///
 /// This is a read-only snapshot. Reading does not consume, delete, or mark the
@@ -55,8 +120,8 @@ pub struct SqliteEventStore {
 /// is the same work this read path exists to remove.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PendingCompileIntent {
-    outbox_row: i64,
-    event_row: i64,
+    outbox_row: CompileOutboxRow,
+    event_row: AcceptedEventRow,
     intent_kind: String,
     created_at: String,
     receipt: AcceptedReceipt,
@@ -65,11 +130,11 @@ pub struct PendingCompileIntent {
 }
 
 impl PendingCompileIntent {
-    pub fn outbox_row(&self) -> i64 {
+    pub fn outbox_row(&self) -> CompileOutboxRow {
         self.outbox_row
     }
 
-    pub fn event_row(&self) -> i64 {
+    pub fn event_row(&self) -> AcceptedEventRow {
         self.event_row
     }
 
@@ -255,6 +320,14 @@ impl SqliteEventStore {
     /// build a compiler input, so a caller does not re-query the same rows.
     /// The digest is re-verified against the stored bytes on every read and the
     /// call fails closed on any mismatch, matching `read_after`.
+    ///
+    /// Ordering is the physical acceptance order of `accepted_events`, never
+    /// the wall clock: `created_at` is a `SystemTime` reading that an NTP step
+    /// or a restart can move backwards, and recovering an order from it would
+    /// be rebuilding a cursor from local values
+    /// (storage-physical-consistency-contract.md:202). `created_at` stays
+    /// audit metadata; it is not an ordering authority, and neither row
+    /// identifier is a logical cursor.
     pub fn pending_compile_intents(&self) -> Result<Vec<PendingCompileIntent>, EventStoreError> {
         let mut statement = self
             .connection
@@ -265,7 +338,7 @@ impl SqliteEventStore {
                  FROM compile_outbox o
                  INNER JOIN accepted_events e ON e.event_row = o.event_row
                  INNER JOIN event_payloads p ON p.event_row = o.event_row
-                 ORDER BY o.created_at ASC, o.outbox_row ASC",
+                 ORDER BY e.event_row ASC, o.outbox_row ASC",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
@@ -310,8 +383,8 @@ impl SqliteEventStore {
             let receipt =
                 Self::receipt(event_row, created_at.clone(), declared_digest, &state_json)?;
             intents.push(PendingCompileIntent {
-                outbox_row,
-                event_row,
+                outbox_row: CompileOutboxRow(outbox_row),
+                event_row: AcceptedEventRow(event_row),
                 intent_kind,
                 created_at,
                 receipt,
@@ -534,11 +607,84 @@ mod tests {
 
         let first_row = SqliteEventStore::row_id(&first.event_id).unwrap();
         let second_row = SqliteEventStore::row_id(&second.event_id).unwrap();
-        assert_eq!(intents[0].event_row, first_row);
-        assert_eq!(intents[1].event_row, second_row);
+        assert_eq!(intents[0].event_row, AcceptedEventRow(first_row));
+        assert_eq!(intents[1].event_row, AcceptedEventRow(second_row));
         assert_eq!(intents[0].intent_kind, "compile");
         assert_eq!(intents[1].intent_kind, "compile");
-        assert!(intents[0].outbox_row < intents[1].outbox_row);
+        assert!(intents[0].outbox_row.0 < intents[1].outbox_row.0);
+    }
+
+    #[test]
+    fn physical_row_identifiers_are_sealed_storage_types() {
+        // The seal is a compile-time property: outside this crate neither
+        // `CompileOutboxRow(1)` nor `1_i64.into()` nor `Default::default()`
+        // type-checks. Those negative cases live as `compile_fail` doctests on
+        // the two types, which `cargo test --lib` does not run; they are
+        // verified by `cargo test --doc -p memory-event-store-sqlite`.
+        //
+        // What runs here is the positive half: the only way to obtain a value
+        // is to read it back from a store, and it still formats, compares and
+        // debugs the way existing consumers require.
+        fn assert_consumer_traits<T: Copy + std::fmt::Debug + Eq + std::fmt::Display>() {}
+        assert_consumer_traits::<CompileOutboxRow>();
+        assert_consumer_traits::<AcceptedEventRow>();
+
+        let mut store = SqliteEventStore::in_memory().unwrap();
+        let receipt = store
+            .accept_with_payload(
+                envelope_with_payload("sealed-row-1", b"payload-one"),
+                b"payload-one",
+                &[scope()],
+            )
+            .unwrap();
+
+        let intents = store.pending_compile_intents().unwrap();
+        let intent = &intents[0];
+        let event_row = SqliteEventStore::row_id(&receipt.event_id).unwrap();
+
+        assert_eq!(intent.event_row(), AcceptedEventRow(event_row));
+        assert_eq!(intent.event_row().to_string(), event_row.to_string());
+        assert_eq!(
+            intent.outbox_row().to_string(),
+            intent.outbox_row.0.to_string()
+        );
+    }
+
+    #[test]
+    fn pending_compile_intents_preserve_acceptance_order_after_clock_rollback() {
+        let mut store = SqliteEventStore::in_memory().unwrap();
+        for (key, payload) in [("clock-1", b"payload-one"), ("clock-2", b"payload-two")] {
+            store
+                .accept_with_payload(envelope_with_payload(key, payload), payload, &[scope()])
+                .unwrap();
+        }
+
+        // Simulate an NTP step backwards: the earlier acceptance gets the
+        // larger wall-clock reading. Ordering must not follow it.
+        //
+        // `compile_outbox` becomes update-proof once the append-only trigger
+        // lands; drop it so this fixture can still rewrite the audit column.
+        store
+            .connection
+            .execute_batch("DROP TRIGGER IF EXISTS compile_outbox_no_update;")
+            .unwrap();
+        store
+            .connection
+            .execute(
+                "UPDATE compile_outbox SET created_at = CASE event_row
+                     WHEN 1 THEN '99999999999999999999'
+                     WHEN 2 THEN '1'
+                 END",
+                [],
+            )
+            .unwrap();
+
+        let intents = store.pending_compile_intents().unwrap();
+        assert_eq!(intents.len(), 2);
+        assert_eq!(intents[0].event_row, AcceptedEventRow(1));
+        assert_eq!(intents[1].event_row, AcceptedEventRow(2));
+        assert_eq!(intents[0].created_at, "99999999999999999999");
+        assert_eq!(intents[1].created_at, "1");
     }
 
     #[test]
@@ -638,7 +784,7 @@ mod tests {
         // The receipt is a real receipt for this row, not a placeholder.
         assert_eq!(
             SqliteEventStore::row_id(&intent.receipt.event_id).unwrap(),
-            intent.event_row
+            intent.event_row.0
         );
         assert_eq!(intent.receipt.accepted_at, intent.created_at);
         // The digest the receipt reports is the digest of the bytes carried.

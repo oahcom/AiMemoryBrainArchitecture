@@ -132,6 +132,21 @@ pub fn validate_unified_1_2_17_envelope_report(
         }
     }
 
+    for (field, expected) in spec.envelope_consts {
+        if object.get(*field).and_then(Value::as_str) != Some(*expected) {
+            let actual = object
+                .get(*field)
+                .map(Value::to_string)
+                .unwrap_or_else(|| "<missing>".to_owned());
+
+            return Err(Unified1217Error::ConstMismatch {
+                field,
+                expected,
+                actual,
+            });
+        }
+    }
+
     for (field, allowed) in spec.enums {
         let actual = object.get(*field).and_then(Value::as_str).unwrap_or("");
         if !allowed.contains(&actual) {

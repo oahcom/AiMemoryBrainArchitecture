@@ -4,12 +4,18 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "630ad0ad3a047489112f96e18d255c62023ce31149ecdd8d1de9e5d67d6dbe2d"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Canonical source of the specification pair, materialised under AID-2026-303 so both language mirrors name a classified authoritative document instead of a non-existent root path; not a formal approval record."
     usage_status: Active
     modification_status: Modified

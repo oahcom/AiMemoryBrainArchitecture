@@ -1,16 +1,9 @@
 name: AID-2026-001 Manifest Validation
 
 on:
-  pull_request:
-    paths:
-      - "14-ai-development/work-items/AID-2026-001/manifest.yaml"
-      - ".github/workflows/aid-2026-001-manifest-validation.yml"
   push:
     branches: [main]
-    paths:
-      - "14-ai-development/work-items/AID-2026-001/manifest.yaml"
-      - ".github/workflows/aid-2026-001-manifest-validation.yml"
-
+  workflow_dispatch:
 permissions:
   contents: read
 

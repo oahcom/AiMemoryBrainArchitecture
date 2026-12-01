@@ -6,14 +6,17 @@ concurrency:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # `Repository hygiene (hard gate)` is required; the queue only reports checks
-  # produced by `merge_group`.
+    branches: [main]
+    paths:
+      - "14-ai-development/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+      - ".gitattributes"
   merge_group:
     types: [checks_requested]
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
   # The PR-body gate below reads each queue member's body through

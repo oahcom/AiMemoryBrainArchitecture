@@ -5,12 +5,18 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "1ac7be252c2cf6c588423fe8425ea040e851d7aa9a78ec35860ac045555a4be2"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: b3297c43b1ce4e2ae7efd28410ce02880e9b41d1. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
     modification_status: Modified

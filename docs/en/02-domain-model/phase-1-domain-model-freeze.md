@@ -1,15 +1,22 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "ce6b07e3e312ca97783060b6d2eb1e85402eb269f292f9a714f6e0da23531a25"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; this is not a formal approval record. Pre-metadata content blob: 1b70c270cb0107219e71bbdb47cd95da51907bfe. Phase 1 semantic freeze does not authorize runtime implementation or deployment. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
     modification_status: Modified

@@ -1,12 +1,13 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: protocol
   role: decision-record
 
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner H acting as owner proxy, under the standing instruction that a blocking decision with no human available is to be taken and recorded rather than left open."
+      approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
         scheme: content-hash

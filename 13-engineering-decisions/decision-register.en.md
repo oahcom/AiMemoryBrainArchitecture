@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: decision-record
-  steward: "M17 Engineering Decisions Owner"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -185,6 +185,30 @@ Decision owner: C.
 | C-DEC-004 | CANDIDATE | C | Agent integration decision record; layered Provider Capability Registry proposal | INDEX_ONLY |
 | C-DEC-005 | CANDIDATE | C | Agent integration decision record; A topology approval remains open | INDEX_ONLY |
 | C-DEC-006 | CANDIDATE | C | Agent integration decision record; W3C Trace Context and I audit authority boundary | INDEX_ONLY |
+
+### 4.2 Phase 1 Owner Rulings (2026-12-01)
+
+The following five records index explicit Owner decisions with bounded scope. They do not enlarge the decisions beyond their stated scope and do not constitute evidence that implementation or validation has completed.
+
+| ID | Status | Area | Decision, scope qualification and evidence anchor | Phase | Review condition | This PR |
+|---|---|---|---|---|---|---|
+| C-DEC-007 | `DECIDED` | C / Architecture | Retain all existing 13 physical Cargo crates without destructive consolidation. Map the four logical pillars to the 12 responsibility crates and list `crates/brain-cli` separately as the `E2E-VS-01` vertical-slice assembly entry. Logical pillars are documentation/architecture-vocabulary units; physical crates remain compilation and dependency units. Evidence: `ARCHITECTURE_ROADMAP.md`; `#1988`, `#2001`, `#2043`. | Phase 1 | Recheck that the Cargo workspace still contains the original 13 physical crates and that the roadmap mapping matches the workspace inventory; any topology change requires a separate ruling. | `INDEX_ONLY` |
+| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` is the sole `DECIDED` protocol baseline for Phase 1. This decision governs Phase 1 protocol freeze and consistency; it does not adopt protocol capabilities beyond that version. Evidence: `#2062`, `#1999`, `#2022`. | Phase 1 | Recheck that protocol gates, baseline references and related documents point to BMCP `1.2.17`; changing the baseline requires a new explicit Owner decision. | `INDEX_ONLY` |
+| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` features beyond `1.2.17` are classified as Phase 2 evolution items and MUST NOT block Phase 1 freeze or integration. This changes phase assignment only; it does not pre-approve the final design of any `1.3.0` feature. Evidence: `#2062`, `#1999`, `#2022`. | Phase 2 | Recheck that Phase 1 documents, gates and acceptance criteria do not make `1.3.0` features prerequisites; Phase 2 features require separate review and decision. | `INDEX_ONLY` |
+| C-DEC-010 | `DECIDED` | C / Security & Identity | Silent reinstatement is prohibited in Phase 1. Any restoration MUST be appended as a new Revision/Claim with new provenance, preserving append-only history. `ActorRef`, `ScopeRef` and monotonic `Epoch` in the already-merged `crates/memory-domain` and `crates/memory-authorization` are the authoritative strong-type baseline. External federation and key-rotation details are excluded from this scope. Evidence: `#2022`; `crates/memory-domain`; `crates/memory-authorization`. | Phase 1 | Recheck that reinstatement cannot reactivate or rewrite the revoked Revision/Claim and that the stated strong types are used for identity, Scope and Epoch; federation and key rotation are reviewed separately as Phase 2 work. | `INDEX_ONLY` |
+| C-DEC-011 | `DECIDED` | C / Storage | D is the sole logical Fence/Cursor issuer; local SQLite auto-increment sequences MUST NOT create a competing issuance authority. FTS5 remains `TO_VALIDATE` and may enter concurrent testing only as an external content index. It is promoted automatically to `DECIDED` only after `SC-04..18`, `TAB-G1..G5`, and Forget-erasure consistency are all green. Evidence: `#2022`; `crates/memory-event-store-sqlite`. | Phase 1 | Recheck that all Fence/Cursor values originate from D's authoritative issuance path and that no local SQLite sequence forks that authority; FTS5 promotion requires complete green evidence for `SC-04..18`, `TAB-G1..G5`, and Forget-erasure consistency. | `INDEX_ONLY` |
+
+### 4.2 Phase 1 Owner Rulings (2026-12-01)
+
+The following five records index explicit Owner decisions with bounded scope. They do not enlarge the decisions beyond their stated scope and do not constitute evidence that implementation or validation has completed.
+
+| ID | Status | Area | Decision, scope qualification and evidence anchor | Phase | Review condition | This PR |
+|---|---|---|---|---|---|---|
+| C-DEC-007 | `DECIDED` | C / Architecture | Retain all existing 13 physical Cargo crates without destructive consolidation. Map the four logical pillars to the 12 responsibility crates and list `crates/brain-cli` separately as the `E2E-VS-01` vertical-slice assembly entry. Logical pillars are documentation/architecture-vocabulary units; physical crates remain compilation and dependency units. Evidence: `ARCHITECTURE_ROADMAP.md`; `#1988`, `#2001`, `#2043`. | Phase 1 | Recheck that the Cargo workspace still contains the original 13 physical crates and that the roadmap mapping matches the workspace inventory; any topology change requires a separate ruling. | `INDEX_ONLY` |
+| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` is the sole `DECIDED` protocol baseline for Phase 1. This decision governs Phase 1 protocol freeze and consistency; it does not adopt protocol capabilities beyond that version. Evidence: `#2062`, `#1999`, `#2022`. | Phase 1 | Recheck that protocol gates, baseline references and related documents point to BMCP `1.2.17`; changing the baseline requires a new explicit Owner decision. | `INDEX_ONLY` |
+| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` features beyond `1.2.17` are classified as Phase 2 evolution items and MUST NOT block Phase 1 freeze or integration. This changes phase assignment only; it does not pre-approve the final design of any `1.3.0` feature. Evidence: `#2062`, `#1999`, `#2022`. | Phase 2 | Recheck that Phase 1 documents, gates and acceptance criteria do not make `1.3.0` features prerequisites; Phase 2 features require separate review and decision. | `INDEX_ONLY` |
+| C-DEC-010 | `DECIDED` | C / Security & Identity | Silent reinstatement is prohibited in Phase 1. Any restoration MUST be appended as a new Revision/Claim with new provenance, preserving append-only history. `ActorRef`, `ScopeRef` and monotonic `Epoch` in the already-merged `crates/memory-domain` and `crates/memory-authorization` are the authoritative strong-type baseline. External federation and key-rotation details are excluded from this scope. Evidence: `#2022`; `crates/memory-domain`; `crates/memory-authorization`. | Phase 1 | Recheck that reinstatement cannot reactivate or rewrite the revoked Revision/Claim and that the stated strong types are used for identity, Scope and Epoch; federation and key rotation are reviewed separately as Phase 2 work. | `INDEX_ONLY` |
+| C-DEC-011 | `DECIDED` | C / Storage | D is the sole logical Fence/Cursor issuer; local SQLite auto-increment sequences MUST NOT create a competing issuance authority. FTS5 remains `TO_VALIDATE` and may enter concurrent testing only as an external content index. It is promoted automatically to `DECIDED` only after `SC-04..18`, `TAB-G1..G5`, and Forget-erasure consistency are all green. Evidence: `#2022`; `crates/memory-event-store-sqlite`. | Phase 1 | Recheck that all Fence/Cursor values originate from D's authoritative issuance path and that no local SQLite sequence forks that authority; FTS5 promotion requires complete green evidence for `SC-04..18`, `TAB-G1..G5`, and Forget-erasure consistency. | `INDEX_ONLY` |
 
 ### 4.1 Qualifications
 

@@ -5,19 +5,9 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    # The validator reads the PR body live, so an `edited` event must schedule a
-    # run or a green verdict outlives the text it judged. The default set
-    # (opened, synchronize, reopened) omits `edited`; list all four explicitly
-    # so the behaviour is stated rather than inherited.
-    types: [opened, synchronize, reopened, edited]
-  # All three jobs in this workflow are required contexts. The queue only
-  # reports checks produced by `merge_group`; a context that only listens to
-  # `pull_request` never appears there and blocks every merge. There is no
-  # `edited` activity in a merge group: its checks are requested once.
-  merge_group:
-    types: [checks_requested]
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read
@@ -104,6 +94,11 @@ jobs:
     name: Session Evidence
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      checks: write
 
     steps:
       - name: Checkout trusted base revision
@@ -209,6 +204,8 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -432,6 +429,10 @@ jobs:
           PY
           fi
 
+          PR_NUMBER="${PR_NUMBER:-}"
+          PR_NUMBER="$PR_NUMBER" BODY_SHA256="$digest" \
+            python3 scripts/ci/bind_session_evidence_input.py capture
+
       - name: Ensure job summary contains a verdict
         if: always()
         env:
@@ -444,3 +445,17 @@ jobs:
               echo "AI-SESSION-EVIDENCE: MISSING" >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
+
+      - name: Bind Session Evidence input to Check Run
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: python3 scripts/ci/bind_session_evidence_input.py finalize

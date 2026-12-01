@@ -233,6 +233,92 @@ fn visible_refs_are_separate_from_redacted_refs() {
 }
 
 #[test]
+fn redacted_count_cannot_be_recovered_after_disclosure_is_forbidden() {
+    let mut refs = BlockedRefs::new();
+
+    refs.record_redacted();
+
+    assert!(refs.has_redactions());
+    assert_eq!(refs.disclosed_count(), None);
+
+    // A later authorized count must not recover a forbidden count.
+    refs.record_redacted_count(3);
+
+    assert_eq!(refs.disclosed_count(), None);
+    assert!(refs.has_redactions());
+
+    // Repeated redaction remains idempotent.
+    refs.record_redacted();
+    refs.record_redacted();
+
+    assert_eq!(refs.disclosed_count(), None);
+    assert!(refs.has_redactions());
+
+    // Repeated count records cannot restore disclosure either.
+    refs.record_redacted_count(5);
+    refs.record_redacted_count(0);
+
+    assert_eq!(refs.disclosed_count(), None);
+    assert!(refs.has_redactions());
+}
+
+#[test]
+fn disclosed_redacted_count_accumulates_independently_of_visible_refs() {
+    let mut refs = BlockedRefs::new();
+
+    // Preserve the existing default behavior.
+    assert!(refs.has_redactions());
+    assert_eq!(refs.disclosed_count(), None);
+
+    // An explicitly disclosed zero is not a redaction.
+    refs.record_redacted_count(0);
+
+    assert_eq!(refs.disclosed_count(), Some(0));
+    assert!(!refs.has_redactions());
+
+    // Visible references must not prevent count disclosure.
+    refs.record_visible("authorized-ref".to_string());
+    refs.record_redacted_count(2);
+
+    assert_eq!(refs.visible(), &["authorized-ref".to_string()]);
+    assert_eq!(refs.disclosed_count(), Some(2));
+    assert!(refs.has_redactions());
+
+    // Authorized counts continue accumulating.
+    refs.record_redacted_count(3);
+
+    assert_eq!(refs.disclosed_count(), Some(5));
+    assert!(refs.has_redactions());
+
+    // Zero is an additive identity.
+    refs.record_redacted_count(0);
+
+    assert_eq!(refs.disclosed_count(), Some(5));
+}
+
+#[test]
+fn disclosed_redacted_count_overflow_forbids_future_disclosure() {
+    let mut refs = BlockedRefs::new();
+
+    refs.record_redacted_count(usize::MAX);
+
+    assert_eq!(refs.disclosed_count(), Some(usize::MAX));
+
+    // Overflow must not silently become a recoverable undisclosed state.
+    refs.record_redacted_count(1);
+
+    assert_eq!(refs.disclosed_count(), None);
+    assert!(refs.has_redactions());
+
+    // Subsequent counts cannot restore disclosure.
+    refs.record_redacted_count(0);
+    refs.record_redacted_count(1);
+
+    assert_eq!(refs.disclosed_count(), None);
+    assert!(refs.has_redactions());
+}
+
+#[test]
 fn omitted_requirement_ids_make_dimension_incomplete() {
     let mut report = complete_report();
 

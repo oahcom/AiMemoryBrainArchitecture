@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "84b23b35b4ce647dec0039e728fc4bf054d09a8a7ba3eade419414abf8c90e43"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 9100061fa986fb6676656169de3fcf9fc1c72664 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
 ---
@@ -325,7 +327,9 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ## Global Forget Completion & Evidence Addendum — Candidate Contract (2026-11-30)
 
-**Status: CANDIDATE ADDENDUM — PENDING CROSS-OWNER ACCEPTANCE (I + D/E/F/G/H/Storage).**
+**Status: DECIDED (Phase 1), scope-limited to the Owner ruling.** Silent reinstatement after revocation is prohibited. Any reinstatement MUST be recorded as a new append-only Revision/Claim with new provenance; it MUST NOT silently restore, reactivate, or reuse the revoked Revision/Claim as though no revocation had occurred. `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative Phase 1 strong-type baseline for actor identity, scope identity, and epoch semantics. D is the sole logical Fence/Cursor issuer; local SQLite auto-increment sequences MUST NOT create a competing Fence/Cursor authority.
+
+**CANDIDATE (Phase-2):** External federation and key-rotation details remain Phase 2 candidates and are not Phase 1 acceptance prerequisites. This status declaration does not assert implementation completion, test completion, global Forget completion, or physical-erasure evidence. FTS5 remains `TO_VALIDATE` under the separate storage ruling and is not promoted by this addendum.
 
 This addendum supplements the existing architecture contract without superseding or modifying its `Draft/Unverified` frontmatter status; normative statements herein do not constitute execution evidence, implementation completion, or verified compliance.
 

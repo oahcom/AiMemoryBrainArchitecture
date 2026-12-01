@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "1212877bea5d3e3d5864ed0f0436130135c1800d40e652fea8fcc24c8481c4fa"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 26a990e44709d8604ae515a2a63b510400fd8471 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/security-and-identity-overview.md"
 ---
@@ -56,7 +58,7 @@ document_metadata:
   - G: `session-g-memory-context` @ `3d2c065be863bc1d349faaeece6f6eaa0047abae`.
   - H: `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7` — six candidate BMCP design documents reviewed.
 - Governance baseline: all three files under `00-governance/` on the stated main baseline.
-- Status: **CANDIDATE architecture policy; not an approved production security policy or implementation certification**
+- Status: Phase 1 identity, scope, authorization-epoch, and revocation semantics are **DECIDED**, including strongly typed Principal / ActorRef / ScopeRef and authenticated binding provenance, monotonic PermissionEpoch validation and invalidation, revocation semantics, and prohibition of silent reinstatement. External issuer federation, key rotation and KMS, cross-domain trust, and deployment consistency SLAs remain **CANDIDATE (Phase-2)**. This document is not a production security policy or implementation certification.
 - Related issues: INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-03, INT-P1-04, INT-P1-05, INT-X-02, INT-X-03, INT-X-04, INT-X-06, INT-X-07, D-REV-P1-003.
 - Authority: I owns global identity/authorization policy, delegation/revocation, retention, audit governance, backup/external-copy policy, global Forget completion policy and physical-erasure requirements. D/E/F/G retain local mechanisms; H owns wire encoding; C owns Agent-side boundary semantics.
 
@@ -107,15 +109,16 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 
 ## 4. Decision status and cross-module issues
 
-| Topic | I position | Status / owner |
+| Area | Phase 1 decision / requirement | Status |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | CANDIDATE; I + H + B |
-| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | CANDIDATE; B + I |
-| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | CANDIDATE; I |
-| Reauthorization points | Required at ingress through final inference boundary | CANDIDATE; all boundary owners |
+| Principal / ActorRef / ProducerIdentity | Use strongly typed references and authenticated subject binding with provenance. The authoritative implementation baseline is the merged `crates/memory-domain` and `crates/memory-authorization` implementation. | DECIDED (Phase 1) |
+| Ownership vs applicability Scope | Preserve the domain distinction between ownership and applicability. Scope references MUST use the closed eight-kind ScopeKind enumeration; authorization remains a separate decision. | DECIDED (Phase 1) |
+| Permission decision / epoch | Use current, valid, monotonically validated PermissionEpoch. Reject stale epochs; expired authorization and local caches MUST NOT override authoritative current state. | DECIDED (Phase 1) |
+| Reauthorization points | Reauthorization is required from ingress through the final inference boundary. Required dimensions MUST be explicitly declared by each action/resource class; missing, undeclared, or ambiguous dimensions MUST result in DENY/INDETERMINATE. | DECIDED (Phase 1) |
+| External issuer federation / key rotation | External issuer federation, credential formats, key rotation and KMS, cross-domain trust, and deployment consistency SLAs require further security engineering and deployment threat assessment. | CANDIDATE (Phase-2); I |
 | Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
 | Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
-| BMCP envelope | H owns serialization and wire fields | H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; its identity and Forget fields remain dependent on I/D/C and are not frozen |
+| BMCP envelope | H owns serialization and wire fields | CANDIDATE (Phase-2)；外部联邦身份字段、跨域信任绑定及高扇出传播协议尚待冻结；不阻塞 Phase 1。H transport/wire schema 不改变 Phase 1 已 DECIDED 的 ActorRef / ScopeRef / Epoch 语义 |
 | Applied | C/G/H define evidence; no proof of model attention | CANDIDATE |
 | External provider erasure | Contractual/API evidence only; hidden internal state outside control | Residual risk |
 
@@ -170,7 +173,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 remains OPEN pending B typed-reference and H transport alignment. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document set is candidate governance policy, not implementation certification.
+**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
 
 
 

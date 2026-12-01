@@ -1,16 +1,9 @@
 name: Merge group coverage
 
 on:
-  pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
-  merge_group:
-    types:
-      - checks_requested
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 

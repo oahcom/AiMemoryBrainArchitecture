@@ -1,6 +1,8 @@
 //! SQLite implementation of the Phase 1 MemoryStorage port.
 //! 这是第一个具体持久化适配器；事务边界仍严格受 Storage Trait 约束。
 
+pub mod fts5;
+
 use memory_domain::{
     scope_set_contains_all, scopes_intersect, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
     ScopeRef,
@@ -79,6 +81,7 @@ impl SqliteMemoryStorage {
     }
 
     fn initialize(&self) -> Result<(), StorageError> {
+        Self::init_fts5_schema(&self.connection)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;

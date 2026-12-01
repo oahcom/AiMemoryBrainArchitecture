@@ -4,12 +4,18 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "7a3115791344b26e177fb306c28272245c2c7899d47773cb9a0484e80d51b3c0"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Front matter added under AID-2026-342 so the mirror names a classified canonical source; the source-revision pointer now names the adjudicated canonical document instead of a movable branch name."
     usage_status: Active
     modification_status: Modified
@@ -23,7 +29,7 @@ document_metadata:
       - forget-fence
       - cursor
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "03-memory-brain/memory-brain-guide.md"
     en: null

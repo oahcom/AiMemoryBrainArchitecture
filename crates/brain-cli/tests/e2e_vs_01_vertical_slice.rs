@@ -11,7 +11,7 @@ use memory_event_store::{EventClassification, EventEnvelope};
 use memory_event_store_sqlite::{
     authoritative_fence::{
         AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
-        AuthorityRestoreGate,
+        AuthorityRestoreGate, D_AUTHORITY_ISSUER,
     },
     PayloadEventStoreExt, SqliteEventStore,
 };
@@ -178,9 +178,11 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
     assert_eq!(
         adapter
             .applied_snapshot("session-vs-01")
-            .expect("applied snapshot")
-            .version(),
-        1
+            .expect("applied payload")
+            .content()
+            .as_bytes(),
+        snapshot.serialize().expect("serialize snapshot").as_bytes(),
+        "delivered content must equal the source snapshot serialization"
     );
 
     let fence = AuthoritativeCanonicalFence {
@@ -326,6 +328,7 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
     fence_store
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 5,
             d_commit_cursor: 100,
             i_permission_epoch: 3,
@@ -334,8 +337,15 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
         .expect("apply authoritative projection");
 
     let stale_gate = AuthorityRestoreGate {
-        required_d_fence_generation: 6,
-        required_i_permission_epoch: 3,
+        required_targets: Vec::new(),
+        required_projections: vec![AuthoritativeFenceProjection {
+            namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 6,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: "sha256:forget-alice".to_owned(),
+        }],
     };
     assert!(matches!(
         fence_store.restore_backup_with_gate(&backup, &live, &stale_gate),
@@ -343,8 +353,15 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
     ));
 
     let valid_gate = AuthorityRestoreGate {
-        required_d_fence_generation: 5,
-        required_i_permission_epoch: 3,
+        required_targets: Vec::new(),
+        required_projections: vec![AuthoritativeFenceProjection {
+            namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 5,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: "sha256:forget-alice".to_owned(),
+        }],
     };
     assert_eq!(
         fence_store
@@ -478,6 +495,10 @@ fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regressio
         !regression_output.status.success(),
         "regressed fence must fail closed"
     );
+    assert!(
+        String::from_utf8_lossy(&regression_output.stderr).contains("StaleVersion"),
+        "regression must report StaleVersion; nonzero exit alone also accepts argument and lookup errors without proving the fence rejected the regression"
+    );
 
     {
         let storage =
@@ -501,4 +522,114 @@ fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regressio
 
     let _ = fs::remove_file(wal_path);
     let _ = fs::remove_file(shm_path);
+}
+
+#[test]
+fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
+    let live = temp_path("cli-restore-live");
+    let backup = temp_path("cli-restore-backup");
+    let fence_path = temp_path("cli-restore-fence");
+
+    let alice = scope("user:alice");
+    let bob = scope("user:bob");
+    let alice_payload = br#"{"memory":"alice-cli"}"#;
+    let bob_payload = br#"{"memory":"bob-cli"}"#;
+
+    let mut store = SqliteEventStore::open(&live).expect("open live store");
+    store
+        .accept_with_payload(
+            event_envelope("user:alice", "cli-alice", alice_payload),
+            alice_payload,
+            std::slice::from_ref(&alice),
+        )
+        .expect("seed alice");
+    store
+        .accept_with_payload(
+            event_envelope("user:bob", "cli-bob", bob_payload),
+            bob_payload,
+            std::slice::from_ref(&bob),
+        )
+        .expect("seed bob");
+    drop(store);
+
+    std::fs::copy(&live, &backup).expect("copy backup");
+
+    let fence = AuthoritativeForgetFence::open(&fence_path).expect("open authoritative fence");
+    fence
+        .apply_projection(&AuthoritativeFenceProjection {
+            namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 5,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: "sha256:cli-restore-forget".to_owned(),
+        })
+        .expect("apply forget projection");
+    drop(fence);
+
+    let stale = Command::new(env!("CARGO_BIN_EXE_brain"))
+        .args([
+            "restore-authoritative",
+            "--fence",
+            fence_path.to_str().expect("fence path"),
+            "--backup",
+            backup.to_str().expect("backup path"),
+            "--live",
+            live.to_str().expect("live path"),
+            "--required-d-generation",
+            "6",
+            "--required-i-epoch",
+            "3",
+        ])
+        .output()
+        .expect("run stale restore");
+    assert!(!stale.status.success(), "stale gate must fail closed");
+    assert!(
+        String::from_utf8_lossy(&stale.stderr).contains("StaleProjection"),
+        "stale gate must report StaleProjection; nonzero exit alone also accepts argument parsing errors without proving the gate was evaluated"
+    );
+
+    let accepted = Command::new(env!("CARGO_BIN_EXE_brain"))
+        .args([
+            "restore-authoritative",
+            "--fence",
+            fence_path.to_str().expect("fence path"),
+            "--backup",
+            backup.to_str().expect("backup path"),
+            "--live",
+            live.to_str().expect("live path"),
+            "--required-d-generation",
+            "5",
+            "--required-i-epoch",
+            "3",
+        ])
+        .output()
+        .expect("run authorized restore");
+
+    assert!(
+        accepted.status.success(),
+        "restore failed: {}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    assert!(String::from_utf8_lossy(&accepted.stdout)
+        .contains("authoritative restore applied: purged=1"));
+
+    let restored = SqliteEventStore::open(&live).expect("reopen live store");
+    let events = restored
+        .read_after(0, 100, &[alice, bob])
+        .expect("read restored events");
+
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].envelope.scope_refs[0].namespace_key, "user:bob");
+
+    drop(restored);
+
+    for path in [&live, &backup, &fence_path] {
+        let _ = std::fs::remove_file(path);
+        for suffix in ["-wal", "-shm"] {
+            let mut sidecar = path.as_os_str().to_os_string();
+            sidecar.push(suffix);
+            let _ = std::fs::remove_file(std::path::PathBuf::from(sidecar));
+        }
+    }
 }

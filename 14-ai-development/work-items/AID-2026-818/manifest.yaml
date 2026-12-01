@@ -1,0 +1,8 @@
+work_item_id: AID-2026-818
+title: "feat(runtime): add memory-runtime typed cursor and retrieval suppression contract (#2093)"
+status: IN_PROGRESS
+owner: ai-agent
+created_at: "2026-12-01"
+related_issues:
+  - "#2093"
+  - "#1869"

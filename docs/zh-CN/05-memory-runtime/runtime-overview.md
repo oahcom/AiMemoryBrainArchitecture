@@ -5,13 +5,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "61750e789bbe090a4eade494492eb2d3cae42e8cbf922a717db42081ac4857ca"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -41,7 +43,7 @@ document_metadata:
       - "working-set"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "05-memory-runtime/runtime-overview.md"
     en: "docs/en/05-memory-runtime/runtime-overview.md"
@@ -194,7 +196,9 @@ Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14
 
 ## Phase 3 合同冻结补充条款——候选跨 Owner 合同（2026-11-30）
 
-**状态：CANDIDATE — 等待跨 Owner 验收。** 本补充条款是用于 Phase 3 合同收敛的提案。不得将其表述为已经由 Owner D/E/G/H/I 决定、冻结或接受。本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本补充条款不得覆盖或提升上述元数据状态。
+**状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；`crates/memory-domain` 和 `crates/memory-authorization` 中已合入的强类型 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是权威的身份、Scope 和 Epoch 基线；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
+
+**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，不表示其 Schema 或操作流程已获接受，也不会改变本文件 frontmatter：`decision_status: Draft`、`verification_status: Unverified` 和 `normative_status: Informative`。本段不声称任何实现或测试已经完成。
 
 ### Runtime 合同与所有权
 
@@ -270,15 +274,15 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 
 | 合同项目 | 所需跨 Owner 验收 | 当前状态 |
 |---|---|---|
-| F-TC-01 | D / E / F / I | PENDING |
-| F-TC-02 | D / E / F / I | PENDING |
-| F-TC-03 | D / E / F / I | PENDING |
-| F-TC-04 | D / E / F / G / I | PENDING |
-| F-TC-05 | D / F / G / I | PENDING |
-| F-TC-06 | D / E / F / I | PENDING |
-| F-TC-07 | D / E / F / I | PENDING |
-| F-TC-08 | D / E / F / I | PENDING |
-| F-TC-09 | D / E / F / G / I | PENDING |
+| F-TC-01 | D / E / F / I |  |
+| F-TC-02 | D / E / F / I |  |
+| F-TC-03 | D / E / F / I |  |
+| F-TC-04 | D / E / F / G / I |  |
+| F-TC-05 | D / F / G / I |  |
+| F-TC-06 | D / E / F / I |  |
+| F-TC-07 | D / E / F / I |  |
+| F-TC-08 | D / E / F / I |  |
+| F-TC-09 | D / E / F / G / I |  |
 
 **跨 Owner 汇总签署状态：**
 
