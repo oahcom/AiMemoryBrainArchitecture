@@ -111,8 +111,8 @@ The session produced:
   against the claim.
 - `scripts/ci/aid-claims/schema.yaml`: the v2 `PR_BOUND` contract, the two rules,
   the twelve-event compatibility inventory, and the compatibility rationale.
-- `scripts/ci/claim_work_item.py`: `--issue` passthrough so a new claim records the
-  issue the later binding must match.
+- `scripts/ci/claim_work_item.py` is **not** part of this change: main already
+  carries the `--issue` passthrough, so the merge took main's version.
 - Tests: `test_bind_claim_to_pull_request.py` and
   `test_work_item_uniqueness_pr_bound.py` (36 tests together), including v1
   regressions that reproduce `AID-2026-448`, `AID-2026-465` and `AID-2026-466`

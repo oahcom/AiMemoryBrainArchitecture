@@ -12,7 +12,7 @@ attribution: "Implementing AI session produced the implementation, tests, schema
 date: "2026-12-01"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: ae9931c70411f0506f8753f5825b8ff32e107b9b
+base_commit_sha: b04689335aaf26518bf5cedfe7203e790a8bfd11
 
 scope:
   objective: >-
@@ -25,7 +25,6 @@ scope:
   in_scope:
     - "scripts/ci/bind_claim_to_pull_request.py"
     - "scripts/ci/check_work_item_uniqueness.py"
-    - "scripts/ci/claim_work_item.py"
     - "scripts/ci/aid-claims/schema.yaml"
     - "scripts/ci/test_bind_claim_to_pull_request.py"
     - "scripts/ci/test_work_item_uniqueness_pr_bound.py"
@@ -58,8 +57,6 @@ documentation:
   - path: "scripts/ci/bind_claim_to_pull_request.py"
     relationship: implementation
   - path: "scripts/ci/check_work_item_uniqueness.py"
-    relationship: implementation
-  - path: "scripts/ci/claim_work_item.py"
     relationship: implementation
   - path: "scripts/ci/aid-claims/schema.yaml"
     relationship: schema
@@ -124,7 +121,6 @@ implementation:
   files_changed:
     - "scripts/ci/bind_claim_to_pull_request.py"
     - "scripts/ci/check_work_item_uniqueness.py"
-    - "scripts/ci/claim_work_item.py"
     - "scripts/ci/aid-claims/schema.yaml"
     - "scripts/ci/test_bind_claim_to_pull_request.py"
     - "scripts/ci/test_work_item_uniqueness_pr_bound.py"
