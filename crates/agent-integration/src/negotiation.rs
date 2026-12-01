@@ -1,7 +1,8 @@
 //! Deterministic, in-process Session H negotiation reference model.
 //!
-//! This module models schema-version agreement, message identity,
-//! acknowledgements, conformance decisions, and fail-closed tier degradation.
+//! This module models schema-version agreement, message correlation,
+//! owner-defined idempotency, acknowledgements, conformance decisions,
+//! and fail-closed tier degradation.
 //! It does not define BMCP wire encoding, authentication, network transport,
 //! or production Adapter registration.
 
@@ -14,16 +15,17 @@ pub const MESSAGE_ID_MAX_LEN: usize = 128;
 /// Minimum permitted message-ID length, measured in ASCII bytes.
 pub const MESSAGE_ID_MIN_LEN: usize = 1;
 
+/// Maximum permitted length of each idempotency namespace dimension,
+/// measured in UTF-8 bytes.
+pub const IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN: usize = 256;
+
 /// Schema version used by the local deterministic negotiation registry.
-///
-/// The caller must supply this value; this module does not select a repository
-/// protocol version or infer compatibility between different versions.
 pub type NegotiationSchemaVersion = u32;
 
-/// Stable message identity supplied by the caller.
+/// Stable correlation ID supplied by the caller.
 ///
-/// Ordering is derived only so the registry can detect duplicate IDs using a
-/// deterministic `BTreeMap`; it does not imply wire-level canonical ordering.
+/// This identifier correlates requests, responses and acknowledgements.
+/// It is not an idempotency identity.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct MessageId(String);
 
@@ -56,6 +58,63 @@ impl MessageId {
     }
 }
 
+/// Owner-defined five-dimensional idempotency identity.
+///
+/// Agent and Session are request/authorization attributes, not implicit
+/// namespace dimensions. Message IDs and trace IDs are not idempotency keys.
+///
+/// All dimensions must be non-empty and must not exceed
+/// IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN UTF-8 bytes.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct IdempotencyNamespace {
+    pub authority_ref: String,
+    pub tenant_or_scope_ref: String,
+    pub operation_kind: String,
+    pub key_profile: String,
+    pub idempotency_key: String,
+}
+
+impl IdempotencyNamespace {
+    pub fn new(
+        authority_ref: impl Into<String>,
+        tenant_or_scope_ref: impl Into<String>,
+        operation_kind: impl Into<String>,
+        key_profile: impl Into<String>,
+        idempotency_key: impl Into<String>,
+    ) -> Result<Self, AdapterError> {
+        let namespace = Self {
+            authority_ref: authority_ref.into(),
+            tenant_or_scope_ref: tenant_or_scope_ref.into(),
+            operation_kind: operation_kind.into(),
+            key_profile: key_profile.into(),
+            idempotency_key: idempotency_key.into(),
+        };
+
+        for (field, value) in [
+            ("authority_ref", &namespace.authority_ref),
+            ("tenant_or_scope_ref", &namespace.tenant_or_scope_ref),
+            ("operation_kind", &namespace.operation_kind),
+            ("key_profile", &namespace.key_profile),
+            ("idempotency_key", &namespace.idempotency_key),
+        ] {
+            if value.trim().is_empty() {
+                return Err(AdapterError::InvalidNegotiationRequest {
+                    reason: "idempotency namespace dimensions must not be empty",
+                });
+            }
+
+            if value.len() > IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN {
+                let _ = field;
+                return Err(AdapterError::InvalidNegotiationRequest {
+                    reason: "idempotency namespace dimension exceeds IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN",
+                });
+            }
+        }
+
+        Ok(namespace)
+    }
+}
+
 /// Adapter declaration submitted to the Session H reference model.
 ///
 /// `supported_operations` is a declaration, not proof that those operations
@@ -64,6 +123,7 @@ impl MessageId {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NegotiationRequest {
     pub message_id: MessageId,
+    pub idempotency: IdempotencyNamespace,
     pub adapter_id: String,
     pub claimed_tier: CapabilityTier,
     pub supported_operations: Vec<AdapterOperation>,
@@ -73,6 +133,7 @@ pub struct NegotiationRequest {
 impl NegotiationRequest {
     pub fn new(
         message_id: MessageId,
+        idempotency: IdempotencyNamespace,
         adapter_id: impl Into<String>,
         claimed_tier: CapabilityTier,
         supported_operations: Vec<AdapterOperation>,
@@ -91,8 +152,6 @@ impl NegotiationRequest {
             });
         }
 
-        // Reject duplicate operation declarations rather than silently
-        // normalizing caller input.
         for (index, operation) in supported_operations.iter().enumerate() {
             if supported_operations[..index].contains(operation) {
                 return Err(AdapterError::InvalidNegotiationRequest {
@@ -101,21 +160,31 @@ impl NegotiationRequest {
             }
         }
 
-        // A declaration cannot claim to support an operation forbidden by its
-        // own declared tier. This is only a declaration sanity check; evidence
-        // is still required before any operation can be authorized.
+        // Preserve the established crate-level tier enforcement.
         for operation in &supported_operations {
             authorize(claimed_tier, *operation)?;
         }
 
         Ok(Self {
             message_id,
+            idempotency,
             adapter_id,
             claimed_tier,
             supported_operations,
             schema_version,
         })
     }
+}
+
+/// Result of submitting a negotiation request.
+///
+/// `message_id` identifies the session associated with the logical
+/// operation. On replay, this is the first registered session's ID,
+/// not necessarily the incoming request's correlation ID.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SubmitOutcome {
+    pub message_id: MessageId,
+    pub replayed: bool,
 }
 
 /// Acknowledgement states are intentionally distinct from conformance states.
@@ -158,9 +227,6 @@ impl Acknowledgement {
 }
 
 /// Structured conformance rejection codes.
-///
-/// The detail string is caller-supplied explanatory evidence, not a wire-level
-/// error-code registry.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RejectionCode {
     MissingConformanceEvidence,
@@ -184,9 +250,6 @@ impl RejectionReason {
 }
 
 /// Evidence-backed maximum tier demonstrated by the Adapter.
-///
-/// `evidence_id` is an opaque caller-supplied reference. This reference model
-/// does not authenticate, retrieve, or validate the referenced evidence.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConformanceEvidence {
     pub supported_tier: CapabilityTier,
@@ -234,16 +297,11 @@ pub struct NegotiationResponse {
     pub message_id: MessageId,
     pub schema_version: NegotiationSchemaVersion,
     pub state: HandshakeState,
-    /// Present only when conformance evidence established an accepted tier.
     pub negotiated_tier: Option<CapabilityTier>,
-    /// Present when the request was explicitly restricted to a lower tier.
     pub degradation: Option<Degradation>,
 }
 
 /// One deterministic negotiation attempt.
-///
-/// The state and effective tier are private so callers cannot silently
-/// promote a Proposed or Rejected session to Accepted.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NegotiationSession {
     request: NegotiationRequest,
@@ -298,7 +356,7 @@ impl NegotiationSession {
     /// When evidence is absent, the handshake is Rejected and the declared
     /// tier is explicitly capped at Tier3 for bookkeeping. No operation is
     /// authorized in that state because there is no accepted conformance
-    /// evidence. Tier3 here is a degradation ceiling, not a verified claim.
+    /// evidence.
     ///
     /// When evidence supports a weaker tier than claimed, the handshake is
     /// Accepted at the weaker tier and records the reduction explicitly.
@@ -328,10 +386,6 @@ impl NegotiationSession {
                 let claimed = self.request.claimed_tier;
                 let evidenced = evidence.supported_tier;
 
-                // Tier1 is strongest and sorts before Tier2/Tier3.
-                // The weaker (greater) of the claim and evidence is the
-                // maximum effective capability; evidence can never upgrade
-                // the Adapter beyond its own declaration.
                 let effective = if claimed >= evidenced {
                     claimed
                 } else {
@@ -394,8 +448,6 @@ impl NegotiationSession {
             .effective_tier
             .ok_or(AdapterError::MissingConformanceEvidence)?;
 
-        // Reuse the crate's established tier enforcement. A lower tier cannot
-        // execute an operation just because the request can represent it.
         authorize(actual, operation)
     }
 
@@ -416,14 +468,13 @@ impl NegotiationSession {
 
 /// Deterministic registry for one configured negotiation schema version.
 ///
-/// Duplicate message IDs are explicitly rejected, including byte-for-byte
-/// identical requests. Without a specified canonical wire representation,
-/// silently treating separate submissions as equivalent would be an
-/// unsupported idempotency claim.
+/// Message IDs are correlation identifiers. Logical-operation deduplication
+/// is exclusively keyed by the owner-defined five-dimensional namespace.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NegotiationRegistry {
     schema_version: NegotiationSchemaVersion,
     sessions: BTreeMap<MessageId, NegotiationSession>,
+    idempotency_index: BTreeMap<IdempotencyNamespace, MessageId>,
 }
 
 impl NegotiationRegistry {
@@ -431,6 +482,7 @@ impl NegotiationRegistry {
         Self {
             schema_version,
             sessions: BTreeMap::new(),
+            idempotency_index: BTreeMap::new(),
         }
     }
 
@@ -438,8 +490,18 @@ impl NegotiationRegistry {
         self.schema_version
     }
 
-    /// Register a new Proposed handshake and return its message ID.
-    pub fn propose(&mut self, request: NegotiationRequest) -> Result<MessageId, AdapterError> {
+    /// Submit a negotiation request using its owner-defined idempotency
+    /// namespace.
+    ///
+    /// 1. Same message ID and identical request: return the existing session
+    ///    as a replay without modifying it.
+    /// 2. Same message ID but different request: return
+    ///    DuplicateNegotiationMessageId.
+    /// 3. Different message ID but identical idempotency namespace: return
+    ///    the first session as a replay without modifying it.
+    ///
+    /// The namespace index is populated only when a new session is inserted.
+    pub fn submit(&mut self, request: NegotiationRequest) -> Result<SubmitOutcome, AdapterError> {
         if request.schema_version != self.schema_version {
             return Err(AdapterError::UnsupportedNegotiationSchema {
                 expected: self.schema_version,
@@ -447,16 +509,47 @@ impl NegotiationRegistry {
             });
         }
 
-        if self.sessions.contains_key(&request.message_id) {
+        if let Some(existing) = self.sessions.get(&request.message_id) {
+            if existing.request == request {
+                return Ok(SubmitOutcome {
+                    message_id: existing.request.message_id.clone(),
+                    replayed: true,
+                });
+            }
+
+            // This error is reserved for reuse of one correlation ID with
+            // a different declaration or a different idempotency namespace.
             return Err(AdapterError::DuplicateNegotiationMessageId {
                 message_id: request.message_id.as_str().to_owned(),
             });
         }
 
+        if let Some(first_message_id) = self.idempotency_index.get(&request.idempotency) {
+            return Ok(SubmitOutcome {
+                message_id: first_message_id.clone(),
+                replayed: true,
+            });
+        }
+
         let message_id = request.message_id.clone();
+        let namespace = request.idempotency.clone();
+
         self.sessions
             .insert(message_id.clone(), NegotiationSession::proposed(request));
-        Ok(message_id)
+        self.idempotency_index.insert(namespace, message_id.clone());
+
+        Ok(SubmitOutcome {
+            message_id,
+            replayed: false,
+        })
+    }
+
+    /// Compatibility entry point returning the associated session ID.
+    ///
+    /// Call `submit` when the caller needs to distinguish a replay from
+    /// a newly registered logical operation.
+    pub fn propose(&mut self, request: NegotiationRequest) -> Result<MessageId, AdapterError> {
+        self.submit(request).map(|outcome| outcome.message_id)
     }
 
     pub fn session(&self, message_id: &MessageId) -> Option<&NegotiationSession> {

@@ -1,6 +1,7 @@
 use agent_integration::negotiation::{
-    AcknowledgementStatus, ConformanceEvidence, HandshakeState, MessageId, NegotiationRegistry,
-    NegotiationRequest, RejectionCode, RejectionReason, MESSAGE_ID_MAX_LEN,
+    AcknowledgementStatus, ConformanceEvidence, HandshakeState, IdempotencyNamespace, MessageId,
+    NegotiationRegistry, NegotiationRequest, RejectionCode, RejectionReason, SubmitOutcome,
+    IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN, MESSAGE_ID_MAX_LEN,
 };
 use agent_integration::{AdapterError, AdapterOperation, CapabilityTier};
 
@@ -35,13 +36,34 @@ fn tier_three_operations() -> Vec<AdapterOperation> {
     ]
 }
 
+fn namespace(key: &str) -> IdempotencyNamespace {
+    IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "negotiation.submit",
+        "profile-v1",
+        key,
+    )
+    .expect("valid idempotency namespace")
+}
+
 fn request(
     message_id: &str,
     tier: CapabilityTier,
     operations: Vec<AdapterOperation>,
 ) -> NegotiationRequest {
+    request_with_namespace(message_id, namespace("operation-test"), tier, operations)
+}
+
+fn request_with_namespace(
+    message_id: &str,
+    idempotency: IdempotencyNamespace,
+    tier: CapabilityTier,
+    operations: Vec<AdapterOperation>,
+) -> NegotiationRequest {
     NegotiationRequest::new(
         MessageId::new(message_id).expect("valid message ID"),
+        idempotency,
         "adapter-test",
         tier,
         operations,
@@ -61,14 +83,16 @@ fn tier_two_evidence() -> ConformanceEvidence {
 #[test]
 fn proposed_handshake_is_accepted_with_matching_conformance_evidence() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
-    let message_id = registry
-        .propose(request(
+    let outcome = registry
+        .submit(request(
             "message-accepted-1",
             CapabilityTier::Tier1,
             all_operations(),
         ))
         .expect("proposal accepted");
 
+    assert!(!outcome.replayed);
+    let message_id = outcome.message_id;
     let session = registry.session_mut(&message_id).expect("session exists");
 
     assert_eq!(session.state(), &HandshakeState::Proposed);
@@ -179,8 +203,6 @@ fn missing_conformance_evidence_rejects_and_records_tier_three_ceiling() {
     assert_eq!(degradation.to_tier, CapabilityTier::Tier3);
     assert_eq!(response.negotiated_tier, None);
 
-    // Tier3 is only a degradation ceiling here, not an evidence-backed
-    // accepted tier. No operation may be authorized without conformance.
     for operation in all_operations() {
         assert_eq!(
             session.authorize_operation(operation),
@@ -266,7 +288,6 @@ fn claimed_tier_above_evidence_is_accepted_only_at_evidence_supported_tier() {
     assert_eq!(degradation.to_tier, CapabilityTier::Tier2);
     assert_eq!(degradation.reason.code, RejectionCode::ConformanceFailed);
 
-    // Tier1-only operations must fail after the effective tier is reduced.
     for operation in [
         AdapterOperation::ObserveFullInferenceBoundary,
         AdapterOperation::ApplyFullBoundaryMemory,
@@ -282,7 +303,6 @@ fn claimed_tier_above_evidence_is_accepted_only_at_evidence_supported_tier() {
         );
     }
 
-    // Tier2 and Tier3 operations remain permitted when declared and evidenced.
     for operation in tier_two_operations() {
         assert_eq!(session.authorize_operation(operation), Ok(()));
     }
@@ -361,11 +381,10 @@ fn tier_three_effective_tier_cannot_execute_tier_two_or_tier_one_operations() {
 
 #[test]
 fn lower_tier_cannot_execute_operation_even_when_request_can_name_it() {
-    // A Tier3 declaration containing a Tier1 operation is rejected while
-    // constructing the request. Representability does not grant permission.
     assert_eq!(
         NegotiationRequest::new(
             MessageId::new("message-invalid-tier-claim").expect("valid ID"),
+            namespace("invalid-tier-operation"),
             "adapter-test",
             CapabilityTier::Tier3,
             vec![AdapterOperation::ApplyFullBoundaryMemory],
@@ -379,29 +398,238 @@ fn lower_tier_cannot_execute_operation_even_when_request_can_name_it() {
 }
 
 #[test]
-fn duplicate_message_id_is_explicitly_rejected() {
+fn same_message_id_same_declaration_is_an_idempotent_replay() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
-    let first = request("message-duplicate", CapabilityTier::Tier1, all_operations());
+    let first_request = request(
+        "message-replay-same",
+        CapabilityTier::Tier1,
+        all_operations(),
+    );
 
-    let first_id = registry
-        .propose(first.clone())
-        .expect("first proposal accepted");
+    let first = registry
+        .submit(first_request.clone())
+        .expect("first submission accepted");
 
     assert_eq!(
-        registry.propose(first),
+        first,
+        SubmitOutcome {
+            message_id: MessageId::new("message-replay-same").expect("valid ID"),
+            replayed: false,
+        }
+    );
+
+    let session = registry
+        .session(&first.message_id)
+        .expect("original session exists")
+        .clone();
+
+    let replay = registry
+        .submit(first_request)
+        .expect("identical request is a replay");
+
+    assert_eq!(
+        replay,
+        SubmitOutcome {
+            message_id: first.message_id.clone(),
+            replayed: true,
+        }
+    );
+
+    assert_eq!(
+        registry.session(&first.message_id),
+        Some(&session),
+        "replay must not modify the existing session"
+    );
+}
+
+#[test]
+fn same_message_id_different_declaration_is_rejected() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    let first = request("message-conflict", CapabilityTier::Tier1, all_operations());
+
+    registry.submit(first).expect("first submission accepted");
+
+    let conflicting = request(
+        "message-conflict",
+        CapabilityTier::Tier1,
+        tier_two_operations(),
+    );
+
+    assert_eq!(
+        registry.submit(conflicting),
         Err(AdapterError::DuplicateNegotiationMessageId {
-            message_id: "message-duplicate".to_owned()
+            message_id: "message-conflict".to_owned(),
         })
     );
+}
 
-    // The original session remains unchanged and Proposed.
-    assert_eq!(
-        registry
-            .session(&first_id)
-            .expect("original session remains")
-            .state(),
-        &HandshakeState::Proposed
+#[test]
+fn same_message_id_different_idempotency_namespace_is_rejected() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    registry
+        .submit(request_with_namespace(
+            "message-namespace-conflict",
+            namespace("operation-first"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("first submission accepted");
+
+    let conflicting = request_with_namespace(
+        "message-namespace-conflict",
+        namespace("operation-second"),
+        CapabilityTier::Tier1,
+        all_operations(),
     );
+
+    assert_eq!(
+        registry.submit(conflicting),
+        Err(AdapterError::DuplicateNegotiationMessageId {
+            message_id: "message-namespace-conflict".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn different_message_id_same_namespace_returns_first_session_as_replay() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    let first = registry
+        .submit(request_with_namespace(
+            "message-first",
+            namespace("logical-operation-1"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("first submission accepted");
+
+    assert!(!first.replayed);
+
+    let original_session = registry
+        .session(&first.message_id)
+        .expect("first session exists")
+        .clone();
+
+    let replay = registry
+        .submit(request_with_namespace(
+            "message-second",
+            namespace("logical-operation-1"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("same namespace is a replay");
+
+    assert_eq!(
+        replay,
+        SubmitOutcome {
+            message_id: first.message_id.clone(),
+            replayed: true,
+        }
+    );
+
+    assert!(registry
+        .session(&MessageId::new("message-second").expect("valid ID"))
+        .is_none());
+
+    assert_eq!(registry.session(&first.message_id), Some(&original_session));
+}
+
+#[test]
+fn namespace_replay_does_not_depend_on_message_id() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    let first = registry
+        .submit(request_with_namespace(
+            "correlation-a",
+            namespace("logical-operation-correlation"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("first submission accepted");
+
+    let replay = registry
+        .submit(request_with_namespace(
+            "correlation-b",
+            namespace("logical-operation-correlation"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("namespace identifies the same logical operation");
+
+    assert_eq!(replay.message_id, first.message_id);
+    assert!(replay.replayed);
+}
+
+#[test]
+fn idempotency_namespace_rejects_empty_dimension() {
+    let result = IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "",
+        "profile-v1",
+        "key-test",
+    );
+
+    assert_eq!(
+        result,
+        Err(AdapterError::InvalidNegotiationRequest {
+            reason: "idempotency namespace dimensions must not be empty",
+        })
+    );
+}
+
+#[test]
+fn idempotency_namespace_rejects_whitespace_only_dimension() {
+    let result = IdempotencyNamespace::new(
+        "authority-test",
+        "   ",
+        "operation",
+        "profile-v1",
+        "key-test",
+    );
+
+    assert_eq!(
+        result,
+        Err(AdapterError::InvalidNegotiationRequest {
+            reason: "idempotency namespace dimensions must not be empty",
+        })
+    );
+}
+
+#[test]
+fn idempotency_namespace_rejects_dimension_over_maximum_length() {
+    let oversized = "x".repeat(IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN + 1);
+
+    let result = IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "operation",
+        "profile-v1",
+        oversized,
+    );
+
+    assert_eq!(
+        result,
+        Err(AdapterError::InvalidNegotiationRequest {
+            reason: "idempotency namespace dimension exceeds IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN",
+        })
+    );
+}
+
+#[test]
+fn idempotency_namespace_accepts_dimension_at_maximum_length() {
+    let maximum = "x".repeat(IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN);
+
+    assert!(IdempotencyNamespace::new(
+        maximum,
+        "tenant-test",
+        "operation",
+        "profile-v1",
+        "key-test",
+    )
+    .is_ok());
 }
 
 #[test]
@@ -409,6 +637,7 @@ fn schema_version_mismatch_is_rejected_before_registration() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
     let wrong_version_request = NegotiationRequest::new(
         MessageId::new("message-wrong-schema").expect("valid ID"),
+        namespace("wrong-schema-operation"),
         "adapter-test",
         CapabilityTier::Tier1,
         all_operations(),
@@ -417,7 +646,7 @@ fn schema_version_mismatch_is_rejected_before_registration() {
     .expect("request shape is valid");
 
     assert_eq!(
-        registry.propose(wrong_version_request),
+        registry.submit(wrong_version_request),
         Err(AdapterError::UnsupportedNegotiationSchema {
             expected: SCHEMA_VERSION,
             received: SCHEMA_VERSION + 1,
@@ -428,18 +657,20 @@ fn schema_version_mismatch_is_rejected_before_registration() {
 #[test]
 fn acknowledgement_with_wrong_status_is_rejected() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
-    let message_id = registry
-        .propose(request(
+    let outcome = registry
+        .submit(request(
             "message-ack-status",
             CapabilityTier::Tier1,
             all_operations(),
         ))
         .expect("proposal accepted");
 
-    let session = registry.session(&message_id).expect("session exists");
+    let session = registry
+        .session(&outcome.message_id)
+        .expect("session exists");
 
     let invalid_ack = agent_integration::negotiation::Acknowledgement {
-        message_id: message_id.clone(),
+        message_id: outcome.message_id.clone(),
         status: AcknowledgementStatus::Accepted,
     };
 
@@ -454,15 +685,17 @@ fn acknowledgement_with_wrong_status_is_rejected() {
 #[test]
 fn acknowledgement_with_wrong_message_id_is_rejected() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
-    let message_id = registry
-        .propose(request(
+    let outcome = registry
+        .submit(request(
             "message-ack-correlation",
             CapabilityTier::Tier1,
             all_operations(),
         ))
         .expect("proposal accepted");
 
-    let session = registry.session(&message_id).expect("session exists");
+    let session = registry
+        .session(&outcome.message_id)
+        .expect("session exists");
 
     let invalid_ack = agent_integration::negotiation::Acknowledgement {
         message_id: MessageId::new("different-message").expect("valid ID"),
