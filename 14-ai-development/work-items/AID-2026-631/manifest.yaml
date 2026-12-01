@@ -1,0 +1,71 @@
+work_item_id: AID-2026-631
+title: "Executable fail-closed break-glass authorization contract in memory-authorization"
+class: CODE
+risk: R2
+risk_rationale: "Adds a new authorization path (human/admin break-glass); it is deny-by-default, single use and audited, and it does not modify existing capability validation."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#1989"
+prompt_file: "14-ai-development/work-items/AID-2026-631/prompt-v1.md"
+prompt_sha256: "9ea32f945c570b52d6168c00db4aa93bb0849c0d1399e06e9ee686d0df8b5503"
+prompt_file_blob_sha: "99ffd39a7d3df966104bbd8a575bd616079c6645"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Turn break-glass (§3.8) and the fail-closed rules (§4.2) of the principal/actor/authorization contract into an executable Rust contract with one unit test per rule."
+  in_scope:
+    - "crates/memory-authorization/src/break_glass.rs: BreakGlassGrant, BreakGlassGrantRef, BreakGlassError, Obligation, BreakGlassAuditRecord, validate_break_glass."
+    - "Re-exports in crates/memory-authorization/src/lib.rs; no change to existing validation logic."
+    - "Unit tests covering reason, lifetime cap, approvers, target binding, single use, fail-closed time and audit obligation."
+  out_of_scope:
+    - "Changing validate_capability or any existing authorization behaviour."
+    - "Wiring break-glass into memory-adapter, brain-cli or a policy service."
+    - "Owner acceptance or independent review claims."
+
+evidence:
+  - type: test_run
+    description: "cargo test -p memory-authorization: 29 passed; 0 failed."
+    verification_status: VERIFIED
+  - type: lint_run
+    description: "cargo clippy -p memory-authorization --all-targets -- -D warnings and cargo fmt -p memory-authorization --check both clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/memory-authorization/src/break_glass.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-631/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-631/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1989"]
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-631/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Adds a fail-closed break-glass contract whose grant hides its AuthorizationCapability, so validate_break_glass always re-runs validate_capability scope/epoch/expiry/revocation/replay checks."
+  files_changed:
+    - "crates/memory-authorization/src/break_glass.rs"
+    - "crates/memory-authorization/src/lib.rs"
+  tests:
+    - "break_glass_rejects_invalid_construction"
+    - "break_glass_rejects_lifetime_above_cap_and_ordinary_lease"
+    - "break_glass_rejects_cross_resource_reuse"
+    - "break_glass_is_single_use"
+    - "break_glass_rejects_expired_or_indeterminate_time"
+    - "break_glass_still_enforces_scope_and_epoch"
+    - "break_glass_always_carries_an_audit_obligation_without_raw_evidence"

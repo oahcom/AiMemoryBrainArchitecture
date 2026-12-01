@@ -8,6 +8,13 @@
 //! Replay protection is instance-scoped. Callers must retain and share the
 //! same CapabilityReplayGuard across operations that share a replay domain.
 
+mod break_glass;
+
+pub use break_glass::{
+    validate_break_glass, BreakGlassAuditRecord, BreakGlassError, BreakGlassGrant,
+    BreakGlassGrantRef, Obligation,
+};
+
 use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
