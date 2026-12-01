@@ -162,45 +162,135 @@ fn required_for(schema: &Value, branch: &Value) -> BTreeSet<String> {
     result
 }
 
-fn value_for(property: &Value) -> Value {
-    if let Some(value) = property.get("const") {
-        return value.clone();
-    }
-    if let Some(values) = property.get("enum").and_then(Value::as_array) {
-        return values
-            .first()
-            .cloned()
-            .unwrap_or_else(|| panic!("empty enum in property schema {property}"));
-    }
-    if let Some(pattern) = property.get("pattern").and_then(Value::as_str) {
-        return match pattern {
-            "^[0-9a-f]{64}$" => Value::String("0".repeat(64)),
-            "^(0|[1-9][0-9]*)$" => Value::String("0".to_owned()),
-            other => panic!("fixture has no value rule for pattern {other:?}"),
+fn value_for(schema: &Value, property: &Value) -> Value {
+    fn synthesize(root: &Value, node: &Value, pointer: &str) -> Value {
+        if let Some(reference) = node.get("$ref").and_then(Value::as_str) {
+            let Some(name) = reference.strip_prefix("#/$defs/") else {
+                panic!("unsupported or non-local $ref {reference:?} at {pointer}");
+            };
+            let Some(definition) = root["$defs"].get(name) else {
+                panic!("unresolved $ref {reference:?} at {pointer}");
+            };
+            return synthesize(root, definition, &format!("#/$defs/{name}"));
+        }
+
+        if let Some(alternatives) = node.get("oneOf").and_then(Value::as_array) {
+            let Some(first) = alternatives.first() else {
+                panic!("empty oneOf at {pointer}");
+            };
+            return synthesize(root, first, &format!("{pointer}/oneOf/0"));
+        }
+
+        if let Some(value) = node.get("const") {
+            return value.clone();
+        }
+
+        if let Some(values) = node.get("enum").and_then(Value::as_array) {
+            let Some(first) = values.first() else {
+                panic!("empty enum at {pointer}");
+            };
+            return first.clone();
+        }
+
+        if let Some(pattern) = node.get("pattern").and_then(Value::as_str) {
+            return match pattern {
+                "^[0-9a-f]{64}$" => Value::String("0".repeat(64)),
+                "^(0|[1-9][0-9]*)$" => Value::String("0".to_owned()),
+                other => panic!("no fixture value rule for pattern {other:?} at {pointer}"),
+            };
+        }
+
+        if node.get("format").and_then(Value::as_str) == Some("date-time") {
+            return json!("2026-12-01T00:00:00Z");
+        }
+
+        let kind = match node.get("type") {
+            Some(Value::String(kind)) => Some(kind.as_str()),
+            Some(Value::Array(kinds)) => {
+                if kinds.iter().any(|kind| kind.as_str() == Some("string")) {
+                    Some("string")
+                } else if kinds.iter().any(|kind| kind.as_str() == Some("integer")) {
+                    Some("integer")
+                } else if kinds.iter().any(|kind| kind.as_str() == Some("array")) {
+                    Some("array")
+                } else if kinds.iter().any(|kind| kind.as_str() == Some("object")) {
+                    Some("object")
+                } else if kinds.iter().any(Value::is_null) {
+                    Some("null")
+                } else {
+                    panic!("unsupported type array {kinds:?} at {pointer}");
+                }
+            }
+            Some(other) => panic!("unsupported type declaration {other} at {pointer}"),
+            None if node.get("properties").is_some()
+                || node.get("required").is_some()
+                || node.get("allOf").is_some() =>
+            {
+                Some("object")
+            }
+            None => None,
         };
+
+        match kind {
+            Some("string") => {
+                let minimum = node.get("minLength").and_then(Value::as_u64).unwrap_or(1) as usize;
+                Value::String("x".repeat(minimum.max(1)))
+            }
+            Some("integer") => {
+                let minimum = node.get("minimum").and_then(Value::as_i64).unwrap_or(0);
+                json!(minimum)
+            }
+            Some("array") => {
+                let minimum = node.get("minItems").and_then(Value::as_u64).unwrap_or(0) as usize;
+                let Some(items) = node.get("items") else {
+                    return Value::Array(Vec::new());
+                };
+                Value::Array(
+                    (0..minimum)
+                        .map(|index| synthesize(root, items, &format!("{pointer}/items[{index}]")))
+                        .collect(),
+                )
+            }
+            Some("object") => {
+                let mut object = Map::new();
+                if let Some(required) = node.get("required").and_then(Value::as_array) {
+                    let empty_properties = Map::new();
+                    let properties = match node.get("properties").and_then(Value::as_object) {
+                        Some(properties) => properties,
+                        None if required.is_empty() => &empty_properties,
+                        None => {
+                            panic!("required fields have no properties object at {pointer}");
+                        }
+                    };
+
+                    for field in required {
+                        let Some(field) = field.as_str() else {
+                            panic!("non-string required field at {pointer}");
+                        };
+                        let Some(property_schema) = properties.get(field) else {
+                            panic!("required field {field:?} has no property schema at {pointer}");
+                        };
+                        object.insert(
+                            field.to_owned(),
+                            synthesize(
+                                root,
+                                property_schema,
+                                &format!("{pointer}/properties/{field}"),
+                            ),
+                        );
+                    }
+                }
+                Value::Object(object)
+            }
+            Some("null") => Value::Null,
+            None => panic!(
+                "cannot synthesize schema node without a supported type at {pointer}: {node}"
+            ),
+            Some(other) => panic!("unsupported schema type {other:?} at {pointer}"),
+        }
     }
-    match property.get("type") {
-        Some(Value::String(kind)) if kind == "string" => json!("x"),
-        Some(Value::String(kind)) if kind == "integer" => json!(0),
-        Some(Value::String(kind)) if kind == "array" => json!([]),
-        Some(Value::String(kind)) if kind == "object" => json!({}),
-        Some(Value::Array(kinds))
-            if kinds.iter().any(|kind| kind.as_str() == Some("string"))
-                && kinds.iter().any(Value::is_null) =>
-        {
-            json!("x")
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("integer")) => {
-            json!(0)
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("array")) => {
-            json!([])
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("object")) => {
-            json!({})
-        }
-        _ => json!("x"),
-    }
+
+    synthesize(schema, property, "#")
 }
 
 fn trigger_matches_schema(if_node: &Value, object: &Map<String, Value>) -> bool {
@@ -226,6 +316,7 @@ fn trigger_matches_schema(if_node: &Value, object: &Map<String, Value>) -> bool 
 }
 
 fn apply_then(
+    schema: &Value,
     then_node: &Value,
     object: &mut Map<String, Value>,
     properties: &BTreeMap<String, &Value>,
@@ -239,7 +330,7 @@ fn apply_then(
                 let property = properties.get(field).unwrap_or_else(|| {
                     panic!("conditional required field {field} has no property schema")
                 });
-                object.insert(field.to_owned(), value_for(property));
+                object.insert(field.to_owned(), value_for(schema, property));
             }
         }
     }
@@ -252,7 +343,7 @@ fn apply_then(
     }
     if let Some(items) = then_node["allOf"].as_array() {
         for item in items {
-            apply_then(item, object, properties);
+            apply_then(schema, item, object, properties);
         }
     }
 }
@@ -265,7 +356,7 @@ fn minimal_object(schema: &Value, branch: &Value) -> Value {
         let property = properties
             .get(&field)
             .unwrap_or_else(|| panic!("required field {field} has no property schema"));
-        object.insert(field, value_for(property));
+        object.insert(field, value_for(schema, property));
     }
 
     let conditions = schema_conditions(branch);
@@ -275,7 +366,7 @@ fn minimal_object(schema: &Value, branch: &Value) -> Value {
             let if_node = schema_if_node(branch, &condition.path);
             if trigger_matches_schema(if_node, &object) {
                 let then_node = schema_then_node(branch, &condition.path);
-                apply_then(then_node, &mut object, &properties);
+                apply_then(schema, then_node, &mut object, &properties);
             }
         }
         if before == object {
@@ -1080,5 +1171,170 @@ fn every_schema_ref_is_local_and_resolves() {
             schema_message_type(branch)
         );
         assert!(index < 11, "unexpected branch index {index}");
+    }
+}
+
+fn wire_fixture(kind: &str, name: &str) -> Value {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/"
+    )
+    .to_owned()
+        + kind
+        + "/"
+        + name
+        + ".json";
+
+    let absolute = Path::new(&path).canonicalize().unwrap_or_else(|_| {
+        let path = Path::new(&path);
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            std::env::current_dir()
+                .unwrap_or_else(|error| panic!("cannot resolve current directory: {error}"))
+                .join(path)
+        }
+    });
+
+    let contents = fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read wire fixture {}: {error}", absolute.display()));
+
+    serde_json::from_str(&contents)
+        .unwrap_or_else(|error| panic!("cannot parse wire fixture {}: {error}", absolute.display()))
+}
+
+#[test]
+fn wire_fixture_rejects_neg_wire_schema_version_drift() {
+    let name = "neg_wire_schema_version_drift";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_schema_id_not_bmcp_unified() {
+    let name = "neg_schema_id_not_bmcp_unified";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_owner_authority_not_in_enum() {
+    let name = "neg_owner_authority_not_in_enum";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_payload_digest_uppercase_hex() {
+    let name = "neg_payload_digest_uppercase_hex";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_created_at_not_a_string() {
+    let name = "neg_created_at_not_a_string";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_snapshot_negative_request_count() {
+    let name = "neg_snapshot_negative_request_count";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_snapshot_closed_world_extra_property() {
+    let name = "neg_snapshot_closed_world_extra_property";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_batch_missing_owner_snapshot_c() {
+    let name = "neg_batch_missing_owner_snapshot_c";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_i_snapshot_legacy_inventory_alias() {
+    let name = "neg_i_snapshot_legacy_inventory_alias";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixture_rejects_neg_reconciliation_members_not_array() {
+    let name = "neg_reconciliation_members_not_array";
+    let value = wire_fixture("invalid", name);
+    let result = validate_unified_1_2_17_envelope(&value);
+    assert!(
+        result.is_err(),
+        "fixture {name} was unexpectedly accepted; result={result:?}"
+    );
+}
+
+#[test]
+fn wire_fixtures_accept_all_valid_conformance_cases() {
+    let names = [
+        "coc_recovery_cutoff_batch",
+        "participant_set_reconciliation",
+        "owner_local_pending_gate",
+        "owner_local_gate_release_i",
+        "recovery_epoch_completed",
+        "jf10_prepare_intent_registered",
+        "jf10_prepared_participant_registered",
+        "jf10_i_terminal_decision_observed",
+        "jf10_storage_participant_resolved",
+        "jf10_bridge_reconciliation_recorded",
+        "c_provider_outcome_recorded",
+    ];
+
+    for name in names {
+        let value = wire_fixture("valid", name);
+        let result = validate_unified_1_2_17_envelope(&value);
+        assert!(
+            result.is_ok(),
+            "valid fixture {name} was unexpectedly rejected; result={result:?}"
+        );
     }
 }

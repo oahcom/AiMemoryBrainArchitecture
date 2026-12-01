@@ -1,13 +1,98 @@
 use bmcp_protocol::parse_dispatch;
 use bmcp_protocol::unified_1_2_17::{
-    specs::{BranchSpec, Trigger, BRANCHES},
+    specs::{BranchSpec, Node, NodeKind, ObjectSpec, Trigger, BRANCHES, DEFS, ENVELOPE},
     Unified1217Error,
 };
 use bmcp_protocol::{DispatchError, DispatchMessage, DispatchValidationState};
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 fn set_string(object: &mut Map<String, Value>, field: &str, value: &str) {
     object.insert(field.to_owned(), Value::String(value.to_owned()));
+}
+
+fn object_spec(node: &'static Node) -> &'static ObjectSpec {
+    match node.kind {
+        NodeKind::Object(spec) => spec,
+        _ => panic!("generated branch schema node must be an object"),
+    }
+}
+
+fn property_node(spec: &'static ObjectSpec, field: &str) -> Option<&'static Node> {
+    spec.properties
+        .iter()
+        .find_map(|(name, node)| (*name == field).then_some(*node))
+}
+
+fn sample_value(node: &'static Node) -> Value {
+    match node.kind {
+        NodeKind::Any => json!("fixture"),
+        NodeKind::Const(value) => json!(value),
+        NodeKind::Enum(allowed) => json!(allowed[0]),
+        NodeKind::String {
+            pattern,
+            format,
+            min_length,
+            ..
+        }
+        | NodeKind::NullableString {
+            pattern,
+            format,
+            min_length,
+            ..
+        } => {
+            let value = match (pattern, format) {
+                (Some(bmcp_protocol::unified_1_2_17::specs::PatternKind::Sha256LowerHex), _) => {
+                    "0".repeat(64)
+                }
+                (
+                    Some(bmcp_protocol::unified_1_2_17::specs::PatternKind::NonNegativeDecimal),
+                    _,
+                ) => "0".to_owned(),
+                (_, Some(bmcp_protocol::unified_1_2_17::specs::FormatKind::DateTime)) => {
+                    "2026-12-01T00:00:00Z".to_owned()
+                }
+                _ => "x".to_owned(),
+            };
+            let minimum = min_length.unwrap_or(0);
+            Value::String(if value.len() < minimum {
+                format!("{}{}", value, "x".repeat(minimum - value.len()))
+            } else {
+                value
+            })
+        }
+        NodeKind::Integer { minimum } => json!(minimum.unwrap_or(0)),
+        NodeKind::Boolean => json!(false),
+        NodeKind::Null => Value::Null,
+        NodeKind::Array {
+            items, min_items, ..
+        } => {
+            let length = min_items.unwrap_or(0);
+            let mut values = Vec::with_capacity(length);
+            for _ in 0..length {
+                values.push(items.map_or_else(|| json!("fixture"), sample_value));
+            }
+            Value::Array(values)
+        }
+        NodeKind::Object(spec) => {
+            let mut object = Map::new();
+            for field in spec.required {
+                let value =
+                    property_node(spec, field).map_or_else(|| json!("fixture"), sample_value);
+                object.insert((*field).to_owned(), value);
+            }
+            Value::Object(object)
+        }
+        NodeKind::OneOf(alternatives) => sample_value(alternatives[0]),
+        NodeKind::Ref(name) => {
+            let definition = DEFS
+                .iter()
+                .find_map(|(definition_name, definition)| {
+                    (*definition_name == name).then_some(*definition)
+                })
+                .unwrap_or_else(|| panic!("generated schema reference {name} must resolve"));
+            sample_value(definition)
+        }
+    }
 }
 
 fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
@@ -22,24 +107,28 @@ fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
 }
 
 fn minimal_valid_message(spec: &BranchSpec) -> Value {
+    let envelope = object_spec(ENVELOPE);
+    let body = object_spec(spec.body);
     let mut object = Map::new();
 
-    for field in spec
-        .envelope_required
-        .iter()
-        .chain(spec.branch_required.iter())
-    {
-        set_string(&mut object, field, "fixture");
+    for field in envelope.required {
+        let value = property_node(envelope, field).map_or_else(|| json!("fixture"), sample_value);
+        object.insert((*field).to_owned(), value);
     }
 
-    set_string(&mut object, "message_type", spec.message_type);
+    for field in body.required {
+        let value = property_node(body, field).map_or_else(|| json!("fixture"), sample_value);
+        object.insert((*field).to_owned(), value);
+    }
+
+    object.insert("message_type".to_owned(), json!(spec.message_type));
 
     for (field, expected) in spec.envelope_consts {
         set_string(&mut object, field, expected);
     }
 
     for (field, allowed) in spec.enums {
-        set_string(&mut object, field, allowed[0]);
+        object.insert((*field).to_owned(), json!(allowed[0]));
     }
 
     loop {
@@ -54,7 +143,10 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
 
             for field in condition.then_required {
                 if !object.contains_key(*field) {
-                    set_string(&mut object, field, "fixture");
+                    let value = property_node(body, field)
+                        .or_else(|| property_node(envelope, field))
+                        .map_or_else(|| json!("fixture"), sample_value);
+                    object.insert((*field).to_owned(), value);
                     changed = true;
                 }
             }
