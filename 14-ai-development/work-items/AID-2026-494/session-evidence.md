@@ -68,7 +68,7 @@ implementing_ai_session: 6b0e2508-3594-83ec-87d5-184f1acd4890
 - 授权主体：`USER-PRINCIPAL-DELEGATED`。
 - Attribution：`user-authorized operator (delegated by account owner)`。
 - 实现会话 ID：`6b0e2508-3594-83ec-87d5-184f1acd4890`。
-- Tracking Issue：`#1903`。
+- Tracking Issue：`#1909`。
 - 平台 required contexts：22 条，`strict: true`。
 - 用户提供的本批实现文件清单：
   - `.github/workflows/document-management.yml`，15793 bytes，修改；

@@ -61,7 +61,7 @@ document_metadata:
 - acceptance authority：`NOT_ASSIGNED`。
 - attribution：`user-authorized operator (delegated by account owner)`。
 - implementing_ai_session：`6b0e2508-3594-83ec-87d5-184f1acd4890`。
-- Tracking Issue：`#1903`（由执行代理回填真实编号）。
+- Tracking Issue：`#1909`（由执行代理回填真实编号）。
 
 ## 2. 本批交付文件
 

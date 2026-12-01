@@ -68,7 +68,7 @@ GitHub `merge_group` 事件不提供 `pull_request` 对象。workflow 若直接�
 - Authorization principal：`USER-PRINCIPAL-DELEGATED`。
 - Attribution：`user-authorized operator (delegated by account owner)`。
 - Implementing ChatGPT session：`6b0e2508-3594-83ec-87d5-184f1acd4890`。
-- Tracking Issue：`#1903`。
+- Tracking Issue：`#1909`。
 - 平台 required contexts：22 条，`strict: true`。
 
 ## 3. 已定稿实现
