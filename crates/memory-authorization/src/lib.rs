@@ -12,6 +12,13 @@ use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
+mod issuer_trust;
+
+pub use issuer_trust::{
+    evaluate_trust, CredentialType, IssuerTrustConfig, KeyId, SignatureVerifier, TrustAuditRecord,
+    TrustError, TrustWindow, TrustedKey,
+};
+
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
