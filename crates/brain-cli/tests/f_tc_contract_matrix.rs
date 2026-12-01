@@ -352,6 +352,7 @@ fn f_tc_06_multi_scope_authoritative_restore_enforces_watermarks_and_no_resurrec
     ));
 
     let gate = AuthorityRestoreGate {
+        required_targets: Vec::new(),
         required_projections: vec![AuthoritativeFenceProjection {
             namespace_key: "user:alice".into(),
             issuer: D_AUTHORITY_ISSUER.to_owned(),

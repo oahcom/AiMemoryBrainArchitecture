@@ -178,9 +178,11 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
     assert_eq!(
         adapter
             .applied_snapshot("session-vs-01")
-            .expect("applied snapshot")
-            .version(),
-        1
+            .expect("applied payload")
+            .content()
+            .as_bytes(),
+        snapshot.serialize().expect("serialize snapshot").as_bytes(),
+        "delivered content must equal the source snapshot serialization"
     );
 
     let fence = AuthoritativeCanonicalFence {
@@ -335,6 +337,7 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
         .expect("apply authoritative projection");
 
     let stale_gate = AuthorityRestoreGate {
+        required_targets: Vec::new(),
         required_projections: vec![AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
             issuer: D_AUTHORITY_ISSUER.to_owned(),
@@ -350,6 +353,7 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
     ));
 
     let valid_gate = AuthorityRestoreGate {
+        required_targets: Vec::new(),
         required_projections: vec![AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
             issuer: D_AUTHORITY_ISSUER.to_owned(),

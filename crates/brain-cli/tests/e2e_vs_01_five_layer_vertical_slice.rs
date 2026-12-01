@@ -392,6 +392,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
+                required_targets: Vec::new(),
                 required_projections: vec![AuthoritativeFenceProjection {
                     namespace_key: "user:fenced".into(),
                     issuer: D_AUTHORITY_ISSUER.into(),
@@ -411,6 +412,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
+                required_targets: Vec::new(),
                 required_projections: vec![AuthoritativeFenceProjection {
                     namespace_key: "user:fenced".into(),
                     issuer: D_AUTHORITY_ISSUER.into(),

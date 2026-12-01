@@ -399,6 +399,7 @@ fn restored_pre_forget_backup_cannot_resurrect_fenced_memory_in_context() {
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
+                required_targets: Vec::new(),
                 required_projections: vec![AuthoritativeFenceProjection {
                     namespace_key: "user:fenced".to_owned(),
                     issuer: D_AUTHORITY_ISSUER.to_owned(),
@@ -483,6 +484,7 @@ fn stale_restore_gate_is_rejected_before_restoring_context_storage() {
         &backup_path,
         &restored_path,
         &AuthorityRestoreGate {
+            required_targets: Vec::new(),
             required_projections: vec![AuthoritativeFenceProjection {
                 namespace_key: "user:fenced".to_owned(),
                 issuer: D_AUTHORITY_ISSUER.to_owned(),

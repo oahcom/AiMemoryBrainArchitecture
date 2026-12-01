@@ -1097,6 +1097,7 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
             &backup_path,
             &live_path,
             &AuthorityRestoreGate {
+                required_targets: Vec::new(),
                 required_projections,
             },
         )
