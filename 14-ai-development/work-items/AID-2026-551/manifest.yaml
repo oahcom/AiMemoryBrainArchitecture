@@ -1,0 +1,251 @@
+work_item_id: AID-2026-551
+title: "Correct historical effective dating of required contexts in the red required merges audit"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  This change corrects the temporal declaration of required status contexts
+  consumed by the red-required-merges audit. The existing inventory
+  retroactively declares Merge group coverage required before the first
+  repository evidence of the 22-context protection state. The correction
+  introduces contiguous historical inventories for 19, 22, and 23 contexts,
+  preserves the evaluator's fail-closed behavior, and adds regression tests
+  against the actual checked-in inventory. It does not change branch
+  protection, rulesets, workflows, checker production logic, failure
+  baselines, or required-context names. The 23-context current inventory is
+  retained because that is what the actual main snapshot and fingerprint
+  contain. Operator execution and CI results are not yet asserted.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ff14b1b39a7d55715ac5cf2070d9ca7728dc2c76"
+tracking_issue: "N/A"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: NOT_VERIFIED
+      last_verified_date: null
+      last_verification_note: >-
+        Repository baseline and historical protection-fingerprint evidence
+        were inspected. The proposed changes have not been applied or
+        independently verified. Local test execution, exact-Head CI,
+        independent review, Owner acceptance, merge, and issue closure
+        are not asserted.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Authorization, scope, implementation contract, and evidence record
+      for correcting the effective-dated required-context inventory used
+      by check_red_required_merges.py.
+    canonical_scope_id: ai-development/work-item/AID-2026-551
+    canonical_scope_keywords:
+      - required-context-inventory
+      - effective-dating
+      - red-required-merges
+      - historical-audit
+      - merge-group-coverage
+      - fail-closed
+      - regression-tests
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    prompt_sha256: "800416cef193c527739283bf119640692f6b31fbdc6d3e98682e6a3f5e987d74"
+    prompt_bytes: "17346"
+    prompt_file_blob_sha: "185126848827bcd51d62947acb0df036b8f83bee"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+prompt_sha256: "800416cef193c527739283bf119640692f6b31fbdc6d3e98682e6a3f5e987d74"
+prompt_file_blob_sha: "185126848827bcd51d62947acb0df036b8f83bee"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct the historical effective dating of the required-context
+    inventories so that merges before the last proven 19-context instant
+    are evaluated against the 19-context inventory rather than the
+    subsequently introduced 22-context inventory. Preserve contiguous
+    temporal coverage, the current 23-context inventory, and all
+    fail-closed evaluator behavior.
+  in_scope:
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-551/evidence.md"
+    - "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/check_red_required_merges.py."
+    - "Do not modify scripts/ci/check_merge_group_coverage.py."
+    - "Do not modify .github/workflows/merge-group-coverage.yml."
+    - "Do not modify scripts/ci/baselines/red-required-merges.txt."
+    - "Do not add or remove platform-required contexts."
+    - "Do not modify branch protection or rulesets."
+    - "Do not weaken exit-2 INCOMPLETE behavior."
+    - "Do not hide historical findings through allowlists or output filtering."
+    - "Do not claim that the inventory correction prevents future REST rate-limit failures."
+    - "Do not claim CI success, independent review, Owner acceptance, merge, or Issue closure."
+  contract:
+    - "The historical 19-context inventory excludes Merge group coverage."
+    - "The 19-context interval ends at 2026-11-30T19:03:29Z."
+    - "The 22-context interval begins at exactly 2026-11-30T19:03:29Z."
+    - "The 22-context interval includes Merge group coverage."
+    - "The 22-context interval excludes Merge group payload dependencies."
+    - "The 23-context interval begins at 2026-12-01T05:25:23Z."
+    - "The 23-context interval includes Merge group coverage and Merge group payload dependencies."
+    - "The three intervals are contiguous, half-open, non-overlapping, and ordered."
+    - "Exactly one inventory has effective_until null."
+    - "The final open-ended inventory contains exactly the 23 contexts in the current main protection-fingerprint declaration."
+    - "The historical merges at 2026-11-30T16:31:22Z, 16:36:30Z, and 17:35:00Z select the 19-context inventory."
+    - "The evaluator remains unchanged."
+    - "No baseline entry is added."
+    - "Missing findings remain excluded from the failure ratchet."
+    - "Overlapping inventories remain INCOMPLETE."
+    - "No matching inventory retains the existing union fallback behavior."
+    - "Unobtainable evidence continues to produce exit 2."
+    - "Future REST rate-limit failures remain a separately identified residual risk."
+    - "No CI, review, acceptance, merge, or closure result is asserted by the authored records."
+
+evidence:
+  - "Repository: oahcom/AiMemoryBrainArchitecture."
+  - "Work item: AID-2026-551."
+  - "Claim ref: refs/heads/aid-claims/AID-2026-551."
+  - "Claim commit: 742f1daa4abaf4a7117b4521977fe07b9f4dfb87."
+  - "Claim expiry: 2026-12-15."
+  - "Delivery branch: fix/audit-red-required-merges-ff14b1b."
+  - "Base branch: main."
+  - "Base commit: ff14b1b39a7d55715ac5cf2070d9ca7728dc2c76."
+  - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+  - "Sponsor and accountable owner: USER-PRINCIPAL-DELEGATED."
+  - "Acceptance authority: NOT_ASSIGNED."
+  - "Attribution: user-authorized operator (delegated by account owner)."
+  - "The audited workflow run was 46572366695."
+  - "The audited job was 142386358431."
+  - "The audit reported three non-MISSING findings."
+  - "The findings were merge commits 6433301a688c3e28a973669d183f9ea929360190, 7dcffbadc41a3f7b8a2224d3ebb02fd4b122b096, and defb3278fb1081a072665f0bf245f67e89636069."
+  - "The associated pull requests were #1802, #1824, and #1827."
+  - "All three Merge group coverage runs ended with exit 2 after REST HTTP 403 rate-limit exhaustion."
+  - "The 19-context fingerprint is committed as 6e8264672."
+  - "The 22-context fingerprint first appears in commit 07b7ddba4."
+  - "The subsequent 22-context alignment is represented by 2b870e0ac."
+  - "The current main fingerprint at ff14b1b39 contains 23 contexts."
+  - "PR #1916 integrated Merge group payload dependencies as a hard gate."
+  - "The checked-in main-required-contexts.json at the supplied main tip contains 23 contexts, not the 22 contexts in the request's inventory excerpt."
+  - "The evaluator's temporal selection and fail-closed behavior are retained."
+  - "The baseline scripts/ci/baselines/red-required-merges.txt is unchanged."
+  - "Operator test execution: NOT_RUN."
+  - "GitHub Actions exact-Head verification: NOT_RUN."
+  - "Independent review: NOT_RUN."
+  - "Owner acceptance: NOT_ASSIGNED."
+  - "Merge: NOT_RECORDED."
+
+documentation:
+  - path: "scripts/ci/config/main-required-contexts.json"
+    kind: configuration
+    relationship: implementation
+    normative_status: Informative
+  - path: "scripts/ci/test_check_red_required_merges.py"
+    kind: test_code
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-551/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    executed_prompt_sha256: "800416cef193c527739283bf119640692f6b31fbdc6d3e98682e6a3f5e987d74"
+    executed_prompt_bytes: "17346"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The proposed correction consists of three contiguous historical
+    required-context inventories and regression tests against the checked-in
+    configuration. The production evaluator, merge-group coverage checker,
+    workflow, and red-required-merges baseline remain unchanged. The 19-context
+    period excludes Merge group coverage, the 22-context period includes it,
+    and the current 23-context period additionally includes Merge group
+    payload dependencies. Application and operator verification are pending.
+    No CI success, independent review, Owner acceptance, merge, or Issue
+    closure is claimed.
+  pull_request: null
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "14-ai-development/work-items/AID-2026-551/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-551/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-551/evidence.md"
+    - "14-ai-development/work-items/AID-2026-551/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: python -m unittest -v scripts/ci/test_check_red_required_merges.py"
+    - "NOT_RUN: python -m unittest -v scripts/ci/test_failure_set_diff.py"
+    - "NOT_RUN: python -m unittest -v scripts/ci/test_bind_gov_doc_001_input.py"
+    - "NOT_RUN: python -m unittest -v scripts/ci/test_check_required_context_drift.py"
+    - "NOT_RUN: python -m unittest -v scripts/ci/test_check_required_context_execution.py"
+    - "NOT_RUN: python scripts/ci/check_repository_hygiene.py"
+    - "NOT_RUN: python scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "NOT_RUN: python scripts/check_document_management.py --require-changed origin/main"
+    - "NOT_RUN: offline red-required-merges historical replay"
+    - "NOT_RUN: GitHub Actions exact-Head verification"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"

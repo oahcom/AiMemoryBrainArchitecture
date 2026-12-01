@@ -1143,5 +1143,191 @@ class WindowAndRatchetTests(unittest.TestCase):
         self.assertEqual(new, [])
 
 
+class MainRequiredContextHistoryTests(unittest.TestCase):
+    FIRST_BOUNDARY = "2026-11-30T19:03:29Z"
+    SECOND_BOUNDARY = "2026-12-01T05:25:23Z"
+
+    COVERAGE_CONTEXT = "Merge group coverage"
+    PAYLOAD_CONTEXT = "Merge group payload dependencies"
+
+    def load_main_inventory(self):
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "config",
+            "main-required-contexts.json",
+        )
+        return detector._required_contexts(path)
+
+    def test_main_inventory_has_three_contiguous_intervals(self):
+        inventories = self.load_main_inventory()
+
+        self.assertEqual(len(inventories), 3)
+
+        self.assertEqual(
+            inventories[0].effective_until,
+            inventories[1].effective_from,
+        )
+        self.assertEqual(
+            inventories[1].effective_until,
+            inventories[2].effective_from,
+        )
+
+        for inventory in inventories:
+            self.assertEqual(
+                inventory.effective_from.tzinfo,
+                dt.timezone.utc,
+            )
+            if inventory.effective_until is not None:
+                self.assertEqual(
+                    inventory.effective_until.tzinfo,
+                    dt.timezone.utc,
+                )
+
+    def test_main_inventory_has_exact_transition_boundaries(self):
+        inventories = self.load_main_inventory()
+
+        self.assertEqual(
+            detector.isoformat_z(inventories[0].effective_until),
+            self.FIRST_BOUNDARY,
+        )
+        self.assertEqual(
+            detector.isoformat_z(inventories[1].effective_from),
+            self.FIRST_BOUNDARY,
+        )
+        self.assertEqual(
+            detector.isoformat_z(inventories[1].effective_until),
+            self.SECOND_BOUNDARY,
+        )
+        self.assertEqual(
+            detector.isoformat_z(inventories[2].effective_from),
+            self.SECOND_BOUNDARY,
+        )
+        self.assertIsNone(inventories[2].effective_until)
+
+    def test_main_inventory_has_19_22_and_23_contexts(self):
+        inventories = self.load_main_inventory()
+
+        self.assertEqual(
+            [len(item.contexts) for item in inventories],
+            [19, 22, 23],
+        )
+
+    def test_historical_merges_select_the_19_context_inventory(self):
+        inventories = self.load_main_inventory()
+
+        historical_merges = [
+            "2026-11-30T16:31:22Z",
+            "2026-11-30T16:36:30Z",
+            "2026-11-30T17:35:00Z",
+        ]
+
+        for timestamp in historical_merges:
+            with self.subTest(merged_at=timestamp):
+                contexts = detector.required_contexts_for_merge(
+                    inventories,
+                    detector.parse_timestamp(timestamp),
+                )
+
+                self.assertEqual(len(contexts), 19)
+                self.assertNotIn(self.COVERAGE_CONTEXT, contexts)
+                self.assertNotIn(self.PAYLOAD_CONTEXT, contexts)
+
+    def test_first_boundary_is_half_open(self):
+        inventories = self.load_main_inventory()
+
+        immediately_before = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp("2026-11-30T19:03:28Z"),
+        )
+        exactly_at_boundary = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp(self.FIRST_BOUNDARY),
+        )
+
+        self.assertEqual(len(immediately_before), 19)
+        self.assertNotIn(self.COVERAGE_CONTEXT, immediately_before)
+
+        self.assertEqual(len(exactly_at_boundary), 22)
+        self.assertIn(self.COVERAGE_CONTEXT, exactly_at_boundary)
+        self.assertNotIn(self.PAYLOAD_CONTEXT, exactly_at_boundary)
+
+    def test_coverage_is_required_during_the_22_context_period(self):
+        inventories = self.load_main_inventory()
+
+        contexts = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp("2026-11-30T20:52:23Z"),
+        )
+
+        self.assertEqual(len(contexts), 22)
+        self.assertIn(self.COVERAGE_CONTEXT, contexts)
+        self.assertNotIn(self.PAYLOAD_CONTEXT, contexts)
+
+    def test_second_boundary_is_half_open(self):
+        inventories = self.load_main_inventory()
+
+        immediately_before = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp("2026-12-01T05:25:22Z"),
+        )
+        exactly_at_boundary = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp(self.SECOND_BOUNDARY),
+        )
+
+        self.assertEqual(len(immediately_before), 22)
+        self.assertNotIn(self.PAYLOAD_CONTEXT, immediately_before)
+
+        self.assertEqual(len(exactly_at_boundary), 23)
+        self.assertIn(self.COVERAGE_CONTEXT, exactly_at_boundary)
+        self.assertIn(self.PAYLOAD_CONTEXT, exactly_at_boundary)
+
+    def test_current_inventory_remains_open_ended(self):
+        inventories = self.load_main_inventory()
+
+        contexts = detector.required_contexts_for_merge(
+            inventories,
+            detector.parse_timestamp("2030-01-01T00:00:00Z"),
+        )
+
+        self.assertEqual(len(contexts), 23)
+        self.assertIn(self.COVERAGE_CONTEXT, contexts)
+        self.assertIn(self.PAYLOAD_CONTEXT, contexts)
+
+    def test_historical_coverage_failure_is_not_a_required_context_finding(self):
+        inventories = self.load_main_inventory()
+
+        for merged_at in (
+            "2026-11-30T16:31:22Z",
+            "2026-11-30T16:36:30Z",
+            "2026-11-30T17:35:00Z",
+        ):
+            with self.subTest(merged_at=merged_at):
+                contexts = detector.required_contexts_for_merge(
+                    inventories,
+                    detector.parse_timestamp(merged_at),
+                )
+
+                findings = detector.findings_for_pull(
+                    dict(pull(), merged_at=merged_at),
+                    [
+                        api_run(
+                            100,
+                            name=self.COVERAGE_CONTEXT,
+                            conclusion="failure",
+                            completed_at="2026-11-30T16:30:00Z",
+                        )
+                    ],
+                    contexts,
+                )
+
+                self.assertFalse(
+                    any(
+                        finding.context == self.COVERAGE_CONTEXT
+                        for finding in findings
+                    )
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
