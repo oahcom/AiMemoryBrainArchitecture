@@ -6793,3 +6793,22 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2026-906
     description: A create-only claim e71ce7ad289273ca50a9329004fbb1954a9be546 projected into the ledger; the ledger does not allocate
+- work_item_id: AID-2026-812
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 2084
+  owner_work_item: AID-2026-812
+  claimed_at: '2026-12-01T15:44:02Z'
+  updated_at: '2026-12-01T15:44:02Z'
+  expires_at: '2026-12-15T15:44:02Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: live_claim
+    ref: refs/heads/aid-claims/AID-2026-812
+    ref_commit_sha: 661c2d2dda1ce13d94e61c9ee90ce33de9610f1f
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2026-812
+    description: A create-only claim 661c2d2dda1ce13d94e61c9ee90ce33de9610f1f projected into the ledger; the ledger does not allocate
+  history: []
