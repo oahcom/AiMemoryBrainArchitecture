@@ -38,6 +38,9 @@ DEFAULT_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_WINDOW_DAYS = 30
 DEFAULT_LIMIT = 200
 DEFAULT_BASELINE = "scripts/ci/baselines/red-required-merges.txt"
+DEFAULT_DEBT = (
+    "scripts/ci/baselines/red-required-merges-debt.json"
+)
 DEFAULT_REQUIRED_CONTEXTS = "scripts/ci/config/main-required-contexts.json"
 PER_PAGE = 100
 MAX_ATTEMPTS = 3
@@ -1061,6 +1064,210 @@ def load_baseline(path: str | None) -> list[Failure]:
     return failures
 
 
+DebtKey = tuple[str, str, str]
+
+_DEBT_RECORD_FIELDS = {
+    "merge_sha",
+    "check_name",
+    "failure_timestamp",
+    "merge_timestamp",
+    "debt_status",
+    "evidence_reference",
+}
+
+
+def _debt_timestamp(value: Any, label: str) -> tuple[str, Any]:
+    """Validate an explicit-offset timestamp and return canonical UTC key."""
+    if not isinstance(value, str):
+        raise Incomplete(f"debt {label} must be a timestamp string")
+
+    # Reject naive timestamps even if parse_timestamp accepts them.
+    if not re.search(r"(?:Z|[+-][0-9]{2}:[0-9]{2})$", value):
+        raise Incomplete(
+            f"debt {label} must include an explicit timezone"
+        )
+
+    try:
+        parsed = parse_timestamp(value)
+        offset = parsed.utcoffset()
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise Incomplete(
+            f"debt {label} is not a valid timestamp: {value!r}"
+        ) from exc
+
+    if offset is None:
+        raise Incomplete(
+            f"debt {label} must include an explicit timezone"
+        )
+
+    return isoformat_z(parsed), parsed
+
+
+def load_debt(path: str | None) -> set[DebtKey]:
+    """Load owner-maintained exact historical failure-event tombstones."""
+    if path is None:
+        return set()
+
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except FileNotFoundError:
+        return set()
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise Incomplete(f"cannot read debt ledger: {exc}") from exc
+
+    if not isinstance(payload, dict):
+        raise Incomplete("debt ledger must be a JSON object")
+
+    if payload.get("schema_version") != 1:
+        raise Incomplete(
+            "unsupported debt ledger schema_version: "
+            f"{payload.get('schema_version')!r}"
+        )
+
+    records = payload.get("records")
+    if not isinstance(records, list):
+        raise Incomplete("debt ledger records must be a list")
+
+    result: set[DebtKey] = set()
+
+    for index, record in enumerate(records, start=1):
+        label = f"record {index}"
+
+        if not isinstance(record, dict):
+            raise Incomplete(f"debt {label} must be an object")
+
+        if set(record) != _DEBT_RECORD_FIELDS:
+            missing = sorted(_DEBT_RECORD_FIELDS - set(record))
+            unknown = sorted(set(record) - _DEBT_RECORD_FIELDS)
+            raise Incomplete(
+                f"debt {label} has invalid fields "
+                f"(missing={missing!r}, unknown={unknown!r})"
+            )
+
+        merge_sha = record["merge_sha"]
+        check_name = record["check_name"]
+        debt_status = record["debt_status"]
+        evidence_reference = record["evidence_reference"]
+
+        if (
+            not isinstance(merge_sha, str)
+            or not SHA_RE.fullmatch(merge_sha)
+        ):
+            raise Incomplete(f"debt {label} has invalid merge_sha")
+
+        if (
+            not isinstance(check_name, str)
+            or not check_name.strip()
+        ):
+            raise Incomplete(f"debt {label} has invalid check_name")
+
+        if debt_status not in ("active", "retired"):
+            raise Incomplete(f"debt {label} has invalid debt_status")
+
+        if (
+            not isinstance(evidence_reference, str)
+            or not evidence_reference.strip()
+        ):
+            raise Incomplete(
+                f"debt {label} has invalid evidence_reference"
+            )
+
+        failure_key_timestamp, failure_dt = _debt_timestamp(
+            record["failure_timestamp"],
+            f"{label} failure_timestamp",
+        )
+        _, merge_dt = _debt_timestamp(
+            record["merge_timestamp"],
+            f"{label} merge_timestamp",
+        )
+
+        if failure_dt > merge_dt:
+            raise Incomplete(
+                f"debt {label} failure_timestamp is after merge_timestamp"
+            )
+
+        key = (
+            merge_sha,
+            check_name,
+            failure_key_timestamp,
+        )
+
+        if key in result:
+            raise Incomplete(
+                f"debt ledger contains duplicate event: {key!r}"
+            )
+
+        # Both active and retired entries are exact-event suppression keys.
+        result.add(key)
+
+    return result
+
+
+def debt_key_for_finding(finding: Finding) -> DebtKey:
+    """Return the exact event identity; MISSING is never a debt event."""
+    if finding.conclusion == "MISSING":
+        raise Incomplete("MISSING cannot be represented as debt")
+
+    failure_timestamp, _ = _debt_timestamp(
+        finding.completed_at,
+        "finding completed_at",
+    )
+
+    return (
+        finding.merge_sha,
+        finding.context,
+        failure_timestamp,
+    )
+
+
+def classify_new_failures(
+    baseline: Iterable[Failure],
+    debt: set[DebtKey],
+    observed: Iterable[Finding],
+) -> list[Failure]:
+    """Apply legacy baseline identity and exact historical event debt."""
+    baseline_list = [
+        failure
+        for failure in baseline
+        if failure.key.subject[2] != "MISSING"
+    ]
+
+    baseline_keys = [failure.key for failure in baseline_list]
+    if len(set(baseline_keys)) != len(baseline_keys):
+        raise Incomplete("baseline contains duplicate failure identities")
+
+    baseline_set = set(baseline_keys)
+    seen_events: set[DebtKey] = set()
+    new_failures: list[Failure] = []
+
+    for finding in observed:
+        # MISSING is neither a failure event nor a debt exemption.
+        if finding.conclusion == "MISSING":
+            continue
+
+        event_key = debt_key_for_finding(finding)
+
+        if event_key in seen_events:
+            raise Incomplete(
+                f"duplicate observed failure event: {event_key!r}"
+            )
+        seen_events.add(event_key)
+
+        # Preserve the old shrink-only baseline identity semantics.
+        legacy_key = finding.as_failure().key
+        if legacy_key in baseline_set:
+            continue
+
+        # Active and retired records both suppress this exact event only.
+        if event_key in debt:
+            continue
+
+        new_failures.append(finding.as_failure())
+
+    return new_failures
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1094,6 +1301,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--baseline",
         default=DEFAULT_BASELINE,
         help=f"baseline file (default: {DEFAULT_BASELINE})",
+    )
+    parser.add_argument(
+        "--debt",
+        default=DEFAULT_DEBT,
+        help=f"historical debt ledger (default: {DEFAULT_DEBT})",
     )
     parser.add_argument(
         "--required-contexts",
@@ -1219,6 +1431,7 @@ def main(argv: list[str] | None = None) -> int:
             raise Incomplete("--since is later than --until")
 
         baseline = load_baseline(args.baseline)
+        debt = load_debt(args.debt)
         token = args.token or os.environ.get(args.token_env)
         api = GitHubAPI(token or "", args.repository)
 
@@ -1298,23 +1511,13 @@ def main(argv: list[str] | None = None) -> int:
         # Supersession events and unrecorded inventories are observational.
         red_observed = _red_findings(observed)
 
-        red_baseline = [
-            failure
-            for failure in baseline
-            if failure.key.subject[2] != "MISSING"
-        ]
-
-        new_failures = compare_failure_sets(
-            red_baseline,
-            [
-                finding.as_failure()
-                for finding in red_observed
-            ],
+        new_failures = classify_new_failures(
+            baseline,
+            debt,
+            red_observed,
         )
 
-        baselined_count = (
-            len(red_observed) - len(new_failures)
-        )
+        baselined_count = len(red_observed) - len(new_failures)
         missing_count = len(observed) - len(red_observed)
 
         if args.format == "schema":

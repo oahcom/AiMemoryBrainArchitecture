@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "_comment": "AIMB historical red-required-merges event debt ledger. Owner-maintained only; CI MUST NOT append or modify records. Event key: (merge_sha, check_name, failure_timestamp). MISSING findings are never debt records. Retired records remain exact-event suppression tombstones.",
+  "records": [
+    {
+      "merge_sha": "f299f8221c7482af39edb6077bd115cbba80603c",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T10:54:31Z",
+      "merge_timestamp": "2026-12-01T11:13:00Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b535a0a8d945231ea41ffd5b4d6041f3db92da30",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T09:33:03Z",
+      "merge_timestamp": "2026-12-01T11:28:12Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "7724550e81928938b08dd52666d6904b437048be",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T10:55:38Z",
+      "merge_timestamp": "2026-12-01T11:28:49Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "7724550e81928938b08dd52666d6904b437048be",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T10:55:57Z",
+      "merge_timestamp": "2026-12-01T11:28:49Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "0a8d3a597fde21478772107cafc04c729f47b290",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T10:53:11Z",
+      "merge_timestamp": "2026-12-01T11:29:49Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "d448fd6f657c70e6748870745848e81989e65983",
+      "check_name": "GOV-DOC-001 structural checks",
+      "failure_timestamp": "2026-12-01T09:25:55Z",
+      "merge_timestamp": "2026-12-01T11:30:33Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "d448fd6f657c70e6748870745848e81989e65983",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T09:28:42Z",
+      "merge_timestamp": "2026-12-01T11:30:33Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "d448fd6f657c70e6748870745848e81989e65983",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T09:27:19Z",
+      "merge_timestamp": "2026-12-01T11:30:33Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T13:25:10Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T13:31:07Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "Merge group coverage",
+      "failure_timestamp": "2026-12-01T13:23:52Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T13:24:35Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T13:23:50Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "14cd18886f7b0d4d3df36ee39763b553ae31f03f",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T13:30:18Z",
+      "merge_timestamp": "2026-12-01T13:37:24Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Branch freshness vs base",
+      "failure_timestamp": "2026-12-01T14:04:22Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T14:02:12Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T14:03:00Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T14:00:17Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T14:04:42Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T14:05:17Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "5260bd48515faaa97ecb9e2aa7f43dfb44946398",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T14:04:31Z",
+      "merge_timestamp": "2026-12-01T14:12:55Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T13:32:21Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T13:32:01Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Merge group coverage",
+      "failure_timestamp": "2026-12-01T13:33:40Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Merge group payload dependencies",
+      "failure_timestamp": "2026-12-01T13:34:55Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T13:34:08Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T13:30:56Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8b85ab6de2f91023a8eb1f16c6b2b9f37be196ac",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T13:33:35Z",
+      "merge_timestamp": "2026-12-01T14:13:04Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "e45e6a52b01c2bd0cb311436fcb7278d23e5be5f",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T11:52:49Z",
+      "merge_timestamp": "2026-12-01T14:14:00Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "e45e6a52b01c2bd0cb311436fcb7278d23e5be5f",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T11:53:42Z",
+      "merge_timestamp": "2026-12-01T14:14:00Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "e45e6a52b01c2bd0cb311436fcb7278d23e5be5f",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T11:53:33Z",
+      "merge_timestamp": "2026-12-01T14:14:00Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "e45e6a52b01c2bd0cb311436fcb7278d23e5be5f",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T12:28:51Z",
+      "merge_timestamp": "2026-12-01T14:14:00Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8eb23ac7a9fba3494cc51d096b1336b8391e07a5",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T14:02:31Z",
+      "merge_timestamp": "2026-12-01T14:14:14Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8eb23ac7a9fba3494cc51d096b1336b8391e07a5",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T13:58:46Z",
+      "merge_timestamp": "2026-12-01T14:14:14Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8eb23ac7a9fba3494cc51d096b1336b8391e07a5",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T13:57:07Z",
+      "merge_timestamp": "2026-12-01T14:14:14Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8eb23ac7a9fba3494cc51d096b1336b8391e07a5",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T13:58:22Z",
+      "merge_timestamp": "2026-12-01T14:14:14Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8eb23ac7a9fba3494cc51d096b1336b8391e07a5",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T13:58:33Z",
+      "merge_timestamp": "2026-12-01T14:14:14Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T13:16:16Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T13:17:32Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "Merge group coverage",
+      "failure_timestamp": "2026-12-01T13:19:16Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T13:15:17Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T13:14:52Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "4a4672ba8a3fed0fe51e8015bc89ce17e2af015b",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T13:17:18Z",
+      "merge_timestamp": "2026-12-01T14:14:28Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T14:07:32Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T14:09:23Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T14:08:44Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T14:08:05Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T14:11:23Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "8492044f7a861fc67a4173422878a657e7d6adfb",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T14:08:44Z",
+      "merge_timestamp": "2026-12-01T14:15:47Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T14:34:16Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T14:34:41Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T14:34:53Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T14:34:21Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "Session Evidence",
+      "failure_timestamp": "2026-12-01T14:33:54Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "b5c4eb54206801b19471ad0783ea944d99160714",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T14:34:37Z",
+      "merge_timestamp": "2026-12-01T14:36:54Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Claim authority drift",
+      "failure_timestamp": "2026-12-01T14:37:28Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "GOV-DOC-002 metadata checks",
+      "failure_timestamp": "2026-12-01T14:40:43Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Merge group coverage",
+      "failure_timestamp": "2026-12-01T14:38:54Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Merge group payload dependencies",
+      "failure_timestamp": "2026-12-01T14:38:37Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Repository hygiene (hard gate)",
+      "failure_timestamp": "2026-12-01T14:38:48Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Required context drift",
+      "failure_timestamp": "2026-12-01T14:38:13Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "a52f851605373de9ea5d594496ae448a12764279",
+      "check_name": "Work-item claim uniqueness",
+      "failure_timestamp": "2026-12-01T14:41:09Z",
+      "merge_timestamp": "2026-12-01T14:41:13Z",
+      "debt_status": "active",
+      "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    }
+  ]
+}

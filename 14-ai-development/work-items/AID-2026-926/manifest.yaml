@@ -1,0 +1,141 @@
+work_item_id: AID-2026-926
+title: "Add exact historical debt accounting for red required merges"
+class: CI/GOVERNANCE
+risk: R2
+risk_rationale: >-
+  The change is limited to one CI checker's debt-classification logic and adds
+  an Owner-maintained debt ledger, its tests and work-item evidence. It does
+  not touch runtime code or any crate. The baseline numeric values are not
+  changed, no existing failure records are deleted, and the change only
+  registers existing failures within the configured observation window as
+  debt. The worst-case impact is a change in the audit gate's classification
+  criteria. Each exemption is represented by an exact ledger event and can be
+  individually reviewed and rolled back by changing the ledger.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d971e9396ae8e29259d83e5229b1252494e36cda
+
+scope:
+  objective: >-
+    Add exact historical debt-event accounting to the red-required-merges CI
+    checker. Load the Owner-maintained event ledger, subtract only exact
+    historical debt events from observed non-MISSING failures, and preserve
+    the existing baseline values, observation window and required-check
+    semantics.
+  in_scope:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/baselines/red-required-merges-debt.json"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+  out_of_scope:
+    - "Changing the numeric contents of scripts/ci/baselines/red-required-merges.txt."
+    - "Deleting or rewriting existing failure records."
+    - "Changing the configured observation window."
+    - "Changing required-check semantics or the existing failure-set identity."
+    - "Changing runtime code, Rust crates, branch protection or required contexts."
+    - "Having CI automatically write or update the debt ledger."
+    - "Claiming independent review, Owner acceptance or CI validation that has not been recorded."
+  contract:
+    - >-
+      Debt events MUST be identified by the exact tuple
+      (merge_sha, check_name, failure_timestamp).
+    - >-
+      classify_new_failures() MUST classify observed_non_missing failures
+      after subtracting baseline_identities and exact_debt_events.
+    - >-
+      The ledger MUST be Owner-maintained. CI MUST NOT automatically write
+      or update it.
+    - >-
+      A missing ledger MUST be treated as an empty set; a malformed ledger
+      MUST fail with exit code 2.
+    - >-
+      Retired ledger entries MUST remain as tombstones and participate in
+      exact historical matching.
+    - >-
+      MISSING observations MUST neither create debt entries nor be exempted
+      by debt entries.
+    - >-
+      The existing observation window and red-required-merges.txt baseline
+      MUST remain unchanged.
+    - >-
+      Existing exit-code semantics and summary field ordering MUST remain
+      unchanged.
+
+evidence: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: "scripts/ci/baselines/red-required-merges-debt.json"
+    relationship: evidence
+  - path: "scripts/ci/test_red_required_merges_debt.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/failure_set_diff.py"
+    relationship: reference
+  - path: ".github/workflows/red-required-merges.yml"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0f1e96-fcdc-83ea-913d-81ffb229faa0"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output from one ChatGPT session; coordinator local execution only"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Updated check_red_required_merges.py to load an Owner-maintained debt
+    event ledger and classify new failures by subtracting baseline identities
+    and exact historical debt events from observed non-MISSING failures.
+    Debt identity is the tuple (merge_sha, check_name, failure_timestamp);
+    completed_at maps to failure_timestamp and merged_at maps to
+    merge_timestamp. A missing ledger is treated as empty, malformed ledger
+    data fails closed with exit code 2, retired entries remain tombstones,
+    and MISSING observations are neither entered nor exempted. Added the
+    62-entry debt ledger mechanically generated from the 62 non-MISSING
+    observation rows of the real-token run. The configured observation window
+    and red-required-merges.txt baseline were not changed. The before/after
+    run preserved total=71, red=62 and missing=9, while baselined/new changed
+    from 0/62 to 62/0 and the after-run exited 0.
+  files_changed:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/baselines/red-required-merges-debt.json"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+  tests:
+    - >-
+      PASS (local, offline): test_check_red_required_merges.py,
+      test_red_required_merges_debt.py, test_failure_set_diff.py and
+      test_bind_gov_doc_001_input.py; 146 tests ran, 0 failed.
+    - >-
+      PASS (local, offline): test_red_required_merges_debt.py alone;
+      26 tests ran, 0 failed.
+    - >-
+      PASS (real-token before-run): total=71, red=62, missing=9,
+      baselined=0, new=62; exit 1.
+    - >-
+      PASS (real-token after-run): total=71, red=62, missing=9,
+      baselined=62, new=0; exit 0.
+    - >-
+      NOT_RECORDED: GitHub Actions CI result for the PR or exact submitted
+      head; no CI run is claimed.
