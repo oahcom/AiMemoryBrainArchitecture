@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-568/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,7 +31,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AI session evidence for AID-2026-565 PR_BOUND claim binding"
+    canonical_scope: "AI session evidence for AID-2026-568 PR_BOUND claim binding"
     canonical_scope_id: "ai-development/aid-2026-565-session-evidence"
     canonical_scope_keywords:
       - "AID-claim"
@@ -43,12 +43,12 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2026-565 Session Evidence
+# AID-2026-568 Session Evidence
 
 ## Session role / use case
 
 The implementing AI session wrote the checker change, the workflow token wiring
-and the offline tests for AID-2026-565. The user is the repository operator: the
+and the offline tests for AID-2026-568. The user is the repository operator: the
 operator supplied the task book, publishes the claim ref and its ledger
 projection, runs the gates, and reports the measurements.
 
@@ -58,7 +58,7 @@ was given, and it does not claim that any CI context passed.
 ## Actual AI input
 
 The session received the task book reproduced verbatim at
-`14-ai-development/work-items/AID-2026-565/prompt-v1.md` (1955 bytes,
+`14-ai-development/work-items/AID-2026-568/prompt-v1.md` (1955 bytes,
 SHA-256 `708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f`).
 
 Its operative constraints were:
