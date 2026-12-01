@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "f1cb3b50052bfbd3fada4b8c346e181aa7c7772f55b934920e5ea391c2690df9"
+        value: "eaf9aeaa6e3c7f02f2f55369cf3a1ee69f0408a4310c42325b01280038f2b7a5"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -203,7 +203,11 @@ A degraded mode must name the data class, permitted action, maximum staleness, e
 
 ## Phase 3 targeted remediation — permission epoch, revocation and boundary obligations
 
-**Status: CANDIDATE policy semantics; implementation conformance OPEN.**
+**Status: DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics.**
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch；撤销状态及重新授权规则不得被本地缓存、过期授权或旧 Epoch 绕过。
+
+端到端 enforcement conformance 为 **TO_VALIDATE**，不因语义冻结而宣称实现验证通过。外部身份联邦、密钥轮换、跨域信任及高扇出传播细节为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 
 ### 7. PermissionEpoch contract
 
@@ -239,7 +243,11 @@ Permission revocation and Forget are distinct concurrent workflows:
 
 ### 10. Revocation state and recovery
 
-Revocation states are `Active | RevocationPending | Revoked | Expired | Unknown`. Only Active with a current, verified epoch may authorize. RevocationPending/Unknown blocks protected actions. Recovery requires authenticated resynchronization, current policy decision, invalidation of old decision/cache/lease state and audit record. A late invalidation cannot be ignored because a local cache is still within TTL.
+**Status: DECIDED.** Revocation states are `Active | RevocationPending | Revoked | Expired | Unknown`. Only Active with a current, verified, monotonically valid Epoch may authorize. RevocationPending/Unknown blocks protected actions. Recovery requires authenticated resynchronization, current policy decision, invalidation of old decision/cache/lease state and audit record. A late invalidation cannot be ignored because a local cache is still within TTL.
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
+
+**Reinstatement（撤销后恢复）— DECIDED:** Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活、重新激活或覆盖旧 Revision / Claim。恢复不得沿用旧实体的 provenance 作为新授权依据。
 
 ### 11. Revocation handle and linearization
 

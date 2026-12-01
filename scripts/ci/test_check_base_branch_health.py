@@ -16,6 +16,7 @@ import check_base_branch_health as health
 
 BASE_SHA = "ada32fbb74a113f61e650b9b4dd8dbc87afd7968"
 TODAY = "2026-12-01"
+CURRENT_RUN_ID = "142606401273"
 
 
 def make_run(
@@ -23,13 +24,24 @@ def make_run(
     status: str = "completed",
     conclusion: str | None = "success",
     completed_at: str | None = "2026-12-01T06:00:21Z",
+    details_url: str | None = None,
 ) -> dict:
-    return {
+    run = {
         "name": name,
         "status": status,
         "conclusion": conclusion,
         "completed_at": completed_at,
     }
+    if details_url is not None:
+        run["details_url"] = details_url
+    return run
+
+
+def api_response(runs: list[dict]) -> tuple[int, bytes]:
+    return 200, json.dumps({
+        "total_count": len(runs),
+        "check_runs": runs,
+    }).encode("utf-8")
 
 
 class BaseBranchHealthTests(unittest.TestCase):
@@ -48,7 +60,7 @@ class BaseBranchHealthTests(unittest.TestCase):
     def entry(
         self,
         context: str = "Example check",
-        expires_on: str = "2026-12-01",
+        expires_on: str = TODAY,
     ) -> str:
         return (
             "entries:\n"
@@ -70,6 +82,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         extra: list[str] | None = None,
         fetcher=None,
         sleep=None,
+        run_id: str | None = None,
     ) -> tuple[int, str]:
         args = [
             "--base-sha",
@@ -92,13 +105,13 @@ class BaseBranchHealthTests(unittest.TestCase):
             args.extend(extra)
 
         output = io.StringIO()
+        environment = {}
+        if run_id is not None:
+            environment["GITHUB_RUN_ID"] = run_id
 
         with (
-            patch.object(
-                health,
-                "HTTP_FETCHER",
-                fetcher,
-            ),
+            patch.dict(os.environ, environment, clear=False),
+            patch.object(health, "HTTP_FETCHER", fetcher),
             patch.object(
                 health,
                 "SLEEP",
@@ -125,8 +138,9 @@ class BaseBranchHealthTests(unittest.TestCase):
 
     def test_failure_is_unhealthy(self) -> None:
         self.empty_allowlist()
-        run = make_run(conclusion="failure")
-        code, output = self.invoke([run])
+        code, output = self.invoke([
+            make_run(conclusion="failure"),
+        ])
 
         self.assertEqual(code, 1)
         self.assertEqual(
@@ -136,7 +150,7 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
         )
 
-    def test_in_progress_is_unhealthy(self) -> None:
+    def test_in_progress_is_incomplete_not_unhealthy(self) -> None:
         self.empty_allowlist()
         run = make_run(
             status="in_progress",
@@ -145,12 +159,28 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
         code, output = self.invoke([run])
 
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
         self.assertEqual(
             output,
-            "UNHEALTHY_BASE in_progress Example check n/a\n"
-            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "offline check runs contain non-completed statuses\n",
         )
+        self.assertNotIn("UNHEALTHY_BASE", output)
+        self.assertNotIn("BASE_BRANCH_HEALTH VIOLATION", output)
+
+    def test_queued_is_incomplete_in_offline_mode(self) -> None:
+        self.empty_allowlist()
+        run = make_run(
+            status="queued",
+            conclusion=None,
+            completed_at=None,
+        )
+
+        code, output = self.invoke([run])
+
+        self.assertEqual(code, 2)
+        self.assertIn("INCOMPLETE", output)
+        self.assertNotIn("VIOLATION", output)
 
     def test_neutral_and_skipped_are_healthy(self) -> None:
         self.empty_allowlist()
@@ -184,7 +214,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
 
     def test_unexpired_exemption_is_inclusive(self) -> None:
-        self.write_allowlist(self.entry(expires_on=TODAY))
+        self.write_allowlist(self.entry())
         code, output = self.invoke([
             make_run(conclusion="failure"),
         ])
@@ -199,7 +229,9 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
 
     def test_expired_exemption_is_a_violation(self) -> None:
-        self.write_allowlist(self.entry(expires_on="2026-11-30"))
+        self.write_allowlist(
+            self.entry(expires_on="2026-11-30")
+        )
         code, output = self.invoke([
             make_run(conclusion="failure"),
         ])
@@ -253,10 +285,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         ])
 
         self.assertEqual(code, 2)
-        self.assertIn(
-            "BASE_BRANCH_HEALTH INCOMPLETE",
-            output,
-        )
+        self.assertIn("BASE_BRANCH_HEALTH INCOMPLETE", output)
         self.assertNotIn("BASE_BRANCH_HEALTH VIOLATION", output)
 
     def test_http_401_is_incomplete(self) -> None:
@@ -265,9 +294,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         def fetcher(url, headers, context, timeout):
             return 401, b"Unauthorized"
 
-        code, output = self.invoke(
-            fetcher=fetcher,
-        )
+        code, output = self.invoke(fetcher=fetcher)
 
         self.assertEqual(code, 2)
         self.assertEqual(
@@ -315,10 +342,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
 
         self.assertEqual(code, 2)
-        self.assertIn(
-            "BASE_BRANCH_HEALTH INCOMPLETE",
-            output,
-        )
+        self.assertIn("BASE_BRANCH_HEALTH INCOMPLETE", output)
         self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
 
     def test_missing_base_sha_is_incomplete(self) -> None:
@@ -341,6 +365,282 @@ class BaseBranchHealthTests(unittest.TestCase):
             output.getvalue(),
             "BASE_BRANCH_HEALTH INCOMPLETE "
             "base SHA could not be resolved\n",
+        )
+
+    def test_own_run_is_excluded_by_exact_run_id(self) -> None:
+        self.empty_allowlist()
+
+        own_run = make_run(
+            name="Base branch health",
+            conclusion="failure",
+            details_url=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/"
+                "actions/runs/142606401273/job/123456"
+            ),
+        )
+
+        other_run = make_run(
+            name="Other check",
+            conclusion="failure",
+            details_url=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/"
+                "actions/runs/999999/job/123456"
+            ),
+        )
+
+        code, output = self.invoke(
+            [own_run, other_run],
+            run_id=CURRENT_RUN_ID,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertNotIn("Base branch health", output)
+        self.assertIn("UNHEALTHY_BASE failure Other check", output)
+        self.assertTrue(output.endswith(
+            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n"
+        ))
+
+    def test_own_run_exclusion_does_not_use_name_matching(self) -> None:
+        self.empty_allowlist()
+
+        same_name_other_run = make_run(
+            name="Base branch health",
+            conclusion="failure",
+            details_url=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/"
+                "actions/runs/999999/job/123456"
+            ),
+        )
+
+        code, output = self.invoke(
+            [same_name_other_run],
+            run_id=CURRENT_RUN_ID,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn("UNHEALTHY_BASE failure Base branch health", output)
+
+    def test_own_run_exclusion_requires_exact_run_id(self) -> None:
+        self.empty_allowlist()
+
+        prefix_collision = make_run(
+            conclusion="failure",
+            details_url=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/"
+                "actions/runs/1426064012730/job/123456"
+            ),
+        )
+
+        code, output = self.invoke(
+            [prefix_collision],
+            run_id=CURRENT_RUN_ID,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn("UNHEALTHY_BASE failure Example check", output)
+
+    def test_queued_run_is_polled_until_completed(self) -> None:
+        self.empty_allowlist()
+        calls = []
+        sleeps = []
+
+        queued = make_run(
+            status="queued",
+            conclusion=None,
+            completed_at=None,
+        )
+        completed = make_run(conclusion="success")
+
+        responses = [
+            [queued],
+            [completed],
+        ]
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            return api_response(responses.pop(0))
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+
+        code, output = self.invoke(
+            fetcher=fetcher,
+            sleep=sleep,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleeps, [15])
+        self.assertEqual(
+            output,
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
+        )
+
+    def test_polled_completed_failure_is_a_violation(self) -> None:
+        self.empty_allowlist()
+
+        queued = make_run(
+            status="in_progress",
+            conclusion=None,
+            completed_at=None,
+        )
+        completed = make_run(conclusion="failure")
+        responses = [[queued], [completed]]
+        sleeps = []
+
+        def fetcher(url, headers, context, timeout):
+            return api_response(responses.pop(0))
+
+        code, output = self.invoke(
+            fetcher=fetcher,
+            sleep=sleeps.append,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(sleeps, [15])
+        self.assertIn("UNHEALTHY_BASE failure Example check", output)
+        self.assertIn("BASE_BRANCH_HEALTH VIOLATION 1", output)
+
+    def test_wait_timeout_returns_incomplete(self) -> None:
+        self.empty_allowlist()
+        calls = []
+        sleeps = []
+
+        pending = make_run(
+            status="in_progress",
+            conclusion=None,
+            completed_at=None,
+        )
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            return api_response([pending])
+
+        code, output = self.invoke(
+            fetcher=fetcher,
+            sleep=sleeps.append,
+            extra=[
+                "--base-sha",
+                BASE_SHA,
+                "--allowlist",
+                self.allowlist,
+                "--today",
+                TODAY,
+                "--wait-seconds",
+                "30",
+            ],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleeps, [15, 15])
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "check runs did not complete within 30 seconds\n",
+        )
+        self.assertNotIn("UNHEALTHY_BASE", output)
+        self.assertNotIn("VIOLATION", output)
+
+    def test_zero_wait_budget_does_not_sleep_or_repoll(self) -> None:
+        self.empty_allowlist()
+        calls = []
+        sleeps = []
+
+        pending = make_run(
+            status="queued",
+            conclusion=None,
+            completed_at=None,
+        )
+
+        def fetcher(url, headers, context, timeout):
+            calls.append(url)
+            return api_response([pending])
+
+        code, output = self.invoke(
+            fetcher=fetcher,
+            sleep=sleeps.append,
+            extra=[
+                "--base-sha",
+                BASE_SHA,
+                "--allowlist",
+                self.allowlist,
+                "--today",
+                TODAY,
+                "--wait-seconds",
+                "0",
+            ],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(sleeps, [])
+        self.assertIn("INCOMPLETE", output)
+        self.assertNotIn("VIOLATION", output)
+
+    def test_negative_wait_budget_is_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        code, output = self.invoke(
+            extra=[
+                "--base-sha",
+                BASE_SHA,
+                "--allowlist",
+                self.allowlist,
+                "--wait-seconds",
+                "-1",
+            ],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "wait-seconds must not be negative\n",
+        )
+
+    def test_offline_pending_run_never_sleeps(self) -> None:
+        self.empty_allowlist()
+        sleeps = []
+
+        code, output = self.invoke(
+            [
+                make_run(
+                    status="waiting",
+                    conclusion=None,
+                    completed_at=None,
+                )
+            ],
+            sleep=sleeps.append,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(sleeps, [])
+        self.assertIn("INCOMPLETE", output)
+        self.assertNotIn("VIOLATION", output)
+
+    def test_self_run_is_excluded_before_offline_evaluation(self) -> None:
+        self.empty_allowlist()
+
+        own_run = make_run(
+            status="in_progress",
+            conclusion=None,
+            completed_at=None,
+            details_url=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/"
+                "actions/runs/142606401273/job/123456"
+            ),
+        )
+
+        code, output = self.invoke(
+            [own_run],
+            run_id=CURRENT_RUN_ID,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            output,
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
         )
 
 

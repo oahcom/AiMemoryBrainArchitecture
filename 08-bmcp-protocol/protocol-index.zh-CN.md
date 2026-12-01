@@ -13,11 +13,11 @@ document_metadata:
         value: "8fae040d8e1dc896c407122051251465e11d5836cf321754af0d95aff6c271de"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -196,7 +196,7 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
+**状态：DECIDED。** BMCP 1.2.17 是 Phase 1 唯一权威协议基线。本裁决确立 Phase 1 协议基线，不代表生产就绪或实现符合性已经验证。
 
 本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
@@ -215,6 +215,8 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQUIVALENCE-REQUIRED`。不得仅依据版本顺序或文件名时间顺序自动取代或归档。
 
 等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
+
+BMCP 1.2.17 是 Phase 1 唯一 `DECIDED` 协议基线。超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase-2 演进项，不得作为 Phase 1 冻结的阻塞条件。
 
 ### 正式批准门禁
 
@@ -278,9 +280,9 @@ Unified schema 包含两条不同的版本轴：
 
 **分叉 1 — I 分支 inventory 字段名**
 
-1.2.17 的条件要求在 `$defs/ownerSnapshot/allOf[0]/then/properties/owner_specific_high_waters/required` 第三项中使用 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`）。I 分支对象设置了 `additionalProperties: false`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`），定义的是 `producer_domain_inventory_epoch_ref`，而不是 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`），并且其自身 required 列表要求 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`）。对应的 1.2.16 条件要求使用的是 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:2499`）。
+1.2.17 的条件要求在 `$defs/ownerSnapshot/allOf[0]/then/properties/owner_specific_high_waters/required` 第三项中使用 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`）。I 分支对象设置了 `additionalProperties: false`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`），定义了 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`），并且其自身 required 列表要求相同字段（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3327`）。因此，条件要求与 I 分支对象现在使用相同的字段名，先前记录的 artifact 层分叉已不再存在。该分叉依据 #1999（`7eba3c63e`）判定为 CLOSED，该修正已合并至 `main`，对应提交为 `21e71a403d`。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点：当前 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。artifact 层分叉已经关闭；实现侧缺口仍由 CRATES/BMCP lane 在本台账之外跟踪。对应的 1.2.16 条件要求同样使用 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:2499`）。
 
-处置：**DIVERGENT（已登记，OPEN）**。该不匹配登记为 schema 内部结构缺陷。I 分支字段名裁定仍为 OPEN。任何修正均属于单独的后续 schema 变更，并需要 Owner 裁定；本台账不提供 schema 补丁。
+处置：**CLOSED（artifact 层）**。条件要求与 I 分支对象现在一致使用 `producer_domain_inventory_epoch_ref`。此前的 schema 结构不匹配已由 #1999（`7eba3c63e`）修正，并合并至 `main`，对应提交为 `21e71a403d`。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点，但当前 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。实现侧缺口由 CRATES/BMCP lane 负责，并在本台账之外跟踪。本次关闭仅适用于 artifact 层分叉，不代表 Rust validator 已符合该项要求。
 
 **分叉 2 — 复制粘贴的顶层 description**
 
@@ -300,7 +302,7 @@ Unified schema 包含两条不同的版本轴：
 |---|---|---|---|---|
 | C-a | `canonical current version: NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）与拟议的 1.2.17 候选基线（`08-bmcp-protocol/protocol-index.zh-CN.md:191-195`）。 | canonical-current 状态以明确的 NOT DECLARED 声明为准。后续 1.2.17 文本只对候选提案有效，因为其状态明确保持 CANDIDATE。 | 候选基线文本被限定为提案，不得覆盖或替换 NOT DECLARED。它仍可作为候选证据引用。 | H Owner 和 Architecture Owner 的批准输入仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。 |
 | C-b | 构件修订号 1.2.17 与线上族版本 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | 两项声明分别对各自版本轴有效：`schema_artifact_revision` 标识 1.2.17；`schema_version` 标识 1.3.0。schema 中明确命名的属性和常量构成区分依据。 | 两个值互不覆盖。任何未限定的 `current 1.2.17` 表述均降级为有歧义的非权威引用。 | canonical-current 声明必须点名版本轴；目前没有提供此类声明（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。 |
-| C-c | 条件要求使用 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`），而封闭的 I 分支对象定义并要求 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`）。 | I 分支字段词汇以字段定义和分支自身的 required 列表为准，因为它们在 `additionalProperties: false` 条件下明确标识实际属性。冲突的条件要求登记为内部缺陷，不静默视为有效别名。 | `inventory_epoch_ref` 条件引用降级为已记录的分叉要求，不视为额外的有效 I 分支属性。 | schema 仍存在内部结构分叉。修正需要单独的 schema 变更及 Owner 裁定。 |
+| C-c | 条件要求与封闭的 I 分支对象均使用 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3327`）。 | 条件要求、分支内属性定义和 required 列表在 `additionalProperties: false` 约束下标识相同的 I 分支字段词汇。此前的 artifact 层不匹配已由 #1999（`7eba3c63e`）修正，并合并至 `main`，对应提交为 `21e71a403d`。 | artifact 层分叉判定为 CLOSED。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点；当前 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。 | artifact 层修正已经完成。实现侧嵌套字段名验证仍存在缺口，由 CRATES/BMCP lane 负责，不由本台账判定为已关闭。 |
 | C-d | Summary 和 A 节标题声明 93 与 5599（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-25`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`），而实测各节数据行总计为 5613，A 节为 107 行。A 节含有 1.0.2 行；F 节声明 1.0.2 已在 A 节审计，不重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`）。 | 实测各节数据行数决定当前审计中物理存在的行数：A=107，A 至 G 合计 5613。各节标题声明值之和仍为 5599，但属于另一项相互冲突的声明计数。A 节的 1.0.2 行决定这些行的实际位置；F 节不重复声明决定其所表达的不重复列出意图。 | 93 和 5599 保留为历史声明，但降级为不能代表当前实测各节数据行的聚合计数。F 节的不重复声明不会消除物理存在于 A 节的 1.0.2 行。 | 5613 实测行与 5599 声明值之间的 14 行差异，以及 A 节 107 实测行与 93 声明约束之间的差异，仍是计数协调证据。不静默删除或重算任何表格行。 |
 | C-e | 审计包含 `88bf4875` 基线章节，并引用 `#500` 和 `f3ddeb76`；protocol index 将 `2f8c00d8` 标识为其审计基线（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/protocol-index.zh-CN.md:23`）。当前 lane 基线为 `d448fd6f657c70e6748870745848e81989e65983`。 | 本候选基线 lane 的身份以提供的当前 lane 基线 `d448fd6f657c70e6748870745848e81989e65983` 为准。没有证据证明任何较早的审计锚点与该基线相同。 | `88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 保留为历史审计引用，不作为当前候选 lane 的审计锚点。 | 经验证的审计运行或明确映射到 `d448fd6f657c70e6748870745848e81989e65983` 的审计锚点仍为 OPEN。`88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 之间的确切关系未提供。 |
 | C-f | 共享契约提出 `OWNER-SNAPSHOT-CONTRACT-1.2.18`（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`），候选 schema 构件则为 1.2.17（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | schema 的 `schema_artifact_revision` 决定 schema 构件版本轴；phase 契约中明确命名的 `OWNER-SNAPSHOT-CONTRACT` 决定共享契约版本。两者的版本主体不同。 | 不将 `OWNER-SNAPSHOT-CONTRACT-1.2.18` 解释为替代 schema 修订号，也不将其视为 schema 1.2.17 已被替代的证据。该值仍可作为共享契约提案引用。 | 共享契约与候选 schema 具体字段要求之间的关系仍受该契约的 Owner 流程约束。契约声明 RecoveryJoin 1.0.2 标识保持不变，未来升级到 1.0.3 时必须同步迁移文件名和测试命名（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`）。 |
@@ -311,7 +313,7 @@ Unified schema 包含两条不同的版本轴：
 
 1. **H Owner 的版本发布与替代规则。** 用于确定如何提议将候选构件修订号作为替代版本的版本发布和生命周期规则仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
 2. **Architecture Owner 对 canonical-current 的独立裁定。** 需要单独的 Architecture Owner 输入，明确是否声明 canonical current version，以及该声明指向哪条版本轴，目前仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:110-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
-3. **1.2.17 I 分支字段名分叉裁定。** 条件要求中的 `inventory_epoch_ref` 与 I 分支的 `producer_domain_inventory_epoch_ref` 之间的冲突仍为 OPEN（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+3. **1.2.17 I 分支字段名分叉裁定。** 条件要求与 I 分支对象现在一致使用 `producer_domain_inventory_epoch_ref`；artifact 层冲突依据 #1999（`7eba3c63e`）判定为 CLOSED，该修正已合并至 `main`，对应提交为 `21e71a403d`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3327`）。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点，但 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。实现侧关闭工作仍由 CRATES/BMCP lane 在本台账之外负责。
 
 本台账不替代上述任何输入，也不记录任何 ratification gate 已完成（`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
 

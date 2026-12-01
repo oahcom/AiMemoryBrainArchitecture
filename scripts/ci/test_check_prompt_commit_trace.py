@@ -11,11 +11,13 @@ from unittest.mock import patch
 import yaml
 
 from scripts.ci.check_prompt_commit_trace import (
+    HEX64,
     audit,
     classify_primary,
     initial_registration_eligible,
     prompt_evidence_candidates,
     ratchet_violations,
+    real,
     summarize,
 )
 
@@ -1302,5 +1304,48 @@ class RatchetBaseSnapshotTests(unittest.TestCase):
             violations,
             ["NEW_FINDINGS:AID-2026-064:digest_unpinned"],
         )
+
+
+class Wave3NestedPinCompletenessTests(unittest.TestCase):
+    def _classify(self, **overrides):
+        args = {
+            "digest_present": True,
+            "implementation_present": True,
+            "any_pin": True,
+            "pinned_ok": True,
+            "unpinned_mismatch": False,
+            "commit_reachable": True,
+            "all_pinned": True,
+            "has_invalid_digest": False,
+        }
+        args.update(overrides)
+        return classify_primary(**args)
+
+    def test_mixed_top_level_pinned_and_nested_unpinned_matching_head(self):
+        self.assertEqual(
+            self._classify(all_pinned=False),
+            "DIGEST_UNPINNED",
+        )
+
+    def test_malformed_nested_digest_is_digest_mismatch(self):
+        self.assertEqual(
+            self._classify(has_invalid_digest=True),
+            "DIGEST_MISMATCH",
+        )
+
+    def test_missing_nested_digest_is_digest_mismatch(self):
+        self.assertEqual(
+            self._classify(pinned_ok=False),
+            "DIGEST_MISMATCH",
+        )
+
+    def test_nested_pinned_bytes_mismatch_is_digest_mismatch(self):
+        self.assertEqual(
+            self._classify(unpinned_mismatch=True),
+            "DIGEST_MISMATCH",
+        )
+
+    def test_all_pinned_matching_is_traceable_and_pinned_ok(self):
+        self.assertEqual(self._classify(), "TRACEABLE")
 
 

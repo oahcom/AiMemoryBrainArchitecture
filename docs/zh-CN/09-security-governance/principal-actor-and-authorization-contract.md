@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "f45e132b5b2bf06ddf10bd3098bb222019625d3116e3cd15603e183b4daaa8c8"
+        value: "14a65279f0221f4f65fd43ad6d48c615a9cfb7ada2b78a7b09b4393dd286b160"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -64,7 +64,10 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- Status: **CANDIDATE semantic contract; joint approval required from B/H and Architecture Governance**
+- Status: **DECIDED**
+- ActorRef / ScopeRef 的强类型定义与引用语义，以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入实现为权威基准。
+- Epoch 必须满足单调性校验；授权判定必须使用当前有效 Epoch，禁止以旧 Epoch、过期授权或本地缓存状态覆盖权威判定。
+- Phase 1 不再以 B/H 联合审批作为上述强类型及 Epoch 核心语义的冻结前置条件。
 - Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
 
 ## 1. Identity model
@@ -270,17 +273,22 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **OPEN INT-P0-02:** B/I/H must jointly approve typed ScopeRef and authenticated principal binding; B owns domain reference semantics, I policy, H transport binding.
+- **DECIDED INT-P0-02（Phase 1 类型与授权语义）:** ActorRef / ScopeRef 使用强类型；ScopeRef 的引用语义及授权边界以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。Epoch 使用单调校验，授权判定必须基于当前有效 Epoch。上述核心语义不再处于 OPEN。
+- H transport binding、外部身份联邦及跨域信任协议属于 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **OPEN:** exact issuer federation, credential format, key management, epoch partitioning and consistency SLA require security engineering and deployment threat assessment.
-- **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
+- **CANDIDATE (Phase-2):** exact issuer federation、外部 credential federation format、key management、跨域 trust、epoch partitioning 的部署细节及跨域 consistency SLA，待后续安全工程与部署威胁评估冻结；不阻塞 Phase 1。Phase 1 ActorRef / ScopeRef 强类型及 Epoch 单调性仍以 `crates/memory-domain`、`crates/memory-authorization` 为权威。
+- **DECIDED:** B 的 ActorRef / ScopeRef 强类型语义以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准；Epoch 单调性校验及基于当前有效 Epoch 的授权判定一并冻结。Phase 1 不再将其列为待协调的 Candidate。
 
 ---
 
 ## Phase 3 targeted remediation — authenticated identity and permission binding
 
-**Status: CANDIDATE security semantics; INT-P0-02 remains OPEN pending B typed-reference and H transport alignment.**
+**Status: DECIDED — Phase 1 ActorRef / ScopeRef / Epoch / authorization semantics.**
+
+ActorRef、ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch，并在受保护边界执行重新授权。
+
+H transport binding、外部身份联邦、密钥轮换及跨域信任协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 
 ### 9. Cross-module identity binding
 

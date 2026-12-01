@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "d74d381a4f9993510938de3b6c81ba1363b7aa5edb93978362c40ef5e7c1ed89"
+        value: "fd85f7de612398ecb5ce6813eba7037848402ee87e65fe4e745ea562a706780a"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -263,6 +263,7 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 - **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
+- **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
 - **CANDIDATE (Phase-2):** External issuer federation, credential formats, key rotation and KMS, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. These items MUST NOT block Phase 1 baseline freeze or integration.
 - **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
 

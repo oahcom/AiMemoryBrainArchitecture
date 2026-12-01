@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "427613649c3f395573cbfd99e762e18d8ad76e7a48267103fa39492cc6ad9b85"
+        value: "d37c652efd8a17a6fd6e3c7c7c4f8a97dac6521563cbea3a466fa287265951ef"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -120,7 +120,7 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 | External issuer federation / key rotation | External issuer federation, credential formats, key rotation and KMS, cross-domain trust, and deployment consistency SLAs require further security engineering and deployment threat assessment. | CANDIDATE (Phase-2); I |
 | Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
 | Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
-| BMCP envelope | H owns serialization and wire fields | H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; its identity and Forget fields remain dependent on I/D/C and are not frozen |
+| BMCP envelope | H owns serialization and wire fields | CANDIDATE (Phase-2)；外部联邦身份字段、跨域信任绑定及高扇出传播协议尚待冻结；不阻塞 Phase 1。H transport/wire schema 不改变 Phase 1 已 DECIDED 的 ActorRef / ScopeRef / Epoch 语义 |
 | Applied | C/G/H define evidence; no proof of model attention | CANDIDATE |
 | External provider erasure | Contractual/API evidence only; hidden internal state outside control | Residual risk |
 
@@ -175,7 +175,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 remains OPEN pending B typed-reference and H transport alignment. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document set is candidate governance policy, not implementation certification.
+**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
 
 
 

@@ -13,7 +13,7 @@ document_metadata:
         value: "a65bd813e87f54196cc3477bfdadc4cf3fb47415f95b0e1a339f8d57bc9a60c8"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-098/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -197,7 +197,11 @@ AID-2026-089 / merged PR #1232 is the governing direction for this boundary:
 - Storage-local Fence rows are derived, rebuildable projections. They MUST NOT allocate an independent sequence/generation/cursor, define target/lineage coverage, authorize reads/publication or declare Forget completion.
 - I alone owns authorization, global policy and Global Forget Completion. Physical erasure remains distinct from logical suppression.
 
-This candidate does not create a second Fence authority. A Storage projection stores the exact D-issued generation/cursor and enough typed target/Scope/lineage data to enforce it; it never advances the logical generation itself.
+**Status: DECIDED — Logical Fence / Cursor authority.**
+
+D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projection 只能持久化并执行 D 签发的精确 generation / cursor，以及必要的 typed target / Scope / lineage 数据；Storage 不得创建、签发或推进逻辑 generation / cursor。
+
+明确禁止本地 SQLite 自增序列分叉：`authoritative_fence` 只能作为既有存储侧实现承载 D 签发的权威值，不得形成独立 Fence / Cursor 序列、第二签发者或与 D 不一致的本地逻辑时钟。
 
 ### 6.2 Projection freshness and serving gate
 
@@ -353,3 +357,22 @@ Each evidence package MUST contain the test procedure, environment and version i
 Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
 
 **Acceptance Boundary:** This addendum becomes normative only after explicit D, E, I, and Storage acceptance. Until then, it is a candidate contract; implementation claims and all eight evidence gates retain their existing verification status.
+
+## 10. Owner Ruling — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
+
+This section records the OWNER DECIDED ruling effective 2026-12-01 and is authoritative for logical Fence/Cursor issuance and FTS5 admission.
+
+| Decision area | Authoritative ruling | Status |
+| --- | --- | --- |
+| Logical Fence/Cursor authority | D is the sole logical Fence/Cursor issuer. Local SQLite auto-increment sequence divergence is prohibited. | `DECIDED` |
+| FTS5 | FTS5 remains an external-content index candidate and may be merged with concurrent tests. | `TO_VALIDATE` |
+
+FTS5 is admitted for merge only as an external-content index with concurrent tests. Its status is automatically upgraded from `TO_VALIDATE` to `DECIDED` once all of the following conditions pass:
+
+1. `SC-04..18` pass.
+2. `TAB-G1..G5` pass.
+3. Forget-erasure consistency passes.
+
+All three promotion conditions are mandatory. Until all three pass, FTS5 retains `TO_VALIDATE` status. Implementation claims or partial evidence do not independently authorize promotion.
+
+The logical Fence/Cursor authority ruling is `DECIDED` immediately and does not depend on FTS5 validation or promotion.
