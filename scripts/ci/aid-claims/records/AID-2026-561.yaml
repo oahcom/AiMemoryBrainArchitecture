@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-561
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: work/AID-2026-561-domain-write-lock
+  created_at: "2026-12-01T07:16:28Z"
+  expires_at: "2026-12-15T07:16:28Z"
+  nonce: "b0e712e5a8c1108b77dddb57a6cda854"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-561/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-561
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
