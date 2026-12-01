@@ -44,6 +44,10 @@ document_metadata:
 
 # AID-2026-551 — Session Evidence
 
+# Session role / use case
+
+This session authored the historical required-context inventory correction recorded below: the contiguous 19-, 22-, and 23-context intervals, the regression tests against the checked-in inventory, and the work-item records. Review, acceptance, and CI conclusions are not asserted here.
+
 ## 1. Session identity
 
 - Work Item ID: `AID-2026-551`
