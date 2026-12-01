@@ -61,7 +61,7 @@ implementing_ai_session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa
 ## Actual AI input
 
 - 用户授权目标：为仓库 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-488` 产出工作项 manifest、evidence、session evidence、prompt snapshot 和 INDEX 追加行；本轮要求产出 session evidence、prompt snapshot 和 INDEX 行。
-- 固定基线：`main`，commit `3ca7d935e829a920982c0d8b33996a7ecae4e4fe`。
+- 固定基线已更新为 `511cb8ba405b108146ed41d6cb20b42a448c3a6a`；交付分支已 rebase 到该基线。
 - Claim ref：`refs/heads/aid-claims/AID-2026-488`，由执行代理报告已 CLAIMED。
 - 交付分支：`feat/2026-12-01-merge-group-payload-repository-hygiene`。
 - 日期：`2026-12-01`。
@@ -72,10 +72,10 @@ implementing_ai_session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa
 - PR：`1907`。
 - 用户提供的平台保护事实：`GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection` 返回 22 个 required context，`strict: true`。
 - 用户提供的检测命令：`python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>`。
-- 用户提供的新 base 上本批前结果：`MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)`。
-- 用户提供的新 base 上本批后结果：`MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 12 violation(s) across 22 context(s)`。
-- 用户提供的 finding 归属：本批清除 6 条 finding；repository-hygiene workflow 改动前第 50、51、81、82 行共 5 条，其中改动前第 82 行涉及 `github.event.pull_request` 和 `PR_BODY` 两条 finding；session-identity workflow 改动前第 55 行 1 条。
-- 用户提供的剩余 finding 范围：12 条 finding 全部属于 `.github/workflows/document-management.yml`，本工作项不修改、不吸收；`session-evidence.yml` 的 6 条 finding 已由 `AID-2026-493` 在 `main` 清除，不再属于剩余 finding 集合。
+- 本工作项清除 6 条 finding：`repository-hygiene.yml` 5 条，`session-identity-ratchet.yml` 1 条。
+- 旧基线上的阶段性检测器结果为 18 → 12，均跨 22 context(s)；该历史测量不代表 rebase 后 head 的当前结果。
+- 旧基线阶段性剩余的 12 条 `document-management.yml` finding 已由 AID-2026-498（PR #1914）在 main 上清除。
+- rebase 后 head 的检测器结果为 `MERGE GROUP PAYLOAD DEPENDENCIES: PASS 22 context(s)`，即 0 条 finding。
 - 用户提供的本地测试事实：`python -m unittest scripts.test_check_repository_hygiene`，`Ran 138 tests`，`OK (skipped=1)`。
 - 用户提供的 workflow 实现事实：repository-hygiene workflow 复用既有 `scripts/ci/pr_context.py`，该脚本由 AID-2026-479 引入，本轮未修改；session-identity workflow 为 `PR_BASE_SHA` 增加 merge_group base SHA 回退。
 - 用户提供的行为边界：pull_request 取值保持不变；push 仍使用 `github.event.before` 和 `github.sha`；merge_group 的 PR 正文路径检查仍由 candidate runner 针对每个成员重新绑定 `PR_NUMBER` 和 `PR_BODY`。
@@ -85,12 +85,12 @@ implementing_ai_session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa
 ## AI-visible output
 
 - 形成 `manifest.yaml`，记录工作项身份、授权、基线、实现范围、证据、文档、会话、review 和 implementation 状态。
-- 形成 `evidence.md`，记录两个 workflow 的变更语义、本批清除的六条 finding、剩余 12 条 finding、本地单元测试、required-context 测量和验证边界。
+- 形成 `evidence.md`，记录两个 workflow 的变更语义、本批清除的六条 finding、本地单元测试、required-context 测量和验证边界；旧基线阶段性剩余的 12 条 `document-management.yml` finding 由 AID-2026-498 在 main 上清除。
 - 形成本文件，记录实现会话身份、授权来源、用户提供的输入事实与本会话的文书输出。
 - 形成 `prompt-v1.md`，作为本工作项授权目标与执行边界的中文工作记录快照，不冒充原始 prompt 全文。
 - 形成 INDEX 追加行，使用 prompt SHA-256、字节数和 Git blob SHA-1 机械回填令牌。
 - 所有记录均保留 `review.status: PENDING`、`reviewer_identity: NOT_ASSIGNED`、`acceptance_authority: NOT_ASSIGNED`、`implementation.status: IN_PROGRESS`、`ci_status: NOT_RUN` 的状态语义。
-- 明确剩余 12 条 finding 全部属于 `.github/workflows/document-management.yml`，不吸收其修复范围；`session-evidence.yml` 的六条 finding 已由 `AID-2026-493` 在 main 上清除。
+- 当前检测器结果为 `PASS 22 context(s)`；旧基线上的 18 → 12 仅作为历史阶段性测量保留，不代表当前 head 状态；`session-evidence.yml` 的六条 finding 已由 AID-2026-493 在 main 上清除。
 - 明确未执行 GitHub Actions、无独立审查、无 Owner 验收、未合并、Issue 未关闭。
 
 ## Provenance and verification boundary
