@@ -148,6 +148,36 @@ def _api_retry_delay(retry_index: int) -> float:
     return base + jitter
 
 
+def _is_rate_limit(status: int, body: str) -> bool:
+    """True when the response is a quota rejection, never a content verdict.
+
+    GitHub answers an exhausted REST quota with 403 in some code paths and
+    429 in others. Both mean "the read did not happen", which the gate must
+    report as INCOMPLETE rather than as a concrete missing evidence item.
+    """
+    if status == 429:
+        return True
+    if status != 403:
+        return False
+    return "rate limit" in (body or "").lower()
+
+
+def _retry_delay(exc: BaseException, retry_index: int) -> float:
+    retry_after = None
+    headers = getattr(exc, "headers", None)
+    if headers is not None:
+        try:
+            retry_after = headers.get("Retry-After")
+        except Exception:
+            retry_after = None
+    if retry_after:
+        try:
+            return max(0.0, min(float(retry_after), 60.0))
+        except (TypeError, ValueError):
+            pass
+    return _api_retry_delay(retry_index)
+
+
 def _request_json(path: str) -> Any:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
@@ -190,7 +220,7 @@ def _request_json(path: str) -> Any:
                 RuntimeError(body or str(exc))
             )
 
-            if status != 429 and not 500 <= status <= 599:
+            if not _is_rate_limit(status, body) and not 500 <= status <= 599:
                 raise IncompleteValidationError(
                     f"GitHub API request failed: endpoint={endpoint}; "
                     f"HTTP {status}; attempt {attempt}/"
@@ -199,6 +229,12 @@ def _request_json(path: str) -> Any:
 
             last_error = exc
             if attempt == API_MAX_ATTEMPTS:
+                if _is_rate_limit(status, body):
+                    raise IncompleteValidationError(
+                        f"GitHub API rate limit: endpoint={endpoint}; "
+                        f"HTTP {status}; attempt {attempt}/"
+                        f"{API_MAX_ATTEMPTS}; retryable; {summary}"
+                    ) from exc
                 raise IncompleteValidationError(
                     f"GitHub API retries exhausted: "
                     f"endpoint={endpoint}; HTTP {status}; "
@@ -238,7 +274,10 @@ def _request_json(path: str) -> Any:
                     f"{_api_error_summary(exc)}"
                 ) from exc
 
-        delay = _api_retry_delay(attempt - 1)
+        delay = _retry_delay(
+            last_error or RuntimeError("unknown error"),
+            attempt - 1,
+        )
         status_text = (
             f" HTTP {last_error.code}"
             if isinstance(last_error, urllib.error.HTTPError)
@@ -302,15 +341,32 @@ def gh_api(path: str) -> dict:
 
             except urllib.error.HTTPError as exc:
                 last_error = exc
-                if (
-                    exc.code != 429
-                    and not 500 <= exc.code <= 599
-                ):
+                try:
+                    exc_body = exc.read().decode(
+                        "utf-8",
+                        errors="replace",
+                    )
+                except Exception:
+                    exc_body = ""
+                if not _is_rate_limit(
+                    exc.code,
+                    exc_body,
+                ) and not 500 <= exc.code <= 599:
                     raise IncompleteValidationError(
                         f"GitHub pagination failed: endpoint="
                         f"{_api_endpoint(url)}; HTTP {exc.code}; "
                         f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
                         f"{_api_error_summary(exc)}"
+                    ) from exc
+                if (
+                    _is_rate_limit(exc.code, exc_body)
+                    and attempt == API_MAX_ATTEMPTS
+                ):
+                    raise IncompleteValidationError(
+                        f"GitHub pagination rate limit: endpoint="
+                        f"{_api_endpoint(url)}; HTTP {exc.code}; "
+                        f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                        f"retryable; {_api_error_summary(exc)}"
                     ) from exc
 
             except (
@@ -338,7 +394,10 @@ def gh_api(path: str) -> dict:
                     f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
                 ) from last_error
 
-            delay = _api_retry_delay(attempt - 1)
+            delay = _retry_delay(
+                last_error or RuntimeError("unknown error"),
+                attempt - 1,
+            )
             print(
                 f"NOTICE GitHub pagination transient failure: "
                 f"endpoint={_api_endpoint(url)}; "
@@ -459,12 +518,12 @@ def gh_graphql(query: str, variables: dict[str, Any]) -> dict:
     return data
 
 
-def _issue_first_cross_reference_at(
+def _issue_cross_reference_at_rest(
     repo: str,
     issue_number: int,
     pr_number: int,
 ) -> datetime:
-    """Return the first GitHub timeline cross-reference time for this PR."""
+    """Return the first REST timeline cross-reference time for this PR."""
     response = gh_api(
         f"/repos/{repo}/issues/{issue_number}/timeline?per_page=100"
     )
@@ -525,6 +584,233 @@ def _issue_first_cross_reference_at(
             f"for PR #{pr_number}"
         )
 
+    return min(reference_times)
+
+
+_TIMELINE_QUERY = """
+query IssueCrossReferencedEvents(
+  $owner: String!,
+  $name: String!,
+  $number: Int!,
+  $after: String
+) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      timelineItems(
+        itemTypes: [CROSS_REFERENCED_EVENT],
+        first: 100,
+        after: $after
+      ) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          __typename
+          ... on CrossReferencedEvent {
+            createdAt
+            source {
+              __typename
+              ... on PullRequest {
+                number
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def _issue_cross_reference_times_graphql(
+    repo: str,
+    issue_number: int,
+    pr_number: int,
+) -> list[datetime]:
+    """Read the PR cross-reference times from the GraphQL timeline.
+
+    GraphQL spends a different quota from REST, so an exhausted REST core
+    budget leaves this path available. Anything short of a complete,
+    well-formed page sequence is incomplete evidence.
+    """
+    if "/" not in repo:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    owner, name = repo.split("/", 1)
+    if not owner or not name:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    after = None
+    seen_cursors = set()
+    reference_times = []
+
+    while True:
+        data = gh_graphql(
+            _TIMELINE_QUERY,
+            {
+                "owner": owner,
+                "name": name,
+                "number": issue_number,
+                "after": after,
+            },
+        )
+
+        repository = data.get("repository")
+        issue = (
+            repository.get("issue")
+            if isinstance(repository, dict)
+            else None
+        )
+        if not isinstance(issue, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL Issue lookup returned "
+                "no Issue object"
+            )
+
+        connection = issue.get("timelineItems")
+        if not isinstance(connection, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems "
+                "connection is missing"
+            )
+
+        nodes = connection.get("nodes")
+        if not isinstance(nodes, list):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems nodes "
+                "are missing or malformed"
+            )
+
+        for node in nodes:
+            if not isinstance(node, dict):
+                raise IncompleteValidationError(
+                    f"Issue #{issue_number}: malformed GraphQL "
+                    "timeline node"
+                )
+
+            if node.get("__typename") != "CrossReferencedEvent":
+                continue
+
+            source = node.get("source")
+            if not isinstance(source, dict):
+                raise IncompleteValidationError(
+                    f"Issue #{issue_number}: cross-referenced event has "
+                    "no source object"
+                )
+
+            if source.get("__typename") != "PullRequest":
+                continue
+
+            if source.get("number") != pr_number:
+                continue
+
+            try:
+                reference_times.append(
+                    _parse_api_timestamp(
+                        node.get("createdAt"),
+                        (
+                            f"Issue #{issue_number} PR #{pr_number} "
+                            "GraphQL cross-reference"
+                        ),
+                    )
+                )
+            except ValidationError as exc:
+                raise IncompleteValidationError(
+                    f"Issue #{issue_number}: unreadable GraphQL "
+                    f"cross-reference timestamp: {exc}"
+                ) from exc
+
+        page_info = connection.get("pageInfo")
+        if not isinstance(page_info, dict):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems pageInfo "
+                "is missing"
+            )
+
+        has_next = page_info.get("hasNextPage")
+        if not isinstance(has_next, bool):
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems "
+                "hasNextPage is missing or malformed"
+            )
+
+        if not has_next:
+            break
+
+        cursor = page_info.get("endCursor")
+        if not isinstance(cursor, str) or not cursor:
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems "
+                "endCursor is missing"
+            )
+
+        if cursor in seen_cursors:
+            raise IncompleteValidationError(
+                f"Issue #{issue_number}: GraphQL timelineItems "
+                "pagination loop"
+            )
+
+        seen_cursors.add(cursor)
+        after = cursor
+
+    if not reference_times:
+        raise IncompleteValidationError(
+            f"Issue #{issue_number}: no cross-reference event found "
+            f"for PR #{pr_number}"
+        )
+
+    return reference_times
+
+
+def _issue_first_cross_reference_at(
+    repo: str,
+    issue_number: int,
+    pr_number: int,
+) -> datetime:
+    """Return the first cross-reference time, REST first, GraphQL fallback.
+
+    A REST quota rejection (403/429) says nothing about the pull request's
+    content, so it must never end the read: the GraphQL timeline spends a
+    separate budget and answers the same question. Only when both transports
+    fail is the evidence INCOMPLETE, and the diagnostic keeps the REST cause
+    so a quota error stays recognisable as a quota error.
+    """
+    try:
+        return _issue_cross_reference_at_rest(
+            repo,
+            issue_number,
+            pr_number,
+        )
+    except IncompleteValidationError as exc:
+        rest_error = str(exc)
+        print(
+            f"NOTICE Issue #{issue_number}: REST timeline read incomplete; "
+            f"degrading to GraphQL: {rest_error}"
+        )
+
+    try:
+        reference_times = _issue_cross_reference_times_graphql(
+            repo,
+            issue_number,
+            pr_number,
+        )
+    except IncompleteValidationError as graphql_error:
+        raise IncompleteValidationError(
+            f"Issue #{issue_number}: neither REST nor GraphQL could "
+            f"establish the PR #{pr_number} cross-reference; "
+            f"REST: {rest_error}; GraphQL: {graphql_error}"
+        ) from graphql_error
+
+    print(
+        f"NOTICE Issue #{issue_number}: "
+        "SESSION-EVIDENCE SOURCE: GraphQL timelineItems"
+    )
     return min(reference_times)
 
 
@@ -3274,6 +3560,103 @@ def _check_manifest_entries(
     check_12_blob_pin_integrity(ctx, manifest_path)
 
 
+_PULL_REQUEST_QUERY = """
+query PullRequestRecord($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number
+      body
+      createdAt
+      state
+      headRefOid
+      baseRefOid
+    }
+  }
+}
+"""
+
+
+def _pull_request_record_graphql(
+    repo: str,
+    pr_number: int,
+) -> dict:
+    """Read the pull-request record over GraphQL, spending a separate quota."""
+    if "/" not in repo:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    owner, name = repo.split("/", 1)
+    if not owner or not name:
+        raise IncompleteValidationError(
+            f"Invalid repository name for GraphQL lookup: {repo!r}"
+        )
+
+    data = gh_graphql(
+        _PULL_REQUEST_QUERY,
+        {
+            "owner": owner,
+            "name": name,
+            "number": pr_number,
+        },
+    )
+
+    repository = data.get("repository")
+    node = (
+        repository.get("pullRequest")
+        if isinstance(repository, dict)
+        else None
+    )
+    if not isinstance(node, dict):
+        raise IncompleteValidationError(
+            f"PR #{pr_number}: GraphQL lookup returned no Pull Request"
+        )
+
+    if node.get("number") != pr_number:
+        raise IncompleteValidationError(
+            f"PR #{pr_number}: GraphQL returned a mismatched Pull Request"
+        )
+
+    head_sha = node.get("headRefOid")
+    base_sha = node.get("baseRefOid")
+    if not isinstance(head_sha, str) or not head_sha:
+        raise IncompleteValidationError(
+            f"PR #{pr_number}: GraphQL headRefOid is missing"
+        )
+    if not isinstance(base_sha, str) or not base_sha:
+        raise IncompleteValidationError(
+            f"PR #{pr_number}: GraphQL baseRefOid is missing"
+        )
+
+    state = node.get("state")
+    return {
+        "number": pr_number,
+        "body": node.get("body") or "",
+        "created_at": node.get("createdAt"),
+        "state": state.lower() if isinstance(state, str) else state,
+        "head": {"sha": head_sha},
+        "base": {"sha": base_sha},
+    }
+
+
+def gh_pull_request(repo: str, pr_number: int) -> dict:
+    """Read the pull request from REST, degrading to GraphQL on quota errors."""
+    try:
+        return gh_api(f"/repos/{repo}/pulls/{pr_number}")
+    except IncompleteValidationError as rest_error:
+        print(
+            f"NOTICE PR #{pr_number}: REST pull request read incomplete; "
+            f"degrading to GraphQL: {rest_error}"
+        )
+
+    record = _pull_request_record_graphql(repo, pr_number)
+    print(
+        f"NOTICE PR #{pr_number}: "
+        "SESSION-EVIDENCE SOURCE: GraphQL pullRequest"
+    )
+    return record
+
+
 def _load_context(
     body_override: str | None = None,
     candidate_sha: str | None = None,
@@ -3306,7 +3689,7 @@ def _load_context(
     pr_number = int(number_text)
 
     try:
-        pr = gh_api(f"/repos/{repo}/pulls/{pr_number}")
+        pr = gh_pull_request(repo, pr_number)
     except IncompleteValidationError:
         raise
     except Exception as exc:
@@ -4083,6 +4466,16 @@ def main(argv: list[str] | None = None) -> int:
         _write_summary(verdict)
         return 0
 
+    # IncompleteValidationError subclasses ValidationError, so it must be
+    # caught first. Catching the base class here is what turned an exhausted
+    # REST quota (HTTP 403 "rate limit exceeded") into a concrete MISSING
+    # finding, sending authors to edit pull-request bodies that were correct.
+    except IncompleteValidationError as exc:
+        message = str(exc)
+        print(f"INCOMPLETE: {message}")
+        _write_summary("AI-SESSION-EVIDENCE: INCOMPLETE")
+        return 2
+
     except ValidationError as exc:
         message = str(exc)
         print(f"MISSING: {message}")
@@ -4094,9 +4487,9 @@ def main(argv: list[str] | None = None) -> int:
             f"unexpected validation error: "
             f"{type(exc).__name__}: {exc}"
         )
-        print(f"MISSING: {message}")
-        _write_summary("AI-SESSION-EVIDENCE: MISSING")
-        return 1
+        print(f"INCOMPLETE: {message}")
+        _write_summary("AI-SESSION-EVIDENCE: INCOMPLETE")
+        return 2
 
 
 if __name__ == "__main__":
