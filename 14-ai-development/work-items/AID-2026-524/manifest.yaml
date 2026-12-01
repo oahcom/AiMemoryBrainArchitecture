@@ -1,0 +1,175 @@
+schema_version: 2
+work_item_id: AID-2026-524
+title: "Correct historical inventory selection in the red required-merges audit"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change corrects how the required-merges detector selects historical
+  required-context inventories. It reads the inventory from each merge
+  commit's own tree, preserves each effective interval, and rejects ambiguous
+  or incomplete interval selection. It does not change the inventory source,
+  red-required-merges baseline, workflows, governance policy, or platform
+  branch protection, and does not add a required context or exemption.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ff14b1b39a7d55715ac5cf2070d9ca7728dc2c76"
+tracking_issue: "#1937"
+prompt_id: AID-2026-524-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-524/prompt-v1.md"
+prompt_file_blob_sha: "1dcace0ae3e5da65ace8858546f6aa5100cd9605"
+prompt_sha256: "b34a1aefbfc6809d7299aed5be9480bb7ba8ed1f8869609a43132821a17aa10a"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct historical required-context inventory selection by reading the
+    inventory from each merge commit's own tree and selecting the unique
+    interval applicable to that merge timestamp.
+  issue: "#1937"
+  issue_refs:
+    - "#1937"
+  in_scope:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "14-ai-development/work-items/AID-2026-524/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-524/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-524/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/config/main-required-contexts.json."
+    - "Do not modify scripts/ci/baselines/red-required-merges.txt."
+    - "Do not modify .github/workflows/red-required-merges.yml or .github/workflows/gates.yml."
+    - "Do not modify 14-ai-development/PR-GOVERNANCE-001.md."
+    - "Do not write branch protection or rulesets."
+    - "Do not add a required context, allowlist entry, or exemption."
+    - "Do not expand the work into unrelated governance cleanup."
+  change_boundary: >-
+    The detector reads the required-context inventory at each merge commit
+    SHA, preserves the inventory's separate effective intervals, and selects
+    exactly one interval for the merge timestamp. Zero or multiple matches
+    remain INCOMPLETE. A missing inventory file is separately recorded as
+    unrecorded evidence. Existing MISSING observation and red-ratchet semantics
+    are preserved. Only the two detector/test files and four work-item record
+    paths are in scope.
+
+evidence:
+  - >-
+    On 2026-12-01, the executor reported that
+    python -m unittest test_check_red_required_merges ran 90 tests in
+    0.039s and completed with OK.
+  - >-
+    On 2026-12-01, the executor reported that
+    python -m unittest test_failure_set_diff ran 10 tests in 0.001s
+    and completed with OK.
+  - >-
+    On 2026-12-01, the real-API smoke test using
+    --repo oahcom/AiMemoryBrainArchitecture
+    --since 2026-11-29T10:57:57Z --limit 200
+    --baseline scripts/ci/baselines/red-required-merges.txt --format text
+    reported:
+    RED_REQUIRED_MERGES_SUMMARY total=1 red=0 missing=1 baselined=0
+    new=0 supersessions=25 filtered_out_of_window=81
+    unrecorded_inventories=0; exit status 0.
+  - >-
+    Before the correction, the same scope reported:
+    RED_REQUIRED_MERGES_SUMMARY total=344 red=3 missing=341 baselined=0
+    new=3 supersessions=24 filtered_out_of_window=87; exit status 1.
+  - >-
+    The executor attributes the three historical red findings to the later
+    inventory being applied outside its effective interval. The affected
+    historical merges were PR #1802, PR #1824, and PR #1827.
+  - >-
+    The executor supplied the audit evidence references:
+    https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/46582837091
+    and https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/46582837091/job/142421406012.
+    These references are not asserted to be a new exact-Head passing run.
+  - >-
+    The executor reports that the inventory source, red-required-merges
+    baseline, named workflows, governance policy, and platform branch
+    protection were not modified.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-524/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-524/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-524/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_red_required_merges.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1937"
+    implementing_ai_session: "6b0e6bc2-2380-83ec-92ef-1ddbdaf0a21f"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-524/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-524/prompt-v1.md"
+    executed_prompt_sha256: "b34a1aefbfc6809d7299aed5be9480bb7ba8ed1f8869609a43132821a17aa10a"
+    executed_prompt_bytes: 6941
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Corrected historical inventory applicability in the red-required-merges
+    detector. The detector retrieves the required-context inventory from
+    each merge commit's own tree and selects the unique interval containing
+    that merge's merged_at timestamp. It preserves separate interval bounds
+    and context lists rather than applying a later inventory retroactively.
+
+    Zero or multiple matching intervals remain INCOMPLETE. A missing
+    inventory file is recorded separately as unrecorded evidence, while
+    other API and malformed-content failures remain fail-closed. Existing
+    MISSING observation semantics are preserved and MISSING does not
+    contribute to the red-required-merges ratchet.
+
+    The executor reports that the correction removes the three historical
+    findings for PR #1802, #1824, and #1827. The required-context inventory
+    source, red-required-merges baseline, named workflows, governance policy,
+    and platform branch protection were not modified.
+  files_changed:
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_check_red_required_merges.py"
+    - "14-ai-development/work-items/AID-2026-524/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-524/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-524/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest test_check_red_required_merges -> Ran 90 tests in 0.039s; OK"
+    - "python -m unittest test_failure_set_diff -> Ran 10 tests in 0.001s; OK"
+    - "Real-API smoke command: --repo oahcom/AiMemoryBrainArchitecture --since 2026-11-29T10:57:57Z --limit 200 --baseline scripts/ci/baselines/red-required-merges.txt --format text"
+    - "Real-API smoke result: RED_REQUIRED_MERGES_SUMMARY total=1 red=0 missing=1 baselined=0 new=0 supersessions=25 filtered_out_of_window=81 unrecorded_inventories=0; exit status 0"
+    - "Pre-fix same-scope result: RED_REQUIRED_MERGES_SUMMARY total=344 red=3 missing=341 baselined=0 new=3 supersessions=24 filtered_out_of_window=87; exit status 1"
+    - "Historical attribution: the three removed red findings were caused by later inventory contexts being applied outside their effective interval; affected PRs #1802, #1824, and #1827"
+    - "Audit evidence run: https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/46582837091"
+    - "Audit evidence job: https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/46582837091/job/142421406012"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
