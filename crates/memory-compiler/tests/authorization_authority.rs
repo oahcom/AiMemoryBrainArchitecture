@@ -42,14 +42,14 @@ fn pending_reference_propagates_authority_validation_error() {
 }
 
 #[test]
-fn issued_reference_without_durable_row_propagates_record_missing() {
+fn unbound_reference_without_issued_data_is_rejected_as_pending() {
     let db = AdmissionStore::in_memory().unwrap();
-    let missing = AuthorizationDecisionRef::issued(id("authorization-never-issued"));
+    let unbound = AuthorizationDecisionRef::issued(id("authorization-never-issued"));
     let subject = OpaqueId::new("a".repeat(64)).unwrap();
 
     assert_eq!(
-        db.validate_authorization_decision(&missing, &subject),
-        Err(AuthorizationDecisionValidationError::RecordMissing)
+        db.validate_authorization_decision(&unbound, &subject),
+        Err(AuthorizationDecisionValidationError::PendingReference)
     );
 }
 

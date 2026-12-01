@@ -157,14 +157,20 @@ def classify_primary(
     pinned_ok: bool,
     commit_reachable: bool,
     unpinned_mismatch: bool = False,
+    all_pinned: bool | None = None,
+    has_invalid_digest: bool = False,
 ) -> str:
     # This precedence is part of the public audit contract.
     if not digest_present or not implementation_present:
         return "NO_TRACE"
+    if has_invalid_digest:
+        return "DIGEST_MISMATCH"
     if not any_pin:
         return "DIGEST_UNPINNED"
     if not pinned_ok or unpinned_mismatch:
         return "DIGEST_MISMATCH"
+    if all_pinned is False:
+        return "DIGEST_UNPINNED"
     if not commit_reachable:
         return "COMMIT_UNREACHABLE"
     return "TRACEABLE"
@@ -368,9 +374,10 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
             and HEX64.fullmatch(item["digest"].lower())
         ]
 
+        has_invalid_digest = len(verified) != len(candidates)
         if not declared:
             add_finding("digest_absent")
-        elif len(verified) != len(declared):
+        if len(verified) != len(candidates) and declared:
             add_finding("digest_not_verified")
 
         head_matches: list[bool] = []
@@ -415,7 +422,7 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
                 continue
 
             has_any_pin = True
-            pin_ok = True
+            pin_ok = bytes_ok
 
             if real(candidate_blob_pin):
                 candidate_blob_bytes = read_git_blob(
@@ -464,6 +471,10 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
 
             pin_results.append(pin_ok)
 
+        all_pinned = bool(candidates) and len(verified) == len(candidates) and all(
+            real(item.get("blob_pin")) or real(item.get("commit_pin"))
+            for item in candidates
+        )
         pinned_ok = bool(has_any_pin and pin_results and all(pin_results))
         if has_any_pin and not pinned_ok:
             add_finding("digest_pinned_mismatch")
@@ -506,6 +517,8 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
             pinned_ok=pinned_ok,
             commit_reachable=commit_dimension == "REACHABLE",
             unpinned_mismatch=has_unpinned_mismatch,
+            all_pinned=all_pinned,
+            has_invalid_digest=has_invalid_digest,
         )
 
         registration_eligible = initial_registration_eligible(
@@ -524,10 +537,12 @@ def audit(root: Path, commit_ref: str, base_ref: str) -> list[dict]:
 
         if not verified:
             prompt_dimension = "ABSENT"
+        elif has_invalid_digest:
+            prompt_dimension = "UNPINNED_MISMATCH"
         elif has_any_pin:
             prompt_dimension = (
                 "PINNED_OK"
-                if pinned_ok and not has_unpinned_mismatch
+                if pinned_ok and all_pinned and not has_unpinned_mismatch
                 else "UNPINNED_MISMATCH"
             )
         elif "digest_unpinned" in findings:

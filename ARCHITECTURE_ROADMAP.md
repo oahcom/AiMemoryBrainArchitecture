@@ -12,14 +12,26 @@ Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.1
 
 ### Pillar B — Phase 1 Vertical Slice
 
-Deliver `E2E-VS-01` across four crates:
+Deliver `E2E-VS-01` through four logical pillars backed by 13 physical Crates. The physical Crate topology is authoritative and all 13 Crates remain separate workspace members.
 
-- `brain-ingress`
-- `brain-storage`
-- `brain-context`
-- `brain-adapter-sdk`
+| 逻辑支柱 | 物理 Crate | 职责 |
+|---|---|---|
+| `brain-ingress` | `crates/bmcp-protocol` | BMCP protocol definitions, schemas and protocol contracts |
+| `brain-ingress` | `crates/bmcp-server` | BMCP server and ingress request handling |
+| `brain-ingress` | `crates/memory-authorization` | Memory authorization and access control |
+| `brain-storage` | `crates/memory-storage` | Storage abstractions and storage interfaces |
+| `brain-storage` | `crates/memory-storage-sqlite` | SQLite storage backend |
+| `brain-storage` | `crates/memory-event-store` | Event-store abstractions and event persistence contracts |
+| `brain-storage` | `crates/memory-event-store-sqlite` | SQLite event-store backend |
+| `brain-storage` | `crates/memory-store` | Memory store integration and coordination |
+| `brain-context` | `crates/memory-domain` | Memory domain model and domain invariants |
+| `brain-context` | `crates/memory-compiler` | Memory compilation and transformation |
+| `brain-context` | `crates/memory-context` | Context assembly and memory context operations |
+| `brain-adapter-sdk` | `crates/agent-integration` | Agent integration and adapter SDK |
+ 
+The vertical-slice assembly and executable E2E entry point is `crates/brain-cli`. It integrates the four logical pillars and carries `E2E-VS-01`; it is not an additional logical pillar or a replacement for any of the 13 physical Crates.
 
-Prove an executable end-to-end path. Eliminate locally generated SQLite Fence sequence divergence; D remains the sole logical Fence/Cursor issuer. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `CANDIDATE` until explicitly validated and accepted.
+Prove an executable end-to-end path. Eliminate locally generated SQLite Fence sequence divergence; D remains the sole logical Fence/Cursor issuer. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` until reproducible validation evidence is available and the result is explicitly accepted. FTS5 validation is not an independent Phase 1 architectural acceptance claim.
 
 ### Pillar C — Minimal CI Governance
 
@@ -48,6 +60,8 @@ Every item must have a stable identifier, owner, status, dependencies, and evide
 - `CANDIDATE`: proposed; not yet accepted as normative.
 - `TO_VALIDATE`: specified but awaiting reproducible validation evidence.
 - `OPEN`: unresolved; no authoritative decision exists.
+
+Phase-2 evolution items are identified as `CANDIDATE (Phase-2)` and are not Phase 1 blocking items.
 
 No status may be upgraded by implementation claims alone.
 
