@@ -1,0 +1,42 @@
+work_item_id: AID-2026-801
+title: "Enforce D/I authoritative forget fence at memory-compiler publication gate"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Adds a SQLite-feature-gated D/I authoritative forget-fence publication guard and decorator in memory-compiler with fail-closed suppression and watermark checks, without altering legacy contracts or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1868"
+prompt_file: "14-ai-development/work-items/AID-2026-801/prompt-v1.md"
+prompt_sha256: "4fc0c797ff7dfaf970091c21b522c48d5544887f03bb3b2a84dfec645920e667"
+prompt_file_blob_sha: "e4e6129abd5c537037f6889984a77423cd2e5cfc"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ebd49-7e58-83ec-8dd0-e4f13bbb70a4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-801/prompt-v1.md"
+    executed_prompt_sha256: "4fc0c797ff7dfaf970091c21b522c48d5544887f03bb3b2a84dfec645920e667"
+    executed_prompt_bytes: 896
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-801/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

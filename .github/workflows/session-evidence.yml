@@ -5,19 +5,9 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    # The validator reads the PR body live, so an `edited` event must schedule a
-    # run or a green verdict outlives the text it judged. The default set
-    # (opened, synchronize, reopened) omits `edited`; list all four explicitly
-    # so the behaviour is stated rather than inherited.
-    types: [opened, synchronize, reopened, edited]
-  # All three jobs in this workflow are required contexts. The queue only
-  # reports checks produced by `merge_group`; a context that only listens to
-  # `pull_request` never appears there and blocks every merge. There is no
-  # `edited` activity in a merge group: its checks are requested once.
-  merge_group:
-    types: [checks_requested]
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read

@@ -2153,3 +2153,6 @@ mod outbox_adapter_tests {
         );
     }
 }
+
+#[cfg(feature = "sqlite")]
+pub mod authoritative_fence;

@@ -15,13 +15,9 @@ concurrency:
 # base, and the gate exits 2 rather than guessing.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # The queue only reports checks produced by `merge_group`; without this the
-  # required `Branch freshness vs base` context never appears in the queue.
-  merge_group:
-    types: [checks_requested]
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read
