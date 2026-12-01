@@ -1,0 +1,115 @@
+work_item_id: AID-2026-911
+title: "Pin applied-delivery-evidence schema closure and required surface; remove an e2e false green"
+class: ARCH
+risk: R1
+risk_rationale: >-
+  Test-only change. It adds one integration test file and replaces one assertion
+  in an existing integration test; nothing under any crates/*/src/ changes, and no
+  schema, workflow, branch-protection, or required-context change is made. The new
+  test asserts against the schema artifact that already exists on main
+  (08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json), so a
+  schema/contract drift turns it red instead of being absorbed. No canonical or
+  ratification claim is made: the 1.2.17 candidate status and
+  `canonical current version: NOT DECLARED` are left untouched.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 113b3885ac0f1a06a234a8785a64090c7400e553
+
+scope:
+  objective: >-
+    Add a conformance test for the applied-delivery-evidence schema artifact that
+    already exists on main - closed object, the 47 required fields enforced one by
+    one with the field name surfaced in the failure reason, the enum and const
+    accept/reject pairs, the two independent schema_artifact_revision /
+    schema_version axes, and both allOf conditional rules - and replace the
+    e2e_vs_01 assertion that treated "applied payload version == 1" as proof of
+    delivery with a byte-for-byte comparison against the source snapshot
+    serialization.
+  in_scope:
+    - "crates/bmcp-protocol/tests/applied_delivery_evidence_conformance.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-911/"
+  out_of_scope:
+    - "Any change under crates/*/src/, including the adapter and context snapshot implementations."
+    - "Any change to 08-bmcp-protocol/schemas/ or to protocol-index.md; the schema artifact is read, not written."
+    - "Declaring a canonical current version, ratifying the 1.2.17 candidate, or recording Owner acceptance."
+    - "Changing GitHub Actions workflows, branch protection, required contexts, or claim-ledger semantics."
+    - "Pre-existing base-branch debts (Base branch health, Required context drift, Claim authority drift, Repository hygiene)."
+  contract:
+    - >-
+      The test asserts the schema file as it exists on main; it must not be relaxed
+      to match a hand-written expectation.
+    - >-
+      Deleting any required field must fail AND name the field in the failure reason,
+      so an over-permissive validator cannot pass silently.
+    - >-
+      The e2e assertion must read the payload the adapter actually kept, not a
+      build-time intermediate value.
+    - >-
+      The four fn e2e_vs_01_* names stay unchanged.
+
+evidence: "14-ai-development/work-items/AID-2026-911/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-911/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-911/session-evidence.md"
+    relationship: evidence
+  - path: "crates/bmcp-protocol/tests/applied_delivery_evidence_conformance.rs"
+    relationship: code
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+
+session_evidence:
+  - role: IMPLEMENTATION
+    issue_refs: []
+    implementing_ai_session: "6b0ef7b0-080c-83e8-b969-9f8672daf261"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-911/prompt-v1.md"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-911/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-911/prompt-v1.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side test and PR-body output; operator session copied replies verbatim and ran the workspace commands"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    crates/bmcp-protocol/tests/applied_delivery_evidence_conformance.rs adds nine
+    tests over the applied-delivery-evidence schema artifact: additionalProperties
+    closure, the 47 required fields each deleted individually with its name required
+    in the failure reason, three enum sets and two consts in both directions, the
+    schema_artifact_revision vs schema_version axis separation, and both allOf
+    conditional rules. crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs now compares
+    the payload kept by the adapter against the source snapshot serialization. Exact
+    head CI, independent review, and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/bmcp-protocol/tests/applied_delivery_evidence_conformance.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-911/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-911/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-911/manifest.yaml"
+  tests:
+    - "PASS: cargo test -p bmcp-protocol --test applied_delivery_evidence_conformance - 9 passed, 0 failed, 0 ignored, exit 0."
+    - "PASS: cargo test -p brain-cli --test e2e_vs_01_vertical_slice - 4 passed, 0 failed, 0 ignored, exit 0."
+    - "PASS: cargo test --workspace --no-fail-fast - 76 suites, 964 passed, 0 failed, 0 ignored, exit 0."
+    - "PASS: cargo clippy -p bmcp-protocol -p brain-cli --all-targets -- -D warnings - exit 0."
+    - "PASS: cargo fmt --all --check - empty diff, exit 0."
+    - "NOT_RECORDED: exact-head GitHub Actions result."
+    - "NOT_RECORDED: independent exact-HEAD review."
