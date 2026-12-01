@@ -1,18 +1,59 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use memory_domain::OpaqueId;
+use memory_domain::{IssuerId, OpaqueId};
 
 use crate::{PermissionEpoch, Timestamp};
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct PolicyDomain(pub OpaqueId);
+/// Authoritative partition key for permission epochs and invalidation
+/// sequences: one tenant, one grant domain, one issuing authority.
+///
+/// All three dimensions participate in equality and hashing, so a domain that
+/// differs in any one of them never shares a partition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PolicyDomain {
+    pub tenant: OpaqueId,
+    pub grant_domain: OpaqueId,
+    pub issuer: IssuerId,
+}
+
+impl PolicyDomain {
+    pub fn new(tenant: OpaqueId, grant_domain: OpaqueId, issuer: IssuerId) -> Self {
+        Self {
+            tenant,
+            grant_domain,
+            issuer,
+        }
+    }
+}
+
+impl std::hash::Hash for PolicyDomain {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.tenant.hash(state);
+        self.grant_domain.hash(state);
+        self.issuer.as_str().hash(state);
+    }
+}
+
+/// Monotonic per-domain invalidation sequence number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct InvalidationSeq(u64);
+
+impl InvalidationSeq {
+    pub const fn new(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidationEvent {
     pub domain: PolicyDomain,
     pub epoch: PermissionEpoch,
-    pub sequence: u64,
+    pub sequence: InvalidationSeq,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,14 +76,13 @@ pub enum CurrencyAssessment {
 #[derive(Debug, Clone)]
 struct DomainState {
     epoch: PermissionEpoch,
-    sequence: u64,
+    sequence: InvalidationSeq,
+    last_timestamp: Option<Timestamp>,
 }
 
 #[derive(Debug, Default)]
 struct RegistryState {
-    domains: HashMap<String, DomainState>,
-    high_water_mark: u64,
-    last_timestamp: Option<Timestamp>,
+    domains: HashMap<PolicyDomain, DomainState>,
 }
 
 #[derive(Debug, Default)]
@@ -64,17 +104,17 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let key = domain.0.as_str().to_owned();
 
-        if state.domains.contains_key(&key) {
+        if state.domains.contains_key(&domain) {
             return Err(EpochError::Regression);
         }
 
         state.domains.insert(
-            key,
+            domain,
             DomainState {
                 epoch: initial_epoch,
-                sequence: 0,
+                sequence: InvalidationSeq::new(0),
+                last_timestamp: None,
             },
         );
         Ok(())
@@ -85,8 +125,10 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let key = event.domain.0.as_str().to_owned();
-        let current = state.domains.get(&key).ok_or(EpochError::UnknownDomain)?;
+        let current = state
+            .domains
+            .get_mut(&event.domain)
+            .ok_or(EpochError::UnknownDomain)?;
 
         if event.epoch.value() <= current.epoch.value() {
             return Err(EpochError::Regression);
@@ -94,17 +136,12 @@ impl PermissionEpochRegistry {
         if event.sequence <= current.sequence {
             return Err(EpochError::Regression);
         }
-        if event.sequence != current.sequence.saturating_add(1) {
+        if event.sequence.get() != current.sequence.get().saturating_add(1) {
             return Err(EpochError::SequenceGap);
         }
 
-        let current = state
-            .domains
-            .get_mut(&key)
-            .ok_or(EpochError::UnknownDomain)?;
         current.epoch = event.epoch;
         current.sequence = event.sequence;
-        state.high_water_mark = state.high_water_mark.max(event.sequence);
         Ok(())
     }
 
@@ -115,16 +152,41 @@ impl PermissionEpochRegistry {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state
             .domains
-            .get(domain.0.as_str())
+            .get(domain)
             .map(|entry| entry.epoch)
             .ok_or(EpochError::UnknownDomain)
     }
 
+    /// Returns the authoritative `(epoch, sequence)` pair for one partition.
+    ///
+    /// An unregistered domain is never answered with zeroes or another
+    /// domain's watermark.
+    pub fn watermark(
+        &self,
+        domain: &PolicyDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), EpochError> {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state
+            .domains
+            .get(domain)
+            .map(|entry| (entry.epoch, entry.sequence))
+            .ok_or(EpochError::UnknownDomain)
+    }
+
+    /// Largest sequence observed across all partitions. This is a global
+    /// statistic; use [`Self::watermark`] for per-domain checks.
     pub fn high_water_mark(&self) -> u64 {
         self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .high_water_mark
+            .domains
+            .values()
+            .map(|entry| entry.sequence.get())
+            .max()
+            .unwrap_or(0)
     }
 
     pub fn assess_currency(
@@ -141,6 +203,9 @@ impl PermissionEpochRegistry {
         }
     }
 
+    /// Rechecks linearization for one partition. Clock regression state is
+    /// tracked per domain, so a regression in one partition cannot poison
+    /// another.
     pub fn recheck_linearization(
         &self,
         domain: &PolicyDomain,
@@ -151,8 +216,12 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let current = state
+            .domains
+            .get_mut(domain)
+            .ok_or(EpochError::UnknownDomain)?;
 
-        if state
+        if current
             .last_timestamp
             .as_ref()
             .is_some_and(|previous| timestamp < *previous)
@@ -160,17 +229,11 @@ impl PermissionEpochRegistry {
             return Err(EpochError::ClockRegression);
         }
 
-        let current = state
-            .domains
-            .get(domain.0.as_str())
-            .ok_or(EpochError::UnknownDomain)?
-            .epoch;
-
-        if current != observed_epoch {
+        if current.epoch != observed_epoch {
             return Err(EpochError::LinearizationStale);
         }
 
-        state.last_timestamp = Some(timestamp);
+        current.last_timestamp = Some(timestamp);
         Ok(())
     }
 }
@@ -178,35 +241,56 @@ impl PermissionEpochRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use memory_domain::I_DEV_BASELINE_ISSUER;
 
-    fn domain(value: &str) -> PolicyDomain {
-        PolicyDomain(OpaqueId::new(value).unwrap())
+    const TEST_TENANT: &str = "tenant-test";
+    const TEST_GRANT_DOMAIN: &str = "grant-domain-test";
+    const TEST_ISSUER: &str = I_DEV_BASELINE_ISSUER;
+
+    fn opaque(value: &str) -> OpaqueId {
+        OpaqueId::new(value).unwrap()
     }
 
-    fn registry_with_domain(value: &str) -> (PermissionEpochRegistry, PolicyDomain) {
+    fn issuer(value: &str) -> IssuerId {
+        IssuerId::new(value).unwrap()
+    }
+
+    fn domain(tenant: &str, grant_domain: &str, issuer_id: &str) -> PolicyDomain {
+        PolicyDomain::new(opaque(tenant), opaque(grant_domain), issuer(issuer_id))
+    }
+
+    fn test_domain() -> PolicyDomain {
+        domain(TEST_TENANT, TEST_GRANT_DOMAIN, TEST_ISSUER)
+    }
+
+    fn registry_with_domain() -> (PermissionEpochRegistry, PolicyDomain) {
         let registry = PermissionEpochRegistry::new();
-        let domain = domain(value);
+        let domain = test_domain();
         registry
             .register_domain(domain.clone(), PermissionEpoch::new(1))
             .unwrap();
         (registry, domain)
     }
 
+    fn ts(value: &str) -> Timestamp {
+        Timestamp::new(value).unwrap()
+    }
+
     #[test]
     fn epoch_advance_is_monotonic_and_rejects_regression() {
-        let (registry, domain) = registry_with_domain("policy-a");
+        let (registry, domain) = registry_with_domain();
         registry
             .advance_epoch(InvalidationEvent {
                 domain: domain.clone(),
                 epoch: PermissionEpoch::new(2),
-                sequence: 1,
+                sequence: InvalidationSeq::new(1),
             })
             .unwrap();
         assert_eq!(
             registry.advance_epoch(InvalidationEvent {
                 domain,
                 epoch: PermissionEpoch::new(1),
-                sequence: 2,
+                sequence: InvalidationSeq::new(2),
             }),
             Err(EpochError::Regression)
         );
@@ -214,8 +298,8 @@ mod tests {
 
     #[test]
     fn epoch_domains_are_isolated() {
-        let (registry, first) = registry_with_domain("policy-a");
-        let second = domain("policy-b");
+        let (registry, first) = registry_with_domain();
+        let second = domain(TEST_TENANT, "grant-domain-other", TEST_ISSUER);
         registry
             .register_domain(second.clone(), PermissionEpoch::new(7))
             .unwrap();
@@ -223,7 +307,7 @@ mod tests {
             .advance_epoch(InvalidationEvent {
                 domain: first,
                 epoch: PermissionEpoch::new(2),
-                sequence: 1,
+                sequence: InvalidationSeq::new(1),
             })
             .unwrap();
         assert_eq!(registry.current_epoch(&second).unwrap().value(), 7);
@@ -231,12 +315,12 @@ mod tests {
 
     #[test]
     fn epoch_high_water_mark_tracks_largest_sequence() {
-        let (registry, domain) = registry_with_domain("policy-a");
+        let (registry, domain) = registry_with_domain();
         registry
             .advance_epoch(InvalidationEvent {
                 domain,
                 epoch: PermissionEpoch::new(2),
-                sequence: 1,
+                sequence: InvalidationSeq::new(1),
             })
             .unwrap();
         assert_eq!(registry.high_water_mark(), 1);
@@ -244,12 +328,12 @@ mod tests {
 
     #[test]
     fn epoch_sequence_must_be_contiguous() {
-        let (registry, domain) = registry_with_domain("policy-a");
+        let (registry, domain) = registry_with_domain();
         assert_eq!(
             registry.advance_epoch(InvalidationEvent {
                 domain,
                 epoch: PermissionEpoch::new(2),
-                sequence: 2,
+                sequence: InvalidationSeq::new(2),
             }),
             Err(EpochError::SequenceGap)
         );
@@ -259,19 +343,19 @@ mod tests {
     fn epoch_partition_gap_is_indeterminate_for_unknown_domain() {
         let registry = PermissionEpochRegistry::new();
         assert_eq!(
-            registry.assess_currency(&domain("missing"), PermissionEpoch::new(1)),
+            registry.assess_currency(&test_domain(), PermissionEpoch::new(1)),
             CurrencyAssessment::Indeterminate(EpochError::UnknownDomain)
         );
     }
 
     #[test]
     fn epoch_linearization_rechecks_current_epoch() {
-        let (registry, domain) = registry_with_domain("policy-a");
+        let (registry, domain) = registry_with_domain();
         assert_eq!(
             registry.recheck_linearization(
                 &domain,
                 PermissionEpoch::new(1),
-                Timestamp::new("2026-01-01T00:00:00Z").unwrap(),
+                ts("2026-01-01T00:00:00Z")
             ),
             Ok(())
         );
@@ -279,7 +363,7 @@ mod tests {
             registry.recheck_linearization(
                 &domain,
                 PermissionEpoch::new(2),
-                Timestamp::new("2026-01-01T00:00:01Z").unwrap(),
+                ts("2026-01-01T00:00:01Z")
             ),
             Err(EpochError::LinearizationStale)
         );
@@ -287,19 +371,15 @@ mod tests {
 
     #[test]
     fn epoch_clock_regression_is_rejected() {
-        let (registry, domain) = registry_with_domain("policy-a");
+        let (registry, domain) = registry_with_domain();
         registry
-            .recheck_linearization(
-                &domain,
-                PermissionEpoch::new(1),
-                Timestamp::new("2026-01-01T00:00:02Z").unwrap(),
-            )
+            .recheck_linearization(&domain, PermissionEpoch::new(1), ts("2026-01-01T00:00:02Z"))
             .unwrap();
         assert_eq!(
             registry.recheck_linearization(
                 &domain,
                 PermissionEpoch::new(1),
-                Timestamp::new("2026-01-01T00:00:01Z").unwrap(),
+                ts("2026-01-01T00:00:01Z")
             ),
             Err(EpochError::ClockRegression)
         );
@@ -314,7 +394,7 @@ mod tests {
         let mut workers = Vec::new();
 
         for index in 0..4 {
-            let domain = domain(&format!("policy-{index}"));
+            let domain = domain(TEST_TENANT, &format!("grant-domain-{index}"), TEST_ISSUER);
             registry
                 .register_domain(domain.clone(), PermissionEpoch::new(1))
                 .unwrap();
@@ -324,7 +404,7 @@ mod tests {
                     .advance_epoch(InvalidationEvent {
                         domain,
                         epoch: PermissionEpoch::new(2),
-                        sequence: 1,
+                        sequence: InvalidationSeq::new(1),
                     })
                     .unwrap();
             }));
@@ -334,5 +414,281 @@ mod tests {
             worker.join().unwrap();
         }
         assert_eq!(registry.high_water_mark(), 1);
+    }
+
+    // ---------------------------------------------------------------------
+    // Three-dimensional partition semantics
+    // ---------------------------------------------------------------------
+
+    #[test]
+    fn epoch_tenant_dimension_partitions_domains() {
+        let first = test_domain();
+        let other_tenant = domain("tenant-other", TEST_GRANT_DOMAIN, TEST_ISSUER);
+        assert_ne!(first, other_tenant);
+
+        let registry = PermissionEpochRegistry::new();
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(other_tenant.clone(), PermissionEpoch::new(5))
+            .unwrap();
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: first,
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
+
+        assert_eq!(registry.current_epoch(&other_tenant).unwrap().value(), 5);
+        assert_eq!(
+            registry.watermark(&other_tenant).unwrap().1,
+            InvalidationSeq::new(0)
+        );
+    }
+
+    #[test]
+    fn epoch_grant_domain_dimension_partitions_domains() {
+        let first = test_domain();
+        let other_grant = domain(TEST_TENANT, "grant-domain-other", TEST_ISSUER);
+        assert_ne!(first, other_grant);
+
+        let registry = PermissionEpochRegistry::new();
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(other_grant.clone(), PermissionEpoch::new(3))
+            .unwrap();
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: other_grant.clone(),
+                epoch: PermissionEpoch::new(4),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
+
+        assert_eq!(
+            registry.watermark(&first).unwrap(),
+            (PermissionEpoch::new(1), InvalidationSeq::new(0))
+        );
+    }
+
+    #[test]
+    fn epoch_issuer_dimension_partitions_domains() {
+        let first = test_domain();
+        let other_issuer = domain(TEST_TENANT, TEST_GRANT_DOMAIN, "issuer-other");
+        assert_ne!(first, other_issuer);
+
+        // Same tenant and grant domain, different issuer: distinct partitions
+        // under separate keys and, consequently, separate sequence streams.
+        let registry = PermissionEpochRegistry::new();
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(other_issuer.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: first.clone(),
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
+
+        assert_eq!(
+            registry.watermark(&other_issuer).unwrap(),
+            (PermissionEpoch::new(1), InvalidationSeq::new(0))
+        );
+        assert_eq!(
+            registry.watermark(&first).unwrap(),
+            (PermissionEpoch::new(2), InvalidationSeq::new(1))
+        );
+    }
+
+    #[test]
+    fn epoch_watermark_rejects_unregistered_domain() {
+        let (registry, _) = registry_with_domain();
+        let missing = domain("tenant-missing", TEST_GRANT_DOMAIN, TEST_ISSUER);
+        assert_eq!(registry.watermark(&missing), Err(EpochError::UnknownDomain));
+    }
+
+    #[test]
+    fn epoch_sequences_are_monotonic_per_domain_and_gaps_fail_closed() {
+        let registry = PermissionEpochRegistry::new();
+        let first = test_domain();
+        let second = domain(TEST_TENANT, "grant-domain-second", TEST_ISSUER);
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(second.clone(), PermissionEpoch::new(1))
+            .unwrap();
+
+        for (epoch, sequence) in [(2, 1), (3, 2)] {
+            registry
+                .advance_epoch(InvalidationEvent {
+                    domain: first.clone(),
+                    epoch: PermissionEpoch::new(epoch),
+                    sequence: InvalidationSeq::new(sequence),
+                })
+                .unwrap();
+        }
+
+        // A gap in one domain is refused without touching the other domain,
+        // whose independent stream still starts at one.
+        assert_eq!(
+            registry.advance_epoch(InvalidationEvent {
+                domain: first.clone(),
+                epoch: PermissionEpoch::new(4),
+                sequence: InvalidationSeq::new(4),
+            }),
+            Err(EpochError::SequenceGap)
+        );
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: second.clone(),
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
+
+        assert_eq!(
+            registry.watermark(&first).unwrap(),
+            (PermissionEpoch::new(3), InvalidationSeq::new(2))
+        );
+        assert_eq!(
+            registry.watermark(&second).unwrap(),
+            (PermissionEpoch::new(2), InvalidationSeq::new(1))
+        );
+    }
+
+    #[test]
+    fn epoch_clock_regression_does_not_leak_across_domains() {
+        let registry = PermissionEpochRegistry::new();
+        let first = test_domain();
+        let second = domain(TEST_TENANT, "grant-domain-second", TEST_ISSUER);
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(second.clone(), PermissionEpoch::new(1))
+            .unwrap();
+
+        registry
+            .recheck_linearization(&first, PermissionEpoch::new(1), ts("2026-01-01T00:00:05Z"))
+            .unwrap();
+        assert_eq!(
+            registry.recheck_linearization(
+                &first,
+                PermissionEpoch::new(1),
+                ts("2026-01-01T00:00:04Z")
+            ),
+            Err(EpochError::ClockRegression)
+        );
+
+        // The second domain has its own clock: an earlier timestamp is not a
+        // regression there.
+        assert_eq!(
+            registry.recheck_linearization(
+                &second,
+                PermissionEpoch::new(1),
+                ts("2026-01-01T00:00:01Z")
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            registry.recheck_linearization(
+                &second,
+                PermissionEpoch::new(1),
+                ts("2026-01-01T00:00:02Z")
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn epoch_clock_regression_is_isolated_to_its_own_history() {
+        let registry = PermissionEpochRegistry::new();
+        let first = test_domain();
+        let second = domain(TEST_TENANT, "grant-domain-second", TEST_ISSUER);
+        registry
+            .register_domain(first.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .register_domain(second.clone(), PermissionEpoch::new(1))
+            .unwrap();
+
+        // First domain advances far ahead, second stays at an older instant.
+        registry
+            .recheck_linearization(&first, PermissionEpoch::new(1), ts("2026-06-01T00:00:00Z"))
+            .unwrap();
+        registry
+            .recheck_linearization(&second, PermissionEpoch::new(1), ts("2026-01-01T00:00:00Z"))
+            .unwrap();
+
+        // The old global clock would reject the first domain here; the
+        // per-domain clock must accept it, and vice versa.
+        assert_eq!(
+            registry.recheck_linearization(
+                &second,
+                PermissionEpoch::new(1),
+                ts("2026-02-01T00:00:00Z")
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            registry.recheck_linearization(
+                &first,
+                PermissionEpoch::new(1),
+                ts("2026-07-01T00:00:00Z")
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            registry.recheck_linearization(
+                &second,
+                PermissionEpoch::new(1),
+                ts("2026-01-15T00:00:00Z")
+            ),
+            Err(EpochError::ClockRegression)
+        );
+    }
+
+    #[test]
+    fn epoch_invalidation_seq_roundtrips_and_orders() {
+        assert_eq!(InvalidationSeq::new(42).get(), 42);
+
+        let mut values = [
+            InvalidationSeq::new(3),
+            InvalidationSeq::new(1),
+            InvalidationSeq::new(2),
+        ];
+        values.sort();
+        assert_eq!(
+            values,
+            [
+                InvalidationSeq::new(1),
+                InvalidationSeq::new(2),
+                InvalidationSeq::new(3)
+            ]
+        );
+        assert!(InvalidationSeq::new(1) < InvalidationSeq::new(2));
+
+        let copied = values[0];
+        assert_eq!(copied, InvalidationSeq::new(1));
+    }
+
+    #[test]
+    fn epoch_invalidation_event_carries_typed_sequence() {
+        let event = InvalidationEvent {
+            domain: test_domain(),
+            epoch: PermissionEpoch::new(2),
+            sequence: InvalidationSeq::new(1),
+        };
+        assert_eq!(event.sequence.get(), 1);
+        assert_eq!(event.domain, test_domain());
     }
 }
