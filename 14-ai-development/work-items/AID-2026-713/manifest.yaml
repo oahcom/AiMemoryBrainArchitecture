@@ -1,0 +1,37 @@
+work_item_id: AID-2026-713
+title: "E2E-VS-01 brain-cli vertical-slice command buildability fixes and evidence"
+class: FEATURE/CRATES
+risk: R2
+risk_rationale: "The changes affect brain-cli compilation and static-check correctness within an existing end-to-end vertical slice. The command implementation is pre-existing; the session makes two narrowly scoped import corrections and records local verification. No governance configuration or CI policy changes are included."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+scope:
+  objective: "Correct two compilation/static-check issues in the existing E2E-VS-01 brain-cli implementation and record reproducible local build and test measurements for PR #1984."
+  in_scope: ["Import ContextDeliveryAdapter for FileContextDeliveryAdapter::applied_snapshot.", "Remove the unused PayloadEventStoreExt import.", "Record local formatting, test, clippy, and cargo-check measurements.", "Correct the inaccurate local compilation limitation statement."]
+  out_of_scope: ["Rewriting the existing E2E-VS-01 command or its five-hop implementation.", "Changing the two existing PR integration tests.", "Changing CI or repository governance configuration.", "Claiming SC coverage, CI success, independent review, Owner acceptance, or merge."]
+  contract: ["Preserve the existing domain -> store -> compiler -> context -> cli execution contract, including persisted-state assertions and nonzero failure behavior.", "Record only locally observed command results and distinguish PR-owned tests from tests inherited from main through PR #1922 (AID-2026-560)."]
+evidence: "14-ai-development/work-items/AID-2026-713/session-evidence.md"
+documentation:
+  - {path: "crates/brain-cli/src/e2e_vs_01.rs", relationship: implementation}
+  - {path: "crates/brain-cli/tests/e2e_vs_01.rs", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-713/prompt-v1.md", relationship: reference}
+session_evidence:
+  - {role: IMPLEMENTER, issue_refs: [], implementing_ai_session: NOT_RECORDED, executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md", executed_prompt_sha256: 526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708, executed_prompt_bytes: 9622, executed_prompt_provenance: NOT_VERIFIED, session_reference_status: NOT_RECORDED, session_evidence_ref: "14-ai-development/work-items/AID-2026-713/session-evidence.md"}
+prompt_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
+prompt_sha256: 526a8acc85a5d167889990aa1dc49bbb6d5792d0a2c72aaa2ceba52dd784f708
+prompt_file_blob_sha: 5406b079dc08da023b00bdff18191995bb147c9c
+prompt_commit_trace_initial_registration: true
+review: {required: true, status: PENDING, implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identifier NOT_RECORDED; original prompt provenance NOT_VERIFIED", reviewer_identity: NOT_ASSIGNED, evidence_refs: [], blocker_reason: null, exception_ref: null, reviewed_base_sha: null, reviewed_head_sha: null}
+implementation:
+  status: IN_PROGRESS
+  summary: "Fixed the missing ContextDeliveryAdapter trait import and removed the unused PayloadEventStoreExt import in the existing E2E-VS-01 implementation. Recorded successful local formatting, 33 tests, clippy, and cargo-check measurements using the real WinGet gcc toolchain and a dedicated target directory."
+  files_changed: ["crates/brain-cli/src/e2e_vs_01.rs", "crates/brain-cli/src/main.rs", "crates/brain-cli/tests/e2e_vs_01.rs"]
+  tests: ['PASS: cargo fmt --all --check — exit=0.', 'PASS: cargo test -p brain-cli — exit=0; 13 test binaries, 33 passed, 0 failed, 0 ignored.', 'PASS: cargo clippy -p brain-cli --all-targets -- -D warnings — exit=0.', 'PASS: python -X utf8 D:\code\opencode-supervisor\oc_tools.py cargo-check --test -p brain-cli — exit=0.', 'PASS: PR-owned e2e_vs_01_reports_all_successful_hops and e2e_vs_01_budget_failure_never_emits_success — both ok.', 'NOT_RECORDED: GitHub CI and required-context results.']
