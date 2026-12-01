@@ -137,6 +137,16 @@
       "message_contains": "owner_snapshot_ref",
       "message_type": "COC_RECOVERY_CUTOFF_BATCH"
     },
+    "neg_owner_high_waters_leaf_extra_property.json": {
+      "keyword": "additionalProperties",
+      "pointer": [
+        "owner_snapshots",
+        "I",
+        "owner_specific_high_waters"
+      ],
+      "message_contains": "zz_leaf_probe",
+      "message_type": "COC_RECOVERY_CUTOFF_BATCH"
+    },
     "neg_batch_missing_owner_snapshot_c.json": {
       "keyword": "required",
       "pointer": [
