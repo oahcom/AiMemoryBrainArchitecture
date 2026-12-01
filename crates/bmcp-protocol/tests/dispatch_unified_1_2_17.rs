@@ -1,10 +1,10 @@
 use bmcp_protocol::parse_dispatch;
 use bmcp_protocol::unified_1_2_17::{
-    specs::{BranchSpec, Trigger, BRANCHES, ENVELOPE_FIELDS},
+    specs::{BranchSpec, Trigger, BRANCHES, DECLARED_TYPES, ENVELOPE_FIELDS},
     Unified1217Error,
 };
 use bmcp_protocol::{DispatchError, DispatchMessage, DispatchValidationState};
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 fn set_string(object: &mut Map<String, Value>, field: &str, value: &str) {
     object.insert(field.to_owned(), Value::String(value.to_owned()));
@@ -46,6 +46,14 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
 
     for (field, allowed) in spec.enums {
         set_string(&mut object, field, allowed[0]);
+    }
+
+    for rule in ENVELOPE_FIELDS {
+        if let Some(allowed) = rule.allowed {
+            if let Some(first) = allowed.first() {
+                set_string(&mut object, rule.field, first);
+            }
+        }
     }
 
     loop {
@@ -109,6 +117,39 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
 
         if let Some(pattern) = rule.pattern {
             set_string(&mut object, rule.field, pattern_sample(pattern));
+        }
+    }
+
+    for (field, value_type, nullable) in DECLARED_TYPES {
+        if !spec.declared.contains(field) {
+            continue;
+        }
+
+        let valid = object.get(*field).is_some_and(|value| {
+            match (*value_type, value) {
+                ("object", Value::Object(_)) => true,
+                ("array", Value::Array(_)) => true,
+                ("string", Value::String(_)) => true,
+                ("integer", Value::Number(n)) => n.is_i64(),
+                ("number", Value::Number(_)) => true,
+                ("boolean", Value::Bool(_)) => true,
+                ("null", Value::Null) => true,
+                (_, Value::Null) if *nullable => true,
+                _ => false,
+            }
+        });
+
+        if !valid {
+            let sample = match *value_type {
+                "object" => json!({}),
+                "array" => json!([]),
+                "string" => json!("fixture"),
+                "integer" | "number" => json!(0),
+                "boolean" => json!(false),
+                "null" => Value::Null,
+                _ => json!("fixture"),
+            };
+            object.insert((*field).to_owned(), sample);
         }
     }
 

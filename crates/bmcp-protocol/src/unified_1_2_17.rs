@@ -206,6 +206,54 @@ fn validate_envelope_fields(
                 });
             }
         }
+
+        if let Some(allowed) = rule.allowed {
+            let matches = value
+                .as_str()
+                .is_some_and(|actual| allowed.contains(&actual));
+
+            if !matches {
+                return Err(Unified1217Error::EnumMismatch {
+                    field: rule.field,
+                    allowed,
+                    actual: value.to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_declared_types(
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), Unified1217Error> {
+    for (field, expected, nullable) in specs::DECLARED_TYPES {
+        let Some(value) = object.get(*field) else {
+            continue;
+        };
+
+        if *nullable && value.is_null() {
+            continue;
+        }
+
+        let matches = match *expected {
+            "array" => value.is_array(),
+            "object" => value.is_object(),
+            "integer" => value
+                .as_f64()
+                .is_some_and(|number| number.fract() == 0.0),
+            "boolean" => value.is_boolean(),
+            _ => false,
+        };
+
+        if !matches {
+            return Err(Unified1217Error::FieldTypeMismatch {
+                field,
+                expected,
+                actual: json_type_name(value),
+            });
+        }
     }
 
     Ok(())
@@ -251,6 +299,8 @@ pub fn validate_unified_1_2_17_envelope_report(
     }
 
     validate_envelope_fields(object)?;
+
+    validate_declared_types(object)?;
 
     for (field, allowed) in spec.enums {
         let actual = object.get(*field).and_then(Value::as_str).unwrap_or("");

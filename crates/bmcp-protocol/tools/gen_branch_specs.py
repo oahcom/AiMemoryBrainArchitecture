@@ -103,13 +103,14 @@ def resolve_envelope_rule(field, rule, defs):
             raise SystemExit("unknown envelope property ref: %s" % ref)
 
         definition = defs[definition_name]
-        for key in ("const", "type", "pattern"):
+        for key in ("const", "type", "pattern", "enum"):
             if key in definition:
                 resolved.setdefault(key, definition[key])
 
     const_value = resolved.get("const")
     type_name = resolved.get("type")
     pattern = resolved.get("pattern")
+    allowed = resolved.get("enum")
 
     if const_value is not None and not isinstance(const_value, str):
         raise SystemExit(
@@ -126,11 +127,20 @@ def resolve_envelope_rule(field, rule, defs):
             "unsupported envelope pattern for %s: %r" % (field, pattern)
         )
 
+    if allowed is not None and (
+        not isinstance(allowed, list)
+        or not all(isinstance(value, str) for value in allowed)
+    ):
+        raise SystemExit(
+            "unsupported envelope enum for %s: %r" % (field, allowed)
+        )
+
     return {
         "field": field,
         "const": const_value,
         "type": type_name,
         "pattern": pattern,
+        "allowed": allowed,
     }
 
 
@@ -140,7 +150,7 @@ def collect_envelope_fields(envelope, defs):
         resolved = resolve_envelope_rule(field, rule, defs)
         if any(
             resolved[key] is not None
-            for key in ("const", "type", "pattern")
+            for key in ("const", "type", "pattern", "allowed")
         ):
             fields.append(resolved)
     return fields
@@ -161,11 +171,97 @@ def render_envelope_fields(fields):
             }[key]
 
             rendered = "None" if value is None else "Some(%s)" % rust_str(value)
+            lines.append("        %s: %s,\n" % (rust_field, rendered))
+
+        allowed = rule["allowed"]
+        if allowed is None:
+            lines.append("        allowed: None,\n")
+        else:
             lines.append(
-                "        %s: %s,\n" % (rust_field, rendered)
+                "        allowed: Some(%s),\n"
+                % rust_list([rust_str(v) for v in allowed], 12)
             )
 
         lines.append("    },\n")
+
+    lines.append("];\n\n")
+    return "".join(lines)
+
+
+def collect_declared_types(branches):
+    """Collect consistent inline property types across all branches."""
+    seen = {}
+
+    for branch in branches:
+        inline = [
+            part
+            for part in branch["allOf"][1:]
+            if "required" in part or "properties" in part
+        ]
+
+        for part in inline:
+            for field, rule in (part.get("properties") or {}).items():
+                raw_type = rule.get("type")
+                if raw_type is None:
+                    continue
+
+                if isinstance(raw_type, str):
+                    types = {raw_type}
+                elif (
+                    isinstance(raw_type, list)
+                    and raw_type
+                    and all(isinstance(item, str) for item in raw_type)
+                ):
+                    types = set(raw_type)
+                else:
+                    raise SystemExit(
+                        "unsupported declared type for %s: %r"
+                        % (field, raw_type)
+                    )
+
+                nullable = "null" in types
+                non_null_types = types - {"null"}
+
+                if len(non_null_types) > 1:
+                    raise SystemExit(
+                        "unsupported multi-type declaration for %s: %r"
+                        % (field, raw_type)
+                    )
+
+                signature = (frozenset(non_null_types), nullable)
+
+                previous = seen.get(field)
+                if previous is not None and previous != signature:
+                    raise SystemExit(
+                        "declared type varies across branches for %s: %r vs %r"
+                        % (field, previous, signature)
+                    )
+
+                seen[field] = signature
+
+    supported = {"array", "object", "integer", "boolean"}
+
+    return [
+        (field, next(iter(types)), nullable)
+        for field, (types, nullable) in seen.items()
+        if len(types) == 1 and next(iter(types)) in supported
+    ]
+
+
+def render_declared_types(types):
+    lines = [
+        "pub static DECLARED_TYPES: &[(&'static str, &'static str, bool)] = &[\n"
+    ]
+
+    for field, type_name, nullable in types:
+        lines.append(
+            "    (%s, %s, %s),\n"
+            % (
+                rust_str(field),
+                rust_str(type_name),
+                "true" if nullable else "false",
+            )
+        )
 
     lines.append("];\n\n")
     return "".join(lines)
@@ -201,6 +297,7 @@ def main():
     lines.append("    pub const_value: Option<&'static str>,\n")
     lines.append("    pub type_name: Option<&'static str>,\n")
     lines.append("    pub pattern: Option<&'static str>,\n")
+    lines.append("    pub allowed: Option<&'static [&'static str]>,\n")
     lines.append("}\n\n")
 
     lines.append("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\n")
@@ -369,6 +466,7 @@ def main():
         branch_blocks.append("".join(block))
 
     lines.append(render_envelope_fields(seen_envelope_fields or []))
+    lines.append(render_declared_types(collect_declared_types(schema["oneOf"])))
     lines.append("pub static BRANCHES: &[BranchSpec] = &[\n")
     lines.extend(branch_blocks)
     lines.append("];\n")
