@@ -1,0 +1,153 @@
+work_item_id: AID-2026-602
+title: "Remove locally minted authority sequences from SQLite authoritative Fence projections"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "This work changes the SQLite authoritative Forget Fence implementation to enforce D as the sole issuer of logical Fence generation and commit cursor values, removes locally maintained global authority watermarks, and makes restore coverage namespace-specific. It changes persistent schema migration and restore admission behavior, so authority, compatibility, and recovery errors have architectural impact. The normative storage consistency contract is unchanged and remains authoritative."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#1874"
+
+prompt_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+prompt_sha256: "c9284e819620cd4048eadde433c26e43eb5464d83ac36163693c32b694daddfa"
+prompt_file_blob_sha: "8cc3cd37478a3ad11b31ba16c42a8e5274666c56"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "Enforce D as the only accepted issuer of logical authoritative Fence generation and commit cursor projections."
+    - "Add explicit issuer identity to AuthoritativeFenceProjection and reject non-D projection inputs."
+    - "Remove AuthorityWatermarks, authority_watermarks(), read_watermarks(), and the authority_watermarks SQLite table."
+    - "Persist D-issued projection values without independently generating or advancing logical authority sequences."
+    - "Preserve namespace-local monotonic generation, cursor, and permission epoch validation."
+    - "Permit strictly advancing D-issued projections within the same namespace."
+    - "Preserve idempotency for identical projections and deterministic rejection of conflicting same-generation contents."
+    - "Migrate existing projection tables by adding an explicit LEGACY_UNVERIFIED issuer without silently promoting legacy rows."
+    - "Replace scalar restore watermarks with required per-namespace D-issued projection requirements."
+    - "Validate every required namespace projection before copying a backup or replacing the live database."
+    - "Add regression tests for issuer rejection, monotonic updates, namespace independence, restore coverage, and recorded_at independence."
+    - "Preserve the existing storage physical consistency contract without modifying its normative text."
+    - "Add the AID-2026-602 manifest, authorization prompt snapshot, session evidence, and INDEX row."
+  out_of_scope:
+    - "Changing any production file other than crates/memory-event-store-sqlite/src/authoritative_fence.rs."
+    - "Changing 10-storage-consistency/storage-physical-consistency-contract.md or weakening any normative requirement."
+    - "Changing another crate, public protocol, adapter, CLI, or external authority implementation."
+    - "Introducing a storage-generated replacement authority sequence, generation, cursor, or epoch."
+    - "Treating namespace identity as a substitute for typed target identity, source identity, ScopeRefs, or transitive lineage."
+    - "Claiming that namespace-level projections prove typed target or lineage coverage."
+    - "Changing restore activation to a new atomic replacement protocol or claiming live/WAL/SHM lifecycle atomicity."
+    - "Claiming cross-process linearization without independent evidence."
+    - "Changing CI workflows, governance checkers, branch protection, required contexts, or repository gates."
+    - "Claiming exact-Head GitHub Actions success, independent review, Owner approval, merge, or production readiness."
+  constraints:
+    - "The only production file authorized for modification is crates/memory-event-store-sqlite/src/authoritative_fence.rs."
+    - "The implementation must follow 10-storage-consistency/storage-physical-consistency-contract.md as the normative authority."
+    - "D remains the sole issuer of logical ForgetFence generation and commit cursor values."
+    - "Storage may persist and validate D-issued values but MUST NOT independently generate, increment, reconstruct, or substitute authority sequences."
+    - "I permission epoch values must be persisted and checked without being independently advanced by this storage projection."
+    - "Non-authoritative, stale, regressing, conflicting, or insufficient inputs must fail closed."
+    - "Identical projection application remains idempotent."
+    - "A same-generation projection with different contents remains a conflict."
+    - "A same-namespace update is permitted only when generation, cursor, and epoch do not regress and generation strictly advances when contents differ."
+    - "Different namespaces must not share a global ordering watermark."
+    - "Legacy projection rows must remain explicitly LEGACY_UNVERIFIED and must never be silently promoted to D-issued authority."
+    - "Restore requirements must identify each required namespace and its D-issued generation, cursor, epoch, and reason digest."
+    - "All restore coverage checks must complete before backup copying or live-file replacement."
+    - "The existing normative storage consistency document must remain unchanged."
+    - "No other crate, production file, CI configuration, or governance policy may be changed."
+    - "No source session identifier, platform signature, Owner approval, review, CI result, or Issue reference may be fabricated."
+    - "Session provenance must remain NOT_VERIFIED."
+    - "The prompt snapshot hash and byte-count placeholders must be mechanically replaced by the operator after the prompt file is committed."
+    - "Local test results must not be represented as exact-Head GitHub Actions evidence."
+
+evidence:
+  authoring_session:
+    implementing_ai_session: "NOT_AVAILABLE"
+    rounds: "NOT_RECORDED"
+    source_prompt_archive: "prompt-v1.md"
+    provenance: NOT_VERIFIED
+    note: "The authorization prompt is a repository record, not a verbatim execution-input transcript. The implementing platform session identifier and platform-side signature proof were not supplied. This evidence was prepared by the execution agent under controlled orchestration and does not independently attest session provenance."
+  normative_contract:
+    source: "10-storage-consistency/storage-physical-consistency-contract.md"
+    note: "The existing normative document is unchanged. Relevant requirements include L85, L89, L95, L175, L183, L194-L198, L202, L204, L208-L214, L222, L249, L288-L289, L292, L297, L309, L319, and L325-L329."
+  implementation:
+    branch: "fix/fence-issuer-authoritative-a1"
+    base_branch: main
+    base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+    changed_file: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    change_summary: "370 insertions / 108 deletions in the single authorized production file."
+    note: "The implementation removes global scalar watermarks, binds persisted projections to D issuer identity, preserves namespace-local monotonicity, and validates per-namespace restore requirements before live-file replacement."
+  verification:
+    cargo_test:
+      command: "cargo test -p memory-event-store-sqlite"
+      result: "39 passed / 0 failed"
+      scope: "Local execution; exact-Head GitHub Actions status not established."
+    cargo_clippy:
+      command: "cargo clippy -p memory-event-store-sqlite --all-targets -- -D warnings"
+      result: "exit 0"
+      scope: "Local execution; exact-Head GitHub Actions status not established."
+    cargo_fmt:
+      command: "cargo fmt -p memory-event-store-sqlite -- --check"
+      result: "exit 0"
+      scope: "Local execution; exact-Head GitHub Actions status not established."
+  review_status:
+    independent_review: NOT_RECORDED
+    owner_approval: NOT_RECORDED
+    exact_head_ci: NOT_RECORDED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1874"
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    executed_prompt_sha256: "c9284e819620cd4048eadde433c26e43eb5464d83ac36163693c32b694daddfa"
+    executed_prompt_bytes: "4718"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_AVAILABLE
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted SQLite authoritative Fence implementation; execution agent records and applies the authorized artifact"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent reviewer or independent exact-Head review evidence has been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "D-issued namespace-specific authoritative Fence projections replace locally maintained global authority watermarks. Non-D issuers and legacy-unverified stored projections are rejected. Same-namespace forward updates are transactionally applied subject to monotonic generation, cursor, and permission epoch checks. Restore admission validates every required namespace projection before backup copying or live-file replacement."
+  files_changed:
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+  tests:
+    - name: "SQLite event-store unit and integration tests"
+      status: PASS
+      command: "cargo test -p memory-event-store-sqlite"
+      result: "39 passed / 0 failed."
+    - name: "SQLite event-store Clippy"
+      status: PASS
+      command: "cargo clippy -p memory-event-store-sqlite --all-targets -- -D warnings"
+      result: "exit 0."
+    - name: "SQLite event-store formatting"
+      status: PASS
+      command: "cargo fmt -p memory-event-store-sqlite -- --check"
+      result: "exit 0."
