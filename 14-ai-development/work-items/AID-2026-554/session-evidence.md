@@ -43,6 +43,10 @@ The ChatGPT session identifier is:
 - Account: `acct1`
 - Channel: direct session connection, PoW channel
 
+implementing_ai_session: 6b0e68fa-2c64-83ec-8f34-ddeec9c8b073
+
+The implementing_ai_session value is the platform conversation ID. Its platform-side provenance is not independently verified.
+
 The executed prompt is intended to be recorded as:
 
 `14-ai-development/work-items/AID-2026-554/prompt-v1.md`
