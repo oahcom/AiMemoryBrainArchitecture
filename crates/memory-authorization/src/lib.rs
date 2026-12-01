@@ -32,6 +32,12 @@ use std::sync::Mutex;
 // Owner ruling O-4: every module is crate-private; only the whitelist re-exported
 // below is public API.
 mod audit;
+// Owner ruling O-4: the delegation contract is not in this round's export
+// whitelist, so it stays crate-internal like the other non-whitelisted modules.
+#[allow(dead_code)]
+mod delegation;
+#[allow(dead_code)]
+mod delegation_validity;
 mod epoch_registry;
 mod forget_fence;
 mod obligation;
