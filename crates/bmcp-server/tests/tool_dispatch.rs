@@ -94,11 +94,14 @@ fn tools_list_exposes_validate_and_digest() {
     assert!(body.contains("\"name\":\"validate_applied_delivery_evidence\""));
     assert!(body.contains("\"name\":\"digest_applied_delivery_evidence\""));
     assert!(body.contains("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"evidence\":{\"type\":\"object\"}},\"required\":[\"evidence\"]}"));
+    // OWNER-DECISION-BMCP-MCP-DISPATCH-001 §6 criterion 1 freezes a third
+    // tool, `validate_bmcp_message`; the two evidence tools are unchanged.
     assert_eq!(
         body.matches("\"name\":\"").count(),
-        2,
-        "tools/list should describe exactly two tools: {body}"
+        3,
+        "tools/list should describe exactly three tools: {body}"
     );
+    assert!(body.contains("\"name\":\"validate_bmcp_message\""));
 }
 
 #[test]
@@ -325,6 +328,7 @@ fn structural_protocol_error_cases_remain_json_rpc_errors() {
         r#"{"jsonrpc":"2.0","id":21,"method":"tools/call"}"#,
         r#"{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{}}"#,
         r#"{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"digest_applied_delivery_evidence","arguments":{}}}"#,
+        r#"{"jsonrpc":"2.0","id":37,"method":"tools/call","params":{"name":"validate_applied_delivery_evidence","arguments":{}}}"#,
         r#"{"jsonrpc":"2.0","id":24,"method":"tools/call","params":{"name":7,"arguments":{"evidence":{}}}}"#,
     ];
 
@@ -344,4 +348,165 @@ fn structural_protocol_error_cases_remain_json_rpc_errors() {
     ));
     assert_eq!(unknown_method["error"]["code"], -32601);
     assert!(unknown_method.get("result").is_none());
+}
+
+/// A `Storage.PreparedParticipantReceipt` accepted by the message-specific
+/// structural parser. `parse_dispatch` reports it as `StructurallyParsed`.
+const STORAGE_RECEIPT: &str = r#"{
+    "schema_id":"bmcp.storage-prepared-participant-proof",
+    "schema_version":"1.0.0",
+    "message_type":"Storage.PreparedParticipantReceipt",
+    "message_id":"message-1",
+    "message_nonce":"nonce-1",
+    "signature_envelope":{
+        "payload_type":"Storage.PreparedParticipantReceipt",
+        "schema_version":"1.0.0",
+        "issuer_principal_ref":"issuer",
+        "subject_ref":"subject",
+        "owner_authority_ref":"authority",
+        "audience_ref":"audience",
+        "target_environment_ref":"environment",
+        "purpose":"prepared-receipt",
+        "key_id":"key",
+        "key_version":"1",
+        "algorithm_profile_ref":"algorithm",
+        "canonicalization_profile_ref":"canonicalization",
+        "digest_profile_ref":"digest-profile",
+        "issued_at":"2026-11-21T12:00:00Z",
+        "trust_status_evidence_ref":"trust-evidence",
+        "payload_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "signature":"AbCd_123-"
+    },
+    "payload":{
+        "prepared_participant_ref":"participant",
+        "prepared_transaction_gid":"GID_123",
+        "postgresql_native_xid":0,
+        "canonical_authority_db_ref":"authority-db",
+        "database_incarnation_ref":"incarnation",
+        "postgresql_system_identifier":"0123456789",
+        "postgresql_database_oid":"00042",
+        "original_prepare_timeline":1,
+        "original_prepare_lsn":"A/BC",
+        "publication_operation_id":"operation",
+        "request_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant_tuple_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner_boundary_ref":"boundary",
+        "causal_order_domain_ref":"causal-domain",
+        "policy_domain_ref":"policy-domain",
+        "coc_prepare_intent_position":"position",
+        "coc_prepare_intent_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "prepare_attempt_ref":"attempt",
+        "prepare_attempt_generation":1,
+        "participant_ledger_ref":"ledger",
+        "participant_ledger_version":1,
+        "prepared_state":"PREPARED",
+        "prepared_observation_source":"AUTHORITATIVE_WRITABLE_PRIMARY_READBACK",
+        "prepared_observed_at":"2026-11-21T12:00:00Z"
+    }
+}"#;
+
+fn message_call(id: u64, message: &str) -> String {
+    format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"validate_bmcp_message","arguments":{{"message":{message}}}}}}}"#
+    )
+}
+
+#[test]
+fn storage_receipt_is_structurally_validated() {
+    let response = tool_result_json(&responded(&message_call(28, STORAGE_RECEIPT)));
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], false);
+    assert_eq!(payload["valid"], true);
+    assert_eq!(
+        payload["message_type"],
+        "Storage.PreparedParticipantReceipt"
+    );
+}
+
+#[test]
+fn applied_delivery_evidence_is_semantically_validated() {
+    let response = tool_result_json(&responded(&message_call(29, VALID_EVIDENCE)));
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], false);
+    assert_eq!(payload["valid"], true);
+    assert_eq!(
+        payload["message_type"],
+        "APPLIED_DELIVERY_EVIDENCE_RECORDED"
+    );
+}
+
+#[test]
+fn known_type_with_invalid_body_is_a_tool_error_not_method_not_found() {
+    let invalid = r#"{"message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED"}"#;
+    let body = responded(&message_call(30, invalid));
+
+    assert!(
+        !body.contains(r#""code":-32601"#),
+        "a message-level failure must not be reported as a missing method: {body}"
+    );
+
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert_eq!(
+        payload["message_type"],
+        "APPLIED_DELIVERY_EVIDENCE_RECORDED"
+    );
+    assert_eq!(payload["error"]["code"], "INVALID_EVIDENCE");
+    assert!(payload["error"]["detail"].is_string());
+}
+
+#[test]
+fn message_type_absent_or_non_string_returns_null() {
+    for (id, message, code) in [
+        (31, r#"{"some_field":"value"}"#, "MISSING_MESSAGE_TYPE"),
+        (32, r#"{"message_type":123}"#, "MESSAGE_TYPE_NOT_STRING"),
+    ] {
+        let body = responded(&message_call(id, message));
+        let response = tool_result_json(&body);
+        let payload = tool_payload(&response);
+
+        assert_eq!(response["result"]["isError"], true);
+        assert_eq!(payload["valid"], false);
+        assert!(payload["message_type"].is_null());
+        assert_eq!(payload["error"]["code"], code);
+    }
+}
+
+#[test]
+fn unknown_message_type_is_not_a_missing_method() {
+    let body = responded(&message_call(33, r#"{"message_type":"NOT_A_REAL_TYPE"}"#));
+
+    assert!(
+        !body.contains(r#""code":-32601"#),
+        "an unknown message_type is a message problem, not a missing method: {body}"
+    );
+
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert_eq!(payload["message_type"], "NOT_A_REAL_TYPE");
+    assert_eq!(payload["error"]["code"], "UNKNOWN_MESSAGE_TYPE");
+    assert!(payload["error"]["detail"].is_string());
+}
+
+#[test]
+fn root_discriminator_only_type_fails_closed() {
+    let body = responded(&message_call(
+        34,
+        r#"{"message_type":"COC_PARTICIPANT_MANIFEST"}"#,
+    ));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert_eq!(payload["message_type"], "COC_PARTICIPANT_MANIFEST");
+    assert_eq!(payload["error"]["code"], "MESSAGE_NOT_VALIDATED");
 }

@@ -353,17 +353,27 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
 
 const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
 const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
+const VALIDATE_BMCP_TOOL: &str = "validate_bmcp_message";
 
 const EVIDENCE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
+
+const BMCP_MESSAGE_INPUT_SCHEMA: &str =
+    r#"{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}"#;
 
 fn tools_catalog() -> String {
     format!(
         concat!(
             r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
-            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}"
+            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
+            ",{{\"name\":\"{}\",\"description\":\"Strictly dispatch and validate a BMCP message using its message_type discriminator.\",\"inputSchema\":{}}}"
         ),
-        VALIDATE_TOOL, EVIDENCE_INPUT_SCHEMA, DIGEST_TOOL, EVIDENCE_INPUT_SCHEMA
+        VALIDATE_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        DIGEST_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        VALIDATE_BMCP_TOOL,
+        BMCP_MESSAGE_INPUT_SCHEMA
     )
 }
 
@@ -378,37 +388,185 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    // Preserve the raw evidence bytes so parse_and_validate can reject
-    // duplicate keys rather than silently accepting a reconstructed object.
-    let evidence =
-        object_value(params, "arguments").and_then(|arguments| object_value(arguments, "evidence"));
-
-    let evidence = match evidence {
-        Some(evidence) => evidence,
-        None => return invalid_params(id, "tools/call requires arguments.evidence"),
-    };
-
     match name.as_str() {
-        VALIDATE_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(
-                    id,
-                    &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
-                    false,
-                ),
+        VALIDATE_TOOL => {
+            let evidence = object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "evidence"));
+
+            let evidence = match evidence {
+                Some(evidence) => evidence,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.evidence");
+                }
+            };
+
+            match bmcp_protocol::parse_and_validate(evidence) {
+                Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
+                    Ok(digest) => tool_result(
+                        id,
+                        &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
+                        false,
+                    ),
+                    Err(error) => invalid_evidence_result(id, &error, false),
+                },
                 Err(error) => invalid_evidence_result(id, &error, false),
-            },
-            Err(error) => invalid_evidence_result(id, &error, false),
-        },
-        DIGEST_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false),
+            }
+        }
+
+        DIGEST_TOOL => {
+            let evidence = object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "evidence"));
+
+            let evidence = match evidence {
+                Some(evidence) => evidence,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.evidence");
+                }
+            };
+
+            match bmcp_protocol::parse_and_validate(evidence) {
+                Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
+                    Ok(digest) => tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false),
+                    Err(error) => invalid_evidence_result(id, &error, true),
+                },
                 Err(error) => invalid_evidence_result(id, &error, true),
-            },
-            Err(error) => invalid_evidence_result(id, &error, true),
-        },
+            }
+        }
+
+        VALIDATE_BMCP_TOOL => {
+            let message = object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "message"));
+
+            let message = match message {
+                Some(message) => message,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.message");
+                }
+            };
+
+            // The message must be a JSON object. Keep its original bytes:
+            // parse_dispatch performs strict parsing and duplicate-key rejection.
+            let first_non_whitespace = message
+                .iter()
+                .copied()
+                .find(|byte| !byte.is_ascii_whitespace());
+
+            if first_non_whitespace != Some(b'{') {
+                return invalid_params(id, "tools/call requires arguments.message to be an object");
+            }
+
+            validate_bmcp_message_result(id, message)
+        }
+
         other => invalid_params(id, &format!("unknown tool: {other}")),
     }
+}
+
+fn validate_bmcp_message_result(id: &str, message: &[u8]) -> RequestOutcome {
+    use bmcp_protocol::{DispatchError, DispatchValidationState};
+
+    match bmcp_protocol::parse_dispatch(message) {
+        Ok(parsed) => {
+            let message_type = parsed.message_type();
+
+            match parsed.validation_state() {
+                DispatchValidationState::SemanticallyValidated
+                | DispatchValidationState::StructurallyParsed => tool_result(
+                    id,
+                    &format!(
+                        "{{\"valid\":true,\"message_type\":\"{}\"}}",
+                        json_escape(message_type)
+                    ),
+                    false,
+                ),
+
+                // A recognized discriminator is not a validated message.
+                DispatchValidationState::RootDiscriminatorOnly => tool_result(
+                    id,
+                    &format!(
+                        concat!(
+                            "{{\"valid\":false,\"message_type\":\"{}\",",
+                            "\"error\":{{\"code\":\"MESSAGE_NOT_VALIDATED\",",
+                            "\"detail\":\"The message type is recognized, ",
+                            "but no message-specific validator is implemented.\"}}}}"
+                        ),
+                        json_escape(message_type)
+                    ),
+                    true,
+                ),
+            }
+        }
+
+        Err(DispatchError::MissingMessageType) => bmcp_dispatch_error_result(
+            id,
+            None,
+            "MISSING_MESSAGE_TYPE",
+            "The message_type field is missing.",
+        ),
+
+        Err(DispatchError::MessageTypeNotString) => bmcp_dispatch_error_result(
+            id,
+            None,
+            "MESSAGE_TYPE_NOT_STRING",
+            "The message_type field must be a string.",
+        ),
+
+        Err(DispatchError::UnknownMessageType(message_type)) => bmcp_dispatch_error_result(
+            id,
+            Some(&message_type),
+            "UNKNOWN_MESSAGE_TYPE",
+            "The message_type discriminator is not recognized.",
+        ),
+
+        Err(DispatchError::InvalidEvidence(error)) => bmcp_dispatch_error_result(
+            id,
+            Some("APPLIED_DELIVERY_EVIDENCE_RECORDED"),
+            "INVALID_EVIDENCE",
+            &format!("{error:?}"),
+        ),
+
+        Err(DispatchError::InvalidStorageReceipt(error)) => bmcp_dispatch_error_result(
+            id,
+            Some("Storage.PreparedParticipantReceipt"),
+            "INVALID_STORAGE_RECEIPT",
+            &format!("{error:?}"),
+        ),
+
+        Err(DispatchError::InvalidJson(error)) => {
+            bmcp_dispatch_error_result(id, None, "INVALID_JSON", &format!("{error:?}"))
+        }
+
+        Err(DispatchError::RootNotObject) => bmcp_dispatch_error_result(
+            id,
+            None,
+            "ROOT_NOT_OBJECT",
+            "The BMCP message root must be a JSON object.",
+        ),
+    }
+}
+
+fn bmcp_dispatch_error_result(
+    id: &str,
+    message_type: Option<&str>,
+    code: &str,
+    detail: &str,
+) -> RequestOutcome {
+    let message_type_json = match message_type {
+        Some(message_type) => format!("\"{}\"", json_escape(message_type)),
+        None => "null".to_owned(),
+    };
+
+    let payload = format!(
+        concat!(
+            "{{\"valid\":false,\"message_type\":{},",
+            "\"error\":{{\"code\":\"{}\",\"detail\":\"{}\"}}}}"
+        ),
+        message_type_json,
+        json_escape(code),
+        json_escape(detail),
+    );
+
+    tool_result(id, &payload, true)
 }
 
 fn invalid_evidence_result(
