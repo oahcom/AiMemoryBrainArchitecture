@@ -1,3 +1,48 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "USER-PRINCIPAL-DELEGATED"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Authored task snapshot; the original platform prompt transmission was not exported, so provenance is not independently verified."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-553"
+      - "Protection fingerprint"
+      - "REST HTTP 429 fallback"
+      - "GraphQL branchProtectionRules"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # AID-2026-553 - executed prompt archive (TWO ROUNDS)
 
 One ChatGPT session, conv `6b0e5d68-4918-83ea-9d2f-f1ef749a5fe1`. Round 1 produced the verbatim edit blocks; round 2 corrected the GraphQL fake shape and one assertion target after round 1 failed under test. Bodies are verbatim.

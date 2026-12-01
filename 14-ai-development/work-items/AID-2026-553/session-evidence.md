@@ -67,8 +67,8 @@ rate-limit bucket.
 The task snapshot is recorded in
 `14-ai-development/work-items/AID-2026-553/prompt-v1.md` (two rounds, verbatim).
 
-- Prompt snapshot SHA-256: `c2297e7f7201a4360f11a573ccd152b22b85db630385f56582ed19c7c9d84d7e`
-- Prompt snapshot bytes: `13251`
+- Prompt snapshot SHA-256: `1cbb3a2be79f02ec1504b61a1a78f4e5940fda4b8a8cb96357278a23a13e11b3`
+- Prompt snapshot bytes: `14575`
 - Prompt provenance: `NOT_VERIFIED` — reconstructed from the operator's
   instruction; no original platform export exists.
 
