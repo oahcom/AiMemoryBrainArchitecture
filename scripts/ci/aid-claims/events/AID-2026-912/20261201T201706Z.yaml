@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261201T201706Z
+work_item_id: AID-2026-912
+actor: oahcom
+created_at: '2026-12-01T20:17:06Z'
+reason: bind AID-2026-912 to PR-01 (carrier + fence issuance closure)
+related_pr: 2129
+claim_ref_sha: 71badd787bf6f4daf82bfcfc84db27bd74260a00
+issue_number: null
+source_branch: fix/fence-close-local-issuance
+repository: oahcom/AiMemoryBrainArchitecture
