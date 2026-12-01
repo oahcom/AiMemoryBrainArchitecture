@@ -24,6 +24,24 @@ EVENT_PREFIX = "refs/heads/aid-claim-events/"
 RECORD_PATH = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 
+# One query answers both questions the binding has to settle against live
+# GitHub state: which branch the pull request is really from, and whether the
+# issue is really attached to it. $issue is nullable so a claim that records no
+# issue number still runs the branch check.
+BINDING_FACTS_QUERY = """
+query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      number
+      headRefName
+      isCrossRepository
+      closingIssuesReferences(first: 100) { nodes { number } }
+    }
+    issue(number: $issue) { number }
+  }
+}
+"""
+
 
 class ApiError(RuntimeError):
     pass
@@ -65,8 +83,63 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def pull_request_facts(api: GitHub, repository: str, pull_request: int,
+                       issue_number: int | None) -> tuple[str, set[int], bool]:
+    """Read the live head branch and closing-issue links of the target PR.
+
+    Anything other than a complete, unambiguous answer is refused: an unread
+    pull request is never treated as a matching one.
+    """
+    owner, _, name = repository.partition("/")
+    if not owner or not name or "/" in name:
+        raise ApiError(f"repository {repository!r} is not owner/name")
+    status, payload = api.call("POST", "/graphql", {
+        "query": BINDING_FACTS_QUERY,
+        "variables": {"owner": owner, "name": name,
+                      "pr": pull_request, "issue": issue_number},
+    })
+    if status != 200 or not isinstance(payload, dict):
+        raise ApiError(
+            f"cannot read pull request #{pull_request} in {repository}: HTTP {status}"
+        )
+    if payload.get("errors"):
+        raise ApiError(
+            f"GitHub rejected the binding query for #{pull_request}: "
+            f"{payload['errors']}"
+        )
+    data = payload.get("data")
+    repository_node = data.get("repository") if isinstance(data, dict) else None
+    if not isinstance(repository_node, dict):
+        raise ApiError(f"repository {repository} is unreadable")
+    pull = repository_node.get("pullRequest")
+    if not isinstance(pull, dict):
+        raise ApiError(f"pull request #{pull_request} does not exist in {repository}")
+    if pull.get("isCrossRepository") is not False:
+        raise ApiError(
+            f"pull request #{pull_request} is cross-repository or of unknown "
+            "origin; it cannot bind a claim in this repository"
+        )
+    head = pull.get("headRefName")
+    if not isinstance(head, str) or not head.strip():
+        raise ApiError(f"pull request #{pull_request} reports no head branch")
+    references = pull.get("closingIssuesReferences")
+    nodes = references.get("nodes") if isinstance(references, dict) else None
+    if not isinstance(nodes, list):
+        raise ApiError(
+            f"pull request #{pull_request} reports no closing-issue references"
+        )
+    linked = {
+        node["number"] for node in nodes
+        if isinstance(node, dict)
+        and isinstance(node.get("number"), int)
+        and not isinstance(node.get("number"), bool)
+    }
+    return head, linked, repository_node.get("issue") is not None
+
+
 def bind(api: GitHub, *, work_item_id: str, pull_request: int,
-         reason: str, event_id: str | None = None,
+         reason: str, issue_number: int | None = None,
+         event_id: str | None = None,
          now: str | None = None) -> dict:
     if not AID_RE.fullmatch(work_item_id):
         raise ApiError("work_item_id must match AID-YYYY-NNN")
@@ -74,6 +147,15 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         raise ApiError("pull_request must be a positive integer")
     if not reason.strip():
         raise ApiError("--reason must not be empty")
+    if issue_number is not None and issue_number <= 0:
+        raise ApiError("--issue must be a positive integer")
+
+    event_id = event_id or (
+        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + "-" + secrets.token_hex(6)
+    )
+    if not EVENT_ID_RE.fullmatch(event_id):
+        raise ApiError("event_id must contain only ASCII letters, digits, and hyphens")
 
     claim_ref = CLAIM_PREFIX + work_item_id
     status, ref = api.call("GET", api.path(
@@ -110,6 +192,34 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
     if not isinstance(record, dict) or record.get("work_item_id") != work_item_id:
         raise ApiError("claim record work_item_id does not match requested ID")
 
+    # The binding may only confirm what the claim already records. It can never
+    # widen it: an issue the claim does not carry cannot be attached here, and
+    # a claim that records an issue must be bound to that same issue.
+    claim = record.get("claim") if isinstance(record.get("claim"), dict) else {}
+    claim_issue = claim.get("issue_number")
+    claim_branch = claim.get("source_branch")
+    if claim_issue is not None and (
+        not isinstance(claim_issue, int)
+        or isinstance(claim_issue, bool)
+        or claim_issue <= 0
+    ):
+        raise ApiError(f"claim records an invalid issue_number {claim_issue!r}")
+    if not isinstance(claim_branch, str) or not claim_branch.strip():
+        raise ApiError(
+            "claim records no source_branch; branch consistency cannot be "
+            "verified, so the binding is refused"
+        )
+    if claim_issue is None and issue_number is not None:
+        raise ApiError(
+            f"claim records no issue_number; issue #{issue_number} would be "
+            "invented by the event, so the binding is refused"
+        )
+    if claim_issue is not None and issue_number != claim_issue:
+        raise ApiError(
+            f"claim records issue #{claim_issue}; --issue {issue_number!r} does "
+            "not match it"
+        )
+
     # Actor is derived from the API-authenticated identity, never caller input.
     status, identity = api.call("GET", "/user")
     if (
@@ -123,16 +233,33 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         )
     actor = identity["login"]
 
-    event_id = event_id or (
-        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        + "-" + secrets.token_hex(6)
+    # Live GitHub state decides the two negative checks. The pull request must
+    # really come from the claim's branch, and the issue must really be one of
+    # its closing references. A branch name that merely equals the claim's is
+    # not identity proof (protocol R4): it can only veto, never authorize.
+    head_branch, linked_issues, issue_exists = pull_request_facts(
+        api, api.repository, pull_request, issue_number
     )
-    if not EVENT_ID_RE.fullmatch(event_id):
-        raise ApiError("event_id must contain only ASCII letters, digits, and hyphens")
+    if head_branch != claim_branch:
+        raise ApiError(
+            f"BRANCH_MISMATCH: pull request #{pull_request} head is "
+            f"{head_branch!r}, claim source_branch is {claim_branch!r}"
+        )
+    if issue_number is not None:
+        if not issue_exists:
+            raise ApiError(
+                f"issue #{issue_number} does not exist in {api.repository}"
+            )
+        if issue_number not in linked_issues:
+            raise ApiError(
+                f"ISSUE_NOT_LINKED_TO_PR: issue #{issue_number} is not a closing "
+                f"issue reference of pull request #{pull_request}"
+            )
+
     event_path = EVENT_PATH.format(work_item_id=work_item_id, event_id=event_id)
     event_ref = EVENT_PREFIX + work_item_id + "/" + event_id
     event = {
-        "schema_version": 1,
+        "schema_version": 2,
         "event_type": "PR_BOUND",
         "event_id": event_id,
         "work_item_id": work_item_id,
@@ -141,6 +268,8 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         "reason": reason,
         "related_pr": pull_request,
         "claim_ref_sha": claim_sha,
+        "issue_number": issue_number,
+        "source_branch": claim_branch,
         "repository": api.repository,
     }
     event_text = yaml.safe_dump(event, sort_keys=False)
@@ -172,13 +301,21 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
     return {"result": "PR_BOUND", "work_item_id": work_item_id,
             "pull_request": pull_request, "claim_ref": claim_ref,
             "claim_ref_sha": claim_sha, "event_ref": event_ref,
-            "event_sha": event_sha, "event": event}
+            "event_sha": event_sha, "issue_number": issue_number,
+            "source_branch": claim_branch, "event": event}
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-item-id", required=True)
     parser.add_argument("--pull-request", required=True, type=int)
+    parser.add_argument(
+        "--issue", type=int, default=None,
+        help=(
+            "issue number the claim records; required when the claim carries "
+            "one, refused when it does not"
+        ),
+    )
     parser.add_argument("--reason", required=True)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--api-url", default=os.environ.get(
@@ -193,10 +330,18 @@ def main(argv=None) -> int:
     try:
         result = bind(GitHub(args.api_url, args.repository, token),
                       work_item_id=args.work_item_id,
-                      pull_request=args.pull_request, reason=args.reason)
+                      pull_request=args.pull_request, reason=args.reason,
+                      issue_number=args.issue)
     except (ApiError, KeyError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    if result["issue_number"] is None:
+        print(
+            "NOTE: the claim records no issue_number, so this binding carries "
+            "none; only claims created with --issue can record an issue "
+            "association",
+            file=sys.stderr,
+        )
     print(json.dumps(result, indent=2, sort_keys=True) if args.json
           else f"PR_BOUND {args.work_item_id} -> #{args.pull_request} ({result['event_ref']})")
     return 0
