@@ -1,4 +1,4 @@
-work_item_id: AID-2026-558
+work_item_id: AID-2026-559
 title: "Disable strict branch freshness on main without weakening required checks"
 class: CI/GOVERNANCE
 risk: R1
@@ -25,12 +25,12 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "038d9ea500e5f45279acf9e01d2335eedbecba82"
 
-prompt_id: AID-2026-558-PROMPT
+prompt_id: AID-2026-559-PROMPT
 prompt_version: v1
 prompt_status: RECORDED_NOT_FROZEN
-prompt_file: 14-ai-development/work-items/AID-2026-558/prompt-v1.md
-prompt_file_blob_sha: "4cdd036df5c9cdb3a798019e2f54eb622b6b91e5"
-prompt_sha256: "51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef"
+prompt_file: 14-ai-development/work-items/AID-2026-559/prompt-v1.md
+prompt_file_blob_sha: "900b1e73f019d182225caa300d01910b3515fddd"
+prompt_sha256: "c9bf4eaa5d44e3646d688ee41769f4e5d2fb119ddb88227f2b346f79ed04ec11"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -38,7 +38,7 @@ scope:
     Disable strict branch freshness on main without weakening any of
     the 23 existing required status checks. Change the Protection
     fingerprint baseline strict value from true to false in the same
-    five-file PR as the AID-2026-558 work-item registration. Merge
+    five-file PR as the AID-2026-559 work-item registration. Merge
     while live protection remains strict=true. Verify the main push
     Protection fingerprint succeeds with live=true and baseline=false,
     which is a tightening transition. Only then PATCH live protection
@@ -48,9 +48,9 @@ scope:
   issue: null
   issue_refs: []
   files_to_create:
-    - "14-ai-development/work-items/AID-2026-558/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-559/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-559/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-559/session-evidence.md"
   files_to_modify:
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
@@ -117,11 +117,11 @@ scope:
     and a successful main Protection fingerprint run.
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-558/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-559/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-559/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-559/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -144,9 +144,9 @@ implementation:
   implementation_commit: null
   ci_status: NOT_RUN
   files_changed:
-    - "14-ai-development/work-items/AID-2026-558/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-559/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-559/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-559/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
   tests:
@@ -175,7 +175,7 @@ implementation:
       14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - >-
       PENDING: python -X utf8 scripts/ci/precheck_pr_body.py
-      --body PR_BODY.md --work-item AID-2026-558
+      --body PR_BODY.md --work-item AID-2026-559
       — run after claim creation and PR creation, passing the actual
       PR number.
     - >-
@@ -210,12 +210,12 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-558/prompt-v1.md
-    executed_prompt_sha256: "51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-559/prompt-v1.md
+    executed_prompt_sha256: "c9bf4eaa5d44e3646d688ee41769f4e5d2fb119ddb88227f2b346f79ed04ec11"
     executed_prompt_bytes: 7472
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2026-558/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-559/session-evidence.md
 
 evidence:
   - >-

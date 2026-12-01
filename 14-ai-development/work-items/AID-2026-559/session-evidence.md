@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-559/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-558"
+      - "AID-2026-559"
       - "Branch protection"
       - "Protection fingerprint"
       - "Strict freshness"
@@ -46,7 +46,7 @@ document_metadata:
 
 # Session role
 
-Owner decision and execution-planning session for AID-2026-558.
+Owner decision and execution-planning session for AID-2026-559.
 
 The session selects option A: disable strict branch freshness on main
 while preserving all 23 required status-check contexts.
@@ -55,15 +55,15 @@ The execution strategy is revised to include the Protection fingerprint
 baseline change in the same five-file PR. This avoids two independent
 strict-protected merge windows.
 
-- Work item: AID-2026-558
+- Work item: AID-2026-559
 - Repository: oahcom/AiMemoryBrainArchitecture
 - Base branch: main
 - Base commit: 038d9ea500e5f45279acf9e01d2335eedbecba82
 - Session date: 2026-12-01
 - Implementation branch: fix/iota-aid-2026-558-strict
 - Pull request: #1945
-- Prompt ID: AID-2026-558-PROMPT
-- Prompt SHA-256: 51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef
+- Prompt ID: AID-2026-559-PROMPT
+- Prompt SHA-256: c9bf4eaa5d44e3646d688ee41769f4e5d2fb119ddb88227f2b346f79ed04ec11
 
 The selected option is not merge queue activation.
 
@@ -98,9 +98,9 @@ The user supplied the following measured inputs dated 2026-12-01:
 - One required-check cycle takes approximately 12 to 20 minutes.
 
 The user identified that a separate baseline PR and a separate
-AID-2026-558 PR would require two independent merge windows.
+AID-2026-559 PR would require two independent merge windows.
 The user requested a decision to combine the baseline change into
-the AID-2026-558 PR.
+the AID-2026-559 PR.
 
 The user also supplied the repository's claim lifecycle:
 
@@ -137,9 +137,9 @@ The session authored the following decisions:
 
 The five permitted repository paths are:
 
-- 14-ai-development/work-items/AID-2026-558/manifest.yaml
-- 14-ai-development/work-items/AID-2026-558/prompt-v1.md
-- 14-ai-development/work-items/AID-2026-558/session-evidence.md
+- 14-ai-development/work-items/AID-2026-559/manifest.yaml
+- 14-ai-development/work-items/AID-2026-559/prompt-v1.md
+- 14-ai-development/work-items/AID-2026-559/session-evidence.md
 - 14-ai-development/work-items/INDEX.md
 - scripts/ci/baselines/protection-fingerprint.json
 
@@ -155,7 +155,7 @@ The authoring session provides the decision and the execution contract.
 
 The coordinator is authorized to:
 
-- Create the AID-2026-558 claim before opening a PR.
+- Create the AID-2026-559 claim before opening a PR.
 - Preserve pull_request_number=null in the original claim record.
 - Create exactly the five authorized repository changes.
 - Compute the actual prompt SHA-256 and Git blob SHA.
@@ -191,20 +191,20 @@ The coordinator is not authorized to:
 
 ## Registration and claim
 
-- Work item: `AID-2026-558`
+- Work item: `AID-2026-559`
 - Scaffold and implementation PR: #1945
 - Claim mechanism: immutable claim ref governed by ruleset 28372909
 - Claim command:
 
   ```text
-  claim_work_item_id.py claim --work-item-id AID-2026-558 --manifest-path 14-ai-development/work-items/AID-2026-558/manifest.yaml --source-branch fix/iota-aid-2026-558-strict --pull-request 1945 --expires-days 14
+  claim_work_item_id.py claim --work-item-id AID-2026-559 --manifest-path 14-ai-development/work-items/AID-2026-559/manifest.yaml --source-branch fix/iota-aid-2026-558-strict --pull-request 1945 --expires-days 14
   ```
 
 - Claim record binding: `pull_request_number: 1945` was supplied at claim creation. The claim was not created with a null binding target.
-- Claim ref: `refs/heads/aid-claims/AID-2026-558`
-- Claim ref SHA: `PLACEHOLDER_CLAIM_REF_SHA`.
+- Claim ref: `refs/heads/aid-claims/AID-2026-559`
+- Claim ref SHA: `875af6b3c6a9607e0143773c059a23fe3b2d5a64`.
 - `PR_BOUND`: `NOT_APPLICABLE` — the immutable claim record directly identifies PR #1945 at creation. No later binding event is needed or appended.
-- Claim creation status: PLACEHOLDER_CLAIM_STATUS.
+- Claim creation status: CLAIMED — `POST /git/refs` returned 201 at 2026-12-01T09:14:37Z; record readback shows `pull_request_number: 1945` and `status: CLAIMED`.
 
 ## Repository artifacts
 
@@ -218,10 +218,10 @@ Initial implementation commit:
 recorded in the PR body exact-Head field.
 
 Prompt SHA-256:
-51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef.
+c9bf4eaa5d44e3646d688ee41769f4e5d2fb119ddb88227f2b346f79ed04ec11.
 
 Prompt blob SHA:
-4cdd036df5c9cdb3a798019e2f54eb622b6b91e5.
+900b1e73f019d182225caa300d01910b3515fddd.
 
 Baseline diff:
 NOT_VERIFIED.

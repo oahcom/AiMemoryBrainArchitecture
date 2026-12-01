@@ -1,4 +1,4 @@
-# AID-2026-558 — Disable strict branch freshness without weakening required checks
+# AID-2026-559 — Disable strict branch freshness without weakening required checks
 
 ## 1. Objective
 
@@ -11,7 +11,7 @@ Do not weaken, remove, rename, or replace any required status-check context. Do 
 ## 2. Authoritative repository and PR facts
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Work item: `AID-2026-558`
+- Work item: `AID-2026-559`
 - Existing scaffold PR: #1945
 - PR head branch: `fix/iota-aid-2026-558-strict`
 - Scaffold PR head at dispatch: `c5da35d50385d31b5fd5f773fd20e9141bb02f8d`
@@ -24,9 +24,9 @@ Do not weaken, remove, rename, or replace any required status-check context. Do 
 
 The PR must contain exactly these five changed paths:
 
-1. `14-ai-development/work-items/AID-2026-558/manifest.yaml`
-2. `14-ai-development/work-items/AID-2026-558/prompt-v1.md`
-3. `14-ai-development/work-items/AID-2026-558/session-evidence.md`
+1. `14-ai-development/work-items/AID-2026-559/manifest.yaml`
+2. `14-ai-development/work-items/AID-2026-559/prompt-v1.md`
+3. `14-ai-development/work-items/AID-2026-559/session-evidence.md`
 4. `14-ai-development/work-items/INDEX.md`
 5. `scripts/ci/baselines/protection-fingerprint.json`
 
@@ -42,7 +42,7 @@ PR #1945 already exists and is the binding target for this work item. Do not cre
 
 After GitHub API quota resets, execute this exact claim command:
 
-    claim_work_item_id.py claim --work-item-id AID-2026-558 --manifest-path 14-ai-development/work-items/AID-2026-558/manifest.yaml --source-branch fix/iota-aid-2026-558-strict --pull-request 1945 --expires-days 14
+    claim_work_item_id.py claim --work-item-id AID-2026-559 --manifest-path 14-ai-development/work-items/AID-2026-559/manifest.yaml --source-branch fix/iota-aid-2026-558-strict --pull-request 1945 --expires-days 14
 
 The resulting immutable claim record must contain `pull_request_number: 1945` at creation time.
 
@@ -72,7 +72,7 @@ The session evidence must contain these exact section headings:
 
 Include a Registration and claim subsection recording:
 
-- work item `AID-2026-558`;
+- work item `AID-2026-559`;
 - immutable claim ref;
 - claim ref SHA, initially `PLACEHOLDER_CLAIM_REF_SHA` and replaced with the measured SHA after claim creation;
 - claim creation with `pull_request_number: 1945`;
