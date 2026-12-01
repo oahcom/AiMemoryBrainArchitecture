@@ -117,7 +117,7 @@ session_evidence:
     session_evidence_ref: 14-ai-development/work-items/AID-2026-068/session-evidence-r44.md
   - role: IMPLEMENTER
     issue_refs: []
-    implementing_ai_session: session-c3-admission-replay-integrity
+    implementing_ai_session: 6b0eae00-bbf0-83ec-8aac-931d830bebfa
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-068/prompt-c3-admission-replay-integrity.txt
     executed_prompt_sha256: d7a0387c93a0b7eda29fc5eae52980b5c9483f69de2f8ba090e573b3de734e79
     executed_prompt_bytes: 1439
