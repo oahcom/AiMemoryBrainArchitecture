@@ -92,15 +92,19 @@ implementation:
   status: IN_PROGRESS
   summary: >-
     Added crates/brain-cli/tests/tab_g_acceptance_gates.rs with one test per TAB-G gate.
-    G1 proves the adapter-SDK stand-in declares no persistence dependency and that the
-    four E2E-VS-01 crates are absent; G2 proves storage-enforced identity, version chain,
-    idempotency replay/conflict, stale-version rejection, idempotent delete and targeted
-    forget; G3 proves typed adapter errors and context-version sequence enforcement; G4
-    proves protected-region and protected-marker refusal, cross-namespace invisibility
-    and the observable change ledger; G5 is registered as #[ignore] because owner
-    sign-off and release criteria are external. Local: 4 passed, 1 ignored, exit 0;
-    workspace 70 targets, 862 passed, 0 failed, exit 0. CI, independent exact-Head review
-    and Owner acceptance are not asserted.
+    G1 proves the adapter-SDK stand-in declares no persistence dependency, that the four
+    E2E-VS-01 crates are absent, that a tampered snapshot is rejected as InvalidSnapshot,
+    and that the file adapter persists exactly one session JSON record carrying the
+    applied version; G2 proves storage-enforced identity, version chain, idempotency
+    replay/conflict, stale-version rejection, idempotent delete, targeted forget, durable
+    pointer and receipt after reopen, replay suppression after the fence, and bounded
+    change paging; G3 proves typed adapter errors, context-version sequence enforcement
+    and the delivery transition guards up to the terminal Applied state; G4 proves
+    protected-region and protected-marker refusal, cross-namespace invisibility, the
+    observable change ledger and version-scoped forget; G5 is registered as #[ignore]
+    because owner sign-off and release criteria are external. Local: 4 passed, 1 ignored,
+    exit 0; workspace 70 targets, 862 passed, 0 failed, exit 0. CI, independent exact-Head
+    review and Owner acceptance are not asserted.
   files_changed:
     - "crates/brain-cli/tests/tab_g_acceptance_gates.rs"
     - "14-ai-development/work-items/AID-2026-716/prompt-v1.md"
@@ -116,22 +120,36 @@ implementation:
       PASS: cargo test --no-fail-fast (workspace) — exit=0; 70 test targets;
       862 passed; 0 failed; 1 ignored.
     - >-
+      PASS: cargo test -p brain-cli --no-fail-fast (after strengthening) — exit=0;
+      13 test targets; 35 passed; 0 failed; 1 ignored.
+    - >-
       PASS: tab_g1_adapter_boundary_and_missing_crates — agent-integration manifest
       declares no memory-storage/-sqlite, memory-event-store/-sqlite or memory-store
-      dependency, and none of the four E2E-VS-01 crate directories exists.
+      dependency, none of the four E2E-VS-01 crate directories exists, a snapshot with a
+      bumped rendered_bytes is rejected as InvalidSnapshot, and the file adapter leaves
+      exactly one <session>.json record containing the applied version and no sqlite file.
     - >-
       PASS: tab_g2_storage_identity_version_idempotency_and_deletion — replay returns the
       stored receipt, a changed request digest returns IdempotencyConflict, a stale
-      expected_current_version returns StaleVersion, repeated forget returns the same
-      fence sequence, and an unrelated namespace stays readable.
+      expected_current_version returns StaleVersion, a reopened store still returns the
+      current version and the stored receipt, list_changes honours limit and its cursor,
+      repeated forget returns the same fence sequence, the replay lookup returns None
+      after the fence, and an unrelated namespace stays readable.
     - >-
       PASS: tab_g3_typed_errors_and_context_version_sequence — Tier3 rejected for
       ApplyFullBoundaryMemory with required/actual tiers, version 3 after version 1
-      yields VersionGap current=1 received=3, applied snapshot retained.
+      yields VersionGap current=1 received=3, an identical re-apply returns
+      AlreadyApplied and a stale re-delivery returns VersionMismatch expected=2
+      received=1, applied snapshot retained, Delivered->Applied is IllegalStateTransition,
+      Applied without attestation is AppliedRequiresAttestation, a version-2 attestation
+      on a version-1 record is AppliedVersionMismatch, and a matching attestation
+      reaches the terminal Applied state.
     - >-
       PASS: tab_g4_protection_scope_and_change_ledger — SystemInstructions write refused,
       "<|system|>" marker refused in BrainManagedMemory, cross-namespace read is None,
-      change ledger exposes the committed version only in its own namespace.
+      version-level forget makes v1 unreadable while the current v2 stays readable, the
+      ledger hides only the fenced record, a repeated version forget returns the same
+      fence sequence, and another namespace's ledger stays empty.
     - >-
       IGNORED: tab_g5_external_release_evidence — NOT_PROVABLE; owner sign-off records,
       release-criteria acceptance and operational checks live outside this repository.
