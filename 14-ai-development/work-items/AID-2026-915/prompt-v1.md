@@ -20,15 +20,15 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-913 — E2E fail-closed assertion strengthening
+# AID-2026-915 — E2E fail-closed assertion strengthening
 
 ## Repository
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base: `origin/main` = `1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c`
 - Branch: `fix/e2e-vs-01-stderr-assertions`
-- Work Item ID: `AID-2026-913`
-- Claim reference: `refs/heads/aid-claims/AID-2026-913`
+- Work Item ID: `AID-2026-915`
+- Claim reference: `refs/heads/aid-claims/AID-2026-915`
 
 ## Objective
 

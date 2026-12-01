@@ -20,15 +20,15 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-913 — Session Evidence
+# AID-2026-915 — Session Evidence
 
 ## Work item identification
 
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base: `origin/main` = `1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c`
 - Branch: `fix/e2e-vs-01-stderr-assertions`
-- Work Item ID: `AID-2026-913`
-- Claim reference: `refs/heads/aid-claims/AID-2026-913`
+- Work Item ID: `AID-2026-915`
+- Claim reference: `refs/heads/aid-claims/AID-2026-915`
 - Target: `crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs`
 
 ## Session output
@@ -72,7 +72,7 @@ The manifest describes the two error-class assertions and the test-only scope.
 
 ### PR body
 
-Produced the Chinese PR description for AID-2026-913, including:
+Produced the Chinese PR description for AID-2026-915, including:
 
 - Required four-line work-item metadata.
 - Per-issue evidence table.
@@ -160,7 +160,39 @@ cargo fmt --all --check
 ### Verification output
 
 ```text
-__VERIFICATION__
+Target test, after both error-class assertions landed in #2118
+(squash merge `6a16abfbd5201c4b4e88b7bd8fd764806bcb98ca`):
+
+  cargo test -p brain-cli --test e2e_vs_01_vertical_slice
+  4 passed
+
+Both counterexamples re-run against the strengthened assertions:
+
+  test ③  --forget m-public            -> --forget m-does-not-exist
+          panic at crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs:498
+  test ④  --required-d-generation 6    -> --required-d-generation not-a-number
+          panic at crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs:587
+
+  cargo test -p brain-cli --test e2e_vs_01_vertical_slice
+  2 passed / 2 failed
+
+Both counterexamples restored:
+
+  cargo test -p brain-cli --test e2e_vs_01_vertical_slice
+  4 passed
+
+Workspace:
+
+  cargo test --workspace --no-fail-fast
+  80 suites / 1105 passed / 0 failed
+
+Lints and formatting:
+
+  cargo clippy -p brain-cli --all-targets -- -D warnings
+  clean
+
+  cargo fmt --all --check
+  exit 0
 ```
 
 ## Diff constraints
