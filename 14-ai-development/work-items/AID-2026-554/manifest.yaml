@@ -103,9 +103,7 @@ prompt_commit_trace_initial_registration: true
 review:
   required: true
   status: PENDING
-  implementation_identity: >-
-    ChatGPT-produced implementation; coordinator local execution;
-    implementing session identified by conv_id.
+  implementation_identity: "ChatGPT-produced implementation; coordinator local execution; implementing session identified by conv_id."
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
