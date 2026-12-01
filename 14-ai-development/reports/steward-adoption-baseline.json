@@ -24,6 +24,7 @@
     "02-domain-model/phase-1-storage-trait-contract.md",
     "02-domain-model/relationships-and-provenance.md",
     "02-domain-model/scope-and-permission-model.md",
+    "03-memory-brain/forget-fence-operation-and-publication-gate.md",
     "05-memory-runtime/README.md",
     "05-memory-runtime/activation-policy-engine.md",
     "05-memory-runtime/runtime-scheduling.md",
@@ -465,9 +466,9 @@
     "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
   ],
   "normative_status": {
-    "Informative": 1191,
-    "Normative": 111
+    "Informative": 1103,
+    "Normative": 199
   },
-  "pin": "21e71a403d51f6c1dee5e1a16e025dc256c95b90",
-  "present": 841
+  "pin": "85a9a0cc0804d8ae79066c1b104ae664ad4e404a",
+  "present": 840
 }
