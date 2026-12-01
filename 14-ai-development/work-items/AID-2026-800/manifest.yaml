@@ -117,8 +117,11 @@ implementation:
     benchmarks/<name>/Cargo.toml and a CHECK_VERSION bump; two regression tests
     exercise admission and refusal through the real tree-diff path. Local
     fmt, clippy, workspace all-targets tests, doctests and a Criterion
-    smoke run are green. Pull-request CI, independent review and Owner
-    acceptance are not asserted here.
+    smoke run are green. The id is bound by the create-only claim ref
+    refs/heads/aid-claims/AID-2026-800 to pull request #2021; two earlier
+    candidate ids were already claimed by other sessions before the claim
+    was made. Pull-request CI, independent review and Owner acceptance are
+    not asserted here.
   files_changed:
     - "Cargo.toml"
     - "benchmarks/brain-bench/Cargo.toml"
