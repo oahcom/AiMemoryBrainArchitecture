@@ -916,6 +916,22 @@ class CliTests(unittest.TestCase):
         args = detector.build_parser().parse_args(["--format", "schema"])
         self.assertEqual(args.format, "schema")
 
+    def test_context_producers_cli_default_matches_workflow_contract(self):
+        args = detector.build_parser().parse_args([])
+        self.assertEqual(
+            args.context_producers,
+            detector.DEFAULT_CONTEXT_PRODUCERS,
+        )
+
+    def test_context_producers_cli_argument_is_accepted(self):
+        args = detector.build_parser().parse_args(
+            ["--context-producers", "tmp/producers.json"]
+        )
+        self.assertEqual(
+            args.context_producers,
+            "tmp/producers.json",
+        )
+
 
 class RequiredContextInventoryTests(unittest.TestCase):
     def write_inventory(self, payload):
@@ -976,7 +992,7 @@ class RequiredContextInventoryTests(unittest.TestCase):
         )
         self.assertEqual(selected, ("context-second",))
 
-    def test_merge_before_all_inventories_marks_union_missing(self):
+    def test_merge_before_all_inventories_is_incomplete(self):
         inventories = self.load(
             {
                 "schema_version": "1",
@@ -995,20 +1011,36 @@ class RequiredContextInventoryTests(unittest.TestCase):
             }
         )
         merged_at = detector.parse_timestamp("2026-11-01T00:00:00Z")
-        selected = detector.required_contexts_for_merge(inventories, merged_at)
-        self.assertEqual(
-            selected,
-            ("context-new", "context-shared", "context-future"),
-        )
+        with self.assertRaisesRegex(
+            detector.Incomplete,
+            "no required-context inventory covers merge time",
+        ):
+            detector.required_contexts_for_merge(inventories, merged_at)
 
-        findings = detector.findings_for_pull(pull(), [], selected)
-        self.assertEqual(
-            [finding.context for finding in findings],
-            ["context-new", "context-shared", "context-future"],
+    def test_gap_between_inventories_is_incomplete(self):
+        inventories = self.load(
+            {
+                "schema_version": "1",
+                "inventories": [
+                    {
+                        "effective_from": "2026-11-01T00:00:00Z",
+                        "effective_until": "2026-11-15T00:00:00Z",
+                        "contexts": ["context-first"],
+                    },
+                    {
+                        "effective_from": "2026-11-16T00:00:00Z",
+                        "effective_until": None,
+                        "contexts": ["context-second"],
+                    },
+                ],
+            }
         )
-        self.assertTrue(
-            all(finding.conclusion == "MISSING" for finding in findings)
-        )
+        merged_at = detector.parse_timestamp("2026-11-15T12:00:00Z")
+        with self.assertRaisesRegex(
+            detector.Incomplete,
+            "no required-context inventory covers merge time",
+        ):
+            detector.required_contexts_for_merge(inventories, merged_at)
 
     def test_null_effective_until_is_open_ended(self):
         inventories = self.load(
@@ -1141,6 +1173,159 @@ class WindowAndRatchetTests(unittest.TestCase):
             [],
         )
         self.assertEqual(new, [])
+
+
+class ProducerClassificationIntegrationTests(unittest.TestCase):
+    CONTEXT = "Merge group coverage"
+
+    def producer(self):
+        return {
+            self.CONTEXT: {
+                "context": self.CONTEXT,
+                "workflow": (
+                    ".github/workflows/merge-group-coverage.yml"
+                ),
+                "workflow_name": "Merge group coverage",
+                "producer_kind": "job",
+                "producer_name": "merge-group-coverage",
+                "producer_display_name": "Merge group coverage",
+                "first_add_commit": (
+                    "2ca9bcaabede40b33267b12ba77ab48c8252b391"
+                ),
+                "first_add_at": "2026-11-30T16:05:27Z",
+                "evidence": (
+                    "git-first-add+workflow-job-name-verified"
+                ),
+            }
+        }
+
+    def finding(self, conclusion="failure"):
+        return detector.Finding(
+            merge_sha=MERGE_SHA,
+            head_sha=HEAD_SHA,
+            context=self.CONTEXT,
+            conclusion=conclusion,
+            completed_at=(
+                "MISSING" if conclusion == "MISSING" else COMPLETED_AT
+            ),
+            merged_at="2026-11-30T16:31:22Z",
+        )
+
+    def test_unverifiable_failure_is_not_added_to_red_ratchet(self):
+        finding = self.finding("failure")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=False,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(
+            classification,
+            "UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+        self.assertEqual(classified.conclusion, "failure")
+        self.assertEqual(detector._red_findings([classified]), [])
+
+    def test_verified_failure_enters_red_ratchet(self):
+        finding = self.finding("failure")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=True,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(classification, "RED_REQUIRED_MERGE")
+        self.assertEqual(detector._red_findings([classified]), [classified])
+
+    def test_missing_run_is_not_red_even_when_applicability_verified(self):
+        finding = self.finding("MISSING")
+        classification = detector.classify_finding(
+            finding,
+            self.producer(),
+            required_applicability_verified=True,
+        )
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification=classification,
+        )
+
+        self.assertEqual(classification, "MISSING_REQUIRED_CHECK")
+        self.assertEqual(detector._red_findings([classified]), [])
+
+    def test_unknown_producer_takes_precedence(self):
+        finding = self.finding("failure")
+
+        self.assertEqual(
+            detector.classify_finding(
+                finding,
+                {},
+                required_applicability_verified=True,
+            ),
+            "UNVERIFIABLE_PRODUCER",
+        )
+
+    def test_pre_introduction_takes_precedence_over_unverified_applicability(self):
+        finding = detector.Finding(
+            merge_sha=MERGE_SHA,
+            head_sha=HEAD_SHA,
+            context=self.CONTEXT,
+            conclusion="MISSING",
+            completed_at="MISSING",
+            merged_at="2026-11-30T16:05:26Z",
+        )
+
+        self.assertEqual(
+            detector.classify_finding(
+                finding,
+                self.producer(),
+                required_applicability_verified=False,
+            ),
+            "NOT_YET_INTRODUCED",
+        )
+
+    def test_render_uses_classification_label(self):
+        finding = self.finding("failure")
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification="UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+
+        self.assertTrue(
+            classified.render().startswith(
+                "UNVERIFIABLE_REQUIRED_APPLICABILITY "
+            )
+        )
+        self.assertNotIn("RED_REQUIRED_MERGE", classified.render())
+
+    def test_schema_preserves_raw_failure_and_classification(self):
+        finding = self.finding("failure")
+        classified = __import__("dataclasses").replace(
+            finding,
+            classification="UNVERIFIABLE_REQUIRED_APPLICABILITY",
+            producer_first_add_at="2026-11-30T16:05:27Z",
+            required_applicability="UNVERIFIED",
+        )
+
+        payload = classified.to_dict()
+
+        self.assertEqual(
+            payload["classification"],
+            "UNVERIFIABLE_REQUIRED_APPLICABILITY",
+        )
+        self.assertEqual(payload["raw_conclusion"], "failure")
+        self.assertEqual(payload["conclusion"], "failure")
+        self.assertEqual(
+            payload["required_applicability"],
+            "UNVERIFIED",
+        )
 
 
 if __name__ == "__main__":

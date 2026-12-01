@@ -1,0 +1,60 @@
+{
+  "schema_version": "1",
+  "producers": [
+    {
+      "context": "Required context drift",
+      "workflow": ".github/workflows/required-context-drift.yml",
+      "workflow_name": "Required context drift",
+      "producer_kind": "job",
+      "producer_name": "required-context-drift",
+      "producer_display_name": "Required context drift",
+      "first_add_commit": "4e6e90c8fb028c8669f1f425d442bf65b96a4f10",
+      "first_add_at": "2026-11-30T09:59:19Z",
+      "evidence": "git-first-add+workflow-job-name-verified"
+    },
+    {
+      "context": "Merge group coverage",
+      "workflow": ".github/workflows/merge-group-coverage.yml",
+      "workflow_name": "Merge group coverage",
+      "producer_kind": "job",
+      "producer_name": "merge-group-coverage",
+      "producer_display_name": "Merge group coverage",
+      "first_add_commit": "2ca9bcaabede40b33267b12ba77ab48c8252b391",
+      "first_add_at": "2026-11-30T16:05:27Z",
+      "evidence": "git-first-add+workflow-job-name-verified"
+    },
+    {
+      "context": "Claim authority drift",
+      "workflow": ".github/workflows/claim-authority-drift.yml",
+      "workflow_name": "Claim authority drift",
+      "producer_kind": "job",
+      "producer_name": "claim-authority-drift",
+      "producer_display_name": "Claim authority drift",
+      "first_add_commit": "689d31177fae8b2bb2c01d5c7aaa777357cbd47e",
+      "first_add_at": "2026-11-30T19:25:25Z",
+      "evidence": "git-first-add+workflow-job-name-verified"
+    },
+    {
+      "context": "Merge group payload dependencies",
+      "workflow": ".github/workflows/merge-group-payload-dependencies.yml",
+      "workflow_name": "Merge group payload dependencies",
+      "producer_kind": "job",
+      "producer_name": "merge-group-payload-dependencies",
+      "producer_display_name": "Merge group payload dependencies",
+      "first_add_commit": "e4f1ce748707a165a93a76fb2b987229061e4cd1",
+      "first_add_at": "2026-12-01T00:37:31Z",
+      "evidence": "git-first-add+workflow-job-name-verified"
+    },
+    {
+      "context": "Schema non-empty audit (hard gate)",
+      "workflow": ".github/workflows/gates.yml",
+      "workflow_name": "CI gates",
+      "producer_kind": "job-or-step",
+      "producer_name": "Schema non-empty audit (hard gate)",
+      "producer_display_name": "Schema non-empty audit (hard gate)",
+      "first_add_commit": "9f30610f14988aa6c28829325b5f7cab0a516970",
+      "first_add_at": "2026-11-22T10:36:31Z",
+      "evidence": "git-first-add+workflow-producer-name-verified"
+    }
+  ]
+}
