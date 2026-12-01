@@ -1,3 +1,25 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # AID-2026-602 — Authorization Prompt Record
 
 ## 1. Work item identity
@@ -5,7 +27,7 @@
 - Work Item ID: AID-2026-602
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
-- Exact base SHA: `f299f8221c7482af39edb6077bd115cbba80603c`
+- Exact base SHA: `d448fd6f657c70e6748870745848e81989e65983`
 - Authorized branch: `fix/fence-issuer-authoritative-a1`
 - Class: CODE/ARCH
 - Risk: R2
