@@ -19,28 +19,6 @@ prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196
 prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
 prompt_commit_trace_initial_registration: true
 
-session_evidence:
-  - role: implementation_authoring
-    issue_refs: []
-    implementing_ai_session: "6b0e591e-b3a4-83ec-a5b2-8f246bd3413f"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
-    executed_prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196"
-    executed_prompt_bytes: 1307
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
-
-review:
-  required: true
-  status: PENDING
-  implementation_identity: "AI-assisted author-side implementation"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: NOT_AVAILABLE
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
-
 scope:
   objective: "Remediate the SQLite Forget Fence single-authority divergence by adding D/I single-authority projection modules across the event-store and canonical storage crates, and add executable E2E-VS-01 vertical-slice test coverage."
   in_scope:
@@ -85,6 +63,17 @@ documentation:
   - path: "crates/memory-storage-sqlite/src/lib.rs"
     relationship: code
 
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0e591e-b3a4-83ec-a5b2-8f246bd3413f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    executed_prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196"
+    executed_prompt_bytes: 1307
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+
 implementation:
   status: IMPLEMENTED
   summary: "PR #1919 introduced D/I single-authority Forget Fence projection modules in the SQLite event-store and canonical storage crates, added E2E-VS-01 vertical-slice test coverage, and updated the associated work-item records and index. PR #1919 was squash-merged as 224630c34c334beae3882bd6ff9f2ee85c3e0fda."
@@ -96,3 +85,14 @@ implementation:
     - "crates/memory-storage-sqlite/src/lib.rs"
   tests:
     - "PR #1919 added the E2E-VS-01 vertical-slice test source at crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs. No cargo test execution result is asserted by this manifest."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

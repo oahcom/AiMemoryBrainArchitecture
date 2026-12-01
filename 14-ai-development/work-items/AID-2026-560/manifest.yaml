@@ -19,28 +19,6 @@ prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6
 prompt_file_blob_sha: "2555ef7d93c5ed03f27f45bcfc1ca90a845a3cc4"
 prompt_commit_trace_initial_registration: true
 
-session_evidence:
-  - role: implementation_authoring
-    issue_refs: []
-    implementing_ai_session: "6b0e6797-faa0-83ee-8855-3da6e5e1eb19"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
-    executed_prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6"
-    executed_prompt_bytes: 940
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
-
-review:
-  required: true
-  status: PENDING
-  implementation_identity: "AI-assisted author-side implementation"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: NOT_AVAILABLE
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
-
 scope:
   objective: "Expose the D/I single-authority Forget Fence projection API through a production brain CLI verb and add CLI vertical-slice regression coverage, while preserving legacy forget semantics and claim-carrier line anchors."
   in_scope:
@@ -78,6 +56,17 @@ documentation:
   - path: "crates/brain-cli/tests/f_tc_contract_matrix.rs"
     relationship: code
 
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0e6797-faa0-83ee-8855-3da6e5e1eb19"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    executed_prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6"
+    executed_prompt_bytes: 940
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+
 implementation:
   status: IMPLEMENTED
   summary: "PR #1922 added the production brain CLI forget-authoritative verb, extended the E2E-VS-01 vertical-slice test source, and added the F-TC contract matrix test source. The changes were merged into main as commit 038d9ea500e5f45279acf9e01d2335eedbecba82."
@@ -89,3 +78,14 @@ implementation:
     - "PR #1922 added CLI vertical-slice regression coverage in crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs."
     - "PR #1922 added the F-TC contract matrix test source in crates/brain-cli/tests/f_tc_contract_matrix.rs."
     - "No cargo test execution result is asserted by this manifest."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
