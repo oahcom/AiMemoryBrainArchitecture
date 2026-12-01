@@ -1,0 +1,15 @@
+# 追加交付：session-evidence 载体必须压缩到 ≤150 行
+
+Owner 预算：单 PR ≤400 行改动。当前 MR 实测 478 行（代码 179 + manifest 9 + 载体 290）。载体必须压到 **≤150 行**，总量才能落在 400 以内。代码与 manifest 不再改。
+
+请只输出**一个** `FILE:` + `FULL:` 代码块，内容为 `14-ai-development/work-items/AID-2026-068/session-evidence-c3-admission-replay-integrity.md` 的压缩版，硬性保留：
+
+1. 完整 `document_metadata` frontmatter（与同目录既有文件同构；`last_verified_date: "2026-12-01"`；verification note 写明是本地实测、不构成 CI/审查/Owner 批准）。
+2. 身份块：`AID-2026-068`、base `d448fd6f6`、code commit `81bf530121752e0267f798d011bf6babafee816b`、分支 `c3/p1-admission-replay-integrity`、ChatGPT conv `6b0eae00-bbf0-83ec-8aac-931d830bebfa`、`provenance: NOT_VERIFIED`。
+3. 6 个用例名逐条 + 一句话属性。
+4. 6 行真实计数（120 / 6 / 5 / 1 / 24 / 4）与 `memory-domain` 的 93 / 22 / 3。
+5. 反证：`3 passed; 3 failed` → `6 passed`。
+6. D4（`publication_receipts.request_json` + v1→v2 迁移 + 旧库可打开）已拆到同 AID 的第二个 PR，本 PR 不含、不主张。
+7. 边界声明：不主张 Owner 批准、独立审查、CI 通过、合并、C1–C7 完成。
+
+不要新增事实，不要改数字，不要再写长段落与重复章节。用表格与短列表压行数。

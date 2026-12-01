@@ -62,13 +62,13 @@ patch, its integration tests, the AID-2026-068 scope extension, and this carrier
 
 ## Actual AI input
 
-NOT_AVAILABLE
-The executed prompt was delivered to the ChatGPT session from this lane's local
-scratch directory and is not committed. The manifest records the digest and byte
-count of the prompt bytes that produced this document's source reply; because
-those bytes are absent from the tree, the entry declares
-`executed_prompt_provenance: NOT_VERIFIED` and the gate cannot verify them. The
-earlier turns of the same conversation are not committed either.
+The executed prompt that produced this document's source reply is committed at
+`14-ai-development/work-items/AID-2026-068/prompt-c3-admission-replay-integrity.txt`
+(1439 bytes). It asks for this carrier to be compressed to 150 lines so the pull
+request stays inside the 400-line budget. The earlier turns of the same
+conversation are not committed, so `executed_prompt_provenance` stays
+`NOT_VERIFIED`: the committed bytes are the prompt this document quotes, not an
+attested copy of everything the session saw.
 
 ## AI-visible output
 
