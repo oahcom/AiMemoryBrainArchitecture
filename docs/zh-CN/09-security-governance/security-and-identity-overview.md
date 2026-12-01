@@ -123,13 +123,13 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 
 | Topic | I position | Status / owner |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | CANDIDATE; I + H + B |
-| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | CANDIDATE; B + I |
-| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | CANDIDATE; I |
+| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | ActorRef 强类型语义 DECIDED；权威实现：`crates/memory-domain`、`crates/memory-authorization`。外部身份联邦与 ProducerIdentity 跨域绑定为 CANDIDATE (Phase-2)，不阻塞 Phase 1 |
+| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | DECIDED；ScopeRef 强类型及授权边界以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准 |
+| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | DECIDED；Epoch 单调性校验及授权判定以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准；旧 Epoch、过期授权及撤销状态不得授权 |
 | Reauthorization points | Required at ingress through final inference boundary | CANDIDATE; all boundary owners |
 | Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
 | Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
-| BMCP envelope | H owns serialization and wire fields | H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; its identity and Forget fields remain dependent on I/D/C and are not frozen |
+| BMCP envelope | H owns serialization and wire fields | CANDIDATE (Phase-2)；外部联邦身份字段、跨域信任绑定及高扇出传播协议尚待冻结；不阻塞 Phase 1。H transport/wire schema 不改变 Phase 1 已 DECIDED 的 ActorRef / ScopeRef / Epoch 语义 |
 | Applied | C/G/H define evidence; no proof of model attention | CANDIDATE |
 | External provider erasure | Contractual/API evidence only; hidden internal state outside control | Residual risk |
 
@@ -184,7 +184,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 remains OPEN pending B typed-reference and H transport alignment. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document set is candidate governance policy, not implementation certification.
+**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
 
 
 
