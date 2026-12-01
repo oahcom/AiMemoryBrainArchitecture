@@ -84,28 +84,20 @@ scope:
 evidence: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
-    relationship: schema
-  - path: "scripts/ci/check_work_item_manifest_schema.py"
-    relationship: implementation
-  - path: "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-550/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-560/manifest.yaml"
-    relationship: implementation
   - path: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: reference
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: implementation
   - path: "scripts/ci/check_work_item_documentation_links.py"
     relationship: implementation
   - path: "scripts/ci/check_line_endings.py"
     relationship: implementation
   - path: "scripts/ci/check_manifest_parse.py"
     relationship: implementation
+  - path: "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    relationship: reference
   - path: ".github/PULL_REQUEST_TEMPLATE.md"
     relationship: normative
 
@@ -131,17 +123,17 @@ implementation:
       PASS: python scripts/ci/check_work_item_manifest_schema.py
       --tree HEAD --baseline
       "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-      — Legacy ratchet new regressions: 0.
+      鈥?Legacy ratchet new regressions: 0.
     - >-
       PASS: python scripts/ci/check_work_item_documentation_links.py
       --root . --tree HEAD --baseline origin/main
-      — enforced=2 grandfathered=274 violations=0.
+      鈥?enforced=2 grandfathered=274 violations=0.
     - >-
       PASS: python scripts/ci/check_line_endings.py
-      — 2679 files inspected, 0 violations.
+      鈥?2679 files inspected, 0 violations.
     - >-
       PASS: python scripts/ci/check_manifest_parse.py .
-      — 276 manifests, 276 parsed, 0 failed.
+      鈥?276 manifests, 276 parsed, 0 failed.
     - >-
       NOT_RUN: GitHub Actions CI on the exact final PR Head.
     - >-
