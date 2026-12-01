@@ -189,6 +189,8 @@ Applied 只是协议层证据；不能证明模型关注、理解或遵循了该
 
 ## 5. Forget / Retention 数据流
 
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
 ```mermaid
 flowchart TD
   Q[Authorized Forget / Retention Request] --> AUTH[Authenticate + Scope + Permission]
@@ -220,6 +222,41 @@ flowchart TD
 **CANDIDATE：** 首先授权并持久化记录 Forget Job/Fence；随后阻止对目标数据的新读取/激活；再修改 Canonical 状态并枚举派生物；然后失效/重建次级表示；协调 Context；最后执行备份/副本策略，只有所有必需目标报告成功后才标记完成。
 
 如果在安装 Fence 后、派生物清理前崩溃，任务必须可恢复。如果 Canonical 修改成功但索引失效尚未完成时崩溃，读取方不得暴露陈旧数据：读取方必须检查 Generation/Fence，或拒绝陈旧索引结果。精确事务机制由 Consistency/Storage 规范定义。
+
+### 5.3 Applied 感知的 Forget 与协调
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+| 阶段 | 候选必需行为 |
+|---|---|
+| Fence 接纳 | 校验当前 D ForgetFence generation/cursor、Canonical lineage 和传递后代；清理前持久化 deny tombstone 与目标身份。 |
+| 授权 | 校验当前 I PermissionEpoch/decision、精确 Principal、Scope 和 Environment；ContextVersion 不变不代表权限有效。 |
+| Delivery | 取消/取代 Pending Attempt；陈旧 Snapshot/Delta 不可发送；绑定 Adapter、Runtime Session 和 CapabilityEpoch。 |
+| Materialization | 记录准确 Managed Region identity、revision/inventory 和完整 digest；不等于 Applied。 |
+| Submission | 要求不可变 C final-request evidence、唯一 InferenceRequestId/FinalRequestBoundaryId 和经认证的 H delivery/ACK evidence。 |
+| Applied | G 校验完整请求绑定谓词并记录不可变逐请求 Applied；不得从 Transport ACK 或 Materialization 单独晋升。 |
+| Current-use | 根据 Context head、PermissionEpoch、Fence/lineage、Scope/Environment、Session 和 Capability 重新计算；保留有效历史 Applied，同时抑制无效当前使用。 |
+| Derivatives | 分别跟踪 ContextEntry、ContextVersion、ChangeSet、Snapshot、Delta、Delivery、Applied projection、cache、reconnect state、index、replica 和 backup。 |
+| Recovery | 枚举未解决参与方/Attempt 和 Owner high-water/cutoff evidence；恢复持久化工作，不得清除 UNKNOWN 或 IN_DOUBT。 |
+| Audit/residual | 保留不可重建身份、Provenance、处置、目标 ACK、截止时间和残留位置；无证明不得声称物理擦除。 |
+
+**CANDIDATE — 顺序与失败窗口：**
+
+| 顺序/窗口 | 必需处理 |
+|---|---|
+| Submission 前 Fence | Forget/revocation effective cutoff 之后的 Submission 不得成为 Full Applied。 |
+| 后续 Fence 前已提交 Submission | 保留有效历史 Applied；使 Current-use 资格失效。 |
+| 并发/顺序未知 | UNKNOWN；抑制受保护使用；不得推断不存在 Revocation/Fence。 |
+| Fence 已提交、清理未开始 | Durable tombstone 和 Job 在重启后保留；恢复目标枚举。 |
+| Canonical 已修改、派生清理待完成 | Generation/Fence 阻止陈旧读取；逐目标恢复清理。 |
+| Participant 已完成、Coordinator 崩溃 | 恢复 Participant Evidence 和单调 High-water；不得重复破坏性副作用或删除完成证明。 |
+| ACK 延迟或重复 | 精确 Identity/Digest 重放幂等；Digest 变化属于 Conflict/Quarantine；迟到 ACK 不得回滚新 Target。 |
+| Adapter 离线/连续性未知 | 抑制/清除能力范围内的本地状态；新 Snapshot 前重新认证并检查 Authority。 |
+| COC/排序服务不可用 | 禁止新的 Full Applied 晋升；保留 IN_DOUBT/UNKNOWN 并抑制受保护当前使用。 |
+
+**OPEN：** 精确 Coordinator 部署、Participant 恢复协议、物理发布原子性、本地 Purge 证明和备份擦除仍未验证。Reconciliation 完成只表示声明的当前授权目标已协调，不代表全局 Forget 完成或物理擦除。
+
+Status: CANDIDATE
 
 ## 6. 同步类别
 
@@ -274,6 +311,23 @@ flowchart TD
 | Forget Worker 崩溃 | 从持久化 Job 和逐目标完成记录恢复 |
 | Cache 失效失败 | Generation Fence 阻止将陈旧缓存内容作为当前内容返回 |
 | Environment Event 延迟 | 保留 Event Time 和 Recorded Time；暴露新鲜度 |
+
+### 9.1 Applied 感知的协调恢复
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+| 故障 | 候选收敛行为 |
+|---|---|
+| 缺少 C Submission Evidence | 保留 Materialized/Unknown；不得晋升 Full Applied。 |
+| I PermissionEpoch 或 D Fence/cursor 陈旧 | 拒绝晋升；重新授权并协调当前 Target。 |
+| 缺少 Lineage/Owner Cutoff | UNKNOWN；抑制受保护使用；不得推断 Clearance。 |
+| 旧 Session ACK 或 CapabilityEpoch | 拒绝重新绑定；仅保留历史 Evidence。 |
+| 陈旧 Snapshot/Delta 或 Superseded Delivery | 抑制并拒绝；根据当前 Context head 协调。 |
+| Recovery 进程崩溃 | 从持久化 Job、Participant Ledger 和逐目标 ACK 恢复。 |
+| 派生清理部分完成 | 保持 Tombstone/Fence 生效；仅重试未解决目标。 |
+| 缺少审计/物理 Purge Evidence | 保留 Residual 状态；不得声称完成或擦除。 |
+
+Status: CANDIDATE
 
 ## 10. 性能测量点
 

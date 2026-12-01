@@ -189,6 +189,8 @@ On reconnect, Adapter reports its last known applied context/version and support
 
 ## 5. Forget / retention data flow
 
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
 ```mermaid
 flowchart TD
   Q[Authorized Forget / Retention Request] --> AUTH[Authenticate + Scope + Permission]
@@ -220,6 +222,41 @@ flowchart TD
 **CANDIDATE:** First authorize and durably record a Forget job/fence; then prevent new reads/activations of the target; then mutate canonical state and enumerate derivatives; then invalidate/rebuild secondary representations; reconcile contexts; finally execute backup/replica policy and mark completion only when all required targets report success.
 
 A crash after the fence but before derivative cleanup must leave the job resumable. A crash after canonical mutation but before index invalidation must not expose stale data: readers must consult a generation/fence or reject stale index results. Exact transactional mechanism belongs to consistency/storage specs.
+
+### 5.3 Applied-aware Forget and reconciliation
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+| Stage | Required candidate behavior |
+|---|---|
+| Fence admission | Validate current D ForgetFence generation/cursor, canonical lineage and transitive descendants; persist deny tombstone and target identity before cleanup. |
+| Authorization | Validate current I PermissionEpoch/decision, exact Principal, Scope and Environment; unchanged ContextVersion does not establish permission. |
+| Delivery | Cancel/supersede pending attempts; stale Snapshot/Delta is non-sendable; bind Adapter, Runtime Session and CapabilityEpoch. |
+| Materialization | Record exact Managed Region identity, revision/inventory and complete digest; materialization is not Applied. |
+| Submission | Require immutable C final-request evidence, unique InferenceRequestId/BoundaryId and authenticated H delivery/ACK evidence. |
+| Applied | G validates the complete request-bound predicate and records immutable per-request Applied; transport ACK or materialization alone cannot promote it. |
+| Current-use | Recompute against Context head, PermissionEpoch, Fence/lineage, Scope/Environment, Session and Capability; preserve valid historical Applied while suppressing invalid current use. |
+| Derivatives | Track ContextEntry, ContextVersion, ChangeSet, Snapshot, Delta, Delivery, Applied projection, cache, reconnect state, index, replica and backup separately. |
+| Recovery | Enumerate unresolved participants/attempts and owner high-water/cutoff evidence; resume durable work without clearing UNKNOWN or IN_DOUBT states. |
+| Audit/residual | Retain non-reconstructive identity, provenance, disposition, target acknowledgements, deadlines and residual locations; never claim physical erasure without proof. |
+
+**CANDIDATE — ordering and failure windows:**
+
+| Order/window | Required handling |
+|---|---|
+| Fence before submission | Submission after the effective Forget/revocation cutoff cannot become Full Applied. |
+| Submission before later fence | Preserve valid historical Applied; invalidate current-use eligibility. |
+| Concurrent/unknown order | UNKNOWN; suppress protected use; do not infer absence of revocation/fence. |
+| Fence committed, cleanup not started | Durable tombstone and job survive restart; resume target enumeration. |
+| Canonical mutation, derivative cleanup pending | Generation/Fence blocks stale reads; resume per-target cleanup. |
+| Participant completed, coordinator crashed | Recover participant evidence and monotonic high-water; do not repeat destructive effects or erase completion proof. |
+| ACK delayed or duplicated | Exact identity/digest replay is idempotent; changed digest is conflict/quarantine; late ACK cannot roll back a newer target. |
+| Offline/unknown Adapter continuity | Suppress/clear supported local state; require fresh authentication and authority checks before new Snapshot. |
+| COC/order service unavailable | No new Full Applied promotion; preserve UNKNOWN/IN_DOUBT and suppress protected current use. |
+
+**OPEN:** Exact coordinator deployment, participant recovery protocol, physical publication atomicity, local purge proof and backup erasure remain unverified. Reconciliation completion means only that the declared current authorized target is reconciled; it does not establish global Forget completion or physical erasure.
+
+Status: CANDIDATE
 
 ## 6. Synchronization classes
 
@@ -274,6 +311,23 @@ Exact retry schedules, queue sizing, and timeout values are **TO_VALIDATE**.
 | Forget worker crashes | Resume from durable job and per-target completion records |
 | Cache invalidation fails | Generation fence prevents stale cached content from being served as current |
 | Environment event delayed | Preserve event time and recorded time; freshness is visible |
+
+### 9.1 Applied-aware reconciliation recovery
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+| Failure | Candidate convergence behavior |
+|---|---|
+| Missing C submission evidence | Retain Materialized/Unknown; never promote Full Applied. |
+| Stale I PermissionEpoch or D Fence/cursor | Reject promotion; reauthorize and reconcile current target. |
+| Missing lineage/owner cutoff | UNKNOWN; suppress protected use; do not infer clearance. |
+| Old Session ACK or CapabilityEpoch | Reject rebinding; retain historical evidence only. |
+| Stale Snapshot/Delta or superseded Delivery | Suppress and reject; reconcile against current Context head. |
+| Recovery process crash | Resume from durable job, participant ledger and per-target acknowledgements. |
+| Partial derivative cleanup | Keep tombstone/fence active; retry only unresolved targets. |
+| Audit/physical purge evidence missing | Preserve residual status; no completion or erasure claim. |
+
+Status: CANDIDATE
 
 ## 10. Performance measurement points
 

@@ -218,6 +218,39 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 
 Every operation checks principal, action, resource, Scope, Permission, purpose, and applicable retention/consent obligations. The component performing the operation enforces the result at its boundary; a remote prior check is not sufficient if authority or scope may have changed.
 
+### 4.10 G ↔ Context of Consumption: Applied evidence and reconciliation
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+**CANDIDATE:** G owns desired Context, immutable ContextVersion, Delivery intent/attempt and per-request Applied record. It does not own canonical Forget, wire protocol, final-request evidence production, authorization policy or physical erasure.
+
+| Interaction stage | Candidate contract |
+|---|---|
+| Delivery | Bind exact ContextVersion, DeliveryId/attempt, authenticated Adapter, Runtime Session and CapabilityEpoch. |
+| Materialization | Record exact Managed Region identity, revision/inventory and complete digest; not Applied. |
+| Submission | Require immutable C final-request proof, unique InferenceRequestId/FinalRequestBoundaryId and authenticated H delivery/ACK evidence. |
+| Authority | Verify current I PermissionEpoch/decision, D ForgetFence/cursor/lineage and typed Scope/Environment bindings. |
+| Applied | G validates the complete request-bound predicate and commits immutable per-request evidence; no inference from transport ACK or materialization. |
+| Current-use | Recompute against Context head, authorization, fence, scope, environment, session and capability; historical truth remains separate. |
+| Execution | Correlated Runtime/provider Execution Started is separate evidence; Applied does not prove execution, attention or comprehension. |
+
+**CANDIDATE — temporal and recovery rules:**
+
+| Condition | Required behavior |
+|---|---|
+| Missing/stale/mismatched evidence | Reject Full Applied; preserve last supported stage. |
+| Same identity and digest | Idempotent original disposition. |
+| Same identity, changed digest | Conflict/quarantine; no last-write-wins. |
+| Late ACK | Historical evidence only; never roll back newer target/attempt. |
+| Forget/revocation before submission | Reject Full Applied. |
+| Valid submission before later Forget/revocation | Preserve historical Applied; invalidate current-use. |
+| Unknown causal order or incomplete lineage | UNKNOWN; suppress protected use. |
+| COC/order or recovery evidence unavailable | No new Full Applied promotion; preserve IN_DOUBT participants. |
+
+**OPEN:** Coordinator/order-service deployment, complete cross-owner evidence schema, durable participant recovery and executable conformance remain unverified. G's record is not global Forget completion or physical-erasure proof.
+
+Status: CANDIDATE
+
 ## 5. Synchronous versus asynchronous interaction matrix
 
 | Interaction | Default | Reason |
@@ -248,6 +281,8 @@ Every operation checks principal, action, resource, Scope, Permission, purpose, 
 
 ## 7. Error and result taxonomy
 
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
 System-level outcomes should distinguish:
 - `Rejected`: invalid, unauthorized, unsupported, or policy-denied request.
 - `RetryableUnavailable`: temporary dependency/storage/transport issue.
@@ -259,6 +294,24 @@ System-level outcomes should distinguish:
 - `Applied`: exact Context version applied at the agreed Adapter boundary, not model comprehension.
 
 Exact codes and message envelopes belong to BMCP.
+
+**CANDIDATE — Applied evidence and ordering categories:**
+
+| Category | Meaning and candidate handling |
+|---|---|
+| `AppliedEvidenceMissing` | Required request-bound C/Owner evidence absent; do not promote Full Applied. |
+| `AppliedEvidenceStale` | Context, Delivery, PermissionEpoch, Fence, Session or Capability is stale; reject and reconcile. |
+| `AppliedEvidenceMismatch` | Request, identity, scope, region revision/inventory/digest or binding differs; reject/quarantine. |
+| `AppliedEvidenceAmbiguous` | Evidence incomplete, contradictory or unverifiable; UNKNOWN and suppress. |
+| `AppliedOrderViolation` | Required predecessor/ordering condition failed; reject transition and retain evidence. |
+| `AppliedCausalOrderUnknown` | Owner commit position, trusted receipt sequence or terminal proof unavailable; UNKNOWN. |
+| `AppliedDigestConflict` | Same evidence identity with changed digest; quarantine, never last-write-wins. |
+| `AppliedCurrentUseInvalidated` | Historical Applied retained; current authorization/fence/context/session/capability disallows reuse. |
+| `AppliedReconciliationRequired` | Reconnect, recovery or unresolved attempts require fresh authority reconciliation before protected use. |
+
+These are descriptive candidate categories, not frozen BMCP error codes or wire enums. **OPEN:** Exact code vocabulary and cross-owner mapping remain unresolved.
+
+Status: CANDIDATE
 
 ## 8. Observability and correlation
 

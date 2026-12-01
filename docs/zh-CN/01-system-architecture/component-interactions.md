@@ -218,6 +218,39 @@ flowchart TB
 
 每项操作都检查 Principal、Action、Resource、Scope、Permission、Purpose，以及适用的 Retention/Consent 义务。执行操作的组件必须在自己的边界落实检查结果；如果权威或 Scope 可能发生变化，仅依赖远端先前检查并不充分。
 
+### 4.10 G ↔ Context of Consumption：Applied 证据与协调
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
+**CANDIDATE：** G 拥有期望 Context、不可变 ContextVersion、Delivery Intent/Attempt 和逐请求 Applied Record。G 不拥有 Canonical Forget、Wire Protocol、Final-request Evidence 生产、Authorization Policy 或物理擦除。
+
+| 交互阶段 | 候选契约 |
+|---|---|
+| Delivery | 绑定准确 ContextVersion、DeliveryId/Attempt、经认证 Adapter、Runtime Session 和 CapabilityEpoch。 |
+| Materialization | 记录准确 Managed Region Identity、Revision/Inventory 和完整 Digest；不等于 Applied。 |
+| Submission | 要求不可变 C Final-request Proof、唯一 InferenceRequestId/FinalRequestBoundaryId 和经认证 H Delivery/ACK Evidence。 |
+| Authority | 校验当前 I PermissionEpoch/Decision、D ForgetFence/Cursor/Lineage 及类型化 Scope/Environment 绑定。 |
+| Applied | G 校验完整请求绑定谓词并提交不可变逐请求证据；不得从 Transport ACK 或 Materialization 推断。 |
+| Current-use | 根据 Context Head、Authorization、Fence、Scope、Environment、Session 和 Capability 重新计算；历史事实独立保留。 |
+| Execution | 关联 Runtime/Provider Execution Started 独立证据；Applied 不证明执行、注意或理解。 |
+
+**CANDIDATE — 时序与恢复规则：**
+
+| 条件 | 必需行为 |
+|---|---|
+| Evidence 缺失/陈旧/不匹配 | 拒绝 Full Applied；保留最后有依据的阶段。 |
+| 相同 Identity 和 Digest | 返回原始处置，幂等处理。 |
+| 相同 Identity、Digest 改变 | Conflict/Quarantine；禁止 Last-write-wins。 |
+| 迟到 ACK | 仅作为历史证据；不得回滚更新 Target/Attempt。 |
+| Submission 前 Forget/Revocation | 拒绝 Full Applied。 |
+| 后续 Forget/Revocation 前的有效 Submission | 保留历史 Applied；使 Current-use 失效。 |
+| 因果顺序未知或 Lineage 不完整 | UNKNOWN；抑制受保护使用。 |
+| COC/排序或恢复证据不可用 | 不晋升新的 Full Applied；保留 IN_DOUBT Participant。 |
+
+**OPEN：** Coordinator/Order Service 部署、完整跨 Owner Evidence Schema、持久化 Participant Recovery 和可执行一致性验证尚未核实。G 的记录不代表全局 Forget 完成或物理擦除证明。
+
+Status: CANDIDATE
+
 ## 5. 同步与异步交互矩阵
 
 | 交互 | 默认方式 | 原因 |
@@ -248,6 +281,8 @@ flowchart TB
 
 ## 7. 错误与结果分类
 
+Sources consolidated from: docs/en/06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md
+
 系统级结果应区分：
 - `Rejected`：请求无效、未授权、不受支持或被策略拒绝。
 - `RetryableUnavailable`：依赖、存储或传输暂时不可用。
@@ -259,6 +294,24 @@ flowchart TB
 - `Applied`：准确 Context Version 已在约定 Adapter 边界应用；不代表模型理解。
 
 准确的错误代码和消息信封由 BMCP 规范定义。
+
+**CANDIDATE — Applied 证据与顺序类别：**
+
+| 类别 | 含义及候选处理 |
+|---|---|
+| `AppliedEvidenceMissing` | 必需请求绑定 C/Owner Evidence 缺失；不得晋升 Full Applied。 |
+| `AppliedEvidenceStale` | Context、Delivery、PermissionEpoch、Fence、Session 或 Capability 陈旧；拒绝并协调。 |
+| `AppliedEvidenceMismatch` | Request、Identity、Scope、Region Revision/Inventory/Digest 或绑定不一致；拒绝/隔离。 |
+| `AppliedEvidenceAmbiguous` | Evidence 不完整、矛盾或不可验证；UNKNOWN 并抑制。 |
+| `AppliedOrderViolation` | 必需前置/顺序条件失败；拒绝转换并保留证据。 |
+| `AppliedCausalOrderUnknown` | Owner Commit Position、可信 Receipt Sequence 或 Terminal Proof 不可用；UNKNOWN。 |
+| `AppliedDigestConflict` | 相同 Evidence Identity 的 Digest 改变；隔离，禁止 Last-write-wins。 |
+| `AppliedCurrentUseInvalidated` | 保留历史 Applied；当前 Authorization/Fence/Context/Session/Capability 不允许复用。 |
+| `AppliedReconciliationRequired` | Reconnect、Recovery 或未解决 Attempt 要求在受保护使用前重新协调 Authority。 |
+
+这些是描述性候选类别，不是已冻结的 BMCP Error Code 或 Wire Enum。**OPEN：** 精确代码词表及跨 Owner 映射仍未解决。
+
+Status: CANDIDATE
 
 ## 8. 可观测性与关联
 
