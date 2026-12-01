@@ -12,6 +12,49 @@
 | Implementing AI session | `6b0eaca5-1390-83ec-a938-9df447a91807` |
 | Prompt snapshot | `14-ai-development/work-items/AID-2026-576/prompt-v1.md` |
 
+## Session role / use case
+
+Implementation authoring. One delegated agent in a partitioned tree owns exactly
+one file, `crates/memory-event-store-sqlite/src/lib.rs`, and must land a
+type-level seal of the storage-local fence/cursor surface without touching the
+three files owned by sibling agents and without breaking any caller.
+
+A second use case: the plan and the PR body were to be authored by an external
+review session rather than by the implementing agent, so the design decision is
+separable from the mechanics.
+
+## Actual AI input
+
+The executed prompt is committed verbatim as
+`14-ai-development/work-items/AID-2026-576/prompt-v1.md` (18896 bytes,
+sha256 `880d0fadee608225ae4d3386edb06efc3c97f080be5a24a9c897cb2934e1a3b5`).
+
+It carries: the eleven specification clauses with their line numbers; the hard
+constraints (one file, no trait or struct definition changes, no `#[allow]`, no
+deleted tests, ≤400 diff lines); the measured caller set from `git grep`; the
+six bypass paths found by reading `lib.rs`; and four candidate designs with
+their breakage analysis, one of which the reviewer was asked to refute.
+
+Discussion-session id for the authoring turn: `6b0eaca5-1390-83ec-a938-9df447a91807`.
+
+## AI-visible output
+
+The review session declined the headline claim rather than inventing a seal it
+could not build, and that refusal is the useful part of the output:
+
+> 在当前约束下，B1/B2 无法通过仅修改 `lib.rs` 实现真正的编译期封堵。原因是
+> `EventStore` trait 的 `accept(&mut self, EventEnvelope, &[ScopeRef])` 没有权威
+> 证据参数，而且现有调用方直接依赖 `SqliteEventStore::open()` 返回的对象实现该
+> trait。只要保留 trait 实现、构造签名和所有现有调用点，就不存在能够强制每次
+> `accept` 都携带 D-issued Fence 与 I-issued PermissionEpoch 的类型级机制。
+
+Its verdict table: B3 and B4 `SEALED-IN-THIS-PR`; B1, B2, B5, B6 `OUT-OF-SCOPE`
+with the owning file named for each. Its delivered code was the two private-field
+newtypes, the accessor return-type change, the `ORDER BY` replacement, the two
+regression tests and the `compile_fail` doctests — all of which are in the diff.
+Its PR body draft is the basis of the PR text, with the mapping table and the
+path claims corrected against this tree.
+
 ## Scope actually executed
 
 One file: `crates/memory-event-store-sqlite/src/lib.rs`.
