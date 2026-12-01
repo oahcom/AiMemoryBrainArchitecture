@@ -16,6 +16,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod binding;
+
+pub use binding::{
+    compare_claims, ActorRef, AuthenticatedContext, BindingError, ClaimField, ClaimMismatch,
+    PayloadClaims, SecurityAuditEvent, VerifiedTransport,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
