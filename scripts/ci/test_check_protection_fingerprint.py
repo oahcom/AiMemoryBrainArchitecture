@@ -169,6 +169,58 @@ class ProtectionFingerprintTests(unittest.TestCase):
                     out,
                 )
 
+    def test_auto_429_degrades_to_graphql_success(self):
+        graphql_node = {
+            "pattern": "main",
+            "isAdminEnforced": True,
+            "requiresStrictStatusChecks": True,
+            "requiresStatusCheckContexts": True,
+            "requiresApprovingReviews": False,
+            "requiresConversationResolution": False,
+            "requiredStatusCheckContexts": list(CONTEXTS),
+        }
+
+        def unavailable(repo, branch, token):
+            raise checker.ApiError("GitHub protection API HTTP 429", 429)
+
+        def graphql_success(repo, branch, token):
+            return graphql_node
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=unavailable,
+                graphql_fetcher=graphql_success,
+            )
+
+        self.assertEqual(code, 0, msg=out + err)
+        self.assertIn("REST_QUOTA_EXHAUSTED", out)
+        self.assertIn("PROTECTION SOURCE: GraphQL", out)
+        self.assertNotIn("LOOSENED", out)
+
+    def test_auto_429_graphql_failure_fails_closed(self):
+        def unavailable(repo, branch, token):
+            raise checker.ApiError("GitHub protection API HTTP 429", 429)
+
+        def graphql_failure(repo, branch, token):
+            raise checker.ApiError("GitHub GraphQL API HTTP 429", 429)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            self.make_baseline(path)
+            code, out, err = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=unavailable,
+                graphql_fetcher=graphql_failure,
+            )
+
+        self.assertEqual(code, 2, msg=out + err)
+        self.assertIn("REST_QUOTA_EXHAUSTED", out)
+        self.assertIn("GRAPHQL_DEGRADED", out)
+        self.assertIn("INCOMPLETE", out)
+
     def test_http_errors_close_response_for_rest_and_graphql(self):
         cases = (
             (

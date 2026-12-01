@@ -95,10 +95,21 @@ implementation:
   merge_commit_sha: 652aeaaea9cc77db959e6241f65184b4bf21c9c8
   merged_at: "2026-11-27T05:06:44Z"
 review:
-  status: PENDING_INDEPENDENT_REVIEW
-  reviewer: NOT_RECORDED
-  note: "Independent exact-Head review is required; no self-review is claimed."
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: PENDING_INDEPENDENT_REVIEW
+  #   reviewer: NOT_RECORDED
+  #   note: "Independent exact-Head review is required; no self-review is claimed."
+  # 
 rework:
   date: "2026-11-27"
   defect: "The previous checker validated four Issue #262 comments instead of the four assessment-document bodies required by AC2 §5(3)."

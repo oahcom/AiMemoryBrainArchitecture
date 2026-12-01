@@ -94,7 +94,18 @@ scope:
     - "No source or mirror body edits, translation, runtime implementation, validator, schema, tests, workflow, deployment or production changes."
     - "No Issue closure."
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "The five Canonical docs remain Draft and Informative. The hierarchy replacement is a delegated operator direction record, not a natural-person Owner signature or F Owner normative acceptance."

@@ -74,7 +74,18 @@ scope:
     - "No implementation, runtime code, schema, tests, workflows, deployment or production changes."
     - "No Issue closure."
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "Canonical path designation and restoration only; all five Canonical docs remain Draft and Informative. The overview root's OWNER_REPLACEMENT is an explicit Owner hierarchy ruling, not a natural-person signature."
