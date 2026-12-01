@@ -94,6 +94,7 @@ pub struct ScopeRef {
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
 pub enum ScopeKind {
+    Tenant,
     User,
     Project,
     Agent,

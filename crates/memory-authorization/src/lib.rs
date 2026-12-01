@@ -9,7 +9,7 @@
 //! same CapabilityReplayGuard across operations that share a replay domain.
 
 use memory_domain::{
-    is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
+    is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeKind, ScopeRef,
 };
 
 use std::collections::BTreeMap;
@@ -70,30 +70,94 @@ impl PrincipalRef {
     }
 }
 
+/// A scope dimension is a typed binding in the authorization scope tuple.
+///
+/// Missing required dimensions are DENY, never a wildcard. Each dimension
+/// carries exactly one value. Environment must be bound whenever the
+/// authorized resource or operation is environment-dependent.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ScopeDimension {
+    Tenant,
+    User,
+    Project,
+    Agent,
+    AgentInstance,
+    Task,
+    Session,
+    Environment,
+}
+
+impl ScopeDimension {
+    pub const ALL: [ScopeDimension; 8] = [
+        ScopeDimension::Tenant,
+        ScopeDimension::User,
+        ScopeDimension::Project,
+        ScopeDimension::Agent,
+        ScopeDimension::AgentInstance,
+        ScopeDimension::Task,
+        ScopeDimension::Session,
+        ScopeDimension::Environment,
+    ];
+
+    pub fn from_scope_kind(kind: &ScopeKind) -> Option<Self> {
+        match kind {
+            ScopeKind::Tenant => Some(Self::Tenant),
+            ScopeKind::User => Some(Self::User),
+            ScopeKind::Project => Some(Self::Project),
+            ScopeKind::Agent => Some(Self::Agent),
+            ScopeKind::AgentInstance => Some(Self::AgentInstance),
+            ScopeKind::Task => Some(Self::Task),
+            ScopeKind::Session => Some(Self::Session),
+            ScopeKind::Environment => Some(Self::Environment),
+            ScopeKind::System => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScopeSet {
     scopes: Vec<ScopeRef>,
+    dimensions: BTreeMap<ScopeDimension, ScopeRef>,
 }
 
 impl ScopeSet {
     pub fn new(scopes: Vec<ScopeRef>) -> Result<Self, AuthorizationError> {
         let mut unique = Vec::with_capacity(scopes.len());
+        let mut dimensions = BTreeMap::new();
 
         for scope in scopes {
             scope
                 .validate()
                 .map_err(|_| AuthorizationError::ScopeNotGranted)?;
 
-            if !unique.contains(&scope) {
-                unique.push(scope);
+            if unique.contains(&scope) {
+                continue;
             }
+
+            if let Some(dimension) = ScopeDimension::from_scope_kind(&scope.scope_kind) {
+                if dimensions.contains_key(&dimension) {
+                    return Err(AuthorizationError::ScopeNotGranted);
+                }
+
+                dimensions.insert(dimension, scope.clone());
+            }
+
+            unique.push(scope);
         }
 
-        Ok(Self { scopes: unique })
+        Ok(Self {
+            scopes: unique,
+            dimensions,
+        })
     }
 
     pub fn scopes(&self) -> &[ScopeRef] {
         &self.scopes
+    }
+
+    /// Returns the unique binding for a dimension, if one is present.
+    pub fn scope_for_dimension(&self, dimension: ScopeDimension) -> Option<&ScopeRef> {
+        self.dimensions.get(&dimension)
     }
 
     /// Returns true only if every required scope is granted.
@@ -269,6 +333,7 @@ pub struct AuthorizationTarget {
     pub resource: AuthorizationResourceRef,
     pub required_scope_set: ScopeSet,
     pub audience: AuthorizationAudience,
+    pub required_dimensions: Vec<ScopeDimension>,
 }
 
 impl AuthorizationTarget {
@@ -279,13 +344,35 @@ impl AuthorizationTarget {
         required_scope_set: ScopeSet,
         audience: AuthorizationAudience,
     ) -> Self {
+        let required_dimensions = ScopeDimension::ALL
+            .into_iter()
+            .filter(|dimension| required_scope_set.scope_for_dimension(*dimension).is_some())
+            .collect();
+
         Self {
             expected_principal,
             operation,
             resource,
             required_scope_set,
             audience,
+            required_dimensions,
         }
+    }
+
+    /// Declares additional dimensions required by this action or resource class.
+    ///
+    /// Missing required dimensions are DENY, never a wildcard. Environment
+    /// must be declared whenever the resource or operation is
+    /// environment-dependent.
+    pub fn with_required_dimensions(mut self, dimensions: Vec<ScopeDimension>) -> Self {
+        self.required_dimensions = ScopeDimension::ALL
+            .into_iter()
+            .filter(|dimension| {
+                self.required_dimensions.contains(dimension) || dimensions.contains(dimension)
+            })
+            .collect();
+
+        self
     }
 }
 
@@ -642,6 +729,11 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 // Centralized capability validation
 // ---------------------------------------------------------------------------
 
+fn is_wildcard_value(value: &str) -> bool {
+    let trimmed = value.trim();
+    trimmed.is_empty() || trimmed == "*"
+}
+
 pub fn validate_capability(
     capability: &AuthorizationCapability,
     target: &AuthorizationTarget,
@@ -693,6 +785,30 @@ pub fn validate_capability(
             .is_subset_of(&capability.granted_scope_set)
     {
         return Err(AuthorizationError::ScopeNotGranted);
+    }
+
+    // Every declared dimension needs a concrete required and matching
+    // granted binding. Missing dimensions are DENY, never a wildcard.
+    // Environment must be bound whenever the resource or operation is
+    // environment-dependent.
+    for dimension in &target.required_dimensions {
+        let required = target
+            .required_scope_set
+            .scope_for_dimension(*dimension)
+            .ok_or(AuthorizationError::ScopeNotGranted)?;
+        let granted = capability
+            .granted_scope_set
+            .scope_for_dimension(*dimension)
+            .ok_or(AuthorizationError::ScopeNotGranted)?;
+
+        if is_wildcard_value(required.scope_id.as_str())
+            || is_wildcard_value(&required.namespace_key)
+            || is_wildcard_value(granted.scope_id.as_str())
+            || is_wildcard_value(&granted.namespace_key)
+            || required != granted
+        {
+            return Err(AuthorizationError::ScopeNotGranted);
+        }
     }
 
     // 8. Check the authoritative epoch high-watermark.
@@ -903,11 +1019,11 @@ mod tests {
         .unwrap()
     }
 
-    fn scope(id: &str) -> ScopeRef {
+    fn scope_of(kind: ScopeKind, id: &str, namespace: &str) -> ScopeRef {
         ScopeRef {
             scope_id: OpaqueId::new(id).unwrap(),
-            scope_kind: ScopeKind::User,
-            namespace_key: "test-namespace".to_owned(),
+            scope_kind: kind,
+            namespace_key: namespace.to_owned(),
         }
     }
 
@@ -923,8 +1039,41 @@ mod tests {
         AuthorizationResourceRef::new(id).unwrap()
     }
 
+    fn scopes_of(bindings: &[(ScopeKind, &str, &str)]) -> ScopeSet {
+        ScopeSet::new(
+            bindings
+                .iter()
+                .map(|(kind, id, namespace)| scope_of(kind.clone(), id, namespace))
+                .collect(),
+        )
+        .unwrap()
+    }
+
     fn scopes(ids: &[&str]) -> ScopeSet {
-        ScopeSet::new(ids.iter().map(|id| scope(id)).collect()).unwrap()
+        let kinds = [
+            ScopeKind::User,
+            ScopeKind::Project,
+            ScopeKind::Agent,
+            ScopeKind::AgentInstance,
+            ScopeKind::Task,
+            ScopeKind::Session,
+            ScopeKind::Environment,
+            ScopeKind::Tenant,
+        ];
+
+        ScopeSet::new(
+            ids.iter()
+                .enumerate()
+                .map(|(index, id)| {
+                    scope_of(
+                        kinds.get(index).cloned().unwrap_or(ScopeKind::System),
+                        id,
+                        "test-namespace",
+                    )
+                })
+                .collect(),
+        )
+        .unwrap()
     }
 
     fn target(resource_id: &str, required_scopes: &[&str]) -> AuthorizationTarget {
@@ -944,12 +1093,28 @@ mod tests {
         epoch: u64,
         effect: AuthorizationEffect,
     ) -> AuthorizationCapability {
+        capability_with_scope_set(
+            decision_id,
+            resource_id,
+            scopes(granted_scopes),
+            epoch,
+            effect,
+        )
+    }
+
+    fn capability_with_scope_set(
+        decision_id: &str,
+        resource_id: &str,
+        granted_scope_set: ScopeSet,
+        epoch: u64,
+        effect: AuthorizationEffect,
+    ) -> AuthorizationCapability {
         let decision = AuthorizationDecision::new(
             effect,
             principal(),
             AuthorizationOperation::MemoryReadVersion,
             resource(resource_id),
-            scopes(granted_scopes),
+            granted_scope_set,
             PermissionEpoch::new(epoch),
             make_decision_ref(decision_id),
             PolicyRef::new("test-policy").unwrap(),
@@ -961,6 +1126,30 @@ mod tests {
         .unwrap();
 
         VerifiedAuthorization::from_authority_decision(decision).into_capability()
+    }
+
+    fn dimension_case(
+        decision_id: &str,
+        resource_id: &str,
+        required: ScopeSet,
+        granted: ScopeSet,
+    ) -> (AuthorizationCapability, AuthorizationTarget) {
+        (
+            capability_with_scope_set(
+                decision_id,
+                resource_id,
+                granted,
+                1,
+                AuthorizationEffect::Allow,
+            ),
+            AuthorizationTarget::new(
+                principal(),
+                AuthorizationOperation::MemoryReadVersion,
+                resource(resource_id),
+                required,
+                audience(),
+            ),
+        )
     }
 
     fn request() -> AuthorizationRequest {
@@ -1279,12 +1468,193 @@ mod tests {
 
     #[test]
     fn scope_set_requires_every_requested_scope() {
-        let granted = scopes(&["scope-A", "scope-B"]);
-        let requested = scopes(&["scope-A", "scope-B"]);
+        let granted = scopes_of(&[
+            (ScopeKind::User, "scope-A", "test-namespace"),
+            (ScopeKind::Project, "scope-B", "test-namespace"),
+        ]);
+        let requested = scopes_of(&[
+            (ScopeKind::User, "scope-A", "test-namespace"),
+            (ScopeKind::Project, "scope-B", "test-namespace"),
+        ]);
 
         assert!(requested.is_subset_of(&granted));
 
-        assert!(!scopes(&["scope-A", "scope-C"]).is_subset_of(&granted));
+        assert!(!scopes_of(&[
+            (ScopeKind::User, "scope-A", "test-namespace"),
+            (ScopeKind::Project, "scope-C", "test-namespace"),
+        ])
+        .is_subset_of(&granted));
+    }
+
+    #[test]
+    fn scope_set_rejects_duplicate_dimension() {
+        assert_eq!(
+            ScopeSet::new(vec![
+                scope_of(ScopeKind::User, "user-a", "test-namespace"),
+                scope_of(ScopeKind::User, "user-b", "test-namespace"),
+            ]),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_rejects_cross_tenant_scope() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let (cap, target) = dimension_case(
+            "negative-cross-tenant-023",
+            "memory-cross-tenant-023",
+            scopes_of(&[
+                (ScopeKind::Tenant, "tenant-B", "test-namespace"),
+                (ScopeKind::User, "user-1", "test-namespace"),
+            ]),
+            scopes_of(&[
+                (ScopeKind::Tenant, "tenant-A", "test-namespace"),
+                (ScopeKind::User, "user-1", "test-namespace"),
+            ]),
+        );
+
+        assert_eq!(
+            validate(&cap, &target, &authority, &guard),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_rejects_missing_environment_dimension() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let (cap, target) = dimension_case(
+            "negative-missing-environment-024",
+            "memory-missing-environment-024",
+            scopes_of(&[
+                (ScopeKind::User, "user-1", "test-namespace"),
+                (ScopeKind::Environment, "prod", "test-namespace"),
+            ]),
+            scopes_of(&[(ScopeKind::User, "user-1", "test-namespace")]),
+        );
+
+        assert_eq!(
+            validate(&cap, &target, &authority, &guard),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_rejects_wildcard_dimension_value() {
+        let authority = TestAuthority::new();
+        let required = scopes_of(&[(ScopeKind::Environment, "prod", "test-namespace")]);
+        let (wildcard_id_cap, target) = dimension_case(
+            "negative-wildcard-id-025",
+            "memory-wildcard-025",
+            required.clone(),
+            scopes_of(&[(ScopeKind::Environment, "*", "test-namespace")]),
+        );
+        let (wildcard_namespace_cap, _) = dimension_case(
+            "negative-wildcard-namespace-026",
+            "memory-wildcard-025",
+            required,
+            scopes_of(&[(ScopeKind::Environment, "prod", "   ")]),
+        );
+
+        assert_eq!(
+            validate(
+                &wildcard_id_cap,
+                &target,
+                &authority,
+                &CapabilityReplayGuard::new()
+            ),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+        assert_eq!(
+            validate(
+                &wildcard_namespace_cap,
+                &target,
+                &authority,
+                &CapabilityReplayGuard::new()
+            ),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_rejects_wildcard_even_when_both_sides_wildcard() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let wildcard = scopes_of(&[(ScopeKind::Environment, "*", "test-namespace")]);
+        let (cap, target) = dimension_case(
+            "negative-wildcard-equal-027",
+            "memory-wildcard-equal-027",
+            wildcard.clone(),
+            wildcard,
+        );
+
+        assert_eq!(
+            validate(&cap, &target, &authority, &guard),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_rejects_declared_dimension_without_required_value() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let system_scopes = scopes_of(&[(ScopeKind::System, "system-a", "test-namespace")]);
+        let (cap, target) = dimension_case(
+            "negative-declared-missing-028",
+            "memory-declared-missing-028",
+            system_scopes.clone(),
+            system_scopes,
+        );
+        let target = target.with_required_dimensions(vec![ScopeDimension::Environment]);
+
+        assert_eq!(
+            validate(&cap, &target, &authority, &guard),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
+    }
+
+    #[test]
+    fn authz_accepts_complete_matching_dimensions() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let (cap, target) = dimension_case(
+            "positive-complete-dimensions-029",
+            "memory-complete-dimensions-029",
+            scopes_of(&[
+                (ScopeKind::Tenant, "tenant-1", "test-namespace"),
+                (ScopeKind::User, "user-1", "test-namespace"),
+                (ScopeKind::Environment, "prod", "test-namespace"),
+            ]),
+            scopes_of(&[
+                (ScopeKind::Tenant, "tenant-1", "test-namespace"),
+                (ScopeKind::User, "user-1", "test-namespace"),
+                (ScopeKind::Environment, "prod", "test-namespace"),
+                (ScopeKind::Project, "project-extra", "test-namespace"),
+            ]),
+        );
+
+        assert_eq!(validate(&cap, &target, &authority, &guard), Ok(()));
+    }
+
+    #[test]
+    fn authz_still_enforces_scope_subset_when_dimensions_match() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+        let (cap, target) = dimension_case(
+            "negative-subset-after-dimensions-030",
+            "memory-subset-after-dimensions-030",
+            scopes_of(&[
+                (ScopeKind::User, "user-1", "test-namespace"),
+                (ScopeKind::System, "system-a", "test-namespace"),
+            ]),
+            scopes_of(&[(ScopeKind::User, "user-1", "test-namespace")]),
+        );
+
+        assert_eq!(
+            validate(&cap, &target, &authority, &guard),
+            Err(AuthorizationError::ScopeNotGranted)
+        );
     }
 
     #[test]
