@@ -3,7 +3,7 @@ title: "Add MA Engineering Memory protocol contract to bmcp-protocol"
 class: CODE/PROTOCOL
 risk: R2
 risk_rationale: "The change adds a standalone serializable data contract and strict parser to a low-coupling crate. It does not change existing dispatch messages, schemas, protocol indexes, storage, or runtime behavior. Compatibility risk is controlled by isolated files and exact-Head workspace validation."
-status: DISPATCHED
+status: MERGED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -118,44 +118,37 @@ session_evidence:
 
 review:
   required: true
-  status: PENDING
+  status: PASSED
   implementation_identity: "AI-assisted author-side implementation"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: NOT_AVAILABLE
+  reviewer_identity: "6b0e68cf-eef4-83ec-89a0-a8bb157a0b93"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-517/prompt-v1.md"
+    - "git diff 07b7ddba4 74bed70d5 -- crates/bmcp-protocol"
+    - "PR #1854 deterministic check-run conclusions at 74bed70d5"
+    - "cargo test -p bmcp-protocol --test engineering_memory: 16 passed, 0 failed at 74bed70d5"
+    - "Independent review verdict APPROVE; AC1-AC4 PASS"
+  blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  reviewed_base_sha: "07b7ddba4c9bf331cba70722936b44e0986060c3"
+  reviewed_head_sha: "74bed70d506b86aad8c32c5c639863f1183865d6"
 
 implementation:
-  status: IMPLEMENTED
-  summary: "Complete implementation and integration tests are authored in this work-item output and applied by the coordinating operator. Exact-Head gates, independent review and Owner acceptance are not yet verified."
+  status: VERIFIED
+  summary: "Implemented and squash-merged as PR #1854 at 74bed70d506b86aad8c32c5c639863f1183865d6. Independent review APPROVE at the same reviewed SHA; AC1-AC4 PASS. The engineering_memory integration test passed 16/16 at that SHA. Owner acceptance remains unrecorded."
   files_changed:
     - "crates/bmcp-protocol/src/engineering_memory.rs"
     - "crates/bmcp-protocol/src/lib.rs"
     - "crates/bmcp-protocol/tests/engineering_memory.rs"
   tests:
-    - name: "crate tests"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "workspace tests"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "workspace doctests"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "clippy"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "protocol index"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "document management and repository hygiene"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "manifest schema, registry, blob pins and claims"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
-    - name: "session evidence and PR body"
-      status: NOT_RUN
-      result: "Must run against the exact PR Head."
+    - name: "Engineering Memory acceptance AC1–AC4"
+      status: PASS
+      result: "Independent reviewer round 2: cargo test -p bmcp-protocol --test engineering_memory at reviewed head 74bed70d506b86aad8c32c5c639863f1183865d6; 16 passed, 0 failed. AC1–AC4 all PASS."
+    - name: "Independent review"
+      status: APPROVED
+      result: "Reviewer session 6b0e68cf-eef4-83ec-89a0-a8bb157a0b93; reviewed base 07b7ddba4c9bf331cba70722936b44e0986060c3; reviewed head 74bed70d506b86aad8c32c5c639863f1183865d6."
+    - name: "Required and non-required check conclusions"
+      status: RECORDED
+      result: "On merge commit 74bed70d506b86aad8c32c5c639863f1183865d6: all listed hard-gate checks passed, including BMCP conformance, repository hygiene, Rust clippy, doctests, format, workspace tests, schema audit and registry validation. Session identity preflight was SKIPPED although required. Protection fingerprint FAILED but is not one of the 23 required contexts; its relation to this change was not established."
+    - name: "Merge record"
+      status: MERGED
+      result: "PR #1854 merged 2026-11-30T21:10:57Z as squash commit 74bed70d506b86aad8c32c5c639863f1183865d6; parent 07b7ddba4c9bf331cba70722936b44e0986060c3."

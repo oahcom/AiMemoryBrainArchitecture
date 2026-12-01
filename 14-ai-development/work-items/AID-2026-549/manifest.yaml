@@ -3,7 +3,7 @@ title: "Anchor the review-contract baseline on the merge-base instead of the eve
 class: GATE/CI/TEST
 risk: R1
 risk_rationale: "Risk classification has not been independently established from the supplied facts."
-status: DISPATCHED
+status: MERGED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -68,16 +68,16 @@ prompt_commit_trace_initial_registration: true
 review:
   required: true
   status: PENDING
-  implementation_identity: "ChatGPT-produced implementation; coordinator local execution; implementing session identified by conv_id"
+  implementation_identity: "ChatGPT-produced implementation; executor performed mechanical application and verification"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
-  blocker_reason: null
+  blocker_reason: "No independent review is recorded for this work item."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
 
 implementation:
-  status: IMPLEMENTED
+  status: VERIFIED
   summary: >-
     `check_review_contract` now computes the merge-base of the supplied base
     and head, validates it, and reads the review baseline and base-side
@@ -94,5 +94,10 @@ implementation:
     - "14-ai-development/work-items/AID-2026-549/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-549/manifest.yaml"
   tests:
-    - "Windows PowerShell / Python 3.12: python -m unittest test_check_repository_hygiene.py -> 0 failures"
-    - "Pre-fix control: the new test fails on the unmodified checker with 'review contract regression: REVIEW_STATUS_INVALID' under the advanced base"
+    - "Windows PowerShell / Python 3.12: python -m unittest test_check_repository_hygiene.py -> 0 failures."
+    - "Pre-fix control: the new test fails on the unmodified checker with 'review contract regression: REVIEW_STATUS_INVALID' under the advanced base."
+    - "PR #1918 head f125b8305f8045b873f0bb029c320888d691e3eb: all 23/23 required status contexts succeeded."
+    - "The 23/23 required-context result is bound to PR head f125b8305f8045b873f0bb029c320888d691e3eb; it is not asserted as a check result on the squash merge commit."
+    - "PR #1918 merged 2026-12-01T05:58:11Z as ada32fbb74a113f61e650b9b4dd8dbc87afd7968; PR base 43e17c186d4b03500532e2a90ff2e382f93339d8."
+    - "No independent review is recorded for AID-2026-549."
+    - "No Owner acceptance is asserted."
