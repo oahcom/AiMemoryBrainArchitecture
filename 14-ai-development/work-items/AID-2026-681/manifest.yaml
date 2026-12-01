@@ -13,7 +13,7 @@ date: "2026-12-01"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "d448fd6f6"
-tracking_issue: "#[ISSUE_NUMBER]"
+tracking_issue: "#2068"
 prompt_file: "14-ai-development/work-items/AID-2026-681/prompt-v1.md"
 prompt_sha256: "bbbbc00a4891e1c84e6edf6e61da738a23b16d83a785fb81cb855a144f085da6"
 prompt_file_blob_sha: "3c191877b96e09cdf602e681c881d6e9a156335c"
