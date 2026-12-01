@@ -42,6 +42,16 @@ EXIT_CLAIMED = 0
 EXIT_ERROR = 2
 EXIT_ALREADY_CLAIMED = 3
 
+# A claim ref can never be updated (ruleset 28372909 forbids update, deletion
+# and non-fast-forward with no bypass actor). A record created without a
+# binding target therefore can never acquire one, and every pull request that
+# cites the id stays red forever. The only defence is to refuse creation.
+UNBOUND_CLAIM_PROBLEM = (
+    "claim refs are immutable (ruleset 28372909); a claim created without a "
+    "binding target can never be bound and will block every PR that cites this "
+    "AID: pass --pull-request <N> or --issue <N>"
+)
+
 
 class ApiError(RuntimeError):
     """The API could not answer; no verdict may be reported."""
@@ -204,6 +214,8 @@ def validate_request(
             f"manifest_path {manifest_path!r} must be "
             f"{manifest_path_for(work_item_id)!r} for {work_item_id}"
         )
+    if issue_number is None and pull_request_number is None:
+        problems.append(UNBOUND_CLAIM_PROBLEM)
     if issue_number is not None and issue_number <= 0:
         problems.append(f"issue_number {issue_number!r} is not a positive integer")
     if pull_request_number is not None and pull_request_number <= 0:
