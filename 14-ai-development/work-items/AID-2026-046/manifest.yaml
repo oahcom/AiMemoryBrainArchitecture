@@ -68,9 +68,20 @@ independent_reviewer: SESSION_SEPARATION_RECORDED_PROMPT_UNVERIFIED
 integration_reviewer: NOT_ASSIGNED
 
 review:
-  status: SESSION_SEPARATION_RECORDED_PROMPT_UNVERIFIED
-  report_ref: "PR #616 post-merge review comment 7075204689; reviewer session is separate, paired author prompt not exposed"
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: SESSION_SEPARATION_RECORDED_PROMPT_UNVERIFIED
+  #   report_ref: "PR #616 post-merge review comment 7075204689; reviewer session is separate, paired author prompt not exposed"
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

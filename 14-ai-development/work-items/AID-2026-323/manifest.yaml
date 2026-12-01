@@ -67,3 +67,14 @@ implementation:
   summary: "This is a documentation-only decision record. The four work-item documents record evidence, alternatives, acceptance criteria, and decision ownership. No repository implementation, registry, validator, workflow, or canonical governance document was changed or executed."
   files_changed: []
   tests: []
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

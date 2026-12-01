@@ -181,14 +181,25 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
     - 14-ai-development/work-items/AID-2026-092/manifest.yaml
 review:
-  status: NOT_ASSIGNED
-  note: >-
-    No independent review is recorded. This manifest was written by the session that measured the
-    defect and made the correction, so an APPROVE from that session would be self-review and is
-    not claimed. What is claimed is narrower: the corrected value is a measurement with a quoted
-    command behind it, and the claim that no matching version exists is a blob enumeration over
-    every ref rather than an inference from one commit.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: NOT_ASSIGNED
+  #   note: >-
+  #     No independent review is recorded. This manifest was written by the session that measured the
+  #     defect and made the correction, so an APPROVE from that session would be self-review and is
+  #     not claimed. What is claimed is narrower: the corrected value is a measurement with a quoted
+  #     command behind it, and the claim that no matching version exists is a blob enumeration over
+  #     every ref rather than an inference from one commit.
+  # 
 acceptance:
   status: NOT_ASSIGNED
   record_ref: ""

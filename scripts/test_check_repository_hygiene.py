@@ -107,7 +107,7 @@ class RepositoryHygieneTests(unittest.TestCase):
                     "  required: true\n"
                     "  status: PENDING\n"
                     "  implementation_identity: NOT_AVAILABLE\n"
-                    "  reviewer_identity: NOT_AVAILABLE\n"
+                    "  reviewer_identity: NOT_ASSIGNED\n"
                     "  evidence_refs: []\n"
                     "  blocker_reason: null\n"
                     "  exception_ref: null\n"
@@ -297,7 +297,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  required: true\n"
             f"  status: {status}\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
@@ -319,7 +319,7 @@ class RepositoryHygieneTests(unittest.TestCase):
                 "  required: true\n"
                 "  status: APPROVED\n"
                 "  implementation_identity: NOT_AVAILABLE\n"
-                "  reviewer_identity: NOT_AVAILABLE\n"
+                "  reviewer_identity: NOT_ASSIGNED\n"
                 "  evidence_refs: []\n"
                 "  blocker_reason: null\n"
                 "  exception_ref: null\n"
@@ -406,7 +406,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  required: true\n"
             "  status: APPROVED\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
@@ -777,6 +777,10 @@ class RepositoryHygieneTests(unittest.TestCase):
         head = self.commit({
             "14-ai-development/work-items/AID-2099-999/manifest.yaml":
                 manifest,
+            # The reference must resolve to a tracked blob in the reviewed
+            # tree; a name alone is not evidence.
+            "14-ai-development/work-items/AID-2099-999/evidence.md":
+                "review evidence\n",
         })
 
         result = self.run_checker(base, head)
@@ -797,6 +801,214 @@ class RepositoryHygieneTests(unittest.TestCase):
             0,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
+        self.assertIn("review_contract_violation_count=0", result.stdout)
+
+    # ---- review identity vocabulary and artifact authenticity -------------
+
+    def review_text(
+        self,
+        *,
+        status="PENDING",
+        implementation="NOT_AVAILABLE",
+        reviewer="NOT_ASSIGNED",
+        evidence=("[]",),
+        base_sha="null",
+        head_sha="null",
+    ):
+        evidence_block = (
+            "  evidence_refs: []\n"
+            if evidence == ("[]",)
+            else "  evidence_refs:\n"
+            + "".join(f"    - {item}\n" for item in evidence)
+        )
+        return (
+            "work_item_id: AID-2099-999\n"
+            "review:\n"
+            "  required: true\n"
+            f"  status: {status}\n"
+            f"  implementation_identity: {implementation}\n"
+            f"  reviewer_identity: {reviewer}\n"
+            f"{evidence_block}"
+            "  blocker_reason: null\n"
+            "  exception_ref: null\n"
+            f"  reviewed_base_sha: {base_sha}\n"
+            f"  reviewed_head_sha: {head_sha}\n"
+        )
+
+    def test_pending_accepts_each_field_own_sentinel(self):
+        codes = check_repository_hygiene._review_violation_codes(
+            self.review_text()
+        )
+        self.assertEqual(set(codes), set())
+
+    def test_pending_rejects_retired_not_recorded_literal(self):
+        for field in ("implementation", "reviewer"):
+            with self.subTest(field=field):
+                codes = check_repository_hygiene._review_violation_codes(
+                    self.review_text(**{field: "NOT_RECORDED"})
+                )
+                self.assertIn("REVIEW_IDENTITY_INVALID", set(codes))
+
+    def test_pending_rejects_cross_field_sentinel(self):
+        cases = {
+            "reviewer uses implementation sentinel": self.review_text(
+                reviewer="NOT_AVAILABLE"
+            ),
+            "implementation uses reviewer sentinel": self.review_text(
+                implementation="NOT_ASSIGNED"
+            ),
+        }
+        for label, text in cases.items():
+            with self.subTest(case=label):
+                codes = check_repository_hygiene._review_violation_codes(text)
+                self.assertIn("REVIEW_IDENTITY_INVALID", set(codes))
+
+    def test_passed_rejects_every_sentinel_identity(self):
+        cases = {
+            "reviewer NOT_ASSIGNED": {"reviewer": "NOT_ASSIGNED"},
+            "reviewer NOT_AVAILABLE": {"reviewer": "NOT_AVAILABLE"},
+            "reviewer NOT_RECORDED": {"reviewer": "NOT_RECORDED"},
+            "implementation NOT_AVAILABLE": {"implementation": "NOT_AVAILABLE"},
+            "implementation NOT_ASSIGNED": {"implementation": "NOT_ASSIGNED"},
+            "implementation NOT_RECORDED": {"implementation": "NOT_RECORDED"},
+        }
+        for label, overrides in cases.items():
+            with self.subTest(case=label):
+                text = self.review_text(
+                    status="PASSED",
+                    implementation=overrides.get(
+                        "implementation", "IMPLEMENTER_X"
+                    ),
+                    reviewer=overrides.get("reviewer", "REVIEWER_X"),
+                    evidence=("evidence.md",),
+                    base_sha="a" * 40,
+                    head_sha="b" * 40,
+                )
+                codes = set(
+                    check_repository_hygiene._review_violation_codes(text)
+                )
+                self.assertIn("REVIEW_STATE_INVARIANT", codes)
+
+    def test_passed_with_fabricated_strings_and_absent_evidence_fails(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=("does/not/exist.md",),
+            base_sha=base,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("REVIEW_EVIDENCE_REFS_INVALID", result.stderr)
+
+    def test_passed_with_prose_evidence_fails(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=('"PR"',),
+            base_sha=base,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("REVIEW_EVIDENCE_REFS_INVALID", result.stderr)
+
+    def test_passed_with_nonexistent_sha_fails(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=("evidence.md",),
+            base_sha="0" * 40,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+            "14-ai-development/work-items/AID-2099-999/evidence.md": "review\n",
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("REVIEW_SHA_INVALID", result.stderr)
+
+    def test_passed_with_sha_pointing_at_non_commit_fails(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=("evidence.md",),
+            base_sha=base,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+            "14-ai-development/work-items/AID-2099-999/evidence.md": "review\n",
+        })
+        blob = git(
+            self.repo, "rev-parse",
+            "HEAD:14-ai-development/work-items/AID-2099-999/evidence.md",
+        ).strip()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=("evidence.md",),
+            base_sha=base,
+            head_sha=blob,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("REVIEW_SHA_INVALID", result.stderr)
+
+    def test_passed_with_real_evidence_and_real_commit_passes(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=("evidence.md",),
+            base_sha=base,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+            "14-ai-development/work-items/AID-2099-999/evidence.md": "review\n",
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
+        self.assertIn("review_contract_violation_count=0", result.stdout)
+
+    def test_passed_with_repository_pull_url_evidence_passes(self):
+        base = self.seed_base()
+        manifest = self.review_text(
+            status="PASSED",
+            implementation="IMPLEMENTER_X",
+            reviewer="REVIEWER_Y",
+            evidence=(
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/270",
+            ),
+            base_sha=base,
+            head_sha=base,
+        )
+        head = self.commit({
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml": manifest,
+        })
+        result = self.run_checker(base, head)
+        self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
         self.assertIn("review_contract_violation_count=0", result.stdout)
 
     def test_new_allowed_source_file_passes(self):
@@ -1303,7 +1515,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  required: true\n"
             "  status: PENDING\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
@@ -1886,7 +2098,7 @@ class RepositoryHygieneTests(unittest.TestCase):
                 "  required: true\n"
                 "  status: PENDING\n"
                 "  implementation_identity: NOT_AVAILABLE\n"
-                "  reviewer_identity: NOT_AVAILABLE\n"
+                "  reviewer_identity: NOT_ASSIGNED\n"
                 "  evidence_refs: []\n"
                 "  blocker_reason: null\n"
                 "  exception_ref: null\n"
