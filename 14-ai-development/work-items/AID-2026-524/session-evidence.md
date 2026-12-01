@@ -48,8 +48,8 @@ implementing_ai_session: 6b0e6bc2-2380-83ec-92ef-1ddbdaf0a21f
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
 - Base branch and exact base SHA: `main` / `ff14b1b39a7d55715ac5cf2070d9ca7728dc2c76`.
 - Implementing AI session: `6b0e6bc2-2380-83ec-92ef-1ddbdaf0a21f`.
-- Pull request reference: `__PR__`.
-- Issue reference: `__ISSUE__`.
+- Pull request reference: `#1942`.
+- Issue reference: `#1937`.
 
 ## Executor-supplied implementation and verification evidence
 
