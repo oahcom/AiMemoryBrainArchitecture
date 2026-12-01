@@ -663,22 +663,29 @@ impl AdmissionStore {
             });
         }
         validate_producer_request(&request)?;
-        if let Some((digest, receipt_json)) = tx
+        let request_json = bounded_request_json(&request)?;
+        if let Some((digest, stored_json, receipt_json)) = tx
             .query_row(
-                "SELECT request_digest,receipt_json FROM producer_work WHERE work_item_id=?1",
+                "SELECT request_digest,request_json,receipt_json
+                 FROM producer_work WHERE work_item_id=?1",
                 [request.producer_work_item_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                },
             )
             .optional()?
         {
-            if digest != request.request_digest {
+            if digest != request.request_digest || stored_json != request_json {
                 return Err(AdmissionError::IdempotencyConflict);
             }
             let receipt = decode(&receipt_json)?;
             tx.commit()?;
             return Ok(receipt);
         }
-        let request_json = encode(&request)?;
         tx.execute(
             "INSERT INTO producer_work(work_item_id,request_digest,request_json,receipt_json,state_json) VALUES(?1,?2,?3,'',?4)",
             params![request.producer_work_item_id.as_str(), request.request_digest, request_json, encode(&WorkState::Accepted)?]
@@ -798,18 +805,26 @@ impl AdmissionStore {
         request: DependencyRegistrationRequest,
     ) -> Result<DependencyRegistrationReceipt, AdmissionError> {
         validate_dependency_request(&request)?;
+        let request_json = bounded_request_json(&request)?;
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some((digest, receipt_json)) = tx
+        if let Some((digest, stored_json, receipt_json)) = tx
             .query_row(
-                "SELECT request_digest,receipt_json FROM dependency_edges WHERE dependency_id=?1",
+                "SELECT request_digest,request_json,receipt_json
+                 FROM dependency_edges WHERE dependency_id=?1",
                 [request.dependency_registration_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                },
             )
             .optional()?
         {
-            if digest != request.request_digest {
+            if digest != request.request_digest || stored_json != request_json {
                 return Err(AdmissionError::IdempotencyConflict);
             }
             let receipt = decode(&receipt_json)?;
@@ -838,7 +853,7 @@ impl AdmissionStore {
         };
         tx.execute(
             "INSERT INTO dependency_edges(dependency_id,artifact_ref,artifact_version,work_item_id,request_digest,request_json,receipt_json) VALUES(?1,?2,?3,?4,?5,?6,?7)",
-            params![request.dependency_registration_id.as_str(), request.artifact_ref.as_str(), request.artifact_version.as_str(), request.producer_work_item_id.as_str(), request.request_digest, encode(&request)?, encode(&receipt)?]
+            params![request.dependency_registration_id.as_str(), request.artifact_ref.as_str(), request.artifact_version.as_str(), request.producer_work_item_id.as_str(), request.request_digest, request_json, encode(&receipt)?]
         )?;
         tx.commit()?;
         Ok(receipt)
@@ -1759,6 +1774,20 @@ fn read_meta(tx: &Transaction<'_>) -> Result<FenceInstallReceipt, AdmissionError
     .map_err(AdmissionError::from)
 }
 
+const MAX_ADMISSION_REQUEST_BYTES: usize = 1024 * 1024;
+const MAX_ADMISSION_REQUEST_DIGEST_BYTES: usize = 4096;
+
+/// Serialize the complete request before entering an idempotent replay path.
+/// serde_json's default map representation sorts object keys; the same stable
+/// representation is persisted and compared on subsequent requests.
+fn bounded_request_json<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
+    let json = encode(value)?;
+    if json.len() > MAX_ADMISSION_REQUEST_BYTES {
+        return Err(AdmissionError::InvalidInput("admission request exceeds size limit"));
+    }
+    Ok(json)
+}
+
 fn encode<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
     Ok(serde_json::to_string(value)?)
 }
@@ -1780,6 +1809,7 @@ fn validate_producer_request(r: &ProducerRegistrationRequest) -> Result<(), Admi
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.producer_schema_version.trim().is_empty()
     {
         return Err(AdmissionError::InvalidInput(
@@ -1791,6 +1821,7 @@ fn validate_producer_request(r: &ProducerRegistrationRequest) -> Result<(), Admi
 fn validate_dependency_request(r: &DependencyRegistrationRequest) -> Result<(), AdmissionError> {
     if r.lineage_digest.trim().is_empty()
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.required_dependency_count == 0
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
@@ -1804,6 +1835,7 @@ fn validate_dependency_request(r: &DependencyRegistrationRequest) -> Result<(), 
 fn validate_publication_request(r: &PublicationGateRequest) -> Result<(), AdmissionError> {
     if r.dependency_receipt_ids.is_empty()
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
     {
