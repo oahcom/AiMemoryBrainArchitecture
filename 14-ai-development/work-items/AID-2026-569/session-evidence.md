@@ -28,6 +28,8 @@ Work Item: AID-2026-569 — seal `VerifiedAuthorization` issuance behind
 
 ## Authoring session
 
+implementing_ai_session: 6b0ea8fd-0a5c-83ec-b625-20c02dc22089
+
 - Conversation: `6b0ea8fd-0a5c-83ec-b625-20c02dc22089` (chatgpt-session-ops,
   account `acct2`).
 - Authoring role: the Rust code, doc comments and PR body in this work item
