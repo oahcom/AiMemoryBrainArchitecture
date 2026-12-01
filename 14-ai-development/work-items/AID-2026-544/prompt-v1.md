@@ -1,3 +1,49 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "USER-PRINCIPAL-DELEGATED"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: NOT_ASSIGNED
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-544/prompt-v1.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Transcribed task book plus the re-dispatch supplement; the platform prompt transmission was not exported, so provenance is not independently verified."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "AID-2026-544"
+      - "PR_BOUND"
+      - "issue association"
+      - "branch negation"
+      - "schema v2 compatibility"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # 任务 C：PR binding 补强（Issue 关联 + 分支否定校验）
 
 ## 环境
