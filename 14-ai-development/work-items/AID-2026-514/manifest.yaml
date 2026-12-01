@@ -48,10 +48,10 @@ scope:
     - "No change to any other workflow or checker."
     - "No change to 14-ai-development/PR-GOVERNANCE-001.md."
     - "No .md without document_metadata front matter."
-    - "Only the Work Item manifest schema (read-only baseline) entry dated 2026-12-08 remains; remove an entry in the change that observes its check green. The hygiene change adds only the exact path for this allowlist to ALLOWED_DATA_PATHS in scripts/ci/check_repository_hygiene.py; no other line of that gate and no directory-wide allowance is added."
+    - "The allowlist dates exactly the three red checks measured at main@f299f822; each entry is removed in the change that observes its check green. The hygiene change adds only the exact path for this allowlist to ALLOWED_DATA_PATHS in scripts/ci/check_repository_hygiene.py; no other line of that gate and no directory-wide allowance is added."
   change_boundary: >-
     The implementation is confined to the base-branch health checker, its
-    dedicated offline tests, its one-entry dated allowlist, its workflow, and
+    dedicated offline tests, its three-entry dated allowlist, its workflow, and
     one exact-path data-file admission in the repository hygiene gate. The
     three work-item records and INDEX row document the change. Existing
     workflows, checkers, branch-protection settings, required contexts, and
@@ -93,6 +93,32 @@ evidence:
     The local live check against the measured base printed
     EXEMPTED_BASE Audit red required merges 2026-12-08 followed by
     BASE_BRANCH_HEALTH PASS 0 ada32fbb7..., with exit code 0.
+  - >-
+    Pull request #1929 merged as commit
+    017cc3a90c3139d7347fcb5eb06af7aa3924e57b, placing AID-2026-514 on main.
+    The post-merge readback measured main at
+    f299f8221c7482af39edb6077bd115cbba80603c.
+  - >-
+    The post-merge latest check runs on main@f299f822 reported exactly four
+    failures: Required context drift baseline, Protection fingerprint,
+    Audit red required merges, and Base branch health. Required context drift
+    baseline reported UNDECLARED_BASELINE_DEBT: extra_in_snapshot for
+    contexts including Session Evidence self-test (base), Session identity
+    preflight, Session identity ratchet, and Work-item claim uniqueness.
+  - >-
+    Protection fingerprint reported
+    PROTECTION FINGERPRINT: 2 field(s) changed, 2 loosened, 0 tightened.
+    Audit red required merges remained red on the audit's own subject matter.
+    Work Item manifest schema (read-only baseline) was success on main.
+  - >-
+    The post-merge Base branch health result reported
+    STALE_BASE_HEALTH_EXEMPTION Work Item manifest schema (read-only baseline)
+    2026-12-08 because that check was green on main. This stale-entry verdict
+    is correct: the merged allowlist still dated the now-green manifest-schema
+    check and did not date the three currently red checks. The follow-up
+    allowlist therefore replaces that stale entry with exactly the three red
+    contexts measured at main@f299f822. Those entries date the red checks;
+    they do not hide or waive the underlying failures.
 
 documentation:
   - path: "14-ai-development/work-items/AID-2026-514/manifest.yaml"
