@@ -1,0 +1,7 @@
+schema_version: 1
+work_item_id: AID-2026-819
+status: CLAIMED
+branch: work/gov-ci-fixes
+owner: ai-agent
+created_at: "2026-12-01T19:03:00Z"
+title: "fix(ci): use statically valid GraphQL queries for PR_BOUND issue lookup (#1950)"
