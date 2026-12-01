@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-710
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2026
+  source_branch: work/cli-authoritative-restore
+  created_at: "2026-12-01T12:32:17Z"
+  expires_at: "2026-12-15T12:32:17Z"
+  nonce: "f6e93804fb9365959eb5a796f77f42c1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-710/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-710
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
