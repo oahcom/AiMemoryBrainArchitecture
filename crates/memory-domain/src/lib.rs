@@ -19,6 +19,7 @@ pub use relation_registry::*;
 
 mod provenance_graph;
 pub use provenance_graph::*;
+pub mod attestor;
 
 #[derive(
     serde::Serialize, serde::Deserialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd,
