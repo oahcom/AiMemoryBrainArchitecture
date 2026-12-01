@@ -42,7 +42,7 @@ jobs:
       - name: Install PyYAML
         run: python -m pip install PyYAML==6.0.2
 
-      - name: Validate PR context
+      - name: Test PR context
         run: |
           python3 scripts/ci/test_pr_context.py
 
@@ -79,10 +79,9 @@ jobs:
           python3 scripts/test_check_bilingual_docs.py
           python3 scripts/check_bilingual_docs.py
 
-      - name: Validate document management
+      - name: Test document management
         run: |
           python3 scripts/test_check_document_management.py
-          python3 scripts/check_document_management.py
 
       - name: Check Markdown link integrity
         run: |
@@ -100,14 +99,30 @@ jobs:
         run: |
           python3 scripts/test_check_repository_hygiene.py
 
+      - name: Test reference model
+        run: |
+          python3 -m unittest discover -s 14-ai-development/work-items/AID-2026-001/reference-model -v
+
+      - name: Validate PR context and export environment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci/pr_context.py --github-env
+
+      - name: Validate document management
+        run: |
+          if [ -n "${BASE_SHA:-}" ]; then
+            python3 scripts/check_document_management.py --require-changed "$BASE_SHA"
+          else
+            python3 scripts/check_document_management.py
+          fi
+
       - name: Check branch freshness
         run: |
           python3 scripts/ci/check_branch_freshness.py
 
       - name: Check protection fingerprint
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           python3 scripts/ci/check_protection_fingerprint.py
-
-      - name: Test reference model
-        run: |
-          python3 -m unittest discover -s 14-ai-development/work-items/AID-2026-001/reference-model -v
