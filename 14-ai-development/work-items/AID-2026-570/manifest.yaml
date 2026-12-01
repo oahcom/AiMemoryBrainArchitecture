@@ -1,0 +1,93 @@
+work_item_id: AID-2026-570
+title: "Pin JSON-RPC 2.0 envelope conformance in the BMCP server"
+class: CODE/TEST
+risk: R2
+risk_rationale: "Changes observable wire behaviour of the BMCP server: notifications stop being answered, malformed bodies start receiving a -32700 parse error, and initialize reports a negotiated protocol version. Memory semantics, storage, and the protocol crate are untouched."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "NONE"
+prompt_file: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+prompt_sha256: "330ae92008aa774caf22503861e44e5f4d0cc0771a86a91c0e54e681b97d8d17"
+prompt_file_blob_sha: "0c107019389ad7f2f697bbc1635df4a3a46bb319"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Make the BMCP server's JSON-RPC 2.0 envelope handling conform to the specification for notifications, parse errors, invalid requests, ping and protocol-version negotiation, and pin each rule with an executable test."
+  in_scope:
+    - "Answer no notification, including a notification whose method is unknown."
+    - "Answer a malformed request body with -32700 and a null id instead of closing the connection."
+    - "Answer a request without a string method with -32600 while echoing its id."
+    - "Answer ping with an empty result object."
+    - "Echo initialize protocolVersion only when it is one of the versions this server implements, and otherwise report 2024-11-05."
+    - "Add crates/bmcp-server/tests/jsonrpc_conformance.rs covering each rule."
+  out_of_scope:
+    - "Changing bmcp-protocol, memory semantics, storage, or any other crate."
+    - "Adding or editing a workflow, required check, branch protection entry, or governance policy."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "JSON-RPC 2.0: notifications are not answered; parse errors are -32700 with a null id; invalid requests are -32600."
+    - "MCP: ping returns an empty result; initialize must not silently claim a protocol version the server does not implement."
+    - "Existing pinned behaviour is preserved: unknown method -32601, malformed tools/call params -32602."
+
+evidence:
+  - type: test_execution
+    description: "On head 017cc3a90 with rustc 1.100.0, cargo test --workspace --no-fail-fast reported 70 suites and exit code 0, including the 7 new tests in crates/bmcp-server/tests/jsonrpc_conformance.rs."
+    verification_status: VERIFIED
+  - type: static_analysis
+    description: "cargo clippy --all-targets -- -D warnings and cargo fmt --all -- --check both reported exit code 0 on the candidate tree."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-570/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+    relationship: evidence
+  - path: "crates/bmcp-server/src/lib.rs"
+    relationship: implementation
+  - path: "crates/bmcp-server/tests/jsonrpc_conformance.rs"
+    relationship: code
+  - path: "crates/bmcp-server/tests/rt_scenarios.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+    executed_prompt_sha256: "330ae92008aa774caf22503861e44e5f4d0cc0771a86a91c0e54e681b97d8d17"
+    executed_prompt_bytes: 2259
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "crates/bmcp-server/src/lib.rs now treats an id-less request as a notification with no response, answers parse errors with -32700, answers a methodless request with -32600, implements ping, and negotiates initialize protocolVersion against a three-version allowlist. crates/bmcp-server/tests/jsonrpc_conformance.rs pins all seven rules."
+  files_changed:
+    - "crates/bmcp-server/src/lib.rs"
+    - "crates/bmcp-server/tests/jsonrpc_conformance.rs"
+    - "crates/bmcp-server/tests/rt_scenarios.rs"
+  tests:
+    - "crates/bmcp-server/tests/jsonrpc_conformance.rs adds 7 tests covering notification silence (unit and over the wire), -32700, -32600, ping, version echo and version downgrade."
+    - "rt_scenarios.rs gains one match arm so its exhaustive RequestOutcome match still compiles; no existing assertion changed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

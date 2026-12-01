@@ -415,6 +415,9 @@ fn rt_09_deadline_yields_unknown() {
         RequestOutcome::Rejected { reason } => {
             panic!("deadline probe must not be rejected: {reason}");
         }
+        RequestOutcome::Notification => {
+            panic!("a request with an id must not be treated as a notification");
+        }
         RequestOutcome::Responded { body } => {
             panic!("deadline probe should be Unknown, got response: {body}");
         }

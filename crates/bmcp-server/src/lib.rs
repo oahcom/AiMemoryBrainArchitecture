@@ -13,6 +13,15 @@ pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;
 
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 
+/// Protocol version reported when the client does not ask for one, or asks for
+/// a version this server does not implement.
+const PROTOCOL_VERSION: &str = "2024-11-05";
+
+/// Wire versions this server is willing to echo back verbatim. Anything else is
+/// answered with `PROTOCOL_VERSION`, so a newer client learns the downgrade
+/// instead of silently talking a different dialect.
+const SUPPORTED_PROTOCOL_VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
+
 #[derive(Clone, Debug)]
 pub struct ServerConfig {
     pub bind_addr: String,
@@ -42,9 +51,18 @@ impl ServerConfig {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum RequestOutcome {
-    Responded { body: String },
-    Unknown { reason: String },
-    Rejected { reason: String },
+    Responded {
+        body: String,
+    },
+    /// A JSON-RPC notification: it carries no `id`, so it must not be answered,
+    /// not even with an error. Nothing is written back to the peer.
+    Notification,
+    Unknown {
+        reason: String,
+    },
+    Rejected {
+        reason: String,
+    },
 }
 
 #[derive(Debug)]
@@ -306,16 +324,23 @@ pub fn handle_request_body(body: &[u8]) -> RequestOutcome {
 fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> RequestOutcome {
     let request = match parse_request(body) {
         Ok(request) => request,
-        Err(reason) => return RequestOutcome::Rejected { reason },
+        // JSON-RPC 2.0: a body that is not valid JSON is a parse error, and the
+        // peer still has to learn about it. Closing the connection instead makes
+        // a malformed client indistinguishable from a hung server.
+        Err(reason) => return jsonrpc_error("null", -32700, &reason),
     };
+
+    // No `id` means a notification: answering it would put unsolicited traffic
+    // on the wire (MCP's `notifications/initialized` is the common case).
+    if request.id_raw.is_none() {
+        return RequestOutcome::Notification;
+    }
+
+    let id = request.id_raw.unwrap_or_else(|| "null".to_owned());
 
     let method = match request.method {
         Some(method) => method,
-        None => {
-            return RequestOutcome::Rejected {
-                reason: "JSON-RPC request is missing a string method".to_owned(),
-            };
-        }
+        None => return jsonrpc_error(&id, -32600, "JSON-RPC request is missing a string method"),
     };
 
     if let Some(probe_ms) = request.deadline_probe_ms {
@@ -328,13 +353,27 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
         }
     }
 
-    let id = request.id_raw.unwrap_or_else(|| "null".to_owned());
+    let params = request.params_range.map(|(start, end)| &body[start..end]);
 
     match method.as_str() {
-        "initialize" => RequestOutcome::Responded {
-            body: format!(
-                "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{{\"tools\":{{\"listChanged\":false}}}},\"serverInfo\":{{\"name\":\"bmcp-server\",\"version\":\"0.1.0\"}}}}}}"
-            ),
+        "initialize" => {
+            // Echo the client's version only when this server implements it;
+            // otherwise answer with our own so the downgrade is visible.
+            let requested = params
+                .and_then(|params| object_value(params, "protocolVersion"))
+                .and_then(json_string)
+                .filter(|version| SUPPORTED_PROTOCOL_VERSIONS.contains(&version.as_str()));
+
+            RequestOutcome::Responded {
+                body: format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"protocolVersion\":\"{}\",\"capabilities\":{{\"tools\":{{\"listChanged\":false}}}},\"serverInfo\":{{\"name\":\"bmcp-server\",\"version\":\"0.1.0\"}}}}}}",
+                    requested.as_deref().unwrap_or(PROTOCOL_VERSION)
+                ),
+            }
+        }
+        // MCP keepalive: an empty result, never an error.
+        "ping" => RequestOutcome::Responded {
+            body: format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{}}}}"),
         },
         "tools/list" => RequestOutcome::Responded {
             body: format!(
@@ -342,12 +381,8 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
                 tools_catalog()
             ),
         },
-        "tools/call" => handle_tool_call(&id, request.params_range.map(|(s, e)| &body[s..e])),
-        _ => RequestOutcome::Responded {
-            body: format!(
-                "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32601,\"message\":\"Method not found\"}}}}"
-            ),
-        },
+        "tools/call" => handle_tool_call(&id, params),
+        _ => jsonrpc_error(&id, -32601, "Method not found"),
     }
 }
 
@@ -437,9 +472,15 @@ fn tool_result(id: &str, text: &str, is_error: bool) -> RequestOutcome {
 }
 
 fn invalid_params(id: &str, message: &str) -> RequestOutcome {
+    jsonrpc_error(id, -32602, message)
+}
+
+/// Builds a JSON-RPC 2.0 error envelope. `id` is emitted verbatim, so callers
+/// pass an already-encoded id (or `null` when the request had none).
+fn jsonrpc_error(id: &str, code: i32, message: &str) -> RequestOutcome {
     RequestOutcome::Responded {
         body: format!(
-            "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32602,\"message\":\"{}\"}}}}",
+            "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":{code},\"message\":\"{}\"}}}}",
             json_escape(message)
         ),
     }
