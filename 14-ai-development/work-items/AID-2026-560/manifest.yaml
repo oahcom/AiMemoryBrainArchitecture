@@ -19,6 +19,49 @@ prompt_sha256: "71dd2bfccc4fc3746602f01fd09ba02a79d08d1b2c984f686f5b64a9d13adad6
 prompt_file_blob_sha: "2555ef7d93c5ed03f27f45bcfc1ca90a845a3cc4"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Expose the D/I single-authority Forget Fence projection API through the
+    production brain CLI by implementing the forget-authoritative verb and
+    adding executable CLI vertical-slice regression coverage for successful
+    authoritative forgetting, preservation of unrelated memory, and
+    fail-closed behavior on fence-generation regression. Deliver Pillar B of
+    ARCHITECTURE_ROADMAP.md while tracking GitHub issue #1874.
+  in_scope:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    - "14-ai-development/work-items/AID-2026-560/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing legacy forget semantics"
+    - "Changing claim-carrier line anchors"
+    - "Implementing functionality beyond the production forget-authoritative CLI verb and its specified regression coverage"
+    - "Changing CI gates or repository protection settings"
+  contract:
+    - "The production brain CLI exposes the forget-authoritative verb."
+    - "The CLI invokes the D/I single-authority Forget Fence projection API."
+    - "Successful authoritative forgetting is covered by an executable CLI vertical-slice regression test."
+    - "Unrelated memory is preserved by the regression test."
+    - "Fence-generation regression causes fail-closed behavior."
+    - "The CLI regression test is named e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regression."
+
+evidence: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: evidence
+  - path: "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    relationship: evidence
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -40,3 +83,31 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the production brain forget-authoritative CLI verb and added
+    executable CLI vertical-slice regression coverage. The regression test
+    validates that authoritative forgetting is reachable, unrelated memory is
+    preserved, and fence-generation regression fails closed. Session evidence
+    records E2E tests passing 3/3, package Clippy with warnings denied passing,
+    workspace formatting checks passing, and verify_claim_carrier.py passing
+    with 26 anchors satisfied. Production CLI implementation and regression
+    coverage compiled successfully without compiler errors or Clippy warnings.
+    These are recorded local validation results; no additional CI or
+    acceptance status is asserted here.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+  tests:
+    - "E2E tests: 3/3 PASS."
+    - "cargo clippy -p brain-cli --all-targets -- -D warnings: PASS."
+    - "cargo fmt --all -- --check: PASS."
+    - "verify_claim_carrier.py: PASS (26 anchors satisfied)."
+    - "Production CLI implementation and regression coverage compiled successfully without compiler errors or Clippy warnings."

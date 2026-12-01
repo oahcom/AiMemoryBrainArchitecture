@@ -19,6 +19,59 @@ prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196
 prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Establish D as the sole issuer of logical Forget Fence generation and commit
+    cursor, and I as the sole issuer of PermissionEpoch, while prohibiting
+    SQLite Storage from minting local logical sequences. Implement fail-closed
+    authoritative projection validation, regression and conflict rejection,
+    authority watermarks, and staged anti-resurrection backup restoration
+    across event-store and canonical storage. Integrate authoritative fences
+    into canonical read, mutation, and idempotency gates and deliver executable
+    E2E-VS-01 vertical-slice coverage.
+  in_scope:
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-550/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing legacy compatibility APIs or weakening their existing semantics"
+    - "Allowing SQLite Storage to mint authoritative logical Fence sequences"
+    - "Changing CI gates or repository protection settings"
+    - "Implementing functionality outside the D/I single-authority Forget Fence convergence and E2E-VS-01 vertical slice"
+  contract:
+    - "D is the sole authority for logical Fence generation and commit cursor."
+    - "I is the sole authority for PermissionEpoch."
+    - "SQLite Storage does not mint local logical sequences."
+    - "Authoritative projections reject invalid, regressing, or conflicting state fail-closed."
+    - "Authority watermarks preserve authoritative projection progress."
+    - "Backup restoration uses staged anti-resurrection validation."
+    - "Canonical read, mutation, and idempotency gates enforce authoritative Forget Fences."
+    - "E2E-VS-01 exercises canonical storage, context construction, delivery adapter, forget suppression, anti-rollback, and real-schema SQLite backup restoration."
+
+evidence: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-event-store-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: evidence
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -40,3 +93,35 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented D/I single-authority SQLite Forget Fence convergence across
+    event-store and canonical storage. Added authoritative fence projection
+    modules, fail-closed validation for projection regressions and conflicts,
+    authority watermark handling, and staged anti-resurrection backup
+    restoration. Integrated authoritative fences into canonical read,
+    mutation, and idempotency enforcement paths. Added executable E2E-VS-01
+    vertical-slice coverage. Session evidence records 44/44 event-store
+    authoritative fence tests passed, 62/62 storage authoritative fence tests
+    passed, and 2/2 E2E-VS-01 integration tests passed. Workspace Clippy with
+    warnings denied and workspace formatting checks also passed. These are
+    recorded local validation results; no additional CI or acceptance status
+    is asserted here.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+  tests:
+    - "Event-store authoritative fence tests: 44/44 passed."
+    - "Storage authoritative fence tests: 62/62 passed."
+    - "E2E-VS-01 integration tests: 2/2 passed."
+    - "Workspace Clippy with -D warnings: PASS."
+    - "Workspace formatting check: PASS."
