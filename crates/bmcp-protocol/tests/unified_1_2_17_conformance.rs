@@ -427,6 +427,630 @@ fn schema_conditions(branch: &Value) -> Vec<ExpectedCondition> {
     result
 }
 
+type DefRequiredExpectation = (&'static str, &'static str, &'static [&'static str]);
+type DefConditionExpectation = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+);
+
+/// Explicit, independently maintained projection of every reachable $defs
+/// required array. JSON pointers are relative to the definition root.
+const DEFS_REQUIRED_EXPECTATIONS: &[DefRequiredExpectation] = &[
+    (
+        "commonEnvelope",
+        "",
+        &[
+            "schema_id",
+            "schema_artifact_revision",
+            "schema_version",
+            "message_type",
+            "message_id",
+            "message_nonce",
+            "audience",
+            "sender_authority_ref",
+            "sender_subject_ref",
+            "issuer_ref",
+            "subject_ref",
+            "owner_authority",
+            "owner_record_ref",
+            "causal_order_profile_ref",
+            "causal_order_coordinator_ref",
+            "causal_order_domain_ref",
+            "canonicalization_profile_id",
+            "digest_algorithm",
+            "payload_digest",
+            "integrity_proof_ref",
+            "channel_binding_proof_ref",
+            "key_id_ref",
+            "key_version",
+            "signature",
+            "created_at",
+        ],
+    ),
+    (
+        "ownerSnapshot",
+        "",
+        &[
+            "owner",
+            "owner_gate_ref",
+            "owner_gate_generation",
+            "scope_generation_ref",
+            "request_high_water",
+            "request_count",
+            "request_set_digest",
+            "owner_snapshot_attestation_ref",
+            "anti_rollback_anchor_ref",
+            "owner_ledger_root",
+            "admission_high_water",
+            "admission_count",
+            "admission_set_digest",
+            "request_ledger_root",
+            "admission_ledger_root",
+            "owner_specific_high_waters",
+            "owner_snapshot_attestation_digest",
+            "owner_specific_high_waters_digest",
+        ],
+    ),
+    ("ownerSnapshot", "/allOf/0/if", &["owner"]),
+    (
+        "ownerSnapshot",
+        "/allOf/0/then/properties/owner_specific_high_waters",
+        &[
+            "receipt_issue_high_water",
+            "receipt_consume_high_water",
+            "inventory_epoch_ref",
+            "registry_snapshot_digest",
+            "relevant_entry_set_root",
+        ],
+    ),
+    ("ownerSnapshot", "/allOf/1/if", &["owner"]),
+    (
+        "ownerSnapshot",
+        "/allOf/1/then/properties/owner_specific_high_waters",
+        &[
+            "producer_registration_high_water",
+            "work_item_high_water",
+            "attempt_high_water",
+            "barrier_generation",
+            "barrier_root",
+        ],
+    ),
+    ("ownerSnapshot", "/allOf/2/if", &["owner"]),
+    (
+        "ownerSnapshot",
+        "/allOf/2/then/properties/owner_specific_high_waters",
+        &[
+            "reservation_high_water",
+            "provider_attempt_high_water",
+            "provider_outcome_high_water",
+        ],
+    ),
+    (
+        "ownerAdmissionBinding",
+        "",
+        &[
+            "owner_kind",
+            "owner_admission_ref",
+            "owner_entry_ref",
+            "owner_ledger_ref",
+            "owner_ledger_version",
+            "owner_local_sequence",
+            "owner_high_water",
+            "owner_entry_digest",
+            "owner_ledger_root",
+            "owner_snapshot_ref",
+            "owner_snapshot_digest",
+            "owner_snapshot_attestation_ref",
+            "owner_snapshot_attestation_digest",
+            "operation_digest",
+            "scope_binding_digest",
+            "coc_participant_intent_ref",
+            "owner_snapshot_membership_proof_ref",
+            "owner_snapshot_membership_proof_digest",
+        ],
+    ),
+    (
+        "ownerLocalAdmissionMember",
+        "",
+        &[
+            "member_kind",
+            "owner_kind",
+            "owner_admission_ref",
+            "owner_entry_ref",
+            "owner_entry_kind",
+            "owner_ledger_ref",
+            "owner_ledger_version",
+            "owner_local_sequence",
+            "owner_high_water",
+            "owner_entry_digest",
+            "owner_ledger_root",
+            "owner_snapshot_ref",
+            "owner_snapshot_digest",
+            "owner_snapshot_attestation_ref",
+            "owner_snapshot_attestation_digest",
+            "operation_identity_ref",
+            "operation_digest",
+            "request_digest",
+            "scope_binding_digest",
+            "admission_state",
+            "effect_boundary",
+            "coc_participant_intent_ref",
+            "coc_absence_reason",
+            "owner_snapshot_membership_proof_ref",
+            "owner_snapshot_membership_proof_digest",
+        ],
+    ),
+    (
+        "ownerSnapshotRoot",
+        "",
+        &[
+            "owner_snapshot_ref",
+            "owner_snapshot_digest",
+            "owner_snapshot_attestation_ref",
+            "owner_snapshot_attestation_digest",
+            "owner_gate_generation",
+            "scope_generation_ref",
+            "request_high_water",
+            "admission_high_water",
+            "request_ledger_root",
+            "admission_ledger_root",
+            "owner_ledger_root",
+            "anti_rollback_anchor_ref",
+            "owner_specific_high_waters_digest",
+        ],
+    ),
+    ("ownerSnapshotRoots", "", &["I", "D", "C"]),
+    (
+        "cocParticipantMember",
+        "",
+        &[
+            "participant_intent_ref",
+            "transaction_ref",
+            "request_digest",
+            "owner_boundary_ref",
+            "policy_domain_ref",
+            "participant_tuple_digest",
+            "participant_owner",
+            "member_kind",
+            "owner_admission_bindings",
+        ],
+    ),
+    (
+        "ownerSpecificHighWatersI",
+        "",
+        &[
+            "receipt_issue_high_water",
+            "receipt_consume_high_water",
+            "permission_epoch",
+            "producer_domain_inventory_epoch_ref",
+            "registry_snapshot_digest",
+            "relevant_entry_set_root",
+        ],
+    ),
+    (
+        "ownerSpecificHighWatersD",
+        "",
+        &[
+            "producer_registration_high_water",
+            "work_item_high_water",
+            "attempt_high_water",
+            "barrier_generation",
+            "barrier_root",
+            "forget_fence_generation_high_water",
+            "dependency_closure_cursor",
+            "dependency_closure_root",
+        ],
+    ),
+    (
+        "ownerSpecificHighWatersC",
+        "",
+        &[
+            "reservation_high_water",
+            "provider_attempt_high_water",
+            "provider_outcome_high_water",
+            "provider_idempotency_namespace_ref",
+            "final_request_boundary_generation",
+        ],
+    ),
+];
+
+/// Explicit ownerSnapshot conditional projection.
+/// Trigger representation is "const:<value>".
+const DEFS_CONDITION_EXPECTATIONS: &[DefConditionExpectation] = &[
+    (
+        "ownerSnapshot",
+        "/allOf/0",
+        "owner",
+        "const:I",
+        &[
+            "owner_specific_high_waters.receipt_issue_high_water",
+            "owner_specific_high_waters.receipt_consume_high_water",
+            "owner_specific_high_waters.inventory_epoch_ref",
+            "owner_specific_high_waters.registry_snapshot_digest",
+            "owner_specific_high_waters.relevant_entry_set_root",
+        ],
+        &[],
+    ),
+    (
+        "ownerSnapshot",
+        "/allOf/1",
+        "owner",
+        "const:D",
+        &[
+            "owner_specific_high_waters.producer_registration_high_water",
+            "owner_specific_high_waters.work_item_high_water",
+            "owner_specific_high_waters.attempt_high_water",
+            "owner_specific_high_waters.barrier_generation",
+            "owner_specific_high_waters.barrier_root",
+        ],
+        &[],
+    ),
+    (
+        "ownerSnapshot",
+        "/allOf/2",
+        "owner",
+        "const:C",
+        &[
+            "owner_specific_high_waters.reservation_high_water",
+            "owner_specific_high_waters.provider_attempt_high_water",
+            "owner_specific_high_waters.provider_outcome_high_water",
+        ],
+        &[],
+    ),
+];
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ActualDefCondition {
+    field: String,
+    trigger: String,
+    then_required: BTreeSet<String>,
+    then_forbidden: BTreeSet<String>,
+}
+
+fn json_pointer_child(parent: &str, child: &str) -> String {
+    let escaped = child.replace('~', "~0").replace('/', "~1");
+    format!("{parent}/{escaped}")
+}
+
+/// Collect every $ref below a node, including references inside properties,
+/// arrays, conditionals and arbitrary nested objects.
+fn collect_refs_deep(node: &Value, output: &mut BTreeSet<String>) {
+    match node {
+        Value::Object(object) => {
+            if let Some(reference) = object.get("$ref").and_then(Value::as_str) {
+                output.insert(reference.to_owned());
+            }
+            for value in object.values() {
+                collect_refs_deep(value, output);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_refs_deep(item, output);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Resolve the transitive local-$ref closure reachable from oneOf.
+/// A definition is expanded only once, so cyclic references terminate.
+fn reachable_defs(schema: &Value) -> BTreeSet<String> {
+    let defs = definitions(schema);
+    let mut reachable = BTreeSet::new();
+    let mut pending = BTreeSet::new();
+
+    let mut initial_refs = BTreeSet::new();
+    for branch in branches(schema) {
+        collect_refs_deep(branch, &mut initial_refs);
+    }
+    pending.extend(initial_refs);
+
+    while let Some(reference) = pending.pop_first() {
+        let name = reference
+            .strip_prefix("#/$defs/")
+            .unwrap_or_else(|| panic!("unsupported or non-local schema reference: {reference:?}"));
+
+        assert!(
+            !name.is_empty() && !name.contains('/'),
+            "invalid local $defs reference: {reference:?}"
+        );
+
+        if !reachable.insert(name.to_owned()) {
+            continue;
+        }
+
+        let definition = defs.get(name).unwrap_or_else(|| {
+            panic!("unresolved $ref {reference:?}; missing $defs definition {name:?}")
+        });
+
+        let mut nested_refs = BTreeSet::new();
+        collect_refs_deep(definition, &mut nested_refs);
+        pending.extend(nested_refs);
+    }
+
+    reachable
+}
+
+/// Collect required arrays at every depth, retaining their definition-local
+/// JSON pointers. This deliberately traverses all keywords and properties.
+fn collect_def_required(
+    node: &Value,
+    pointer: &str,
+    output: &mut BTreeMap<String, BTreeSet<String>>,
+) {
+    if let Some(fields) = node.get("required").and_then(Value::as_array) {
+        let entry = output.entry(pointer.to_owned()).or_default();
+        for field in fields {
+            let field = field.as_str().unwrap_or_else(|| {
+                panic!("non-string required field at definition pointer {pointer:?}")
+            });
+            entry.insert(field.to_owned());
+        }
+    }
+
+    match node {
+        Value::Object(object) => {
+            for (key, value) in object {
+                let child_pointer = json_pointer_child(pointer, key);
+                collect_def_required(value, &child_pointer, output);
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                let child_pointer = json_pointer_child(pointer, &index.to_string());
+                collect_def_required(item, &child_pointer, output);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Collect required fields below a conditional then-node. Property nesting
+/// becomes dotted field paths, e.g. owner_specific_high_waters.inventory_epoch_ref.
+fn collect_nested_then_required(
+    node: &Value,
+    property_prefix: &str,
+    output: &mut BTreeSet<String>,
+) {
+    if let Some(fields) = node.get("required").and_then(Value::as_array) {
+        for field in fields {
+            let field = field
+                .as_str()
+                .unwrap_or_else(|| panic!("non-string conditional required field: {field}"));
+            let qualified = if property_prefix.is_empty() {
+                field.to_owned()
+            } else {
+                format!("{property_prefix}.{field}")
+            };
+            output.insert(qualified);
+        }
+    }
+
+    if let Some(properties) = node.get("properties").and_then(Value::as_object) {
+        for (field, property) in properties {
+            let prefix = if property_prefix.is_empty() {
+                field.clone()
+            } else {
+                format!("{property_prefix}.{field}")
+            };
+            collect_nested_then_required(property, &prefix, output);
+        }
+    }
+
+    if let Some(items) = node.get("allOf").and_then(Value::as_array) {
+        for item in items {
+            collect_nested_then_required(item, property_prefix, output);
+        }
+    }
+}
+
+/// Collect forbidden fields below a conditional then-node.
+fn collect_nested_then_forbidden(
+    node: &Value,
+    property_prefix: &str,
+    output: &mut BTreeSet<String>,
+) {
+    if let Some(fields) = node
+        .get("not")
+        .and_then(|not_node| not_node.get("required"))
+        .and_then(Value::as_array)
+    {
+        for field in fields {
+            let field = field
+                .as_str()
+                .unwrap_or_else(|| panic!("non-string conditional forbidden field: {field}"));
+            let qualified = if property_prefix.is_empty() {
+                field.to_owned()
+            } else {
+                format!("{property_prefix}.{field}")
+            };
+            output.insert(qualified);
+        }
+    }
+
+    if let Some(properties) = node.get("properties").and_then(Value::as_object) {
+        for (field, property) in properties {
+            let prefix = if property_prefix.is_empty() {
+                field.clone()
+            } else {
+                format!("{property_prefix}.{field}")
+            };
+            collect_nested_then_forbidden(property, &prefix, output);
+        }
+    }
+
+    if let Some(items) = node.get("allOf").and_then(Value::as_array) {
+        for item in items {
+            collect_nested_then_forbidden(item, property_prefix, output);
+        }
+    }
+}
+
+fn actual_def_trigger(if_node: &Value, def_name: &str, pointer: &str) -> (String, String) {
+    let properties = if_node
+        .get("properties")
+        .and_then(Value::as_object)
+        .unwrap_or_else(|| {
+            panic!("$defs {def_name} {pointer}: conditional if has no properties object")
+        });
+
+    assert_eq!(
+        properties.len(),
+        1,
+        "$defs {def_name} {pointer}: expected exactly one trigger property, got {:?}",
+        properties.keys().collect::<Vec<_>>()
+    );
+
+    let (field, constraint) = properties.iter().next().unwrap();
+
+    let trigger = if let Some(value) = constraint.get("const") {
+        let value = value.as_str().unwrap_or_else(|| {
+            panic!("$defs {def_name} {pointer}: trigger const is not a string: {value}")
+        });
+        format!("const:{value}")
+    } else if let Some(values) = constraint.get("enum").and_then(Value::as_array) {
+        let values: Vec<&str> = values
+            .iter()
+            .map(|value| {
+                value.as_str().unwrap_or_else(|| {
+                    panic!("$defs {def_name} {pointer}: trigger enum contains non-string value")
+                })
+            })
+            .collect();
+        format!("enum:{}", values.join(","))
+    } else {
+        match constraint.get("type").and_then(Value::as_str) {
+            Some("null") => "is-null".to_owned(),
+            Some("string") => "is-string".to_owned(),
+            other => panic!("$defs {def_name} {pointer}: unsupported trigger type {other:?}"),
+        }
+    };
+
+    (field.clone(), trigger)
+}
+
+/// Recursively collect every if/then pair and preserve its definition-local
+/// JSON pointer.
+fn collect_def_conditions(
+    node: &Value,
+    pointer: &str,
+    def_name: &str,
+    output: &mut BTreeMap<String, ActualDefCondition>,
+) {
+    if let (Some(if_node), Some(then_node)) = (node.get("if"), node.get("then")) {
+        let (field, trigger) = actual_def_trigger(if_node, def_name, pointer);
+        let mut then_required = BTreeSet::new();
+        let mut then_forbidden = BTreeSet::new();
+
+        collect_nested_then_required(then_node, "", &mut then_required);
+        collect_nested_then_forbidden(then_node, "", &mut then_forbidden);
+
+        output.insert(
+            pointer.to_owned(),
+            ActualDefCondition {
+                field,
+                trigger,
+                then_required,
+                then_forbidden,
+            },
+        );
+    }
+
+    match node {
+        Value::Object(object) => {
+            for (key, value) in object {
+                let child_pointer = json_pointer_child(pointer, key);
+                collect_def_conditions(value, &child_pointer, def_name, output);
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                let child_pointer = json_pointer_child(pointer, &index.to_string());
+                collect_def_conditions(item, &child_pointer, def_name, output);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn string_set(values: &[&str]) -> BTreeSet<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
+}
+
+fn assert_def_field_set(
+    def_name: &str,
+    pointer: &str,
+    expected: &BTreeSet<String>,
+    actual: &BTreeSet<String>,
+) {
+    let missing: Vec<&String> = expected.difference(actual).collect();
+    let extra: Vec<&String> = actual.difference(expected).collect();
+
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "$defs {def_name} {pointer}: required fields differ; missing={missing:?}; extra={extra:?}"
+    );
+}
+
+fn assert_def_condition_fields(
+    def_name: &str,
+    pointer: &str,
+    label: &str,
+    expected: &BTreeSet<String>,
+    actual: &BTreeSet<String>,
+) {
+    let missing: Vec<&String> = expected.difference(actual).collect();
+    let extra: Vec<&String> = actual.difference(expected).collect();
+
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "$defs {def_name} {pointer}: conditional {label} differs; missing={missing:?}; extra={extra:?}"
+    );
+}
+
+fn all_table_fields() -> BTreeSet<String> {
+    let mut fields = BTreeSet::new();
+
+    for spec in specs::BRANCHES {
+        fields.extend(
+            spec.envelope_required
+                .iter()
+                .map(|field| (*field).to_owned()),
+        );
+        fields.extend(spec.branch_required.iter().map(|field| (*field).to_owned()));
+        fields.extend(spec.declared.iter().map(|field| (*field).to_owned()));
+
+        for condition in spec.conditions {
+            fields.insert(condition.field.to_owned());
+            fields.extend(
+                condition
+                    .then_required
+                    .iter()
+                    .map(|field| (*field).to_owned()),
+            );
+            fields.extend(
+                condition
+                    .then_forbidden
+                    .iter()
+                    .map(|field| (*field).to_owned()),
+            );
+            fields.extend(
+                condition
+                    .then_consts
+                    .iter()
+                    .map(|(field, _)| (*field).to_owned()),
+            );
+        }
+    }
+
+    fields
+}
+
 fn table_conditions(spec: &specs::BranchSpec) -> Vec<ExpectedCondition> {
     spec.conditions
         .iter()
@@ -997,4 +1621,269 @@ fn every_schema_ref_is_local_and_resolves() {
         );
         assert!(index < 11, "unexpected branch index {index}");
     }
+}
+
+#[test]
+fn reachable_defs_required_and_conditions_match_explicit_projection() {
+    let schema = schema();
+    let defs = definitions(&schema);
+    let reachable = reachable_defs(&schema);
+
+    let expected_defs: BTreeSet<String> = [
+        "commonEnvelope",
+        "opaqueRef",
+        "sha256",
+        "ownerSnapshot",
+        "ownerAdmissionBinding",
+        "ownerLocalAdmissionMember",
+        "ownerSnapshotRoot",
+        "ownerSnapshotRoots",
+        "cocParticipantMember",
+        "ownerSpecificHighWatersI",
+        "ownerSpecificHighWatersD",
+        "ownerSpecificHighWatersC",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+
+    assert_eq!(
+        reachable,
+        expected_defs,
+        "reachable $defs closure differs; missing={:?}; extra={:?}",
+        expected_defs.difference(&reachable).collect::<Vec<_>>(),
+        reachable.difference(&expected_defs).collect::<Vec<_>>()
+    );
+
+    let mut actual_required_by_def = BTreeMap::new();
+    let mut actual_conditions_by_def = BTreeMap::new();
+
+    for def_name in &reachable {
+        let definition = defs.get(def_name).unwrap_or_else(|| {
+            panic!("reachable $defs definition {def_name:?} cannot be resolved")
+        });
+
+        let mut required = BTreeMap::new();
+        collect_def_required(definition, "", &mut required);
+        actual_required_by_def.insert(def_name.clone(), required);
+
+        let mut conditions = BTreeMap::new();
+        collect_def_conditions(definition, "", def_name, &mut conditions);
+        actual_conditions_by_def.insert(def_name.clone(), conditions);
+    }
+
+    let mut expected_required_by_def: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> =
+        BTreeMap::new();
+
+    for (def_name, pointer, fields) in DEFS_REQUIRED_EXPECTATIONS {
+        let entry = expected_required_by_def
+            .entry((*def_name).to_owned())
+            .or_default()
+            .entry((*pointer).to_owned())
+            .or_default();
+
+        for field in *fields {
+            assert!(
+                entry.insert((*field).to_owned()),
+                "duplicate explicit required field in $defs {def_name} {pointer}: {field}"
+            );
+        }
+    }
+
+    for def_name in &reachable {
+        let expected = expected_required_by_def
+            .get(def_name)
+            .cloned()
+            .unwrap_or_default();
+        let actual = actual_required_by_def
+            .get(def_name)
+            .cloned()
+            .unwrap_or_default();
+
+        let pointers: BTreeSet<String> = expected.keys().chain(actual.keys()).cloned().collect();
+
+        for pointer in pointers {
+            let expected_fields = expected.get(&pointer).cloned().unwrap_or_default();
+            let actual_fields = actual.get(&pointer).cloned().unwrap_or_default();
+
+            assert_def_field_set(def_name, &pointer, &expected_fields, &actual_fields);
+        }
+    }
+
+    let mut expected_conditions_by_def: BTreeMap<String, BTreeMap<String, ActualDefCondition>> =
+        BTreeMap::new();
+
+    for (def_name, pointer, field, trigger, required, forbidden) in DEFS_CONDITION_EXPECTATIONS {
+        let condition = ActualDefCondition {
+            field: (*field).to_owned(),
+            trigger: (*trigger).to_owned(),
+            then_required: string_set(required),
+            then_forbidden: string_set(forbidden),
+        };
+
+        let previous = expected_conditions_by_def
+            .entry((*def_name).to_owned())
+            .or_default()
+            .insert((*pointer).to_owned(), condition);
+
+        assert!(
+            previous.is_none(),
+            "duplicate explicit condition in $defs {def_name} {pointer}"
+        );
+    }
+
+    for def_name in &reachable {
+        let expected = expected_conditions_by_def
+            .get(def_name)
+            .cloned()
+            .unwrap_or_default();
+        let actual = actual_conditions_by_def
+            .get(def_name)
+            .cloned()
+            .unwrap_or_default();
+
+        let pointers: BTreeSet<String> = expected.keys().chain(actual.keys()).cloned().collect();
+
+        for pointer in pointers {
+            let expected_condition = expected.get(&pointer);
+            let actual_condition = actual.get(&pointer);
+
+            match (expected_condition, actual_condition) {
+                (Some(expected), Some(actual)) => {
+                    assert_eq!(
+                        expected.field, actual.field,
+                        "$defs {def_name} {pointer}: conditional trigger field differs; expected {:?}, actual {:?}",
+                        expected.field, actual.field
+                    );
+                    assert_eq!(
+                        expected.trigger, actual.trigger,
+                        "$defs {def_name} {pointer}: conditional trigger differs; expected {:?}, actual {:?}",
+                        expected.trigger, actual.trigger
+                    );
+
+                    assert_def_condition_fields(
+                        def_name,
+                        &pointer,
+                        "then_required",
+                        &expected.then_required,
+                        &actual.then_required,
+                    );
+
+                    assert_def_condition_fields(
+                        def_name,
+                        &pointer,
+                        "then_forbidden",
+                        &expected.then_forbidden,
+                        &actual.then_forbidden,
+                    );
+                }
+                (Some(_), None) => {
+                    panic!("$defs {def_name} {pointer}: expected conditional is missing");
+                }
+                (None, Some(actual)) => {
+                    panic!(
+                        "$defs {def_name} {pointer}: unexpected conditional; field={:?}, trigger={:?}, then_required={:?}, then_forbidden={:?}",
+                        actual.field,
+                        actual.trigger,
+                        actual.then_required,
+                        actual.then_forbidden
+                    );
+                }
+                (None, None) => unreachable!(),
+            }
+        }
+    }
+}
+
+#[test]
+fn generated_table_explicitly_does_not_cover_nested_defs_fields() {
+    let table_fields = all_table_fields();
+
+    // These are the 38 required-field names that exist in reachable $defs
+    // but do not exist anywhere in the generated top-level BranchSpec table.
+    const NESTED_ONLY_FIELDS: &[&str] = &[
+        "admission_count",
+        "admission_high_water",
+        "admission_state",
+        "attempt_high_water",
+        "barrier_generation",
+        "barrier_root",
+        "dependency_closure_cursor",
+        "dependency_closure_root",
+        "effect_boundary",
+        "final_request_boundary_generation",
+        "forget_fence_generation_high_water",
+        "inventory_epoch_ref",
+        "member_kind",
+        "operation_digest",
+        "operation_identity_ref",
+        "owner",
+        "owner_admission_bindings",
+        "owner_entry_digest",
+        "owner_entry_kind",
+        "owner_entry_ref",
+        "owner_snapshot_membership_proof_digest",
+        "owner_snapshot_membership_proof_ref",
+        "participant_owner",
+        "permission_epoch",
+        "producer_domain_inventory_epoch_ref",
+        "producer_registration_high_water",
+        "provider_attempt_high_water",
+        "provider_idempotency_namespace_ref",
+        "provider_outcome_high_water",
+        "receipt_consume_high_water",
+        "receipt_issue_high_water",
+        "registry_snapshot_digest",
+        "relevant_entry_set_root",
+        "request_count",
+        "request_high_water",
+        "reservation_high_water",
+        "scope_binding_digest",
+        "work_item_high_water",
+    ];
+
+    assert_eq!(
+        NESTED_ONLY_FIELDS.len(),
+        38,
+        "nested-only boundary fixture must contain exactly 38 fields"
+    );
+
+    for field in NESTED_ONLY_FIELDS {
+        assert!(
+            !table_fields.contains(*field),
+            "generated BranchSpec unexpectedly covers nested $defs field {field:?}; update the documented capability boundary"
+        );
+    }
+
+    assert!(
+        table_fields.contains("owner_snapshots"),
+        "expected owner_snapshots to remain a top-level generated field"
+    );
+}
+
+#[test]
+fn known_gap_nested_owner_snapshots_are_not_validated() {
+    let schema = schema();
+    let branch = &branches(&schema)[0];
+
+    assert_eq!(
+        schema_message_type(branch),
+        "COC_RECOVERY_CUTOFF_BATCH",
+        "branch zero must remain COC_RECOVERY_CUTOFF_BATCH"
+    );
+
+    let mut fixture = minimal_object(&schema, branch);
+
+    // KNOWN GAP: nested $defs objects are not validated (envelope plane only)
+    fixture["owner_snapshots"] = json!({});
+    assert!(
+        validate_unified_1_2_17_envelope(&fixture).is_ok(),
+        "known gap changed: an empty owner_snapshots object is now rejected"
+    );
+
+    fixture["owner_snapshots"] = json!({"I": {}});
+    assert!(
+        validate_unified_1_2_17_envelope(&fixture).is_ok(),
+        "known gap changed: an empty I owner snapshot is now rejected"
+    );
 }
