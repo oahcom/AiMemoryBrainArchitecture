@@ -55,7 +55,8 @@ documentation:
 
 session_evidence:
   - role: contract_implementation
-    issue_refs: []
+    issue_refs:
+      - "#1125"
     implementing_ai_session: "6b0eac09-ad2c-83ec-8fcf-b81488b1b93f"
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
