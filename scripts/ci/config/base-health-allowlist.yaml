@@ -2,30 +2,17 @@
 # A stale entry that no longer matches an unhealthy check is itself a violation.
 # Remove an entry in the change that observes its check green; a stale entry is a violation.
 #
-# Every entry is tied to an existing ownership carrier and a repayment work item.
-# These entries cover only the three externally owned failures observed on
-# main@d448fd6f657c70e6748870745848e81989e65983 on 2026-12-01.
-# They do not exempt Base branch health itself or incomplete observations.
+# This entry covers the required-context drift baseline failure observed on
+# main@c75df57270457d43e52361069dc7738efcf572b9 on 2026-12-01.
+# It does not exempt Base branch health itself or incomplete observations.
 #
-# PR #1970 carries the dated debt registration.
-# PR #2038 addresses the self-triggering push evaluation defect.
-# PR #2055 addresses required-context drift baseline alignment.
+# PR #1970 carries the existing dated debt registration.
+# PR #2055 carries required-context drift baseline alignment.
 #
-# Repository hygiene is deliberately not exempted. S4 has corrected the
-# REVIEW_EVIDENCE_REFS_INVALID finding in AID-2026-517 on its branch.
-# Keep the exemption removed so it cannot become stale after S4 is merged.
+# No other observed failure is exempted without a verified ownership carrier
+# and a dated repayment commitment.
 
 entries:
-  - context: "Protection fingerprint"
-    reason: "Externally owned protection fingerprint failure; repayment and dated exemption tracked by PR #1970. Live protection inspection requires administrator-scoped access."
-    work_item_id: "AID-2026-514"
-    expires_on: "2026-12-08"
-
-  - context: "Audit red required merges"
-    reason: "Externally owned required-merge audit failure; repayment and dated exemption tracked by PR #1970."
-    work_item_id: "AID-2026-514"
-    expires_on: "2026-12-08"
-
   - context: "Required context drift baseline"
     reason: "Externally owned required-context drift baseline failure; dated debt registration tracked by PR #1970 and baseline alignment tracked by PR #2055."
     work_item_id: "AID-2026-514"
