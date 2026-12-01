@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-681
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: feat/2026-12-01-authz-revocation
+  created_at: "2026-12-01T13:48:30Z"
+  expires_at: "2026-12-15T13:48:30Z"
+  nonce: "808b7d24e753e4cc68d6474cee4a253a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-681/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-681
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
