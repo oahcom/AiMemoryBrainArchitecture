@@ -31,6 +31,7 @@ import yaml
 
 
 CONTRACT_VERSION = "1"
+SELF_CONTEXT = "Base branch health"
 HEALTHY_CONCLUSIONS = {"success", "neutral", "skipped"}
 REQUIRED_ALLOWLIST_FIELDS = {
     "context",
@@ -249,10 +250,7 @@ def _fetch_check_runs(
 
 
 def _run_is_healthy(run: dict[str, Any]) -> bool:
-    return (
-        run.get("status") == "completed"
-        and run.get("conclusion") in HEALTHY_CONCLUSIONS
-    )
+    return run.get("conclusion") in HEALTHY_CONCLUSIONS
 
 
 def _run_unhealthy_label(run: dict[str, Any]) -> str:
@@ -270,8 +268,28 @@ def _evaluate(
     base_sha: str,
     today: dt.date,
 ) -> int:
+    # The gate must not evaluate its own result. In particular, a failed
+    # run of this workflow on the base commit must not poison every PR that
+    # subsequently targets that commit.
+    #
+    # GitHub's latest check-run view can also contain in-progress runs.
+    # They are not completed health observations and must not be treated as
+    # failures. If no completed non-self observations exist, the verdict is
+    # incomplete rather than an automatic pass.
+    completed_runs = [
+        run
+        for run in check_runs
+        if run.get("status") == "completed"
+        and run.get("name") != SELF_CONTEXT
+    ]
+
+    if not completed_runs:
+        return _incomplete(
+            "no completed non-self check runs are available"
+        )
+
     unhealthy_runs = [
-        run for run in check_runs if not _run_is_healthy(run)
+        run for run in completed_runs if not _run_is_healthy(run)
     ]
 
     for run in unhealthy_runs:

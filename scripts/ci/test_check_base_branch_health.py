@@ -136,6 +136,22 @@ class BaseBranchHealthTests(unittest.TestCase):
             f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
         )
 
+    def test_self_context_does_not_participate_in_health_evaluation(self) -> None:
+        self.empty_allowlist()
+        code, output = self.invoke([
+            make_run(
+                name="Base branch health",
+                conclusion="failure",
+            ),
+            make_run("Another check"),
+        ])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            output,
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
+        )
+
     def test_in_progress_is_unhealthy(self) -> None:
         self.empty_allowlist()
         run = make_run(
@@ -143,13 +159,38 @@ class BaseBranchHealthTests(unittest.TestCase):
             conclusion=None,
             completed_at=None,
         )
-        code, output = self.invoke([run])
+        code, output = self.invoke([
+            run,
+            make_run("Completed check"),
+        ])
 
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 0)
         self.assertEqual(
             output,
-            "UNHEALTHY_BASE in_progress Example check n/a\n"
-            f"BASE_BRANCH_HEALTH VIOLATION 1 {BASE_SHA}\n",
+            f"BASE_BRANCH_HEALTH PASS 0 {BASE_SHA}\n",
+        )
+
+    def test_no_completed_runs_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        code, output = self.invoke([
+            make_run(
+                status="in_progress",
+                conclusion=None,
+                completed_at=None,
+            ),
+            make_run(
+                name="Base branch health",
+                status="in_progress",
+                conclusion=None,
+                completed_at=None,
+            ),
+        ])
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "no completed non-self check runs are available\n",
         )
 
     def test_neutral_and_skipped_are_healthy(self) -> None:
