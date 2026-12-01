@@ -82,7 +82,7 @@ from pathlib import Path, PurePosixPath
 # anchored to the immutable freeze commit recorded beside the baseline, so a
 # violation introduced on main after the freeze stays a regression instead of
 # becoming history.
-CHECK_VERSION = "2026-11-29.4"
+CHECK_VERSION = "2026-12-01.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -259,6 +259,11 @@ CONFORMANCE_VECTOR_RE = re.compile(
 # A4: each crate owns exactly one manifest at crates/<name>/Cargo.toml.
 # Workspace members are flat, so no deeper Cargo.toml is admitted.
 CRATE_MANIFEST_RE = re.compile(r"crates/[^/]+/Cargo\.toml")
+
+# A4b: benchmark crates use a dedicated root. Admit only one manifest level
+# below benchmarks/, matching the flat workspace crate-manifest convention.
+# Deeper Cargo.toml files remain refused.
+BENCHMARK_MANIFEST_RE = re.compile(r"benchmarks/[^/]+/Cargo\.toml")
 
 # A5: governance-register evidence captures, flat under evidence/.
 GOVERNANCE_EVIDENCE_RE = re.compile(
@@ -462,6 +467,9 @@ def is_allowed_new_path(path):
         return True
 
     if CRATE_MANIFEST_RE.fullmatch(path):
+        return True
+
+    if BENCHMARK_MANIFEST_RE.fullmatch(path):
         return True
 
     if GOVERNANCE_EVIDENCE_RE.fullmatch(path):

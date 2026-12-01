@@ -1,0 +1,158 @@
+work_item_id: AID-2026-602
+title: "Add a reproducible Criterion benchmark crate and admit its workspace manifest"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  The change adds a new workspace member that contains no production code, one
+  Criterion benchmark target, and one new-file admission rule for
+  benchmarks/<name>/Cargo.toml in the repository-hygiene gate. It changes no
+  runtime crate, no domain type, no storage behaviour, no authorization or
+  claim semantics, no workflow, and no required status context. The admission
+  rule is narrower than the existing crate rule: it admits exactly one manifest
+  level below benchmarks/ and continues to refuse deeper Cargo.toml files. The
+  only new external dependency is the dev-only Criterion crate used by the
+  benchmark target.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Give the Rust workspace a reproducible measurement entry point and make the
+    repository-hygiene gate admit exactly that entry point, without widening the
+    gate to arbitrary Cargo manifests.
+  in_scope:
+    - "Cargo.toml"
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "benchmarks/brain-bench/src/lib.rs"
+    - "benchmarks/brain-bench/benches/core.rs"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "14-ai-development/work-items/AID-2026-602/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing crate under crates/."
+    - "Changing domain, storage, authorization, compiler or BMCP runtime behaviour."
+    - "Publishing performance thresholds, baselines or comparative claims."
+    - "Widening new-file admission beyond benchmarks/<name>/Cargo.toml."
+    - "Changing GitHub Actions workflows, branch protection or required contexts."
+    - "Repairing the pre-existing review-identity test failure described in the evidence file."
+  contract:
+    - >-
+      The benchmark crate MUST live at benchmarks/brain-bench and MUST be the
+      only added workspace member.
+    - >-
+      New-file admission MUST admit benchmarks/<name>/Cargo.toml and MUST
+      continue to refuse a Cargo manifest nested deeper than that.
+    - >-
+      The admission rule MUST be an independent path-shape rule; it MUST NOT
+      widen ALLOWED_CONFIG_PATHS or the crates/<name> manifest rule.
+    - >-
+      CHECK_VERSION MUST be bumped, and the tests asserting the printed version
+      MUST be updated to the new value.
+    - >-
+      Every benchmark MUST call only public APIs that exist at the base commit;
+      no measurement target may be invented to fit a preferred name.
+    - >-
+      No performance number, threshold or conclusion may be asserted by this
+      work item.
+
+evidence: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+
+documentation:
+  - path: "benchmarks/brain-bench/benches/core.rs"
+    relationship: implementation
+  - path: "benchmarks/brain-bench/Cargo.toml"
+    relationship: implementation
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1874"
+    implementing_ai_session: "chatgpt 6b0d9138-5a70-83ec-831a-ffcdd6679b6f (account acct5); coordinator applied and verified locally"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    executed_prompt_sha256: b26a7b1f2fceb511668cf35174ac07fd7ee068f025d16577ae62c97fc422866e
+    executed_prompt_bytes: 5694
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+prompt_sha256: b26a7b1f2fceb511668cf35174ac07fd7ee068f025d16577ae62c97fc422866e
+prompt_file_blob_sha: 7862155373d613a503bf2b10edcb52a2133726ae
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted design output from the recorded ChatGPT session; mechanical application and local verification by the coordinator session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    A Criterion benchmark crate was added at benchmarks/brain-bench with six
+    benchmarks over public APIs that exist at the base commit: MemoryStore
+    create plus revision write, read_current, read_memory and forget_memory;
+    IngestionStage single-event ingestion; and one BMCP tools/call round trip.
+    The hygiene gate gained an independent admission rule for
+    benchmarks/<name>/Cargo.toml and a CHECK_VERSION bump; two regression tests
+    exercise admission and refusal through the real tree-diff path. Local
+    fmt, clippy, workspace all-targets tests, doctests and a Criterion
+    smoke run are green. Pull-request CI, independent review and Owner
+    acceptance are not asserted here.
+  files_changed:
+    - "Cargo.toml"
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "benchmarks/brain-bench/src/lib.rs"
+    - "benchmarks/brain-bench/benches/core.rs"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-602/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-602/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: cargo fmt --all -- --check — exit 0.
+    - >-
+      PASS: cargo clippy --workspace --all-targets -- -D warnings — exit 0,
+      no warnings.
+    - >-
+      PASS: cargo test --workspace --all-targets --no-fail-fast — exit 0,
+      59 suites, 855 passed, 0 failed.
+    - >-
+      PASS: cargo test --workspace --doc — exit 0.
+    - >-
+      PASS: cargo bench -p brain-bench --bench core -- --test — exit 0, all
+      six benchmarks reach Success.
+    - >-
+      PASS: scripts/test_check_repository_hygiene.py — 151 tests, 150 pass,
+      including test_benchmark_manifest_is_admitted and
+      test_nested_benchmark_manifest_is_rejected.
+    - >-
+      KNOWN FAILURE, NOT CAUSED BY THIS CHANGE:
+      test_review_contract_is_stable_across_two_base_commits fails with
+      REVIEW_IDENTITY_INVALID on this Windows host and fails identically on a
+      pristine checkout of base commit d448fd6f6.
+    - >-
+      NOT_RECORDED: pull-request CI, independent exact-Head review, Owner
+      acceptance.
