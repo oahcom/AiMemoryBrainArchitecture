@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "2a6c02553271882245c94beadc380ed4c91c0d3e43d7dc8e463b5734776fde7f"
+        value: "493f72a9315e3cd605e3f849f039750b85f2fcd8e1fe6a836541671ff50da390"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -75,7 +75,11 @@ This document does not define identity provider, ACL storage engine, cryptograph
 | Environment Scope | World, tenant, simulation, save file, device fleet, external state domain | Environment lifetime |
 | System Scope | Brain-owned operational metadata | System lifetime |
 
-Not every object needs every dimension. It must bind all dimensions necessary to disambiguate ownership and meaning. Environment-specific claims/events explicitly include Environment Scope.
+1. **Closed ScopeKind enumeration:** `ScopeKind` is a closed enumeration consisting of exactly these eight kinds: `User`, `Project`, `Agent`, `Agent Instance`, `Task`, `Session`, `Environment`, and `System`. Implementations MUST NOT introduce kinds outside this specification, including `Tenant`. Any expansion of the enumeration MUST follow the schema/version compatibility process.
+
+2. **Tenant is not a Scope kind:** Tenant is NOT a separate Scope kind. Tenant identity MUST be carried by the tenant field of the Environment Scope (`tenant_or_project_scope_id`). Tenant isolation MUST therefore be expressed through Environment Scope, not through an additional Scope kind.
+
+3. **Required scope dimensions:** Every object MUST bind all dimensions necessary to disambiguate its ownership and meaning. Environment-dependent Claims and Events MUST explicitly include Environment Scope. If a required dimension cannot be determined, the operation MUST be rejected; missing or ambiguous dimensions MUST NOT be treated as optional or as wildcards.
 
 ## 4. Scope object model
 
@@ -105,6 +109,8 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 5. Environment Scope is mandatory where facts can differ by world, tenant, simulation, save, or environment version.
 6. Child task/session cannot outlive or escape owning parent.
 7. Closing a scope blocks new ordinary writes except authorized archival/reconciliation.
+
+**DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
 
 ### Example: same Agent, separate worlds
 
@@ -221,7 +227,7 @@ Acceptance:
 - **OPEN:** Formal scope algebra for parent/child and multi-owner scopes.
 - **OPEN:** Policy language and role/attribute model.
 - **OPEN:** Cached authorization semantics and revocation SLA.
-- **CANDIDATE:** Default-deny with explicit sharing grants and policy obligations.
+- **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with DENY on unauthenticated scope claims.
 - Governance defines grant lifecycle, revocation, audit, retention.
 - BMCP/Adapter defines authenticated actor and scope claims; Agent labels are not trusted identity.
 - Compiler attaches source/environment scopes to Event/Evidence/Claim proposals.
