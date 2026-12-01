@@ -1,0 +1,98 @@
+work_item_id: AID-2026-703
+title: "Consolidate phase 3.6 and phase 3.8 domain-level constraints into the core domain entities specification"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "Appends three CANDIDATE sections to two existing bilingual domain-model documents and registers one work item with its INDEX row. It changes no validator, gate script, baseline, workflow, schema, claim rule, prompt snapshot or implementation content."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "14cd18886f7b0d4d3df36ee39763b553ae31f03f"
+
+scope:
+  objective: >-
+    Carry the domain-model-level constraints of the phase 3.6 final-request
+    evidence contract and the phase 3.8 Applied persistence and Claim/Fact
+    visibility contracts into the existing core domain entities specification,
+    as CANDIDATE sections that add no new protocol conclusion.
+  in_scope:
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "14-ai-development/work-items/AID-2026-703/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any reader/spec document outside 02-domain-model, including the 06- and 07- sources themselves"
+    - "Any validator, gate script, baseline, workflow, ruleset or required context"
+    - "Any schema, policy, approval-scope or prompt-library change"
+    - "Updating, deleting or re-pointing any existing aid-claims ref"
+  contract:
+    - "The three added sections are appended after the last existing line of each document; no existing line, heading or frontmatter field changes."
+    - "Every added section carries a Sources consolidated from line, Status: CANDIDATE and at least one OPEN item."
+    - "The English and Chinese documents carry the same section sequence and the same constraint list."
+    - "No new conflict-register entry is created; no existing entry is edited."
+
+evidence: "14-ai-development/work-items/AID-2026-703/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-703/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-703/prompt-v1.md"
+    relationship: reference
+  - path: "docs/en/02-domain-model/core-entities.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/core-entities.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-703/prompt-v1.md"
+    executed_prompt_sha256: "0732bb8c044a49d4f5b05ec297941a66ce47df05d6592243225b204c46afd355"
+    executed_prompt_bytes: 2203
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-703/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-703/prompt-v1.md"
+prompt_sha256: "0732bb8c044a49d4f5b05ec297941a66ce47df05d6592243225b204c46afd355"
+prompt_file_blob_sha: "07bb7ca72783df684c0dea68bada0a4fcc84dc2c"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Three CANDIDATE sections are appended to the English and Chinese core
+    domain entities specification, consolidating the phase 3.6 final-request
+    evidence constraints, the phase 3.8.18 Applied consumption constraints and
+    the phase 3.8 persistence/visibility constraints. No existing byte of
+    either document changes. Independent review, exact-Head CI and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "14-ai-development/work-items/AID-2026-703/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-703/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-703/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/check_document_management.py --require-changed d448fd6f657c70e6748870745848e81989e65983: exit 0"
+    - "python scripts/ci/check_manifest_blob_pins.py: exit 0"
+    - "python scripts/ci/check_work_item_claims.py: exit 0"
+    - "python scripts/check_bilingual_docs.py (BASE_SHA=d448fd6f6, HEAD_SHA=Head, PR body with BILINGUAL-MANIFEST: COMPLETE): PASS"
