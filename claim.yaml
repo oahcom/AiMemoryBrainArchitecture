@@ -1,0 +1,7 @@
+schema_version: 1
+work_item_id: AID-2026-815
+status: CLAIMED
+branch: work/authz-wave-a
+owner: ai-agent
+created_at: "2026-12-01T17:08:00Z"
+title: "feat(authz): executable Audit, EpochRegistry, IssuerTrust, PayloadBinding, and DecisionCache contracts (#1992, #2003, #2063, #2066, #2071)"
