@@ -12,12 +12,18 @@ concurrency:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - "14-ai-development/**"
+      - "00-governance/**"
+      - "scripts/check_document_management.py"
+      - "scripts/ci/**"
+      - ".github/workflows/document-management.yml"
   merge_group:
     types: [checks_requested]
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read
@@ -208,6 +214,13 @@ jobs:
 
       - name: Verify the generated supersession index is current
         run: python3 scripts/supersession_index.py --check
+      - name: Self-test the work-item index generator
+        run: cd scripts && python3 -m unittest test_render_work_item_index
+      # INDEX.md is generated, not edited: this refuses a tree whose table is
+      # not what the manifests render to, which is the same drift T-04
+      # catches, only before merge and with the fix in the message.
+      - name: Verify the generated work-item index is current
+        run: python3 scripts/render_work_item_index.py --check
 
   work-item-uniqueness:
     name: Work-item claim uniqueness
