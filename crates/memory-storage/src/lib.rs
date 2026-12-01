@@ -18,6 +18,8 @@ pub enum StorageError {
     TransactionUnavailable,
     PublicationStateConflict,
     Forgotten,
+    /// Authorization is not current at the final visibility commit; fail closed.
+    PermissionNotCurrent,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
@@ -168,6 +170,27 @@ pub trait MemoryStorage {
         request_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<Option<CommitReceipt>, StorageError>;
+
+    /// Publish a prepared version only when a final-visibility commit consumes an
+    /// authoritative, current permission decision.
+    ///
+    /// Implementations MUST re-derive the current PermissionEpoch from the authority
+    /// inside the visibility commit transaction, require strict epoch identity with
+    /// the minted decision, and roll back on any failure. The default fails closed so
+    /// that a backend which does not implement the binding cannot publish at all.
+    #[allow(clippy::too_many_arguments)]
+    fn publish_prepared_authorized(
+        &mut self,
+        _publication_id: &str,
+        _expected_current_version: Option<OpaqueId>,
+        _scope: &[ScopeRef],
+        _decision: &memory_authorization::CommitPermissionDecision,
+        _target: &memory_authorization::AuthorizationTarget,
+        _authority: &dyn memory_authorization::AuthorizationAuthority,
+        _replay_guard: &memory_authorization::CapabilityReplayGuard,
+    ) -> Result<CommitReceipt, StorageError> {
+        Err(StorageError::PermissionNotCurrent)
+    }
 }
 
 #[cfg(test)]

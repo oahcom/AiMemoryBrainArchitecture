@@ -254,6 +254,7 @@ dependencies = [
 name = "memory-storage"
 version = "0.1.0"
 dependencies = [
+ "memory-authorization",
  "memory-domain",
  "serde",
 ]
@@ -262,6 +263,7 @@ dependencies = [
 name = "memory-storage-sqlite"
 version = "0.1.0"
 dependencies = [
+ "memory-authorization",
  "memory-domain",
  "memory-storage",
  "rusqlite",

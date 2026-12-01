@@ -7,4 +7,5 @@ publish = false
 
 [dependencies]
 memory-domain = { path = "../memory-domain" }
+memory-authorization = { path = "../memory-authorization" }
 serde = { version = "1", features = ["derive"] }

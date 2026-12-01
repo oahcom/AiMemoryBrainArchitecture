@@ -132,7 +132,7 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
+                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0); CREATE TABLE IF NOT EXISTS publication_permission_bindings (publication_id TEXT PRIMARY KEY, i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), decision_ref TEXT NOT NULL, bound_at TEXT NOT NULL);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)
     }
@@ -846,207 +846,64 @@ impl MemoryStorage for SqliteMemoryStorage {
         expected_current_version: Option<OpaqueId>,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
-        Self::validate_scope_set(scope)?;
-        if publication_id.is_empty() {
-            return Err(StorageError::InvalidSchema);
-        }
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let row = tx
-            .query_row(
-                "SELECT p.memory_id, p.version_id, p.idempotency_key, p.request_digest,
-                        p.expected_current_version, p.state, p.commit_sequence,
-                        m.scope_json, m.current_version_id, m.memory_json, v.version_json
-                 FROM publication_preparations p
-                 JOIN memories m ON m.memory_id = p.memory_id
-                 JOIN versions v ON v.version_id = p.version_id
-                 WHERE p.publication_id = ?1",
-                params![publication_id],
-                |row| {
-                    Ok((
-                        row.get::<_, String>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                        row.get::<_, Option<String>>(4)?,
-                        row.get::<_, String>(5)?,
-                        row.get::<_, Option<i64>>(6)?,
-                        row.get::<_, String>(7)?,
-                        row.get::<_, Option<String>>(8)?,
-                        row.get::<_, String>(9)?,
-                        row.get::<_, String>(10)?,
-                    ))
-                },
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?
-            .ok_or(StorageError::NotFoundOrNotVisible)?;
-
-        let (
-            memory_id_text,
-            version_id_text,
-            idempotency_key,
-            request_digest,
-            stored_expected,
-            state,
-            stored_sequence,
-            scope_json,
-            current_id,
-            memory_json,
-            version_json,
-        ) = row;
-
-        Self::scope_allowed(&scope_json, scope)?;
-        let memory_id = OpaqueId::new(memory_id_text).map_err(|_| StorageError::InvalidSchema)?;
-        let version_id =
-            OpaqueId::new(version_id_text.clone()).map_err(|_| StorageError::InvalidSchema)?;
-
-        let prepared_version: MemoryVersion = Self::decode(&version_json)?;
-
-        Self::ensure_not_forgotten(
-            &tx,
-            &memory_id,
-            Some(&version_id),
-            prepared_version.parent_version_id.as_ref(),
-        )?;
-
-        // Replay of a published preparation restores the original receipt and
-        // never allocates a second sequence.
-        if state == "Published" {
-            let sequence = stored_sequence
-                .filter(|value| *value > 0)
-                .ok_or(StorageError::PublicationStateConflict)?;
-            let receipt = CommitReceipt {
-                memory_id,
-                resulting_version_id: version_id,
-                commit_sequence: CommitSequence(sequence as u64),
-                idempotency_key,
-            };
-            tx.commit()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            return Ok(receipt);
-        }
-        if state != "PreparedHidden" {
-            return Err(StorageError::PublicationStateConflict);
-        }
-
-        if current_id.as_deref() != stored_expected.as_deref()
-            || current_id.as_deref() != expected_current_version.as_ref().map(OpaqueId::as_str)
-        {
-            return Err(StorageError::StaleVersion);
-        }
-
-        let memory_scopes: Vec<ScopeRef> = Self::decode(&scope_json)?;
-        let version: MemoryVersion = Self::decode(&version_json)?;
-        version
-            .validate()
-            .map_err(|_| StorageError::InvalidSchema)?;
-        if version.claims.iter().any(|claim| {
-            !scope_set_contains_all(&memory_scopes, &claim.scope_refs)
-                || !scope_set_contains_all(scope, &claim.scope_refs)
-        }) {
-            return Err(StorageError::ScopeMismatch);
-        }
-
-        // Re-validate the parent at publish time; the prepare-time check alone
-        // cannot vouch for a pointer that may have moved since.
-        if let Some(current_id) = current_id.as_deref() {
-            if version.parent_version_id.as_ref().map(OpaqueId::as_str) != Some(current_id) {
-                return Err(StorageError::StaleVersion);
-            }
-            let current_json: String = tx
-                .query_row(
-                    "SELECT version_json FROM versions WHERE version_id = ?1",
-                    params![current_id],
-                    |row| row.get(0),
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            let current: MemoryVersion = Self::decode(&current_json)?;
-            version
-                .validate_successor(&current)
-                .map_err(|_| StorageError::StaleVersion)?;
-        } else if version.version_number != 1 || version.parent_version_id.is_some() {
-            return Err(StorageError::StaleVersion);
-        }
-
-        let key_exists: bool = tx
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM idempotency WHERE idempotency_key = ?1)",
-                params![idempotency_key.as_str()],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        if key_exists {
-            return Err(StorageError::IdempotencyConflict);
-        }
-
-        let next_sequence: i64 = tx
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        if next_sequence <= 0 {
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        let changed = tx
-            .execute(
-                "UPDATE versions SET commit_sequence = ?1 WHERE version_id = ?2 AND commit_sequence < 0",
-                params![next_sequence, version_id_text.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        if changed != 1 {
-            return Err(StorageError::PublicationStateConflict);
-        }
-
-        let mut updated_memory: Memory = Self::decode(&memory_json)?;
-        updated_memory.current_version_id = Some(version_id.clone());
-        let updated_memory_json = Self::encode(&updated_memory)?;
-        tx.execute(
-            "UPDATE memories SET current_version_id = ?1, memory_json = ?2 WHERE memory_id = ?3",
-            params![version_id.as_str(), updated_memory_json, memory_id.as_str()],
+        commit_permission::publish_prepared_authorized_transactional(
+            self,
+            publication_id,
+            expected_current_version,
+            scope,
+            None,
         )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+    }
 
-        tx.execute(
-            "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, ?2, ?3)",
-            params![next_sequence, memory_id.as_str(), version_id.as_str()],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+    fn publish_prepared_authorized(
+        &mut self,
+        publication_id: &str,
+        expected_current_version: Option<OpaqueId>,
+        scope: &[ScopeRef],
+        decision: &memory_authorization::CommitPermissionDecision,
+        target: &memory_authorization::AuthorizationTarget,
+        authority: &dyn memory_authorization::AuthorizationAuthority,
+        replay_guard: &memory_authorization::CapabilityReplayGuard,
+    ) -> Result<CommitReceipt, StorageError> {
+        let gate = |tx: &rusqlite::Transaction<'_>| {
+            let stamp = memory_authorization::validate_final_visibility_commit(
+                decision,
+                target,
+                authority,
+                replay_guard,
+            )
+            .map_err(|_| StorageError::PermissionNotCurrent)?;
 
-        let receipt = CommitReceipt {
-            memory_id: memory_id.clone(),
-            resulting_version_id: version_id.clone(),
-            commit_sequence: CommitSequence(next_sequence as u64),
-            idempotency_key: idempotency_key.clone(),
+            let decision_ref = stamp
+                .decision_ref()
+                .data()
+                .ok_or(StorageError::PermissionNotCurrent)?
+                .decision_id
+                .as_str();
+
+            tx.execute(
+                "INSERT INTO publication_permission_bindings(
+                    publication_id, i_permission_epoch, decision_ref, bound_at
+                 ) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    publication_id,
+                    stamp.permission_epoch().value() as i64,
+                    decision_ref,
+                    SqliteMemoryStorage::recorded_at(),
+                ],
+            )
+            .map_err(|_| StorageError::PublicationStateConflict)?;
+
+            Ok(())
         };
-        let receipt_json = Self::encode(&receipt)?;
-        tx.execute(
-            "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json) VALUES (?1, ?2, ?3, ?4)",
-            params![idempotency_key.as_str(), memory_id.as_str(), request_digest.as_str(), receipt_json],
+
+        commit_permission::publish_prepared_authorized_transactional(
+            self,
+            publication_id,
+            expected_current_version,
+            scope,
+            Some(&gate),
         )
-        .map_err(|_| StorageError::IdempotencyConflict)?;
-
-        let changed = tx
-            .execute(
-                "UPDATE publication_preparations SET state = 'Published', commit_sequence = ?1
-                 WHERE publication_id = ?2 AND state = 'PreparedHidden'",
-                params![next_sequence, publication_id],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        if changed != 1 {
-            return Err(StorageError::PublicationStateConflict);
-        }
-
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        Ok(receipt)
     }
 
     fn forget_memory(
@@ -4352,3 +4209,5 @@ mod authoritative_fence;
 pub use authoritative_fence::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
 };
+
+mod commit_permission;

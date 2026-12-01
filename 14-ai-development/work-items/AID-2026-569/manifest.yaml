@@ -1,0 +1,193 @@
+work_item_id: AID-2026-569
+title: "Bind authorization freshness to the final publication visibility commit"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  The change binds I-owned authorization freshness to Storage's final
+  publication visibility transaction and persists the validated epoch and
+  decision reference atomically with publication visibility. Incorrect
+  ordering could permit stale authorization to make an artifact visible or
+  could produce partial commit effects. The implementation therefore
+  revalidates the decision inside the SQLite transaction, requires strict
+  PermissionEpoch identity equality against I's authoritative current epoch,
+  and fails closed with a typed rejection and transaction rollback. The
+  cross-service ordering proof between I's durable revocation ledger and
+  Storage's commit remains OPEN and is not claimed by this work item.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f299f8221c7482af39edb6077bd115cbba80603c"
+
+scope:
+  objective: >-
+    Bind I-authoritative authorization freshness to the final Storage
+    publication visibility commit. Revalidate the sealed decision and
+    strictly compare its PermissionEpoch by identity with the current epoch
+    re-derived by I for the exact Principal inside the commit observation
+    window. Persist the validated epoch and decision reference atomically
+    with publication visibility, and fail closed with complete transaction
+    rollback on any authorization freshness failure.
+  in_scope:
+    - "crates/memory-authorization/src/commit_freshness.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-storage/Cargo.toml"
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-storage-sqlite/Cargo.toml"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/commit_permission.rs"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-569/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - >-
+      Proving an exact externally observable total order between I's durable
+      revocation ledger and Storage's visibility commit, including crash
+      semantics and multi-writer recovery.
+    - "Changing I's ownership of authorization decisions, revocation semantics, or PermissionEpoch."
+    - "Converting or numerically comparing PermissionEpoch and ForgetFenceGeneration."
+    - "Treating PublishEligible, a previous gate decision, or a persisted permission binding as a reusable permit or distributed lock."
+    - "Backfilling permission bindings for historical publications."
+    - "Claiming post-merge CI, independent exact-Head review, merge completion, or Owner acceptance without separate evidence."
+  contract:
+    - >-
+      Only I's authoritative authorization interface may mint the sealed
+      CommitPermissionDecision used by the final visibility path. Caller-,
+      payload-, and config-supplied epochs are not authoritative.
+    - >-
+      The final visibility transaction must revalidate the full authorization
+      decision and require strict identity equality between its PermissionEpoch
+      and the current epoch re-derived by I for the exact Principal in the
+      same commit observation window.
+    - >-
+      The freshness gate must execute after all data-dependent publication
+      checks and before CanonicalCommitCursor allocation and publication
+      visibility advancement.
+    - >-
+      Authorization freshness failures must map to PermissionNotCurrent and
+      roll back the entire transaction without allocating a cursor, writing
+      a commit-log record or PublicationReceipt, advancing publication state,
+      or making the artifact visible.
+    - >-
+      The validated PermissionEpoch and decision reference must be persisted
+      with the publication in the same transaction.
+    - >-
+      The existing publish_prepared path remains available to existing
+      callers; this work item does not claim that the legacy path receives
+      the new authorization binding.
+    - >-
+      The cross-service ordering proof between I's durable revocation ledger
+      and Storage's visibility commit remains OPEN.
+
+evidence:
+  - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+  - "Local Rust test, Clippy, and formatting results recorded in session evidence."
+
+documentation:
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: normative-specification-update
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: english-mirror
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: chinese-mirror
+  - path: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    relationship: executed-prompt-snapshot
+  - path: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    relationship: implementation-and-verification-evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0eaf66-f224-83e9-8e63-c29f7682dba6"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    executed_prompt_sha256: "b6f48601501020b9709335ad4a78eb8f610e870cbe4561d71d9c0db9763f3ea3"
+    executed_prompt_bytes: "8804"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+prompt_sha256: "b6f48601501020b9709335ad4a78eb8f610e870cbe4561d71d9c0db9763f3ea3"
+prompt_bytes: "8804"
+prompt_file_blob_sha: "9eaff14ff6b4826b0f8829aeb23eebe10aa759d9"
+prompt_commit_trace_initial_registration: null
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted implementation output; local verification results supplied by the authorized operator; implementing session identifier recorded; original prompt provenance not verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Added a sealed CommitPermissionDecision minted only through I's
+    authoritative commit_permission_decision interface, final-visibility
+    validation that reuses full capability validation and requires strict
+    equality with I's re-derived current PermissionEpoch, and the
+    PublicationCommitVisibility operation. Added a fail-closed authorized
+    publication method and PermissionNotCurrent storage error. The SQLite
+    adapter now runs the permission gate inside the publication transaction
+    after data checks and before CanonicalCommitCursor allocation, and
+    persists the epoch and decision reference in publication_permission_bindings
+    in the same transaction. Authorization failures roll back the transaction.
+    The Forget/publication-gate specification and its English and Chinese
+    mirrors now specify the implemented freshness binding while retaining
+    the cross-service ordering proof as OPEN. Local tests, Clippy and fmt
+    passed. Merge, post-merge CI, independent exact-Head review and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "crates/memory-authorization/src/commit_freshness.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-storage/Cargo.toml"
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-storage-sqlite/Cargo.toml"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/commit_permission.rs"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-569/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: cargo test -p memory-authorization —
+      29 passed; 0 failed.
+    - >-
+      PASS: cargo test -p memory-storage-sqlite —
+      68 passed; 0 failed, including 6 passed in
+      commit_permission::tests::*.
+    - >-
+      PASS: cargo test -p memory-store --test forget_e2e —
+      3 passed.
+    - >-
+      PASS: cargo test -p brain-cli --test forget_is_reachable —
+      3 passed.
+    - >-
+      PASS: cargo clippy --workspace --all-targets —
+      completed with no warnings.
+    - >-
+      PASS: cargo fmt --all -- --check —
+      passed.
+    - >-
+      NOT_ASSERTED: merge completion or post-merge CI.
+    - >-
+      NOT_ASSERTED: independent exact-Head review.
+    - >-
+      NOT_ASSERTED: Owner acceptance.

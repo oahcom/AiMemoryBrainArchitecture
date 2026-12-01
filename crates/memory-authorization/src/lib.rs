@@ -12,6 +12,13 @@ use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
+mod commit_freshness;
+
+pub use commit_freshness::{
+    mint_commit_permission_decision, validate_final_visibility_commit, CommitPermissionDecision,
+    CommitPermissionStamp,
+};
+
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
@@ -222,6 +229,8 @@ pub enum AuthorizationOperation {
     MemoryResolveIdempotency,
     EventReadStatus,
     EventReplay,
+    /// Final visibility commit (publish); this is a publication operation, not a read.
+    PublicationCommitVisibility,
 }
 
 // ---------------------------------------------------------------------------
@@ -518,6 +527,19 @@ pub trait AuthorizationAuthority: Send + Sync {
         request: &AuthorizationRequest,
     ) -> Result<VerifiedAuthorization, AuthorizationError>;
 
+    /// Mint the permission decision a final visibility commit consumes.
+    ///
+    /// The authoritative implementation must read its durable revocation ledger,
+    /// not a cache, so that a revocation recorded before this call is always
+    /// observed. The default fails closed.
+    fn commit_permission_decision(
+        &self,
+        _request: &AuthorizationRequest,
+        _target: &AuthorizationTarget,
+    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        Err(AuthorizationError::AuthorityUnavailable)
+    }
+
     fn revalidate(
         &self,
         capability: &AuthorizationCapability,
@@ -554,6 +576,14 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
     fn authorize(
         &self,
         _request: &AuthorizationRequest,
+    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        Err(AuthorizationError::AuthorityUnavailable)
+    }
+
+    fn commit_permission_decision(
+        &self,
+        _request: &AuthorizationRequest,
+        _target: &AuthorizationTarget,
     ) -> Result<VerifiedAuthorization, AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }

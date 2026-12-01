@@ -66,7 +66,17 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 | 不确定结果后的 ResolveProducerWork | 对原始稳定 ID/Digest 的权威一致读取 | 返回原 Receipt/State 或 UNKNOWN；Lookup 不创建第二个 Operation | Lookup Key、原 Digest、权威 Ledger Snapshot/Version 和返回 Receipt |
 | ReconcileForgetBarrier | 对不可变 Barrier/Dependency/Target Checkpoint 的一致读取 | DRAINED 仅对准确命名的 Checkpoint 有效；后续 Evidence 创建新 Checkpoint 或重新打开 Proof | BarrierSnapshotReceipt、Registry Version、High-water、Dependency Inventory Position、Reconciliation Receipt 和未解决数量 |
 
-**Permission 竞争限定：** D 不拥有 I 的 PermissionEpoch 或 Revocation Ordering。D 要求 I 提供权威、当前、可用于 Commit 的 Decision。陈旧缓存 ALLOW、调用方自报 Epoch 或数值比较永远不够。在 I 与 Storage 明确规定并证明 Revocation Freshness 如何绑定最终 Visibility Commit 之前，该部分 CR-P1-01 仍为 OPEN，实现必须 Fail-closed。
+**Permission 竞争限定（CR-P1-01 新鲜度绑定 —— I ⇄ Storage 已规定；跨服务精确排序仍 OPEN）：**
+
+本段现在是一项可执行的判定，而不是一个开放问题。Storage 在最终可见性提交时强制执行该判定；剩余的 OPEN 项仅是跨服务证明：I 的持久化撤销账本与 Storage 的可见性提交具有同一个外部可观察顺序。
+
+- **谁提供 epoch。** 只能由 I 通过其权威授权接口提供。D 和 Storage 绝不创建 PermissionEpoch，绝不接受调用方、payload 或 config 提供的 epoch，绝不复用缓存的 ALLOW，也绝不持久化 I 未在提交观察窗口内签发的 epoch。Decision 只有通过授权机构交给最终可见性路径的 sealed capability 才可使用。
+- **在哪一步校验。** 在 Storage 可见性提交事务内部，所有依赖数据的检查（preparation state、expected pointer、scope、parent lineage、idempotency key、Forget fence）完成之后，并且在分配 CanonicalCommitCursor 以及推进 publication state 之前。单次观察中必须同时满足两个谓词：(i) Decision 的 PermissionEpoch 必须与 I 在该时刻针对确切 Principal 从其持久化账本重新推导出的 epoch 完全相同——这是在同一窗口内从同一权威取得的两个值之间的身份相等比较，绝不是阈值、顺序或数值比较，也绝不与 FenceGeneration 相互转换；(ii) Decision 仍必须符合 I 自身的准入语义——allow effect、有效期未过、未被撤销、Principal/Scope/Operation/Resource/Audience 精确绑定，并且完成 single-use consumption。
+- **失败类型与 fail-closed 行为。** 任何失败都映射为类型化拒绝 `PermissionNotCurrent`（原因包括 `EpochStale`、`DecisionExpired`、`DecisionRevoked`、`ReplayDetected`、`AuthorityUnavailable`，或无法重新推导 Decision）。整个事务回滚：不分配 CanonicalCommitCursor，不写入 commit-log record 和 PublicationReceipt，publication 保持 `PreparedHidden`，artifact 继续不可见。同一 publication 在 Decision 仍非当前状态时重放，仍会再次失败；绝不会退化为“先可见，后撤销”。
+- **跨 owner 边界 D 与 Storage 不得做什么。** 它们不定义撤销顺序，不对 epoch 执行数值或顺序比较，不将 PermissionEpoch 与 ForgetFenceGeneration 或任何其他类型化命名空间混用，不将 PublishEligible 或先前的 gate decision 视为 bearer token，不跨 commit 缓存 ALLOW，也不在 I 无法于该窗口内提供权威答复时继续执行。
+- **两种合法结果。** 在 commit observation 之前撤销已持久化 ⇒ commit 失败，任何内容都不会变为可见。在撤销之前已完成 commit observation ⇒ publication 在其 commit point 获得授权，之后的撤销按照 I policy 向前生效。不存在第三种状态。
+- **证据。** 经校验的 epoch 和 decision reference 与 publication 在同一事务中持久化，因此该绑定可在事后审计；该记录是 observation evidence，不是 distributed lock，也不是可重复使用的 permit。
+- **仍 OPEN。** I 的撤销账本与 Storage commit 之间的跨服务排序证明（精确全序、崩溃语义和多写入方恢复）。新鲜度绑定本身已有规定并得到执行；这里不声称排序证明已经成立。
 
 ## 3. Producer Work 状态机
 
