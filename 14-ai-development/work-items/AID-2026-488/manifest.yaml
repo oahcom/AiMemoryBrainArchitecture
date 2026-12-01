@@ -141,8 +141,8 @@ evidence:
   - "Implementing ChatGPT session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa."
   - ".github/workflows/repository-hygiene.yml: 25335 bytes."
   - ".github/workflows/session-identity-ratchet.yml: 3175 bytes."
-  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14525 bytes."
-  - "14-ai-development/work-items/AID-2026-488/evidence.md: 8242 bytes."
+  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14421 bytes."
+  - "14-ai-development/work-items/AID-2026-488/evidence.md: 8140 bytes."
   - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6596 bytes."
   - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 7623 bytes."
   - "Operator-reported platform protection request: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection."
@@ -205,7 +205,7 @@ session_evidence:
     implementing_ai_session: "6b0e262f-9f18-83ec-ab83-0bd132ec5faa"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
     executed_prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
-    executed_prompt_bytes: "7623"
+    executed_prompt_bytes: 7623
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-488/session-evidence.md"

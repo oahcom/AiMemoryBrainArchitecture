@@ -73,8 +73,8 @@ document_metadata:
 
 | 文件 | 字节数 |
 |---|---:|
-| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 14525 |
-| `14-ai-development/work-items/AID-2026-488/evidence.md` | 8242 |
+| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 14421 |
+| `14-ai-development/work-items/AID-2026-488/evidence.md` | 8140 |
 | `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 6596 |
 | `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 7623 |
 
