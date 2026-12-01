@@ -1,0 +1,164 @@
+work_item_id: AID-2026-569
+title: "Enforce fail-closed late derivative admission after closed fences"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  This work adds an executable admission rule at the memory-context boundary.
+  Incorrect admission could expose derivatives associated with a closed
+  registration fence. The implementation is limited to in-memory evaluation
+  and admission control; it does not write storage, advance a head, read a
+  clock, or establish D-Storage atomicity. Independent review and Owner
+  acceptance remain pending.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+tracking_issue: null
+prompt_file: 14-ai-development/work-items/AID-2026-569/prompt-v1.md
+prompt_sha256: bf4799fe1f2a53a26ff75207bb844b93205f9365beb2c282b1f25f10b67f5d19
+prompt_file_blob_sha: "65c2963567ac2fd39368022b9ecf55ab75515293"
+prompt_commit_trace_initial_registration: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Convert G-CON-14 late-derivative rejection after a closed registration
+    fence into an executable specification and memory-context admission
+    implementation, with unit and integration coverage that fails closed
+    when registration or atomicity evidence is unknown.
+  in_scope:
+    - Make the G-CON-14 matrix row an executable rule.
+    - Add specification section 9.3.1, "Late derivative admission rule (G-CON-14)".
+    - Set section 9.6 to "G-SIDE EXECUTABLE REJECTION RULE IMPLEMENTED AND UNIT-TESTED; D/STORAGE ATOMICITY STILL OPEN".
+    - Add the memory-context publication_gate module and its public registration, barrier, publication, disposition, evaluation, and admission APIs.
+    - Add the four ContextError variants required by the admission rule.
+    - Add tests covering late derivatives, in-barrier publication, unknown registration, unknown atomicity, registered-after-close behavior, normal ordering, sequence gaps, and ambiguous barrier scope.
+    - Preserve G35-O-01 and G35-O-02 as OPEN.
+  out_of_scope:
+    - Implementing or claiming D-Storage atomicity.
+    - Writing to persistent storage or advancing any storage or memory head.
+    - Reading the system clock or introducing time-dependent behavior.
+    - Claiming Owner acceptance or independent review.
+    - Closing G35-O-01 or G35-O-02.
+    - Introducing new dependencies.
+  contract: >-
+    A derivative associated with an applicable closed registration barrier
+    must not be admitted when its registration is after closure, including
+    when registered_after_close is true even if its registration sequence is
+    lower than the barrier sequence. Unknown registration and unknown
+    atomicity evidence fail closed. Ambiguous barrier scope fails closed.
+    Derivatives with valid registration evidence inside the barrier remain
+    admissible, and ordinary publication without a barrier remains
+    unaffected. This is a G-SIDE executable rejection and admission contract
+    only; it does not establish D-Storage atomicity.
+
+evidence:
+  - type: repository_baseline
+    description: >-
+      Repository oahcom/AiMemoryBrainArchitecture, base branch main,
+      base_commit_sha d448fd6f657c70e6748870745848e81989e65983.
+    verification_status: PROVIDED_BY_AUTHORIZED_OPERATOR
+  - type: prompt_snapshot
+    description: >-
+      prompt-v1.md is fixed at 15985 bytes with SHA-256
+      bf4799fe1f2a53a26ff75207bb844b93205f9365beb2c282b1f25f10b67f5d19.
+      Provenance is NOT_VERIFIED. The prompt file blob SHA remains a
+      post-materialization placeholder.
+    verification_status: NOT_VERIFIED
+  - type: specification_change
+    description: >-
+      G-CON-14 matrix row made executable; section 9.3.1 added; section 9.6
+      updated to record the implemented and unit-tested G-SIDE rejection rule
+      while leaving D-Storage atomicity open. G35-O-01 and G35-O-02 remain OPEN.
+    verification_status: PROVIDED_BY_AUTHORIZED_OPERATOR
+  - type: implementation_and_tests
+    description: >-
+      publication_gate module and late_derivative_after_fence integration
+      tests added. The registered-after-close test asserts that registration
+      sequence 3 is less than barrier sequence 7 while
+      registered_after_close is true, and expects RejectedLateDerivative.
+    verification_status: LOCAL_TEST_RESULTS_REPORTED
+  - type: local_validation
+    description: >-
+      cargo test -p memory-context; cargo test -p brain-cli --test
+      e2e_full_chain --test forget_is_reachable; cargo fmt -p memory-context
+      -- --check; cargo clippy -p memory-context --all-targets -- -D warnings.
+      All reported local validation results passed.
+    verification_status: LOCAL_TEST_RESULTS_REPORTED
+
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-569/manifest.yaml
+    relationship: schema
+  - path: 14-ai-development/work-items/AID-2026-569/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-569/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: 06-memory-context/context-reconciliation.md
+    relationship: normative
+  - path: crates/memory-context/src/lib.rs
+    relationship: implementation
+  - path: crates/memory-context/src/publication_gate.rs
+    relationship: implementation
+  - path: crates/memory-context/tests/late_derivative_after_fence.rs
+    relationship: code
+
+session_evidence:
+  - role: implementation
+    issue_refs: []
+    implementing_ai_session: 6b0eaf7d-dae8-83ec-9242-108b9e27412b
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-569/prompt-v1.md
+    executed_prompt_sha256: bf4799fe1f2a53a26ff75207bb844b93205f9365beb2c282b1f25f10b67f5d19
+    executed_prompt_bytes: 15985
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_VERIFIED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-569/session-evidence.md
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added the publication_gate module and its public API:
+    RegistrationBarrier, DependencyLedger, RegistrationRecord,
+    RegistrationLookup, RegistrationRecordError, FenceScope,
+    DerivativePublication, TerminalDisposition,
+    evaluate_derivative_publication, and admit_derived_snapshot.
+    Added ContextError variants LateDerivativeAfterClosedBarrier,
+    UnknownDerivativeRegistration, UnknownDerivativeAtomicity, and
+    AmbiguousDerivativeBarrierScope. Updated the G-CON-14 executable
+    specification and added eight integration tests. No new dependencies
+    were introduced. The implementation does not read the clock, write
+    storage, or advance a head.
+  files_changed:
+    - 06-memory-context/context-reconciliation.md
+    - crates/memory-context/src/lib.rs
+    - crates/memory-context/src/publication_gate.rs
+    - crates/memory-context/tests/late_derivative_after_fence.rs
+  tests:
+    - "cargo test -p memory-context: 89 passed (lib unit); integration test suites: 10 / 8 / 9 / 19 / 8 / 1 / 2 / 8 / 14 / 21 passed."
+    - "crates/memory-context/tests/late_derivative_after_fence.rs: 8 passed; 0 failed."
+    - "cargo test -p brain-cli --test e2e_full_chain --test forget_is_reachable: 1 passed / 3 passed."
+    - "cargo fmt -p memory-context -- --check: exit 0."
+    - "cargo clippy -p memory-context --all-targets -- -D warnings: exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 6b0eaf7d-dae8-83ec-9242-108b9e27412b
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2026-569/session-evidence.md
+    - crates/memory-context/tests/late_derivative_after_fence.rs
+    - 06-memory-context/context-reconciliation.md
+  blocker_reason: >-
+    Independent review and Owner acceptance have not been assigned or
+    evidenced. D-Storage atomicity remains open and is not claimed by this
+    implementation.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
