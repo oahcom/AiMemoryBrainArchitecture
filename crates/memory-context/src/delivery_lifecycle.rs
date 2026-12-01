@@ -1,9 +1,10 @@
-//! In-memory delivery lifecycle state machine and ACK consumer.
+//! In-memory delivery lifecycle state machine and deterministic ACK consumer.
 //!
-//! `AckDisposition` in `delivery_ledger` is a pure classification:
-//! it answers whether an ACK targets the current attempt without changing state.
-//! `AckOutcome` is the result of consuming an ACK: it reports the outcome
-//! of the state transition and records accepted, duplicate, and late ACKs.
+//! ACK classification is based on immutable attempt history, not on the
+//! arrival-dependent lifecycle state.
+//!
+//! Exact attempt replays are idempotent, including after terminal transitions.
+//! Unknown ACKs are retained as observations and never become successful ACKs.
 //!
 //! Supersession policy:
 //! - An Acknowledged delivery cannot be superseded.
@@ -11,19 +12,9 @@
 //! - An Abandoned delivery cannot be superseded.
 //! - The replacement delivery must already be enqueued.
 //!
-//! A delivery cannot be marked Delivered without a recorded attempt.
-//! `max_attempts` is the maximum number of attempts a delivery may record,
-//! and the first attempt counts toward it. Recording the attempt that reaches
-//! the limit moves the delivery to Abandoned and returns Ok; there is no
-//! separate grace attempt.
-//!
-//! Duplicate ACKs are idempotently accepted as Duplicate. They do not
-//! change the lifecycle state, but increment the total ACK counter.
-//!
-//! Late ACKs for superseded deliveries are retained in the record.
-//! Late ACKs targeting an obsolete attempt of a non-superseded delivery
-//! are also retained and reported as StaleAttempt.
+//! Abandoned is reached only when recording an attempt exhausts the budget.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use super::{
@@ -34,15 +25,10 @@ use super::{
 /// Delivery lifecycle state.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DeliveryState {
-    /// Enqueued but not yet delivered.
     Pending,
-    /// An attempt has been delivered and is awaiting acknowledgement.
     Delivered,
-    /// Successfully acknowledged. Terminal.
     Acknowledged,
-    /// Replaced by a newer delivery. Terminal.
     Superseded,
-    /// Retry budget exhausted. Terminal.
     Abandoned,
 }
 
@@ -62,6 +48,7 @@ pub struct DeliveryRecord {
     current_attempt: Option<DeliveryAttempt>,
     ack_count: u64,
     late_ack_count: u64,
+    unknown_ack_count: u64,
     superseded_by: Option<DeliveryId>,
 }
 
@@ -72,6 +59,7 @@ impl DeliveryRecord {
             current_attempt: None,
             ack_count: 0,
             late_ack_count: 0,
+            unknown_ack_count: 0,
             superseded_by: None,
         }
     }
@@ -94,26 +82,32 @@ impl DeliveryRecord {
         self.late_ack_count
     }
 
+    /// Number of ACK messages whose attempt could not be established.
+    pub fn unknown_ack_count(&self) -> u64 {
+        self.unknown_ack_count
+    }
+
     pub fn superseded_by(&self) -> Option<&DeliveryId> {
         self.superseded_by.as_ref()
     }
 }
 
 /// Result of consuming an ACK.
-///
-/// Unlike `AckDisposition`, this type describes the outcome of an
-/// operation that may mutate the lifecycle record.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AckOutcome {
     /// ACK accepted; delivery transitioned to Acknowledged.
     Accepted,
-    /// Duplicate ACK; the original acknowledgement remains authoritative.
+
+    /// The same current attempt was acknowledged again.
     Duplicate,
-    /// ACK received for a superseded delivery.
+
+    /// ACK received for a superseded delivery and a recorded attempt.
     Late { superseded_by: DeliveryId },
-    /// ACK references a delivery absent from the attempt ledger.
+
+    /// Delivery or acknowledged attempt is not established.
     UnknownDelivery,
-    /// ACK references an obsolete attempt of a delivery not superseded.
+
+    /// ACK references a recorded obsolete attempt.
     StaleAttempt,
 }
 
@@ -151,9 +145,9 @@ impl DeliveryLifecycle {
 
     /// Record an attempt and enforce the attempt budget.
     ///
-    /// The ledger validates attempt identity, sequence, and lineage.
-    /// The attempt that reaches the configured budget is still recorded,
-    /// then the delivery transitions to Abandoned.
+    /// Exact replay is an idempotent success and does not consume budget.
+    /// The attempt that reaches the configured budget is recorded before
+    /// transitioning to Abandoned.
     pub fn record_attempt(&mut self, attempt: DeliveryAttempt) -> Result<(), ContextError> {
         let delivery = attempt.delivery_id().clone();
 
@@ -161,6 +155,11 @@ impl DeliveryLifecycle {
             .records
             .get(&delivery)
             .ok_or(ContextError::MissingEntry)?;
+
+        // Replay detection must precede the terminal-state check.
+        if self.ledger.contains_attempt(&attempt) {
+            return Ok(());
+        }
 
         if record.state.is_terminal() {
             return Err(ContextError::IneligibleLifecycle);
@@ -209,13 +208,10 @@ impl DeliveryLifecycle {
         Ok(())
     }
 
-    /// Consume an ACK, updating lifecycle state and recording its outcome.
+    /// Consume one ACK.
     ///
-    /// Unknown deliveries are normal protocol observations and return
-    /// `Ok(AckOutcome::UnknownDelivery)`.
-    ///
-    /// ACKs for superseded deliveries are counted, never silently discarded.
-    /// ACKs for abandoned deliveries are rejected without changing the record.
+    /// Classification is based on the attempt ledger before lifecycle state.
+    /// Unknown observations are counted and returned as UnknownDelivery.
     pub fn consume_ack(&mut self, ack: &DeliveryAck) -> Result<AckOutcome, ContextError> {
         let delivery = ack.delivery_id();
 
@@ -223,96 +219,142 @@ impl DeliveryLifecycle {
             return Ok(AckOutcome::UnknownDelivery);
         };
 
-        if record.state == DeliveryState::Acknowledged {
-            let record = self
-                .records
-                .get_mut(delivery)
-                .ok_or(ContextError::MissingEntry)?;
+        // Copy out the two state-dependent values so the record borrow ends
+        // before the counters are mutated.
+        let state = record.state;
+        let superseded_by = record.superseded_by.clone();
 
-            record.ack_count = record
-                .ack_count
-                .checked_add(1)
-                .ok_or(ContextError::SequenceOverflow)?;
-
-            return Ok(AckOutcome::Duplicate);
-        }
-
-        if record.state == DeliveryState::Superseded {
-            let superseded_by = record
-                .superseded_by
-                .clone()
-                .ok_or(ContextError::ContextMismatch)?;
-
-            let record = self
-                .records
-                .get_mut(delivery)
-                .ok_or(ContextError::MissingEntry)?;
-
-            record.ack_count = record
-                .ack_count
-                .checked_add(1)
-                .ok_or(ContextError::SequenceOverflow)?;
-
-            record.late_ack_count = record
-                .late_ack_count
-                .checked_add(1)
-                .ok_or(ContextError::SequenceOverflow)?;
-
-            return Ok(AckOutcome::Late { superseded_by });
-        }
-
-        if record.state == DeliveryState::Abandoned {
+        if state == DeliveryState::Abandoned {
             return Err(ContextError::IneligibleLifecycle);
         }
 
-        match self.ledger.classify_ack(ack) {
-            AckDisposition::UnknownDelivery => Ok(AckOutcome::UnknownDelivery),
+        let disposition = self.ledger.classify_ack(ack);
+
+        match disposition {
+            AckDisposition::UnknownDelivery | AckDisposition::UnknownAttempt => {
+                self.increment_ack_counts(delivery, false, true)?;
+                Ok(AckOutcome::UnknownDelivery)
+            }
 
             AckDisposition::Late => {
-                let record = self
-                    .records
-                    .get_mut(delivery)
-                    .ok_or(ContextError::MissingEntry)?;
+                self.increment_ack_counts(delivery, true, false)?;
 
-                record.ack_count = record
-                    .ack_count
-                    .checked_add(1)
-                    .ok_or(ContextError::SequenceOverflow)?;
-
-                record.late_ack_count = record
-                    .late_ack_count
-                    .checked_add(1)
-                    .ok_or(ContextError::SequenceOverflow)?;
-
-                Ok(AckOutcome::StaleAttempt)
-            }
-
-            AckDisposition::Current => {
-                let record = self
-                    .records
-                    .get_mut(delivery)
-                    .ok_or(ContextError::MissingEntry)?;
-
-                if record.state != DeliveryState::Delivered {
-                    return Err(ContextError::IneligibleLifecycle);
+                if state == DeliveryState::Superseded {
+                    Ok(AckOutcome::Late {
+                        superseded_by: superseded_by.ok_or(ContextError::ContextMismatch)?,
+                    })
+                } else {
+                    Ok(AckOutcome::StaleAttempt)
                 }
-
-                record.ack_count = record
-                    .ack_count
-                    .checked_add(1)
-                    .ok_or(ContextError::SequenceOverflow)?;
-
-                record.state = DeliveryState::Acknowledged;
-
-                Ok(AckOutcome::Accepted)
             }
+
+            AckDisposition::Current => match state {
+                DeliveryState::Pending => {
+                    self.increment_ack_counts(delivery, false, true)?;
+                    Ok(AckOutcome::UnknownDelivery)
+                }
+                DeliveryState::Delivered => {
+                    self.increment_ack_counts(delivery, false, false)?;
+
+                    let record = self
+                        .records
+                        .get_mut(delivery)
+                        .ok_or(ContextError::MissingEntry)?;
+
+                    record.state = DeliveryState::Acknowledged;
+
+                    Ok(AckOutcome::Accepted)
+                }
+                DeliveryState::Acknowledged => {
+                    self.increment_ack_counts(delivery, false, false)?;
+                    Ok(AckOutcome::Duplicate)
+                }
+                // A superseded delivery can still be acked for its last
+                // recorded attempt: the observation is late, not unknown.
+                DeliveryState::Superseded => {
+                    self.increment_ack_counts(delivery, true, false)?;
+                    Ok(AckOutcome::Late {
+                        superseded_by: superseded_by.ok_or(ContextError::ContextMismatch)?,
+                    })
+                }
+                DeliveryState::Abandoned => Err(ContextError::IneligibleLifecycle),
+            },
         }
+    }
+
+    /// Consume a batch in canonical order.
+    ///
+    /// ACKs are ordered lexicographically by delivery ID and acknowledged
+    /// attempt ID. The returned outcomes correspond to that canonical order.
+    /// This makes the final state and all counters independent of input order.
+    pub fn consume_acks(&mut self, acks: &[DeliveryAck]) -> Result<Vec<AckOutcome>, ContextError> {
+        let mut ordered: Vec<&DeliveryAck> = acks.iter().collect();
+
+        ordered.sort_by(|left, right| {
+            let delivery_order = left
+                .delivery_id()
+                .as_str()
+                .cmp(right.delivery_id().as_str());
+
+            if delivery_order == Ordering::Equal {
+                left.acknowledged_attempt_id()
+                    .as_str()
+                    .cmp(right.acknowledged_attempt_id().as_str())
+            } else {
+                delivery_order
+            }
+        });
+
+        ordered
+            .into_iter()
+            .map(|ack| self.consume_ack(ack))
+            .collect()
+    }
+
+    fn increment_ack_counts(
+        &mut self,
+        delivery: &DeliveryId,
+        late: bool,
+        unknown: bool,
+    ) -> Result<(), ContextError> {
+        let record = self
+            .records
+            .get_mut(delivery)
+            .ok_or(ContextError::MissingEntry)?;
+
+        let ack_count = record
+            .ack_count
+            .checked_add(1)
+            .ok_or(ContextError::SequenceOverflow)?;
+
+        let late_ack_count = if late {
+            record
+                .late_ack_count
+                .checked_add(1)
+                .ok_or(ContextError::SequenceOverflow)?
+        } else {
+            record.late_ack_count
+        };
+
+        let unknown_ack_count = if unknown {
+            record
+                .unknown_ack_count
+                .checked_add(1)
+                .ok_or(ContextError::SequenceOverflow)?
+        } else {
+            record.unknown_ack_count
+        };
+
+        record.ack_count = ack_count;
+        record.late_ack_count = late_ack_count;
+        record.unknown_ack_count = unknown_ack_count;
+
+        Ok(())
     }
 
     /// Supersede an existing delivery with an already-enqueued replacement.
     ///
     /// Acknowledged, Superseded, and Abandoned deliveries cannot be superseded.
-    /// The replacement must exist and must not be the old delivery itself.
     pub fn supersede(&mut self, old: &DeliveryId, by: DeliveryId) -> Result<(), ContextError> {
         if old == &by {
             return Err(ContextError::ContextMismatch);
