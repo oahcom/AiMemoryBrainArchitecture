@@ -2154,7 +2154,16 @@ def prose_only_status(paths: list[Path]) -> tuple[int, dict[str, int]]:
             # guessed would be worse than one that undercounts.
             continue
         found = PROSE_STATUS_LINE.findall(text)
-        if not found or read_metadata(text) is not None:
+        if not found:
+            continue
+        try:
+            metadata = read_metadata(text)
+        except ParseError:
+            # The authoritative document scan reports malformed front matter
+            # as DM-01. This advisory census must not replace that diagnostic
+            # with an uncaught traceback.
+            continue
+        if metadata is not None:
             continue
         files += 1
         for value in found:
