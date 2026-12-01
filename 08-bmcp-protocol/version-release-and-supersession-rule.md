@@ -16,10 +16,6 @@ document_metadata:
     canonical_scope_id: protocol/version-release-and-supersession
     canonical_conflict_status: None
     normative_status: Informative
-  bilingual_counterpart:
-    source: null
-    en: "docs/en/08-bmcp-protocol/version-release-and-supersession-rule.en.md"
-    zh-CN: "docs/zh-CN/08-bmcp-protocol/version-release-and-supersession-rule.md"
 ---
 
 # BMCP 版本发布与废止规则
