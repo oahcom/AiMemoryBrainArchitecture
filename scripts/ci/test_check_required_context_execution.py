@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import io
+import http.client
 import json
 import os
 import tempfile
@@ -699,7 +700,10 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(kwargs["require_test_merge"], True)
         self.assertEqual(evaluated_prs, [1469])
 
-    def test_cli_all_open_preserves_full_audit_and_exit_aggregation(self):
+    def test_cli_all_open_reports_every_pull_request_without_failing(self):
+        # The repository-wide audit reports per-pull-request verdicts; it does
+        # not turn one unhealthy pull request into a repository failure. Only
+        # unavailable global evidence (the listing itself) exits non-zero.
         verdicts = {
             10: "EXECUTED",
             11: "ABSENT",
@@ -728,7 +732,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 2)
+        self.assertEqual(exit_code, 0)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -779,6 +783,43 @@ class RequiredContextExecutionTests(unittest.TestCase):
             checker.main(["--pr", "1469", "--all-open"])
 
         self.assertEqual(ctx.exception.code, 2)
+
+
+class ApiTransportRetryTests(unittest.TestCase):
+    """A truncated body is a transport fault, not a verdict."""
+
+    def test_truncated_body_is_retried_before_it_is_incomplete(self):
+        payload = [{"number": 1766}]
+        response = io.BytesIO(json.dumps(payload).encode())
+        response.status = 200
+
+        with patch.object(
+            checker.urllib.request,
+            "urlopen",
+            side_effect=[
+                http.client.IncompleteRead(b"partial"),
+                response,
+            ],
+        ), patch.object(checker.time, "sleep") as sleep:
+            result = checker._api_get_list("repos/x/y/pulls", "token")
+
+        self.assertEqual(result, payload)
+        self.assertEqual(sleep.call_count, 1)
+
+    def test_exhausted_truncated_bodies_are_incomplete(self):
+        error = http.client.IncompleteRead(b"partial")
+
+        with patch.object(
+            checker.urllib.request, "urlopen", side_effect=error
+        ), patch.object(checker.time, "sleep"):
+            with self.assertRaises(checker.IncompleteError) as ctx:
+                checker._api_get_list("repos/x/y/pulls", "token")
+
+        message = str(ctx.exception)
+        self.assertIn("transport truncated", message)
+        self.assertIn(
+            f"attempts={checker.API_TRANSPORT_ATTEMPTS}", message
+        )
 
 
 if __name__ == "__main__":

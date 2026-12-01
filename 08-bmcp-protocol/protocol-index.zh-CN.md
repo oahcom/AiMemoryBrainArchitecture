@@ -3,6 +3,7 @@ document_metadata:
   steward: "Owner H — BMCP Protocol"
   domain: protocol
   role: index
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -185,3 +186,31 @@ BMCP 本地 Validator 可以检查 Schema 有效性、必填字段、类型、�
 ## RecoveryJoin 1.0.2 一致性边界
 
 RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 JSON/Schema 结构及确定性的 D 类型化 high-water/Fence 元组绑定。若未提供 D 权威 membership-proof authentication 或 Fence currentness 验证，则返回 `UNKNOWN`。这不表示 D 已采纳 proposed proof 格式，也不表示生产/Runtime 一致性已经成立。
+
+## BMCP Schema 整合与规范基线
+
+**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
+
+本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
+
+### 候选基线提案
+
+拟议候选基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。其最高已观察版本号仅表示工件版本顺序，不代表规范权威性或生产就绪状态。
+
+### 生命周期处置提案
+
+- `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
+- `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅为拟议候选基线；在获得上述批准之前，规范当前版本状态仍未声明。
+
+### 等价性要求
+
+Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQUIVALENCE-REQUIRED`。不得仅依据版本顺序或文件名时间顺序自动取代或归档。
+
+等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
+
+### 正式批准门禁
+
+H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处置。Architecture Owner MUST 独立批准规范基线及生命周期状态转换。两项批准 MUST 标明精确审查版本并提供可审计证据。
+
+在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。

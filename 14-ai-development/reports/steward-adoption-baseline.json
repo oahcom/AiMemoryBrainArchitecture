@@ -1,15 +1,11 @@
 {
-  "classified": 1531,
-  "governed": 1547,
-  "missing": [
-    "10-storage-consistency/storage-physical-consistency-contract.md",
-    "docs/en/10-storage-consistency/storage-physical-consistency-contract.md",
-    "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
-  ],
+  "classified": 1555,
+  "governed": 1578,
+  "missing": [],
   "normative_status": {
-    "Informative": 1353,
-    "Normative": 178
+    "Informative": 1380,
+    "Normative": 175
   },
-  "pin": "31175081480f129a0f7377fc9493023ff1e42fd7",
-  "present": 1528
+  "pin": "37c344c0108c2961ccebc8ccbf8ff1fc7ba4b3c0",
+  "present": 1555
 }

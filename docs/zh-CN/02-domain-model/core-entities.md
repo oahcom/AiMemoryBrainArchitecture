@@ -3,6 +3,7 @@ document_metadata:
   steward: "B — Domain Model Architect"
   domain: domain-model
   role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -43,7 +44,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 3b490d859f8181d3b25fdbf9892821352a7946d7
+- 源版本： 821edd1fcb212de3a633869e6ec125023e87218b
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -228,3 +229,20 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 - **OPEN：** 可扩展词汇表注册机制的精确定义。
 - **CANDIDATE：** 类型化引用采用 object_type + object_id + 可选 version_id 结构。
 - **TO_VALIDATE：** 高扇出情况下 Schema 和 Provenance 性能。
+
+## Fact/Claim 边界与解决机制补充条款
+
+**状态：CANDIDATE ADDENDUM — 等待 Owner B 与跨 Owner（D/E/F/G/I）验收。**
+
+本补充条款不覆盖文档 frontmatter：`decision_status: Draft`、`verification_status: Unverified`、`canonical_status: Non-Canonical`。本补充条款不能单独解除 `ADR-BLOCKED`。必须等待正式 ADR 批准并记录验收证据后，方可解除阻塞。
+
+1. **Fact/Claim 身份边界。** `Fact` 表示在明确 Scope 和权威策略下已接受的领域断言。`Claim` 表示带有归属信息、可能尚未验证、存在争议、已被取代或被拒绝的断言。不得仅凭重复、摄取、置信度评分或支持性证据将 Claim 转为 Fact。晋升 MUST 经过明确且授权的 Resolution。
+2. **ClaimRevision 不可变性。** 每个 Claim MUST 具有稳定的 `claim_id` 和不可变、唯一标识的 `ClaimRevision`。任何实质性变更 MUST 创建与前一版本关联的新修订。现有修订 MUST NOT 被覆盖或静默修改。
+3. **Evidence 与 Provenance 独立性。** Evidence 和 Provenance MUST 作为独立可识别记录，并绑定相关 Claim 及其修订。绑定信息 MUST 在可用时保留来源、采集上下文、时间戳、完整性信息和验证状态。Evidence MUST NOT 赋予权威性、权限、执行权或指令效力。
+4. **冲突共存。** 相互矛盾的 Claims MUST 共存，不得隐式覆盖、合并、删除或自动选择胜者。每个 Claim MUST 保留自身身份、修订历史、归属、Scope 和独立证据绑定。冲突检测本身不证明任何一方为假。
+5. **显式 Resolution 语义。** 经授权的 `Resolution` MUST 标明受影响的 Claim ID 和修订、Scope、结果、决策权威、理由及支持证据。结果 MUST 至少区分 `ACCEPTED`、`REJECTED`、`SUPERSEDED` 和 `UNRESOLVED`。Resolution MUST NOT 修改历史修订或删除冲突 Claims。由此创建的 Fact MUST 保留指向源 Claims 和决策的可追溯链接。
+6. **Scope 与权限隔离。** Facts、Claims、修订、Evidence、Provenance 和 Resolutions MUST 执行明确的 tenant、subject、domain 和授权 Scope。访问、变更、解决及披露 MUST 分别执行权限检查。一个 Scope 中的授权 MUST NOT 自动延伸至其他 Scope。
+7. **Forget 生命周期。** Forget MUST 在其授权范围内覆盖受影响的 Facts、Claims、修订、Evidence、Provenance、Resolutions、索引、缓存及保留副本。删除或抑制 MUST 传播至所有物化表示和检索路径。对于尚待物理删除或依法受限的数据，MUST 保留明确且可审计的访问与检索抑制。
+8. **防复活不变量。** 已 Forget 或被抑制的内容 MUST NOT 通过过期修订、残留证据、备份、外部副本、同步、重放或后续摄取被重新创建、导入、索引、关联或晋升。摄取、物化、检索和晋升之前 MUST 检查持久化抑制控制。移除抑制 MUST 经过明确的独立授权。
+9. **Fail-Closed 不变量。** 未知 Scope、身份不明确、缺少授权、冲突未解决或 Forget 状态无法验证，均 MUST NOT 被视为允许晋升、暴露或恢复内容。此类情况 MUST 保持未解决，直至权威证据和授权 Resolution 确立有效结果。
+10. **Resolution 与生命周期一致性。** 每次 Fact 晋升、Claim 解决、Scope 转换和 Forget 状态变更 MUST 保留不可变历史引用、执行权限与抑制控制，并产生可独立审计的证据。下游投影 MUST NOT 削弱这些不变量，也不得成为独立权威来源。

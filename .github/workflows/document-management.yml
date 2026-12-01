@@ -62,6 +62,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
@@ -80,8 +81,8 @@ jobs:
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ] || [ -z "$PR_NUMBER" ]; then
-              echo "::error::pull_request has no usable base ref, candidate SHA or pull request number; uniqueness verdict is INCOMPLETE"
+            if [ -z "$BASE_REF" ] || [ -z "$CANDIDATE_SHA" ] || [ -z "$PR_NUMBER" ] || [ -z "$PR_HEAD_REF" ]; then
+              echo "::error::pull_request has no usable base ref, candidate SHA, pull request number or head ref; uniqueness verdict is INCOMPLETE"
               exit 2
             fi
 
@@ -92,6 +93,7 @@ jobs:
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
               ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
+              --pull-request-head-ref "$PR_HEAD_REF" \
               --repository "$REPOSITORY"
 
           elif [ "$EVENT_NAME" = "merge_group" ]; then
@@ -129,6 +131,7 @@ jobs:
               ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
               ${LEDGER_REF:+--remote origin} \
               --pull-request "$RESOLVED" \
+              --pull-request-head-ref "$BRANCH" \
               --repository "$REPOSITORY"
 
           elif [ "$EVENT_NAME" = "push" ]; then
@@ -228,12 +231,18 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
+      - name: Self-test PR-bound claim event gate
+        run: |
+          python3 scripts/ci/test_bind_claim_to_pull_request.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+
       - name: Enforce work-item claim uniqueness
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
@@ -278,8 +287,8 @@ jobs:
 
           case "$EVENT_NAME" in
             pull_request)
-              if [[ -z "$PR_BASE_REF" ]] || ! is_commit_sha "$CANDIDATE_SHA"; then
-                echo "::error::pull_request payload lacks a usable base ref or candidate commit SHA"
+              if [[ -z "$PR_BASE_REF" ]] || ! is_commit_sha "$CANDIDATE_SHA" || [[ -z "$PR_NUMBER" ]] || [[ -z "$PR_HEAD_REF" ]]; then
+                echo "::error::pull_request payload lacks a usable base ref, candidate commit SHA, pull request number or head ref"
                 exit 2
               fi
 
@@ -297,6 +306,7 @@ jobs:
 
               run_checker "$BASE_REF" "$CANDIDATE_SHA" \
                 --pull-request "$PR_NUMBER" \
+                --pull-request-head-ref "$PR_HEAD_REF" \
                 --repository "$REPOSITORY"
               ;;
 
@@ -335,6 +345,7 @@ jobs:
 
               run_checker "$MG_BASE" "$MG_HEAD" \
                 --pull-request "$RESOLVED" \
+                --pull-request-head-ref "$BRANCH" \
                 --repository "$REPOSITORY"
               ;;
 
