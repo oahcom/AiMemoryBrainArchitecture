@@ -10,7 +10,7 @@ use memory_compiler::{
 };
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
 use memory_event_store_sqlite::authoritative_fence::{
-    AuthoritativeFenceProjection, AuthoritativeForgetFence,
+    AuthoritativeFenceProjection, AuthoritativeForgetFence, D_AUTHORITY_ISSUER,
 };
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -46,6 +46,7 @@ fn scope(namespace: &str) -> ScopeRef {
 fn projection(namespace: &str) -> AuthoritativeFenceProjection {
     AuthoritativeFenceProjection {
         namespace_key: namespace.to_owned(),
+        issuer: D_AUTHORITY_ISSUER.to_owned(),
         d_fence_generation: 5,
         d_commit_cursor: 100,
         i_permission_epoch: 3,
@@ -202,7 +203,7 @@ fn multi_scope_publication_suppresses_when_any_scope_is_fenced() {
 fn stale_observed_watermarks_fail_closed() {
     let path = temp_path("stale");
     let fence = AuthoritativeForgetFence::open(&path).unwrap();
-    fence.apply_projection(&projection("user:other")).unwrap();
+    fence.apply_projection(&projection("user:alice")).unwrap();
 
     let gate = AuthoritativeCompilerFenceGate::from_fence(fence);
     assert!(matches!(

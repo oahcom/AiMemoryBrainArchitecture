@@ -3,7 +3,7 @@
 use crate::{CompilerError, PublicationAuthority, PublicationProof, StagedDerivative, WorkerLease};
 use memory_domain::ScopeRef;
 use memory_event_store_sqlite::authoritative_fence::{
-    AuthoritativeFenceError, AuthoritativeForgetFence, AuthorityWatermarks,
+    AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
 };
 use std::error::Error;
 use std::fmt;
@@ -56,12 +56,10 @@ impl From<AuthoritativeFenceError> for AuthoritativeCompilerFenceError {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AuthoritativeCompilerFenceDecision {
-    Allowed {
-        authoritative_watermarks: AuthorityWatermarks,
-    },
+    Allowed,
     Suppressed {
         fenced_namespace_key: String,
-        authoritative_watermarks: AuthorityWatermarks,
+        authoritative_projection: AuthoritativeFenceProjection,
     },
 }
 
@@ -89,31 +87,46 @@ impl AuthoritativeCompilerFenceGate {
             return Err(AuthoritativeCompilerFenceError::EmptyScopeList);
         }
 
-        let authoritative_watermarks = self.fence.authority_watermarks()?;
+        let Some(fenced) = self.find_stale_or_fenced(scope_refs, observed_d_fence_generation, observed_i_permission_epoch)? else {
+            return Ok(AuthoritativeCompilerFenceDecision::Allowed);
+        };
 
+        Ok(AuthoritativeCompilerFenceDecision::Suppressed {
+            fenced_namespace_key: fenced.namespace_key.clone(),
+            authoritative_projection: fenced,
+        })
+    }
+
+    /// Namespace-local stance: a projection only speaks for its own namespace.
+    ///
+    /// There is no cross-namespace maximum, so a scope whose namespace carries
+    /// no D projection is unaffected by projections recorded elsewhere.
+    fn find_stale_or_fenced(
+        &self,
+        scope_refs: &[ScopeRef],
+        observed_d_fence_generation: u64,
+        observed_i_permission_epoch: u64,
+    ) -> Result<Option<AuthoritativeFenceProjection>, AuthoritativeCompilerFenceError> {
         for scope in scope_refs {
-            if self.fence.is_namespace_fenced(&scope.namespace_key)? {
-                return Ok(AuthoritativeCompilerFenceDecision::Suppressed {
-                    fenced_namespace_key: scope.namespace_key.clone(),
-                    authoritative_watermarks,
+            let Some(projection) = self.fence.projection_for(&scope.namespace_key)? else {
+                continue;
+            };
+
+            if observed_d_fence_generation < projection.d_fence_generation
+                || observed_i_permission_epoch < projection.i_permission_epoch
+            {
+                return Err(AuthoritativeCompilerFenceError::StaleObservedWatermark {
+                    observed_d_fence_generation,
+                    authoritative_d_fence_generation: projection.d_fence_generation,
+                    observed_i_permission_epoch,
+                    authoritative_i_permission_epoch: projection.i_permission_epoch,
                 });
             }
+
+            return Ok(Some(projection));
         }
 
-        if observed_d_fence_generation < authoritative_watermarks.max_d_fence_generation
-            || observed_i_permission_epoch < authoritative_watermarks.max_i_permission_epoch
-        {
-            return Err(AuthoritativeCompilerFenceError::StaleObservedWatermark {
-                observed_d_fence_generation,
-                authoritative_d_fence_generation: authoritative_watermarks.max_d_fence_generation,
-                observed_i_permission_epoch,
-                authoritative_i_permission_epoch: authoritative_watermarks.max_i_permission_epoch,
-            });
-        }
-
-        Ok(AuthoritativeCompilerFenceDecision::Allowed {
-            authoritative_watermarks,
-        })
+        Ok(None)
     }
 }
 
@@ -154,7 +167,7 @@ impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublica
             self.observed_d_fence_generation,
             self.observed_i_permission_epoch,
         ) {
-            Ok(AuthoritativeCompilerFenceDecision::Allowed { .. }) => {
+            Ok(AuthoritativeCompilerFenceDecision::Allowed) => {
                 self.inner.obtain_proof(staged, lease)
             }
             Ok(AuthoritativeCompilerFenceDecision::Suppressed { .. }) => {

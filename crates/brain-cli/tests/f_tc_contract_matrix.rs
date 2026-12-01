@@ -3,7 +3,7 @@ use memory_domain::{
 };
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
-    AuthorityRestoreGate,
+    AuthorityRestoreGate, D_AUTHORITY_ISSUER,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::{
@@ -320,6 +320,7 @@ fn f_tc_06_multi_scope_authoritative_restore_enforces_watermarks_and_no_resurrec
     authority
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:alice".into(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 2,
             d_commit_cursor: 20,
             i_permission_epoch: 2,
@@ -330,6 +331,7 @@ fn f_tc_06_multi_scope_authoritative_restore_enforces_watermarks_and_no_resurrec
     authority
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:dave".into(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 4,
             d_commit_cursor: 40,
             i_permission_epoch: 3,
@@ -339,7 +341,8 @@ fn f_tc_06_multi_scope_authoritative_restore_enforces_watermarks_and_no_resurrec
 
     assert!(matches!(
         authority.apply_projection(&AuthoritativeFenceProjection {
-            namespace_key: "user:eve".into(),
+            namespace_key: "user:dave".into(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 3,
             d_commit_cursor: 41,
             i_permission_epoch: 3,
@@ -349,8 +352,14 @@ fn f_tc_06_multi_scope_authoritative_restore_enforces_watermarks_and_no_resurrec
     ));
 
     let gate = AuthorityRestoreGate {
-        required_d_fence_generation: 5,
-        required_i_permission_epoch: 3,
+        required_projections: vec![AuthoritativeFenceProjection {
+            namespace_key: "user:alice".into(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 5,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: digest("alice"),
+        }],
     };
 
     assert!(matches!(

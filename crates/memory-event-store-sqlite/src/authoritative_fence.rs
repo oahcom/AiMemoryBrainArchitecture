@@ -126,6 +126,36 @@ impl AuthoritativeForgetFence {
         Ok(conn)
     }
 
+    /// Read the D-issued projection recorded for one namespace, if any.
+    ///
+    /// This is a per-namespace read: there is no cross-namespace maximum to
+    /// consult, because storage never derives an authority value of its own.
+    pub fn projection_for(
+        &self,
+        namespace_key: &str,
+    ) -> Result<Option<AuthoritativeFenceProjection>, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+        Ok(conn
+            .query_row(
+                "SELECT issuer, d_fence_generation, d_commit_cursor,
+                        i_permission_epoch, reason_digest
+                 FROM authoritative_forget_projections
+                 WHERE namespace_key=?1",
+                [namespace_key],
+                |row| {
+                    Ok(AuthoritativeFenceProjection {
+                        namespace_key: namespace_key.to_owned(),
+                        issuer: row.get(0)?,
+                        d_fence_generation: row.get::<_, i64>(1)? as u64,
+                        d_commit_cursor: row.get::<_, i64>(2)? as u64,
+                        i_permission_epoch: row.get::<_, i64>(3)? as u64,
+                        reason_digest: row.get(4)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
     pub fn is_namespace_fenced(
         &self,
         namespace_key: &str,
