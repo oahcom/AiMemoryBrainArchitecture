@@ -46,6 +46,7 @@ fn scope(namespace: &str) -> ScopeRef {
 fn projection(namespace: &str) -> AuthoritativeFenceProjection {
     AuthoritativeFenceProjection {
         namespace_key: namespace.to_owned(),
+        issuer: "D".to_owned(),
         d_fence_generation: 5,
         d_commit_cursor: 100,
         i_permission_epoch: 3,
