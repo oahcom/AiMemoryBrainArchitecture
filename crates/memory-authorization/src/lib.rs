@@ -42,6 +42,10 @@ use std::sync::Mutex;
 // re-export, so its wire-code surface is intentionally unreachable from outside.
 #[allow(dead_code)]
 mod audit;
+// Owner ruling O-4: zero new root exports this round, so the section 10
+// payload-binding seam stays crate-internal like `audit`.
+#[allow(dead_code)]
+mod binding;
 mod epoch_registry;
 mod forget_fence;
 mod obligation;
