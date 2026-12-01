@@ -17,6 +17,10 @@ concurrency:
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +29,7 @@ permissions:
 jobs:
   freshness:
     name: Branch freshness vs base
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
