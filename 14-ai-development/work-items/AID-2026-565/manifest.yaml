@@ -1,0 +1,115 @@
+work_item_id: AID-2026-565
+title: "Read PR_BOUND events when authorising a work-item claim binding"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Tightens one gate in a closed-checker file; no data migration, no protection change."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Implementing AI session wrote the implementation, tests and this record; the operator supplied the task book, publishes the claim ref and its ledger projection, and runs the gates"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 32525ce6a62c5b894e002d5424ded456acc21dfb
+
+scope:
+  objective: >-
+    Make the work-item ID claim checker read the append-only PR_BOUND event
+    family, so a claim whose original pull request was closed unmerged can be
+    carried by a successor pull request without rewriting the create-only claim
+    record. The binding moves; occupancy does not.
+  in_scope:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2026-565/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Rewriting, deleting or releasing any existing A claim ref, claim record or PR_BOUND event"
+    - "Hand-editing the B ledger outside the controlled claim writer"
+    - "Changing required CI contexts, branch protection or protection fingerprints"
+    - "Making any binding rule more permissive to turn a gate green"
+    - "The B-ledger projection logic in scripts/ci/check_work_item_uniqueness.py (separate work)"
+  contract:
+    - "Zero valid PR_BOUND events leaves the claim record's own binding in force."
+    - "Exactly one valid PR_BOUND event whose claim_ref_sha equals the current claim ref object SHA replaces that binding."
+    - "Two or more valid events for one claim ref fail closed; the checker never falls back to the record binding."
+    - "An event whose claim_ref_sha names a different claim object is ignored, not treated as evidence."
+    - "A transfer is authorised only when the previously bound pull request is verified closed and unmerged; open, merged and unreadable all refuse."
+    - "A malformed event for the candidate AID fails closed; an unrelated AID's malformed event does not red this candidate."
+    - "schema_version 1 and 2 events are both accepted; a v2 event must record issue_number and source_branch and may only confirm what the claim records."
+    - "Occupancy remains durable: no transfer releases an id."
+
+evidence: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: evidence
+  - path: ".github/workflows/work-item-id-claim.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    executed_prompt_sha256: "708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f"
+    executed_prompt_bytes: 1955
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+prompt_sha256: "708131c9bf471983daa4d5a7f8abf03c642bc9ea70f9e508c5534f795903620f"
+prompt_file_blob_sha: "f525b19b6017387f628270f09378c9386f397ef4"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Implementing AI session (subagent) produced the implementation and tests; the operator applies and verifies mechanically"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The claims checker now enumerates refs/heads/aid-claim-events/*, reads each
+    event against the frozen schema (v1 and v2), keeps only events whose
+    claim_ref_sha equals the current claim ref object SHA, and resolves the
+    effective binding from them: none means the record binding stands, one means
+    it is replaced, several mean the binding is ambiguous and fails closed. A
+    transfer additionally requires the predecessor pull request to be verified
+    closed and unmerged through the read-only REST state already used by the
+    in-base history rule; an open, merged or unreadable predecessor refuses. The
+    v2 identity checks are imported from check_work_item_uniqueness rather than
+    duplicated. Offline tests cover the closed-unmerged transfer, the merged
+    predecessor, the open predecessor, the duplicate event, unreadable state, and
+    three v2 identity cases. CI, independent review and acceptance are not
+    established by the supplied facts.
+  files_changed:
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Windows PowerShell / Python 3.12: python scripts/ci/test_claim_work_item_id.py -> Ran 70 tests, OK"
+    - "Windows PowerShell / Python 3.12: offline fixture demo -> merged predecessor EXIT=1, closed-unmerged predecessor EXIT=0, duplicate events EXIT=1"
