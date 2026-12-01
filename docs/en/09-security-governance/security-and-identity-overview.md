@@ -187,3 +187,48 @@ The authoritative Phase 3.5 I-owned mapping and its decision approval status hav
 - H ACKs are target/action/capability/session/Scope/managed-region bounded; UNKNOWN and UNSUPPORTED are not success.
 - Global Forget completion is a typed evidence vector spanning D/E/F/G/H, external recipients, backup/restore and physical erasure.
 - All Phase 3.5 policy decisions remain Proposed/OPEN pending their named approvers. This documentation does not certify implementation or deletion.
+
+## Implementation mapping
+
+The following maps the DECIDED security contract to verified crate symbols without claiming unverified runtime enforcement.
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| DECIDED: ActorRef and ScopeRef with monotonic Epoch as authorization decision inputs | memory-domain, memory-authorization | crates/memory-domain/src/lib.rs: ActorRef, ScopeRef; crates/memory-authorization/src/lib.rs: PermissionEpoch | PARTIAL |
+| Authorization decisions, audience and resource binding, and capability issuance | memory-authorization | crates/memory-authorization/src/lib.rs: AuthorizationRequest, AuthorizationDecision, VerifiedAuthorization, into_capability | IMPLEMENTED |
+| DECIDED: No silent reinstatement; every reinstatement requires new provenance and cannot reuse an old record | memory-domain, memory-store | crates/memory-domain/src/lib.rs: Provenance; crates/memory-store/src/lib.rs: forget_memory | PARTIAL |
+| Provenance derivation and evidence independence | memory-domain | crates/memory-domain/src/provenance_graph.rs: ProvenanceGraph, validate_independent | IMPLEMENTED |
+| Forget lifecycle and version-level suppression operations | memory-store | crates/memory-store/src/lib.rs: forget_memory, forget_version | IMPLEMENTED |
+
+## Deviations
+
+Observed crate symbols establish structural capabilities, not complete conformance to every security invariant.
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| ActorRef / ScopeRef and monotonic Epoch jointly govern authorization | ActorRef and ScopeRef exist; PermissionEpoch exists separately; monotonic enforcement is not demonstrated | PARTIAL | crates/memory-domain/src/lib.rs: ActorRef, ScopeRef; crates/memory-authorization/src/lib.rs: PermissionEpoch |
+| Reinstatement must append new provenance and never silently reuse old records | Provenance and forget operations exist; reinstatement enforcement is not demonstrated | PARTIAL | crates/memory-domain/src/lib.rs: Provenance; crates/memory-store/src/lib.rs: forget_memory |
+| Provenance graph supports derivation and independent evidence validation | ProvenanceGraph and validate_independent are present | NONE | crates/memory-domain/src/provenance_graph.rs: ProvenanceGraph, validate_independent |
+| External federation and key rotation are CANDIDATE (Phase-2), not approved decisions | No corresponding implementation evidence supplied; no production commitment implied | NONE | NOT VERIFIED |
+
+## Unimplemented items
+
+The following gaps remain distinct from approved policy decisions and must not be represented as implementation certification.
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Enforce monotonic Epoch jointly with ActorRef / ScopeRef during authorization | Available symbols do not prove integrated runtime validation | CRATES/memory-authorization | MO-2 |
+| Enforce new provenance on every reinstatement and prohibit historical-record reuse | No verified reinstatement enforcement entry point | CRATES/memory-domain | MO-2 |
+| External federation and key rotation | CANDIDATE (Phase-2); intentionally not a current implementation commitment | Architecture Owner | MO-5 |
+
+## Responsible Owner
+
+Ownership follows the Owner Ruling 2026-12-01; crate ownership does not imply completed conformance.
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Security and identity policy; DECIDED invariants | Architecture Owner | Owner Ruling 2026-12-01 |
+| Authorization, ActorRef / ScopeRef and Epoch enforcement | CRATES/memory-authorization | Owner Ruling 2026-12-01 |
+| Provenance, claim identity and reinstatement invariants | CRATES/memory-domain | Owner Ruling 2026-12-01 |
+| Forget and lifecycle enforcement | CRATES/memory-store | Owner Ruling 2026-12-01 |
+| External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
