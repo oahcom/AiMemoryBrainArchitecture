@@ -1,0 +1,131 @@
+work_item_id: AID-2026-555
+title: "Define the TypedEngineeringMemory contract in a bilingual architecture decision record"
+class: DOC/ARCH
+risk: R2
+risk_rationale: "This work defines a normative typed engineering-memory data contract and compatibility boundary. It changes documentation only: no Rust implementation, storage migration, runtime behavior, CI workflow, governance checker, or branch-protection configuration is in scope. The contract may guide future implementation, so design and compatibility errors have architectural impact; implementation is separately authorized and reviewed."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-30"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "038d9ea500e5f45279acf9e01d2335eedbecba82"
+tracking_issue: "#1923"
+
+prompt_file: "14-ai-development/work-items/AID-2026-555/prompt-v1.md"
+prompt_sha256: "d9418394a3558898e9ecf318d4c88940547f9c2c821cb04acd648ddbac3af043"
+prompt_file_blob_sha: "c18943190df5b67b64a2da89c09921ddb334170e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  in_scope:
+    - "Record the TypedEngineeringMemory architecture decision as ADR-RUN-004."
+    - "Preserve the six-type tagged-union model: invariant, ruling, open_finding, attempt_record, anti_pattern, and exact_anchor."
+    - "Specify the common envelope, payload fields, requiredness, identity keys, lifecycle, and supersession constraints."
+    - "Specify canonical JSON, payload hashing, full-record digest, and separation from the legacy EngineeringMemory digest."
+    - "Specify legacy-to-typed and typed-to-legacy compatibility boundaries, including lossy projection and prohibition on automatic authoritative conversion."
+    - "Specify role-oriented context compilation and fail-closed requirements."
+    - "Provide a complete English mirror of the Chinese ADR."
+    - "Add document metadata frontmatter to both language mirrors."
+    - "Add the AID-2026-555 manifest, prompt snapshot, session evidence, and INDEX row."
+    - "Record the absence of independent Owner approval and independent verification accurately."
+  out_of_scope:
+    - "Implementing TypedEngineeringMemory or any Rust parser, serializer, digest, or storage API."
+    - "Changing EngineeringMemory, its existing public symbols, legacy digest behavior, or its 14 existing integration tests."
+    - "Changing adapter implementation or claiming byte-level interoperability without exact comparison against adapter contract change #121."
+    - "Adding database tables, migrations, filesystem, network, asynchronous, MCP, or runtime integration."
+    - "Changing CI workflows, governance checkers, branch protection, repository hygiene rules, or session-evidence gate behavior."
+    - "Claiming independent review, Owner approval, CI success, merge, or production readiness."
+  constraints:
+    - "Only documentation and this Work Item's three carrier files may be added or changed."
+    - "The ADR files must use the ADR-RUN-004 naming sequence and the same-directory .en.md mirror convention."
+    - "The Chinese and English ADRs must have semantically equivalent normative content."
+    - "Both ADRs must carry schema-valid document_metadata frontmatter."
+    - "The six business record types and their identity keys must be explicit."
+    - "The legacy EngineeringMemory contract must remain unchanged."
+    - "No automatic authoritative legacy-to-typed conversion is permitted."
+    - "No source session, timestamp, authority, repository, work item, SHA, or evidence may be fabricated."
+    - "The session provenance value must remain NOT_VERIFIED."
+    - "No Owner approval or CI pass may be inferred from this authoring session or operator application."
+    - "All review and acceptance claims must be tied to their actual evidence; absent evidence remains NOT_ASSIGNED or NOT_RECORDED."
+
+evidence:
+  authoring_session:
+    implementing_ai_session: "6b0ce1c9-a1a4-83ec-bfad-d0d5610fb666"
+    rounds: 8-9
+    source_prompt_archive: "round8_h.md"
+    provenance: NOT_VERIFIED
+    note: "The session identifier and round references are supplied by the user. The operator has not independently attested the platform provenance."
+  legacy_contract:
+    source: "PR #1854"
+    work_item: "AID-2026-517"
+    note: "Legacy EngineeringMemory structure, strict parser, digest API, and 14 integration tests are the compatibility baseline. They are not the typed contract."
+  adapter_contract:
+    source: "oahcom/ai-memory-adapter/docs/architecture/engineering-memory-model.md"
+    contract_change: "#121"
+    note: "The adapter document is a proposed contract. Exact content_hash preimage and identity-key parity must be verified during a future implementation work item."
+  decision_record:
+    adr_id: ADR-RUN-004
+    chinese_path: "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
+    english_path: "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
+    approval_status: DRAFT
+    owner_approval: NOT_RECORDED
+    independent_review: NOT_RECORDED
+    exact_head_ci: NOT_RECORDED
+
+documentation:
+  - path: "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
+    relationship: normative
+  - path: "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-555/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-555/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: documentation_authoring
+    issue_refs:
+      - "#1923"
+    implementing_ai_session: "6b0ce1c9-a1a4-83ec-bfad-d0d5610fb666"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-555/prompt-v1.md"
+    executed_prompt_sha256: "d9418394a3558898e9ecf318d4c88940547f9c2c821cb04acd648ddbac3af043"
+    executed_prompt_bytes: 6558
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-555/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted architecture decision authoring; operator records and applies the supplied artifact"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent reviewer has been recorded."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Documentation-only work item. It records ADR-RUN-004 in Chinese and English and adds the required Work Item carrier files. No application code, tests, storage, or runtime implementation is authorized or included."
+  files_changed: []
+  tests:
+    - name: "work-item manifest schema"
+      status: NOT_RUN
+      result: "Must run against the exact candidate tree after the operator fills the real base SHA and prompt identity values."
+    - name: "document metadata and bilingual mirror gate"
+      status: NOT_RUN
+      result: "Must run against both ADR files in the exact candidate tree."
+    - name: "session evidence gate"
+      status: NOT_RUN
+      result: "Must run against the exact candidate tree; authoring provenance remains NOT_VERIFIED."
+    - name: "repository hygiene and traceability"
+      status: NOT_RUN
+      result: "Must run against the exact candidate tree after the INDEX row and carrier files are present."
+    - name: "Rust tests"
+      status: NOT_APPLICABLE
+      result: "No Rust source or test file is changed by this work item."
