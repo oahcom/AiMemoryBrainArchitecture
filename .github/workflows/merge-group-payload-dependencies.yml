@@ -18,7 +18,6 @@ jobs:
   merge-group-payload-dependencies:
     name: Merge group payload dependencies
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,6 +33,7 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s scripts/ci -p 'test_check_merge_group_payload_dependencies.py' -v
 
+      # A detected payload dependency violation is a hard failure.
       - name: Run live merge group payload dependency check
         env:
           GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
@@ -48,5 +48,26 @@ jobs:
             --branch main 2>&1 | tee "$log_file"
           status=${PIPESTATUS[0]}
 
-          grep '^MERGE GROUP PAYLOAD DEPENDENCIES:' "$log_file" >> "$GITHUB_STEP_SUMMARY" || true
-          exit "$status"
+          summary_line="$(grep '^MERGE GROUP PAYLOAD DEPENDENCIES:' "$log_file" || true)"
+          if [[ -n "$summary_line" ]]; then
+            printf '%s\n' "$summary_line" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          case "$status" in
+            0)
+              exit 0
+              ;;
+            1)
+              violation_count="$(grep -c '^PAYLOAD_DEPENDENCY ' "$log_file" || true)"
+              echo "::error::${violation_count} PAYLOAD_DEPENDENCY violation(s) detected. This is a hard gate; see the step summary."
+              exit 1
+              ;;
+            2)
+              echo "::error::Live merge group payload dependency check is incomplete; platform facts could not be verified."
+              exit 2
+              ;;
+            *)
+              echo "::error::Live merge group payload dependency check failed with unexpected exit code ${status}."
+              exit "$status"
+              ;;
+          esac

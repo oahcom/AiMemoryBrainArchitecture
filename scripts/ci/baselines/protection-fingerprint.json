@@ -19,6 +19,7 @@
       "GOV-DOC-001 structural checks",
       "GOV-DOC-002 metadata checks",
       "Merge group coverage",
+      "Merge group payload dependencies",
       "Repository hygiene (hard gate)",
       "Required context drift",
       "Rust clippy (hard gate)",

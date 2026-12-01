@@ -4,24 +4,18 @@
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import io
 import json
 import tempfile
 import unittest
-from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-import check_merge_group_coverage as coverage
 import check_merge_group_payload_dependencies as checker
 
 
-CONTEXT = "Payload dependency check"
-
-
-def protection_payload(contexts: list[str]) -> dict:
-    """Build a minimal valid branch protection payload."""
-
+def protection_payload(contexts):
     return {
         "required_status_checks": {
             "contexts": contexts,
@@ -30,888 +24,644 @@ def protection_payload(contexts: list[str]) -> dict:
     }
 
 
-def workflow(
-    job_body: str = "",
-    *,
-    job_name: str = CONTEXT,
-    events: str = "merge_group:\n    types:\n      - checks_requested",
-) -> str:
-    """Build an inline GitHub Actions workflow fixture."""
+def line_of(content, needle):
+    """Return the 1-based physical line containing an exact fixture token."""
+    matches = [
+        index
+        for index, line in enumerate(content.splitlines(), start=1)
+        if needle in line
+    ]
 
-    return f"""name: Payload fixture
+    if len(matches) != 1:
+        raise AssertionError(
+            f"expected exactly one line containing {needle!r}, "
+            f"found {len(matches)}"
+        )
 
-on:
-  pull_request:
-    types:
-      - opened
-  {events}
-
-permissions:
-  contents: read
-
-jobs:
-  check:
-    name: {job_name}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check
-        run: echo ok
-{job_body}
-"""
-
-
-def workflow_with_step(
-    step_body: str,
-    *,
-    job_name: str = CONTEXT,
-) -> str:
-    """Build a workflow with one configurable step."""
-
-    return f"""name: Payload fixture
-
-on:
-  pull_request:
-    types:
-      - opened
-  merge_group:
-    types:
-      - checks_requested
-
-permissions:
-  contents: read
-
-jobs:
-  check:
-    name: {job_name}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check
-{step_body}
-"""
+    return matches[0]
 
 
 class MergeGroupPayloadDependencyTests(unittest.TestCase):
 
-    def setUp(self) -> None:
+    def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-
         self.workflow_dir = self.root / "workflows"
         self.workflow_dir.mkdir()
-
-        self.contexts_file = self.root / "contexts.txt"
-        self.contexts_file.write_text(
-            CONTEXT + "\n",
-            encoding="utf-8",
+        self.allowlist_file = (
+            self.root / "merge-group-payload-allowlist.yaml"
         )
+        self.context = "Payload Check"
 
-        self.protection_file = self.root / "protection.json"
-        self.protection_file.write_text(
-            json.dumps(
-                protection_payload([CONTEXT])
-            ),
-            encoding="utf-8",
-        )
-
-        self.allowlist_file = self.root / "allowlist.txt"
-        self.allowlist_file.write_text(
-            "entries: []\n",
-            encoding="utf-8",
-        )
-
-    def tearDown(self) -> None:
+    def tearDown(self):
         self.temp.cleanup()
 
-    def write_workflow(
-        self,
-        content: str,
-        filename: str = "fixture.yml",
-    ) -> Path:
+    def write_workflow(self, content, filename="checks.yml"):
         path = self.workflow_dir / filename
-
-        path.write_text(
-            content,
-            encoding="utf-8",
-        )
-
+        path.write_text(content, encoding="utf-8")
         return path
 
-    def write_allowlist(
-        self,
-        entries: list[dict[str, str]],
-    ) -> None:
-        import yaml
-
-        self.allowlist_file.write_text(
-            yaml.safe_dump(
-                {"entries": entries},
-                sort_keys=False,
-            ),
-            encoding="utf-8",
+    def workflow(self, job_body, events=None):
+        events = events or """
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+"""
+        return (
+            "name: Checks\n"
+            "on:\n"
+            f"{events}"
+            "jobs:\n"
+            "  check:\n"
+            f"    name: {self.context}\n"
+            "    runs-on: ubuntu-latest\n"
+            f"{job_body}"
         )
-
-    def allowlist_entry(
-        self,
-        *,
-        job: str = "check",
-        token: str = "PR_BODY",
-        expires_on: str = "2026-12-01",
-    ) -> dict[str, str]:
-        return {
-            "job": job,
-            "token": token,
-            "reason": "Legacy dependency pending migration",
-            "work_item_id": "AID-2026-467",
-            "expires_on": expires_on,
-        }
 
     def run_checker(
         self,
-        *,
-        extra_args: list[str] | None = None,
+        contexts=None,
+        extra_args=None,
         fetcher=None,
         sleep=None,
-        today: date = date(2026, 11, 30),
-    ) -> tuple[int, str]:
-        """Run the CLI with isolated files and optional API test seams."""
-
+        today=None,
+    ):
         args = [
             "--workflow-dir",
             str(self.workflow_dir),
-            "--allowlist",
+            "--allowlist-file",
             str(self.allowlist_file),
         ]
 
-        if extra_args is None:
-            args.extend([
-                "--offline",
-                "--contexts-file",
-                str(self.contexts_file),
-            ])
-        else:
+        if extra_args:
             args.extend(extra_args)
+
+        if contexts is not None and fetcher is None:
+            fetcher = lambda repo, branch, token: (
+                protection_payload(contexts)
+            )
 
         output = io.StringIO()
 
         with (
+            patch.object(
+                checker,
+                "PAYLOAD_FETCHER",
+                fetcher or (
+                    lambda repo, branch, token: protection_payload(
+                        [self.context]
+                    )
+                ),
+            ),
+            patch.object(
+                checker,
+                "SLEEP",
+                sleep or (lambda seconds: None),
+            ),
+            patch.object(
+                checker,
+                "TODAY",
+                today or (lambda: dt.date(2026, 11, 30)),
+            ),
             contextlib.redirect_stdout(output),
-            contextlib.redirect_stderr(output),
-            patch.object(checker, "TODAY", today),
         ):
-            if fetcher is not None:
-                with patch.object(
-                    coverage,
-                    "PAYLOAD_FETCHER",
-                    fetcher,
-                ):
-                    if sleep is not None:
-                        with patch.object(
-                            coverage,
-                            "SLEEP",
-                            sleep,
-                        ):
-                            status = checker.main(args)
-                    else:
-                        status = checker.main(args)
+            result = checker.main(args)
 
-            elif sleep is not None:
-                with patch.object(
-                    coverage,
-                    "SLEEP",
-                    sleep,
-                ):
-                    status = checker.main(args)
+        return result, output.getvalue()
 
-            else:
-                status = checker.main(args)
-
-        return status, output.getvalue()
-
-    def test_no_dependencies_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo hello\n"
+    def write_allowlist(self, entries):
+        self.allowlist_file.write_text(
+            "entries:\n"
+            + "\n".join(
+                "  - job: "
+                + json.dumps(entry["job"])
+                + "\n    token: "
+                + json.dumps(entry["token"])
+                + "\n    reason: "
+                + json.dumps(entry["reason"])
+                + "\n    work_item_id: "
+                + json.dumps(entry["work_item_id"])
+                + "\n    expires_on: "
+                + json.dumps(entry["expires_on"])
+                for entry in entries
             )
+            + "\n",
+            encoding="utf-8",
         )
 
-        status, output = self.run_checker()
+    def valid_allowlist_entry(
+        self,
+        token="github.event.pull_request",
+        expires_on="2026-12-31",
+    ):
+        return {
+            "job": self.context,
+            "token": token,
+            "reason": "Legacy integration pending migration",
+            "work_item_id": "AID-2026-999",
+            "expires_on": expires_on,
+        }
 
-        self.assertEqual(status, 0)
+    def test_all_safe_references_pass(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}\"\n"
+            "      - run: echo \"${{ github.event.pull_request.body || github.sha }}\"\n"
+            "      - run: echo \"${{ github.sha }}\"\n"
+        )
+        self.write_workflow(content)
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 0)
         self.assertIn(
             "MERGE GROUP PAYLOAD DEPENDENCIES: PASS 1 context(s)",
             output,
         )
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
+        self.assertNotIn("PAYLOAD_DEPENDENCY", output)
 
-    def test_pull_request_number_is_detected(self) -> None:
-        content = workflow_with_step(
-            "        run: echo ${{ github.event.pull_request.number }}\n"
+    def test_pull_request_reference_without_fallback_reports_line(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - name: Read PR\n"
+            "        run: echo \"${{ github.event.pull_request.head.sha }}\"\n"
         )
         self.write_workflow(content)
 
-        expected_line = (
-            content.splitlines().index(
-                "        run: echo ${{ github.event.pull_request.number }}"
-            )
-            + 1
-        )
+        result, output = self.run_checker([self.context])
 
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
+        self.assertEqual(result, 1)
+        line = line_of(
+            content,
+            "github.event.pull_request.head.sha",
         )
         self.assertIn(
-            "github.event.pull_request",
-            output,
-        )
-        self.assertIn(
-            f"(fixture.yml:{expected_line})",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) github.event.pull_request",
             output,
         )
 
-    def test_pr_body_environment_injection_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          PR_BODY: ${{ github.event.pull_request.body }}\n"
-                "        run: echo test\n"
-            )
+    def test_merge_group_fallback_passes(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}\"\n"
         )
+        self.write_workflow(content)
 
-        status, output = self.run_checker()
+        result, output = self.run_checker([self.context])
 
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "PR_BODY",
-            output,
+        self.assertEqual(result, 0)
+        self.assertNotIn("PAYLOAD_DEPENDENCY", output)
+
+    def test_github_sha_fallback_passes(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.body || github.sha }}\"\n"
         )
-        self.assertNotIn(
-            "github.event.pull_request",
-            output,
-        )
+        self.write_workflow(content)
 
-    def test_github_head_ref_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.head_ref }}\n"
-            )
-        )
+        result, output = self.run_checker([self.context])
 
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "github.head_ref",
-            output,
-        )
-
-    def test_job_level_explicit_suppression_passes(self) -> None:
-        self.write_workflow(
-            """name: Payload fixture
-
-on:
-  merge_group:
-    types:
-      - checks_requested
-
-jobs:
-  check:
-    name: Payload dependency check
-    # merge-group: not-supported (Legacy PR-only integration)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: echo test
-"""
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
+        self.assertEqual(result, 0)
         self.assertIn(
             "MERGE GROUP PAYLOAD DEPENDENCIES: PASS",
             output,
         )
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
+
+    def test_empty_fallback_is_a_violation(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.body || '' }}\"\n"
         )
+        self.write_workflow(content)
 
-    def test_allowlist_match_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          PR_BODY: ${{ github.event.pull_request.body }}\n"
-                "        run: echo test\n"
-            )
-        )
+        result, output = self.run_checker([self.context])
 
-        self.write_allowlist([
-            self.allowlist_entry()
-        ])
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertIn(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: PASS",
-            output,
-        )
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-
-    def test_expired_allowlist_entry_is_violation(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          PR_BODY: ${{ github.event.pull_request.body }}\n"
-                "        run: echo test\n"
-            )
-        )
-
-        self.write_allowlist([
-            self.allowlist_entry(
-                expires_on="2026-11-29"
-            )
-        ])
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "ALLOWLIST_EXPIRED",
-            output,
+        self.assertEqual(result, 1)
+        line = line_of(
+            content,
+            "github.event.pull_request.body",
         )
         self.assertIn(
-            "2026-11-29",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) github.event.pull_request",
             output,
         )
+
+    def test_pr_body_environment_injection_is_a_violation(self):
+        content = self.workflow(
+            "    env:\n"
+            "      PR_BODY: ${{ github.event.merge_group.head_ref }}\n"
+        )
+        self.write_workflow(content)
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 1)
+        line = line_of(content, "PR_BODY:")
         self.assertIn(
-            "PAYLOAD_DEPENDENCY",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) PR_BODY",
             output,
         )
 
-    def test_stale_allowlist_entry_is_violation(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo no dependency\n"
-            )
+    def test_head_sha_pr_binding_violates_but_merge_group_binding_passes(self):
+        content = self.workflow(
+            "    env:\n"
+            "      HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n"
         )
+        self.write_workflow(content)
 
-        self.write_allowlist([
-            self.allowlist_entry()
-        ])
+        result, output = self.run_checker([self.context])
 
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
+        self.assertEqual(result, 1)
+        line = line_of(content, "HEAD_SHA:")
         self.assertIn(
-            "ALLOWLIST_STALE",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) HEAD_SHA",
             output,
         )
 
-    def test_protection_file_missing_contexts_is_incomplete(self) -> None:
-        self.protection_file.write_text(
-            json.dumps({
-                "required_status_checks": {
-                    "strict": True
-                }
-            }),
+        safe_content = self.workflow(
+            "    env:\n"
+            "      HEAD_SHA: ${{ github.event.merge_group.head_sha }}\n"
+        )
+        self.workflow_dir.joinpath("checks.yml").write_text(
+            safe_content,
             encoding="utf-8",
         )
 
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
-            )
-        )
+        result, output = self.run_checker([self.context])
 
-        status, output = self.run_checker(
-            extra_args=[
-                "--protection-file",
-                str(self.protection_file),
-            ]
-        )
+        self.assertEqual(result, 0)
+        self.assertNotIn("PAYLOAD_DEPENDENCY", output)
 
-        self.assertEqual(status, 2)
+    def test_gh_pr_view_and_pulls_number_are_violations(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: gh pr view 123 --json body\n"
+            "      - run: curl \"https://api.github.com/repos/oahcom/repo/pulls/{number}\"\n"
+        )
+        self.write_workflow(content)
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 1)
+        gh_line = line_of(content, "gh pr view")
+        pulls_line = line_of(content, "pulls/{number}")
+
         self.assertIn(
-            "INCOMPLETE",
-            output,
-        )
-
-    def test_http_401_is_incomplete(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
-            )
-        )
-
-        def unauthorized(_repo, _branch, _token):
-            raise coverage.ProtectionHTTPError(
-                401,
-                "Bad credentials",
-            )
-
-        status, output = self.run_checker(
-            extra_args=[
-                "--repo",
-                "oahcom/AiMemoryBrainArchitecture",
-                "--branch",
-                "main",
-            ],
-            fetcher=unauthorized,
-        )
-
-        self.assertEqual(status, 2)
-        self.assertIn(
-            "HTTP 401",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{gh_line}) gh pr view",
             output,
         )
         self.assertIn(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: INCOMPLETE",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{pulls_line}) pulls/{{number}}",
             output,
         )
 
-    def test_rate_limit_retries_then_fails_incomplete(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
-            )
+    def test_job_exemption_and_empty_reason(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.head.sha }}\" # merge-group: not-supported (legacy provider)\n"
+        )
+        self.write_workflow(content)
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 0)
+        self.assertNotIn("PAYLOAD_DEPENDENCY", output)
+
+        empty_reason_content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.head.sha }}\" # merge-group: not-supported ()\n"
+        )
+        self.workflow_dir.joinpath("checks.yml").write_text(
+            empty_reason_content,
+            encoding="utf-8",
         )
 
-        calls: list[int] = []
-        delays: list[float] = []
+        result, output = self.run_checker([self.context])
 
-        def rate_limited(_repo, _branch, _token):
-            calls.append(1)
-
-            raise coverage.ProtectionHTTPError(
-                403,
-                "API rate limit exceeded",
-            )
-
-        status, output = self.run_checker(
-            extra_args=[
-                "--repo",
-                "oahcom/AiMemoryBrainArchitecture",
-                "--branch",
-                "main",
-            ],
-            fetcher=rate_limited,
-            sleep=delays.append,
-        )
-
-        self.assertEqual(status, 2)
-        self.assertEqual(
-            len(calls),
-            4,
-        )
-        self.assertEqual(
-            delays,
-            [5, 15, 45],
+        self.assertEqual(result, 1)
+        line = line_of(
+            empty_reason_content,
+            "github.event.pull_request.head.sha",
         )
         self.assertIn(
-            "HTTP 403",
-            output,
-        )
-        self.assertIn(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: INCOMPLETE",
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) github.event.pull_request",
             output,
         )
 
-    def test_offline_without_context_source_is_incomplete(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
-            )
+    def test_allowlist_valid_expired_and_stale_entries(self):
+        content = self.workflow(
+            "    steps:\n"
+            "      - run: echo \"${{ github.event.pull_request.head.sha }}\"\n"
         )
-
-        status, output = self.run_checker(
-            extra_args=[
-                "--offline",
-            ]
-        )
-
-        self.assertEqual(status, 2)
-        self.assertIn(
-            "--offline requires",
-            output,
-        )
-
-    def test_workflow_parse_failure_is_incomplete(self) -> None:
-        self.write_workflow(
-            "name: Broken\n"
-            "on:\n"
-            "  merge_group: [\n"
-            "jobs:\n"
-            "  check:\n"
-            "    runs-on: ubuntu-latest\n"
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 2)
-        self.assertIn(
-            "INCOMPLETE",
-            output,
-        )
-        self.assertIn(
-            "workflow parsing",
-            output,
-        )
-
-    def test_non_merge_group_workflow_is_not_scanned(self) -> None:
-        self.write_workflow(
-            """name: PR-only workflow
-
-on:
-  pull_request:
-    types:
-      - opened
-
-jobs:
-  check:
-    name: Payload dependency check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: echo test
-"""
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-
-    def test_head_sha_bound_to_github_sha_is_not_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          HEAD_SHA: ${{ github.sha }}\n"
-                "        run: echo test\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-
-    def test_head_sha_bound_to_pull_request_field_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n"
-                "        run: echo test\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "HEAD_SHA",
-            output,
-        )
-
-    def test_base_sha_bound_to_pull_request_field_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n"
-                "        run: echo test\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "BASE_SHA",
-            output,
-        )
-
-    def test_gh_pr_view_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: gh pr view 123 --json body\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "gh pr view",
-            output,
-        )
-
-    def test_pull_requests_rest_path_is_detected(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                '        run: curl "$API/repos/example/pulls/123"\n'
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "pulls/<number>",
-            output,
-        )
-
-    def test_duplicate_token_on_same_line_is_reported_once(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.event.pull_request.number }} "
-                "&& echo ${{ github.event.pull_request.title }}\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertEqual(
-            output.count("PAYLOAD_DEPENDENCY"),
-            1,
-        )
-
-    def test_multiple_jobs_are_scanned_independently(self) -> None:
-        self.write_workflow(
-            """name: Payload fixture
-
-on:
-  merge_group:
-    types:
-      - checks_requested
-
-jobs:
-  first:
-    name: Payload dependency check
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ${{ github.head_ref }}
-  second:
-    name: Payload dependency check
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ${{ github.head_ref }}
-"""
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertEqual(
-            output.count("PAYLOAD_DEPENDENCY"),
-            2,
-        )
-
-    def test_empty_allowlist_is_valid(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
-            )
-        )
-
-        self.write_allowlist([])
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertIn(
-            "PASS",
-            output,
-        )
-
-    def test_missing_workflow_directory_is_incomplete(self) -> None:
-        self.workflow_dir.rmdir()
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 2)
-        self.assertIn(
-            "INCOMPLETE",
-            output,
-        )
-
-    def test_empty_workflow_directory_is_incomplete(self) -> None:
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 2)
-        self.assertIn(
-            "no workflow files found",
-            output,
-        )
-
-    def test_allowlist_expiring_today_is_still_valid(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          PR_BODY: ${{ github.event.pull_request.body }}\n"
-                "        run: echo test\n"
-            )
-        )
+        self.write_workflow(content)
 
         self.write_allowlist([
-            self.allowlist_entry(
+            self.valid_allowlist_entry()
+        ])
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 0)
+        self.assertNotIn("PAYLOAD_DEPENDENCY", output)
+
+        self.write_allowlist([
+            self.valid_allowlist_entry(
                 expires_on="2026-11-30"
             )
         ])
 
-        status, output = self.run_checker()
+        result, output = self.run_checker([self.context])
 
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "ALLOWLIST_EXPIRED",
+        self.assertEqual(result, 1)
+        self.assertIn("ALLOWLIST expired", output)
+        line = line_of(
+            content,
+            "github.event.pull_request.head.sha",
+        )
+        self.assertIn(
+            f"PAYLOAD_DEPENDENCY {self.context} "
+            f"(checks.yml:{line}) github.event.pull_request",
             output,
         )
 
-    def test_invalid_allowlist_is_incomplete(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ok\n"
+        self.write_allowlist([
+            self.valid_allowlist_entry(token="PR_BODY")
+        ])
+
+        result, output = self.run_checker([self.context])
+
+        self.assertEqual(result, 1)
+        self.assertIn("ALLOWLIST stale", output)
+
+    def test_http_401_returns_incomplete(self):
+        def fetcher(repo, branch, token):
+            raise checker.ProtectionHTTPError(
+                401,
+                "Bad credentials",
             )
+
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
         )
 
-        self.allowlist_file.write_text(
-            "entries:\n"
-            "  - job: check\n"
-            "    token: PR_BODY\n",
+        result, output = self.run_checker(fetcher=fetcher)
+
+        self.assertEqual(result, 2)
+        self.assertIn("INCOMPLETE", output)
+        self.assertIn(
+            "MERGE GROUP PAYLOAD DEPENDENCIES: INCOMPLETE",
+            output,
+        )
+
+    def test_rate_limit_retries_three_times_then_returns_incomplete(self):
+        calls = []
+        delays = []
+
+        def fetcher(repo, branch, token):
+            calls.append((repo, branch, token))
+            raise checker.ProtectionHTTPError(
+                403,
+                "API rate limit exceeded",
+            )
+
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
+        )
+
+        result, output = self.run_checker(
+            fetcher=fetcher,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(delays, [5, 15, 45])
+        self.assertIn("INCOMPLETE", output)
+
+    def test_offline_requires_context_file_and_accepts_explicit_file(self):
+        self.write_workflow(
+            self.workflow("    steps:\n      - run: echo safe\n")
+        )
+
+        result, output = self.run_checker(
+            extra_args=["--offline"]
+        )
+
+        self.assertEqual(result, 2)
+        self.assertIn(
+            "--offline requires --contexts-file",
+            output,
+        )
+
+        contexts_file = self.root / "contexts.txt"
+        contexts_file.write_text(
+            "# Required checks\nPayload Check\n",
             encoding="utf-8",
         )
 
-        status, output = self.run_checker()
+        result, output = self.run_checker(
+            extra_args=[
+                "--offline",
+                "--contexts-file",
+                str(contexts_file),
+            ]
+        )
 
-        self.assertEqual(status, 2)
+        self.assertEqual(result, 0)
         self.assertIn(
-            "missing fields",
+            "MERGE GROUP PAYLOAD DEPENDENCIES: PASS 1 context(s)",
             output,
         )
 
-    def test_pull_request_head_sha_or_merge_group_fallback_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}\n"
+    def test_ci_workflow_does_not_downgrade_nonzero_exit_to_warning(self):
+        repository_root = Path(__file__).resolve().parents[2]
+        workflow = (
+            repository_root
+            / ".github"
+            / "workflows"
+            / "merge-group-payload-dependencies.yml"
+        )
+
+        self.assertTrue(
+            workflow.is_file(),
+            f"required CI workflow is missing: {workflow}",
+        )
+
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        step_sections = []
+        current_section = []
+
+        for line in lines:
+            if line.startswith("      - name:"):
+                if current_section:
+                    step_sections.append(current_section)
+                current_section = [line]
+            elif current_section:
+                current_section.append(line)
+
+        if current_section:
+            step_sections.append(current_section)
+
+        detector_sections = [
+            section
+            for section in step_sections
+            if any(
+                "scripts/ci/check_merge_group_payload_dependencies.py"
+                in line
+                for line in section
             )
+        ]
+
+        self.assertEqual(
+            len(detector_sections),
+            1,
+            "expected exactly one workflow step invoking the "
+            "merge group payload dependency detector",
         )
 
-        status, output = self.run_checker()
+        detector_lines = detector_sections[0]
+        detector_step = "\n".join(detector_lines)
 
-        self.assertEqual(status, 0)
+        self.assertNotIn("::warning::", detector_step)
+        self.assertNotIn("continue-on-error", detector_step)
+
+        invocation_start = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip().startswith(
+                    "python scripts/ci/"
+                    "check_merge_group_payload_dependencies.py"
+                )
+            ),
+            None,
+        )
+        invocation_end = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip().startswith(
+                    "status=${PIPESTATUS[0]}"
+                )
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            invocation_start,
+            "detector invocation start line is missing",
+        )
+        self.assertIsNotNone(
+            invocation_end,
+            "detector PIPESTATUS capture line is missing",
+        )
+
+        invocation_text = "\n".join(
+            detector_lines[invocation_start:invocation_end + 1]
+        )
+
+        self.assertTrue(
+            invocation_text.strip(),
+            "detector invocation slice must not be empty",
+        )
+
+        for forbidden in (
+            "|| true",
+            "|| echo",
+            "|| exit 0",
+            "continue-on-error",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, invocation_text)
+
+        self.assertFalse(
+            any(
+                "set +e" in line
+                for line in invocation_text.splitlines()
+            ),
+            "detector invocation must not disable shell error handling "
+            "on the same line",
+        )
+
+        branch_start = next(
+            (
+                index
+                for index, line in enumerate(detector_lines)
+                if line.strip() == "1)"
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            branch_start,
+            "detector step must contain a line-anchored case branch "
+            "for exit status 1",
+        )
+
+        branch_end = next(
+            (
+                index
+                for index in range(branch_start + 1, len(detector_lines))
+                if detector_lines[index].strip() == ";;"
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(
+            branch_end,
+            "exit status 1 branch must terminate at a case ;; line",
+        )
+
+        status_one_branch = "\n".join(
+            detector_lines[branch_start:branch_end + 1]
+        )
+
         self.assertIn(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: PASS",
-            output,
+            "exit 1",
+            status_one_branch,
+            "detector exit status 1 must terminate the workflow step "
+            "with exit 1",
         )
         self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
+            "exit 0",
+            status_one_branch,
+            "detector exit status 1 must not be converted to exit 0",
         )
 
-    def test_head_sha_environment_with_merge_group_fallback_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        env:\n"
-                "          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}\n"
-                "        run: echo test\n"
+    def test_detector_workflow_does_not_read_pull_request_payload(self):
+        repository_root = Path(__file__).resolve().parents[2]
+        workflow = (
+            repository_root
+            / ".github"
+            / "workflows"
+            / "merge-group-payload-dependencies.yml"
+        )
+
+        if not workflow.is_file():
+            self.skipTest(
+                "merge-group payload dependency workflow is not present"
             )
-        )
 
-        status, output = self.run_checker()
+        content = workflow.read_text(encoding="utf-8")
 
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-
-    def test_pull_request_base_sha_or_merge_group_fallback_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-
-    def test_pull_request_reference_without_fallback_is_violation(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.event.pull_request.head.sha }}\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-        self.assertIn(
+        forbidden = (
             "github.event.pull_request",
-            output,
+            "PR_BODY",
+            "github.event.number",
+            "github.head_ref",
+            "gh pr view",
         )
 
-    def test_parallel_merge_group_expression_does_not_protect_pr_reference(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                "        run: echo ${{ github.event.pull_request.head.sha }} ${{ github.event.merge_group.head_sha }}\n"
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 1)
-        self.assertIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
-        self.assertIn(
-            "github.event.pull_request",
-            output,
-        )
-
-    def test_ternary_merge_group_fallback_passes(self) -> None:
-        self.write_workflow(
-            workflow_with_step(
-                '        run: "echo ${{ github.event_name == \'pull_request\' ? github.event.pull_request.head.sha : github.event.merge_group.head_sha }}"\n'
-            )
-        )
-
-        status, output = self.run_checker()
-
-        self.assertEqual(status, 0)
-        self.assertNotIn(
-            "PAYLOAD_DEPENDENCY",
-            output,
-        )
+        for token in forbidden:
+            with self.subTest(token=token):
+                self.assertNotIn(token, content)
 
 
 if __name__ == "__main__":

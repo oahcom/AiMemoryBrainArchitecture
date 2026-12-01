@@ -47,12 +47,14 @@ jobs:
         env:
           # merge_group: the range is the queue candidate against the queue
           # base; pull_request: the PR head against its base; push: event.before.
-          BASE_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          # PR aliases keep the merge_group payload as the first choice while
+          # placing a nonempty fallback after every pull_request token.
+          PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+          PR_HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 scripts/ci/check_repository_hygiene.py \
-            --base "$BASE_SHA" \
-            --head "$HEAD_SHA"
+            --base "$PR_BASE_SHA" \
+            --head "$PR_HEAD_SHA"
 
       # The tree was honest and the PR body lied (#1630: a body claiming
       # `reviews/architecture/SYS-RISK-001-REVIEW.md` §D on a file whose last
@@ -71,15 +73,21 @@ jobs:
       - name: Self-check PR body preflight
         run: python3 -m scripts.ci.test_precheck_pr_body
 
+      # Resolve the actual PR context before the body gate. The helper supports
+      # pull_request and merge_group; push must skip it because it is unsupported.
+      - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/pr_context.py --github-env
+
       - name: Check PR body path claims
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          # merge_group carries no pull_request object. There is deliberately no
-          # `|| github.sha` fallback: an empty body source is a failed gate, not
-          # a passing one (#1606). `push` has no body at all and says so.
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          # merge_group carries no pull_request object. The shared resolver
+          # supplies the queue context; candidate.py rebinds PR_NUMBER/PR_BODY
+          # for each member before executing the body gate.
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}

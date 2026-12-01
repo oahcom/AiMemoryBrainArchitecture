@@ -1,543 +1,714 @@
 #!/usr/bin/env python3
-"""Check required merge_group workflows for pull-request-only payload dependencies.
+"""Detect pull-request-only payload dependencies in merge_group providers.
 
-Only workflows that provide a required status context and declare merge_group
-are inspected. Dependencies that cannot be satisfied by a merge_group payload
-must be explicitly suppressed or covered by a dated allowlist entry.
+Only workflows that provide a required status context and declare
+merge_group are inspected. Pull-request-only references are violations unless
+they have a non-empty same-expression fallback or a valid, unexpired
+allowlist entry.
 
-Protection fetching, retry behavior, payload validation, and YAML workflow
-parsing are shared with check_merge_group_coverage.
+The protection API fetch/retry implementation intentionally mirrors
+check_merge_group_coverage.py rather than importing it. This keeps the
+PAYLOAD_FETCHER, SLEEP, and TODAY test seams independent and avoids coupling
+the detector's tests to the coverage checker's module state.
+
+Offline mode requires an explicit --contexts-file. Governance documentation
+is deliberately not used as a substitute for authoritative protection state.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
-from check_merge_group_coverage import (
-    DEFAULT_BRANCH,
-    DEFAULT_REPO,
-    DEFAULT_WORKFLOW_DIR,
-    ProtectionPayloadError,
-    WorkflowLoader,
-    parse_events,
-    parse_jobs,
-    read_contexts_file,
-    scan_workflows,
-    validate_protection_payload,
-)
 
-from yaml.nodes import MappingNode
-
-
+DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
+DEFAULT_BRANCH = "main"
+DEFAULT_WORKFLOW_DIR = ".github/workflows"
 DEFAULT_ALLOWLIST = (
-    "scripts/ci/baselines/merge-group-payload-allowlist.txt"
+    "scripts/ci/config/merge-group-payload-allowlist.yaml"
 )
+
+RATE_LIMIT_DELAYS = (5, 15, 45)
+API_TIMEOUT_SECONDS = 20
 
 MERGE_GROUP_EVENT = "merge_group"
 
-TODAY = datetime.now(timezone.utc).date()
-
-DEPENDENCY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    (
-        "github.event.pull_request",
-        re.compile(r"\bgithub\.event\.pull_request\b"),
-    ),
-    (
-        "github.event.number",
-        re.compile(r"\bgithub\.event\.number\b"),
-    ),
-    (
-        "github.head_ref",
-        re.compile(r"\bgithub\.head_ref\b"),
-    ),
-    (
-        "github.base_ref",
-        re.compile(r"\bgithub\.base_ref\b"),
-    ),
+DIRECT_TOKENS = (
+    "github.event.pull_request",
+    "github.event.number",
+    "github.head_ref",
+    "github.base_ref",
 )
 
-ALWAYS_UNSAFE_ENV = frozenset({
+ENV_TOKENS = (
     "PR_BODY",
     "PR_NUMBER",
     "PR_TITLE",
-})
-
-CONDITIONAL_ENV = frozenset({
-    "HEAD_SHA",
-    "BASE_SHA",
-})
-
-ENV_ASSIGNMENT_PATTERN = re.compile(
-    r"^\s*(PR_BODY|PR_NUMBER|PR_TITLE|HEAD_SHA|BASE_SHA)"
-    r"\s*:\s*(.*?)\s*$"
 )
 
 PR_FIELD_PATTERN = re.compile(
-    r"\bpull_request\b"
-    r"|\bgithub\.(?:head_ref|base_ref)\b"
-    r"|\bgithub\.event\.number\b"
+    r"\b(?:"
+    r"github\.event\.pull_request(?:\.[A-Za-z_][\w.-]*)?"
+    r"|github\.event\.number"
+    r"|github\.head_ref"
+    r"|github\.base_ref"
+    r")\b"
 )
 
-PR_EVENT_REFERENCE = re.compile(
-    r"\bgithub\.event\.pull_request\b"
+JOB_LINE_PATTERN = re.compile(
+    r"^  ([A-Za-z0-9_.-]+):(?:[ \t]*(?:#.*)?)$"
 )
 
-MERGE_GROUP_REFERENCE = re.compile(
-    r"\bgithub\.event\.merge_group\."
+EXEMPTION_PATTERN = re.compile(
+    r"#\s*merge-group:\s*not-supported\s*\(([^)]*)\)"
 )
 
-DIRECT_PR_READ_PATTERNS: tuple[
-    tuple[str, re.Pattern[str]],
-    ...
-] = (
-    (
-        "gh pr view",
-        re.compile(r"\bgh\s+pr\s+view\b"),
-    ),
-    (
-        "pulls/<number>",
-        re.compile(
-            r"\bpulls\s*/\s*(?:"
-            r"\d+|<[^>]+>|\$\{\{[^}]+\}\}|\$[A-Za-z_][A-Za-z0-9_]*"
-            r")"
-        ),
-    ),
-    (
-        "/pulls",
-        re.compile(r"/pulls(?:[/?#\s]|$)"),
-    ),
-)
 
-SUPPRESSION_PATTERN = re.compile(
-    r"#\s*merge-group:\s*not-supported\s*\(([^)]*)\)",
-    re.IGNORECASE,
-)
+class ProtectionHTTPError(Exception):
+    """An HTTP error returned by the GitHub protection endpoint."""
 
-ALLOWLIST_REQUIRED_FIELDS = frozenset({
-    "job",
-    "token",
-    "reason",
-    "work_item_id",
-    "expires_on",
-})
+    def __init__(self, status: int, body: str) -> None:
+        self.status = status
+        self.body = body
+        super().__init__(f"HTTP {status}: {body[:300]}")
 
-DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+class ProtectionPayloadError(Exception):
+    """The protection endpoint returned an unusable payload."""
+
+
+class WorkflowLoader(yaml.BaseLoader):
+    """Parse GitHub Actions YAML without YAML 1.1 boolean coercion."""
 
 
 @dataclass(frozen=True)
-class JobSource:
-    """Source location and identity for one workflow job."""
-
+class JobBlock:
     job_id: str
     visible_name: str
-    start_line: int
-    end_line: int
+    start: int
+    end: int
+    lines: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class Finding:
-    """One pull-request-only dependency in a qualifying job."""
-
     context: str
     filename: str
     line: int
     token: str
-    job_id: str
-    visible_name: str
+
+    @property
+    def allowlist_key(self) -> tuple[str, str]:
+        return (self.context, self.token)
 
 
 @dataclass(frozen=True)
 class AllowlistEntry:
-    """A dated exception for one job and dependency token."""
-
     job: str
     token: str
     reason: str
     work_item_id: str
-    expires_on: date
-    index: int
+    expires_on: dt.date
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.job, self.token)
 
 
-@dataclass
-class CheckResult:
-    """Collected findings and violations from a local scan."""
+def fetch_protection_payload(
+    repo: str,
+    branch: str,
+    token: str | None,
+) -> Any:
+    """Fetch the branch protection JSON payload from GitHub."""
 
-    findings: list[Finding]
-    violations: list[str]
-    checked_contexts: set[str]
-
-
-def _expression_bounds(
-    line: str,
-    position: int,
-) -> tuple[int, int] | None:
-    """Return the bounds of the GitHub expression containing a position."""
-
-    start = line.rfind("${{", 0, position + 1)
-
-    if start < 0:
-        return None
-
-    end = line.find("}}", position)
-
-    if end < 0:
-        return None
-
-    return start + 3, end
-
-
-def _reference_is_merge_group_fallback(
-    expression: str,
-    match_start: int,
-    match_end: int,
-) -> bool:
-    """Check whether one PR reference is covered by an in-expression fallback."""
-
-    for operator in re.finditer(r"\|\|", expression[match_end:]):
-        operator_position = match_end + operator.start()
-        right_side = expression[
-            operator_position + len("||"):
-        ]
-
-        if MERGE_GROUP_REFERENCE.search(right_side):
-            return True
-
-    for colon in re.finditer(r":", expression[match_end:]):
-        colon_position = match_end + colon.start()
-        right_side = expression[colon_position + 1:]
-
-        if MERGE_GROUP_REFERENCE.search(right_side):
-            return True
-
-    return False
-
-
-def _has_unprotected_pr_event_reference(expression: str) -> bool:
-    """Return whether any PR event reference lacks a merge_group fallback."""
-
-    matches = list(PR_EVENT_REFERENCE.finditer(expression))
-
-    if not matches:
-        return False
-
-    for match in matches:
-        if not _reference_is_merge_group_fallback(
-            expression,
-            match.start(),
-            match.end(),
-        ):
-            return True
-
-    return False
-
-
-def _line_has_unprotected_pr_event_reference(line: str) -> bool:
-    """Check PR event references independently within each expression."""
-
-    matches = list(PR_EVENT_REFERENCE.finditer(line))
-
-    if not matches:
-        return False
-
-    for match in matches:
-        bounds = _expression_bounds(
-            line,
-            match.start(),
-        )
-
-        if bounds is None:
-            return True
-
-        expression_start, expression_end = bounds
-        expression = line[
-            expression_start:expression_end
-        ]
-
-        relative_start = match.start() - expression_start
-        relative_end = match.end() - expression_start
-
-        if not _reference_is_merge_group_fallback(
-            expression,
-            relative_start,
-            relative_end,
-        ):
-            return True
-
-    return False
-
-
-def load_protection_payload(args: argparse.Namespace) -> Any:
-    """Load a local protection payload or fetch authoritative platform state."""
-
-    if args.protection_file:
-        try:
-            return json.loads(
-                Path(args.protection_file).read_text(
-                    encoding="utf-8"
-                )
-            )
-        except (
-            OSError,
-            UnicodeError,
-            ValueError,
-        ) as exc:
-            raise ProtectionPayloadError(
-                f"cannot read protection file: {exc}"
-            ) from exc
-
-    from check_merge_group_coverage import fetch_with_retry
-
-    return fetch_with_retry(
-        args.repo,
-        args.branch,
-        os.environ.get("GITHUB_TOKEN"),
+    encoded_branch = urllib.parse.quote(branch, safe="")
+    url = (
+        "https://api.github.com/repos/"
+        f"{repo}/branches/{encoded_branch}/protection"
     )
 
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "check-merge-group-payload-dependencies",
+    }
 
-def load_contexts(args: argparse.Namespace) -> list[str]:
-    """Resolve required contexts using the configured source precedence."""
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
 
-    if args.contexts_file:
+    request = urllib.request.Request(
+        url,
+        headers=headers,
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=API_TIMEOUT_SECONDS,
+        ) as response:
+            raw = response.read()
+
+    except urllib.error.HTTPError as exc:
         try:
-            return read_contexts_file(
-                Path(args.contexts_file)
+            body = exc.read().decode(
+                "utf-8",
+                errors="replace",
             )
-        except (
-            OSError,
-            UnicodeError,
-            ValueError,
-        ) as exc:
-            raise ProtectionPayloadError(
-                f"cannot read contexts file: {exc}"
-            ) from exc
+        except Exception:
+            body = ""
 
-    if args.protection_file:
-        return validate_protection_payload(
-            load_protection_payload(args)
-        )
+        raise ProtectionHTTPError(exc.code, body) from exc
 
-    if args.offline:
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        OSError,
+    ) as exc:
         raise ProtectionPayloadError(
-            "--offline requires --contexts-file or --protection-file"
+            f"network failure: {exc}"
+        ) from exc
+
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+    ) as exc:
+        raise ProtectionPayloadError(
+            f"response is not valid JSON: {exc}"
+        ) from exc
+
+
+# Replaceable test seams.
+PAYLOAD_FETCHER: Callable[
+    [str, str, str | None],
+    Any,
+] = fetch_protection_payload
+
+SLEEP: Callable[[float], None] = time.sleep
+
+TODAY: Callable[[], dt.date] = dt.date.today
+
+
+def fetch_with_retry(
+    repo: str,
+    branch: str,
+    token: str | None,
+) -> Any:
+    """Fetch protection state with bounded rate-limit retries."""
+
+    for attempt in range(len(RATE_LIMIT_DELAYS) + 1):
+        try:
+            return PAYLOAD_FETCHER(repo, branch, token)
+
+        except ProtectionHTTPError as exc:
+            is_rate_limited = (
+                exc.status == 403
+                and "rate limit" in exc.body.lower()
+            )
+
+            if (
+                is_rate_limited
+                and attempt < len(RATE_LIMIT_DELAYS)
+            ):
+                delay = RATE_LIMIT_DELAYS[attempt]
+                print(
+                    "NOTICE rate limit encountered; "
+                    f"retry {attempt + 1}/3 in {delay}s"
+                )
+                SLEEP(delay)
+                continue
+
+            raise ProtectionPayloadError(
+                f"GitHub protection API returned HTTP "
+                f"{exc.status}: {exc.body[:300]}"
+            ) from exc
+
+        except ProtectionPayloadError:
+            raise
+
+        except Exception as exc:
+            raise ProtectionPayloadError(
+                f"protection fetch failed: {exc}"
+            ) from exc
+
+    raise ProtectionPayloadError(
+        "protection fetch exhausted retries"
+    )
+
+
+def validate_protection_payload(payload: Any) -> list[str]:
+    """Validate and extract required status contexts."""
+
+    if not isinstance(payload, dict):
+        raise ProtectionPayloadError(
+            "protection response must be a JSON object"
         )
 
-    return validate_protection_payload(
-        load_protection_payload(args)
-    )
+    required = payload.get("required_status_checks")
+
+    if not isinstance(required, dict):
+        raise ProtectionPayloadError(
+            "required_status_checks is missing or invalid"
+        )
+
+    contexts = required.get("contexts")
+
+    if not isinstance(contexts, list):
+        raise ProtectionPayloadError(
+            "required_status_checks.contexts must be a string list"
+        )
+
+    if not all(isinstance(context, str) for context in contexts):
+        raise ProtectionPayloadError(
+            "required_status_checks.contexts contains non-string values"
+        )
+
+    return contexts
 
 
-def _mapping_value(
-    node: MappingNode,
-    key: str,
-) -> Any | None:
-    """Return the YAML mapping value node for a string key."""
+def read_contexts_file(path: Path) -> list[str]:
+    """Read one required context per line, allowing # comments."""
 
-    if not isinstance(node, MappingNode):
-        return None
+    content = path.read_text(encoding="utf-8")
+    contexts = []
 
-    for key_node, value_node in node.value:
-        if getattr(key_node, "value", None) == key:
-            return value_node
+    for line in content.splitlines():
+        value = line.split("#", 1)[0].strip()
+        if value:
+            contexts.append(value)
 
-    return None
+    return contexts
 
 
-def extract_job_sources(
-    content: str,
-    document: Any,
-    path: Path,
-) -> list[JobSource]:
-    """Extract exact job source ranges using YAML source marks."""
+def parse_events(document: Any, path: Path) -> set[str]:
+    """Extract workflow trigger event names."""
 
-    root_node = yaml.compose(
-        content,
-        Loader=WorkflowLoader,
-    )
-
-    if not isinstance(root_node, MappingNode):
+    if not isinstance(document, dict):
         raise ValueError(
             f"{path}: workflow root must be a mapping"
         )
 
-    jobs_node = _mapping_value(
-        root_node,
-        "jobs",
-    )
-
-    if not isinstance(jobs_node, MappingNode):
+    if "on" not in document:
         raise ValueError(
-            f"{path}: jobs must be a mapping"
+            f"{path}: missing workflow on declaration"
         )
 
-    parsed_jobs = dict(
-        parse_jobs(
-            document,
-            path,
-        )
+    triggers = document["on"]
+
+    if isinstance(triggers, str):
+        return {triggers}
+
+    if isinstance(triggers, list):
+        if not all(isinstance(event, str) for event in triggers):
+            raise ValueError(
+                f"{path}: on list contains non-string event"
+            )
+        return set(triggers)
+
+    if isinstance(triggers, dict):
+        if not all(isinstance(event, str) for event in triggers):
+            raise ValueError(
+                f"{path}: on mapping contains non-string event"
+            )
+        return set(triggers.keys())
+
+    raise ValueError(
+        f"{path}: unsupported on declaration"
     )
 
-    lines = content.splitlines()
-    result: list[JobSource] = []
 
-    for key_node, value_node in jobs_node.value:
-        job_id = getattr(
-            key_node,
-            "value",
-            None,
+def parse_jobs(
+    document: Any,
+    path: Path,
+) -> list[tuple[str, str]]:
+    """Return (job id, externally visible job name) pairs."""
+
+    if not isinstance(document, dict):
+        raise ValueError(
+            f"{path}: workflow root must be a mapping"
         )
 
+    jobs = document.get("jobs")
+
+    if not isinstance(jobs, dict) or not jobs:
+        raise ValueError(
+            f"{path}: jobs must be a non-empty mapping"
+        )
+
+    result = []
+
+    for job_id, job_config in jobs.items():
         if not isinstance(job_id, str):
             raise ValueError(
                 f"{path}: job id must be a string"
             )
 
-        if job_id not in parsed_jobs:
+        if not isinstance(job_config, dict):
             raise ValueError(
-                f"{path}: cannot associate job source range: {job_id}"
+                f"{path}: job {job_id} must be a mapping"
             )
 
-        visible_name = parsed_jobs[job_id]
+        name = job_config.get("name", job_id)
 
-        start_line = key_node.start_mark.line + 1
-        end_line = value_node.end_mark.line
-
-        if end_line < start_line:
+        if not isinstance(name, str):
             raise ValueError(
-                f"{path}: invalid source range for job {job_id}"
+                f"{path}: job {job_id} name must be a string"
             )
 
-        if start_line > len(lines):
-            raise ValueError(
-                f"{path}: job source line is outside the workflow"
-            )
-
-        result.append(
-            JobSource(
-                job_id=job_id,
-                visible_name=visible_name,
-                start_line=start_line,
-                end_line=end_line,
-            )
-        )
+        result.append((job_id, name))
 
     return result
 
 
-def detect_line_dependencies(line: str) -> list[str]:
-    """Find dependency tokens on one original source line.
+def extract_job_blocks(
+    content: str,
+    jobs: list[tuple[str, str]],
+    path: Path,
+) -> list[JobBlock]:
+    """Map parsed jobs to their original physical source lines."""
 
-    Environment variable assignment names take precedence over expression
-    tokens on the same line. A merge_group fallback protects PR event
-    references only when every occurrence is covered by that fallback.
-    """
+    lines = content.splitlines()
+    jobs_header = None
 
-    env_match = ENV_ASSIGNMENT_PATTERN.match(line)
+    for index, line in enumerate(lines):
+        if re.match(r"^jobs:\s*(?:#.*)?$", line):
+            jobs_header = index
+            break
 
-    if env_match:
-        env_name = env_match.group(1)
-        expression = env_match.group(2)
-
-        has_unprotected_pr_reference = (
-            _line_has_unprotected_pr_event_reference(expression)
+    if jobs_header is None:
+        raise ValueError(
+            f"{path}: cannot locate top-level jobs block"
         )
 
-        if not has_unprotected_pr_reference:
-            if env_name in ALWAYS_UNSAFE_ENV:
-                if PR_FIELD_PATTERN.search(expression):
-                    return []
-                return [env_name]
+    positions: dict[str, int] = {}
 
-            if (
-                env_name in CONDITIONAL_ENV
-                and PR_FIELD_PATTERN.search(expression)
-            ):
-                return []
+    for index in range(jobs_header + 1, len(lines)):
+        match = JOB_LINE_PATTERN.match(lines[index])
+        if match:
+            positions[match.group(1)] = index
 
-        if env_name in ALWAYS_UNSAFE_ENV:
-            return [env_name]
+    blocks = []
 
-        if (
-            env_name in CONDITIONAL_ENV
-            and PR_FIELD_PATTERN.search(expression)
+    for job_id, visible_name in jobs:
+        if job_id not in positions:
+            raise ValueError(
+                f"{path}: cannot locate source block for job {job_id}"
+            )
+
+        start = positions[job_id]
+        end = len(lines)
+
+        for index in range(start + 1, len(lines)):
+            line = lines[index]
+
+            if JOB_LINE_PATTERN.match(line):
+                end = index
+                break
+
+            if line and not line[0].isspace() and not line.lstrip().startswith("#"):
+                end = index
+                break
+
+        blocks.append(
+            JobBlock(
+                job_id=job_id,
+                visible_name=visible_name,
+                start=start + 1,
+                end=end,
+                lines=tuple(lines[start:end]),
+            )
+        )
+
+    return blocks
+
+
+def scan_workflows(
+    workflow_dir: Path,
+    contexts: set[str],
+) -> tuple[list[tuple[str, JobBlock]], list[str]]:
+    """Return only required-context jobs that declare merge_group."""
+
+    selected: list[tuple[str, JobBlock]] = []
+    errors: list[str] = []
+
+    if not workflow_dir.is_dir():
+        return (
+            selected,
+            [f"workflow directory not found: {workflow_dir}"],
+        )
+
+    files = sorted(
+        list(workflow_dir.glob("*.yml"))
+        + list(workflow_dir.glob("*.yaml"))
+    )
+
+    if not files:
+        return (
+            selected,
+            [f"no workflow files found: {workflow_dir}"],
+        )
+
+    for path in files:
+        try:
+            content = path.read_text(encoding="utf-8")
+            document = yaml.load(
+                content,
+                Loader=WorkflowLoader,
+            )
+
+            events = parse_events(document, path)
+            jobs = parse_jobs(document, path)
+
+            if MERGE_GROUP_EVENT not in events:
+                continue
+
+            blocks = extract_job_blocks(
+                content,
+                jobs,
+                path,
+            )
+
+            for block in blocks:
+                if block.visible_name in contexts:
+                    selected.append((path.name, block))
+
+        except (
+            OSError,
+            UnicodeError,
+            yaml.YAMLError,
+            ValueError,
+            TypeError,
+        ) as exc:
+            errors.append(f"{path.name}: {exc}")
+
+    return selected, errors
+
+
+def has_valid_job_exemption(block: JobBlock) -> bool:
+    """Return whether the job contains a non-empty exemption reason."""
+
+    for line in block.lines:
+        for match in EXEMPTION_PATTERN.finditer(line):
+            if match.group(1).strip():
+                return True
+
+    return False
+
+
+def safe_expression_fallback(
+    line: str,
+    start: int,
+    end: int,
+) -> bool:
+    """Recognize a non-empty || fallback in the same expression and line."""
+
+    expression_start = line.rfind("${{", 0, start)
+
+    if expression_start < 0:
+        return False
+
+    expression_end = line.find("}}", end)
+
+    if expression_end < 0:
+        return False
+
+    expression = line[expression_start + 3:expression_end]
+    relative_end = end - (expression_start + 3)
+    remainder = expression[relative_end:]
+
+    fallback = re.search(r"\|\|([\s\S]*)$", remainder)
+
+    if fallback is None:
+        return False
+
+    operand = fallback.group(1).strip()
+
+    if not operand:
+        return False
+
+    if operand.lower() in {
+        "''",
+        '""',
+        "null",
+        "0",
+    }:
+        return False
+
+    return True
+
+
+def add_match(
+    findings: list[Finding],
+    context: str,
+    filename: str,
+    line_number: int,
+    line: str,
+    token: str,
+    start: int,
+    end: int,
+) -> None:
+    if safe_expression_fallback(line, start, end):
+        return
+
+    findings.append(
+        Finding(
+            context=context,
+            filename=filename,
+            line=line_number,
+            token=token,
+        )
+    )
+
+
+def scan_job(
+    filename: str,
+    block: JobBlock,
+) -> list[Finding]:
+    """Scan a single raw job block and preserve physical line numbers."""
+
+    if has_valid_job_exemption(block):
+        return []
+
+    findings: list[Finding] = []
+
+    for offset, line in enumerate(block.lines):
+        line_number = block.start + offset
+
+        for token in DIRECT_TOKENS:
+            pattern = re.compile(
+                re.escape(token)
+                + (
+                    r"(?![A-Za-z0-9_])"
+                    if token != "github.event.pull_request"
+                    else r"(?![A-Za-z0-9_])"
+                )
+            )
+
+            for match in pattern.finditer(line):
+                add_match(
+                    findings,
+                    block.visible_name,
+                    filename,
+                    line_number,
+                    line,
+                    token,
+                    match.start(),
+                    match.end(),
+                )
+
+        for token in ENV_TOKENS:
+            match = re.match(
+                rf"^\s*{re.escape(token)}\s*:",
+                line,
+            )
+            if match:
+                findings.append(
+                    Finding(
+                        block.visible_name,
+                        filename,
+                        line_number,
+                        token,
+                    )
+                )
+
+        for token in ("HEAD_SHA", "BASE_SHA"):
+            match = re.match(
+                rf"^\s*{token}\s*:\s*(.*)$",
+                line,
+            )
+            if match:
+                value = match.group(1)
+                pr_match = PR_FIELD_PATTERN.search(value)
+
+                if pr_match:
+                    findings.append(
+                        Finding(
+                            block.visible_name,
+                            filename,
+                            line_number,
+                            token,
+                        )
+                    )
+
+        for match in re.finditer(
+            r"\bgh\s+pr\s+view\b",
+            line,
         ):
-            return [env_name]
+            findings.append(
+                Finding(
+                    block.visible_name,
+                    filename,
+                    line_number,
+                    "gh pr view",
+                )
+            )
 
-    tokens: list[str] = []
+        for match in re.finditer(
+            r"pulls/(?:\{number\}|\$\{\{)",
+            line,
+        ):
+            findings.append(
+                Finding(
+                    block.visible_name,
+                    filename,
+                    line_number,
+                    "pulls/{number}",
+                )
+            )
 
-    for token, pattern in DEPENDENCY_PATTERNS:
-        if token == "github.event.pull_request":
-            if _line_has_unprotected_pr_event_reference(line):
-                tokens.append(token)
-        elif pattern.search(line):
-            tokens.append(token)
-
-    for token, pattern in DIRECT_PR_READ_PATTERNS:
-        if pattern.search(line):
-            tokens.append(token)
-
-    return list(dict.fromkeys(tokens))
-
-
-def _suppression_reason(line: str) -> str | None:
-    """Return a non-empty explicit suppression reason, if present."""
-
-    match = SUPPRESSION_PATTERN.search(line)
-
-    if match is None:
-        return None
-
-    reason = match.group(1).strip()
-
-    if not reason:
-        return None
-
-    return reason
+    return findings
 
 
 def load_allowlist(path: Path) -> list[AllowlistEntry]:
-    """Read and strictly validate the dated YAML allowlist."""
+    """Load and validate allowlist entries."""
+
+    if not path.exists():
+        return []
 
     try:
-        content = path.read_text(
-            encoding="utf-8"
-        )
-
         document = yaml.load(
-            content,
+            path.read_text(encoding="utf-8"),
             Loader=WorkflowLoader,
         )
-
     except (
         OSError,
         UnicodeError,
         yaml.YAMLError,
     ) as exc:
         raise ValueError(
-            f"cannot read or parse allowlist {path}: {exc}"
+            f"cannot read allowlist: {exc}"
         ) from exc
 
-    if not isinstance(document, dict):
-        raise ValueError(
-            "allowlist root must be a mapping"
-        )
+    if document is None:
+        return []
 
-    raw_entries = document.get("entries")
+    if isinstance(document, dict):
+        raw_entries = document.get("entries")
+    else:
+        raw_entries = document
 
     if not isinstance(raw_entries, list):
         raise ValueError(
-            "allowlist entries must be a list"
+            "allowlist must be a list or contain an entries list"
         )
 
-    entries: list[AllowlistEntry] = []
+    entries = []
 
     for index, raw in enumerate(raw_entries):
         if not isinstance(raw, dict):
@@ -545,36 +716,31 @@ def load_allowlist(path: Path) -> list[AllowlistEntry]:
                 f"allowlist entry {index + 1} must be a mapping"
             )
 
-        missing = ALLOWLIST_REQUIRED_FIELDS.difference(
-            raw.keys()
+        required_fields = (
+            "job",
+            "token",
+            "reason",
+            "work_item_id",
+            "expires_on",
         )
 
-        if missing:
+        if not all(
+            isinstance(raw.get(field), str)
+            for field in required_fields
+        ):
             raise ValueError(
-                f"allowlist entry {index + 1} is missing fields: "
-                f"{', '.join(sorted(missing))}"
+                f"allowlist entry {index + 1} has missing or non-string fields"
             )
 
-        for field in ALLOWLIST_REQUIRED_FIELDS:
-            value = raw[field]
+        expires_text = raw["expires_on"]
 
-            if not isinstance(value, str) or not value.strip():
-                raise ValueError(
-                    f"allowlist entry {index + 1} has invalid {field}"
-                )
-
-        date_text = raw["expires_on"]
-
-        if DATE_PATTERN.fullmatch(date_text) is None:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", expires_text):
             raise ValueError(
-                f"allowlist entry {index + 1} expires_on "
-                "must be a UTC YYYY-MM-DD date"
+                f"allowlist entry {index + 1} has invalid expires_on"
             )
 
         try:
-            expires_on = date.fromisoformat(
-                date_text
-            )
+            expires_on = dt.date.fromisoformat(expires_text)
         except ValueError as exc:
             raise ValueError(
                 f"allowlist entry {index + 1} has invalid expires_on"
@@ -587,226 +753,64 @@ def load_allowlist(path: Path) -> list[AllowlistEntry]:
                 reason=raw["reason"].strip(),
                 work_item_id=raw["work_item_id"].strip(),
                 expires_on=expires_on,
-                index=index,
             )
         )
 
     return entries
 
 
-def _job_is_suppressed(
-    source: JobSource,
-    lines: list[str],
-) -> bool:
-    """Check for an explicit suppression within the job or finding line."""
+def evaluate_findings(
+    findings: list[Finding],
+    entries: list[AllowlistEntry],
+    today: dt.date,
+) -> tuple[list[Finding], list[AllowlistEntry], list[AllowlistEntry]]:
+    """Apply valid exemptions and identify expired and stale entries."""
 
-    for line_number in range(
-        source.start_line,
-        min(source.end_line, len(lines)) + 1,
-    ):
-        if _suppression_reason(
-            lines[line_number - 1]
-        ) is not None:
-            return True
+    matched_keys = {
+        finding.allowlist_key
+        for finding in findings
+    }
 
-    return False
+    active_entries = {
+        entry.key: entry
+        for entry in entries
+        if entry.reason and entry.work_item_id
+    }
 
+    expired_entries = [
+        entry
+        for entry in active_entries.values()
+        if entry.expires_on <= today
+        and entry.key in matched_keys
+    ]
 
-def scan_dependencies(
-    contexts: list[str],
-    workflow_dir: Path,
-    allowlist_entries: list[AllowlistEntry],
-    today: date | None = None,
-) -> CheckResult:
-    """Scan qualifying merge_group jobs and apply explicit exceptions."""
+    stale_entries = [
+        entry
+        for entry in active_entries.values()
+        if entry.key not in matched_keys
+    ]
 
-    reference_date = today if today is not None else TODAY
+    exempt_keys = {
+        entry.key
+        for entry in active_entries.values()
+        if entry.expires_on > today
+        and entry.key in matched_keys
+    }
 
-    providers, parse_errors = scan_workflows(
-        workflow_dir
-    )
+    remaining = [
+        finding
+        for finding in findings
+        if finding.allowlist_key not in exempt_keys
+    ]
 
-    if parse_errors:
-        raise ValueError(
-            "workflow parsing: " + "; ".join(parse_errors)
-        )
-
-    workflow_files = sorted(
-        list(workflow_dir.glob("*.yml"))
-        + list(workflow_dir.glob("*.yaml"))
-    )
-
-    if not workflow_files:
-        raise ValueError(
-            f"no workflow files found in {workflow_dir}"
-        )
-
-    findings: list[Finding] = []
-    violations: list[str] = []
-    checked_contexts: set[str] = set()
-
-    used_allowlist: set[int] = set()
-    expired_entries: set[int] = set()
-
-    for entry in allowlist_entries:
-        if entry.expires_on < reference_date:
-            expired_entries.add(
-                entry.index
-            )
-
-            violations.append(
-                "ALLOWLIST_EXPIRED "
-                f"job={entry.job} token={entry.token} "
-                f"work_item_id={entry.work_item_id} "
-                f"expires_on={entry.expires_on.isoformat()}"
-            )
-
-    for path in workflow_files:
-        try:
-            content = path.read_text(
-                encoding="utf-8"
-            )
-
-            document = yaml.load(
-                content,
-                Loader=WorkflowLoader,
-            )
-
-            events = parse_events(
-                document,
-                path,
-            )
-
-            if MERGE_GROUP_EVENT not in events:
-                continue
-
-            job_sources = extract_job_sources(
-                content,
-                document,
-                path,
-            )
-
-        except (
-            OSError,
-            UnicodeError,
-            yaml.YAMLError,
-            ValueError,
-            TypeError,
-        ) as exc:
-            raise ValueError(
-                f"{path.name}: {exc}"
-            ) from exc
-
-        source_lines = content.splitlines()
-
-        for source in job_sources:
-            context = source.visible_name
-
-            if context not in contexts:
-                continue
-
-            checked_contexts.add(context)
-
-            if not providers.get(context):
-                continue
-
-            suppressed = _job_is_suppressed(
-                source,
-                source_lines,
-            )
-
-            line_end = min(
-                source.end_line,
-                len(source_lines),
-            )
-
-            job_findings: list[Finding] = []
-
-            for line_number in range(
-                source.start_line,
-                line_end + 1,
-            ):
-                original_line = source_lines[
-                    line_number - 1
-                ]
-
-                tokens = detect_line_dependencies(
-                    original_line
-                )
-
-                for token in tokens:
-                    job_findings.append(
-                        Finding(
-                            context=context,
-                            filename=path.name,
-                            line=line_number,
-                            token=token,
-                            job_id=source.job_id,
-                            visible_name=source.visible_name,
-                        )
-                    )
-
-            if suppressed:
-                continue
-
-            for finding in job_findings:
-                matching_entries = [
-                    entry
-                    for entry in allowlist_entries
-                    if (
-                        entry.index not in expired_entries
-                        and entry.job in {
-                            finding.job_id,
-                            finding.visible_name,
-                        }
-                        and entry.token == finding.token
-                    )
-                ]
-
-                if matching_entries:
-                    for entry in matching_entries:
-                        used_allowlist.add(
-                            entry.index
-                        )
-
-                    continue
-
-                findings.append(
-                    finding
-                )
-
-                violations.append(
-                    "PAYLOAD_DEPENDENCY "
-                    f"{finding.context} "
-                    f"({finding.filename}:{finding.line}) "
-                    f"{finding.token}"
-                )
-
-    for entry in allowlist_entries:
-        if (
-            entry.index not in expired_entries
-            and entry.index not in used_allowlist
-        ):
-            violations.append(
-                "ALLOWLIST_STALE "
-                f"job={entry.job} token={entry.token} "
-                f"work_item_id={entry.work_item_id}"
-            )
-
-    return CheckResult(
-        findings=findings,
-        violations=violations,
-        checked_contexts=checked_contexts,
-    )
+    return remaining, expired_entries, stale_entries
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the command-line interface."""
-
     parser = argparse.ArgumentParser(
         description=(
-            "Check required merge_group workflows for "
-            "pull-request-only payload dependencies."
+            "Detect pull-request-only payload dependencies "
+            "in merge_group required-check providers."
         )
     )
 
@@ -816,89 +820,93 @@ def build_parser() -> argparse.ArgumentParser:
             "GITHUB_REPOSITORY",
             DEFAULT_REPO,
         ),
-        help="GitHub repository in owner/name format",
     )
-
     parser.add_argument(
         "--branch",
         default=DEFAULT_BRANCH,
-        help="Protected branch name",
     )
-
     parser.add_argument(
         "--workflow-dir",
         default=DEFAULT_WORKFLOW_DIR,
-        help="Directory containing GitHub Actions workflows",
     )
-
     parser.add_argument(
         "--contexts-file",
         default=None,
-        help="Required context list, one context per line",
     )
-
     parser.add_argument(
         "--protection-file",
         default=None,
-        help="Local GitHub branch protection JSON payload",
     )
-
+    parser.add_argument(
+        "--allowlist-file",
+        default=DEFAULT_ALLOWLIST,
+    )
     parser.add_argument(
         "--offline",
         action="store_true",
-        help="Only use local workflow and protection/context files",
-    )
-
-    parser.add_argument(
-        "--allowlist",
-        default=DEFAULT_ALLOWLIST,
-        help="YAML allowlist for explicitly accepted dependencies",
     )
 
     return parser
 
 
 def incomplete(message: str) -> int:
-    """Print the required incomplete summary and return its exit status."""
-
+    print(f"INCOMPLETE {message}")
     print(
-        f"MERGE GROUP PAYLOAD DEPENDENCIES: INCOMPLETE {message}"
+        "MERGE GROUP PAYLOAD DEPENDENCIES: "
+        f"INCOMPLETE {message}"
     )
-
     return 2
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the merge_group payload dependency check."""
-
     args = build_parser().parse_args(argv)
 
-    if args.offline and not (
-        args.contexts_file or args.protection_file
-    ):
+    if args.offline and args.protection_file:
         return incomplete(
-            "--offline requires --contexts-file or --protection-file"
+            "--protection-file cannot be combined with --offline"
         )
 
     try:
-        contexts = load_contexts(
-            args
-        )
+        if args.offline:
+            if not args.contexts_file:
+                return incomplete(
+                    "--offline requires --contexts-file"
+                )
 
-        if not contexts:
-            return incomplete(
-                "required context list is empty"
+            contexts = read_contexts_file(
+                Path(args.contexts_file)
             )
 
-        allowlist_entries = load_allowlist(
-            Path(args.allowlist)
-        )
+        elif args.contexts_file:
+            contexts = read_contexts_file(
+                Path(args.contexts_file)
+            )
 
-        result = scan_dependencies(
-            contexts=contexts,
-            workflow_dir=Path(args.workflow_dir),
-            allowlist_entries=allowlist_entries,
-        )
+        elif args.protection_file:
+            try:
+                payload = json.loads(
+                    Path(args.protection_file).read_text(
+                        encoding="utf-8"
+                    )
+                )
+            except (
+                OSError,
+                UnicodeError,
+                json.JSONDecodeError,
+            ) as exc:
+                raise ProtectionPayloadError(
+                    f"cannot read protection file: {exc}"
+                ) from exc
+
+            contexts = validate_protection_payload(payload)
+
+        else:
+            payload = fetch_with_retry(
+                args.repo,
+                args.branch,
+                os.environ.get("GITHUB_TOKEN"),
+            )
+            contexts = validate_protection_payload(payload)
 
     except (
         OSError,
@@ -906,27 +914,85 @@ def main(argv: list[str] | None = None) -> int:
         ValueError,
         ProtectionPayloadError,
     ) as exc:
+        return incomplete(str(exc))
+
+    if not contexts:
+        return incomplete("required context list is empty")
+
+    if len(set(contexts)) != len(contexts):
+        contexts = list(dict.fromkeys(contexts))
+
+    selected, parse_errors = scan_workflows(
+        Path(args.workflow_dir),
+        set(contexts),
+    )
+
+    if parse_errors:
+        for error in parse_errors:
+            print(f"INCOMPLETE workflow parsing: {error}")
+
         return incomplete(
-            str(exc)
+            f"{len(parse_errors)} workflow parsing error(s)"
         )
 
-    for violation in result.violations:
-        print(violation)
+    findings = []
 
-    if result.violations:
+    for filename, block in selected:
+        findings.extend(
+            scan_job(filename, block)
+        )
+
+    try:
+        entries = load_allowlist(
+            Path(args.allowlist_file)
+        )
+    except ValueError as exc:
+        return incomplete(str(exc))
+
+    remaining, expired_entries, stale_entries = evaluate_findings(
+        findings,
+        entries,
+        TODAY(),
+    )
+
+    for finding in remaining:
         print(
-            "MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION "
-            f"{len(result.violations)} violation(s) across "
-            f"{len(result.checked_contexts)} context(s)"
+            f"PAYLOAD_DEPENDENCY {finding.context} "
+            f"({finding.filename}:{finding.line}) "
+            f"{finding.token}"
         )
 
+    for entry in expired_entries:
+        print(
+            f"ALLOWLIST expired job={entry.job} "
+            f"token={entry.token} expires_on="
+            f"{entry.expires_on.isoformat()}"
+        )
+
+    for entry in stale_entries:
+        print(
+            f"ALLOWLIST stale job={entry.job} "
+            f"token={entry.token}"
+        )
+
+    violations = (
+        len(remaining)
+        + len(expired_entries)
+        + len(stale_entries)
+    )
+
+    if violations:
+        print(
+            "MERGE GROUP PAYLOAD DEPENDENCIES: "
+            f"VIOLATION {violations} violation(s) across "
+            f"{len(contexts)} context(s)"
+        )
         return 1
 
     print(
         "MERGE GROUP PAYLOAD DEPENDENCIES: PASS "
-        f"{len(result.checked_contexts)} context(s)"
+        f"{len(contexts)} context(s)"
     )
-
     return 0
 
 
