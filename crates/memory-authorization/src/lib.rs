@@ -67,8 +67,9 @@ pub use payload_binding::{
     verify_payload_binding, AuthenticatedContext, PayloadBindingMismatch, PayloadClaims,
 };
 pub use revocation::{
-    evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
-    RevocationState, RevocationVerdict,
+    evaluate_revocation, evaluate_revocation_v2, RevocationBinding, RevocationError,
+    RevocationEventSeq, RevocationHandle, RevocationHandleV2, RevocationKind, RevocationSnapshot,
+    RevocationSnapshotV2, RevocationState, RevocationVerdict,
 };
 pub use scope_binding::{
     validate_scope_binding, RequiredDimensions, ScopeBinding, ScopeBindingError, ScopeDimension,
