@@ -251,6 +251,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "memory-runtime"
+version = "0.1.0"
+dependencies = [
+ "memory-domain",
+]
+
+[[package]]
 name = "memory-storage"
 version = "0.1.0"
 dependencies = [
