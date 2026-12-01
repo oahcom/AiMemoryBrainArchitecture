@@ -277,7 +277,6 @@ Rust clippy (hard gate)
 Repository hygiene (hard gate)
 Rust format (hard gate)
 Rust doctests (hard gate)
-Session Evidence
 Session Evidence self-test (base)
 Session Evidence self-test (head)
 rust-workspace-test
@@ -285,7 +284,6 @@ Session identity ratchet
 Session identity preflight
 Protection fingerprint
 Work-item claim uniqueness
-Required context drift
 Merge group coverage
 Claim authority drift
 Merge group payload dependencies
