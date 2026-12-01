@@ -5,13 +5,7 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approved_version:
-        scheme: content-hash
-        value: "576ebd30b5f7ee0cc87c183813312c84df40cc355f5f2235a739d472f84c6a4c"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Under-Review
       evidence_reference:
         - "AiMemoryBrainArchitecture@8492044f7a861fc67a4173422878a657e7d6adfb"
         - "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json"
@@ -30,7 +24,7 @@ document_metadata:
       supersession_reason: "本文件首次对 BMCP JF10 storage prepared participant 契约与 SQLite 后端能力边界作出 Owner 裁定。"
       effective_date: "2026-12-01"
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "BMCP JF10 storage prepared participant 契约、后端适用性、SQLite 实现责任及相关 failover 能力归属。"
     canonical_scope_id: "ai-development/owner-ruling-bmcp-storage-contract-gaps-2026-12-01"
     canonical_scope_keywords:
@@ -44,6 +38,8 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
 ---
+
+> STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
 
 # OWNER RULING — BMCP Storage Contract Gaps — 2026-12-01
 

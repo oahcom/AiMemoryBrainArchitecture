@@ -5,15 +5,7 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: Project Owner
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: 8b42320fd141d044310dd43cb8dd462edbd53ade29af1a334cef2648d0a3a3c0
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Under-Review
       evidence_reference:
         - ".github/workflows/red-required-merges.yml:45-55"
         - "scripts/ci/baselines/red-required-merges.txt:6"
@@ -35,7 +27,7 @@ document_metadata:
       supersession_reason: "本文件首次裁定三个结构性门禁死锁的处理口径。"
       effective_date: "2026-12-01"
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "AiMemoryBrainArchitecture 仓库 A、B、C 三类 required check 的治理裁定。"
     canonical_scope_id: "ai-development/owner-ruling-gate-deadlocks-2026-12-01"
     canonical_scope_keywords:
@@ -47,6 +39,8 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
 ---
+
+> STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
 
 # OWNER RULING — Required Gate Structural Deadlocks
 本裁定一次性确定 A、B、C 三类结构性门禁问题的规范处理口径。

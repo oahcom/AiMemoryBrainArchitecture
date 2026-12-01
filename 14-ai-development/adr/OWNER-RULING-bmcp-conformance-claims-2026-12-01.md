@@ -5,15 +5,9 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approved_version:
-        scheme: content-hash
-        value: "5124d1e9a8b7e487b5aa597d2f70b3251ca20e6341aa380ed77ba20a1793657f"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Under-Review
       evidence_reference:
-        - "origin/main @ 21e71a403d"
+        - "commit:21e71a403d51f6c1dee5e1a16e025dc256c95b90（采集时点 2026-12-02T01:00+08；此后 origin/main 前进至 c91bb39b872e7a28b5ef7e7931d5ac551e20860c，本裁定以采集时点 sha 为准）"
         - "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
         - "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json"
         - "08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json"
@@ -33,7 +27,7 @@ document_metadata:
       supersession_reason: "本文件首次确立 BMCP conformance claims、版本轴及结构性验证能力的治理裁定。"
       effective_date: "2026-12-01"
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "BMCP conformance claims, protocol freeze evidence, version-axis interpretation, and owner-level implementation boundaries"
     canonical_scope_id: "ai-development/owner-ruling-bmcp-conformance-claims-2026-12-01"
     canonical_scope_keywords:
@@ -47,6 +41,8 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
 ---
+
+> STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
 
 # OWNER RULING — BMCP Conformance Claims and Protocol Freeze
 

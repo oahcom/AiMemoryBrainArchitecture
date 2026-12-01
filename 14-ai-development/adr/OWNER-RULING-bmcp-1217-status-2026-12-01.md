@@ -5,18 +5,12 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approved_version:
-        scheme: content-hash
-        value: "f2ee4b8604248abf521b9955c62374b705a08ed4c0aec42edecb54de6039f4d7"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      decision_status: Under-Review
       evidence_reference:
-        - "D:\\code\\opencode-supervisor\\EVIDENCE_OWNER_RULING_20261201.md:9-15"
-        - "D:\\code\\opencode-supervisor\\EVIDENCE_OWNER_RULING_20261201.md:21-23"
-        - "D:\\code\\opencode-supervisor\\EVIDENCE_OWNER_RULING_20261201.md:28-38"
-        - "D:\\code\\opencode-supervisor\\EVIDENCE_OWNER_RULING_20261201.md:42-48"
+        - "本文件 §1.3：仓库外本机文件的 size、SHA-256、创建时间与最后写入时间"
+        - "本文件 §1.3：该文件未入库，且无签署字段、签署人标识、密钥或时间戳"
+        - "本文件 §1.3：该文件自述 OWNER DECIDED（权威裁决，立即生效）及其裁决依据"
+        - "本文件 §1.3：commit:779d3b51b1fb80ec4d8c7eac3221255273eb9156、commit:b4dfbfbbadb44a00b35cc7e8d34c5eea32d0c22e、commit:5ce776eaadfe7dfc894e56568508d25c9cb38879、commit:1de64cdcab5afdc41da1b83a3ee74e81cb3923b1 的时序与引用事实"
         - "08-bmcp-protocol/protocol-index.md:219-240"
         - "docs/en/08-bmcp-protocol/protocol-index.md:219-226"
         - "docs/zh-CN/08-bmcp-protocol/protocol-index.md:223"
@@ -36,7 +30,7 @@ document_metadata:
       supersession_reason: "本文件记录 BMCP 1.2.17 Phase 1 基线状态的裁定、镜像修复要求、未合入引用提交的处置规则及正式追认门槛；不替代协议规范本身。"
       effective_date: "2026-12-01"
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "BMCP 1.2.17 Phase 1 protocol baseline status, DECIDED claim validity, candidate-state correction, mirrored protocol-index treatment, and auditable ratification requirements"
     canonical_scope_id: "ai-development/owner-ruling-bmcp-1217-status-2026-12-01"
     canonical_scope_keywords:
@@ -50,6 +44,8 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
 ---
+
+> STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
 
 # OWNER RULING — BMCP 1.2.17 Phase 1 基线状态、证据效力与追认门槛
 
@@ -88,13 +84,9 @@ document_metadata:
 
 ### 1.3 本地文件证据及其时序
 
-本地证据文件为：
+该证据来自仓库外的本机文件，该文件从未入库、无法在仓库内复现，因此其全部可核实事实均在本节内联；以下列出文件属性、内容特征及其与仓库提交的时序关系：
 
-`D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md`
-
-该证据文件 `:9-15` 记录了被审查文件的以下属性：
-
-- 文件路径：`D:\code\opencode-supervisor\OWNER_RULING_20261201.md`
+- 文件位置：仓库外本机，未入库；`git log --all --diff-filter=A -- "*OWNER_RULING*"` 输出为空。
 - 大小：`4938 bytes`
 - SHA-256：`bd7088117a20aa76dbfc3f24de197d7e722de2c9c5464710509ec51b72e607e6`
 - 创建时间：`2026-12-01 22:25:41 (+08)`
@@ -238,7 +230,7 @@ document_metadata:
 
 裁定如下：
 
-1. 不得将 `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` 作为 `DECIDED` 的权威来源。
+1. 权威来源禁令：MUST NOT 将仓库外本机未入库文件（本文件 §1.3 内联其事实）作为 `DECIDED` 的权威来源。
 2. 不得将其当前磁盘内容追溯解释为四个引用提交当时已经存在的相同文本。
 3. 不得将文件创建时间早于最早引用提交解释为文本同一性已经得到证明。
 4. 不得将 `#2062`、`#1999` 或引用该文件的未合入提交视为对该文件的独立批准。
@@ -490,7 +482,7 @@ CI 必须以被审计提交的 Git tree 为准，不得以 runner 工作区中�
 
 12. **本地文件隔离**
 
-    CI 不得读取或信任 `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` 等仓库外本地路径作为批准依据；该路径不得成为规范性决定记录的可接受来源。
+    CI MUST NOT 读取或信任仓库外本机未入库文件（本文件 §1.3 内联其事实）或其他仓库外本地路径作为批准依据；此类路径不得成为规范性决定记录的可接受来源。
 
 ## §7 落地归属与复核
 
@@ -538,11 +530,11 @@ BMCP 1.2.17 的正式追认必须由 H Owner 与 Architecture Owner 分别完成
 
 ### 8.1 本地文件及其时序证据
 
-- `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md:9-15`：本地文件路径、4938 bytes、SHA-256、创建时间、最后写入时间、`in_repo: NO` 及无签署字段等记录。
-- `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md:21-23`：本地文件自称 `OWNER DECIDED`，并将 BMCP 1.2.17 声称为 Phase 1 唯一 `DECIDED` 基线。
-- `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md:28-34`：创建、首次写入 `DECIDED` 的提交、三个后续引用提交及最终写入时间的时序表。
-- `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md:37-38`：创建时间早于最早引用提交 29 分钟，因此“文件晚于提交才出现”不成立；最终内容晚于全部四个引用提交，因此“提交所依据的文本 ≠ 现在盘上的文本”成立，无法证明提交所依据的文本即当前文本。
-- `D:\code\opencode-supervisor\EVIDENCE_OWNER_RULING_20261201.md:42-48`：不在版本库、无签署、自我引用、与 main 冲突及提交祖先关系的证据。
+- 本文件 §1.3 内联事实：文件 size、SHA-256、创建时间及最后写入时间。
+- 本文件 §1.3 内联事实：文件未入库；commit:779d3b51b1fb80ec4d8c7eac3221255273eb9156 首次写入 `DECIDED`。
+- 本文件 §1.3 内联事实：文件无签署字段、签署人标识、密钥或时间戳。
+- 本文件 §1.3 内联事实：文件自述 `OWNER DECIDED`；commit:b4dfbfbbadb44a00b35cc7e8d34c5eea32d0c22e、commit:5ce776eaadfe7dfc894e56568508d25c9cb38879、commit:1de64cdcab5afdc41da1b83a3ee74e81cb3923b1 引用该文件。
+- 本文件 §1.3 内联事实：创建早于最早引用提交，最终内容晚于全部四个引用提交。
 - `git log --all --diff-filter=A -- "*OWNER_RULING*"`：无新增文件记录。
 - `git merge-base --is-ancestor 779d3b51b1 origin/main`：返回 `rc=1`，证明该提交不是 `origin/main` 的祖先。
 
