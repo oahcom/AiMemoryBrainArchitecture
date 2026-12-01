@@ -1,9 +1,126 @@
-use bmcp_protocol::unified_1_2_17::specs::{BranchSpec, Trigger, BRANCHES};
+use bmcp_protocol::unified_1_2_17::specs::{
+    BranchSpec, PatternSpec, SchemaNode, Trigger, BRANCHES,
+};
 use bmcp_server::{handle_request_body, RequestOutcome};
 use serde_json::{json, Map, Value};
 
 fn set_string(object: &mut Map<String, Value>, field: &str, value: &str) {
     object.insert(field.to_owned(), Value::String(value.to_owned()));
+}
+
+fn json_literal(text: &str) -> Value {
+    serde_json::from_str(text).expect("generated table literals are valid JSON")
+}
+
+// More constrained wins when the same field appears in several allOf children.
+fn constraint_rank(schema: &SchemaNode) -> u8 {
+    if schema.const_json.is_some() {
+        3
+    } else if !schema.enum_json.is_empty() {
+        2
+    } else if schema.pattern.is_some() || schema.format.is_some() {
+        1
+    } else {
+        0
+    }
+}
+
+fn property_schema(schema: &'static SchemaNode, field: &str) -> Option<&'static SchemaNode> {
+    let candidates = schema
+        .properties
+        .iter()
+        .find(|property| property.name == field)
+        .map(|property| property.schema)
+        .into_iter()
+        .chain(
+            schema
+                .all_of
+                .iter()
+                .filter_map(|child| property_schema(child, field)),
+        );
+
+    candidates.max_by_key(|candidate| constraint_rank(candidate))
+}
+
+fn string_sample(schema: &SchemaNode) -> String {
+    let sample = match (schema.pattern, schema.format) {
+        (Some(PatternSpec::Sha256HexLower), _) => "a".repeat(64),
+        (Some(PatternSpec::CanonicalUnsignedDecimal), _) => "1".to_owned(),
+        (_, Some("date-time")) => "2026-01-01T00:00:00Z".to_owned(),
+        _ => "fixture".to_owned(),
+    };
+
+    match schema.min_length {
+        Some(min) if sample.chars().count() < min => sample
+            .chars()
+            .chain(std::iter::repeat('x'))
+            .take(min)
+            .collect(),
+        _ => sample,
+    }
+}
+
+fn collect_required(schema: &'static SchemaNode, object: &mut Map<String, Value>) {
+    for field in schema.required {
+        if object.contains_key(*field) {
+            continue;
+        }
+
+        // ponytail: undeclared-but-required fields keep the legacy placeholder.
+        let value = property_schema(schema, field)
+            .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+        object.insert((*field).to_owned(), value);
+    }
+
+    for child in schema.all_of {
+        collect_required(child, object);
+    }
+}
+
+// The schema tree is the contract: a fixture that satisfies the branch table
+// must also satisfy every recursive constraint (const, enum, pattern, format,
+// declared property types), so derive each field from the tree itself.
+fn sample_value(schema: &'static SchemaNode) -> Value {
+    if let Some(literal) = schema.const_json {
+        return json_literal(literal);
+    }
+
+    if let Some(first) = schema.enum_json.first() {
+        return json_literal(first);
+    }
+
+    // ponytail: oneOf alternatives are disjoint by construction; sample the first.
+    if let Some(first) = schema.one_of.first() {
+        return sample_value(first);
+    }
+
+    // ponytail: an allOf-only node with no `type` is an object in this schema.
+    if schema.types.contains(&"object")
+        || !schema.properties.is_empty()
+        || !schema.all_of.is_empty()
+        || !schema.required.is_empty()
+    {
+        let mut object = Map::new();
+        collect_required(schema, &mut object);
+        return Value::Object(object);
+    }
+
+    if schema.types.contains(&"array") {
+        let count = schema.min_items.unwrap_or(0);
+        let item = schema.items.map_or(Value::Null, sample_value);
+        return Value::Array(vec![item; count]);
+    }
+
+    if schema.types.contains(&"integer") || schema.types.contains(&"number") {
+        return Value::from(schema.minimum.unwrap_or(0).max(0));
+    }
+
+    if schema.types.contains(&"boolean") {
+        return Value::Bool(false);
+    }
+
+    Value::String(string_sample(schema))
 }
 
 fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
@@ -17,15 +134,25 @@ fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
     }
 }
 
-fn minimal_valid_message(spec: &BranchSpec) -> Value {
-    let mut object = Map::new();
+fn minimal_valid_message(spec: &'static BranchSpec) -> Value {
+    let mut object = match sample_value(spec.schema) {
+        Value::Object(object) => object,
+        other => panic!("branch schema must describe an object, got: {other}"),
+    };
 
     for field in spec
         .envelope_required
         .iter()
         .chain(spec.branch_required.iter())
     {
-        set_string(&mut object, field, "fixture");
+        if object.contains_key(*field) {
+            continue;
+        }
+
+        let value = property_schema(spec.schema, field)
+            .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+        object.insert((*field).to_owned(), value);
     }
 
     set_string(&mut object, "message_type", spec.message_type);
@@ -50,7 +177,10 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
 
             for field in condition.then_required {
                 if !object.contains_key(*field) {
-                    set_string(&mut object, field, "fixture");
+                    let value = property_schema(spec.schema, field)
+                        .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+                    object.insert((*field).to_owned(), value);
                     changed = true;
                 }
             }
@@ -242,4 +372,21 @@ fn unified_envelope_tool_rejects_missing_branch_required_field() {
             .is_some_and(|error| error.contains(missing_field)),
         "expected missing-field error containing {missing_field}: {payload}"
     );
+}
+
+// Guards the branch table against the pinned schema tree: if either drifts, the
+// fixture for that branch stops validating and this fails on the exact branch.
+#[test]
+fn every_branch_fixture_satisfies_the_pinned_schema() {
+    for spec in BRANCHES {
+        let envelope = minimal_valid_message(spec);
+        let outcome = bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope(&envelope);
+
+        assert!(
+            outcome.is_ok(),
+            "{}: fixture must satisfy the 1.2.17 schema: {:?}",
+            spec.message_type,
+            outcome.err()
+        );
+    }
 }
