@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-554
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1746
+  pull_request_number: 1931
+  source_branch: fix/aid-2026-554-nested-digest-fail-closed
+  created_at: "2026-12-01T07:23:14Z"
+  expires_at: "2026-12-15T07:23:14Z"
+  nonce: "c89f2443f46c6d85436a9d4cc7e23938"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-554/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-554
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
