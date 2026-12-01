@@ -40,3 +40,49 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+scope:
+  objective: "Remediate SQLite Forget Fence single-authority divergence by implementing D/I authoritative projections across the event-store and canonical storage crates, and provide executable E2E-VS-01 vertical-slice coverage."
+  in_scope:
+    - "Implement authoritative D/I Forget Fence projection modules in memory-event-store-sqlite."
+    - "Implement authoritative D/I Forget Fence projection modules in memory-storage-sqlite."
+    - "Export the new authoritative projection modules through their crate library interfaces."
+    - "Add executable E2E-VS-01 vertical-slice integration tests."
+  out_of_scope:
+    - "Modifying legacy compatibility APIs."
+    - "Weakening CI or governance requirements."
+    - "Claiming Owner acceptance or independent review that has not been recorded."
+  contract:
+    - "Preserve single-authority semantics for D/I Forget Fence projections."
+    - "Keep implementation evidence and review status independently verifiable."
+    - "Do not represent implementation completion as Owner acceptance."
+
+evidence:
+  - type: registration
+    description: "Work item registration, prompt identity, and authorized scope recorded in this manifest."
+    verification_status: VERIFIED
+  - type: implementation
+    description: "Implementation was merged in commit 224630c34c334beae3882bd6ff9f2ee85c3e0fda through PR #1919. The changed implementation and integration-test paths are enumerated in implementation."
+    verification_status: Unverified
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Implemented D/I single-authority Forget Fence projections in both SQLite storage crates, exported the modules through crate library interfaces, and added E2E-VS-01 vertical-slice integration coverage. Merged through PR #1919."
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+  tests:
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
