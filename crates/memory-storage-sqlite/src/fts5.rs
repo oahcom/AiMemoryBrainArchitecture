@@ -315,18 +315,24 @@ impl SqliteMemoryStorage {
     ) -> Result<Fts5SearchResponse, StorageError> {
         Self::validate_scope_set(scope)?;
 
-        let authority = self
-            .canonical_authority_watermarks()
-            .map_err(|_| StorageError::StaleVersion)?;
-
         let watermark = self.fts5_watermark(&request.partition_id)?;
 
+        // Only compare values belonging to the same namespace.
+        //
+        // applied_canonical_cursor is a CanonicalCommitCursor, whereas
+        // max_d_fence_generation is a Forget Fence generation.
+        //
+        // applied_lifecycle_cursor is a LifecycleEventCursor, whereas
+        // max_i_permission_epoch is an authorization epoch.
+        //
+        // Neither pair is interchangeable. The authoritative fence
+        // watermarks therefore must not be used as cursor freshness bounds.
+        //
+        // This FTS adapter currently exposes no authoritative canonical
+        // commit-cursor or lifecycle-cursor high-watermark to compare against.
+        // Schema compatibility remains the directly comparable validation.
         let stale = match watermark.as_ref() {
-            Some(w) => {
-                w.schema_version != FTS_SCHEMA_VERSION
-                    || w.applied_canonical_cursor < authority.max_d_fence_generation as i64
-                    || w.applied_lifecycle_cursor < authority.max_i_permission_epoch as i64
-            }
+            Some(w) => w.schema_version != FTS_SCHEMA_VERSION,
             None => true,
         };
 
@@ -336,6 +342,12 @@ impl SqliteMemoryStorage {
 
         let limit = request.limit.clamp(1, 1000);
 
+        // Bind the trusted requested ScopeRefs into the backend query.
+        // Scope, lifecycle and Forget predicates are evaluated by SQLite
+        // before LIMIT, so out-of-scope or revoked matches cannot consume
+        // the candidate window.
+        let requested_scopes_json = Self::encode(&scope.to_vec())?;
+
         let mut stmt = self
             .connection
             .prepare(
@@ -344,20 +356,59 @@ impl SqliteMemoryStorage {
                  FROM memories_fts f
                  JOIN memories m ON m.memory_id = f.memory_id
                  WHERE memories_fts MATCH ?1
-                 LIMIT ?2",
+
+                   AND EXISTS (
+                       SELECT 1
+                       FROM json_each(m.scope_json) AS stored_scope
+                       JOIN json_each(?2) AS requested_scope
+                         ON json_extract(stored_scope.value, '$.scope_id')
+                              = json_extract(requested_scope.value, '$.scope_id')
+                        AND json_extract(stored_scope.value, '$.scope_kind')
+                              = json_extract(requested_scope.value, '$.scope_kind')
+                        AND json_extract(stored_scope.value, '$.namespace_key')
+                              = json_extract(requested_scope.value, '$.namespace_key')
+                   )
+
+                   AND COALESCE(
+                       json_extract(m.memory_json, '$.lifecycle_state'),
+                       ''
+                   ) <> 'Forgotten'
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM canonical_forget_fences cf
+                       WHERE (cf.target_kind = 'Memory'
+                              AND cf.target_id = f.memory_id)
+                          OR (cf.target_kind = 'Version'
+                              AND cf.target_id = f.version_id)
+                   )
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM authoritative_canonical_fences af
+                       WHERE (af.target_kind = 'Memory'
+                              AND af.target_id = f.memory_id)
+                          OR (af.target_kind = 'Version'
+                              AND af.target_id = f.version_id)
+                   )
+
+                 LIMIT ?3",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let rows = stmt
-            .query_map(params![request.query, limit as i64], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, String>(3)?,
-                    r.get::<_, String>(4)?,
-                ))
-            })
+            .query_map(
+                params![request.query, requested_scopes_json, limit as i64],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, String>(4)?,
+                    ))
+                },
+            )
             .map_err(|_| StorageError::InvalidSchema)?;
 
         let mut hits = Vec::new();
@@ -368,6 +419,9 @@ impl SqliteMemoryStorage {
 
             let memory: Memory = Self::decode(&memory_json)?;
 
+            // Keep the application-side checks as defense in depth.
+            // The SQL predicates above are the mandatory pre-LIMIT filters;
+            // these checks additionally protect candidate materialization.
             if memory.lifecycle_state == MemoryLifecycle::Forgotten
                 || Self::is_fenced(&self.connection, "Memory", &memory_id)?
                 || Self::is_fenced(&self.connection, "Version", &version_id)?
@@ -817,5 +871,146 @@ mod tests {
             .unwrap();
         let result = search(&db, "p", "partial", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
         assert!(result.hits.is_empty());
+    }
+
+    // P0 regression: a CanonicalCommitCursor must never be compared
+    // numerically against a Forget Fence generation.
+    #[test]
+    fn idx_01_cursor_not_compared_to_fence_generation() {
+        let mut db = storage();
+        let s = scope("idx-01");
+
+        insert(
+            &mut db,
+            "idx01-target",
+            "idx01 searchable target",
+            std::slice::from_ref(&s),
+        )
+        .unwrap();
+
+        insert(
+            &mut db,
+            "idx01-fence-marker",
+            "idx01 fence marker",
+            std::slice::from_ref(&s),
+        )
+        .unwrap();
+
+        db.apply_authoritative_forget_fence(
+            &fence("idx01-fence-marker", 100, 200),
+            std::slice::from_ref(&s),
+        )
+        .unwrap();
+
+        // Cursor 10 is intentionally below the unrelated Fence generation 100.
+        db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
+            .unwrap();
+
+        let result = search(
+            &db,
+            "p",
+            "searchable",
+            std::slice::from_ref(&s),
+            Fts5ConsistencyMode::Strict,
+        )
+        .unwrap();
+
+        assert_eq!(result.completeness, Fts5SearchCompleteness::Complete);
+        assert_eq!(result.hits.len(), 1);
+        assert_eq!(result.hits[0].memory_id, "idx01-target");
+    }
+
+    // P0 regression: a LifecycleEventCursor must never be compared
+    // numerically against an I PermissionEpoch.
+    #[test]
+    fn idx_02_lifecycle_not_compared_to_permission_epoch() {
+        let mut db = storage();
+        let s = scope("idx-02");
+
+        insert(
+            &mut db,
+            "idx02-target",
+            "idx02 searchable target",
+            std::slice::from_ref(&s),
+        )
+        .unwrap();
+
+        insert(
+            &mut db,
+            "idx02-fence-marker",
+            "idx02 fence marker",
+            std::slice::from_ref(&s),
+        )
+        .unwrap();
+
+        let mut marker_fence = fence("idx02-fence-marker", 1, 10);
+        marker_fence.i_permission_epoch = 100;
+
+        db.apply_authoritative_forget_fence(&marker_fence, std::slice::from_ref(&s))
+            .unwrap();
+
+        // Lifecycle cursor 1 is intentionally below PermissionEpoch 100.
+        db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
+            .unwrap();
+
+        let result = search(
+            &db,
+            "p",
+            "searchable",
+            std::slice::from_ref(&s),
+            Fts5ConsistencyMode::Strict,
+        )
+        .unwrap();
+
+        assert_eq!(result.completeness, Fts5SearchCompleteness::Complete);
+        assert_eq!(result.hits.len(), 1);
+        assert_eq!(result.hits[0].memory_id, "idx02-target");
+    }
+
+    #[test]
+    fn idx_03_scope_before_limit_preserves_in_scope_hits() {
+        let mut db = storage();
+        let in_scope = scope("in-scope");
+        let out_of_scope = scope("out-of-scope");
+
+        // Insert the out-of-scope match first so it would consume LIMIT 1
+        // if scope filtering were performed only after candidate selection.
+        insert(
+            &mut db,
+            "out-of-scope-memory",
+            "scopelimittoken",
+            std::slice::from_ref(&out_of_scope),
+        )
+        .unwrap();
+        insert(
+            &mut db,
+            "in-scope-memory",
+            "scopelimittoken",
+            std::slice::from_ref(&in_scope),
+        )
+        .unwrap();
+
+        let mut req = request("p", "scopelimittoken", Fts5ConsistencyMode::NonStrict);
+        req.limit = 1;
+
+        let result = db
+            .search_fts5(&req, std::slice::from_ref(&in_scope))
+            .unwrap();
+
+        assert_eq!(result.hits.len(), 1);
+        assert!(
+            result
+                .hits
+                .iter()
+                .any(|hit| hit.memory_id == "in-scope-memory"),
+            "expected in-scope candidate in-scope-memory to survive LIMIT"
+        );
+        assert!(
+            result
+                .hits
+                .iter()
+                .all(|hit| hit.memory_id != "out-of-scope-memory"),
+            "out-of-scope candidates must be excluded before LIMIT"
+        );
     }
 }
