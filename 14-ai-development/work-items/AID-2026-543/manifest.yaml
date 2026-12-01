@@ -70,15 +70,15 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
-    executed_prompt_sha256: "c8b863353b4a6bb3446f262f263cd9d5685e0449306056f5e3a02925d8006b07"
+    executed_prompt_sha256: "d8f13743f4ec14ed17c96f3112cc6ee9062dc18418d83473248f880c8cbccee3"
     executed_prompt_bytes: 57101
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-543/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
-prompt_sha256: "c8b863353b4a6bb3446f262f263cd9d5685e0449306056f5e3a02925d8006b07"
-prompt_file_blob_sha: "9eb810c3f9da838d5f25f2863596e4da214badff"
+prompt_sha256: "d8f13743f4ec14ed17c96f3112cc6ee9062dc18418d83473248f880c8cbccee3"
+prompt_file_blob_sha: "1e8f710ae004ff1577942c7b481f47c52ee184f1"
 prompt_commit_trace_initial_registration: true
 
 review:
