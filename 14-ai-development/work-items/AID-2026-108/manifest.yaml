@@ -85,7 +85,18 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-108/session-evidence.md"
 review:
-  status: "NOT_ASSIGNED"
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: "NOT_ASSIGNED"
 acceptance:
   status: "NOT_GRANTED"
   note: "Registration and historical-baseline correction only; no Owner acceptance or implementation evidence is asserted."

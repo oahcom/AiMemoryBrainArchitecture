@@ -162,6 +162,9 @@ ALLOWED_DATA_PATHS = frozenset({
     # check_required_context_drift.py. Exact path, not a scripts/**/*.yaml
     # allowance.
     "scripts/ci/config/required-context-drift-baseline.yaml",
+    # AID-2026-514: admit the base-health exemption data consumed only by
+    # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
+    "scripts/ci/config/base-health-allowlist.yaml",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
@@ -1148,6 +1151,36 @@ REVIEW_CONTRACT_STATUSES = frozenset({
 REVIEW_SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 REVIEW_INVALID = object()
 
+# An absent identity is a statement, and each field owns exactly one statement.
+# `NOT_RECORDED` is not a statement the contract recognises: it says "we do not
+# know whether anyone was assigned", which is neither "nobody was assigned" nor
+# "the identity is unobtainable". Tolerating it let a `PASSED` review name a
+# reviewer the gate had never been told about, so it is rejected outright
+# rather than promoted to a fourth state.
+REVIEW_IDENTITY_SENTINELS = {
+    "reviewer_identity": "NOT_ASSIGNED",
+    "implementation_identity": "NOT_AVAILABLE",
+}
+REVIEW_RETIRED_IDENTITY_LITERALS = frozenset({"NOT_RECORDED"})
+# At PASSED both identities must be real; every sentinel and the invalid
+# marker are equally disqualified there.
+REVIEW_INVALID_IDENTITIES = frozenset({
+    "NOT_AVAILABLE",
+    "NOT_ASSIGNED",
+    "NOT_RECORDED",
+})
+# External evidence is allowed only as a link to this repository's own PR,
+# issue or commit. Anything else is prose wearing a URL, or a foreign source
+# the gate cannot verify.
+REVIEW_EVIDENCE_URL_RE = re.compile(
+    r"https://github\.com/oahcom/AiMemoryBrainArchitecture/"
+    r"(?:pull|issues|commit)/[A-Za-z0-9._-]+"
+    r"(?:#issuecomment-[0-9]+)?\Z"
+)
+# `git cat-file --batch-check` prints this token instead of an object type when
+# the object does not exist.
+REVIEW_MISSING_OBJECT = "missing"
+
 # The violation-code taxonomy is part of the baseline identity protocol. A code
 # is a stable name: renaming one silently re-admits debt, so a semantic change
 # needs a version migration, and a code that did not exist before is a new
@@ -1309,15 +1342,8 @@ def _review_scalar(raw, *, allow_empty=False):
 
     return value
 
-def _review_violation_codes(text):
-    """Return the violation codes one manifest's `review:` node carries.
-
-    Codes, not prose: each code is one baseline identity, so the ratchet can
-    tell "the same debt" from "debt that changed shape". A manifest may carry
-    several codes at once and the same code is reported once. The nine-key
-    mapping is the only compliant form -- the bare scalar `review: PENDING`
-    that used to be accepted is `REVIEW_NODE_NOT_MAPPING`.
-    """
+def _review_node(text):
+    """Return `(violation codes, parsed values)` for one manifest's review node."""
     if text.startswith("\ufeff"):
         text = text[1:]
 
@@ -1330,23 +1356,23 @@ def _review_violation_codes(text):
         if re.match(r"^review[ \t]*:", line)
     ]
     if not review_lines:
-        return frozenset({"REVIEW_NODE_MISSING"})
+        return frozenset({"REVIEW_NODE_MISSING"}), {}
     if len(review_lines) > 1:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"})
+        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
 
     start = review_lines[0]
     first = re.fullmatch(r"review:(?: +(.*))?", lines[start])
     if first is None:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"})
+        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
 
     first_value = _review_scalar(first.group(1) or "", allow_empty=True)
     if first_value is REVIEW_INVALID or first_value is not None:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"})
+        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
 
     block = []
     for line in lines[start + 1:]:
         if "\t" in line:
-            return frozenset({"REVIEW_STRUCTURE_INVALID"})
+            return frozenset({"REVIEW_STRUCTURE_INVALID"}), {}
         if not line.strip() or line.lstrip().startswith("#"):
             block.append(line)
             continue
@@ -1359,7 +1385,7 @@ def _review_violation_codes(text):
         if line.strip() and not line.lstrip().startswith("#")
     ]
     if not meaningful:
-        return frozenset({"REVIEW_STRUCTURE_INVALID"})
+        return frozenset({"REVIEW_STRUCTURE_INVALID"}), {}
 
     codes = set()
     values = {}
@@ -1493,6 +1519,23 @@ def _review_violation_codes(text):
     implementation = values.get("implementation_identity")
     reviewer = values.get("reviewer_identity")
 
+    # An identity field accepts a real identity string or its own sentinel and
+    # nothing else. The retired literal and the other field's sentinel are both
+    # "an absent identity wearing a name" and are rejected here, in every
+    # status, so the same manifest cannot pass one status and fail another
+    # purely because the gate stopped reading the field.
+    for key, own_sentinel in REVIEW_IDENTITY_SENTINELS.items():
+        value = values.get(key)
+        if not isinstance(value, str):
+            continue
+        if value in REVIEW_RETIRED_IDENTITY_LITERALS:
+            codes.add("REVIEW_IDENTITY_INVALID")
+        elif (
+            value in REVIEW_IDENTITY_SENTINELS.values()
+            and value != own_sentinel
+        ):
+            codes.add("REVIEW_IDENTITY_INVALID")
+
     if "evidence_refs" in values and not isinstance(evidence_refs, list):
         codes.add("REVIEW_EVIDENCE_REFS_INVALID")
         evidence_refs = REVIEW_INVALID
@@ -1542,8 +1585,16 @@ def _review_violation_codes(text):
                 codes.add("REVIEW_STATE_INVARIANT")
         elif status == "PASSED":
             if (
-                implementation in (REVIEW_INVALID, "NOT_AVAILABLE", None)
-                or reviewer in (REVIEW_INVALID, "NOT_AVAILABLE", None)
+                implementation in (REVIEW_INVALID, None)
+                or reviewer in (REVIEW_INVALID, None)
+                or (
+                    isinstance(implementation, str)
+                    and implementation in REVIEW_INVALID_IDENTITIES
+                )
+                or (
+                    isinstance(reviewer, str)
+                    and reviewer in REVIEW_INVALID_IDENTITIES
+                )
                 or implementation == reviewer
                 or evidence_refs is REVIEW_INVALID
                 or not evidence_refs
@@ -1552,7 +1603,19 @@ def _review_violation_codes(text):
             ):
                 codes.add("REVIEW_STATE_INVARIANT")
 
-    return frozenset(codes)
+    return frozenset(codes), values
+
+
+def _review_violation_codes(text):
+    """Return the violation codes one manifest's `review:` node carries.
+
+    Codes, not prose: each code is one baseline identity, so the ratchet can
+    tell "the same debt" from "debt that changed shape". A manifest may carry
+    several codes at once and the same code is reported once. The nine-key
+    mapping is the only compliant form -- the bare scalar `review: PENDING`
+    that used to be accepted is `REVIEW_NODE_NOT_MAPPING`.
+    """
+    return _review_node(text)[0]
 
 
 def _parse_review_node(text):
@@ -1601,6 +1664,8 @@ def _review_findings(root, commit, paths):
     output = result.stdout
     offset = 0
     findings = set()
+    lookups = []
+    lookup_meta = []
 
     for path in manifest_paths:
         header_end = output.find(b"\n", offset)
@@ -1645,13 +1710,86 @@ def _review_findings(root, commit, paths):
                 f"'{path}' is not valid UTF-8; review contract cannot be read"
             ) from exc
 
-        for code in _review_violation_codes(text):
+        codes, values = _review_node(text)
+        for code in codes:
             findings.add((path, code))
+
+        # A string is not evidence and a 40-hex string is not a commit. Both
+        # are resolved against the same committed tree the codes came from, so
+        # "the reference exists" means "the reference exists in what is being
+        # reviewed", not "the author's working copy once contained it".
+        refs = values.get("evidence_refs")
+        if isinstance(refs, list):
+            for ref in refs:
+                if not isinstance(ref, str) or not ref:
+                    continue
+                if ref.startswith(("http://", "https://")):
+                    if REVIEW_EVIDENCE_URL_RE.fullmatch(ref) is None:
+                        findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
+                    continue
+                if ref.startswith("/") or "\\" in ref or ".." in ref.split("/"):
+                    findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
+                    continue
+                # Repository-relative is the canonical spelling; a manifest may
+                # also name evidence beside itself. Both resolve against the
+                # reviewed tree, so neither can pass on a working-copy file.
+                group = ("evidence", path, len(lookups))
+                lookups.append(f"{commit}:{ref}")
+                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
+                lookups.append(f"{commit}:{path.rsplit('/', 1)[0]}/{ref}")
+                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
+
+        for key in ("reviewed_base_sha", "reviewed_head_sha"):
+            value = values.get(key)
+            if not isinstance(value, str):
+                continue
+            group = ("sha", path, len(lookups))
+            lookups.append(f"{value}^{{commit}}")
+            lookup_meta.append((path, "REVIEW_SHA_INVALID", group))
 
     if offset != len(output):
         raise RuntimeError(
             "git cat-file --batch returned unexpected trailing output"
         )
+
+    if lookups:
+        request = "".join(f"{spec}\n" for spec in lookups).encode("utf-8")
+        try:
+            checked = subprocess.run(
+                ["git", "-C", root, "cat-file", "--batch-check"],
+                input=request,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        except OSError as exc:
+            raise RuntimeError(
+                "cannot start git cat-file --batch-check: "
+                f"{exc}"
+            ) from exc
+        if checked.returncode != 0:
+            detail = checked.stderr.decode("utf-8", errors="replace").strip()
+            raise RuntimeError(
+                "git cat-file --batch-check failed while resolving review "
+                "evidence and SHAs"
+                + (f": {detail}" if detail else "")
+            )
+        resolved = checked.stdout.decode("utf-8", errors="replace").splitlines()
+        if len(resolved) != len(lookups):
+            raise RuntimeError(
+                "git cat-file --batch-check returned "
+                f"{len(resolved)} lines for {len(lookups)} references"
+            )
+        missing = []
+        present = set()
+        for (path, code, group), line in zip(lookup_meta, resolved):
+            if line.rstrip().endswith(f" {REVIEW_MISSING_OBJECT}"):
+                missing.append((path, code, group))
+            else:
+                present.add(group)
+        for path, code, group in missing:
+            if group not in present:
+                findings.add((path, code))
 
     return findings
 
