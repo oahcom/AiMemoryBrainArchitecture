@@ -96,7 +96,7 @@ document_metadata:
 
 ## 3. 可解析的会话身份
 
-检查器接受三种标识符表示形式：UUID v4、UUID v8，以及平台会话标识符。
+检查器接受四种标识符表示形式：UUID v4、UUID v8、平台会话标识符，以及已实测的 `ses_` 标识符。
 
 ### 3.1 UUID v4 和 UUID v8
 
@@ -158,7 +158,19 @@ UUID v8：
 
 前缀不区分大小写。十六进制后缀必须至少包含 32 个字符。
 
-### 3.3 明确排除项
+### 3.3 已实测的 `ses_` 标识符
+
+符合以下形式的会话标识符：
+
+`ses_<26 个 ASCII 字母或数字>`
+
+示例：
+
+`ses_de4fb1bdbffeK5RK6uAt7PN4n6`
+
+前缀区分大小写。后缀必须恰好包含 26 个字母或数字。该规则依据 AID-2026-711 中记录的已验证平台标识符制定，不代表已经证明该 provider 所有未来会话标识符都具有相同长度。
+
+### 3.4 明确排除项
 
 以下内容不能作为可解析的会话标识符：
 
@@ -188,11 +200,12 @@ UUID v8：
 |---|---|---|
 | RECORDED | UUID v4 | 有效 |
 | RECORDED | conv_ 标识符 | 有效 |
+| RECORDED | ses_ 标识符 | 有效 |
 | RECORDED | 哨兵值 | 无效 |
 | RECORDED | 人类可读标签 | 无效 |
 | NOT_RECORDED | 哨兵值 | 有效 |
 | NOT_RECORDED | 人类可读标签 | 无效 |
-| NOT_RECORDED | UUID 或 conv_ 标识符 | 无效 |
+| NOT_RECORDED | UUID、conv_ 或 ses_ 标识符 | 无效 |
 
 缺少必需字段本身即为无效。
 
