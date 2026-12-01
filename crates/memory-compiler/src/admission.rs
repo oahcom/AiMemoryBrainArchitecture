@@ -90,6 +90,10 @@ pub enum AdmissionError {
         actual: u64,
     },
     ReceiptMismatch,
+    /// The recompile request's scope set differs from the root producer scope set.
+    ScopeMismatch,
+    /// The recompile lineage does not match the durable root producer request.
+    LineageMismatch,
     /// Canonical commit validation could not establish authority. §4.2 of
     /// `D-OWNER-DECISION-CANONICAL-COMMIT-001`: a missing or unreadable record
     /// is an authority failure, never `Ok(false)`.
@@ -129,6 +133,12 @@ impl std::fmt::Display for AdmissionError {
                 f,
                 "dependency receipt set does not match the registered artifact"
             ),
+            Self::ScopeMismatch => {
+                write!(f, "recompile scope does not match root producer scope")
+            }
+            Self::LineageMismatch => {
+                write!(f, "recompile lineage does not match root producer request")
+            }
             Self::CanonicalCommit(e) => write!(f, "canonical commit not established: {e}"),
             Self::AuthorizationDecision(e) => {
                 write!(f, "authorization decision not established: {e}")
@@ -386,6 +396,37 @@ pub struct PublicationReceipt {
     pub visible: bool,
 }
 
+/// Immutable lineage of one explicit recompile run.
+///
+/// The root `ProducerWorkItemId` is the unique barrier identity; a recompile
+/// adds a new `DerivationRunId` and this linked record. It never registers
+/// producer work and never creates an AcceptedReceipt.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RecompileLineage {
+    pub root_work_item: OpaqueId,
+    pub original_compile_intent_id: OpaqueId,
+    pub original_source_refs: Vec<OpaqueId>,
+    pub original_scope_refs: Vec<ScopeRef>,
+    pub derivation_run_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: OpaqueId,
+    pub recorded_at: String,
+    pub linkage_digest: String,
+}
+
+/// Request to persist one recompile lineage record.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RecompileLineageRequest {
+    pub root_work_item: OpaqueId,
+    pub original_compile_intent_id: OpaqueId,
+    pub original_source_refs: Vec<OpaqueId>,
+    pub original_scope_refs: Vec<ScopeRef>,
+    pub derivation_run_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: OpaqueId,
+    pub linkage_digest: String,
+}
+
 /// Result of a local fence-installation compare-and-swap, used to make the
 /// local serialization boundary explicit in tests.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -483,6 +524,16 @@ impl AdmissionStore {
                 subject_digest   TEXT NOT NULL,
                 issued_at        TEXT NOT NULL,
                 signature        TEXT NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS recompile_lineage (
+                root_work_item TEXT NOT NULL,
+                derivation_run_id TEXT NOT NULL,
+                linkage_digest TEXT NOT NULL,
+                request_json TEXT NOT NULL,
+                record_json TEXT NOT NULL,
+                PRIMARY KEY(root_work_item, derivation_run_id),
+                FOREIGN KEY(root_work_item)
+                    REFERENCES producer_work(work_item_id)
              );"
         )?;
         Ok(())
@@ -789,6 +840,150 @@ impl AdmissionStore {
         let count: i64 =
             self.connection
                 .query_row("SELECT COUNT(*) FROM producer_work", [], |row| row.get(0))?;
+        Ok(count as u64)
+    }
+
+    /// Persist one immutable recompile lineage record, idempotent on
+    /// `(root_work_item, derivation_run_id)`.
+    ///
+    /// This records E-side linkage only. It creates no producer work row, no
+    /// acceptance record and no publication authority.
+    pub fn record_recompile_lineage(
+        &mut self,
+        req: RecompileLineageRequest,
+    ) -> Result<RecompileLineage, AdmissionError> {
+        if req.original_compile_intent_id.as_str().trim().is_empty()
+            || req.original_source_refs.is_empty()
+            || req.original_scope_refs.is_empty()
+            || req.original_scope_refs.iter().any(|scope| scope.validate().is_err())
+            || req.derivation_run_id.as_str().trim().is_empty()
+            || req.artifact_ref.as_str().trim().is_empty()
+            || req.artifact_version.as_str().trim().is_empty()
+            || req.linkage_digest.trim().is_empty()
+        {
+            return Err(AdmissionError::InvalidInput("recompile lineage required fields"));
+        }
+
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let root_exists: bool = tx.query_row(
+            "SELECT EXISTS(
+                SELECT 1 FROM producer_work WHERE work_item_id=?1
+             )",
+            [req.root_work_item.as_str()],
+            |row| row.get(0),
+        )?;
+
+        if !root_exists {
+            return Err(AdmissionError::NotFound);
+        }
+
+        if let Some((stored_digest, record_json)) = tx
+            .query_row(
+                "SELECT linkage_digest,record_json
+                 FROM recompile_lineage
+                 WHERE root_work_item=?1 AND derivation_run_id=?2",
+                params![
+                    req.root_work_item.as_str(),
+                    req.derivation_run_id.as_str()
+                ],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+            )
+            .optional()?
+        {
+            if stored_digest != req.linkage_digest {
+                return Err(AdmissionError::IdempotencyConflict);
+            }
+
+            let record: RecompileLineage = decode(&record_json)?;
+            tx.commit()?;
+            return Ok(record);
+        }
+
+        let original_request: ProducerRegistrationRequest = {
+            let json: String = tx.query_row(
+                "SELECT request_json FROM producer_work WHERE work_item_id=?1",
+                [req.root_work_item.as_str()],
+                |row| row.get(0),
+            )?;
+            decode(&json)?
+        };
+
+        if original_request.operation_id != req.original_compile_intent_id
+            || original_request.source_refs != req.original_source_refs
+            || original_request.scope_refs != req.original_scope_refs
+        {
+            return Err(AdmissionError::LineageMismatch);
+        }
+
+        let record = RecompileLineage {
+            root_work_item: req.root_work_item.clone(),
+            original_compile_intent_id: req.original_compile_intent_id.clone(),
+            original_source_refs: req.original_source_refs.clone(),
+            original_scope_refs: req.original_scope_refs.clone(),
+            derivation_run_id: req.derivation_run_id.clone(),
+            artifact_ref: req.artifact_ref.clone(),
+            artifact_version: req.artifact_version.clone(),
+            recorded_at: format!(
+                "recompile-lineage:{}:{}",
+                req.root_work_item.as_str(),
+                req.derivation_run_id.as_str()
+            ),
+            linkage_digest: req.linkage_digest.clone(),
+        };
+
+        tx.execute(
+            "INSERT INTO recompile_lineage(
+                root_work_item,
+                derivation_run_id,
+                linkage_digest,
+                request_json,
+                record_json
+             ) VALUES(?1, ?2, ?3, ?4, ?5)",
+            params![
+                req.root_work_item.as_str(),
+                req.derivation_run_id.as_str(),
+                req.linkage_digest,
+                encode(&req)?,
+                encode(&record)?
+            ],
+        )?;
+
+        tx.commit()?;
+        Ok(record)
+    }
+
+    /// Read one durable recompile lineage record by root work item and run.
+    pub fn recompile_lineage(
+        &self,
+        root: &OpaqueId,
+        run_id: &OpaqueId,
+    ) -> Result<RecompileLineage, AdmissionError> {
+        let value: String = self
+            .connection
+            .query_row(
+                "SELECT record_json
+                 FROM recompile_lineage
+                 WHERE root_work_item=?1 AND derivation_run_id=?2",
+                params![root.as_str(), run_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?
+            .ok_or(AdmissionError::NotFound)?;
+
+        decode(&value)
+    }
+
+    /// Count durable recompile lineage records.
+    pub fn recompile_lineage_count(&self) -> Result<u64, AdmissionError> {
+        let count: i64 = self.connection.query_row(
+            "SELECT COUNT(*) FROM recompile_lineage",
+            [],
+            |row| row.get(0),
+        )?;
+
         Ok(count as u64)
     }
 

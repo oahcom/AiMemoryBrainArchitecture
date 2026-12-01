@@ -275,12 +275,12 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | Retry | 相同 WorkItemId；新的 AttemptId | 复用 D Registration；重新检查当前 Authorization/Fence。Retry 不创建第二条逻辑 Registration。 |
 | DLQ | 相同 WorkItemId/Lineage，持久化失败原因 | 只要仍可能 Replay/Publication，就保持 Barrier-open。Park/Delete Queue Entry 不构成 Terminal。 |
 | Replay | 相同 WorkItemId、新 AttemptId、原始 Source/Receipt Ref | 重新认证/授权；在 Dereference、Staging、Dependency Registration 和 Publication 前重新检查 Fence。 |
-| Recompile | 新 DerivationRunId，链接原始 Source/Intent | D 要求明确的 Linked Child/Re-admission 决策。是否需要独立 Child ProducerWorkItemId 仍为 OPEN-RECOMPILE-01。 |
+| Recompile | 相同 Root ProducerWorkItemId；新的 DerivationRunId；关联原始 Source/Intent；不可变 Output Artifact/Version | 复用 Root Admission 与 Barrier Identity。不得创建 Child ProducerWorkItemId、新的 producer_work 行或新的 Acceptance 记录。记录幂等 RecompileLineage。OPEN-RECOMPILE-01 已裁决为 NO：不要求独立 Child Identity。 |
 | Terminal Disposition | D ProducerWorkTerminalReceipt + 全部 Output/Attempt Evidence | 只有每个 Output 都有 Publication Receipt，或已 Suppressed/Quarantined 且不存在后续发布可能时，才可 CompleteProducerWork。 |
 
 正常路径：`REGISTERED → QUEUED → LEASED → RUNNING → STAGED → DEPENDENCY_REGISTERED → PUBLISH_PENDING → PUBLISHED`。Retry 在相同 WorkItemId 下以新 AttemptId 返回 QUEUED。DLQ/Lease Expiry 都不是终态。Suppression/Quarantine Terminal Path 必须具有持久化证据，证明未来不可能再发布。
 
-**D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；准确 Recompile Child Identity；指定 Storage Owner 和已验证原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
+**D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt；准确的 Recompile Child Identity 与 Barrier 核算：OPEN-RECOMPILE-01 = NO，不要求独立 Child ProducerWorkItemId。Root ProducerWorkItemId 是跨所有 Recompile Run 的唯一 Barrier Identity。未来如果 D 明确要求 Child 表示，Child 必须保留 Root ProducerWorkItemId 作为 Barrier Identity。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；指定 Storage Owner 和已验证的原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
 
 ## Phase 3.6 — 由 Fence 强制执行的 Producer Work 协议
 
@@ -325,7 +325,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 - Lease Expiry 撤销旧 Lease/Attempt 的 Publication 能力。Recovery 保留 WorkItemId 和 Lineage，创建新的 AttemptId/LeaseId，并在访问 Source 前重新解析 D Work State、当前 I PermissionEpoch 和 D ForgetFence。
 - Retry 和 DLQ Parking 不关闭 D Barrier Membership。只要仍可能 Replay/Publication，DLQ 就不是 Terminal。
 - DLQ Replay/Outbox Replay 使用相同 WorkItemId、CompileIntentId、Source EventRef/MemoryVersion 和 Request Digest；创建新的 AttemptId/Lease，再重新检查全部当前控制。
-- Recompile 使用相同 WorkItemId 和原始 Source Lineage、新 DerivationRunId，以及不可变的新 Output Artifact/Version ID。不得创建新的 AcceptedReceipt，也不得使用新的 WorkItemId 逃避旧 Fence。D 必须明确确认任何 Child Registration 表示法，并保留 Root Barrier Identity。
+- Recompile 使用相同 Root WorkItemId 和原始 Source Lineage、新的 DerivationRunId，以及不可变的 Output Artifact/Version ID。它复用原始 AcceptedEvent 和 Receipt Identity，不创建新的 AcceptedReceipt，不创建新的 producer_work 行，并按 `(root_work_item, derivation_run_id)` 记录幂等 Lineage。不得通过创建新的 WorkItemId 绕过旧 Fence。Root WorkItemId 是唯一 Barrier Identity。未来任何由 D 明确要求的 Child 表示都必须保留 Root Barrier Identity。E 的本地 Fence Generation 只是参考门，不代表外部 D/I Authority。
 - 只有在所有 Attempt 均已撤销/过期、所有 Output 均已带 Receipt 发布或被抑制/隔离、没有 Dependency/Publication UNKNOWN、没有 Outbox/DLQ/Replay Dispatch 路径，且 D 接受 CompleteProducerWork 后，才允许 Terminal Disposition。FAILED_PARKED 不是 Terminal。
 - 旧 Worker 不得在新 Attempt/Lease 接管后发布或终结 Work。D Final Gate 必须校验活动 Attempt/Lease；Storage 必须将该校验与 Visibility 串行化。
 
@@ -346,3 +346,103 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 E 的本地状态（Queued、Leased、Running、Candidate、Staged、Retry、DLQ）是 Execution Telemetry。D 的 RegistrationReceipt、DependencyRegistrationReceipt、PublicationReceipt 和 ProducerWorkTerminalReceipt 才是权威 Ledger Evidence。本地 Row、Queue ACK、Object Store 存在、Lease Heartbeat 或 Worker Success Log 都不能替代 D Receipt。
 
 D Producer Registration Sequence/High-water、D ForgetFenceGeneration、D CanonicalCommitCursor 和 I PermissionEpoch 属于不同类型化 Namespace。E 必须分别存入各自类型字段，并将 Currentness/Coverage 评估交给签发方。
+
+---
+
+## Phase 3.6 Addendum — OPEN-RECOMPILE-01 Closure: Recompile Identity and Child Work Registration
+
+### Decision（裁决）
+
+OPEN-RECOMPILE-01 已关闭，裁决为 **NO**：Recompile 不需要独立的 Child ProducerWorkItemId。
+
+原始 Root ProducerWorkItemId 在整个 Recompile 生命周期内始终是唯一的 Logical Work Identity 和 Barrier Identity。每次 Recompile 创建新的 DerivationRunId，并关联原始 Accepted Source、Receipt 和 Compile Intent。Recompile 不创建新的 producer_work 行、新的 Producer Admission 或新的 Acceptance Record。
+
+已实现的公开 API 为：
+
+`MemoryCompiler::recompile(RecompileRequest) -> Result<RecompileOutcome, CompilerError>`
+
+`RecompileRequest` 包含原始 `AcceptedEvent`、staging 数据、lease、当前 Fence Generation、Root WorkItem 和 DerivationRunId。原始 AcceptedEvent 及其 receipt_id 被复用。Root ProducerWorkItemId 被复用。
+
+`RecompileOutcome` 包含 `published`、`lineage` 和 `child_work_item: Option<ProducerWorkItemId>`。`child_work_item` 恒为 `None`。
+
+已记录的 `admission::RecompileLineage` 包含：
+
+- `root_work_item`
+- `original_compile_intent_id`，等于 Root `ProducerRegistrationRequest.operation_id`
+- `original_source_refs`
+- `original_scope_refs`
+- `derivation_run_id`
+- `artifact_ref`
+- `artifact_version`
+- `recorded_at`
+- `linkage_digest`
+
+`recompile_lineage` 表以 `(root_work_item, derivation_run_id)` 为主键。重复使用相同 Key 时具有幂等性。
+
+### Rationale（裁决理由）
+
+1. **Barrier Identity 唯一且稳定。** Root ProducerWorkItemId 标识完整的 Logical Source-to-Derived Work Obligation。Retry、Replay、Recovery 和 Recompile 都不创建另一个 Barrier Identity。新的 DerivationRunId 区分 Execution Lineage，但不拆分 Barrier 跟踪的原始 Obligation。
+
+2. **Recompile 不创建新的 Admission。** 原始 Producer Admission 和 AcceptedEvent 继续作为 Logical Work 的权威依据。为原始 Obligation 的延续操作创建 Child producer_work 行或新的 Acceptance Record，会引入不必要的第二条 Admission 路径。
+
+3. **新的 WorkItemId 不能绕过 Forget Fence。** Fence Applicability 关联 Root Work Identity 和原始 Source Lineage。如果允许 Recompile 获得独立 WorkItemId，之前已准入的 Work 可能被错误地视为无关的新 Work。因此 Recompile 必须保留 Root Identity，并重新验证本地 Fence Generation。
+
+4. **Derivation Identity 与 Barrier Identity 用途不同。** DerivationRunId 区分不可变的 Execution Output。ProducerWorkItemId 标识由 Barrier 核算其完成和 Suppression 的 Logical Obligation。两者不能互相替代。
+
+5. **Lineage 具有持久性和独立幂等性。** 复合主键 `(root_work_item, derivation_run_id)` 记录原始 Admission 与每个 Derived Artifact 之间的关系，不修改之前 Run 的 Evidence，也不注册另一个 Producer Work Item。
+
+6. **未来 D 要求的 Child 表示不得改变 Barrier Identity。** 如果未来 D 明确要求 Child 表示，该表示必须保留 Root ProducerWorkItemId 作为 Barrier Identity。独立 Child Identifier 不得替代或绕过 Root Barrier Membership。
+
+### Invariants（不变量）
+
+- **I1 — Root Identity Preservation：** 每次 Recompile 都保留原始 Root ProducerWorkItemId。它是 Logical Work Obligation 唯一的 Barrier Identity。
+- **I2 — Acceptance Preservation：** Recompile 复用原始 AcceptedEvent 和 receipt_id。不创建另一个 AcceptedReceipt 或 Acceptance Record。
+- **I3 — Admission Preservation：** Recompile 不插入另一条 producer_work 行，也不执行独立的 Child Producer Admission。`child_work_item` 恒为 `None`。
+- **I4 — Immutable Run Evidence：** 每次 Recompile 使用新的 DerivationRunId 和不可变的 Artifact/Version Identity。以前 Run 的 Artifact 和 Evidence 保持不变。
+- **I5 — Complete Lineage：** 每次成功的 Recompile 都在 RecompileLineage 中记录 Root Work Item、Original Compile Intent、Original Source/Scope References、Run Identity 和 Output Artifact/Version。
+- **I6 — Idempotent Lineage：** 主键 `(root_work_item, derivation_run_id)` 确保相同 Run 的重复记录具有幂等性。Linkage Digest 绑定所记录的 Lineage。
+- **I7 — Fence and Authority Boundary：** Recompile 检查本地 Fence Generation 是否等于 `current_generation`。该本地 Fence Gate 仅是 E 侧参考门，不声称实现或替代外部 D ForgetFence Authority 或 I Authorization Authority。
+
+### Failure modes（失败模式）
+
+- **F1 — MissingProducerAdmission：** Root Producer Admission Receipt 缺失，或者其 Disposition 不是 Accepted。
+- **F2 — RecompileReceiptMismatch：** 所提供 AcceptedEvent 的 receipt_id 与 Root Producer Admission Receipt 不匹配。
+- **F3 — RecompileSourceMismatch：** 所提供 Event 不包含在 Root Admission 的 source_refs 中。
+- **F4 — RecompileScopeMismatch：** Dependency Scope 集合不等于 Root Admission 的 Scope 集合。
+- **F5 — IncompleteDependencyClosure：** 新 Artifact 的 Dependency 缺失、属于其他 Work Item，或者其 DerivationRunId 与 Recompile Run 不一致。
+- **F6 — StaleAuthorizationOrFence：** 本地 Fence Generation 与 `current_generation` 不相等。错误报告 `expected` 和 `actual`。
+- **F7 — Idempotency and Immutability：** 对相同 `(root_work_item, derivation_run_id)` 重复记录 Lineage 时，解析为相同的 Logical Lineage Record。以前 Run 的 Artifact 和 Evidence 不会被覆盖或修改。
+
+### Consequences for E（对 E 的影响）
+
+E 将 `MemoryCompiler::recompile` 作为 Root Work Obligation 的延续操作。实现复用原始 AcceptedEvent、Receipt Identity、Root ProducerWorkItemId 和 Producer Admission。
+
+E 为每次新 Run 创建新的 DerivationRunId 和不可变的 Output Artifact/Version Identity。E 使用 Root Work/Run 复合 Key 记录 RecompileLineage。E 不创建另一条 producer_work 行、Child Admission 或新的 Acceptance Record。
+
+E 在接受 Recompile 操作前验证 Source Membership、Scope Equality、Dependency Closure 和本地 Fence Generation。验证失败时返回对应 CompilerError，不得借此绕过 Root Barrier。
+
+本地 Fence Generation 不是外部 Authority Token。外部 D Barrier State、ForgetFence Installation 和 I Authorization Decision 仍受各自权威契约约束。
+
+现有 `compile()` 签名和行为保持不变。Recompile 实现由 `memory-compiler` Crate 测试套件覆盖；已记录的验证结果为 159 passed、0 failed。
+
+### Consequences for D（对 D 的影响）
+
+D 的 Barrier Accounting 继续使用 Root ProducerWorkItemId 作为 Logical Work Obligation 的唯一 Identity。新的 DerivationRunId 不创建第二次 Producer Admission，也不从 Barrier Accounting 中移除 Root Obligation。
+
+D 在接受 Terminal Completion 前，必须核算与 Root Work Item 关联的全部 Output 和 Attempt。Recompile 不独立关闭、替换或重置 Root Barrier Membership。
+
+本 E 实现不隐含任何新的 D Registration Operation、Child ProducerWorkItemId、ProducerRegistrationReceipt 或 AcceptedReceipt。
+
+如果未来 D Contract 明确要求 Child 表示，Child 必须继续关联 Root ProducerWorkItemId，且 Root Identity 必须继续作为 Barrier Identity。此类未来要求必须由 D 明确规定，不得从新的 DerivationRunId 的存在推断。
+
+### Superseded wording（被取代的措辞）
+
+以下较早表述全部被本裁决取代：
+
+- “Whether a distinct child ProducerWorkItemId is required remains OPEN-RECOMPILE-01.”
+- OPEN 登记中的 “Exact recompile child identity”。
+- “Explicit linked child/re-admission identity for recompile and barrier accounting” 作为未解决的 D/E 决策。
+- “Exact linked child/re-admission identity rule for recompile and whether a distinct ProducerWorkItemId is required” 作为未解决事项。
+- “OPEN-RECOMPILE-01 governs child WorkItem re-admission.”
+
+最终规则为：Recompile 复用 Root ProducerWorkItemId 和原始 Admission；创建新的 DerivationRunId 和不可变 Output Lineage；不创建独立 Child ProducerWorkItemId、producer_work 行或 Acceptance Record。OPEN-RECOMPILE-01 已关闭，裁决为 NO。

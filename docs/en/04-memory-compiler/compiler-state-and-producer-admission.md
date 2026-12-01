@@ -371,3 +371,103 @@ Alternative transitions:
 E's local states (queued, leased, running, candidate, staged, retry, DLQ) are execution telemetry. D's RegistrationReceipt, DependencyRegistrationReceipt, PublicationReceipt and ProducerWorkTerminalReceipt are authoritative ledger evidence. A local row, queue ACK, object-store presence, lease heartbeat or worker success log cannot substitute for a D receipt.
 
 The D producer-registration sequence/high-water, D ForgetFenceGeneration, D CanonicalCommitCursor and I PermissionEpoch are distinct typed namespaces. E stores each in its own typed field and delegates currentness/coverage evaluation to the issuing authority.
+
+---
+
+## Phase 3.6 Addendum — OPEN-RECOMPILE-01 Closure: Recompile Identity and Child Work Registration
+
+### Decision
+
+OPEN-RECOMPILE-01 is CLOSED as **NO**: recompile does not require an independent child ProducerWorkItemId.
+
+The original root ProducerWorkItemId remains the sole logical work and barrier identity throughout recompile. Each recompile creates a new DerivationRunId linked to the original accepted source, receipt and compile intent. It does not create a new producer_work row, a new producer admission, or a new acceptance record.
+
+The implemented public API is:
+
+`MemoryCompiler::recompile(RecompileRequest) -> Result<RecompileOutcome, CompilerError>`
+
+`RecompileRequest` carries the original `AcceptedEvent`, staging data, lease, current fence generation, root work item and derivation run ID. The original AcceptedEvent and its receipt_id are reused. The root ProducerWorkItemId is reused.
+
+`RecompileOutcome` contains `published`, `lineage` and `child_work_item: Option<ProducerWorkItemId>`. The `child_work_item` field is always `None`.
+
+The recorded `admission::RecompileLineage` contains:
+
+- `root_work_item`
+- `original_compile_intent_id`, equal to the root `ProducerRegistrationRequest.operation_id`
+- `original_source_refs`
+- `original_scope_refs`
+- `derivation_run_id`
+- `artifact_ref`
+- `artifact_version`
+- `recorded_at`
+- `linkage_digest`
+
+The `recompile_lineage` table uses `(root_work_item, derivation_run_id)` as its primary key. Repeating the same key is idempotent.
+
+### Rationale
+
+1. **Barrier identity is unique and stable.** The root ProducerWorkItemId identifies the complete logical source-to-derived obligation. Retry, replay, recovery and recompile do not create another barrier identity. A new DerivationRunId distinguishes execution lineage without splitting the obligation being tracked by the barrier.
+
+2. **Recompile does not create new admission.** The original producer admission and its AcceptedEvent remain authoritative for the logical work. Creating a child producer_work row or another acceptance record would introduce an unnecessary second admission path for an operation that is a continuation of the original obligation.
+
+3. **A new WorkItemId cannot bypass a Forget Fence.** Fence applicability follows the root work identity and original source lineage. Allowing recompile to obtain an independent WorkItemId could incorrectly make previously admitted work appear to be unrelated new work. Recompile therefore retains the root identity and revalidates the local fence generation.
+
+4. **Derivation identity and barrier identity serve different purposes.** DerivationRunId distinguishes immutable execution outputs. ProducerWorkItemId identifies the logical obligation whose completion and suppression are accounted for by the barrier. They must not be substituted for one another.
+
+5. **Lineage is durable and independently idempotent.** The composite key `(root_work_item, derivation_run_id)` records the relationship between the original admission and each derived artifact without mutating previous run evidence or registering another producer work item.
+
+6. **A future D-required child representation does not change the barrier identity.** If D explicitly requires a child representation in a later contract, that representation must retain the root ProducerWorkItemId as its barrier identity. A distinct child identifier must not replace or bypass the root barrier membership.
+
+### Invariants
+
+- **I1 — Root identity preservation:** Every recompile retains the original root ProducerWorkItemId. It is the sole barrier identity for the logical work obligation.
+- **I2 — Acceptance preservation:** Recompile reuses the original AcceptedEvent and receipt_id. It does not create another AcceptedReceipt or acceptance record.
+- **I3 — Admission preservation:** Recompile does not insert another producer_work row or perform independent child producer admission. `child_work_item` is always `None`.
+- **I4 — Immutable run evidence:** Every recompile uses a new DerivationRunId and immutable artifact/version identity. Artifacts and evidence from earlier runs remain unchanged.
+- **I5 — Complete lineage:** Each successful recompile records the root work item, original compile intent, original source and scope references, run identity and output artifact/version in RecompileLineage.
+- **I6 — Idempotent lineage:** The primary key `(root_work_item, derivation_run_id)` makes repeated recording of the same run idempotent. The linkage digest binds the recorded lineage.
+- **I7 — Fence and authority boundary:** Recompile checks the local fence generation against `current_generation`. This local fence gate is an E-side reference gate only. It does not claim to implement or replace external D ForgetFence authority or I authorization authority.
+
+### Failure modes
+
+- **F1 — MissingProducerAdmission:** The root producer admission receipt is missing or its disposition is not Accepted.
+- **F2 — RecompileReceiptMismatch:** The receipt_id on the supplied AcceptedEvent does not match the root producer admission receipt.
+- **F3 — RecompileSourceMismatch:** The supplied event is not included in the root admission's source_refs.
+- **F4 — RecompileScopeMismatch:** The dependency scope set does not equal the root admission's scope set.
+- **F5 — IncompleteDependencyClosure:** A dependency for the new artifact is missing, belongs to another work item, or has a DerivationRunId inconsistent with the recompile run.
+- **F6 — StaleAuthorizationOrFence:** The local fence generation does not equal `current_generation`. The error reports `expected` and `actual`.
+- **F7 — Idempotency and immutability:** Repeated lineage recording for the same `(root_work_item, derivation_run_id)` resolves to the same logical lineage record. Existing artifacts and evidence from previous runs are not overwritten or mutated.
+
+### Consequences for E
+
+E uses `MemoryCompiler::recompile` as a continuation of the root work obligation. The implementation reuses the original AcceptedEvent, receipt identity, root ProducerWorkItemId and producer admission.
+
+E creates a new DerivationRunId and immutable output artifact/version identities for each new run. It records RecompileLineage using the composite root-work/run key. It does not create another producer_work row, a child admission, or a new acceptance record.
+
+E validates source membership, scope equality, dependency closure and the local fence generation before accepting the recompile operation. A failed validation returns the corresponding CompilerError and does not authorize bypassing the root barrier.
+
+The local fence generation is not an external authority token. External D barrier state, ForgetFence installation and I authorization decisions remain subject to their respective authoritative contracts.
+
+The existing `compile()` signature and behavior remain unchanged. The recompile implementation is covered by the `memory-compiler` crate test suite; the recorded verification result is 159 passed and 0 failed.
+
+### Consequences for D
+
+D's barrier accounting continues to use the root ProducerWorkItemId as the unique identity of the logical work obligation. A new DerivationRunId does not create a second producer admission or remove the root obligation from barrier accounting.
+
+D must account for all outputs and attempts associated with the root work item before accepting terminal completion. Recompile does not independently close, replace or reset the root barrier membership.
+
+No new D registration operation, child ProducerWorkItemId, ProducerRegistrationReceipt or AcceptedReceipt is implied by this E implementation.
+
+If a future D contract explicitly requires a child representation, the child must remain linked to the root ProducerWorkItemId, and the root identity must remain the barrier identity. Such a future requirement must be explicitly specified by D; it must not be inferred from the existence of a new DerivationRunId.
+
+### Superseded wording
+
+The following earlier statements are superseded:
+
+- "Whether a distinct child ProducerWorkItemId is required remains OPEN-RECOMPILE-01."
+- "Exact recompile child identity" as an unresolved item in the OPEN register.
+- "Explicit linked child/re-admission identity for recompile and barrier accounting" as an unresolved D/E decision.
+- "Exact linked child/re-admission identity rule for recompile and whether a distinct ProducerWorkItemId is required" as an unresolved issue.
+- "OPEN-RECOMPILE-01 governs child WorkItem re-admission."
+
+The replacement rule is definitive: recompile reuses the root ProducerWorkItemId and original admission; it creates a new DerivationRunId and immutable output lineage; it creates no independent child ProducerWorkItemId, producer_work row or acceptance record. OPEN-RECOMPILE-01 is CLOSED as NO.

@@ -208,7 +208,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 | Duplicate key + different semantic digest | Idempotency conflict; original record unchanged | No new compile or canonical effect |
 | Duplicate arrives while receipt commit outcome unknown | Resolve by same key/digest; do not create a second key | Hold dispatch until resolution |
 | Duplicate after compilation started/completed | Return original receipt plus current evidence references/status | Do not implicitly rerun compile |
-| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration shape remains OPEN | New run only; no new AcceptedReceipt |
+| Explicit recompile | New DerivationRunId linked to original source, AcceptedEvent, receipt and compile intent; reuse root ProducerWorkItemId; current authorization/fence checks; idempotent RecompileLineage | New immutable run and artifact version only; no new AcceptedReceipt, producer_work row, producer admission or child ProducerWorkItemId. Root WorkItemId remains the sole barrier identity. OPEN-RECOMPILE-01 is CLOSED as NO. |
 | Replay after Forget | Policy-safe suppress/reject; do not reconstruct payload or derivative; keep audit metadata non-reconstructive | No visibility or resurrection |
 | Receipt tombstone retained after payload expiry/Forget | Return only policy-safe non-content status if authorized | Never recreate Event bytes or compile intent |
 
@@ -236,7 +236,7 @@ E persists the D-issued CanonicalCommitCursor unchanged as one global sequence p
 - OPEN-REC-02: canonical semantic digest algorithm/canonicalization version and B/H typed identity/scope serialization.
 - OPEN-REC-03: idempotency/tombstone retention horizon and post-Forget disclosure-safe response policy (I-owned).
 - OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
-- OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
+- OPEN-REC-05: CLOSED by the OPEN-RECOMPILE-01 Phase 3.6 closure. Recompile reuses the root ProducerWorkItemId and original producer admission; no independent child ProducerWorkItemId, producer_work row or new acceptance record is required. A future D-explicit child representation must preserve the root ProducerWorkItemId as its barrier identity.
 
 
 
@@ -295,7 +295,7 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 - Unknown receipt commit is resolved using the same namespace/key/digest; do not mint a new key, return optimistic success or dispatch duplicate work.
 - Receipt lookup is authorization-checked; another Principal cannot enumerate receipt existence or payload metadata.
 - Outbox/DLQ replay preserves EventRef, CompileIntentId and ProducerWorkItemId; AttemptId changes only for a new execution. Replay after Forget is reauthorized and re-fenced; it cannot reconstruct forgotten payload.
-- Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and OPEN-RECOMPILE-01 governs child WorkItem re-admission.
+- Recompile is not duplicate Accepted submission: it reuses the original AcceptedEvent, receipt_id, root ProducerWorkItemId and producer admission; creates a new linked DerivationRunId and immutable artifact/version; records idempotent RecompileLineage keyed by (root_work_item, derivation_run_id); and creates no new AcceptedReceipt, producer_work row or child ProducerWorkItemId. The root WorkItemId remains the sole barrier identity. OPEN-RECOMPILE-01 is CLOSED as NO by the Phase 3.6 addendum.
 - Lost D registration/dependency/publication/terminal ACKs use the original operation ID/digest. UNKNOWN keeps artifact private and work barrier-open.
 
 Canonical digest profile, typed identity serialization, retention horizon and post-Forget receipt disclosure remain OPEN with B/H/I/Storage. No wire schema or retention duration is frozen.
@@ -370,7 +370,7 @@ Same identity + same digest returns the original immutable receipt/outcome. Same
 | Duplicate attempt | Enforce attempt/lease epoch and one active publication identity; stale attempt is rejected at final gate | No double publication |
 | DLQ replay | Same WorkItemId, new AttemptId/LeaseId; fresh auth/fence checks and same D registration | DLQ remains barrier-open until terminal receipt |
 | Outbox replay | At-least-once dispatch using stable outbox event/operation identity; resolve D receipt before action | No duplicate logical work |
-| Recompile | Same WorkItemId and original source lineage; new DerivationRunId and immutable artifact version; current auth/fence checks | Cannot reset fence applicability or receipt stage |
+| Recompile | Same root WorkItemId and original source lineage; original AcceptedEvent and receipt_id; new DerivationRunId and immutable artifact version; idempotent RecompileLineage; current authorization/fence checks | No new acceptance, producer admission, producer_work row or child WorkItemId; root WorkItemId remains the sole barrier identity; cannot reset fence applicability or receipt stage |
 | Dependency partial commit | Resolve same DependencyRegistrationId/digest; finish complete set or quarantine | No partial visibility |
 | Canonical commit ACK lost | Resolve same D canonical operation ID/digest | Never issue a second canonical mutation |
 | Publication ACK lost | Resolve same PublicationOperationId/digest; distinguish committed/aborted/unknown | Unknown remains private; committed returns original PublicationReceipt |

@@ -429,7 +429,6 @@ D 当前规范文件 03-memory-brain/forget-fence-operation-and-publication-gate
 | OPEN-STORAGE-01 | 具名的 Storage 所有者与已验证的事务/CAS/可串行化/隐藏准备实现；栅栏到可见性的共享线性化、持久性、故障切换、副本/读取与恢复保证 | Storage + D/E |
 | OPEN-I-AUTH-01 | 在最终发布边界处，当前 I PermissionEpoch 与授权决策的新鲜度/撤销证明 | I + D/E |
 | OPEN-REGISTRY-GLOBAL-01 | 将 I 的 ProducerDomainInventoryEpoch 与 A/模块清单同 D 的 ProducerRegistryVersion/ProducerRegistrationHighWater 对账；证明全局封闭世界完整性 | I/A + D/E/H |
-| OPEN-RECOMPILE-01 | 重编译与屏障结算所需的显式关联子项/再准入身份 | D/E |
 | OPEN-REC-01 | AcceptedReceipt + 载荷引用 + 幂等 + CompileIntent/outbox 事务/WAL 的持久性与崩溃恢复画像 | E + Storage |
 | OPEN-REC-02 | 规范语义摘要/规范化画像，以及 B/H 类型化身份/Scope 序列化 | E + B/H/I |
 | OPEN-REC-03 | 幂等/墓碑保留视野，以及 Forget 之后披露安全的回执查询 | I + E/Storage |

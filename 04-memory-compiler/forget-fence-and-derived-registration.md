@@ -401,8 +401,9 @@ This section supersedes the earlier OPEN-E/D-01 through OPEN-E/D-05 wording in �
 | OPEN-STORAGE-01 | Named accountable Storage/Consistency owner; chosen transaction/CAS/serializable protocol; durable hidden prepare/commit; replica/read consistency; crash/restore behavior; proof that fence installation serializes with visibility commit | Storage/Consistency owner unassigned in D review; semantic contract is not implementation evidence |
 | OPEN-I-AUTH-01 | I authoritative PermissionEpoch freshness/equality/decision lookup at final gate, decision validity and revocation propagation | I-owned; E cannot define policy semantics |
 | OPEN-REGISTRY-GLOBAL-01 | Reconcile D-local ProducerRegistryVersion/ProducerRegistrationHighWater with I's global producer/recipient inventory and A/module ownership registry; prove closed-world completeness | I/A + module owners; local D ledger alone does not prove global inventory completeness |
-| OPEN-RECOMPILE-01 | Exact linked child/re-admission identity rule for recompile and whether a distinct ProducerWorkItemId is required | D/E; D requires explicit linked child/re-admission decision but does not freeze E's run model |
 | OPEN-TEST-01 | Executable race/fault fixtures, storage fault injection, actual expected/observed outputs and owner sign-off | D/E/Storage + affected consumers; all matrices here remain design-only |
+
+OPEN-RECOMPILE-01 is CLOSED as NO by the Phase 3.6 Addendum in `compiler-state-and-producer-admission.md`. Recompile reuses the root ProducerWorkItemId and original producer admission, creates a new DerivationRunId and immutable artifact lineage, and does not require an independent child ProducerWorkItemId, another producer_work row or another acceptance record. The root ProducerWorkItemId remains the sole barrier identity. Any future D-explicit child representation must preserve that root barrier identity.
 
 The earlier phrases “exact fields”, “exact receipt/error schema”, “high-water type” and “serialization with InstallForgetFence” are no longer valid as statements that D's semantic contract is unspecified. D has specified the semantic fields and one-order race. What remains open is their callable transport/API realization, global inventory reconciliation and tested storage linearization. Do not invent D decisions to fill those implementation gaps.
 
@@ -440,8 +441,9 @@ Supporting operations: RegisterProducerClass (class enablement separate from wor
 | OPEN-STORAGE-01 | Named Storage owner; transaction/CAS/serializable or proven hidden-prepare protocol; read-after-commit, failover, replica and restore semantics; shared fence-to-visibility linearization evidence | Storage + D/E |
 | OPEN-I-AUTH-01 | I current PermissionEpoch/decision freshness and revocation proof at final gate | I + D/E |
 | OPEN-REGISTRY-GLOBAL-01 | Reconcile I ProducerDomainInventoryEpoch/A inventory with D ProducerRegistryVersion/ProducerRegistrationHighWater; prove closed-world completeness | I/A + D/E/H |
-| OPEN-RECOMPILE-01 | Linked child/re-admission identity and barrier accounting for recompile | D/E |
 | OPEN-TEST-01 | Executable fixtures, crash/failover injection, actual outputs and owner-reviewed evidence | D/E/Storage + consumers |
+
+OPEN-RECOMPILE-01 is CLOSED as NO by the Phase 3.6 Addendum in `compiler-state-and-producer-admission.md`. Recompile retains the root ProducerWorkItemId as the sole barrier identity and creates no independent child ProducerWorkItemId or new producer admission.
 
 These do not reopen D's semantic operation fields/errors/linearization; they are transport, identity, global inventory, Storage realization and verification gaps.
 

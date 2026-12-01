@@ -429,7 +429,6 @@ This section is the current E-side status record. Historical entries above remai
 | OPEN-STORAGE-01 | Named Storage owner and validated transaction/CAS/serializable/hidden-prepare realization; fence-to-visibility shared linearization, durability, failover, replica/read and restore guarantees | Storage + D/E |
 | OPEN-I-AUTH-01 | Current I PermissionEpoch and authorization decision freshness/revocation proof at final publication boundary | I + D/E |
 | OPEN-REGISTRY-GLOBAL-01 | Reconcile I ProducerDomainInventoryEpoch and A/module inventory with D ProducerRegistryVersion/ProducerRegistrationHighWater; prove global closed-world completeness | I/A + D/E/H |
-| OPEN-RECOMPILE-01 | Explicit linked child/re-admission identity for recompile and barrier accounting | D/E |
 | OPEN-REC-01 | AcceptedReceipt + payload ref + idempotency + CompileIntent/outbox transaction/WAL durability and crash-recovery profile | E + Storage |
 | OPEN-REC-02 | Canonical semantic digest/canonicalization profile and B/H typed identity/Scope serialization | E + B/H/I |
 | OPEN-REC-03 | Idempotency/tombstone retention horizon and disclosure-safe post-Forget receipt lookup | I + E/Storage |

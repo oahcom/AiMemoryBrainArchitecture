@@ -233,7 +233,7 @@ E 原样保存 D 签发的 CanonicalCommitCursor：每个 Canonical Memory Autho
 - OPEN-REC-02：Canonical Semantic Digest 算法/规范化版本，以及 B/H Typed Identity/Scope Serialization。
 - OPEN-REC-03：Idempotency/Tombstone 保留期限和 Forget 后安全披露策略（I 拥有）。
 - OPEN-REC-04：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
-- OPEN-REC-05：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
+- OPEN-REC-05：已由 OPEN-RECOMPILE-01 Phase 3.6 Closure 关闭。Recompile 复用 Root ProducerWorkItemId 和原始 Producer Admission；不要求独立 Child ProducerWorkItemId、producer_work 行或新的 Acceptance Record。未来任何由 D 明确要求的 Child 表示都必须保留 Root ProducerWorkItemId 作为 Barrier Identity。
 
 ## Phase 3.5 补充 — Producer Ledger Receipt 类型
 
@@ -283,7 +283,7 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 - Receipt Commit 未知时使用相同 Namespace/Key/Digest 解析；不得创建新 Key、乐观返回成功或 Dispatch 重复 Work。
 - Receipt Lookup 必须授权；其他 Principal 不能枚举 Receipt 是否存在。
 - Outbox/DLQ Replay 保留 EventRef、CompileIntentId 和 ProducerWorkItemId；只有新执行才改变 AttemptId。Forget 后 Replay 必须重新授权/检查 Fence，不能重建已遗忘 Payload。
-- Recompile 不等于重复 Accepted Submission：使用新的关联 DerivationRunId，不产生新 AcceptedReceipt；OPEN-RECOMPILE-01 管理子 WorkItem 重新 Admission。
+- Recompile 不属于重复 Accepted Submission：它复用原始 AcceptedEvent、receipt_id、Root ProducerWorkItemId 和 Producer Admission；创建新的关联 DerivationRunId 与不可变 Artifact/Version；按 `(root_work_item, derivation_run_id)` 记录幂等 RecompileLineage；不创建新的 AcceptedReceipt、producer_work 行或 Child ProducerWorkItemId。Root WorkItemId 始终是唯一 Barrier Identity。OPEN-RECOMPILE-01 已由 Phase 3.6 Addendum 裁决为 NO 并关闭。
 - D Registration/Dependency/Publication/Terminal ACK 丢失时，使用原 Operation ID/Digest。UNKNOWN 意味着 Artifact 保持 Private 且 Barrier 保持打开。
 
 Canonical Digest Profile、Typed Identity Serialization、Retention Horizon 和 Forget 后 Receipt 安全披露仍由 B/H/I/Storage 决定，当前 OPEN。没有任何 Wire Schema 或保留期限被冻结。
@@ -354,7 +354,7 @@ Canonical Digest Profile、Typed Identity Serialization、Retention Horizon 和 
 | 重复 Attempt | 强制 Attempt/Lease Epoch 和唯一活动 Publication Identity；最终 Gate 拒绝过期 Attempt | 不得重复发布 |
 | DLQ Replay | 同 WorkItemId、新 AttemptId/LeaseId；重新 Auth/Fence 检查并使用同一 D Registration | Terminal Receipt 前 DLQ 保持 Barrier-open |
 | Outbox Replay | 使用稳定 Outbox Event/Operation Identity At-least-once Dispatch；动作前解析 D Receipt | 不产生重复逻辑 Work |
-| Recompile | 相同 WorkItemId 和原 Source Lineage；新 DerivationRunId/不可变 Artifact Version；当前 Auth/Fence 检查 | 不得重置 Fence Applicability 或 Receipt Stage |
+| Recompile | 相同 Root WorkItemId 和原始 Source Lineage；原始 AcceptedEvent 与 receipt_id；新的 DerivationRunId 和不可变 Artifact Version；幂等 RecompileLineage；当前 Authorization/Fence 检查 | 不创建新的 Acceptance、Producer Admission、producer_work 行或 Child WorkItemId；Root WorkItemId 始终是唯一 Barrier Identity；不能重置 Fence Applicability 或 Receipt Stage |
 | Dependency 部分提交 | 解析相同 DependencyRegistrationId/Digest；完成完整集合或隔离 | 不得部分可见 |
 | Canonical Commit ACK 丢失 | 解析相同 D Canonical Operation ID/Digest | 绝不发起第二次 Canonical Mutation |
 | Publication ACK 丢失 | 解析相同 PublicationOperationId/Digest；区分 Committed/Aborted/Unknown | Unknown 保持 Private；Committed 返回原 PublicationReceipt |

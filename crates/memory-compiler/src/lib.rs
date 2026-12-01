@@ -152,6 +152,18 @@ pub enum CompilerError {
     IllegalStateTransition,
     LeaseExpired,
     AdmissionStoreFailure,
+    /// The local E-side fence or protocol observation is stale.
+    /// This does not assert external D/I authority.
+    StaleAuthorizationOrFence {
+        expected: u64,
+        actual: u64,
+    },
+    /// The recompile source event is not part of the root producer request.
+    RecompileSourceMismatch,
+    /// The recompile scope set differs from the root producer scope set.
+    RecompileScopeMismatch,
+    /// The supplied AcceptedEvent does not carry the original accepted receipt.
+    RecompileReceiptMismatch,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
     #[cfg(feature = "sqlite")]
@@ -671,8 +683,86 @@ impl PublicationGate {
 pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerError {
     match error {
         admission::AdmissionError::NotFound => CompilerError::MissingProducerAdmission,
+        admission::AdmissionError::StaleFence { expected, actual }
+        | admission::AdmissionError::StaleProtocol { expected, actual } => {
+            CompilerError::StaleAuthorizationOrFence { expected, actual }
+        }
         _ => CompilerError::AdmissionStoreFailure,
     }
+}
+
+/// Explicit request to recompile an already accepted source event.
+///
+/// Recompilation reuses the original root ProducerWorkItemId and AcceptedEvent.
+/// It does not register producer work or issue another AcceptedReceipt.
+#[cfg(feature = "sqlite")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecompileRequest {
+    pub event: AcceptedEvent,
+    pub staging: StagingInput,
+    pub lease: WorkerLease,
+    pub current_generation: u64,
+    pub root_work_item: ProducerWorkItemId,
+    pub derivation_run_id: OpaqueId,
+}
+
+/// Result of an explicit recompile.
+///
+/// `child_work_item` is always `None`: the root ProducerWorkItemId remains the
+/// unique barrier identity. If a future D contract requires a child work item,
+/// it MUST preserve the root work item as the barrier identity.
+#[cfg(feature = "sqlite")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecompileOutcome {
+    pub published: PublishedDerivative,
+    pub lineage: admission::RecompileLineage,
+    pub child_work_item: Option<ProducerWorkItemId>,
+}
+
+#[cfg(feature = "sqlite")]
+fn canonical_scope_set(
+    scopes: &[memory_domain::ScopeRef],
+) -> Result<Vec<String>, CompilerError> {
+    let mut values = scopes
+        .iter()
+        .map(|scope| serde_json::to_string(scope).map_err(|_| CompilerError::AdmissionStoreFailure))
+        .collect::<Result<Vec<_>, _>>()?;
+    values.sort();
+    values.dedup();
+    Ok(values)
+}
+
+#[cfg(feature = "sqlite")]
+fn recompile_linkage_digest(
+    root: &OpaqueId,
+    intent: &OpaqueId,
+    sources: &[OpaqueId],
+    scopes: &[memory_domain::ScopeRef],
+    run: &OpaqueId,
+    artifact_ref: &OpaqueId,
+    artifact_version: &OpaqueId,
+) -> Result<String, CompilerError> {
+    let mut source_values = sources
+        .iter()
+        .map(|value| value.as_str().to_owned())
+        .collect::<Vec<_>>();
+    source_values.sort();
+    source_values.dedup();
+
+    let scope_values = canonical_scope_set(scopes)?;
+
+    let canonical = serde_json::to_vec(&(
+        root.as_str(),
+        intent.as_str(),
+        source_values,
+        &scope_values,
+        run.as_str(),
+        artifact_ref.as_str(),
+        artifact_version.as_str(),
+    ))
+    .map_err(|_| CompilerError::AdmissionStoreFailure)?;
+
+    Ok(format!("sha256:{:x}", Sha256::digest(&canonical)))
 }
 
 /// Reference pipeline: five explicit typed stages.
@@ -823,6 +913,168 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             return Err(CompilerError::PublicationSuppressed);
         }
         Ok(gated)
+    }
+
+    /// Explicit recompile of an already accepted source event.
+    ///
+    /// The root ProducerWorkItemId remains the unique barrier identity. This
+    /// adds a new DerivationRunId with an immutable lineage record, re-runs the
+    /// local E-side fence observation and the existing compile pipeline, and
+    /// creates no producer work row and no AcceptedReceipt.
+    ///
+    /// The fence check here is a local reference gate, not evidence of external
+    /// D or I authority; the injected PublicationAuthority still supplies the
+    /// external proof.
+    #[cfg(feature = "sqlite")]
+    pub fn recompile(
+        &mut self,
+        request: RecompileRequest,
+    ) -> Result<RecompileOutcome, CompilerError> {
+        let RecompileRequest {
+            event,
+            staging,
+            lease,
+            current_generation,
+            root_work_item,
+            derivation_run_id,
+        } = request;
+
+        let root = root_work_item.as_opaque_id();
+
+        let root_receipt = self
+            .admission
+            .producer_receipt(root)
+            .map_err(map_admission_error)?;
+
+        if root_receipt.disposition != admission::RegistrationDisposition::Accepted {
+            return Err(CompilerError::MissingProducerAdmission);
+        }
+
+        let root_request = self
+            .admission
+            .producer_request(root)
+            .map_err(map_admission_error)?;
+
+        // The original accepted receipt must be reused exactly.
+        if event.receipt_id.0 != root_receipt.receipt_id.as_str() {
+            return Err(CompilerError::RecompileReceiptMismatch);
+        }
+
+        // The source event must belong to the original producer request.
+        if !root_request
+            .source_refs
+            .iter()
+            .any(|source| source.as_str() == event.event_id.0)
+        {
+            return Err(CompilerError::RecompileSourceMismatch);
+        }
+
+        // The compile intent is the original producer operation_id.
+        if root_request.operation_id.as_str().trim().is_empty() {
+            return Err(CompilerError::MissingCompileIntent);
+        }
+
+        let artifact_ref = OpaqueId::new(staging.derivative_id.0.clone())
+            .map_err(|_| CompilerError::InvalidIdentity)?;
+
+        let artifact_version = OpaqueId::new(staging.publication_id.0.clone())
+            .map_err(|_| CompilerError::InvalidIdentity)?;
+
+        let dependency_entries = self
+            .admission
+            .dependency_entries_for(&artifact_ref, &artifact_version, root)
+            .map_err(map_admission_error)?;
+
+        if dependency_entries.is_empty()
+            || dependency_entries.iter().any(|(dependency, _)| {
+                dependency.producer_work_item_id != *root
+                    || dependency.derivation_run_id != derivation_run_id
+            })
+        {
+            return Err(CompilerError::IncompleteDependencyClosure);
+        }
+
+        // Scope equality is set equality, not vector ordering.
+        let root_scopes = canonical_scope_set(&root_request.scope_refs)?;
+
+        if dependency_entries.iter().any(|(dependency, _)| {
+            canonical_scope_set(&dependency.scope_refs)
+                .map(|scopes| scopes != root_scopes)
+                .unwrap_or(true)
+        }) {
+            return Err(CompilerError::RecompileScopeMismatch);
+        }
+
+        // Validate the caller's staging event against the accepted source.
+        if staging.normalized.event_id != event.event_id {
+            return Err(CompilerError::RecompileSourceMismatch);
+        }
+
+        // A new run must have a complete dependency set whose every edge
+        // carries exactly the requested DerivationRunId.
+        if !self
+            .admission
+            .dependencies_complete(&artifact_ref, &artifact_version)
+            .map_err(map_admission_error)?
+        {
+            return Err(CompilerError::IncompleteDependencyClosure);
+        }
+
+        // Re-observe the local E-side fence before recording lineage.
+        let fence = self.admission.observe_fence().map_err(map_admission_error)?;
+
+        if fence.fence_generation != current_generation {
+            return Err(CompilerError::StaleAuthorizationOrFence {
+                expected: current_generation,
+                actual: fence.fence_generation,
+            });
+        }
+
+        let linkage_digest = recompile_linkage_digest(
+            root,
+            &root_request.operation_id,
+            &root_request.source_refs,
+            &root_request.scope_refs,
+            &derivation_run_id,
+            &artifact_ref,
+            &artifact_version,
+        )?;
+
+        // Immutable, idempotent lineage. No producer work or AcceptedReceipt
+        // is created by this operation.
+        self.admission
+            .record_recompile_lineage(admission::RecompileLineageRequest {
+                root_work_item: root.clone(),
+                original_compile_intent_id: root_request.operation_id.clone(),
+                original_source_refs: root_request.source_refs.clone(),
+                original_scope_refs: root_request.scope_refs.clone(),
+                derivation_run_id: derivation_run_id.clone(),
+                artifact_ref,
+                artifact_version,
+                linkage_digest,
+            })
+            .map_err(map_admission_error)?;
+
+        // Reuse the existing compile pipeline and its current authorization,
+        // lease, dependency and final-publication checks. compile() is unchanged.
+        let published = self.compile(
+            event,
+            staging,
+            lease,
+            current_generation,
+            &root_work_item,
+        )?;
+
+        let lineage = self
+            .admission
+            .recompile_lineage(root, &derivation_run_id)
+            .map_err(map_admission_error)?;
+
+        Ok(RecompileOutcome {
+            published,
+            lineage,
+            child_work_item: None,
+        })
     }
 
     /// §6.3 recovery entry point.
