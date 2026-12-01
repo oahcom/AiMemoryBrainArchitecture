@@ -1,0 +1,11 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T061232Z-955b63bb8181
+work_item_id: AID-2026-466
+actor: oahcom
+created_at: '2026-12-01T06:12:32Z'
+reason: 'SALVAGE carrier: 1818 was closed by the Owner SALVAGE ruling; this branch
+  carries the migration on current main'
+related_pr: 1881
+claim_ref_sha: 0230fbeee04b2486e90987acbbdb95327f69abb9
+repository: oahcom/AiMemoryBrainArchitecture
