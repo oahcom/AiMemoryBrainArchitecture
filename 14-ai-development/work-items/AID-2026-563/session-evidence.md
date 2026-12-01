@@ -26,6 +26,38 @@ DOC / GOVERNANCE cleanup. Remove the pre-renumber work-item title residue
 (`AID-2026-518`) from the executed prompt snapshot of AID-2026-543 and
 re-synchronize the recorded prompt identity.
 
+## Actual AI input
+
+Correct the pre-renumber work-item title residue in the executed prompt
+snapshot of AID-2026-543. The snapshot currently identifies the work item as
+AID-2026-518 even though its directory and manifest identify AID-2026-543.
+
+Change only the stale work-item identifier in the snapshot title, preserve
+all other snapshot bytes, and synchronize the corresponding manifest and
+session-evidence prompt identity fields.
+
+The correction must preserve the original byte length and must not claim
+prompt provenance that has not been verified.
+
+## AI-visible output
+
+- Corrected the executed prompt snapshot title from AID-2026-518 to
+  AID-2026-543.
+- Preserved the snapshot byte length at 57,101 bytes.
+- Recorded corrected SHA-256:
+  `d8f13743f4ec14ed17c96f3112cc6ee9062dc18418d83473248f880c8cbccee3`.
+- Recorded corrected Git blob:
+  `1e8f710ae004ff1577942c7b481f47c52ee184f1`.
+- Updated the corresponding manifest and session-evidence prompt identity
+  fields.
+- `python scripts/check_document_management.py --require-changed 038d9ea500e5f45279acf9e01d2335eedbecba82`: PASS.
+- `python scripts/ci/check_manifest_blob_pins.py --commit <Head>`: PASS.
+- `python scripts/ci/check_repository_hygiene.py --base 038d9ea500e5f45279acf9e01d2335eedbecba82 --head <Head>`: PASS.
+- Work-item manifest schema findings matched the inherited origin/main
+  findings; no additional acceptance or exemption is asserted.
+- Independent exact-Head review, corrected-head CI and Owner acceptance
+  remain unasserted.
+
 ## Origin of this work item
 
 PR #1864 was merged into `main` as `fbf3b5076438861f20771a2022d7e5f226f276b2`
