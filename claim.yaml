@@ -1,0 +1,7 @@
+schema_version: 1
+work_item_id: AID-2026-814
+status: CLAIMED
+branch: work/compiler-evidence-scope
+owner: ai-agent
+created_at: "2026-12-01T16:32:00Z"
+title: "Require matching scopes before evidence can attach in memory-compiler"
