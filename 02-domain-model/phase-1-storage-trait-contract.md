@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "45af5aabaebc8da9f7d1183c96ec2873ff4acf96f26fe7135e1cd391739c7dbc"
+        value: "c4714731169e704a25f6a3557eee0349dbf026ac97fa55ddaec1ce9454415d82"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -42,7 +42,7 @@ document_metadata:
 ---
 # Phase 1 Storage Trait Contract
 
-Status: DECIDED (per reviews/integration/pillar-a-bdei-joint-signoff.md)
+Status: DECIDED (per 14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md)
 
 ## Purpose
 

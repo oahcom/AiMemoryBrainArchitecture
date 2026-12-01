@@ -21,7 +21,7 @@ STATUS_FILES = {
     "phase-1-storage-trait-contract.md",
     "forget-fence-and-completion-contract.md",
 }
-SIGNOFF = "DECIDED (per reviews/integration/pillar-a-bdei-joint-signoff.md)"
+SIGNOFF = "DECIDED (per 14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md)"
 
 FRONTMATTER_RULES = (
     (r"^(\s*decision_status:\s*)Draft(\s*(?:#.*)?)$", r"\1DECIDED\2"),

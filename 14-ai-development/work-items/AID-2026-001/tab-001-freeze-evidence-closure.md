@@ -5,7 +5,7 @@
 - Baseline commit: `32525ce6a`
 - Architecture contract: TAB-001
 - Persistence decision: TEC-006
-- Evidence manifest: `reviews/integration/tab-001-evidence-manifest.md`
+- Evidence manifest: `14-ai-development/work-items/AID-2026-001/tab-001-evidence-manifest.md`
 
 ## Scope
 
@@ -15,5 +15,5 @@ It maps TAB-G1 through TAB-G5 to their corresponding contract, persistence, API/
 
 ## Ownership
 
-- Owner B / D / E / Storage / I: `reviews/integration/pillar-a-bdei-joint-signoff.md`
-- Owner F / G / H: `reviews/integration/pillar-a-fgh-joint-signoff.md`
+- Owner B / D / E / Storage / I: `14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md`
+- Owner F / G / H: `14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md`

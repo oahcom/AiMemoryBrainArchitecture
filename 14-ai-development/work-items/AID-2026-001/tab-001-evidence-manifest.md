@@ -13,8 +13,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-04"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-05": {
@@ -26,8 +26,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-05"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-06": {
@@ -39,8 +39,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-06"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-07": {
@@ -52,8 +52,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-07"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-08": {
@@ -65,8 +65,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-08"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-09": {
@@ -78,8 +78,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-09"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-10": {
@@ -91,8 +91,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-10"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-11": {
@@ -104,8 +104,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-11"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-12": {
@@ -117,8 +117,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-12"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-13": {
@@ -130,8 +130,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-13"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-14": {
@@ -143,8 +143,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-14"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-15": {
@@ -156,8 +156,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-15"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-16": {
@@ -169,8 +169,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-16"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-17": {
@@ -182,8 +182,8 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-17"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     },
     "SC-18": {
@@ -195,50 +195,50 @@
       ],
       "references": ["TAB-001", "TEC-006", "SC-18"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-bdei-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
       }
     }
   },
   "gates": {
     "TAB-G1": {
-      "evidence_files": ["reviews/integration/pillar-a-bdei-joint-signoff.md"],
+      "evidence_files": ["14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"],
       "references": ["TAB-001", "TAB-G1"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
       }
     },
     "TAB-G2": {
       "evidence_files": ["crates/memory-storage-sqlite/src/lib.rs"],
       "references": ["TAB-001", "TEC-006", "TAB-G2"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
       }
     },
     "TAB-G3": {
       "evidence_files": ["crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"],
       "references": ["TAB-001", "TAB-G3"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
       }
     },
     "TAB-G4": {
       "evidence_files": ["crates/memory-storage-sqlite/src/authoritative_fence.rs"],
       "references": ["TAB-001", "TAB-G4"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
       }
     },
     "TAB-G5": {
-      "evidence_files": ["reviews/integration/pillar-a-fgh-joint-signoff.md"],
+      "evidence_files": ["14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"],
       "references": ["TAB-001", "TAB-G5"],
       "owner_signoffs": {
-        "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-        "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+        "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+        "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
       }
     }
   },
@@ -250,20 +250,20 @@
     ],
     "references": ["TEC-006", "TAB-001"],
     "owner_signoffs": {
-      "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-      "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+      "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+      "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
     }
   },
   "release": {
     "evidence_files": [
       "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs",
-      "reviews/integration/pillar-a-bdei-joint-signoff.md",
-      "reviews/integration/pillar-a-fgh-joint-signoff.md"
+      "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+      "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
     ],
     "references": ["TAB-001", "TAB-G5", "TEC-006", "release-freeze"],
     "owner_signoffs": {
-      "D": "reviews/integration/pillar-a-bdei-joint-signoff.md",
-      "I": "reviews/integration/pillar-a-fgh-joint-signoff.md"
+      "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
+      "I": "14-ai-development/work-items/AID-2026-001/pillar-a-fgh-joint-signoff.md"
     }
   }
 }

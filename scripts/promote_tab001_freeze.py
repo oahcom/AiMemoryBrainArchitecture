@@ -272,7 +272,7 @@ def write_atomically(changes: dict[Path, str]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=ROOT_DEFAULT)
-    parser.add_argument("--manifest", type=Path, default=Path("reviews/integration/tab-001-evidence-manifest.md"))
+    parser.add_argument("--manifest", type=Path, default=Path("14-ai-development/work-items/AID-2026-001/tab-001-evidence-manifest.md"))
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
 
