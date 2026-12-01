@@ -19,6 +19,52 @@ prompt_sha256: "9200a63f2589738c2d1d79d8be062e98ccf91d941eec3d95e81fee988076b196
 prompt_file_blob_sha: "32ff30d73e64d3576e4160315cd42614143868ab"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Establish D as the sole issuer of logical Fence generation and commit
+    cursor, establish I as the sole issuer of PermissionEpoch, and prevent
+    SQLite storage from independently minting logical sequences. Integrate
+    authoritative Forget Fence validation into canonical storage operations
+    and provide executable E2E-VS-01 vertical-slice coverage.
+  in_scope:
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+  out_of_scope:
+    - "Changing legacy compatibility APIs"
+    - "Introducing a second authoritative Fence issuer"
+    - "Weakening canonical storage enforcement"
+    - "Disabling or relaxing CI gates"
+  contract:
+    - "D remains the sole issuer of logical Fence generation and commit cursor."
+    - "I remains the sole issuer of PermissionEpoch."
+    - "SQLite storage must not independently mint logical sequences."
+    - "Authoritative Fence projection rejects regressions and conflicting authority."
+    - "Canonical reads, mutations, and idempotency gates enforce authoritative Fence state."
+    - "E2E-VS-01 exercises the canonical vertical slice."
+
+evidence:
+  - type: registration
+    description: "Work item registration and implementation scope recorded in this manifest."
+    verification_status: VERIFIED
+  - type: implementation
+    description: "Implementation evidence is represented by the authoritative Fence modules and vertical-slice integration test."
+    verification_status: Unverified
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-550/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-550/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: evidence
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -40,3 +86,25 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented authoritative Forget Fence projection modules in the
+    event-store and canonical storage crates. Integrated authoritative
+    storage enforcement and added E2E-VS-01 vertical-slice integration
+    coverage. Existing compatibility APIs and CI enforcement were not
+    weakened.
+  files_changed:
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+  tests:
+    - "cargo test -p memory-event-store-sqlite"
+    - "cargo test -p memory-storage-sqlite"
+    - "cargo test -p brain-cli --test e2e_vs_01_vertical_slice"
+    - "cargo test --workspace"
+    - "cargo clippy --workspace --all-targets -- -D warnings"
+    - "cargo fmt --all -- --check"

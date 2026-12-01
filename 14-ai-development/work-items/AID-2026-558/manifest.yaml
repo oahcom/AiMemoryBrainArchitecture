@@ -1,0 +1,116 @@
+work_item_id: AID-2026-558
+title: "Repair manifest schema compliance and correct historical required-context inventory intervals"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Repairs two existing CI failures by completing the newly introduced work-item manifest and correcting historical required-context applicability without weakening required checks or modifying the shrink-only red-required-merges baseline."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced governance remediation; executor performs mechanical application and verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b04689335aaf26518bf5cedfe7203e790a8bfd11"
+tracking_issue: "#1932"
+
+scope:
+  objective: >-
+    Restore the two red main-branch checks by completing AID-2026-550's
+    required manifest schema and correcting the effective historical
+    intervals of the main required-context inventory.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/work-items/AID-2026-558/"
+  out_of_scope:
+    - "Changing AID-2026-550/prompt-v1.md"
+    - "Changing prompt digest or Git blob pins"
+    - "Adding historical red findings to the shrink-only baseline"
+    - "Changing check_red_required_merges.py"
+    - "Changing check_required_context_drift.py"
+    - "Changing the Prompt-to-commit trace ratchet"
+  contract:
+    - "AID-2026-550 contains all required top-level manifest keys."
+    - "All documentation paths exist in the target Git tree."
+    - "At least one documentation path is outside work-items."
+    - "The historical inventory intervals do not overlap."
+    - "Exactly one inventory entry has effective_until null."
+    - "The current open-ended inventory equals live protection."
+    - "Historical merges are evaluated against their contemporaneous context set."
+    - "The shrink-only red-required-merges baseline is unchanged."
+
+evidence:
+  - type: registration
+    description: "The remediation scope and historical inventory evidence are recorded in this work item."
+    verification_status: VERIFIED
+  - type: verification
+    description: "Actual executor command output, CI run references, and negative-control evidence must be appended after execution."
+    verification_status: Unverified
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-558/evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: implementation
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: reference
+  - path: "scripts/ci/check_required_context_drift.py"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1932"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    executed_prompt_sha256: "946baa0c8236c33cc9cd91b61705db0070e03f4e2f854086684d96d2608b2f9c"
+    executed_prompt_bytes: 2281
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+prompt_sha256: "946baa0c8236c33cc9cd91b61705db0070e03f4e2f854086684d96d2608b2f9c"
+prompt_file_blob_sha: "3fa63115852c6742ffc7b4b568fd0b8e032d7880"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced governance remediation; executor performs mechanical application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Completed the required top-level blocks in AID-2026-550 and introduced
+    historical effective intervals in the main required-context inventory.
+    The red-required-merges decision logic, shrink-only baseline, and
+    Prompt-to-commit trace ratchet remain unchanged.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/work-items/AID-2026-558/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-558/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest test_check_work_item_manifest_schema"
+    - "python -m unittest test_check_red_required_merges"
+    - "python -m unittest test_check_required_context_drift"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline BASE_SHA"
+    - "python3 scripts/ci/check_required_context_drift.py --offline"
+    - "python3 scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
