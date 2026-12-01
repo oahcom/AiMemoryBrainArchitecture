@@ -3,10 +3,31 @@
 #[path = "unified_1_2_17_specs.rs"]
 pub mod specs;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::HashSet, error::Error, fmt};
 
 use specs::{AdditionalProperties, BranchSpec, PatternSpec, SchemaNode};
+
+/// Owner-specific currentness high-waters for the D authority.
+///
+/// Mirrors `$defs.ownerSpecificHighWatersD` of
+/// `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json`: exactly
+/// its eight `required` keys, in schema order, all opaque strings.
+/// `forget_fence_generation_high_water` is the D-authoritative Forget fence
+/// generation and stays distinct from `barrier_generation`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OwnerSpecificHighWatersD {
+    pub producer_registration_high_water: String,
+    pub work_item_high_water: String,
+    pub attempt_high_water: String,
+    pub barrier_generation: String,
+    pub barrier_root: String,
+    pub forget_fence_generation_high_water: String,
+    pub dependency_closure_cursor: String,
+    pub dependency_closure_root: String,
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Unified1217ValidationReport {
