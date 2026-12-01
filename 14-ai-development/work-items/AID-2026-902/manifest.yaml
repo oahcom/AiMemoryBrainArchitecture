@@ -1,0 +1,158 @@
+work_item_id: AID-2026-902
+title: "Register AI-assisted ScopeBinding documentation alignment and PR #2011 traceability"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work establishes retrospective Work Item registration and session
+  evidence for an existing documentation pull request. The underlying
+  documentation and its bilingual mirrors have already passed the reported
+  local documentation gates. This registration does not change normative
+  document content, authorization semantics, executable code, workflows,
+  branch protection, or CI configuration. The principal risk is inaccurate
+  attribution or prompt provenance, which is explicitly recorded as
+  unverified until independently established.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Establish complete Work Item registration, Issue linkage, prompt
+    snapshot documentation, and Session Evidence for the AI-assisted
+    documentation changes already carried by PR #2011. Preserve the
+    existing four changed paths and their exact technical content.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-902/"
+    - "14-ai-development/work-items/INDEX.md"
+    - "PR #2011 traceability header and per-Issue mapping table."
+    - "The tracking Issue and its initial AI-assisted work declaration."
+  out_of_scope:
+    - "Changing any of the four paths this pull request already carries."
+    - "Changing claim creation, claim validation, claim immutability, or claim-ledger semantics."
+    - "Changing GitHub Actions workflows, branch protection, required contexts, or CI configuration."
+    - "Changing normative ScopeBinding semantics or either bilingual mirror."
+    - "Claiming independent review, Owner approval, or final acceptance without evidence."
+  contract:
+    - >-
+      The Work Item MUST be registered as AID-2026-902 and associated
+      with PR #2011 and its tracking Issue.
+    - >-
+      The Issue MUST declare AI-assisted work and provide the exact
+      repository-relative Session Evidence reference.
+    - >-
+      The manifest MUST record the original PR head and base identities
+      without representing the registration commit as the original PR head.
+    - >-
+      The prompt snapshot MUST document the authorized task and its
+      provenance limitations. Its actual SHA-256, byte count, and
+      Git blob SHA MUST be calculated from persisted bytes, never guessed.
+    - >-
+      The session evidence MUST distinguish AI author-side output,
+      coordinator/operator application, and unverified original prompt
+      provenance.
+    - >-
+      The PR traceability header MUST identify this Work Item, branch,
+      AI-assisted status, tracking Issue, and Session Evidence reference.
+    - >-
+      The per-Issue mapping table MUST have exactly three columns:
+      Related Issue, Issue AI-assisted work, and Evidence refs for this Issue.
+    - >-
+      The four existing PR paths MUST remain unchanged by this registration.
+    - >-
+      No independent review, Owner approval, semantic-parity verdict,
+      merge, or final acceptance may be claimed without separate evidence.
+
+evidence: "14-ai-development/work-items/AID-2026-902/session-evidence.md"
+
+documentation:
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: AUTHOR
+    issue_refs:
+      - "#2059"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+    executed_prompt_sha256: e1346dced0f3db4f34fbbfe1bef6c8e8771710fdaf2934bd61232dad6782dc7c
+    executed_prompt_bytes: 5971
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-902/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+prompt_sha256: e1346dced0f3db4f34fbbfe1bef6c8e8771710fdaf2934bd61232dad6782dc7c
+prompt_file_blob_sha: 86b83bc93aee84196271d50a09c1613946e45acf
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identifier recorded; original prompt provenance not verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Retrospective Work Item registration and traceability documentation
+    for PR #2011. The original documentation change aligns the eight
+    ScopeBinding dimensions, required-dimension behavior, ownership and
+    applicability semantics, sharing boundaries, non-transferable
+    authorization decisions, cache validity, and fail-closed identity
+    and delegation behavior. The original four changed paths are not
+    modified by this registration. The PR reports successful local
+    bilingual, incremental GOV-DOC-002, link-integrity, source-pointer,
+    line-ending, and repository-hygiene checks. Independent review,
+    Owner approval, and final acceptance remain unrecorded.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-902/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-902/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS (historical PR report): python scripts/check_bilingual_docs.py
+      with BASE_SHA/HEAD_SHA and BILINGUAL-MANIFEST: COMPLETE;
+      4 changed paths inspected, 76 frozen baseline, 0 new gaps.
+    - >-
+      PASS (historical PR report): python scripts/check_document_management.py
+      --require-changed d448fd6f657c70e6748870745848e81989e65983;
+      incremental scan, no GOV-DOC-002 violations, 1274 classified.
+    - >-
+      PASS (historical PR report):
+      python scripts/ci/check_markdown_link_integrity.py --tree HEAD;
+      4 pre-existing dangling references unchanged.
+    - >-
+      PASS (historical PR report): python scripts/check_source_revision_pointers.py;
+      54 pointers, 0 stale; both mirrors carry root blob
+      e3724e0c0308ed9d8489fc686f67a31176af3cac.
+    - >-
+      PASS (historical PR report): python scripts/ci/check_line_endings.py;
+      2713 files, 0 violations.
+    - >-
+      PASS (historical PR report):
+      python scripts/ci/check_repository_hygiene.py
+      --base d448fd6f657c70e6748870745848e81989e65983
+      --head b06ede9db61206dbd16f1e11563420af6be84843;
+      review-contract finding set identical to base.
+    - >-
+      NOT_RECORDED: actual persisted prompt SHA-256, byte count,
+      and Git blob SHA; coordinator calculation required.
+    - >-
+      NOT_RECORDED: independent exact-Head review and Owner acceptance.
+    - >-
+      NOT_RECORDED: final merge outcome and post-merge verification.
