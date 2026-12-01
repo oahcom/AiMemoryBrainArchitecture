@@ -231,7 +231,7 @@ implementation:
     payload-dependency findings across 22 required contexts. The remaining
     findings are outside this work item's scope. No GitHub Actions execution,
     independent review, Owner acceptance, merge, or Issue closure is claimed.
-  pull_request: PENDING
+  pull_request: 1899
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_RUN
