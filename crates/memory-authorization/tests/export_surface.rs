@@ -167,3 +167,58 @@ fn exported_reason_codes_are_absent_from_the_root_and_scoped_to_their_domain() {
         Err(EpochRegistryError::UnknownDomain)
     );
 }
+
+#[test]
+fn exported_revocation_and_epoch_override_a_live_ttl() {
+    // canon §14: an unexpired TTL is not proof of authorization. The public
+    // boundary must refuse the decision while its expiry is still in the
+    // future as soon as an applicable revocation or an epoch advance exists.
+    let handle = RevocationHandle::new(
+        RevocationKind::Delegation,
+        OpaqueId::new("delegation-1").expect("valid id"),
+    );
+    let now = ts("2026-12-01T00:00:00Z");
+    let live_ttl = ts("2026-12-01T01:00:00Z");
+
+    let mut revoked = RevocationSnapshot::new(PermissionEpoch::new(2), PermissionEpoch::new(2));
+    revoked.insert(handle.clone(), RevocationState::Revoked);
+
+    assert_eq!(
+        evaluate_revocation(
+            &revoked,
+            PermissionEpoch::new(2),
+            &live_ttl,
+            &now,
+            std::slice::from_ref(&handle),
+        ),
+        Err(RevocationError::Revoked)
+    );
+
+    let mut advanced = RevocationSnapshot::new(PermissionEpoch::new(3), PermissionEpoch::new(3));
+    advanced.insert(handle.clone(), RevocationState::Active);
+
+    assert_eq!(
+        evaluate_revocation(
+            &advanced,
+            PermissionEpoch::new(2),
+            &live_ttl,
+            &now,
+            std::slice::from_ref(&handle),
+        ),
+        Err(RevocationError::EpochStale)
+    );
+
+    // A gap in the stream is uncertainty, not "no revocation".
+    advanced.set_epoch_gap(true);
+
+    assert_eq!(
+        evaluate_revocation(
+            &advanced,
+            PermissionEpoch::new(3),
+            &live_ttl,
+            &now,
+            std::slice::from_ref(&handle),
+        ),
+        Err(RevocationError::EpochGap)
+    );
+}

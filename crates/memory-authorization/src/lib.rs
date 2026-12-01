@@ -42,6 +42,9 @@ use std::sync::Mutex;
 // re-export, so its wire-code surface is intentionally unreachable from outside.
 #[allow(dead_code)]
 mod audit;
+// canon §14 stays crate-internal: O-4 grants no root re-export this round.
+#[allow(dead_code)]
+mod decision_cache;
 mod epoch_registry;
 mod forget_fence;
 mod obligation;
