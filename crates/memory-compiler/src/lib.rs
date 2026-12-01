@@ -11,6 +11,7 @@
 #[cfg(feature = "sqlite")]
 pub mod admission;
 pub mod evidence;
+pub mod pipeline;
 #[cfg(feature = "sqlite")]
 pub mod publication_authority;
 
