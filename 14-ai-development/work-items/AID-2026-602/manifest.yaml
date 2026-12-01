@@ -82,12 +82,12 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs:
       - "#1874"
-    implementing_ai_session: "chatgpt 6b0d9138-5a70-83ec-831a-ffcdd6679b6f (account acct5); coordinator applied and verified locally"
+    implementing_ai_session: "6b0d9138-5a70-83ec-831a-ffcdd6679b6f"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
     executed_prompt_sha256: b26a7b1f2fceb511668cf35174ac07fd7ee068f025d16577ae62c97fc422866e
     executed_prompt_bytes: 5694
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-602/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-602/prompt-v1.md"
