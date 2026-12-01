@@ -1,0 +1,159 @@
+work_item_id: AID-2026-553
+title: "Degrade the protection-fingerprint checker to GraphQL on REST HTTP 429"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change adds HTTP 429 to the set of REST statuses the protection-fingerprint
+  checker already degrades on, so an exhausted REST quota reaches the existing
+  GraphQL fallback instead of failing the gate outright. It does not modify the
+  recorded protection fingerprint baseline, branch protection, rulesets, required
+  check contexts, the unverifiable-field set, the partial-write refusal, or any
+  assertion threshold.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ff14b1b39a7d55715ac5cf2070d9ca7728dc2c76"
+tracking_issue: "NOT_ASSIGNED"
+prompt_id: AID-2026-553-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+prompt_file_blob_sha: "dcf90b914ceca6461fbe2bcc15834991fc25eea8"
+prompt_sha256: "c2297e7f7201a4360f11a573ccd152b22b85db630385f56582ed19c7c9d84d7e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the remaining fail-open hole in the Protection fingerprint checker:
+    HTTP 429 from GET /branches/main/protection currently raises through to the
+    top-level handler and exits 2 without ever attempting the GraphQL
+    branchProtectionRules fallback that was added for HTTP 401/403/404.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-553/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-553/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/baselines/protection-fingerprint.json."
+    - "Do not modify branch protection, rulesets or required check contexts."
+    - "Do not modify .github/workflows/protection-fingerprint.yml."
+    - "Do not widen the unverifiable-field set or relax the partial-write refusal."
+    - "Do not treat a null live field as unverifiable."
+  change_boundary: >-
+    The implementation is limited to the fallback status set and its marker in
+    the two protection-fingerprint Python files, plus this work item's records.
+    No live branch-protection write, baseline value, required-context
+    declaration, workflow trigger or comparison semantics is changed.
+
+evidence:
+  - >-
+    Local probe against the pre-change checker: payload_fetcher raising
+    ApiError(..., 429) produced exit 2, printed INCOMPLETE, and never called
+    graphql_payload_fetcher (call counter 0). 429 was absent from
+    FALLBACK_HTTP_STATUSES = {401, 403, 404}.
+  - >-
+    The same probe after the change reaches the GraphQL fallback and prints
+    PROTECTION SOURCE: GraphQL on success, and exits 2 with GRAPHQL_DEGRADED
+    when the GraphQL read also fails.
+  - >-
+    GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection with the
+    repository's read credential currently returns HTTP 200, so this defect is
+    latent rather than the cause of the present green Protection fingerprint
+    run; a 429 during REST quota exhaustion is the scenario it closes.
+  - >-
+    AID-2026-503 (PR #1860, squash-merged as 5e6c7d0bb) already introduced the
+    GraphQL fallback for 401/403/404 along with the compare() false-negative
+    repair; this work item does not restate or weaken that repair.
+  - >-
+    Local run on base ff14b1b39: 68 tests before the change, 70 after, all OK,
+    exit code 0; the three tests in
+    tests/session_evidence/test_protection_graphql_fallback.py remain OK.
+  - >-
+    Live checker run with a real read credential on base ff14b1b39 reports
+    "0 field(s) changed, 0 loosened, 0 tightened" and exits 0.
+  - >-
+    No baseline value, branch-protection setting, ruleset, required-context
+    declaration or workflow trigger is modified by this work item.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-553/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-553/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-553/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+    executed_prompt_sha256: "c2297e7f7201a4360f11a573ccd152b22b85db630385f56582ed19c7c9d84d7e"
+    executed_prompt_bytes: 13251
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Added HTTP 429 to FALLBACK_HTTP_STATUSES and extended the explicit marker so
+    both 403 and 429 print REST_QUOTA_EXHAUSTED with the observed status code,
+    while every other non-success status still prints REST_DEGRADED. The
+    degraded path continues into the GraphQL branchProtectionRules read that
+    AID-2026-503 added and keeps the existing fail-closed exit when GraphQL also
+    fails.
+
+    Left the GraphQL verifiable-field set, the UNVERIFIABLE reporting, the
+    summary-only exit 2 and the --write partial-baseline refusal unchanged, so
+    the compare() false-negative repair (skip only fields actually in the
+    unverifiable set, never a null live value) is preserved verbatim.
+
+    Added two regression tests: one asserting a REST 429 reaches GraphQL, prints
+    REST_QUOTA_EXHAUSTED and PROTECTION SOURCE: GraphQL, reports no LOOSENED
+    field and exits 0; one asserting a REST 429 with a failing GraphQL read exits
+    2 with GRAPHQL_DEGRADED. Every existing assertEqual(err, "") assertion is
+    preserved, and the HTTP 500 non-degradation test still passes.
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-553/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-553/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-553/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest -v test_check_protection_fingerprint (in scripts/ci) -> 70 tests, OK, exit 0"
+    - "python -m unittest tests.session_evidence.test_protection_graphql_fallback -> 3 tests, OK, exit 0"
+    - "python scripts/ci/check_protection_fingerprint.py --repo oahcom/AiMemoryBrainArchitecture --branch main -> exit 0, 0 fields changed"
+    - "git diff --check -> clean"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
