@@ -1,0 +1,132 @@
+work_item_id: AID-2026-792
+title: "Register AI-Assisted Work Item and Session Evidence for PR #1980 — Authorization Decision Reference Integrity"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  This change repairs the domain authorization decision reference state model
+  and aligns the associated compiler authority test assertions with the
+  corrected domain contract. The principal risk is that an unbound reference
+  could be incorrectly classified as genuinely issued authorization evidence,
+  potentially allowing an attacker-selected decision identifier to masquerade
+  as issued evidence. A secondary risk is scope expansion into unrelated
+  authorization, production, governance, or CI components. The implementation
+  is limited to the domain state model and test assertion alignment and does
+  not introduce production code changes to memory-authorization.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#2048"
+prompt_id: AID-2026-792-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+prompt_sha256: "e85a07da7073d5b8bb98a9b623fb1283b45db13037e5ada5bd7da6d42bb253d5"
+prompt_bytes: 1610
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: >-
+    Register the AI-assisted implementation and test changes in PR #1980 as
+    Work Item AID-2026-792, preserving the reported authorization decision
+    reference integrity correction, its verification evidence, and its
+    implementation-session evidence limitations.
+  issue: "#2048"
+  issue_refs:
+    - "#2048"
+  in_scope:
+    - "Register manifest.yaml, evidence.md, session-evidence.md, and prompt-v1.md."
+    - "Register the work item in 14-ai-development/work-items/INDEX.md."
+    - "Record the implementation in crates/memory-domain/src/authorization.rs."
+    - "Record the associated test changes in crates/memory-compiler/tests/authorization_authority.rs."
+  out_of_scope:
+    - "Do not make any further changes to .rs files."
+    - "Do not modify scripts/ci/config/main-required-contexts.json."
+    - "Do not modify PR-GOVERNANCE-001.md."
+    - "Do not modify the base-health allowlist."
+    - "Do not create an additional claim reference."
+    - "Do not introduce additional governance or CI changes."
+    - "Do not assert independent review or Owner acceptance."
+evidence:
+  - "The reported defect allowed AuthorizationDecisionRef::issued() to return Some(sentinel), which passed through from_issued_data and allowed an attacker-selected decision ID to masquerade as authorization evidence."
+  - "The corrected domain state model distinguishes ID-only unbound references from genuinely issued decision references."
+  - "An unbound reference does not expose issued decision data and cannot be used as authorization evidence."
+  - "Absent and pending states remain non-evidence states and are rejected as missing decision evidence."
+  - "from_issued_data rejects four covered classes of invalid input with corresponding error-type assertions."
+  - "Serialization and deserialization preserve an unbound reference without manufacturing issued evidence."
+  - "authorization::tests::id_only_issued_reference_is_not_decision_evidence verifies that an ID-only reference is not evidence."
+  - "authorization::tests::unbound_reference_round_trip_preserves_non_evidence_state verifies preservation of the unbound state."
+  - "authorization::tests::issued_reference_cannot_equal_a_successfully_validated_reference verifies that an unbound reference does not equal a successfully validated reference."
+  - "The supplied mutation verification reports that restoring the defect caused the three identified authorization tests to fail."
+  - "After restoring the fix, the reported memory-domain test result was 106 passed, 0 failed, 0 ignored, and 0 measured."
+  - "The seven reported local verification commands all passed according to the supplied PR description."
+  - "NOT_VERIFIED: GitHub workflow URLs and platform check records were not supplied."
+  - "NOT_VERIFIED: Independent reviewer identity and independent review evidence were not supplied."
+  - "NOT_VERIFIED: Owner approval and acceptance-authority evidence were not supplied."
+  - "NOT_VERIFIED: GitHub branch-protection and ruleset enforcement were not verified."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-792/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-792/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-domain/src/authorization.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/tests/authorization_authority.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2048"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    executed_prompt_sha256: "e85a07da7073d5b8bb98a9b623fb1283b45db13037e5ada5bd7da6d42bb253d5"
+    executed_prompt_bytes: 1610
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the domain authorization decision reference state-model
+    correction and aligned the compiler authority test with the distinction
+    between unbound and genuinely issued references. The supplied verification
+    reports seven passing local checks and mutation verification demonstrating
+    that three targeted tests fail when the defect is restored.
+  files_changed:
+    - "crates/memory-domain/src/authorization.rs"
+    - "crates/memory-compiler/tests/authorization_authority.rs"
+    - "14-ai-development/work-items/AID-2026-792/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-792/evidence.md"
+    - "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -X utf8 D:\\code\\opencode-supervisor\\oc_tools.py cargo-check --test -p memory-domain — passed."
+    - "cargo test -p memory-domain — passed: 106, 22, and 3 tests in the reported test groups."
+    - "cargo clippy -p memory-domain --all-targets -- -D warnings — passed, exit 0."
+    - "cargo fmt --check -p memory-domain — passed, exit 0."
+    - "cargo test -p memory-authorization — passed: 22 tests and 0 tests in the reported groups."
+    - "cargo test -p memory-compiler — passed: 120, 5, 1, 24, and 4 tests in the reported test groups."
+    - "cargo test -p memory-compiler --test authorization_authority — passed: 5 tests."
+    - "Mutation verification: restoring the defect caused id_only_issued_reference_is_not_decision_evidence, issued_reference_cannot_equal_a_successfully_validated_reference, and unbound_reference_round_trip_preserves_non_evidence_state to fail; restoring the fix returned the reported domain test result to 106 passed."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
