@@ -1428,7 +1428,7 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
         self.assertIn(
-            "PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}",
+            "PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}",
             workflow,
         )
         self.assertIn(
@@ -1449,6 +1449,17 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
         self.assertEqual(
             workflow.count("--pull-request-head-ref"),
             4,
+        )
+
+        # Both required-context jobs independently validate and resolve
+        # the PR context before their business steps.
+        self.assertEqual(
+            workflow.count("python3 scripts/ci/pr_context.py --github-env"),
+            2,
+        )
+        self.assertEqual(
+            workflow.count("Self-check PR context resolution"),
+            2,
         )
 
         # The helper must forward optional arguments to the checker.
