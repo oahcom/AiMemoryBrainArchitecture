@@ -1,0 +1,257 @@
+work_item_id: AID-2026-558
+title: "Disable strict branch freshness on main without weakening required checks"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work changes the Protection fingerprint baseline and the live
+  required-status-check strict setting as one coordinated operation.
+  The baseline is changed in the same PR as the work-item registration,
+  so only one strict-protected merge window is required. At merge time,
+  live protection remains strict=true while the baseline becomes false.
+  This is a tightening transition and must not trigger a loosened
+  fingerprint finding. After the main fingerprint succeeds, live
+  protection is changed to strict=false. All 23 required contexts,
+  enforce_admins, and all unrelated protection properties remain
+  unchanged. The live protection mutation has a complete one-operation
+  rollback to strict=true.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "038d9ea500e5f45279acf9e01d2335eedbecba82"
+
+prompt_id: AID-2026-558-PROMPT
+prompt_version: v1
+prompt_status: RECORDED_NOT_FROZEN
+prompt_file: 14-ai-development/work-items/AID-2026-558/prompt-v1.md
+prompt_file_blob_sha: "4cdd036df5c9cdb3a798019e2f54eb622b6b91e5"
+prompt_sha256: "51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Disable strict branch freshness on main without weakening any of
+    the 23 existing required status checks. Change the Protection
+    fingerprint baseline strict value from true to false in the same
+    five-file PR as the AID-2026-558 work-item registration. Merge
+    while live protection remains strict=true. Verify the main push
+    Protection fingerprint succeeds with live=true and baseline=false,
+    which is a tightening transition. Only then PATCH live protection
+    to strict=false and verify complete baseline/live agreement.
+    Record pull_request_number: 1945 in the create-only AID claim at
+    claim creation.
+  issue: null
+  issue_refs: []
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-558/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+  files_to_modify:
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+  in_scope:
+    - >-
+      Record the Owner decision to disable strict rather than activate
+      a merge queue.
+    - >-
+      Change only fingerprint.strict from true to false in the existing
+      Protection fingerprint baseline. Preserve every other baseline
+      field, including both context arrays and all protection attributes.
+    - >-
+      Include the baseline change in the same PR as the three work-item
+      documents and one INDEX registration row.
+    - >-
+      Keep live branch protection strict=true until the five-file PR
+      has merged and the resulting main Protection fingerprint run
+      has succeeded.
+    - >-
+      Verify that the post-merge fingerprint classifies live=true
+      against baseline=false as tightened, not loosened.
+    - >-
+      PATCH live required_status_checks.strict to false while preserving
+      the exact 23 required contexts.
+    - >-
+      Read back live branch protection and verify enforce_admins and
+      all unrelated protection settings remain unchanged.
+    - >-
+      Record pull_request_number: 1945 in the existing create-only AID
+      claim at claim creation.
+    - >-
+      Set implementation.pull_request to the actual integer PR number 1945
+      in the first commit that contains the five required files.
+    - >-
+      Verify an open BEHIND PR is no longer blocked by strict freshness.
+    - >-
+      Run Protection fingerprint using workflow_dispatch on main and
+      record the exact run and SHA.
+    - >-
+      Maintain a maximum of three merge attempts without rebase or
+      force push. Stop and request Owner reconsideration after the
+      third unsuccessful attempt.
+  files_out_of_scope:
+    - "GitHub merge queue creation, activation, or ruleset changes."
+    - "Changes to the 23 required status-check contexts."
+    - "Changes to enforce_admins or required review settings."
+    - "Protection fingerprint checker implementation or schema."
+    - "GitHub Actions workflow files, triggers, and job definitions."
+    - "CI quota remediation assigned to other work items."
+    - "Changes to unrelated open pull requests."
+    - "Direct commits to main, rebase, force push, or history rewriting."
+  change_boundary: >-
+    Exactly five repository paths are permitted: this manifest,
+    this prompt snapshot, this session evidence record, one appended
+    work-item INDEX row, and the existing Protection fingerprint
+    baseline. The baseline edit is limited to fingerprint.strict=true
+    becoming false. All other baseline fields and summary_fingerprint
+    data remain byte-for-byte unchanged. No workflow, checker, test,
+    ruleset, required-context declaration, or other repository path
+    may be modified. The live platform operation is limited to
+    required_status_checks.strict becoming false with the complete
+    unchanged contexts array. No other branch-protection property
+    may change. The live PATCH is authorized only after the PR merge
+    and a successful main Protection fingerprint run.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-558/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: reference
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The five-file decision and execution contract is authored.
+    The fingerprint baseline change is included in this work item's
+    PR rather than delivered through a separate prerequisite PR.
+    Live branch protection remains unchanged until the PR has merged
+    and the main fingerprint has succeeded. PR binding is performed
+    through pull_request_number: 1945 at claim creation. The actual platform mutation,
+    PR merge, and post-change verification are not claimed complete
+    by this initial registration.
+  pull_request: 1945
+  merge_commit: null
+  implementation_commit: null
+  ci_status: NOT_RUN
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-558/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-558/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-558/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+  tests:
+    - >-
+      PASS when executed: python -m json.tool
+      scripts/ci/baselines/protection-fingerprint.json
+      — JSON syntax validation.
+    - >-
+      PENDING: Local baseline diff assertion. Verify that the only
+      changed JSON value is fingerprint.strict, true to false, and
+      that every other parsed JSON value is unchanged.
+    - >-
+      PENDING: python scripts/ci/check_protection_fingerprint.py
+      against live strict=true and the modified baseline strict=false.
+      Expected result: zero loosened fields; strict is reported as
+      tightened.
+    - >-
+      PENDING: python scripts/ci/check_merge_group_coverage.py
+      — expected PASS for all 23 required contexts.
+    - >-
+      PENDING: python -X utf8 scripts/ci/check_manifest_parse.py .
+    - >-
+      PENDING: python -X utf8
+      scripts/ci/check_work_item_manifest_schema.py
+      --tree HEAD --baseline
+      14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - >-
+      PENDING: python -X utf8 scripts/ci/precheck_pr_body.py
+      --body PR_BODY.md --work-item AID-2026-558
+      — run after claim creation and PR creation, passing the actual
+      PR number.
+    - >-
+      PENDING: PR body path claims validation against the exact final
+      PR head, with exactly five repository path claims.
+    - >-
+      PENDING: All 23 GitHub required contexts on the final PR head.
+    - >-
+      PENDING: Main Protection fingerprint after merge.
+      Expected live strict=true versus baseline strict=false:
+      tightened, no loosened fields.
+    - >-
+      PENDING: GitHub required_status_checks PATCH and full protection
+      API readback confirming strict=false and unchanged 23 contexts.
+    - >-
+      PENDING: Open BEHIND PR API verification.
+    - >-
+      PENDING: workflow_dispatch Protection fingerprint on main,
+      exact current main SHA, conclusion SUCCESS.
+  review:
+    required: true
+    status: PENDING
+    implementation_identity: NOT_RECORDED
+    reviewer_identity: NOT_ASSIGNED
+    evidence_refs: []
+    blocker_reason: "Independent exact-Head review has not been performed."
+    exception_ref: NOT_APPLICABLE
+    reviewed_base_sha: null
+    reviewed_head_sha: null
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-558/prompt-v1.md
+    executed_prompt_sha256: "51282778eadb7451838eb5174b5c7d59c817fcc6852e9146d5cfea4149e022ef"
+    executed_prompt_bytes: 7472
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-558/session-evidence.md
+
+evidence:
+  - >-
+    Supplied main base commit: 038d9ea500e5f45279acf9e01d2335eedbecba82.
+    Supplied branch-protection state: strict=true, enforce_admins=true,
+    23 required contexts.
+  - >-
+    Supplied recent main commit intervals range from 6 to 36 minutes.
+    The observed static windows include 18 to 36 minutes. One required
+    check cycle takes approximately 12 to 20 minutes.
+  - >-
+    The single-merge-window strategy places the baseline change and
+    work-item registration in one PR. It avoids requiring two independent
+    strict-protected merges and two separate static-main windows.
+  - >-
+    The baseline change is limited to fingerprint.strict=true becoming
+    false. The contexts arrays, summary_fingerprint, schema_version,
+    experiment metadata, and every other field must remain unchanged.
+  - >-
+    At PR merge time, live strict remains true and baseline strict becomes
+    false. The Protection fingerprint gate treats this as tightened.
+    The main push fingerprint must succeed before the live PATCH.
+  - >-
+    The immutable claim ref was created with pull_request_number: 1945 at
+    claim creation; no unbound or null claim was created.
+  - >-
+    implementation.pull_request is set to 1945 in the first commit that
+    contains the five required files. Final checks must run on the
+    resulting final Head SHA.
+  - >-
+    Merge attempts are limited to three. Each attempt requires an
+    estimated static-main window of at least 20 minutes before merge.
+    Failed attempts do not authorize rebase or force push.
+  - >-
+    The supplied measurements are decision inputs, not independent
+    measurements performed by this authoring session.
+  - >-
+    No PR merge, live protection PATCH, API readback, workflow success,
+    independent review, or Owner acceptance is claimed complete here.
