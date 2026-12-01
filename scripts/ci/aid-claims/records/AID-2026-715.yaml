@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-715
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2029
+  source_branch: test/sc-07-08-11-reproducible-evidence
+  created_at: "2026-12-01T14:03:08Z"
+  expires_at: "2026-12-15T14:03:08Z"
+  nonce: "44d63dc271553a25479326f93c2a4164"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-715/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-715
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
