@@ -42,8 +42,17 @@ evidence:
     - "crates/memory-authorization/src/lib.rs"
     - "crates/memory-authorization/src/audit.rs"
   pull_request:
-    number: 0
-    binding_state: "RECORDED_AFTER_CREATION; the pull request number, the claim ref commit and the first CI round are appended to this evidence block once they exist, because the create-only claim record binds the pull request number at creation time."
+    number: 2145
+    url: "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2145"
+    base_branch: main
+    head_branch: "feat/2026-12-01-authz-baseline-rebuild"
+    head_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-822"
+    record_commit: "f37b6b2c417d293205f0f534a888cd61b5620686"
+    record_commit_subject: "claim(AID-2026-822): create-only claim record"
+    created_via: "scripts/ci/claim_work_item.py --id AID-2026-822 --pull-request 2145"
+    binding_state: "RECORDED_AFTER_CREATION; the pull request number is bound at claim time, so the claim ref was created after pull request 2145 existed and this block was appended in a second commit on the same branch."
 documentation:
   - path: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
     relationship: evidence

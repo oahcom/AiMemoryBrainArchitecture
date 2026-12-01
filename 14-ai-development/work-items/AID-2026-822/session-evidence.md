@@ -60,7 +60,8 @@ session rather than asserted from the implementation report, was `cargo test -p 
 (142 unit tests and 2 doc tests passing), `cargo clippy -p memory-authorization --all-targets -- -D
 warnings` (exit 0), and `cargo fmt --check` (exit 0).
 
-The pull request number, its claim reference and the first CI round are recorded in the manifest
-evidence block, which was appended in a second commit after the claim ref existed, because the claim
-record binds the pull request number at creation time and the number cannot exist before the pull
-request does.
+The pull request is #2145 and its claim is `refs/heads/aid-claims/AID-2026-822` at commit
+`f37b6b2c417d293205f0f534a888cd61b5620686`, created by `scripts/ci/claim_work_item.py` after the pull
+request existed, because the create-only claim record binds the pull request number at creation time
+and that number cannot exist before the pull request does. The claim record and the pull request
+number are appended to the manifest evidence block in this second commit for the same reason.
