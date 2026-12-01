@@ -49,6 +49,12 @@ document_metadata:
 
 规范状态：SESSION_OWNER_ACCEPTED / 设计裁定稿 · 版本：1.0 · 日期：2026-11-29
 
+## 规范优先级与取代声明
+
+依据 ADR-010 及 OWNER-RULING-GATES-22-23-25-AND-ADR10.md，本协议中有关 Work Item ID 分配权威来源的规定，以 ADR-010 的最新裁定为准。`refs/heads/aid-claims/<AID>` 通过 HTTP 201 create-only ref 创建，是 Work Item ID 唯一权威分配来源。`refs/heads/work-item-claims` 及其 `work-item-claims.yaml` 仅作为只读投影与历史保留台账，不再具有分配权威性。
+
+本声明取代本协议 v1 中与上述权威来源定义冲突的规定，包括 R1 原有的 `refs/heads/work-item-claims` 唯一权威来源声明。历史记录、既有 claim 数据及 v1 文档兼容性均予以保留；保留不构成对旧分配权威的延续或恢复。
+
 ## 0. 规范目的与适用范围
 
 本规范解决 `oahcom/AiMemoryBrainArchitecture` 中 Work Item ID 的双 claim 系统所有权、并发分配、部分成功、历史残留和 required check 一致性问题。
@@ -76,7 +82,9 @@ document_metadata:
 
 ## R1 — 唯一权威来源
 
-1. `refs/heads/work-item-claims` 是 Work Item ID 的唯一权威所有权来源。
+1. `refs/heads/aid-claims/<AID>` 是 Work Item ID 的唯一权威分配来源，通过 HTTP 201 create-only ref 创建实现唯一性。
+2. `refs/heads/work-item-claims` 及其 `work-item-claims.yaml` 仅是只读投影与历史保留台账，不是 Work Item ID 的分配权威来源。
+3. 本 R1 取代 v1 中与本条规定冲突的旧权威来源声明，同时保留历史记录及 v1 兼容性。
 2. `14-ai-development/work-items/registry/work-item-claims.yaml` 是系统 A 的权威记录文件。
 3. 系统 A 的记录通过 `claim_work_item.py` 的非强制 push CAS 写入。
 4. 系统 B 的 `refs/heads/aid-claims/<AID>` 不再是独立权威来源，不得独立授予、转让或撤销 Work Item ID 所有权。
