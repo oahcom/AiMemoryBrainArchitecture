@@ -59,7 +59,6 @@
     "07-agent-integration/telemetry-model.md",
     "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md",
     "09-security-governance/README.md",
-    "09-security-governance/scope-and-revocation-policy.md",
     "14-ai-development/AI-EXEC-002.md",
     "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md",
     "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md",
@@ -352,7 +351,6 @@
     "docs/en/07-agent-integration/telemetry-model.md",
     "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md",
     "docs/en/09-security-governance/README.md",
-    "docs/en/09-security-governance/scope-and-revocation-policy.md",
     "docs/en/14-ai-development/AI-EXEC-002.md",
     "docs/en/14-ai-development/AI-EXEC-ROLLOUT-001.md",
     "docs/en/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md",
@@ -459,7 +457,6 @@
     "docs/zh-CN/07-agent-integration/telemetry-model.md",
     "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md",
     "docs/zh-CN/09-security-governance/README.md",
-    "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md",
     "docs/zh-CN/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md",
     "docs/zh-CN/14-ai-development/adr/OWNER-DECISION-REVIEW-INDEPENDENCE-001.md",
     "docs/zh-CN/14-ai-development/governance-register/EX-20261123-01.md",
@@ -515,5 +512,5 @@
     "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
   ],
   "pin": "e1f787d87154ebca5a115055698279bb37b12a5f",
-  "present": 440
+  "present": 443
 }
