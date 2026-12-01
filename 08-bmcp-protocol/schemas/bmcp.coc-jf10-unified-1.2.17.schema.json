@@ -3,6 +3,7 @@
   "$id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.17",
   "title": "BMCP Unified COC / JF-10 Schema 1.2.17",
   "description": "Schema artifact revision 1.2.17. Corrects C Provider Outcome HANDOFF_REJECTED structural requirements so provider rejection is not conflated with proof of no side effect; removes the ambiguous duplicate participant_intent_ref in favor of coc_participant_intent_ref. Retains wire version 1.3.0, typed union recovery manifest, owner-specific I/D/C high-waters, exact snapshot attestation/membership-proof binding, distinct content/member-set/record digests and OUTAGE_ADMISSION_RELEASE_ONLY. C-object SideEffectStatus-dependent proof requirements, completeness, digest equality, quorum order, signature projection and owner authority remain semantic-validator responsibilities. Adds H gateway-attestation origin transport receipt and H signing sequence fields for C Provider Outcome messages.",
+  "$comment": "BMCP Unified 1.2.17 baseline. Current-ness established by the H Owner + Architecture Owner dual approval record (Owner Ruling 2026-12-01 \u00a72), not by version number. 1.3.0 characteristics are Phase 2.",
   "oneOf": [
     {
       "allOf": [
