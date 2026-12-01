@@ -43,12 +43,18 @@ was exposed to this execution context).
   `ObligationError`, `enforce_obligations`.
 - `crates/memory-authorization/src/lib.rs`: `mod obligation;` and the public
   re-export only. Existing capability validation is untouched.
-- Nine unit tests named `obligation_*`; the crate's pre-existing 22 tests stay
-  green (31 total).
+- Nine unit tests named `obligation_*`; the crate's pre-existing tests stay
+  green (32 total after rebasing onto `main` at `c75df57270`, where
+  AID-2026-569 added one more; 31 before the rebase).
+- Rebased onto `main` after AID-2026-569 sealed `VerifiedAuthorization`
+  issuance: the module keeps `mod obligation;` next to `main`'s imports, and
+  `obligation.rs` needs no issuance path because it never constructs
+  `VerifiedAuthorization`.
 
 ## Verification
 
-- `cargo test -p memory-authorization` (in the worktree): 31 passed, 0 failed.
+- `cargo test -p memory-authorization` (in the worktree, post-rebase):
+  32 unit tests and 2 compile-fail doctests passed, 0 failed.
 - `cargo clippy -p memory-authorization --all-targets -- -D warnings`: clean.
 - `cargo fmt -p memory-authorization -- --check`: clean.
 - `python -X utf8 D:\code\opencode-supervisor\oc_tools.py cargo-check --worktree <worktree> --test -p memory-authorization`:
