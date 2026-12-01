@@ -842,5 +842,7 @@ mod tests {
     }
 }
 
+/// D-authoritative ForgetFence projection and anti-rollback restore gate.
+pub mod authoritative_fence;
 /// Durable ForgetFence restore gate.
 pub mod forget_fence;
