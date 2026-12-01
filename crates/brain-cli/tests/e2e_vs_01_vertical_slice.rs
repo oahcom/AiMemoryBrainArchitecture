@@ -550,6 +550,7 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
     fence
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 5,
             d_commit_cursor: 100,
             i_permission_epoch: 3,

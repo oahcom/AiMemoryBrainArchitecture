@@ -156,6 +156,28 @@ impl AuthoritativeForgetFence {
             .optional()?)
     }
 
+    /// Every D-issued projection currently recorded, one row per namespace.
+    pub fn projections(&self) -> Result<Vec<AuthoritativeFenceProjection>, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
+                    i_permission_epoch, reason_digest
+             FROM authoritative_forget_projections
+             ORDER BY namespace_key",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(AuthoritativeFenceProjection {
+                namespace_key: row.get(0)?,
+                issuer: row.get(1)?,
+                d_fence_generation: row.get::<_, i64>(2)? as u64,
+                d_commit_cursor: row.get::<_, i64>(3)? as u64,
+                i_permission_epoch: row.get::<_, i64>(4)? as u64,
+                reason_digest: row.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     pub fn is_namespace_fenced(
         &self,
         namespace_key: &str,
