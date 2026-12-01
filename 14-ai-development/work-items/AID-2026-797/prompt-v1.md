@@ -17,7 +17,7 @@ document_metadata:
     canonical_conflict_status: None
   steward: "Architecture Governance"
 ---
-# AID-2026-793 — Authorized task (v1)
+# AID-2026-797 — Authorized task (v1)
 
 Eliminate the SQLite ForgetFence sequence fork so **D is the sole logical
 Fence/Cursor issuer** and Storage only persists and validates D-issued values.
