@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-913
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2113
+  pull_request_number: null
+  source_branch: work/mc-producer-admission
+  created_at: "2026-12-01T18:33:08Z"
+  expires_at: "2026-12-15T18:33:08Z"
+  nonce: "9d6625ea77be3585f8d268f43c80e584"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-913/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-913
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
