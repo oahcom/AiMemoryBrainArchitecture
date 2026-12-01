@@ -62,19 +62,21 @@ Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.1
 
 Deliver `E2E-VS-01` through the four logical architecture pillars and the `crates/brain-cli` vertical-slice assembly entry point.
 
-The authoritative mapping from four logical pillars to thirteen physical crates is:
+The authoritative mapping from four logical pillars to fourteen physical crates, as measured in `Cargo.toml`, is:
 
 | Logical pillar | Physical crates | Note |
 | --- | --- | --- |
 | `brain-ingress` | `crates/bmcp-protocol`, `crates/bmcp-server`, `crates/memory-authorization` | Ingress protocol, server, and authorization responsibilities |
 | `brain-storage` | `crates/memory-storage`, `crates/memory-storage-sqlite`, `crates/memory-event-store`, `crates/memory-event-store-sqlite`, `crates/memory-store` | Storage abstractions, SQLite implementations, event storage, and store responsibilities |
-| `brain-context` | `crates/memory-domain`, `crates/memory-compiler`, `crates/memory-context` | Domain, compilation, and context responsibilities |
+| `brain-context` | `crates/memory-domain`, `crates/memory-compiler`, `crates/memory-context`, `crates/memory-runtime` | Domain, compilation, context lifecycle, and runtime retrieval responsibilities |
 | `brain-adapter-sdk` | `crates/agent-integration` | Agent integration and adapter SDK responsibilities |
 | Vertical-slice assembly | `crates/brain-cli` | `E2E-VS-01` end-to-end executable closure |
 
-The thirteen physical crates remain in `Cargo.toml`. The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized.
+The workspace contains fourteen physical crates as measured in `Cargo.toml`, organized into four logical pillars. This is a factual correction to Owner Ruling 2026-12-01 decision 1: its thirteen-physical-crate premise does not match the measured workspace, which includes the additional `crates/memory-runtime`. The correction records the existing physical topology without authorizing any crate merge, deletion, or code rework.
 
-Ruling date 2026-12-01, OWNER DECIDED, zero code rework.
+The fourteen physical crates remain in `Cargo.toml`. The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized.
+
+Ruling date 2026-12-01, OWNER DECIDED, factual correction, zero code rework.
 
 Prove an executable end-to-end path through `crates/brain-cli`. D remains the sole logical Fence/Cursor issuer (`DECIDED`); local SQLite auto-increment sequence divergence is prohibited. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` under the storage admission and automatic promotion conditions defined in `10-storage-consistency/`.
 
@@ -90,7 +92,9 @@ Each gate must enforce a defined contract and produce reviewable failure evidenc
 
 ## 2.1 Crate Topology (Owner Ruling 2026-12-01)
 
-The owner-approved topology distinguishes four logical pillars from the thirteen physical Cargo crates. The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
+The owner-approved topology distinguishes four logical pillars from fourteen physical Cargo crates, as measured in `Cargo.toml`. The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
+
+This fourteen-physical-crate count is a factual correction to Owner Ruling 2026-12-01 decision 1. That ruling used a thirteen-physical-crate premise, whereas the measured workspace contains fourteen members, including the additional `crates/memory-runtime`. This factual correction preserves the ruling's architectural intent: four logical pillars remain documentation and architecture-vocabulary groupings, and physical crates remain independent compilation and dependency units. No crate merge, deletion, or code rework is authorized.
 
 | Logical pillar | Physical crate | Notes |
 |---|---|---|
@@ -105,34 +109,11 @@ The owner-approved topology distinguishes four logical pillars from the thirteen
 | `brain-context` | `crates/memory-domain` | Domain types and identity |
 | `brain-context` | `crates/memory-compiler` | Memory compilation |
 | `brain-context` | `crates/memory-context` | Context lifecycle and operations |
+| `brain-context` | `crates/memory-runtime` | Runtime retrieval contracts: typed, non-interchangeable cursors plus candidate generation and suppression filtering |
 | `brain-adapter-sdk` | `crates/agent-integration` | Agent integration SDK |
 | Vertical-slice assembly entry | `crates/brain-cli` | End-to-end assembly entry point; carries `E2E-VS-01` |
 
-The physical crate count MUST remain thirteen; merging logical pillars MUST NOT reduce the number of physical crates. Logical pillars are documentation and architecture-vocabulary units; physical crates are compilation and dependency units.
-
-**Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
-
-## 2.1 Crate Topology (Owner Ruling 2026-12-01)
-
-The owner-approved topology distinguishes four logical pillars from the thirteen physical Cargo crates. The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
-
-| Logical pillar | Physical crate | Notes |
-|---|---|---|
-| `brain-ingress` | `crates/bmcp-protocol` | Protocol ingress and contract types |
-| `brain-ingress` | `crates/bmcp-server` | BMCP server ingress |
-| `brain-ingress` | `crates/memory-authorization` | Authorization boundary |
-| `brain-storage` | `crates/memory-storage` | Storage abstraction |
-| `brain-storage` | `crates/memory-storage-sqlite` | SQLite storage implementation |
-| `brain-storage` | `crates/memory-event-store` | Event-store abstraction |
-| `brain-storage` | `crates/memory-event-store-sqlite` | SQLite event-store implementation |
-| `brain-storage` | `crates/memory-store` | Memory-store boundary |
-| `brain-context` | `crates/memory-domain` | Domain types and identity |
-| `brain-context` | `crates/memory-compiler` | Memory compilation |
-| `brain-context` | `crates/memory-context` | Context lifecycle and operations |
-| `brain-adapter-sdk` | `crates/agent-integration` | Agent integration SDK |
-| Vertical-slice assembly entry | `crates/brain-cli` | End-to-end assembly entry point; carries `E2E-VS-01` |
-
-The physical crate count MUST remain thirteen; merging logical pillars MUST NOT reduce the number of physical crates. Logical pillars are documentation and architecture-vocabulary units; physical crates are compilation and dependency units.
+The fourteen physical crates remain in `Cargo.toml`; the four logical pillars are architectural groupings, not instructions to merge physical crates. The workspace count is fourteen physical crates, and the architecture vocabulary continues to define four logical pillars. No destructive crate merging or code rework is authorized.
 
 **Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
 

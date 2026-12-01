@@ -1,0 +1,89 @@
+work_item_id: AID-2026-916
+title: "Correct the roadmap crate topology and remove its duplicate owner-ruling section"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: "This work changes documentation and work-record files only. No crate, application code, workflow, or schema changes are included."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ed51226ecb84237e6a2c1100ab1ddd15a9fe4bd0"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-916/prompt-v1.md"
+prompt_sha256: "09778719d222c52b5089a0dcd884c826d3cd2e8b926094eda67faa3d9dcd73ca"
+prompt_file_blob_sha: "3d83495a1b77183f61a51274966726073e986b0d"
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: "Remove the duplicate crate-topology section from ARCHITECTURE_ROADMAP.md and correct the physical crate mapping from thirteen to the fourteen members measured in the Cargo workspace."
+  in_scope:
+    - "Replace the Pillar B consolidated mapping with the fourteen-physical-crate mapping."
+    - "Replace both duplicate 2.1 topology sections as one contiguous block with one corrected section."
+    - "Assign crates/memory-runtime to the brain-context logical pillar."
+    - "Record the change as a factual correction to Owner Ruling 2026-12-01 decision 1."
+    - "Add the AID-2026-916 work-record files and append the work-item index row."
+  out_of_scope:
+    - "Any modification, merge, deletion, or refactoring of crate source code or crate manifests."
+    - "Any modification to docs/en or docs/zh-CN bilingual mirror files."
+    - "Any modification to workflows, schemas, or existing roadmap sections outside the two specified replacement blocks."
+    - "Any change to the four-logical-pillar architecture."
+  contract: "Preserve fourteen physical Cargo workspace crates and four logical pillars, remove the duplicate 2.1 section, document memory-runtime under brain-context, and authorize zero code rework."
+evidence:
+  - type: source_proof
+    description: "Measured workspace membership and memory-runtime source and manifest evidence establish fourteen physical crates and the runtime retrieval contract."
+    verification_status: VERIFIED_FROM_SUPPLIED_EVIDENCE
+  - type: source_proof
+    description: "Commit evidence identifies 3ed0f068f4 as the introduction of both identical 2.1 sections and establishes that 416a03cbd0 did not add another section."
+    verification_status: VERIFIED_FROM_SUPPLIED_EVIDENCE
+  - type: gate_execution
+    description: "The three required work-item claim, manifest blob pin, and bilingual documentation checks are specified for exact-HEAD verification."
+    verification_status: PENDING_EXECUTION
+session_evidence:
+- role: "Documentation裁决执行会话"
+  issue_refs:
+  - "AID-2026-916"
+  implementing_ai_session: "6b0f27f1-e67c-83ea-a246-abf7d1703d22"
+  executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-916/prompt-v1.md"
+  executed_prompt_sha256: "09778719d222c52b5089a0dcd884c826d3cd2e8b926094eda67faa3d9dcd73ca"
+  executed_prompt_bytes: 7208
+  executed_prompt_provenance: NOT_VERIFIED
+  session_reference_status: RECORDED
+  session_evidence_ref: "14-ai-development/work-items/AID-2026-916/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: "The roadmap replacement blocks define fourteen physical workspace crates across four logical pillars, assign memory-runtime to brain-context, record the factual correction to Owner Ruling 2026-12-01 decision 1, and consolidate the duplicate 2.1 sections into one."
+  files_changed:
+    - "ARCHITECTURE_ROADMAP.md"
+    - "14-ai-development/work-items/AID-2026-916/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-916/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-916/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -X utf8 scripts/ci/check_work_item_claims.py"
+    - "python -X utf8 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
+    - "python -X utf8 scripts/check_bilingual_docs.py"
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-916/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-916/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-916/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: normative
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "USER-PRINCIPAL-DELEGATED"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
