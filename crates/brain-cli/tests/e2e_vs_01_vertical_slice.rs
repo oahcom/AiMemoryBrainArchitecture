@@ -178,9 +178,11 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
     assert_eq!(
         adapter
             .applied_snapshot("session-vs-01")
-            .expect("applied snapshot")
-            .version(),
-        1
+            .expect("applied payload")
+            .content()
+            .as_bytes(),
+        snapshot.serialize().expect("serialize snapshot").as_bytes(),
+        "delivered content must equal the source snapshot serialization"
     );
 
     let fence = AuthoritativeCanonicalFence {
