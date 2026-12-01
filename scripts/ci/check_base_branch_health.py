@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """Fail closed when a pull request targets an unhealthy base branch.
 
-A red-base pathology exists when failing checks on main are not required
-contexts: main can remain red without blocking merges, and the debt is never
-repaid. This gate inspects the base commit's latest check runs and permits
-only explicitly dated exemptions.
-
 Exit codes:
     0: The base branch is healthy, including valid dated exemptions.
     1: The base branch has health violations.
@@ -23,8 +18,8 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
-from pathlib import Path
 from typing import Any, Callable
 
 import yaml
@@ -38,6 +33,8 @@ REQUIRED_ALLOWLIST_FIELDS = {
     "work_item_id",
     "expires_on",
 }
+DEFAULT_WAIT_SECONDS = 480
+POLL_INTERVAL_SECONDS = 15
 
 HTTP_FETCHER: Callable[
     [str, dict[str, str], str, int],
@@ -81,8 +78,6 @@ def _resolve_base_sha(args: argparse.Namespace) -> str | None:
     if environment_sha:
         return environment_sha
 
-    # Offline operation must never invoke context resolution that might
-    # inspect a GitHub event or make an API request.
     if args.offline or args.check_runs_file:
         return None
 
@@ -101,7 +96,9 @@ def _resolve_base_sha(args: argparse.Namespace) -> str | None:
     return None
 
 
-def _load_allowlist(path: str) -> tuple[list[dict[str, Any]] | None, str | None]:
+def _load_allowlist(
+    path: str,
+) -> tuple[list[dict[str, Any]] | None, str | None]:
     try:
         with open(path, "r", encoding="utf-8") as handle:
             document = yaml.safe_load(handle)
@@ -201,7 +198,6 @@ def _fetch_check_runs(
         headers["Authorization"] = f"Bearer {token}"
 
     fetcher = HTTP_FETCHER or _default_http_fetcher
-
     retry_delays = (5, 15, 45)
 
     for attempt in range(4):
@@ -248,6 +244,87 @@ def _fetch_check_runs(
     raise RuntimeError("GitHub API request exhausted retries")
 
 
+def _is_own_check_run(
+    run: dict[str, Any],
+    current_run_id: str | None,
+) -> bool:
+    if (
+        current_run_id is None
+        or re.fullmatch(r"\d+", current_run_id) is None
+    ):
+        return False
+
+    details_url = run.get("details_url")
+    if not isinstance(details_url, str) or not details_url:
+        return False
+
+    try:
+        parsed = urllib.parse.urlsplit(details_url)
+    except ValueError:
+        return False
+
+    if parsed.scheme != "https" or not parsed.netloc:
+        return False
+
+    match = re.fullmatch(
+        r"/[^/]+/[^/]+/actions/runs/(\d+)/job/(\d+)/?",
+        parsed.path,
+    )
+
+    return match is not None and match.group(1) == current_run_id
+
+
+def _exclude_own_check_run(
+    check_runs: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    current_run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
+
+    return [
+        run
+        for run in check_runs
+        if not _is_own_check_run(run, current_run_id)
+    ]
+
+
+def _has_pending_runs(check_runs: list[dict[str, Any]]) -> bool:
+    return any(
+        run.get("status") != "completed"
+        for run in check_runs
+    )
+
+
+def _wait_for_completed_check_runs(
+    check_runs: list[dict[str, Any]],
+    repo: str,
+    base_sha: str,
+    wait_seconds: int,
+) -> list[dict[str, Any]] | None:
+    """Poll until every non-self check run is completed.
+
+    Returns None when the waiting budget is exhausted.
+    """
+
+    elapsed = 0
+
+    check_runs = _exclude_own_check_run(check_runs)
+
+    while _has_pending_runs(check_runs):
+        remaining = wait_seconds - elapsed
+
+        if remaining <= 0:
+            return None
+
+        delay = min(POLL_INTERVAL_SECONDS, remaining)
+        SLEEP(delay)
+        elapsed += delay
+
+        check_runs = _exclude_own_check_run(
+            _fetch_check_runs(repo, base_sha)
+        )
+
+    return check_runs
+
+
 def _run_is_healthy(run: dict[str, Any]) -> bool:
     return (
         run.get("status") == "completed"
@@ -256,10 +333,6 @@ def _run_is_healthy(run: dict[str, Any]) -> bool:
 
 
 def _run_unhealthy_label(run: dict[str, Any]) -> str:
-    if run.get("status") != "completed":
-        status = run.get("status")
-        return str(status) if status is not None else "null"
-
     conclusion = run.get("conclusion")
     return str(conclusion) if conclusion is not None else "null"
 
@@ -270,6 +343,9 @@ def _evaluate(
     base_sha: str,
     today: dt.date,
 ) -> int:
+    if _has_pending_runs(check_runs):
+        return _incomplete("check runs contain non-completed statuses")
+
     unhealthy_runs = [
         run for run in check_runs if not _run_is_healthy(run)
     ]
@@ -326,7 +402,10 @@ def _evaluate(
     for run in unhealthy_runs:
         context = run.get("name")
 
-        if not isinstance(context, str) or context not in matched_contexts:
+        if (
+            not isinstance(context, str)
+            or context not in matched_contexts
+        ):
             violations += 1
 
     if violations:
@@ -356,8 +435,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--format", choices=("text",), default="text")
     parser.add_argument("--today")
+    parser.add_argument(
+        "--wait-seconds",
+        type=int,
+        default=DEFAULT_WAIT_SECONDS,
+        help="Maximum online wait for non-completed check runs (default: 480).",
+    )
 
     args = parser.parse_args(argv)
+
+    if args.wait_seconds < 0:
+        return _incomplete("wait-seconds must not be negative")
 
     base_sha = _resolve_base_sha(args)
     if not base_sha:
@@ -379,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
 
     assert entries is not None
 
+    offline = bool(args.offline or args.check_runs_file)
+
     try:
         if args.check_runs_file:
             check_runs = _load_check_runs_file(args.check_runs_file)
@@ -388,7 +478,33 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             check_runs = _fetch_check_runs(args.repo, base_sha)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+
+        check_runs = _exclude_own_check_run(check_runs)
+
+        if offline:
+            if _has_pending_runs(check_runs):
+                return _incomplete(
+                    "offline check runs contain non-completed statuses"
+                )
+        else:
+            check_runs = _wait_for_completed_check_runs(
+                check_runs,
+                args.repo,
+                base_sha,
+                args.wait_seconds,
+            )
+            if check_runs is None:
+                return _incomplete(
+                    f"check runs did not complete within "
+                    f"{args.wait_seconds} seconds"
+                )
+
+    except (
+        OSError,
+        UnicodeError,
+        json.JSONDecodeError,
+        ValueError,
+    ) as exc:
         return _incomplete(f"check-runs payload unavailable: {exc}")
     except RuntimeError as exc:
         return _incomplete(str(exc))
