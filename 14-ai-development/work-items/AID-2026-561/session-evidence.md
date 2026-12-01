@@ -75,7 +75,11 @@ The authoring inputs supplied, and this record repeats without re-verifying:
 The executed prompt is retained outside this repository at
 `D:\code\chatgpt-session-ops\prompts\x18-427-fence-issuer-contract.md`
 (14,441 bytes, SHA-256 `45b099f050b6284713217b54caa11507e206e4734a2662c926ec9beae837e93e`).
-Those measurements describe the operator's local file; they are not proof that the identical bytes were consumed by the authoring session, and no byte-level execution-input attestation is available.
+Its repository copy `14-ai-development/work-items/AID-2026-561/prompt-v1.md` carries the mandatory
+`document_metadata` front matter and therefore has different bytes
+(15,957 bytes, SHA-256 `0217ef1a70b5bf648c045c0558da8b35bf52efeb555fe8314dba9bf3aca16c74`).
+Those measurements describe the operator's local files; they are not proof that the identical bytes
+were consumed by the authoring session, and no byte-level execution-input attestation is available.
 
 ## AI-visible output
 
