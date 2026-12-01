@@ -123,10 +123,10 @@ review:
   reviewer_identity: "6b0e68cf-eef4-83ec-89a0-a8bb157a0b93"
   evidence_refs:
     - "14-ai-development/work-items/AID-2026-517/prompt-v1.md"
-    - "git diff 07b7ddba4 74bed70d5 -- crates/bmcp-protocol"
-    - "PR #1854 deterministic check-run conclusions at 74bed70d5"
-    - "cargo test -p bmcp-protocol --test engineering_memory: 16 passed, 0 failed at 74bed70d5"
-    - "Independent review verdict APPROVE; AC1-AC4 PASS"
+    - "14-ai-development/work-items/AID-2026-517/session-evidence.md"
+    - "crates/bmcp-protocol/tests/engineering_memory.rs"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/1854"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/74bed70d506b86aad8c32c5c639863f1183865d6"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: "07b7ddba4c9bf331cba70722936b44e0986060c3"
