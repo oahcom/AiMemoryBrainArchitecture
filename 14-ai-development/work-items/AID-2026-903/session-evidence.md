@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Spec-authoring session for AID-2026-713: converge the BMCP Unified artifact revisions 1.2.0 through 1.2.16 into the 1.2.17 candidate baseline, as a documentation-only specification-convergence package. Pillar A of the BMCP baseline lane.
+Spec-authoring session for AID-2026-903: converge the BMCP Unified artifact revisions 1.2.0 through 1.2.16 into the 1.2.17 candidate baseline, as a documentation-only specification-convergence package. Pillar A of the BMCP baseline lane.
 
 implementing_ai_session: 6b0ec58c-4280-83ea-bb99-6b842154999c
 

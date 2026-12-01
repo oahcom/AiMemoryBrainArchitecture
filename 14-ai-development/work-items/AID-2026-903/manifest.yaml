@@ -1,4 +1,4 @@
-work_item_id: AID-2026-713
+work_item_id: AID-2026-903
 title: "Converge BMCP Unified 1.2.0-1.2.16 into the 1.2.17 candidate baseline"
 class: ARCH
 risk: R1
@@ -34,8 +34,7 @@ scope:
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     - "08-bmcp-protocol/schema-nonempty-audit.md"
     - "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
-    - "14-ai-development/work-items/AID-2026-713/"
-    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-903/"
   out_of_scope:
     - "Changing crates/, 10-storage-consistency/, or any schema under 08-bmcp-protocol/schemas/."
     - "Changing GitHub Actions workflows, branch protection, required contexts, or claim-ledger semantics."
@@ -57,7 +56,7 @@ scope:
     - >-
       The `## Message types` table and its six-column shape MUST remain unchanged.
 
-evidence: "14-ai-development/work-items/AID-2026-713/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-903/session-evidence.md"
 
 documentation:
   - path: "08-bmcp-protocol/protocol-index.md"
@@ -72,25 +71,23 @@ documentation:
     relationship: evidence
   - path: "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-903/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-713/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-903/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: reference
 
 session_evidence:
   - role: SPEC_AUTHORING
     issue_refs: []
     implementing_ai_session: "6b0ec58c-4280-83ea-bb99-6b842154999c"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-903/prompt-v1.md"
     executed_prompt_sha256: 81f34922dba29ea52c5ca72a4ae3c244893b6fd355eca3a804efb94dda91a1e5
     executed_prompt_bytes: 47480
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-713/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-903/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-903/prompt-v1.md"
 prompt_sha256: 81f34922dba29ea52c5ca72a4ae3c244893b6fd355eca3a804efb94dda91a1e5
 prompt_file_blob_sha: cd9835df2ab883cd9476f91a974bdc0198091ac7
 prompt_commit_trace_initial_registration: true
@@ -122,10 +119,9 @@ implementation:
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     - "08-bmcp-protocol/schema-nonempty-audit.md"
     - "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
-    - "14-ai-development/work-items/AID-2026-713/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-713/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-713/manifest.yaml"
-    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-903/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-903/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-903/manifest.yaml"
   tests:
     - "PASS: python 08-bmcp-protocol/scripts/check_protocol_index.py - 32 schema files, 22 message types, 0 missing, 0 extra, 0 duplicate, 0 invalid rows."
     - "PASS: python -m unittest discover -s 08-bmcp-protocol/tests -p test_protocol_index_consistency.py -v - 12 tests OK."
