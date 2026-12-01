@@ -216,6 +216,21 @@ The H Owner MUST review the version-release policy, schema compatibility, and pr
 
 Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
+## Phase 1 Protocol Baseline (Owner decided, 2026-12-01)
+
+| Protocol version | Status | Phase | Authority |
+|---|---|---|---|
+| BMCP 1.2.17 | DECIDED | Phase 1 | Architecture Owner ruling, 2026-12-01 |
+| BMCP 1.3.0 | CANDIDATE | Phase 2 | Deferred protocol evolution |
+
+BMCP 1.2.17 is the sole DECIDED protocol baseline for Phase 1. All Phase 1 requirements and conformance checks MUST use BMCP 1.2.17 as their protocol-version authority.
+
+BMCP 1.3.0 and its version-specific features are Phase 2 evolution candidates. They MUST NOT be treated as Phase 1 prerequisites, MUST NOT block Phase 1 freeze, and MUST NOT override the BMCP 1.2.17 baseline.
+
+A Phase 2 feature MUST NOT be represented as a Phase 1 requirement solely because its schema, validator, reference implementation or test artifact already exists.
+
+Scope of this decision: it decides the Phase 1 protocol baseline and nothing else. It does not decide the lifecycle disposition of the earlier Unified artifacts, does not archive anything, and does not turn the proposed supersession of 1.2.0 through 1.2.16 into an approved transition; those stay proposals under the ratification gate below. The document metadata (`decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, `canonical_status: Non-Canonical`) records this artifact's own lifecycle and is not upgraded by the baseline decision.
+
 ## Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)
 
 ### Status and authority boundary
