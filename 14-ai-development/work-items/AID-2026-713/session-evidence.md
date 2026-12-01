@@ -214,13 +214,14 @@ python -X utf8 scripts\ci\claim_work_item.py --id AID-2026-713 --pull-request 19
 中央 runner 观测输出：
 
 ```text
-CLAIM PENDING: the controlled allocator was invoked for AID-2026-713 with --pull-request 1984, but the GitHub REST core quota was exhausted (HTTP 403) at 2026-12-01T13:09Z-13:14Z; no A authority ref and no B projection row exist yet.
+CLAIMED AID-2026-713; A authority; B projection updated
+[repair] CLAIMED AID-2026-713; existing A authority; B projection updated
 ```
 
 Claim references and projection:
 
-- A authority: `refs/heads/aid-claims/AID-2026-713` at `NOT_YET_ISSUED (allocation pending)`
-- B ledger projection state: `NOT_PROJECTED (allocation pending)`
+- A authority: `refs/heads/aid-claims/AID-2026-713` at `e9517da4feb31bd527196fc4e3826b28cb1ad52e`
+- B ledger projection state: `CLAIMED; pull_request 1984; reservation.method migration; ref_commit_sha e9517da4feb31bd527196fc4e3826b28cb1ad52e`
 
 上述输出及 SHA 值由协调方回填。本记录不自行推断 claim runner 的实际输出或投影状态。
 
