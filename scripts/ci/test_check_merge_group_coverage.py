@@ -701,5 +701,115 @@ jobs:
         )
 
 
+    def test_rate_limited_403_has_distinct_incomplete_category(self):
+        calls = []
+        delays = []
+
+        def fake_fetcher(repo, branch, token):
+            calls.append((repo, branch, token))
+            raise checker.ProtectionRateLimitedError(
+                403,
+                '{"message":"API rate limit exceeded"}',
+                1234567890,
+            )
+
+        result, output = self.run_checker(
+            extra_args=[],
+            fetcher=fake_fetcher,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(delays, [5, 15, 45])
+        self.assertIn(
+            "INCOMPLETE RATE_LIMITED",
+            output,
+        )
+        self.assertIn(
+            "MERGE GROUP COVERAGE: INCOMPLETE RATE_LIMITED",
+            output,
+        )
+        self.assertIn(
+            "reset_at=1234567890",
+            output,
+        )
+
+    def test_forbidden_non_rate_limit_is_immediately_incomplete(self):
+        calls = []
+
+        def fake_fetcher(repo, branch, token):
+            calls.append((repo, branch, token))
+            raise checker.ProtectionHTTPError(
+                403,
+                "Resource not accessible by integration",
+            )
+
+        result, output = self.run_checker(
+            extra_args=[],
+            fetcher=fake_fetcher,
+            sleep=lambda _seconds: self.fail(
+                "403 without rate-limit body must not sleep"
+            ),
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("INCOMPLETE ", output)
+        self.assertNotIn(
+            "INCOMPLETE RATE_LIMITED",
+            output,
+        )
+        self.assertNotIn("VIOLATION", output)
+
+    def test_http_429_retries_with_bounded_backoff(self):
+        calls = []
+        delays = []
+
+        def fake_fetcher(repo, branch, token):
+            calls.append((repo, branch, token))
+            raise checker.ProtectionHTTPError(
+                429,
+                "Too Many Requests",
+            )
+
+        result, output = self.run_checker(
+            extra_args=[],
+            fetcher=fake_fetcher,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(delays, [5, 15, 45])
+        self.assertIn("INCOMPLETE", output)
+        self.assertIn("HTTP 429", output)
+        self.assertNotIn("VIOLATION", output)
+
+    def test_http_5xx_retries_with_bounded_backoff(self):
+        calls = []
+        delays = []
+
+        def fake_fetcher(repo, branch, token):
+            calls.append((repo, branch, token))
+            raise checker.ProtectionHTTPError(
+                503,
+                "Service Unavailable",
+            )
+
+        result, output = self.run_checker(
+            extra_args=[],
+            fetcher=fake_fetcher,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(delays, [5, 15, 45])
+        self.assertIn("INCOMPLETE", output)
+        self.assertIn("HTTP 503", output)
+        self.assertNotIn("VIOLATION", output)
+
+
 if __name__ == "__main__":
     unittest.main()

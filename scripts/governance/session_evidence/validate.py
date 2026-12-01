@@ -83,10 +83,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
+import random
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -116,6 +119,34 @@ _TREE_CACHE: dict[tuple[str, str], list[dict]] = {}
 _BLOB_CACHE: dict[tuple[str, str, str], str] = {}
 _BLOB_BYTES_CACHE: dict[tuple[str, str, str], bytes] = {}
 
+API_MAX_ATTEMPTS = 4
+API_RETRY_BASE_SECONDS = 0.5
+API_RETRY_JITTER_RATIO = 0.25
+API_ERROR_SUMMARY_LIMIT = 300
+SLEEP = time.sleep
+
+
+def _api_endpoint(path: str) -> str:
+    if path.startswith("https://"):
+        remainder = path.split("://", 1)[1]
+        slash = remainder.find("/")
+        return remainder[slash:] if slash >= 0 else "/"
+    return path
+
+
+def _api_error_summary(exc: BaseException) -> str:
+    summary = f"{type(exc).__name__}: {exc}"
+    return summary[:API_ERROR_SUMMARY_LIMIT]
+
+
+def _api_retry_delay(retry_index: int) -> float:
+    base = API_RETRY_BASE_SECONDS * (2 ** retry_index)
+    jitter = random.uniform(
+        0.0,
+        base * API_RETRY_JITTER_RATIO,
+    )
+    return base + jitter
+
 
 def _request_json(path: str) -> Any:
     token = os.environ.get("GITHUB_TOKEN")
@@ -123,6 +154,7 @@ def _request_json(path: str) -> Any:
         raise IncompleteValidationError("GITHUB_TOKEN is missing")
 
     url = path if path.startswith("https://") else _API_ROOT + path
+    endpoint = _api_endpoint(path)
     request = urllib.request.Request(
         url,
         headers={
@@ -133,17 +165,100 @@ def _request_json(path: str) -> Any:
         },
         method="GET",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise IncompleteValidationError(
-            f"GitHub API HTTP {exc.code}: {url}"
-        ) from exc
-    except (urllib.error.URLError, TimeoutError, ValueError, UnicodeDecodeError) as exc:
-        raise IncompleteValidationError(
-            f"GitHub API request failed: {url}: {exc}"
-        ) from exc
+
+    last_error: BaseException | None = None
+
+    for attempt in range(1, API_MAX_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(
+                request,
+                timeout=20,
+            ) as response:
+                raw = response.read()
+
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            try:
+                body = exc.read().decode(
+                    "utf-8",
+                    errors="replace",
+                )
+            except Exception:
+                body = ""
+
+            summary = _api_error_summary(
+                RuntimeError(body or str(exc))
+            )
+
+            if status != 429 and not 500 <= status <= 599:
+                raise IncompleteValidationError(
+                    f"GitHub API request failed: endpoint={endpoint}; "
+                    f"HTTP {status}; attempt {attempt}/"
+                    f"{API_MAX_ATTEMPTS}; {summary}"
+                ) from exc
+
+            last_error = exc
+            if attempt == API_MAX_ATTEMPTS:
+                raise IncompleteValidationError(
+                    f"GitHub API retries exhausted: "
+                    f"endpoint={endpoint}; HTTP {status}; "
+                    f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{summary}"
+                ) from exc
+
+        except (
+            http.client.HTTPException,
+            OSError,
+            TimeoutError,
+            urllib.error.URLError,
+        ) as exc:
+            last_error = exc
+            summary = _api_error_summary(exc)
+
+            if attempt == API_MAX_ATTEMPTS:
+                raise IncompleteValidationError(
+                    f"GitHub API retries exhausted: "
+                    f"endpoint={endpoint}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; {summary}"
+                ) from exc
+
+        else:
+            try:
+                return json.loads(
+                    raw.decode("utf-8")
+                )
+            except (
+                ValueError,
+                UnicodeDecodeError,
+            ) as exc:
+                raise IncompleteValidationError(
+                    f"GitHub API response could not be decoded: "
+                    f"endpoint={endpoint}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{_api_error_summary(exc)}"
+                ) from exc
+
+        delay = _api_retry_delay(attempt - 1)
+        status_text = (
+            f" HTTP {last_error.code}"
+            if isinstance(last_error, urllib.error.HTTPError)
+            else ""
+        )
+        print(
+            f"NOTICE GitHub API transient failure: "
+            f"endpoint={endpoint};{status_text} "
+            f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+            f"retry in {delay:.3f}s; "
+            f"{_api_error_summary(last_error)}"
+        )
+        SLEEP(delay)
+
+    raise IncompleteValidationError(
+        f"GitHub API retries exhausted: endpoint={endpoint}; "
+        f"attempt {API_MAX_ATTEMPTS}/{API_MAX_ATTEMPTS}; "
+        f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+    )
+
 
 def gh_api(path: str) -> dict:
     """GET a GitHub API endpoint, following Link-header pagination."""
@@ -172,23 +287,78 @@ def gh_api(path: str) -> dict:
             },
             method="GET",
         )
-        try:
-            with urllib.request.urlopen(request, timeout=20) as response:
-                links = response.headers.get("Link", "")
-                next_url = None
-                for part in links.split(","):
-                    if 'rel="next"' in part:
-                        match = re.search(r"<([^>]+)>", part)
-                        if match:
-                            next_url = match.group(1)
-                            break
-        except Exception as exc:
-            raise IncompleteValidationError(
-                f"GitHub pagination failed: {exc}"
-            ) from exc
+
+        links = ""
+        last_error: BaseException | None = None
+
+        for attempt in range(1, API_MAX_ATTEMPTS + 1):
+            try:
+                with urllib.request.urlopen(
+                    request,
+                    timeout=20,
+                ) as response:
+                    links = response.headers.get("Link", "")
+                break
+
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if (
+                    exc.code != 429
+                    and not 500 <= exc.code <= 599
+                ):
+                    raise IncompleteValidationError(
+                        f"GitHub pagination failed: endpoint="
+                        f"{_api_endpoint(url)}; HTTP {exc.code}; "
+                        f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                        f"{_api_error_summary(exc)}"
+                    ) from exc
+
+            except (
+                http.client.HTTPException,
+                OSError,
+                TimeoutError,
+                urllib.error.URLError,
+            ) as exc:
+                last_error = exc
+
+            if attempt == API_MAX_ATTEMPTS:
+                status_text = (
+                    f"; HTTP {last_error.code}"
+                    if isinstance(
+                        last_error,
+                        urllib.error.HTTPError,
+                    )
+                    else ""
+                )
+                raise IncompleteValidationError(
+                    f"GitHub pagination retries exhausted: "
+                    f"endpoint={_api_endpoint(url)}"
+                    f"{status_text}; attempt "
+                    f"{attempt}/{API_MAX_ATTEMPTS}; "
+                    f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+                ) from last_error
+
+            delay = _api_retry_delay(attempt - 1)
+            print(
+                f"NOTICE GitHub pagination transient failure: "
+                f"endpoint={_api_endpoint(url)}; "
+                f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                f"retry in {delay:.3f}s; "
+                f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
+            )
+            SLEEP(delay)
+
+        next_url = None
+        for part in links.split(","):
+            if 'rel="next"' in part:
+                match = re.search(r"<([^>]+)>", part)
+                if match:
+                    next_url = match.group(1)
+                    break
 
         if not next_url:
             break
+
         page = _request_json(next_url)
         if not isinstance(page, list):
             raise IncompleteValidationError(
@@ -198,6 +368,7 @@ def gh_api(path: str) -> dict:
         url = next_url
 
     return {"items": items}
+
 
 def gh_graphql(query: str, variables: dict[str, Any]) -> dict:
     """Execute a GitHub GraphQL query and return its data object.

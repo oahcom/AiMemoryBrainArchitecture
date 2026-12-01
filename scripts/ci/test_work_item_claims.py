@@ -461,6 +461,9 @@ class AuthoritativeLedgerTests(unittest.TestCase):
 
 FAKE_A = """\
 import json, os, sys
+marker = os.environ.get("FAKE_A_MARKER")
+if marker:
+    open(marker, "w").write(" ".join(sys.argv))
 print(json.dumps({{
     "result": os.environ["FAKE_A_RESULT"],
     "work_item_id": os.environ.get("FAKE_A_ID", "{aid}"),
@@ -598,6 +601,46 @@ class ClaimWriterTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
         self.assertIn("CLAIM CONFIGURATION", result.stdout)
+
+    def test_unbound_claim_is_configuration_and_never_calls_a(self):
+        """Regression: no binding target means no record, and A is never asked."""
+        clone = self.setup_remote()
+        marker = self.root / "a_invoked"
+        env = dict(
+            os.environ,
+            AID_CLAIM_TOOL=str(self.fake),
+            FAKE_A_MARKER=str(marker),
+        )
+        result = run(clone, CLAIM, "--id", AID, "--repository", REPOSITORY, env=env)
+        self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
+        self.assertIn("immutable", result.stdout)
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.ledger_rows(), [])
+
+    def test_issue_only_claim_forwards_the_issue(self):
+        clone = self.setup_remote()
+        marker = self.root / "a_argv"
+        env = dict(
+            os.environ,
+            AID_CLAIM_TOOL=str(self.fake),
+            FAKE_A_MARKER=str(marker),
+            FAKE_A_RESULT="CLAIMED",
+            FAKE_A_EXIT="0",
+            FAKE_A_COMMIT=git(clone, "rev-parse", "HEAD"),
+        )
+        result = run(
+            clone,
+            CLAIM,
+            "--id",
+            AID,
+            "--repository",
+            REPOSITORY,
+            "--issue",
+            "1801",
+            env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--issue 1801", marker.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
