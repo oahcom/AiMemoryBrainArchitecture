@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+pub mod idempotency;
 mod response_writer;
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
@@ -353,17 +354,26 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
 
 const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
 const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
+const IDEMPOTENCY_TOOL: &str = "admit_idempotent_operation";
 
 const EVIDENCE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
+
+const IDEMPOTENCY_INPUT_SCHEMA: &str = r#"{"type":"object","properties":{"protocol_domain":{"type":"string"},"namespace":{"type":"object","properties":{"authority_ref":{"type":"string"},"tenant_or_scope_ref":{"type":"string"},"operation_kind":{"type":"string"},"key_profile":{"type":"string"},"idempotency_key":{"type":"string"}},"required":["authority_ref","tenant_or_scope_ref","operation_kind","key_profile","idempotency_key"]},"request_digest":{"type":"object","properties":{"profile":{"type":"string"},"value":{"type":"string"}},"required":["profile","value"]},"final_request_boundary_ref":{"type":"string"},"attempt_id":{"type":"string"},"receipt_id":{"type":"string"},"logical_operation_id":{"type":"string"},"admitted_at":{"type":"string"},"issuer":{"type":"object","properties":{"authority_ref":{"type":"string"},"key_ref":{"type":"string"}},"required":["authority_ref","key_ref"]},"integrity":{"type":"object","properties":{"profile":{"type":"string"},"digest":{"type":"string"},"proof_ref":{"type":"string"}},"required":["profile","digest","proof_ref"]},"receipt_schema":{"type":"string"}},"required":["protocol_domain","namespace","request_digest","final_request_boundary_ref","attempt_id","receipt_id","logical_operation_id","admitted_at","issuer","integrity"]}"#;
 
 fn tools_catalog() -> String {
     format!(
         concat!(
             r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
-            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}"
+            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
+            ",{{\"name\":\"{}\",\"description\":\"Admit or replay a BMCP H idempotent operation using its complete namespace and request digest.\",\"inputSchema\":{}}}"
         ),
-        VALIDATE_TOOL, EVIDENCE_INPUT_SCHEMA, DIGEST_TOOL, EVIDENCE_INPUT_SCHEMA
+        VALIDATE_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        DIGEST_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        IDEMPOTENCY_TOOL,
+        IDEMPOTENCY_INPUT_SCHEMA
     )
 }
 
@@ -377,6 +387,11 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         Some(name) => name,
         None => return invalid_params(id, "tools/call requires a string name"),
     };
+
+    if name == IDEMPOTENCY_TOOL {
+        let arguments = object_value(params, "arguments");
+        return handle_idempotency_tool(id, arguments);
+    }
 
     // Preserve the raw evidence bytes so parse_and_validate can reject
     // duplicate keys rather than silently accepting a reconstructed object.
@@ -408,6 +423,127 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
             Err(error) => invalid_evidence_result(id, &error, true),
         },
         other => invalid_params(id, &format!("unknown tool: {other}")),
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IdempotencyToolArguments {
+    protocol_domain: String,
+    namespace: bmcp_protocol::idempotency::IdempotencyNamespace,
+    request_digest: bmcp_protocol::idempotency::RequestDigest,
+    final_request_boundary_ref: String,
+    attempt_id: String,
+    receipt_id: String,
+    logical_operation_id: String,
+    admitted_at: String,
+    issuer: bmcp_protocol::idempotency::ReceiptIssuer,
+    integrity: bmcp_protocol::idempotency::ReceiptIntegrity,
+    #[serde(default)]
+    receipt_schema: Option<String>,
+}
+
+fn handle_idempotency_tool(id: &str, arguments: Option<&[u8]>) -> RequestOutcome {
+    let arguments = match arguments {
+        Some(arguments) => arguments,
+        None => return invalid_params(id, "tools/call requires arguments"),
+    };
+
+    let parsed: IdempotencyToolArguments = match serde_json::from_slice(arguments) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return tool_result(
+                id,
+                &format!(
+                    "{{\"rejected\":\"INVALID_ARGUMENTS\",\"reason\":\"{}\"}}",
+                    json_escape(&error.to_string())
+                ),
+                true,
+            );
+        }
+    };
+
+    if let Some(schema) = parsed.receipt_schema.as_deref() {
+        if schema != bmcp_protocol::idempotency::RECEIPT_SCHEMA {
+            return tool_result(
+                id,
+                &format!(
+                    "{{\"rejected\":\"INVALID_RECEIPT_SCHEMA\",\"receipt_schema\":\"{}\"}}",
+                    json_escape(schema)
+                ),
+                true,
+            );
+        }
+    }
+
+    let admission = idempotency::AdmissionRequest {
+        protocol_domain: parsed.protocol_domain,
+        namespace: parsed.namespace,
+        request_digest: parsed.request_digest,
+        final_request_boundary_ref: parsed.final_request_boundary_ref,
+        attempt_id: parsed.attempt_id,
+        receipt_id: parsed.receipt_id,
+        logical_operation_id: parsed.logical_operation_id,
+        admitted_at: parsed.admitted_at,
+        issuer: parsed.issuer,
+        integrity: parsed.integrity,
+    };
+
+    // This reference server has no Storage/C business mutation to invoke.
+    // The no-op executor only demonstrates H admission/replay behavior.
+    match idempotency::default_ledger().admit(admission, || Ok(())) {
+        Ok(outcome) => {
+            let disposition = match outcome.disposition {
+                idempotency::AdmissionDisposition::New => "NEW",
+                idempotency::AdmissionDisposition::Duplicate => "DUPLICATE",
+            };
+
+            let payload = serde_json::json!({
+                "disposition": disposition,
+                "logical_operation_id": outcome.logical_operation_id,
+                "receipt": outcome.receipt,
+            });
+
+            match serde_json::to_string(&payload) {
+                Ok(payload) => tool_result(id, &payload, false),
+                Err(error) => tool_result(
+                    id,
+                    &format!(
+                        "{{\"rejected\":\"SERIALIZATION_ERROR\",\"reason\":\"{}\"}}",
+                        json_escape(&error.to_string())
+                    ),
+                    true,
+                ),
+            }
+        }
+        Err(idempotency::ReplayRejected::Conflict {
+            existing_logical_operation_id,
+        }) => {
+            let payload = serde_json::json!({
+                "rejected": "CONFLICT",
+                "existing_logical_operation_id": existing_logical_operation_id,
+            });
+
+            match serde_json::to_string(&payload) {
+                Ok(payload) => tool_result(id, &payload, true),
+                Err(error) => tool_result(
+                    id,
+                    &format!(
+                        "{{\"rejected\":\"SERIALIZATION_ERROR\",\"reason\":\"{}\"}}",
+                        json_escape(&error.to_string())
+                    ),
+                    true,
+                ),
+            }
+        }
+        Err(idempotency::ReplayRejected::Rejected(reason)) => tool_result(
+            id,
+            &format!(
+                "{{\"rejected\":\"REJECTED\",\"reason\":\"{}\"}}",
+                json_escape(&reason)
+            ),
+            true,
+        ),
     }
 }
 

@@ -1,0 +1,121 @@
+work_item_id: AID-2026-576
+title: "Add scoped idempotency identity and replay boundary to BMCP"
+class: CODE/TEST
+risk: R2
+risk_rationale: "Adds an observable BMCP tool for idempotent admission and replay decisions, and introduces a process-local admission ledger. The implementation changes protocol and server behavior but does not define durable storage transactions, cryptographic verification, or cross-replica coordination."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "14cd18886f7b0d4d3df36ee39763b553ae31f03f"
+tracking_issue: "NONE"
+prompt_file: "14-ai-development/work-items/AID-2026-576/prompt-v1.md"
+prompt_sha256: "8670be31ed963e4b0cfa2d1547786bea2e155f27c118fba26a47db3dd4a0c890"
+prompt_file_blob_sha: "8b23783a7b155f35f9a23a65ee18b192c0a00744"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Implement a scoped BMCP idempotency identity and a process-local replay admission boundary, expose admission through a BMCP tool, and verify namespace isolation, duplicate replay, conflict handling, and fail-closed crypto behavior."
+  in_scope:
+    - "Define the protocol-level namespace, complete identity, receipt, strict structural validation, immutable-field comparison, and explicit unsupported crypto checks."
+    - "Encode identity components unambiguously with a versioned prefix and length-prefixed components."
+    - "Implement a process-local server ledger that admits a new identity once, replays an existing receipt for the same digest without repeating the effect, and rejects a conflicting digest."
+    - "Expose the admission operation through the BMCP server tool catalog and dispatch path while preserving existing tools."
+    - "Add protocol contract tests and server replay tests, including JSON-RPC tool dispatch coverage."
+  out_of_scope:
+    - "Does not define Storage transactions or persistence."
+    - "Does not define C/G/D/I semantics."
+    - "Does not modify normative specification prose under the 08- or docs-related specification areas."
+    - "Does not add workflows or required checks."
+    - "Does not claim crash recovery or multi-replica linearizability."
+    - "Does not define or implement cryptographic digest, signature, issuer, or integrity profiles."
+  contract:
+    - "The complete identity composed of protocol domain, authority, tenant or scope, operation kind, key profile, and idempotency key is the sole lookup key; a raw idempotency key alone is never sufficient."
+    - "For the same complete identity and the same request digest, admission is idempotent: subsequent attempts replay the original logical operation and receipt projection without executing the side effect again."
+    - "When a crypto profile remains OPEN, integrity verification fails closed with an explicit unsupported result and does not execute the effect or create an admission record."
+
+evidence:
+  - type: test_execution
+    description: "cargo test -p bmcp-protocol -p bmcp-server completed with zero failures on rustc 1.100.0: protocol library unit tests 89, idempotency contract tests 12, p0 conformance tests 4, engineering memory tests 16, server library unit tests 3, idempotency replay tests 6, protocol parity tests 4, runtime scenario tests 14, and tool dispatch tests 13; 161 tests passed in total."
+    verification_status: VERIFIED
+  - type: static_analysis
+    description: "cargo clippy -p bmcp-protocol -p bmcp-server --all-targets -- -D warnings and cargo fmt --all -- --check both exited 0 on the candidate tree."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-576/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-576/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-576/session-evidence.md"
+    relationship: reference
+  - path: "crates/bmcp-protocol/src/idempotency.rs"
+    relationship: implementation
+  - path: "crates/bmcp-server/src/idempotency.rs"
+    relationship: implementation
+  - path: "crates/bmcp-server/src/lib.rs"
+    relationship: implementation
+  - path: "crates/bmcp-protocol/tests/idempotency_contract.rs"
+    relationship: code
+  - path: "crates/bmcp-server/tests/idempotency_replay.rs"
+    relationship: code
+  - path: "crates/bmcp-server/tests/tool_dispatch.rs"
+    relationship: code
+  - path: "crates/bmcp-server/Cargo.toml"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-576/prompt-v1.md"
+    executed_prompt_sha256: "8670be31ed963e4b0cfa2d1547786bea2e155f27c118fba26a47db3dd4a0c890"
+    executed_prompt_bytes: 4523
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-576/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Added complete namespace-scoped identity encoding and strict receipt contracts in the protocol crate; added a process-local admission ledger with duplicate replay, digest conflict rejection, and fail-closed integrity entry point in the server; exposed admission as a BMCP tool; and added protocol, replay, and dispatch regression coverage. Crypto profiles remain explicitly unsupported."
+  files_changed:
+    - "crates/bmcp-protocol/src/idempotency.rs"
+    - "crates/bmcp-protocol/src/lib.rs"
+    - "crates/bmcp-protocol/tests/idempotency_contract.rs"
+    - "crates/bmcp-server/src/idempotency.rs"
+    - "crates/bmcp-server/src/lib.rs"
+    - "crates/bmcp-server/Cargo.toml"
+    - "crates/bmcp-server/tests/idempotency_replay.rs"
+    - "crates/bmcp-server/tests/tool_dispatch.rs"
+  tests:
+    - "parses_complete_pending_receipt"
+    - "requires_every_receipt_contract_field"
+    - "rejects_unknown_fields_at_root_and_nested_levels"
+    - "rejects_missing_required_nested_fields"
+    - "rejects_empty_required_and_present_optional_references"
+    - "enforces_pending_and_terminal_timestamp_relationship"
+    - "rejects_unknown_schema_and_invalid_enum_values"
+    - "crypto_checks_return_explicit_unsupported_errors"
+    - "same_raw_key_in_different_namespaces_is_a_different_identity"
+    - "same_identity_and_digest_replays_without_second_effect"
+    - "different_digest_conflicts_without_mutating_admitted_receipt"
+    - "same_key_in_different_namespaces_admits_independently"
+    - "failed_effect_leaves_no_admission_and_can_be_retried"
+    - "crypto_verification_entry_rejects_without_effect_or_admission"
+    - "json_rpc_tool_admits_then_replays_and_preserves_existing_tools"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

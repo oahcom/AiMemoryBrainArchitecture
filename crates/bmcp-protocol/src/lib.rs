@@ -3098,3 +3098,4 @@ mod tests {
 }
 
 pub mod engineering_memory;
+pub mod idempotency;
