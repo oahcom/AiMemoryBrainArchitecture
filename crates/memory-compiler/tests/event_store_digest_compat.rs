@@ -50,6 +50,17 @@ fn sqlite_event_store_receipt_digest_is_accepted_by_compiler_ingestion() {
     let ingested = IngestionStage::run(accepted, 1)
         .expect("Compiler must accept the exact digest emitted by Event Store");
     assert_eq!(ingested.payload_digest, receipt.payload_digest);
-    assert_eq!(ingested.provenance.payload_digest_algorithm, "sha256");
-    assert_eq!(ingested.provenance.canonicalization_version, "raw-v1");
+    // OPEN-REC-02 leaves the digest algorithm and canonicalization version
+    // open, and `compiler-overview.md` §415 keeps the canonicalization profile
+    // CANDIDATE. `event-ingestion-engine.md:167` only requires that both be
+    // recorded and never silently reinterpreted, so this asserts the label is
+    // present, not that it is the current implementation's `sha256` / `raw-v1`.
+    assert!(
+        !ingested.provenance.payload_digest_algorithm.is_empty(),
+        "payload digest algorithm must be recorded"
+    );
+    assert!(
+        !ingested.provenance.canonicalization_version.is_empty(),
+        "canonicalization version must be recorded"
+    );
 }
