@@ -40,3 +40,52 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+scope:
+  objective: "Expose the D/I single-authority Forget Fence projection API through a production brain CLI verb and add CLI vertical-slice regression coverage, while preserving legacy forget semantics and claim-carrier line anchors."
+  in_scope:
+    - "Add the production brain CLI forget-authoritative verb."
+    - "Add CLI vertical-slice regression coverage for the forget-authoritative behavior."
+    - "Add the F-TC contract matrix test source associated with the CLI contract."
+    - "Register the work item and its implementation evidence in the manifest, prompt, session evidence, and work-item index."
+  out_of_scope:
+    - "Changing legacy forget semantics."
+    - "Changing claim-carrier line anchors."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "Expose the D/I single-authority Forget Fence projection API through the production brain CLI."
+    - "Preserve legacy forget behavior and claim-carrier line anchors."
+    - "Keep the CLI vertical-slice and F-TC contract matrix test sources in the repository."
+
+evidence:
+  - type: schema_validation
+    description: "On origin/main at 038d9ea50, python scripts/ci/check_work_item_manifest_schema.py --tree origin/main --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json reported Manifest schema v2: total=273 compliant=153, AC4 violations: 1 manifest, and Legacy ratchet new regressions: 4. The four findings identified AID-2026-560 as missing scope, evidence, documentation, and implementation. The command returned rc=1."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-560/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-560/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: code
+  - path: "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+    relationship: code
+
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #1922 added the production brain CLI forget-authoritative verb, extended the E2E-VS-01 vertical-slice test source, and added the F-TC contract matrix test source. The changes were merged into main as commit 038d9ea500e5f45279acf9e01d2335eedbecba82."
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "crates/brain-cli/tests/f_tc_contract_matrix.rs"
+  tests:
+    - "PR #1922 added CLI vertical-slice regression coverage in crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs."
+    - "PR #1922 added the F-TC contract matrix test source in crates/brain-cli/tests/f_tc_contract_matrix.rs."
+    - "No cargo test execution result is asserted by this manifest."
