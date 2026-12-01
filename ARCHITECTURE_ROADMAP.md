@@ -60,7 +60,12 @@ Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.1
 
 ### Pillar B — Phase 1 Vertical Slice
 
-Deliver `E2E-VS-01` through the four logical architecture pillars and the `crates/brain-cli` vertical-slice assembly entry point.
+Deliver `E2E-VS-01` across the four logical architecture boundaries (not assertions that the logical pillar names are existing Rust crate names), through the `crates/brain-cli` vertical-slice assembly entry point:
+
+- `brain-ingress`
+- `brain-storage`
+- `brain-context`
+- `brain-adapter-sdk`
 
 The authoritative mapping from four logical pillars to thirteen physical crates is:
 
@@ -72,11 +77,11 @@ The authoritative mapping from four logical pillars to thirteen physical crates 
 | `brain-adapter-sdk` | `crates/agent-integration` | Agent integration and adapter SDK responsibilities |
 | Vertical-slice assembly | `crates/brain-cli` | `E2E-VS-01` end-to-end executable closure |
 
-The thirteen physical crates remain in `Cargo.toml`. The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized.
+The thirteen physical crates remain in `Cargo.toml`. The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized. The logical pillar names identify architectural boundaries and must not be interpreted as additional Rust crate names or as evidence that corresponding directories exist under `crates/` independently of the authoritative physical crate mapping in this section and Section 2.1.
 
 Ruling date 2026-12-01, OWNER DECIDED, zero code rework.
 
-Prove an executable end-to-end path through `crates/brain-cli`. D remains the sole logical Fence/Cursor issuer (`DECIDED`); local SQLite auto-increment sequence divergence is prohibited. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` under the storage admission and automatic promotion conditions defined in `10-storage-consistency/`.
+Prove an executable end-to-end path through `crates/brain-cli`. D remains the sole logical Fence/Cursor issuer (`DECIDED`); local SQLite auto-increment sequence divergence is prohibited. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` under the storage admission and automatic promotion conditions defined in `10-storage-consistency/`. The bounded first colocated lexical retrieval decision in ADR-REQ02-LEXICAL-001 does not constitute system-wide technology selection acceptance and does not upgrade TEC-006.
 
 ### Pillar C — Minimal CI Governance
 
