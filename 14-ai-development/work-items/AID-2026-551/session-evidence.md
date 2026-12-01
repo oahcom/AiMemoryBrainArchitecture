@@ -98,6 +98,10 @@ The authored work covers:
 6. Work-item index entry.
 7. PR title and description.
 
+# AI-visible output
+
+The session produced the deliverables listed under "Authoring scope": the corrected historical required-context inventory (`scripts/ci/config/main-required-contexts.json`), its regression tests (`scripts/ci/test_check_red_required_merges.py`), the work-item manifest, the evidence record, this session-evidence record, and the INDEX row.
+
 ## 4. Decisions
 
 - Retain the historical 19-context inventory.
