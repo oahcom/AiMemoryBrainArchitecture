@@ -1,4 +1,4 @@
-work_item_id: AID-2026-908
+work_item_id: AID-2026-915
 title: "Close SC-10/12/13/17/18 storage evidence with executable tests"
 class: CODE/TEST
 risk: R2
@@ -41,7 +41,7 @@ scope:
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
     - "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
-    - "14-ai-development/work-items/AID-2026-908/"
+    - "14-ai-development/work-items/AID-2026-915/"
   out_of_scope:
     - "Editing 10-storage-consistency/storage-physical-consistency-contract.md, including its section 8 table and its evidence-closure addendum."
     - "crates/memory-event-store-sqlite/ and crates/memory-event-store/ (separately owned evidence lane; SC-04/05/06)."
@@ -64,7 +64,7 @@ scope:
       different evidence closure descriptions; both readings are recorded in
       session-evidence.md and the contract document is not edited.
 
-evidence: "14-ai-development/work-items/AID-2026-908/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-915/session-evidence.md"
 
 documentation:
   - path: "10-storage-consistency/storage-physical-consistency-contract.md"
@@ -95,35 +95,35 @@ documentation:
     relationship: evidence
   - path: "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-908/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-908/prompt-v2.md"
+  - path: "14-ai-development/work-items/AID-2026-915/prompt-v2.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-908/pillar-a-deviation-matrix.md"
+  - path: "14-ai-development/work-items/AID-2026-915/pillar-a-deviation-matrix.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-908/local-prevalidation.md"
+  - path: "14-ai-development/work-items/AID-2026-915/local-prevalidation.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-908/implementation-patch-plan.md"
+  - path: "14-ai-development/work-items/AID-2026-915/implementation-patch-plan.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2026-908/authority-status-register.md"
+  - path: "14-ai-development/work-items/AID-2026-915/authority-status-register.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-908/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-915/session-evidence.md"
     relationship: evidence
 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: "6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-908/prompt-v1.md"
-    executed_prompt_sha256: 04e330b8282c0b14b281c1e720b9d38a21e3ddee19951c69cde4d989e8af8755
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
+    executed_prompt_sha256: fcc3fbf87e427a26663819b441526c1b680ed6e4ace2cac3539c28eec66d0164
     executed_prompt_bytes: 33188
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-908/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-915/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-908/prompt-v1.md"
-prompt_sha256: 04e330b8282c0b14b281c1e720b9d38a21e3ddee19951c69cde4d989e8af8755
-prompt_file_blob_sha: 5df0ac11c3ba2ba1e7c9ef6aa63a131b262e5bf1
+prompt_file: "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
+prompt_sha256: fcc3fbf87e427a26663819b441526c1b680ed6e4ace2cac3539c28eec66d0164
+prompt_file_blob_sha: 80d33545e7ca1c3662a1bdcf6ae962970b713589
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -170,12 +170,12 @@ implementation:
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
     - "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
-    - "14-ai-development/work-items/AID-2026-908/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-908/prompt-v2.md"
-    - "14-ai-development/work-items/AID-2026-908/pillar-a-deviation-matrix.md"
-    - "14-ai-development/work-items/AID-2026-908/local-prevalidation.md"
-    - "14-ai-development/work-items/AID-2026-908/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-908/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-915/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-915/prompt-v2.md"
+    - "14-ai-development/work-items/AID-2026-915/pillar-a-deviation-matrix.md"
+    - "14-ai-development/work-items/AID-2026-915/local-prevalidation.md"
+    - "14-ai-development/work-items/AID-2026-915/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-915/manifest.yaml"
   tests:
     - >-
       PASS (local): cargo test -p memory-storage-sqlite -- 62 unit tests plus
