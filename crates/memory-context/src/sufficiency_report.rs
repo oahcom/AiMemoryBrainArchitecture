@@ -56,6 +56,12 @@ pub struct PartitionState {
 pub struct BlockedRefs {
     visible: Vec<String>,
     redacted_count: Option<usize>,
+    /// Whether disclosure of the redacted-reference count has been
+    /// explicitly forbidden or made impossible by arithmetic overflow.
+    ///
+    /// This distinguishes an initially empty count from an undisclosed
+    /// count. Once true, subsequent count records cannot restore disclosure.
+    count_disclosure_forbidden: bool,
 }
 
 impl BlockedRefs {
@@ -73,6 +79,7 @@ impl BlockedRefs {
     ///
     /// Repeated calls preserve the undisclosed state.
     pub fn record_redacted(&mut self) {
+        self.count_disclosure_forbidden = true;
         self.redacted_count = None;
     }
 
@@ -81,10 +88,19 @@ impl BlockedRefs {
     /// A previously undisclosed count cannot be recovered by adding a
     /// disclosed count later.
     pub fn record_redacted_count(&mut self, count: usize) {
+        if self.count_disclosure_forbidden {
+            return;
+        }
+
         self.redacted_count = match self.redacted_count {
-            Some(previous) => previous.checked_add(count),
-            None if self.visible.is_empty() => Some(count),
-            None => None,
+            Some(previous) => match previous.checked_add(count) {
+                Some(total) => Some(total),
+                None => {
+                    self.count_disclosure_forbidden = true;
+                    None
+                }
+            },
+            None => Some(count),
         };
     }
 
