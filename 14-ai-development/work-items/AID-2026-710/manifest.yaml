@@ -1,0 +1,48 @@
+work_item_id: AID-2026-710
+title: "SC-04/SC-05 crash-cut and restart-recovery evidence tests"
+class: TEST
+risk: R1
+risk_rationale: Test-only file; adds no src change, dependency or workflow change, and cannot weaken an existing gate.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+scope:
+  objective: "Produce reproducible evidence that a returned commit receipt survives a process abort (SC-04) and that a restart replays the contiguous committed prefix and stays writable (SC-05)."
+  in_scope: ["crates/brain-cli/tests/sc_durability_commit_recovery.rs", "14-ai-development/work-items/AID-2026-710/", "14-ai-development/work-items/INDEX.md"]
+  out_of_scope: ["Any src/ change or new dependency.", "Changing the contract or its checkpoint statuses."]
+evidence: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+documentation:
+  - {path: "crates/brain-cli/tests/sc_durability_commit_recovery.rs", relationship: implementation}
+  - {path: "14-ai-development/work-items/AID-2026-710/session-evidence.md", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-710/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0eaad6-d59c-83ec-961a-7d64c06a5505"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    executed_prompt_sha256: 788dcc0ecc354ed4e84fd58da70e2f103e8eac3b952fa06782e9ca581c69be47
+    executed_prompt_bytes: 1127
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+implementation:
+  status: IN_PROGRESS
+  summary: "Test-only evidence for SC-04 and SC-05; local suites green; no checkpoint PASS claimed."
+  files_changed:
+    - "crates/brain-cli/tests/sc_durability_commit_recovery.rs"
+    - "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: sc_04_commit_receipt_never_precedes_durable_flush - a child commits and aborts without dropping its connection; the parent reads the version, the current pointer and one commit_log record, while an initialization-only child leaves nothing observable."
+    - "PASS: sc_05_restart_recovery_replays_contiguous_committed_prefix - five chained commits abort; the parent replays 1..=5 with no gap, continues from a cursor and commits a sixth version."
+    - "Local: `cargo test -p brain-cli --test sc_durability_commit_recovery` -> 2 passed, 0 failed, exit 0 (isolated target directory)."
+    - "Local: `cargo test --workspace --no-fail-fast` -> 70 targets, 862 passed, 0 failed, exit 0."
