@@ -375,6 +375,17 @@ pub mod strict_json {
 
             let bytes = &self.input[start..self.pos];
             let text = std::str::from_utf8(bytes).map_err(|_| StrictJsonError::InvalidUtf8)?;
+
+            let is_integer = !bytes.iter().any(|byte| matches!(*byte, b'.' | b'e' | b'E'));
+
+            if is_integer
+                && text != "-0"
+                && text.parse::<i64>().is_err()
+                && text.parse::<u64>().is_err()
+            {
+                return Err(StrictJsonError::InvalidNumber);
+            }
+
             let number = text
                 .parse::<Number>()
                 .map_err(|_| StrictJsonError::InvalidNumber)?;
