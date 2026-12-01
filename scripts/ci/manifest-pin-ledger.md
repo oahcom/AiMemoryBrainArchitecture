@@ -81,3 +81,6 @@ New mode-aware records use the seven-column format. The legacy six-column table 
 
 | manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
 |---|---|---|---|---|---|---|
+|14-ai-development/work-items/AID-2026-552/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-552/prompt-v1.md|current|d6176c080bc8daee8823bf73910be17181e866f8f9faacea1917bbdf487a3637|d4499f2aedb6614f200c29e6425325ef05b615091724eec6ddccb2d28a4ed5f0|0bbde3432bca1447b3b2121c1a2642b8bbdc1509|
+|14-ai-development/work-items/AID-2026-552/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-552/prompt-v1.md|current|d6176c080bc8daee8823bf73910be17181e866f8f9faacea1917bbdf487a3637|d4499f2aedb6614f200c29e6425325ef05b615091724eec6ddccb2d28a4ed5f0|0bbde3432bca1447b3b2121c1a2642b8bbdc1509|
+|14-ai-development/work-items/AID-2026-552/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-552/prompt-v1.md|current|3733|3656|0bbde3432bca1447b3b2121c1a2642b8bbdc1509|
