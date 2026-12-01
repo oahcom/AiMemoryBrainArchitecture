@@ -70,7 +70,7 @@ document_metadata:
 - Attribution：`user-authorized operator (delegated by account owner)`。
 - Implementing ChatGPT session：`6b0e262f-9f18-83ec-ab83-0bd132ec5faa`。
 - Tracking Issue：`1904`。
-- Pull request：`PENDING`。
+- Pull request：`1907`。
 
 ## 3. 已定稿实现
 

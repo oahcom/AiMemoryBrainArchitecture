@@ -66,15 +66,15 @@ document_metadata:
     zh-CN: null
   prompt_provenance:
     prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-    prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
-    prompt_bytes: "7626"
-    prompt_file_blob_sha: "52e8f19daed966fabf042ae75707ad81c6c9c47c"
+    prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
+    prompt_bytes: "7623"
+    prompt_file_blob_sha: "f4023139e076fda7077afaf37ce78439be7dbd9c"
     prompt_file_commit_sha: "PENDING"
     provenance_status: NOT_VERIFIED
 
 prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
-prompt_file_blob_sha: "52e8f19daed966fabf042ae75707ad81c6c9c47c"
+prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
+prompt_file_blob_sha: "f4023139e076fda7077afaf37ce78439be7dbd9c"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -141,10 +141,10 @@ evidence:
   - "Implementing ChatGPT session: 6b0e262f-9f18-83ec-ab83-0bd132ec5faa."
   - ".github/workflows/repository-hygiene.yml: 25335 bytes."
   - ".github/workflows/session-identity-ratchet.yml: 3175 bytes."
-  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14528 bytes."
+  - "14-ai-development/work-items/AID-2026-488/manifest.yaml: 14525 bytes."
   - "14-ai-development/work-items/AID-2026-488/evidence.md: 8242 bytes."
-  - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6599 bytes."
-  - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 7626 bytes."
+  - "14-ai-development/work-items/AID-2026-488/session-evidence.md: 6596 bytes."
+  - "14-ai-development/work-items/AID-2026-488/prompt-v1.md: 7623 bytes."
   - "Operator-reported platform protection request: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection."
   - "Operator-reported platform protection result: 22 required contexts; strict: true."
   - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>."
@@ -204,8 +204,8 @@ session_evidence:
       - "#1904"
     implementing_ai_session: "6b0e262f-9f18-83ec-ab83-0bd132ec5faa"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
-    executed_prompt_sha256: "35f014d6bf528cca2efd6b3ae53b24ebbaf197f630432d3123954f5c74f24c30"
-    executed_prompt_bytes: "7626"
+    executed_prompt_sha256: "6fa2158053ac3653abb18e1fbc9540bc51006a23e55d191094b6860f8573bc3a"
+    executed_prompt_bytes: "7623"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
@@ -232,7 +232,7 @@ implementation:
     are outside this work item's scope. The local repository-hygiene unit
     test suite ran 138 tests with OK (skipped=1). No GitHub Actions execution,
     independent review, Owner acceptance, merge, or Issue closure is claimed.
-  pull_request: PENDING
+  pull_request: 1907
   merge_commit: ""
   implementation_commit: ""
   ci_status: NOT_RUN

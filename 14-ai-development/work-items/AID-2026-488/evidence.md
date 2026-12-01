@@ -73,10 +73,10 @@ document_metadata:
 
 | 文件 | 字节数 |
 |---|---:|
-| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 14528 |
+| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 14525 |
 | `14-ai-development/work-items/AID-2026-488/evidence.md` | 8242 |
-| `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 6599 |
-| `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 7626 |
+| `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 6596 |
+| `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 7623 |
 
 实现由用户提供并定稿；本记录不重新定义代码实现，也不扩大文件范围。
 
