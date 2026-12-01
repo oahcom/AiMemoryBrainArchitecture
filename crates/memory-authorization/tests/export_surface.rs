@@ -7,11 +7,13 @@
 
 use memory_domain::{IssuerId, OpaqueId};
 
+use memory_authorization::decision_cache::{
+    CacheEntry, CacheLookup, CacheState, DecisionBindings, DecisionCache, ValidityBounds,
+};
 use memory_authorization::{
-    evaluate_revocation, AuthorizationEffect, CacheEntry, CacheLookup, CacheState,
-    DecisionBindings, DecisionCache, DecisionCacheKey, PermissionEpoch, PolicyDomain,
+    evaluate_revocation, AuthorizationEffect, DecisionCacheKey, PermissionEpoch, PolicyDomain,
     RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot, RevocationState,
-    Timestamp, ValidityBounds,
+    Timestamp,
 };
 
 fn ts(value: &str) -> Timestamp {

@@ -1226,12 +1226,18 @@ mod tests {
     }
 }
 
-/// The ten-dimension decision cache shipped on main, kept unchanged so the
-/// root re-export whitelist and its tests survive the §14 port. The key is
-/// renamed because `DecisionCacheKey` now names the §14 key. It binds no
-/// PermissionEpoch and no [`PolicyDomain`], so it cannot prove epoch currency:
-/// new callers must use [`super::DecisionCache`].
-pub mod legacy {
+/// The ten-dimension decision cache shipped on main, kept as-is (O-4: the root
+/// whitelist does not grow; these four names were already exported).
+/// `DecisionCacheKey` now names the §14 key, so the legacy key is
+/// `LegacyDecisionCacheKey`. It binds no PermissionEpoch and no [`PolicyDomain`],
+/// so it cannot prove epoch currency: new callers must use
+/// [`DecisionCache`].
+pub use legacy::{
+    AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
+    LegacyDecisionCacheKey,
+};
+
+mod legacy {
     use std::collections::{BTreeSet, HashMap};
 
     use crate::{AuthorizationEffect, PermissionEpoch, Timestamp};
