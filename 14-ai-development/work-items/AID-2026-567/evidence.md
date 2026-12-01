@@ -132,8 +132,25 @@ See `session-evidence.md §4` for the verbatim output. Summary:
 
 `python -m unittest test_check_protection_fingerprint` → 75 tests, `OK`.
 
-## 7. What this does not do
+## 7. Claim allocation history (recorded, not hidden)
 
+The work item id moved three times before the claim succeeded. Every move is
+committed, so the trail is readable:
+
+| Step | Id | Outcome |
+|---|---|---|
+| first registration | `AID-2026-562` | `CLAIM REFUSED: AID-2026-562 is already held by A` — a parallel package claimed it between registration and the claim call |
+| second | `AID-2026-565` | A ref exists but `belongs to pull request None`; claimed by another package without a PR binding |
+| third | `AID-2026-567` | `CLAIMED AID-2026-567; A authority; B projection updated` |
+
+Two failures were infrastructure, not policy: the REST core quota hit
+`X-RateLimit-Remaining: 0` twice (the claim tool's first call is `GET /user`, so
+it exits 2 before allocating), and one attempt died on
+`http.client.IncompleteRead` while reading the recursive base tree. The
+`IncompleteRead` attempt left no A ref behind (verified: `refs/heads/aid-claims/AID-2026-566`
+does not exist), so no id was burned by it.
+
+## 8. What this does not do
 - It does not change branch protection, required contexts, the workflow, or the
   baseline JSON.
 - It does not make `Protection fingerprint` a required check; that stays blocked
