@@ -173,7 +173,7 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
     let fence = ForgetFence::open(&fence_path).unwrap();
     assert_eq!(
         fence
-            .record_forget("user:alice", "sha256:forget-alice")
+            .record_forget("user:alice", 1, "sha256:forget-alice")
             .unwrap(),
         1
     );
@@ -277,7 +277,7 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
 
     let fence = ForgetFence::open(&fence_path).unwrap();
     fence
-        .record_forget("user:alice", "sha256:forget-alice")
+        .record_forget("user:alice", 1, "sha256:forget-alice")
         .unwrap();
 
     // Fail closed on the un-checkpointed copy, with the typed schema error.

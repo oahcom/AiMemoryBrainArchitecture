@@ -81,9 +81,13 @@ fn counts(path: &Path) -> (i64, i64, i64) {
 #[test]
 fn restore_anti_resurrection_and_preserves_other_scope() {
     let (live, backup, _, fence) = fixture();
-    let first = fence.record_forget("user:alice", "sha256:forget").unwrap();
+    let first = fence
+        .record_forget("user:alice", 1, "sha256:forget")
+        .unwrap();
     assert_eq!(
-        fence.record_forget("user:alice", "sha256:forget").unwrap(),
+        fence
+            .record_forget("user:alice", 1, "sha256:forget")
+            .unwrap(),
         first
     );
     assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
@@ -135,7 +139,9 @@ fn malformed_scope_refuses_activation_without_partial_change() {
 #[test]
 fn crash_after_fence_commit_is_retried_without_resurrection() {
     let (live, backup, _, fence) = fixture();
-    fence.record_forget("user:alice", "sha256:forget").unwrap();
+    fence
+        .record_forget("user:alice", 1, "sha256:forget")
+        .unwrap();
     assert_eq!(counts(&live), (2, 2, 2)); // crash before live purge
     assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
     assert_eq!(counts(&live), (1, 1, 1));
@@ -152,7 +158,7 @@ fn concurrent_forget_waits_for_restore_snapshot_lock() {
     let worker_barrier = barrier.clone();
     let worker = thread::spawn(move || {
         worker_barrier.wait();
-        tx.send(worker_fence.record_forget("user:bob", "sha256:concurrent"))
+        tx.send(worker_fence.record_forget("user:bob", 1, "sha256:concurrent"))
             .unwrap();
     });
     barrier.wait();

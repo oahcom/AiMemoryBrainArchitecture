@@ -17,6 +17,8 @@ pub enum ForgetFenceError {
     Sqlite(rusqlite::Error),
     Io(std::io::Error),
     InvalidFence(&'static str),
+    FenceConflict(&'static str),
+    FenceRegression(&'static str),
     InvalidScope(i64),
     MissingSchema(&'static str),
     Integrity(String),
@@ -37,6 +39,8 @@ impl std::fmt::Display for ForgetFenceError {
             Self::Sqlite(e) => write!(f, "fence SQLite error: {e}"),
             Self::Io(e) => write!(f, "restore I/O error: {e}"),
             Self::InvalidFence(s) => write!(f, "Forget fence unavailable: {s}"),
+            Self::FenceConflict(s) => write!(f, "Forget fence conflict: {s}"),
+            Self::FenceRegression(s) => write!(f, "Forget fence regression: {s}"),
             Self::InvalidScope(id) => write!(f, "event {id} has malformed ScopeRef metadata"),
             Self::MissingSchema(s) => write!(f, "backup schema missing {s}"),
             Self::Integrity(s) => write!(f, "staged SQLite integrity_check failed: {s}"),
@@ -58,21 +62,57 @@ impl ForgetFence {
             fs::create_dir_all(parent)?;
         }
         let db = Self::connect(&path)?;
-        db.execute_batch(
-            "PRAGMA journal_mode=WAL;
-             PRAGMA synchronous=FULL;
-             CREATE TABLE IF NOT EXISTS forget_fence(
+        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")?;
+
+        let tx = Transaction::new_unchecked(&db, TransactionBehavior::Immediate)?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS forget_fence(
                namespace_key TEXT PRIMARY KEY,
                fence_seq INTEGER NOT NULL UNIQUE CHECK(fence_seq > 0),
                reason_digest TEXT NOT NULL,
                recorded_at TEXT NOT NULL
              );
-             CREATE TABLE IF NOT EXISTS fence_meta(
-               singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-               next_seq INTEGER NOT NULL CHECK(next_seq > 0)
-             );
-             INSERT OR IGNORE INTO fence_meta(singleton,next_seq) VALUES(1,1);",
+             CREATE TABLE IF NOT EXISTS forget_fence_legacy_quarantine(
+               namespace_key TEXT NOT NULL,
+               fence_seq INTEGER NOT NULL,
+               reason_digest TEXT NOT NULL,
+               recorded_at TEXT NOT NULL,
+               quarantined_at TEXT NOT NULL,
+               quarantine_reason TEXT NOT NULL
+             );",
         )?;
+
+        let legacy_exists: bool = tx.query_row(
+            "SELECT EXISTS(
+               SELECT 1 FROM sqlite_master
+               WHERE type='table' AND name='fence_meta'
+             )",
+            [],
+            |r| r.get(0),
+        )?;
+
+        if legacy_exists {
+            let quarantined_at = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+                .to_string();
+
+            tx.execute(
+                "INSERT INTO forget_fence_legacy_quarantine(
+                   namespace_key,fence_seq,reason_digest,recorded_at,
+                   quarantined_at,quarantine_reason
+                 )
+                 SELECT namespace_key,fence_seq,reason_digest,recorded_at,
+                        ?1,'local-sequence-authority'
+                 FROM forget_fence",
+                [&quarantined_at],
+            )?;
+            tx.execute("DELETE FROM forget_fence", [])?;
+            tx.execute("DROP TABLE fence_meta", [])?;
+        }
+
+        tx.commit()?;
         Ok(Self { path })
     }
 
@@ -98,10 +138,12 @@ impl ForgetFence {
         Ok(db)
     }
 
-    /// Persist a monotonic fence before any live-data purge. Repeated Forget is idempotent.
+    /// Persist an exact D-issued fence generation before any live-data purge.
+    /// Storage validates and persists the supplied value; it never allocates one.
     pub fn record_forget(
         &self,
         namespace_key: &str,
+        d_fence_generation: i64,
         reason_digest: &str,
     ) -> Result<i64, ForgetFenceError> {
         if namespace_key.trim().is_empty() || reason_digest.trim().is_empty() {
@@ -109,45 +151,101 @@ impl ForgetFence {
                 "namespace and reason digest are required",
             ));
         }
+        if d_fence_generation <= 0 {
+            return Err(ForgetFenceError::InvalidFence(
+                "D-issued fence generation must be positive",
+            ));
+        }
+
         let db = Self::connect(&self.path)?;
         let tx = Transaction::new_unchecked(&db, TransactionBehavior::Immediate)?;
-        let existing: Option<i64> = tx
+
+        let existing: Option<(i64, String)> = tx
             .query_row(
-                "SELECT fence_seq FROM forget_fence WHERE namespace_key=?1",
+                "SELECT fence_seq,reason_digest
+                 FROM forget_fence WHERE namespace_key=?1",
                 [namespace_key],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        if let Some(seq) = existing {
-            tx.commit()?;
-            return Ok(seq);
-        }
-        let next: i64 = tx
-            .query_row(
-                "SELECT next_seq FROM fence_meta WHERE singleton=1",
-                [],
+
+        if let Some((old_generation, old_digest)) = existing {
+            if d_fence_generation == old_generation {
+                if reason_digest != old_digest {
+                    return Err(ForgetFenceError::FenceConflict(
+                        "same namespace and generation have different digests",
+                    ));
+                }
+                tx.commit()?;
+                return Ok(d_fence_generation);
+            }
+
+            if d_fence_generation < old_generation {
+                return Err(ForgetFenceError::FenceRegression(
+                    "D-issued generation is older than the namespace projection",
+                ));
+            }
+
+            let other_max: i64 = tx.query_row(
+                "SELECT COALESCE(MAX(fence_seq),0)
+                 FROM forget_fence WHERE namespace_key<>?1",
+                [namespace_key],
                 |r| r.get(0),
-            )
-            .optional()?
-            .ok_or(ForgetFenceError::InvalidFence("fence_meta row missing"))?;
-        if next <= 0 {
-            return Err(ForgetFenceError::InvalidFence("next_seq is not positive"));
+            )?;
+
+            if d_fence_generation <= other_max {
+                return Err(ForgetFenceError::FenceRegression(
+                    "D-issued generation does not advance the global watermark",
+                ));
+            }
+
+            tx.execute(
+                "UPDATE forget_fence
+                 SET fence_seq=?1,reason_digest=?2,recorded_at=?3
+                 WHERE namespace_key=?4",
+                params![
+                    d_fence_generation,
+                    reason_digest,
+                    SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_nanos()
+                        .to_string(),
+                    namespace_key
+                ],
+            )?;
+
+            tx.commit()?;
+            return Ok(d_fence_generation);
         }
+
+        let max_generation: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(fence_seq),0) FROM forget_fence",
+            [],
+            |r| r.get(0),
+        )?;
+
+        if d_fence_generation <= max_generation {
+            return Err(ForgetFenceError::FenceRegression(
+                "new namespace generation does not advance the global watermark",
+            ));
+        }
+
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos()
             .to_string();
+
         tx.execute(
-            "INSERT INTO forget_fence VALUES(?1,?2,?3,?4)",
-            params![namespace_key, next, reason_digest, now],
+            "INSERT INTO forget_fence(
+               namespace_key,fence_seq,reason_digest,recorded_at
+             ) VALUES(?1,?2,?3,?4)",
+            params![namespace_key, d_fence_generation, reason_digest, now],
         )?;
-        tx.execute(
-            "UPDATE fence_meta SET next_seq=?1 WHERE singleton=1",
-            [next + 1],
-        )?;
+
         tx.commit()?;
-        Ok(next)
+        Ok(d_fence_generation)
     }
 
     /// Restore backup -> staging -> fence purge -> integrity check -> atomic activation.
@@ -223,16 +321,21 @@ impl ForgetFence {
 }
 
 fn load_fences(db: &Connection) -> Result<HashSet<String>, ForgetFenceError> {
-    let next: i64 = db
-        .query_row(
-            "SELECT next_seq FROM fence_meta WHERE singleton=1",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?
-        .ok_or(ForgetFenceError::InvalidFence("metadata row missing"))?;
-    if next <= 0 {
-        return Err(ForgetFenceError::InvalidFence("next_seq invalid"));
+    // Fail closed on an unmigrated legacy database: a `fence_meta` table marks rows
+    // whose generation was minted locally, never issued by D. `open()` quarantines
+    // and drops it; if we still see it here the read path must refuse, not promote.
+    let legacy_marker: bool = db.query_row(
+        "SELECT EXISTS(
+           SELECT 1 FROM sqlite_master
+           WHERE type='table' AND name='fence_meta'
+         )",
+        [],
+        |r| r.get(0),
+    )?;
+    if legacy_marker {
+        return Err(ForgetFenceError::InvalidFence(
+            "legacy locally-sequenced fence database requires migration via open()",
+        ));
     }
     let mut stmt = db.prepare("SELECT namespace_key,fence_seq,reason_digest FROM forget_fence")?;
     let rows = stmt.query_map([], |r| {
@@ -242,18 +345,28 @@ fn load_fences(db: &Connection) -> Result<HashSet<String>, ForgetFenceError> {
             r.get::<_, String>(2)?,
         ))
     })?;
+
     let mut fences = HashSet::new();
+    let mut generations = HashSet::new();
+
     for row in rows {
         let (key, seq, digest) = row?;
-        if key.trim().is_empty() || digest.trim().is_empty() || seq <= 0 || seq >= next {
+
+        if key.trim().is_empty() || digest.trim().is_empty() || seq <= 0 {
             return Err(ForgetFenceError::InvalidFence(
-                "fence row malformed or sequence inconsistent",
+                "fence row malformed or generation invalid",
             ));
         }
+
         if !fences.insert(key) {
             return Err(ForgetFenceError::InvalidFence("duplicate fence namespace"));
         }
+
+        if !generations.insert(seq) {
+            return Err(ForgetFenceError::InvalidFence("duplicate fence generation"));
+        }
     }
+
     Ok(fences)
 }
 
@@ -386,7 +499,9 @@ mod tests {
     #[test]
     fn restore_anti_resurrection_purges_only_fenced_scope_across_all_tables() {
         let (live, backup, _, fence) = fixture();
-        fence.record_forget("user:alice", "sha256:forget").unwrap();
+        fence
+            .record_forget("user:alice", 1, "sha256:forget")
+            .unwrap();
         assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
         assert_eq!(counts(&live), (1, 1, 1));
         let db = Connection::open(&live).unwrap();
@@ -436,7 +551,9 @@ mod tests {
     #[test]
     fn crash_after_fence_commit_is_retried_safely_on_restore() {
         let (live, backup, _, fence) = fixture();
-        fence.record_forget("user:alice", "sha256:forget").unwrap();
+        fence
+            .record_forget("user:alice", 1, "sha256:forget")
+            .unwrap();
         // Simulate process loss before the live-store purge; retry uses durable fence.
         assert_eq!(counts(&live), (2, 2, 2));
         assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
@@ -454,7 +571,7 @@ mod tests {
         let worker_barrier = barrier.clone();
         let worker = thread::spawn(move || {
             worker_barrier.wait();
-            let result = worker_fence.record_forget("user:bob", "sha256:concurrent");
+            let result = worker_fence.record_forget("user:bob", 1, "sha256:concurrent");
             tx.send(result).unwrap();
         });
         barrier.wait();
@@ -462,5 +579,127 @@ mod tests {
         lock.execute_batch("ROLLBACK").unwrap();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap(), 1);
         worker.join().unwrap();
+    }
+
+    #[test]
+    fn local_minted_sequence_is_rejected() {
+        let path = temp("local-minted");
+        let fence = ForgetFence::open(&path).unwrap();
+
+        assert_eq!(fence.record_forget("ns-a", 5, "d").unwrap(), 5);
+        assert!(matches!(
+            fence.record_forget("ns-b", 3, "d"),
+            Err(ForgetFenceError::FenceRegression(_))
+        ));
+    }
+
+    #[test]
+    fn non_d_duplicate_generation_is_rejected() {
+        let path = temp("duplicate-generation");
+        let fence = ForgetFence::open(&path).unwrap();
+
+        assert_eq!(fence.record_forget("ns-a", 1, "d").unwrap(), 1);
+        assert!(matches!(
+            fence.record_forget("ns-b", 1, "d"),
+            Err(ForgetFenceError::FenceConflict(_)) | Err(ForgetFenceError::FenceRegression(_))
+        ));
+    }
+
+    #[test]
+    fn restart_preserves_monotonic_authority() {
+        let path = temp("restart-monotonic");
+
+        {
+            let fence = ForgetFence::open(&path).unwrap();
+            assert_eq!(fence.record_forget("ns-a", 2, "d").unwrap(), 2);
+        }
+
+        let fence = ForgetFence::open(&path).unwrap();
+
+        assert!(matches!(
+            fence.record_forget("ns-b", 1, "d"),
+            Err(ForgetFenceError::FenceRegression(_))
+        ));
+        assert_eq!(fence.record_forget("ns-a", 2, "d").unwrap(), 2);
+    }
+
+    #[test]
+    fn legacy_local_sequence_rows_are_quarantined_not_promoted() {
+        let path = temp("legacy-quarantine");
+
+        {
+            let db = Connection::open(&path).unwrap();
+            db.execute_batch(
+                "CREATE TABLE forget_fence(
+                   namespace_key TEXT PRIMARY KEY,
+                   fence_seq INTEGER NOT NULL UNIQUE CHECK(fence_seq > 0),
+                   reason_digest TEXT NOT NULL,
+                   recorded_at TEXT NOT NULL
+                 );
+                 CREATE TABLE fence_meta(
+                   singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                   next_seq INTEGER NOT NULL CHECK(next_seq > 0)
+                 );
+                 INSERT INTO fence_meta(singleton,next_seq) VALUES(1,8);
+                 INSERT INTO forget_fence(
+                   namespace_key,fence_seq,reason_digest,recorded_at
+                 ) VALUES('ns-a',7,'legacy-digest','legacy-time');",
+            )
+            .unwrap();
+        }
+
+        let fence = ForgetFence::open(&path).unwrap();
+
+        {
+            let db = Connection::open(&path).unwrap();
+
+            let quarantined: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM forget_fence_legacy_quarantine
+                     WHERE namespace_key='ns-a'
+                       AND fence_seq=7
+                       AND reason_digest='legacy-digest'
+                       AND recorded_at='legacy-time'
+                       AND quarantine_reason='local-sequence-authority'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+
+            let active: i64 = db
+                .query_row("SELECT COUNT(*) FROM forget_fence", [], |r| r.get(0))
+                .unwrap();
+
+            let metadata_exists: bool = db
+                .query_row(
+                    "SELECT EXISTS(
+                       SELECT 1 FROM sqlite_master
+                       WHERE type='table' AND name='fence_meta'
+                     )",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+
+            assert_eq!(quarantined, 1);
+            assert_eq!(active, 0);
+            assert!(!metadata_exists);
+        }
+
+        assert_eq!(fence.record_forget("ns-a", 1, "d").unwrap(), 1);
+
+        // Reopening must not migrate or duplicate the quarantined evidence.
+        drop(fence);
+        let _reopened = ForgetFence::open(&path).unwrap();
+
+        let db = Connection::open(&path).unwrap();
+        let quarantined: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM forget_fence_legacy_quarantine",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(quarantined, 1);
     }
 }
