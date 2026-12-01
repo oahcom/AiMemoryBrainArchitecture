@@ -1,0 +1,102 @@
+work_item_id: AID-2026-568
+title: "Add the Session H negotiation reference model to agent-integration"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Adds a deterministic, std-only Session H negotiation reference model and tests in agent-integration. It does not change existing AdapterOperation tier requirements or existing delivery semantics, and does not implement BMCP wire transport, authentication, or production negotiation."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "017cc3a90c3139d7347fcb5eb06af7aa3924e57b"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+prompt_sha256: "c7ce4a765984209d4e6621e6cad40ffbcc2eefb26de72582523de171cd80c9d2"
+prompt_file_blob_sha: "6fadf85356c1ab840f352d490d6aacbe5b666ce7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Add the in-process Session H negotiation reference model to agent-integration, covering adapter declarations, schema version agreement, message identity, acknowledgements, conformance decisions, and fail-closed capability-tier enforcement."
+  in_scope:
+    - "Add crates/agent-integration/src/negotiation.rs as a deterministic, std-only negotiation reference model."
+    - "Wire the negotiation module into crates/agent-integration/src/lib.rs and append negotiation-specific AdapterError variants without changing existing variants."
+    - "Add integration coverage in crates/agent-integration/tests/negotiation.rs."
+    - "Record the exact executed prompt snapshot, session evidence, and work-item index entry."
+  out_of_scope:
+    - "Implementing BMCP wire encoding or a byte-level transport format."
+    - "Implementing network transport, authentication, remote identity binding, or production Adapter registration."
+    - "Changing existing AdapterOperation required-tier mappings or existing delivery lifecycle semantics."
+    - "Modifying the 63 pre-existing agent-integration tests."
+    - "Claiming independent review or Owner acceptance without recorded evidence."
+  contract:
+    - "Negotiation state transitions are deterministic and require caller-supplied identifiers and schema versions."
+    - "Message IDs are non-empty, bounded, and restricted to visible ASCII."
+    - "A handshake can transition from Proposed to Accepted only with supplied conformance evidence; rejection carries a structured reason."
+    - "A declared tier above the evidence-supported tier is reduced to the evidence-supported tier."
+    - "Authorization after negotiation reuses the existing authorize() and AdapterOperation::required_tier() enforcement."
+    - "A rejected handshake or missing conformance evidence cannot authorize an operation."
+    - "Duplicate message IDs are explicitly rejected; they are not silently treated as idempotent."
+    - "The negotiation reference model does not claim wire-level or production conformance."
+
+evidence:
+  - type: local_validation
+    description: "Operator-reported local validation on the PR worktree with CARGO_TARGET_DIR=D:\\code\\_targets\\aimb: cargo test -p agent-integration completed with 36 + 2 + 19 + 6 + 16 tests passed and 0 failed (79 total); cargo clippy -p agent-integration --all-targets -- -D warnings completed with exit code 0; cargo fmt -p agent-integration -- --check completed with exit code 0. These results are reported by the operator and have not been independently reproduced in this work record."
+    verification_status: OPERATOR_REPORTED
+  - type: pull_request_state
+    description: "Operator-reported PR #1960 state at head 9b85eddb3aa47969d44e7114f831c49c4ed4da58: OPEN, mergeable MERGEABLE, mergeState BLOCKED; 8 pass, 23 pending, 1 fail; the sole reported failure is Session Evidence."
+    verification_status: OPERATOR_REPORTED
+
+documentation:
+  - path: "crates/agent-integration/src/negotiation.rs"
+    relationship: implementation
+  - path: "crates/agent-integration/src/lib.rs"
+    relationship: code
+  - path: "crates/agent-integration/tests/negotiation.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-568/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "6b0c0b88-0d08-83ec-9b09-1b51f72da46d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
+    executed_prompt_sha256: "c7ce4a765984209d4e6621e6cad40ffbcc2eefb26de72582523de171cd80c9d2"
+    executed_prompt_bytes: 6448
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #1960 adds the deterministic, std-only Session H negotiation reference model in crates/agent-integration/src/negotiation.rs, wires it through src/lib.rs, and adds 16 integration tests in tests/negotiation.rs. It covers negotiation declarations, schema version checks, message IDs, acknowledgement validation, Proposed/Accepted/Rejected conformance handshakes, structured rejection, evidence-backed tier degradation, authorization enforcement, and duplicate message-ID rejection. The 63 pre-existing tests were not modified; the operator reports all 79 tests passing, Clippy clean with warnings denied, and formatting clean."
+  files_changed:
+    - "crates/agent-integration/src/negotiation.rs"
+    - "crates/agent-integration/src/lib.rs"
+    - "crates/agent-integration/tests/negotiation.rs"
+  tests:
+    - "Operator-reported: cargo test -p agent-integration — 36 + 2 + 19 + 6 + 16 passed; 0 failed; 79 total."
+    - "Operator-reported: cargo clippy -p agent-integration --all-targets -- -D warnings — exit code 0."
+    - "Operator-reported: cargo fmt -p agent-integration -- --check — exit code 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
