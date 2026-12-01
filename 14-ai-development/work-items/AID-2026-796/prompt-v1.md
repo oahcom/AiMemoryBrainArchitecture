@@ -20,11 +20,11 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-793 — Authorization Prompt Record
+# AID-2026-796 — Authorization Prompt Record
 
 ## 1. Work item identity
 
-- Work Item ID: AID-2026-793
+- Work Item ID: AID-2026-796
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
 - Exact base SHA: `d448fd6f657c70e6748870745848e81989e65983`
