@@ -56,6 +56,7 @@ UUID_RE = re.compile(
     r"[0-9a-fA-F]{12}$"
 )
 CONV_RE = re.compile(r"^conv_[0-9a-fA-F]{32,}$", re.IGNORECASE)
+SES_RE = re.compile(r"^ses_[A-Za-z0-9]{26}$")
 
 SENTINELS = {
     "NOT_RECORDED",
@@ -90,11 +91,15 @@ class Violation:
 
 
 def is_parseable_session(value: Any) -> bool:
-    """Accept UUID v4/v8 with RFC variant, or platform conv_ identifiers."""
+    """Accept UUID v4/v8, platform conv_ identifiers, or observed ses_ identifiers."""
     if not isinstance(value, str):
         return False
     value = value.strip()
-    return bool(UUID_RE.fullmatch(value) or CONV_RE.fullmatch(value))
+    return bool(
+        UUID_RE.fullmatch(value)
+        or CONV_RE.fullmatch(value)
+        or SES_RE.fullmatch(value)
+    )
 
 
 def _normalise_scalar(value: Any) -> str:

@@ -21,6 +21,8 @@ document_metadata:
 ## Session role
 ChatGPT 担任 AID-2026-600 治理内容作者，依据执行方提供的事实生成四份交付物，不承担实际执行和独立审查。
 
+implementing_ai_session: 6b0ea2fa-b4f8-83ec-82ac-0dc3aa692572
+
 ## Actual AI input
 输入为本次任务说明、仓库实测的 23 项 required contexts、Pillar C 架构要求及已确定的机械改动范围。
 
