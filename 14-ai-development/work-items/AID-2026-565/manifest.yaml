@@ -1,0 +1,126 @@
+work_item_id: AID-2026-565
+title: "Align scope-and-revocation policy with authorization-contract revocation and epoch semantics"
+class: DOC/SPEC
+risk: R1
+risk_rationale: >-
+  The change is documentation-only. It adds decidable revocation, epoch
+  high-water-mark, delegation-cascade, decision-cache and Break-glass
+  conditions to an Informative design specification and its bilingual
+  mirrors. No runtime code, CI script, workflow, branch protection or
+  required context changes. Normative approval is not claimed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 7724550e81928938b08dd52666d6904b437048be
+
+scope:
+  objective: >-
+    Make the revocation and permission-epoch semantics of the
+    security-governance Scope and Revocation Policy decidable, aligned with
+    principal-actor-and-authorization-contract.md sections 1.4, 3, 4.1 step
+    10 and 4.2.
+  in_scope:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "14-ai-development/work-items/AID-2026-565/"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  out_of_scope:
+    - "Editing principal-actor-and-authorization-contract.md or any other normative source."
+    - "Changing CI scripts, workflows, branch protection or required contexts."
+    - "Claiming Owner approval, cross-owner acceptance or implementation conformance."
+    - "Redefining B-owned ActorRef/ScopeRef types or H-owned transport encoding."
+  constraints:
+    - "Only the authorized policy trio, this work item and one INDEX row may change."
+    - "Existing normative statements may be tightened, not deleted; no section renumbering."
+    - "Every added condition must name the point, the check and the fail-closed outcome."
+    - "Total PR diff stays under 400 lines."
+    - "The bilingual mirrors change in the same commit as the canonical source."
+
+evidence: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+evidence_detail:
+  gates:
+    - gate: "GOV-DOC-001 structural checks"
+      command: "BASE_SHA=7724550e81928938b08dd52666d6904b437048be HEAD_SHA=<head> PR_BODY=<body> python scripts/check_bilingual_docs.py"
+      result: "PASS (4 changed paths inspected)"
+    - gate: "GOV-DOC-002 metadata checks"
+      command: "python scripts/check_document_management.py --require-changed 7724550e81928938b08dd52666d6904b437048be"
+      result: "PASS (incremental): no GOV-DOC-002 violations"
+    - gate: "Markdown link integrity"
+      command: "python scripts/ci/check_markdown_link_integrity.py"
+      result: "PASS (4 pre-existing dangling references)"
+
+documentation:
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1986"
+    implementing_ai_session: 6b0eabae-a4ac-83ec-a6c4-4083a57de4bc
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    executed_prompt_sha256: 1994886f6a90019a1568e2bd833e09d3cf5bbf6703a1e29637ee54117b564489
+    executed_prompt_bytes: 28145
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+prompt_sha256: 1994886f6a90019a1568e2bd833e09d3cf5bbf6703a1e29637ee54117b564489
+prompt_file_blob_sha: 5d5aff62ef240a3154fadafb034746e1929b6c88
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator executed the session and extracted the reply verbatim"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The Scope and Revocation Policy now states the revocation-handle
+    linearization point, the per-domain-and-issuer PermissionEpoch
+    high-water mark with eight mandatory recheck points, epoch-wide
+    delegation revocation, decision-cache and lease ceilings, capability
+    propagation and the Break-glass boundary. The three documents are
+    updated in one commit; the local GOV-DOC-001, GOV-DOC-002 and
+    link-integrity checks pass. Independent review, post-merge CI and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  tests:
+    - "PASS: python scripts/check_document_management.py --require-changed 7724550e8 -> incremental PASS."
+    - "PASS: BASE_SHA/HEAD_SHA/PR_BODY python scripts/check_bilingual_docs.py -> PASS, 4 changed paths inspected."
+    - "PASS: python scripts/ci/check_markdown_link_integrity.py -> PASS, 4 pre-existing dangling references."
+    - "NOT_RECORDED: independent exact-Head review."
+    - "NOT_RECORDED: Owner acceptance."
