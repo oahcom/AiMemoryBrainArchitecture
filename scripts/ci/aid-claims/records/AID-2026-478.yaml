@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-478
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: feat/2026-12-01-merge-group-payload-dependencies
+  created_at: "2026-12-01T00:01:13Z"
+  expires_at: "2026-12-15T00:01:13Z"
+  nonce: "dbcdc6f18dfd50c922344e27ce81ad7e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-478/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-478
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
