@@ -11,6 +11,7 @@ use memory_domain::{
 };
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
+    D_AUTHORITY_ISSUER,
 };
 use memory_event_store_sqlite::SqliteEventStore;
 use memory_storage_sqlite::{
@@ -240,6 +241,7 @@ fn apply_event_fence(
     fence
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: namespace_key.to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation,
             d_commit_cursor,
             i_permission_epoch,
@@ -397,8 +399,15 @@ fn restored_pre_forget_backup_cannot_resurrect_fenced_memory_in_context() {
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
-                required_d_fence_generation: 2,
-                required_i_permission_epoch: 2,
+                required_targets: Vec::new(),
+                required_projections: vec![AuthoritativeFenceProjection {
+                    namespace_key: "user:fenced".to_owned(),
+                    issuer: D_AUTHORITY_ISSUER.to_owned(),
+                    d_fence_generation: 2,
+                    d_commit_cursor: 20,
+                    i_permission_epoch: 2,
+                    reason_digest: "sha256:authoritative-context-2".to_owned(),
+                }],
             },
         )
         .expect("restore backup with authoritative gate");
@@ -475,8 +484,15 @@ fn stale_restore_gate_is_rejected_before_restoring_context_storage() {
         &backup_path,
         &restored_path,
         &AuthorityRestoreGate {
-            required_d_fence_generation: 2,
-            required_i_permission_epoch: 2,
+            required_targets: Vec::new(),
+            required_projections: vec![AuthoritativeFenceProjection {
+                namespace_key: "user:fenced".to_owned(),
+                issuer: D_AUTHORITY_ISSUER.to_owned(),
+                d_fence_generation: 4,
+                d_commit_cursor: 30,
+                i_permission_epoch: 2,
+                reason_digest: "sha256:authoritative-context-4".to_owned(),
+            }],
         },
     );
 

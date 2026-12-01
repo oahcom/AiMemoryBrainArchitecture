@@ -11,7 +11,7 @@ use memory_event_store::{EventClassification, EventEnvelope};
 use memory_event_store_sqlite::{
     authoritative_fence::{
         AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
-        AuthorityRestoreGate,
+        AuthorityRestoreGate, D_AUTHORITY_ISSUER,
     },
     PayloadEventStoreExt, SqliteEventStore,
 };
@@ -328,6 +328,7 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
     fence_store
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 5,
             d_commit_cursor: 100,
             i_permission_epoch: 3,
@@ -336,8 +337,15 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
         .expect("apply authoritative projection");
 
     let stale_gate = AuthorityRestoreGate {
-        required_d_fence_generation: 6,
-        required_i_permission_epoch: 3,
+        required_targets: Vec::new(),
+        required_projections: vec![AuthoritativeFenceProjection {
+            namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 6,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: "sha256:forget-alice".to_owned(),
+        }],
     };
     assert!(matches!(
         fence_store.restore_backup_with_gate(&backup, &live, &stale_gate),
@@ -345,8 +353,15 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
     ));
 
     let valid_gate = AuthorityRestoreGate {
-        required_d_fence_generation: 5,
-        required_i_permission_epoch: 3,
+        required_targets: Vec::new(),
+        required_projections: vec![AuthoritativeFenceProjection {
+            namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: 5,
+            d_commit_cursor: 100,
+            i_permission_epoch: 3,
+            reason_digest: "sha256:forget-alice".to_owned(),
+        }],
     };
     assert_eq!(
         fence_store
@@ -539,6 +554,7 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
     fence
         .apply_projection(&AuthoritativeFenceProjection {
             namespace_key: "user:alice".to_owned(),
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
             d_fence_generation: 5,
             d_commit_cursor: 100,
             i_permission_epoch: 3,

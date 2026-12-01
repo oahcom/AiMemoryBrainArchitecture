@@ -12,6 +12,7 @@ use memory_domain::{
 };
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
+    D_AUTHORITY_ISSUER,
 };
 use memory_event_store_sqlite::SqliteEventStore;
 use memory_storage_sqlite::{
@@ -258,7 +259,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         AuthoritativeCompilerFenceGate::open(&fence_path)
             .unwrap()
             .evaluate_scopes(std::slice::from_ref(&fenced), 0, 0),
-        Ok(AuthoritativeCompilerFenceDecision::Allowed { .. })
+        Ok(AuthoritativeCompilerFenceDecision::Allowed)
     ));
 
     let v1 = compile_context(
@@ -298,6 +299,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
     // Stage 3: Apply D's authoritative projection to the fence and storage.
     let projection = AuthoritativeFenceProjection {
         namespace_key: "user:fenced".into(),
+        issuer: D_AUTHORITY_ISSUER.into(),
         d_fence_generation: 1,
         d_commit_cursor: 100,
         i_permission_epoch: 1,
@@ -390,8 +392,15 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
-                required_d_fence_generation: 2,
-                required_i_permission_epoch: 1,
+                required_targets: Vec::new(),
+                required_projections: vec![AuthoritativeFenceProjection {
+                    namespace_key: "user:fenced".into(),
+                    issuer: D_AUTHORITY_ISSUER.into(),
+                    d_fence_generation: 2,
+                    d_commit_cursor: 100,
+                    i_permission_epoch: 1,
+                    reason_digest: "sha256:forget-memory-secret".into(),
+                }],
             },
         )
         .is_err());
@@ -403,8 +412,15 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
             &backup_path,
             &restored_path,
             &AuthorityRestoreGate {
-                required_d_fence_generation: 1,
-                required_i_permission_epoch: 1,
+                required_targets: Vec::new(),
+                required_projections: vec![AuthoritativeFenceProjection {
+                    namespace_key: "user:fenced".into(),
+                    issuer: D_AUTHORITY_ISSUER.into(),
+                    d_fence_generation: 1,
+                    d_commit_cursor: 100,
+                    i_permission_epoch: 1,
+                    reason_digest: "sha256:forget-memory-secret".into(),
+                }],
             },
         )
         .expect("restore with sufficient authority");
