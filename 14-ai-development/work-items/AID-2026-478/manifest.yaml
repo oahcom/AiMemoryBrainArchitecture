@@ -1,0 +1,233 @@
+work_item_id: AID-2026-478
+title: "Add Merge Group Payload Dependency Detection"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded CI governance addition. It adds a detector, focused tests,
+  and a workflow without modifying existing workflows, checkers, required
+  contexts, branch-protection settings, or rulesets. The detector distinguishes
+  existing payload-dependency findings from incomplete platform evidence:
+  exit 1 is surfaced as a warning while exit 2 remains a hard failure.
+  Operator-supplied local evidence reports 14 focused tests passing and 42
+  existing findings across 22 required contexts. GitHub Actions execution,
+  independent review, Owner acceptance, merge, and Issue closure are not
+  claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "25b95678c5b7411bc50532c1beb9a5d2de9c7ebc"
+tracking_issue: "#1897"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: >-
+        The implementation inventory, required-context count, and local test
+        and offline detector results are operator-supplied facts. This record
+        does not claim GitHub Actions execution, independent reproduction,
+        independent review, Owner acceptance, merge, or Issue closure.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Work-item authorization, implementation scope, and evidence record for
+      merge-group payload dependency detection.
+    canonical_scope_id: ai-development/work-item/AID-2026-478
+    canonical_scope_keywords:
+      - merge-group
+      - payload-dependency
+      - required-contexts
+      - ci-governance
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
+    prompt_sha256: "26d0b1aabfc5157bd756f53c94ba9d99dd869635b1fc075fc018bc6da57ff87c"
+    prompt_bytes: "8456"
+    prompt_file_blob_sha: "fc9eb7be8bdf692310df7094da57a320a07598c0"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
+prompt_sha256: "26d0b1aabfc5157bd756f53c94ba9d99dd869635b1fc075fc018bc6da57ff87c"
+prompt_file_blob_sha: "fc9eb7be8bdf692310df7094da57a320a07598c0"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Add a fail-closed detector for required GitHub Actions contexts whose
+    workflows declare merge_group but depend on pull-request-only payload
+    fields. Add focused regression tests and a workflow that exposes exit-1
+    payload-dependency debt without treating incomplete platform evidence as
+    success.
+  in_scope:
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+    - "14-ai-development/work-items/AID-2026-478/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-478/evidence.md"
+    - "14-ai-development/work-items/AID-2026-478/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any modification to an existing workflow or checker."
+    - "Any change to required contexts, branch-protection settings, or rulesets."
+    - "Remediation of the 42 existing PAYLOAD_DEPENDENCY findings."
+    - "Changes to Issues #1845, #1750, #1498, #1884, or #1864."
+    - "Any unrelated workflow, CI, or governance work."
+  contract:
+    - "Required contexts are obtained from the live protection API, --protection-file, or --contexts-file."
+    - "Live HTTP 403 rate-limit responses use 5s, 15s, and 45s backoff before INCOMPLETE exit 2."
+    - "Only jobs that provide a required context and declare merge_group are inspected."
+    - "The detector recognizes github.event.pull_request, github.event.number, github.head_ref, github.base_ref, PR_BODY, PR_NUMBER, PR_TITLE, HEAD_SHA, BASE_SHA, gh pr view, and pulls/{number}."
+    - "Findings are emitted as PAYLOAD_DEPENDENCY <context> (<file>:<line>) <token>."
+    - "A non-empty || fallback is SAFE; empty fallbacks including '', \"\", null, 0, and whitespace are not SAFE."
+    - "Inline or same-job comments using # merge-group: not-supported (<reason>) provide an explicit exemption."
+    - "The allowlist file is scripts/ci/config/merge-group-payload-allowlist.yaml and entries use job, token, reason, work_item_id, and expires_on."
+    - "Expired or stale allowlist entries do not match and remain VIOLATION findings."
+    - "Exit 0 means no findings; exit 1 means PAYLOAD_DEPENDENCY findings; exit 2 means INCOMPLETE."
+    - "HTTP 401/404, network failures, unparseable payloads, workflow parsing failures, and an empty required-context list return INCOMPLETE exit 2."
+    - "--offline requires an explicit --contexts-file; missing context input returns exit 2."
+    - "The new workflow declares pull_request and merge_group and does not read pull-request payload fields."
+    - "The workflow surfaces exit 1 as a warning and step-summary finding count while allowing the job to remain green."
+    - "The workflow treats exit 2 as a hard failure."
+    - "The unit-test workflow step remains hard-failing."
+    - "This batch adds only the detector, its test file, and its workflow; no existing files are modified."
+
+evidence:
+  - "Repository: oahcom/AiMemoryBrainArchitecture."
+  - "Base branch: main."
+  - "Base commit: 25b95678c5b7411bc50532c1beb9a5d2de9c7ebc."
+  - "Work item: AID-2026-478."
+  - "Claim ref: refs/heads/aid-claims/AID-2026-478."
+  - "Delivery branch: feat/2026-12-01-merge-group-payload-dependencies."
+  - "Date: 2026-12-01."
+  - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+  - "Attribution: user-authorized operator (delegated by account owner)."
+  - "Implementing ChatGPT session: 6b0e06fd-aca0-83ec-b328-9b67925c445d."
+  - "The batch adds scripts/ci/check_merge_group_payload_dependencies.py (24547 bytes)."
+  - "The batch adds scripts/ci/test_check_merge_group_payload_dependencies.py (14973 bytes)."
+  - "The batch adds .github/workflows/merge-group-payload-dependencies.yml."
+  - "No existing files are modified by this batch."
+  - "GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection reports 22 required contexts."
+  - "Operator-reported command: python -m unittest discover -s scripts/ci -p \"test_check_merge_group_payload_dependencies.py\"."
+  - "Operator-reported result: Ran 14 tests; OK."
+  - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --offline --contexts-file <22 条名单>."
+  - "Operator-reported result: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 42 violation(s) across 22 context(s); exit 1."
+  - "The existing findings include bilingual-docs.yml, branch-freshness.yml, document-management.yml, repository-hygiene.yml, session-evidence.yml, and session-identity-ratchet.yml."
+  - "The 42 findings are pre-existing payload-dependency debt that this work item is intended to expose."
+  - "The 14 test methods are test_all_safe_references_pass, test_pull_request_reference_without_fallback_reports_line, test_merge_group_fallback_passes, test_github_sha_fallback_passes, test_empty_fallback_is_a_violation, test_pr_body_environment_injection_is_a_violation, test_head_sha_pr_binding_violates_but_merge_group_binding_passes, test_gh_pr_view_and_pulls_number_are_violations, test_job_exemption_and_empty_reason, test_allowlist_valid_expired_and_stale_entries, test_http_401_returns_incomplete, test_rate_limit_retries_three_times_then_returns_incomplete, test_offline_requires_context_file_and_accepts_explicit_file, and test_detector_workflow_does_not_read_pull_request_payload."
+  - "The detector supports live protection API input, --protection-file, and --contexts-file."
+  - "The detector applies 5s/15s/45s backoff to HTTP 403 rate-limit responses and returns INCOMPLETE exit 2 if required platform facts remain unavailable."
+  - "The detector checks only jobs that provide a required context and declare merge_group."
+  - "The detector recognizes the specified payload dependency tokens and emits PAYLOAD_DEPENDENCY findings with context, file, line, and token."
+  - "A non-empty || fallback is SAFE; empty fallbacks are not SAFE."
+  - "The detector supports inline or same-job not-supported comments and the configured allowlist fields."
+  - "Expired and stale allowlist entries do not match and remain VIOLATION findings."
+  - "The detector uses exit 0 for no findings, exit 1 for findings, and exit 2 for INCOMPLETE."
+  - "The workflow declares pull_request and merge_group and does not read pull-request payload fields."
+  - "The live workflow step converts exit 1 into a warning and step-summary entry while retaining a green job; exit 2 remains a hard failure."
+  - "The unit-test step remains hard-failing."
+  - "GitHub Actions workflow execution has not been reported."
+  - "Independent review, Owner acceptance, merge, and Issue closure have not occurred or are not asserted."
+
+documentation:
+  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
+    kind: source_code
+    relationship: implementation
+    normative_status: Informative
+  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    kind: test_code
+    relationship: evidence
+    normative_status: Informative
+  - path: ".github/workflows/merge-group-payload-dependencies.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-478/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-478/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-478/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1897"
+    implementing_ai_session: "6b0e06fd-aca0-83ec-b328-9b67925c445d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
+    executed_prompt_sha256: "26d0b1aabfc5157bd756f53c94ba9d99dd869635b1fc075fc018bc6da57ff87c"
+    executed_prompt_bytes: 8456
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-478/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The detector, focused tests, and workflow have been produced on the
+    delivery branch. Operator-supplied local evidence reports 14 focused tests
+    passing and 42 existing payload-dependency findings across 22 required
+    contexts. The workflow makes those findings visible as a warning while
+    preserving exit 2 as a hard failure for incomplete platform evidence.
+    No GitHub Actions execution, independent review, Owner acceptance, merge,
+    or Issue closure is claimed.
+  pull_request: 1896
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - "scripts/ci/check_merge_group_payload_dependencies.py"
+    - "scripts/ci/test_check_merge_group_payload_dependencies.py"
+    - ".github/workflows/merge-group-payload-dependencies.yml"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python -m unittest discover -s scripts/ci -p \"test_check_merge_group_payload_dependencies.py\" — Ran 14 tests; OK"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --offline --contexts-file <22 条名单> — MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 42 violation(s) across 22 context(s); exit 1"
+    - "NOT_RUN: GitHub Actions workflow execution"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"

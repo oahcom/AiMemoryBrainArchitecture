@@ -1,0 +1,154 @@
+work_item_id: AID-2026-546
+title: "Close HTTPError responses and isolate the protection-fingerprint tests from the network"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change closes the HTTPError responses the protection fingerprint checker
+  already raises on, and replaces the test harness's implicit network fallback
+  with a deterministic offline fake. It does not modify the recorded protection
+  fingerprint baseline, branch protection, rulesets, required check contexts or
+  any assertion threshold.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "25b95678c5b7411bc50532c1beb9a5d2de9c7ebc"
+tracking_issue: "NOT_ASSIGNED"
+prompt_id: AID-2026-546-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-546/prompt-v1.md"
+prompt_file_blob_sha: "379ffe874e2e099f16b43f12070800e35feb241b"
+prompt_sha256: "aa851eaba18d6b692e067d192bdd90ecd5578b8b502f554668ec691108214065"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the Protection fingerprint failure on main, which is caused by the
+    Python 3.15.2 ResourceWarning emitted for an unclosed HTTPError captured by
+    the offline unit test's stderr assertion, without weakening the gate.
+  issue: "NOT_ASSIGNED"
+  issue_refs: []
+  in_scope:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-546/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-546/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-546/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/baselines/protection-fingerprint.json."
+    - "Do not modify branch protection, rulesets or required check contexts."
+    - "Do not modify bilingual normative sources."
+    - "Do not filter, ignore or downgrade ResourceWarning assertions."
+  change_boundary: >-
+    The implementation is limited to the two protection-fingerprint Python files
+    and this work item's records. No live branch-protection write, baseline
+    value, required-context declaration or workflow trigger is changed.
+
+evidence:
+  - >-
+    Main commit 25b95678c5b7411bc50532c1beb9a5d2de9c7ebc produced workflow run
+    46521915449 (job 142212646669) whose step "Run offline tests" failed on
+    Python 3.15.2 with "AssertionError: ... ResourceWarning: Implicitly
+    cleaning up <HTTPError 401: 'Unauthorized'>" after "Ran 66 tests".
+  - >-
+    The same failure was first observed on main commit
+    07b7ddba4c9bf331cba70722936b44e0986060c3 in workflow run 46510704156
+    (job 142172919332), so it is not specific to one main commit.
+  - >-
+    scripts/ci/test_check_protection_fingerprint.py's run_main injected only
+    payload_fetcher and summary_payload_fetcher, so checker.main fell back to
+    the production fetch_graphql_payload and issued a real unauthenticated
+    request that returned HTTP 401.
+  - >-
+    Both urllib.error.HTTPError handlers in
+    scripts/ci/check_protection_fingerprint.py re-raised ApiError without
+    closing the caught response object.
+  - >-
+    Python 3.12 does not emit the finalizer warning, which is why the failure
+    appeared only on the Python 3.15.2 runner.
+  - >-
+    Post-rebase local run of "python -m unittest -v
+    test_check_protection_fingerprint" in scripts/ci reported 68 tests, OK,
+    exit code 0, and "git diff --check" was clean.
+  - >-
+    No baseline value, branch-protection setting, ruleset, required-context
+    declaration or workflow trigger is modified by this work item.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-546/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-546/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-546/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-546/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-546/prompt-v1.md"
+    executed_prompt_sha256: "aa851eaba18d6b692e067d192bdd90ecd5578b8b502f554668ec691108214065"
+    executed_prompt_bytes: 5403
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    Closed the caught urllib.error.HTTPError response in both the REST
+    _request_json handler and the GraphQL fetch_graphql_payload handler before
+    re-raising the existing ApiError, so Python 3.15 no longer emits a
+    ResourceWarning when the exception is collected.
+
+    Gave the protection-fingerprint test harness an offline GraphQL fallback:
+    run_main now accepts graphql_fetcher and defaults it to a fake that raises
+    ApiError("GraphQL fallback disabled by offline test harness", 401), so the
+    unit tests never reach api.github.com.
+
+    Added two regression tests: one asserting both HTTPError handlers close the
+    response stream, and one asserting the default harness enters the offline
+    GraphQL fallback while keeping the fail-closed degraded output.
+
+    Every existing assertEqual(err, "") assertion is preserved. No baseline
+    value, branch-protection setting, ruleset, required-context declaration or
+    workflow trigger is modified.
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-546/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-546/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-546/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest -v test_check_protection_fingerprint (in scripts/ci) -> 68 tests, OK, exit 0"
+    - "git diff --check -> clean"
+    - "Python 3.15.2 reproduction -> NOT_RUN locally; verified by the exact-Head CI runner"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
