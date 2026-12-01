@@ -18,6 +18,14 @@
 //! // Expected compiler error: E0603 (module is private).
 //! use memory_authorization::revocation::RevocationKind;
 //! ```
+//!
+//! Owner ruling C: the `audit` module stays crate-internal. Its types are not
+//! re-exported either, so the root path does not resolve:
+//!
+//! ```compile_fail
+//! // Expected compiler error: E0432 (no `ReasonCode` in the crate root).
+//! use memory_authorization::ReasonCode;
+//! ```
 
 use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
@@ -30,14 +38,15 @@ use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
 // Owner ruling O-4: every module is crate-private; only the whitelist re-exported
-// below is public API.
+// below is public API. Owner ruling C keeps `audit` crate-internal with no root
+// re-export, so its wire-code surface is intentionally unreachable from outside.
+#[allow(dead_code)]
 mod audit;
 mod epoch_registry;
 mod forget_fence;
 mod obligation;
 mod revocation;
 
-pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
 pub use epoch_registry::{
     EpochAssessment, EpochDomain, EpochRegistryError, InvalidationSeq, PermissionEpochRegistry,
 };

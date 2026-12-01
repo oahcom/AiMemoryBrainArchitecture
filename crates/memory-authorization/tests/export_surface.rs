@@ -6,7 +6,8 @@
 //! this integration test stops compiling. The complementary privacy proof is
 //! the `compile_fail` doctest on the module block in `lib.rs`: a private module
 //! path such as `memory_authorization::revocation::RevocationKind` is not
-//! nameable from outside the crate.
+//! nameable from outside the crate, and neither are the crate-internal
+//! `audit` types (`ReasonCode`, `AuthorizationAuditRecord`, `AuditRecordError`).
 
 use std::mem::size_of;
 
@@ -17,8 +18,8 @@ use memory_authorization::{
     CapabilityClaimedObligations, EpochAssessment, EpochDomain, EpochRegistryError,
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
     ForgetFenceState, Obligation, ObligationError, ObligationReceipt, ObligationSet,
-    PermissionEpoch, PermissionEpochRegistry, ReasonCode, RevocationError, RevocationHandle,
-    RevocationKind, RevocationSnapshot, RevocationState, RevocationVerdict, Timestamp,
+    PermissionEpoch, PermissionEpochRegistry, RevocationError, RevocationHandle, RevocationKind,
+    RevocationSnapshot, RevocationState, RevocationVerdict, Timestamp,
 };
 
 fn ts(value: &str) -> Timestamp {
@@ -140,24 +141,29 @@ fn exported_revocation_surface_is_usable() {
 }
 
 #[test]
-fn exported_reason_codes_carry_the_six_new_wire_values() {
-    let new_codes = [
-        (ReasonCode::EpochUncertain, "EPOCH_UNCERTAIN"),
-        (ReasonCode::RevocationGap, "REVOCATION_GAP"),
-        (
-            ReasonCode::DelegationEpochSuperseded,
-            "DELEGATION_EPOCH_SUPERSEDED",
-        ),
-        (ReasonCode::SessionExpired, "SESSION_EXPIRED"),
-        (
-            ReasonCode::ScopeBindingInvalidated,
-            "SCOPE_BINDING_INVALIDATED",
-        ),
-        (ReasonCode::BreakGlassExpired, "BREAK_GLASS_EXPIRED"),
-    ];
+fn exported_reason_codes_are_absent_from_the_root_and_scoped_to_their_domain() {
+    // Owner ruling C: `ReasonCode` is not re-exported at the crate root, so the
+    // six O-3 wire values are covered inside `crate::audit` instead, and
+    // `use memory_authorization::ReasonCode;` is a `compile_fail` doctest on the
+    // crate docs. What the public surface must still prove here is the O-1
+    // constraint on the neighbouring epoch contract: a watermark is scoped to
+    // exactly the caller's domain.
+    let registry = PermissionEpochRegistry::new();
+    let domain_a =
+        EpochDomain::new("tenant-a", "subject-grants", "issuer-a").expect("valid domain");
+    let domain_b =
+        EpochDomain::new("tenant-b", "subject-grants", "issuer-a").expect("valid domain");
 
-    for (code, wire) in new_codes {
-        assert_eq!(code.as_str(), wire);
-        assert_eq!(ReasonCode::from_wire(wire), Some(code));
-    }
+    registry
+        .advance(&domain_a, &ts("2026-12-01T00:00:00Z"))
+        .expect("advance");
+
+    assert_eq!(
+        registry.watermark(&domain_b),
+        Err(EpochRegistryError::UnknownDomain)
+    );
+    assert_eq!(
+        registry.current_epoch(&domain_b),
+        Err(EpochRegistryError::UnknownDomain)
+    );
 }
