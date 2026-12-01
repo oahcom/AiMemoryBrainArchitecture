@@ -1,9 +1,21 @@
 ---
 document_metadata:
-  work_item_id: AID-2026-523
-  title: "Protection fingerprint offline test interpreter pinning"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-11-30"
+      last_verification_note: "Reconstructed implementation-task snapshot. The original platform-transmitted prompt bytes and provenance are not independently verified. Implementation and test measurements are operator-reported."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
   steward: "Architecture Governance"
-  verification_status: Unverified
 ---
 
 ## Session role / use case

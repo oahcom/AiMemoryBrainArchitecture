@@ -76,7 +76,7 @@ session_evidence:
 prompt_file: "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
 prompt_sha256: 5ba354bf7dabb590185bfc7608d7a994ffcd5c14581244c93d5d50afa7f42c26
 prompt_file_blob_sha: 0273b1da5e49147a6620c24f321ff3a10d818086
-prompt_commit_trace_initial_registration: NOT_RECORDED
+prompt_commit_trace_initial_registration: true
 
 review:
   required: true
@@ -91,6 +91,7 @@ review:
 
 implementation:
   status: NOT_STARTED
+  summary: "Pin the Protection fingerprint offline test interpreter to Python 3.12 without changing checker behavior, protection baselines, secrets, or live verification requirements."
   files_changed:
     - ".github/workflows/protection-fingerprint.yml"
     - "14-ai-development/work-items/AID-2026-523/manifest.yaml"
