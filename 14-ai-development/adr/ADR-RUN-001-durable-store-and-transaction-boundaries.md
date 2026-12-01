@@ -57,7 +57,7 @@ The logical schema is independent of the selected engine. Physical table names a
 | `lease` | Work item, worker instance, expiry, monotonically increasing fencing token and lease status |
 | `run_ledger` | Append-oriented execution lifecycle and evidence references |
 | `publication_intent` | Proposed GitHub mutation, expected base/head, allowed paths, idempotency key and publication state |
-| `audit_event` | Actor, action, target, previous/new state, timestamp, correlation and causation IDs |
+| `audit_event` | REQUIRED TARGET RECORD — NOT IMPLEMENTED. Actor, action, target, previous/new state, timestamp, correlation and causation IDs must be supplied by an explicit audit context; no complete audit-event persistence contract is currently established / 必需目标记录——尚未实现。Actor、操作、目标、前后状态、时间戳、关联 ID 和因果 ID 必须由显式审计上下文提供；当前尚未建立完整的审计事件持久化契约 |
 | `schema_migration` | Ordered schema version and migration integrity metadata |
 
 Do not store webhook secrets, GitHub installation tokens, model-provider keys or SSH credentials in these records. Payload retention must be minimized; persist a digest and only the data needed for authorized processing.
@@ -110,9 +110,31 @@ Worker 结果、证据引用和 Publication Intent 必须先持久化暂存，Ru
 
 ### TX-06 — Audit / 审计
 
-Every security-relevant state transition must commit with its audit event. Audit history is append-oriented; corrections are additional events, not silent mutation of prior evidence. Tamper-evidence, export and retention requirements remain subject to I/security review.
+**IMPLEMENTATION STATUS: NOT IMPLEMENTED.**
 
-每个安全相关状态迁移必须与审计事件一同 Commit。审计历史采用追加方式；纠正通过新增事件完成，不得静默修改既有证据。防篡改、导出和保留要求仍需 I/安全审查。
+The existing `MemoryStorage` implementations do not provide a complete append-oriented audit-event persistence contract. In particular, the current storage API does not supply an explicit actor identity, correlation ID, causation ID, or a complete before/after state description for every security-relevant transition.
+
+The required target behaviour remains:
+
+1. Every security-relevant state transition commits atomically with its audit event.
+2. Audit history is append-oriented; corrections are additional events, not silent mutation of prior evidence.
+3. Actor identity, action, target, previous/new state, timestamp, correlation ID and causation ID must be explicit and verifiable.
+4. Tamper-evidence, export and retention requirements remain subject to I/security review.
+
+Existing canonical forget-fence records are not a substitute for the general audit-event contract. Their existence must not be read as TX-06 acceptance.
+
+**实现状态：尚未实现。**
+
+现有 `MemoryStorage` 实现尚未提供完整的追加式审计事件持久化契约。尤其是当前 Storage API 没有为每个安全相关状态迁移提供显式 Actor Identity、Correlation ID、Causation ID 或完整的前后状态描述。
+
+必需的目标行为仍然是：
+
+1. 每个安全相关状态迁移必须与其审计事件原子提交。
+2. 审计历史采用追加方式；纠正通过新增事件完成，不得静默修改既有证据。
+3. Actor Identity、操作、目标、前后状态、时间戳、Correlation ID 和 Causation ID 必须明确且可验证。
+4. 防篡改、导出和保留要求仍需 I/安全审查。
+
+现有 canonical forget-fence 记录不能替代通用审计事件契约。不得将其存在解释为 TX-06 已验收。
 
 ## 6. Delivery semantics / 投递语义
 
@@ -272,9 +294,9 @@ This ADR may move from PROPOSED to ACCEPTED only when all applicable items are e
 | Decision | OPEN — no database selected / 未决——未选择数据库 |
 | SQLite WAL | Candidate; benchmark required / 候选；必须基准测试 |
 | PostgreSQL | Candidate; benchmark required / 候选；必须基准测试 |
-| Implementation | NOT STARTED / 未开始 |
+| Implementation | SQLite Phase 1 `MemoryStorage` implementation exists in `crates/memory-storage-sqlite`; DB-01 through DB-14 acceptance is not established / SQLite Phase 1 `MemoryStorage` 实现已存在于 `crates/memory-storage-sqlite`；DB-01 至 DB-14 验收尚未得到证实 |
 | Deployment | NOT DEPLOYED / 未部署 |
-| Fault tests | NOT RUN / 未运行 |
+| Fault tests | Partial SQLite crash-recovery and concurrency coverage exists; DB-01 through DB-14 execution is NOT ESTABLISHED / SQLite 已有部分崩溃恢复与并发测试；DB-01 至 DB-14 的全量执行尚未得到证实 |
 | Independent review | PENDING / 待审查 |
 | Governance approval | PENDING / 待治理批准 |
 

@@ -36,52 +36,8 @@ fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
     }
 }
 
-pub struct SqliteMemoryStorage {
-    connection: Connection,
-}
-
-impl SqliteMemoryStorage {
-    pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, StorageError> {
-        let connection =
-            Connection::open(path).map_err(|_| StorageError::TransactionUnavailable)?;
-        connection
-            .busy_timeout(Duration::from_secs(5))
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        enable_wal(&connection).map_err(|_| StorageError::TransactionUnavailable)?;
-        connection
-            .execute_batch(
-                "PRAGMA synchronous = FULL;
-             PRAGMA foreign_keys = ON;
-             PRAGMA busy_timeout = 5000;",
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        let store = Self { connection };
-        store.initialize()?;
-        Ok(store)
-    }
-
-    pub fn in_memory() -> Result<Self, StorageError> {
-        let connection =
-            Connection::open_in_memory().map_err(|_| StorageError::TransactionUnavailable)?;
-        connection
-            .busy_timeout(Duration::from_secs(5))
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        connection
-            .execute_batch(
-                "PRAGMA synchronous = FULL;
-             PRAGMA foreign_keys = ON;
-             PRAGMA busy_timeout = 5000;",
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        let store = Self { connection };
-        store.initialize()?;
-        Ok(store)
-    }
-
-    fn initialize(&self) -> Result<(), StorageError> {
-        self.connection
-            .execute_batch(
-                "PRAGMA foreign_keys = ON;
+// SQLite schema migration v1: the frozen baseline of the MemoryStorage DDL.
+const SCHEMA_V1_SQL: &str = "
                  CREATE TABLE IF NOT EXISTS memories (
                    memory_id TEXT PRIMARY KEY,
                    scope_json TEXT NOT NULL,
@@ -132,10 +88,156 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)
+                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);";
+
+const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_MIGRATION_NAME: &str = "initial_memory_storage_schema";
+
+/// FNV-1a 64-bit fingerprint of the frozen migration body. This detects drift
+/// in a migration that must never change; it is not a cryptographic signature.
+fn schema_migration_checksum(sql: &str) -> String {
+    let mut hash: u64 = 0xcbf29ce484222325;
+
+    for byte in sql.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x100000001b3);
     }
+
+    format!("{hash:016x}")
+}
+
+
+pub struct SqliteMemoryStorage {
+    connection: Connection,
+}
+
+impl SqliteMemoryStorage {
+    pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, StorageError> {
+        let connection =
+            Connection::open(path).map_err(|_| StorageError::TransactionUnavailable)?;
+        connection
+            .busy_timeout(Duration::from_secs(5))
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        enable_wal(&connection).map_err(|_| StorageError::TransactionUnavailable)?;
+        connection
+            .execute_batch(
+                "PRAGMA synchronous = FULL;
+             PRAGMA foreign_keys = ON;
+             PRAGMA busy_timeout = 5000;",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let store = Self { connection };
+        store.initialize()?;
+        Ok(store)
+    }
+
+    pub fn in_memory() -> Result<Self, StorageError> {
+        let connection =
+            Connection::open_in_memory().map_err(|_| StorageError::TransactionUnavailable)?;
+        connection
+            .busy_timeout(Duration::from_secs(5))
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        connection
+            .execute_batch(
+                "PRAGMA synchronous = FULL;
+             PRAGMA foreign_keys = ON;
+             PRAGMA busy_timeout = 5000;",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let store = Self { connection };
+        store.initialize()?;
+        Ok(store)
+    }
+
+    fn initialize(&self) -> Result<(), StorageError> {
+        self.connection
+            .execute_batch("PRAGMA foreign_keys = ON;")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        self.connection
+            .execute_batch("BEGIN IMMEDIATE;")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let result = (|| -> Result<(), StorageError> {
+            self.connection
+                .execute_batch(
+                    "CREATE TABLE IF NOT EXISTS schema_migrations (
+                        version INTEGER PRIMARY KEY CHECK(version > 0),
+                        migration_name TEXT NOT NULL UNIQUE,
+                        checksum TEXT NOT NULL,
+                        applied_at TEXT NOT NULL
+                    );",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            self.connection
+                .execute_batch(SCHEMA_V1_SQL)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let checksum = schema_migration_checksum(SCHEMA_V1_SQL);
+
+            self.connection
+                .execute(
+                    "INSERT OR IGNORE INTO schema_migrations
+                        (version, migration_name, checksum, applied_at)
+                     VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                     )",
+                    params![SCHEMA_VERSION, SCHEMA_MIGRATION_NAME, checksum],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let recorded: (String, String) = self
+                .connection
+                .query_row(
+                    "SELECT migration_name, checksum
+                     FROM schema_migrations
+                     WHERE version = ?1",
+                    params![SCHEMA_VERSION],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            if recorded.0 != SCHEMA_MIGRATION_NAME || recorded.1 != checksum {
+                return Err(StorageError::InvalidSchema);
+            }
+
+            let unsupported_version: bool = self
+                .connection
+                .query_row(
+                    "SELECT EXISTS(
+                        SELECT 1 FROM schema_migrations
+                        WHERE version > ?1
+                     )",
+                    params![SCHEMA_VERSION],
+                    |row| row.get(0),
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            if unsupported_version {
+                return Err(StorageError::InvalidSchema);
+            }
+
+            Ok(())
+        })();
+
+        match result {
+            Ok(()) => {
+                self.connection
+                    .execute_batch("COMMIT;")
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                Ok(())
+            }
+            Err(error) => {
+                let _ = self.connection.execute_batch("ROLLBACK;");
+                Err(error)
+            }
+        }
+    }
+
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, StorageError> {
         serde_json::to_string(value).map_err(|_| StorageError::InvalidSchema)
@@ -224,13 +326,6 @@ impl SqliteMemoryStorage {
         Ok(sequence)
     }
 
-    fn recorded_at() -> String {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-
-        format!("{}.{:09}Z", now.as_secs(), now.subsec_nanos())
-    }
 
     fn read_version_row(
         &self,
@@ -1107,13 +1202,14 @@ impl MemoryStorage for SqliteMemoryStorage {
         tx.execute(
             "INSERT INTO canonical_forget_fences
                 (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-             VALUES ('Memory', ?1, ?2, ?3, ?4)",
-            params![
-                memory_id.as_str(),
-                sequence,
-                reason_digest,
-                Self::recorded_at()
-            ],
+             VALUES (
+                'Memory',
+                ?1,
+                ?2,
+                ?3,
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             )",
+            params![memory_id.as_str(), sequence, reason_digest],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
@@ -1194,13 +1290,14 @@ impl MemoryStorage for SqliteMemoryStorage {
         tx.execute(
             "INSERT INTO canonical_forget_fences
                 (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-             VALUES ('Version', ?1, ?2, ?3, ?4)",
-            params![
-                version_id.as_str(),
-                sequence,
-                reason_digest,
-                Self::recorded_at()
-            ],
+             VALUES (
+                'Version',
+                ?1,
+                ?2,
+                ?3,
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             )",
+            params![version_id.as_str(), sequence, reason_digest],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
@@ -1484,6 +1581,135 @@ mod tests {
         let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
         let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
     }
+
+    #[test]
+    fn schema_migration_is_idempotent_and_integrity_checked() {
+        let path = temp_db_path("schema_migration");
+        let checksum = schema_migration_checksum(SCHEMA_V1_SQL);
+
+        {
+            let store = SqliteMemoryStorage::open(&path).unwrap();
+
+            let row: (i64, String, String, String) = store
+                .connection
+                .query_row(
+                    "SELECT version, migration_name, checksum, applied_at
+                     FROM schema_migrations",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )
+                .unwrap();
+
+            assert_eq!(row.0, SCHEMA_VERSION);
+            assert_eq!(row.1, SCHEMA_MIGRATION_NAME);
+            assert_eq!(row.2, checksum);
+            assert_eq!(row.3.len(), 24, "RFC3339 UTC milliseconds: {row:?}");
+            assert!(row.3.ends_with('Z'));
+        }
+
+        {
+            let store = SqliteMemoryStorage::open(&path).unwrap();
+
+            let count: i64 = store
+                .connection
+                .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+
+            assert_eq!(count, 1, "reopening must not duplicate the migration row");
+
+            store
+                .connection
+                .execute(
+                    "UPDATE schema_migrations SET checksum = 'invalid' WHERE version = ?1",
+                    params![SCHEMA_VERSION],
+                )
+                .unwrap();
+        }
+
+        assert!(matches!(
+            SqliteMemoryStorage::open(&path),
+            Err(StorageError::InvalidSchema)
+        ));
+
+        {
+            // A higher, unknown schema version must also fail closed.
+            let raw = Connection::open(&path).unwrap();
+            raw.execute(
+                "UPDATE schema_migrations SET checksum = ?1 WHERE version = ?2",
+                params![checksum, SCHEMA_VERSION],
+            )
+            .unwrap();
+            raw.execute(
+                "INSERT INTO schema_migrations
+                    (version, migration_name, checksum, applied_at)
+                 VALUES (2, 'future_schema', 'unknown', '2026-01-01T00:00:00.000Z')",
+                [],
+            )
+            .unwrap();
+        }
+
+        assert!(matches!(
+            SqliteMemoryStorage::open(&path),
+            Err(StorageError::InvalidSchema)
+        ));
+
+        remove_db_files(&path);
+    }
+
+    #[test]
+    fn forget_fence_timestamp_uses_database_utc_clock() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        let memory = memory();
+        let memory_id = memory.memory_id.clone();
+
+        store.create_memory(memory, &[scope()]).unwrap();
+
+        let sequence = store
+            .forget_memory(&memory_id, "test-reason-digest", &[scope()])
+            .unwrap();
+
+        let recorded_at: String = store
+            .connection
+            .query_row(
+                "SELECT recorded_at
+                 FROM canonical_forget_fences
+                 WHERE target_kind = 'Memory'
+                   AND target_id = ?1
+                   AND fence_sequence = ?2",
+                params![memory_id.as_str(), sequence],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(recorded_at.len(), 24, "RFC3339 UTC milliseconds: {recorded_at}");
+        assert_eq!(recorded_at.as_bytes()[4], b'-');
+        assert_eq!(recorded_at.as_bytes()[7], b'-');
+        assert_eq!(recorded_at.as_bytes()[10], b'T');
+        assert_eq!(recorded_at.as_bytes()[13], b':');
+        assert_eq!(recorded_at.as_bytes()[16], b':');
+        assert_eq!(recorded_at.as_bytes()[19], b'.');
+        assert_eq!(recorded_at.as_bytes()[23], b'Z');
+
+        let within_database_clock_window: bool = store
+            .connection
+            .query_row(
+                "SELECT
+                    ?1 >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-5 seconds')
+                    AND
+                    ?1 <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+5 seconds')",
+                params![recorded_at],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert!(
+            within_database_clock_window,
+            "fence timestamp must come from the SQLite UTC clock"
+        );
+    }
+
 
     #[test]
     fn sqlite_committed_state_survives_close_and_reopen() {
