@@ -1,0 +1,25 @@
+schema_version: 1
+work_item_id: AID-2026-912
+status: CLAIMED
+owner: oahcom
+issued_at: "2026-12-01T17:34:28Z"
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: fix/fence-close-local-issuance
+  created_at: "2026-12-01T17:34:28Z"
+  expires_at: "2026-12-15T17:34:28Z"
+  nonce: "59b1dcb155cb26dfe118877a8c7aba6b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-912/manifest.yaml
+  source_branch: fix/fence-close-local-issuance
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-912
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
