@@ -4355,3 +4355,21 @@ mod authoritative_fence;
 pub use authoritative_fence::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
 };
+
+mod replica_visibility;
+pub use replica_visibility::{AppliedPosition, ReplicaServingDecision};
+
+mod projection_gate;
+pub use projection_gate::{ProjectionGateDecision, ProjectionGateReason, ProjectionState};
+
+mod restore_gate;
+pub use restore_gate::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
+
+mod gid_ledger;
+pub use gid_ledger::{GidReplay, ParticipantIdentity, TerminalDecision, TerminalRecord};
+
+mod gid_terminal_authority;
+pub use gid_terminal_authority::GidAuthorityResolution;
+
+mod crash_recovery_profile;
+pub use crash_recovery_profile::{RecoveryProfile, RecoveryReport};
