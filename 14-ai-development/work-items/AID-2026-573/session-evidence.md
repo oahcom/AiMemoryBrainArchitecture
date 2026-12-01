@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# Session evidence — AID-2026-566
+# Session evidence — AID-2026-573
 
 ## Session role / use case
 
@@ -30,7 +30,7 @@ rewriting it. The coordinator did not author normative prose.
 
 ## Actual AI input
 
-The pinned input is `14-ai-development/work-items/AID-2026-566/prompt-v1.md`
+The pinned input is `14-ai-development/work-items/AID-2026-573/prompt-v1.md`
 (28145 bytes, sha256
 1994886f6a90019a1568e2bd833e09d3cf5bbf6703a1e29637ee54117b564489). It contains,
 verbatim:
