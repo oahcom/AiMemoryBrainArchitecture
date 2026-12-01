@@ -13,6 +13,18 @@
 - Verdicts in the 30 new files: **5492** rows "No — not legally empty", **14** rows "Yes — legally empty" (10 `minItems: 0` rows — `owner_admission_bindings` ×9 and `recovery_observations` ×1 — and 4 `request_highwaters`/`admission_highwaters` floors that 1.0.2 replaces with a conditional branch).
 - Dispositions in the 30 new files: `Retain` for the rest; `Retain, conditional` (17), `Retain; narrowed in 1.0.2` (4), `Retain; superseded by 1.0.1` (1).
 
+### Count reconciliation (measured)
+
+The measured section-row count governs the number of data rows physically present in this audit. The section-by-section measured counts are A=107, B=14, C=5309, D=28, E=83, F=58, and G=14, totaling **5613 data rows**. The sum of the section-title declarations is **5599**, which remains a recorded declared count but does not govern the measured physical row count. The difference is 14 rows (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md:5600`; `08-bmcp-protocol/schema-nonempty-audit.md` §A; `08-bmcp-protocol/schema-nonempty-audit.md` §B; `08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schema-nonempty-audit.md` §D; `08-bmcp-protocol/schema-nonempty-audit.md` §E; `08-bmcp-protocol/schema-nonempty-audit.md` §F; `08-bmcp-protocol/schema-nonempty-audit.md` §G).
+
+The A-section title declares 93 constraints, while its measured data rows total 107: 42 rows for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 rows for `bmcp.recovery-join-1.0.2.schema.json`. Therefore, 107 governs the physical row count of A; 93 remains the original declared count and is not a substitute for that measurement (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
+
+The F-section title declares 58 constraints and its measured rows also total 58: 8 rows for RecoveryJoin 1.0.0 and 50 rows for RecoveryJoin 1.0.1. Its statement that 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated describes the intended non-repetition in F. It does not negate the 65 measured 1.0.2 rows physically present in A (`08-bmcp-protocol/schema-nonempty-audit.md:5600-5602`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
+
+The Summary's 5506 deduplicated triples, 5599 declared occurrences, and 93 separately registered occurrences remain recorded as their original aggregation declarations. They are not interchangeable with the measured 5613 physical section rows. The measured row count governs physical audit-row accounting; the original Summary values remain citable only with their declared aggregation meaning (`08-bmcp-protocol/schema-nonempty-audit.md:5-9`).
+
+Append the following section at the end of the file, after the existing `## Open questions for Owner H` section:
+
 ## How to read this table
 
 Sections A is the original `88bf4875` audit, kept verbatim. Sections B–G audit the 30 schemas merged by `#500`, grouped by protocol family. Each family section opens with a family-level ruling: the reading of the schemas that produces the per-row verdicts below. The rows are the projection of that ruling onto each `(schema, pointer, constraint)` triple — the ruling is the judgement, the projection is bookkeeping. Where a field's semantics differ from its family (a conditional branch, a superseded revision, an explicit empty allowance), the row carries its own ruling instead.
@@ -5699,3 +5711,52 @@ These are findings from reading the schemas for this audit. None of them was rep
 
 1. **`secondary_high_waters` key naming, `recovery-cutoff` 1.0.3–1.0.5.** `propertyNames` requires `^[A-Z][A-Za-z0-9]*$`, while the sibling `allOf` branches require keys `receipt_issue`, `receipt_consume`, `producer_domain_inventory_epoch` (I), `producer_registration`, `work_item`, `attempt`, `barrier` (D), `reservation`, `provider_attempt` (C). All nine are snake_case and none matches the pattern. Under `owner_kind` I/D/C, 1.0.3–1.0.5 therefore have no satisfiable instance. 1.0.0–1.0.2 do not have the `allOf` branches, so they are unaffected. This needs a ruling: either the pattern was meant to be `^[A-Za-z][A-Za-z0-9_]*$`, or the required keys were meant to be UpperCamelCase.
 2. **`owner_snapshots` shape change, `coc-jf10-unified` 1.2.5.** 1.2.0–1.2.4 use a 3-element array; 1.2.5 changes the same property to a `required: [I, D, C]` object. Both are non-empty by construction, but a consumer that validates 1.2.4 and 1.2.5 with the same code path will see a type change.
+
+## Convergence state for the 1.2.17 candidate (CANDIDATE)
+
+### Audit coverage and section accounting
+
+The A-section inventory physically contains 107 data rows: 42 for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 for `bmcp.recovery-join-1.0.2.schema.json`. The F-section contains 58 data rows, comprising 8 for RecoveryJoin 1.0.0 and 50 for RecoveryJoin 1.0.1. F explicitly states that RecoveryJoin 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated there (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md:5600-5602`).
+
+The measured C-section inventory covers 18 Unified schema artifacts. Their individual measured data-row counts are:
+
+| Artifact revision | Measured C-section data rows | Provenance |
+|---|---:|---|
+| 1.2.0 | 202 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.1 | 259 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.2 | 272 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.3 | 281 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.4 | 281 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.5 | 304 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.6 | 304 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.7 | 305 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.8 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.9 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.10 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.11 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.12 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.13 | 305 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.14 | 306 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.15 | 314 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.16 | 321 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+| 1.2.17 | 325 | `08-bmcp-protocol/schema-nonempty-audit.md` §C |
+
+The 1.2.17 C-section contains all **325 non-empty constraints** measured for Unified artifact revision 1.2.17. Accordingly, the non-empty constraint surface of artifact revision 1.2.17 has been audited (`08-bmcp-protocol/schema-nonempty-audit.md` §C).
+
+### 1.2.17 field-name divergence and audit interpretation
+
+The 1.2.17 conditional I-branch requirement names `inventory_epoch_ref` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`). The I-branch object has `additionalProperties: false` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`), defines `producer_domain_inventory_epoch_ref` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`), and requires that defined field in its own required list (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`).
+
+This structural divergence does not cancel or invalidate the non-empty-constraint audit result. The audit conclusion remains that the audited fields and declarations cannot legally be empty under their recorded non-empty constraints. Separately, the field-name identity between the conditional requirement and the I-branch definition remains divergent and OPEN. Non-empty constraint coverage and structural field-name consistency are distinct findings; neither finding negates the other (`08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
+
+The field-name discrepancy is registered as an unresolved schema defect. Its correction requires a separate schema change and Owner adjudication; this audit section does not provide or imply a schema correction (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
+
+### Candidate boundary
+
+**Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+
+This section records measured non-empty constraint audit coverage for Unified artifact revision 1.2.17. It does not elevate the audit document's existing `Draft`, `Unverified`, `Informative`, or `Non-Canonical` metadata (`08-bmcp-protocol/schema-nonempty-audit.md` §document_metadata).
+
+The 325 measured C-section rows establish the audited non-empty constraint surface, not production runtime conformance, production consistency, complete schema correctness, or resolution of the I-branch field-name divergence (`08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
+
+The candidate status does not declare a canonical current version, ratify a replacement rule, or record Owner acceptance (`08-bmcp-protocol/protocol-index.md:114`; `08-bmcp-protocol/protocol-index.md:195-205`; `08-bmcp-protocol/protocol-index.md:215`).
