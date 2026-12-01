@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Detect required check runs that were red when a PR was merged into main.
 
@@ -9,6 +10,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import http.client
 import json
@@ -154,11 +156,14 @@ class CheckRun:
         started_at = item.get("started_at")
         completed_at = item.get("completed_at")
         output = item.get("output")
+
         if output is None:
             output_summary = None
         elif isinstance(output, dict):
             output_summary = output.get("summary")
-            if output_summary is not None and not isinstance(output_summary, str):
+            if output_summary is not None and not isinstance(
+                output_summary, str
+            ):
                 raise Incomplete(
                     f"check run has invalid output.summary: {item!r}"
                 )
@@ -328,7 +333,12 @@ class GitHubAPI:
         ):
             return ""
 
-    def request(self, url: str) -> dict[str, Any]:
+    def request(
+        self,
+        url: str,
+        *,
+        allow_not_found: bool = False,
+    ) -> dict[str, Any] | None:
         request = urllib.request.Request(
             url,
             headers={
@@ -339,7 +349,6 @@ class GitHubAPI:
             },
         )
 
-        last_error: BaseException | None = None
         rate_limit_retries = 0
 
         while True:
@@ -353,8 +362,10 @@ class GitHubAPI:
             except urllib.error.HTTPError as exc:
                 body = self._read_http_error_body(exc)
 
+                if exc.code == 404 and allow_not_found:
+                    return None
+
                 if exc.code == 403 and "rate limit" in body.lower():
-                    last_error = exc
                     if rate_limit_retries < len(RATE_LIMIT_BACKOFF_SECONDS):
                         time.sleep(
                             RATE_LIMIT_BACKOFF_SECONDS[rate_limit_retries]
@@ -368,7 +379,6 @@ class GitHubAPI:
                     ) from exc
 
                 if 500 <= exc.code <= 599:
-                    last_error = exc
                     attempt = getattr(self, "_http_5xx_attempt", 0)
                     if attempt + 1 < MAX_ATTEMPTS:
                         self._http_5xx_attempt = attempt + 1
@@ -391,7 +401,6 @@ class GitHubAPI:
                 TimeoutError,
                 OSError,
             ) as exc:
-                last_error = exc
                 attempt = getattr(self, "_transport_attempt", 0)
                 if attempt + 1 < MAX_ATTEMPTS:
                     self._transport_attempt = attempt + 1
@@ -419,7 +428,10 @@ class GitHubAPI:
             return payload
 
     @staticmethod
-    def _items(payload: dict[str, Any], url: str) -> tuple[list[Any], int]:
+    def _items(
+        payload: dict[str, Any],
+        url: str,
+    ) -> tuple[list[Any], int]:
         collection = None
         for key in ("check_runs", "items", "pulls"):
             if key in payload:
@@ -434,7 +446,9 @@ class GitHubAPI:
             or isinstance(total_count, bool)
             or total_count < 0
         ):
-            raise Incomplete(f"GitHub API response has invalid total_count: {url}")
+            raise Incomplete(
+                f"GitHub API response has invalid total_count: {url}"
+            )
         return collection, total_count
 
     def paginated(
@@ -445,7 +459,9 @@ class GitHubAPI:
     ) -> list[dict[str, Any]]:
         """Read pages until a short page or an explicit result limit."""
         if limit is not None and limit < 1:
-            raise Incomplete("pagination limit must be greater than or equal to 1")
+            raise Incomplete(
+                "pagination limit must be greater than or equal to 1"
+            )
 
         parsed = urllib.parse.urlparse(url)
         query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
@@ -462,6 +478,7 @@ class GitHubAPI:
 
         while True:
             payload = self.request(page_url)
+            assert payload is not None
             items, total_count = self._items(payload, page_url)
 
             if expected_total is None:
@@ -520,10 +537,13 @@ class GitHubAPI:
         for item in items:
             number = item.get("number")
             if not isinstance(number, int) or isinstance(number, bool):
-                raise Incomplete(f"search result has invalid PR number: {item!r}")
+                raise Incomplete(
+                    f"search result has invalid PR number: {item!r}"
+                )
             detail = self.request(
                 f"{API_ROOT}/repos/{self.repository}/pulls/{number}"
             )
+            assert detail is not None
             _, _, _, merged_at = _pr_fields(detail)
             if not since <= merged_at <= until:
                 self.filtered_out_of_window += 1
@@ -541,46 +561,106 @@ class GitHubAPI:
         )
         return self.paginated(url)
 
+    def required_contexts_at(
+        self,
+        path: str,
+        merge_sha: str,
+    ) -> tuple[RequiredContextInventory, ...] | None:
+        """Load all inventory intervals from the audited commit tree.
+
+        None means only that the contents API returned HTTP 404 for this path
+        at this commit. Malformed or inaccessible evidence is Incomplete.
+        """
+        if not SHA_RE.fullmatch(merge_sha):
+            raise Incomplete(f"invalid merge commit SHA: {merge_sha!r}")
+        if (
+            not isinstance(path, str)
+            or not path.strip()
+            or path.startswith("/")
+            or "\x00" in path
+            or any(part in ("", ".", "..") for part in path.split("/"))
+        ):
+            raise Incomplete(
+                f"invalid required-context inventory repository path: {path!r}"
+            )
+
+        encoded_path = urllib.parse.quote(path, safe="/")
+        encoded_repository = urllib.parse.quote(self.repository, safe="/")
+        url = (
+            f"{API_ROOT}/repos/{encoded_repository}/contents/"
+            f"{encoded_path}?ref={urllib.parse.quote(merge_sha, safe='')}"
+        )
+        payload = self.request(url, allow_not_found=True)
+
+        if payload is None:
+            return None
+
+        if payload.get("type") != "file":
+            raise Incomplete(
+                "required-context inventory path is not a file "
+                f"at merge commit {merge_sha}"
+            )
+
+        encoding = payload.get("encoding")
+        content = payload.get("content")
+        if encoding != "base64" or not isinstance(content, str):
+            raise Incomplete(
+                "required-context inventory contents response has "
+                "unsupported encoding or missing content"
+            )
+
+        try:
+            raw = base64.b64decode("".join(content.split()), validate=True)
+            decoded = raw.decode("utf-8")
+            inventory_payload = json.loads(decoded)
+        except (
+            ValueError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+        ) as exc:
+            raise Incomplete(
+                "required-context inventory at merge commit "
+                f"{merge_sha} is not valid base64 UTF-8 JSON: {exc}"
+            ) from exc
+
+        return _parse_inventory_payload(inventory_payload)
+
 
 def _validate_contexts(contexts: Any) -> tuple[str, ...]:
     if not isinstance(contexts, list) or not contexts:
         raise Incomplete(
             "required-context inventory has no non-empty contexts list"
         )
-    if any(not isinstance(item, str) or not item.strip() for item in contexts):
-        raise Incomplete("required-context inventory contains an invalid context")
+    if any(
+        not isinstance(item, str) or not item.strip()
+        for item in contexts
+    ):
+        raise Incomplete(
+            "required-context inventory contains an invalid context"
+        )
     if len(set(contexts)) != len(contexts):
-        raise Incomplete("required-context inventory contains duplicate contexts")
+        raise Incomplete(
+            "required-context inventory contains duplicate contexts"
+        )
     return tuple(contexts)
 
 
-def _required_contexts(
-    path: str | None,
+def _parse_inventory_payload(
+    payload: Any,
 ) -> tuple[RequiredContextInventory, ...]:
-    """Load effective-dated inventories, retaining legacy flat-file support."""
-    if path is None:
-        return (
-            RequiredContextInventory(
-                effective_from=dt.datetime.min.replace(tzinfo=dt.timezone.utc),
-                effective_until=None,
-                contexts=REQUIRED_CONTEXTS,
-            ),
-        )
-
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-    except (OSError, json.JSONDecodeError) as exc:
-        raise Incomplete(f"cannot read required-context inventory: {exc}") from exc
-
+    """Parse inventory intervals without merging or rewriting their semantics."""
     if not isinstance(payload, dict):
-        raise Incomplete("required-context inventory must be a JSON object")
+        raise Incomplete(
+            "required-context inventory must be a JSON object"
+        )
 
     if "contexts" in payload:
         contexts = _validate_contexts(payload.get("contexts"))
         return (
             RequiredContextInventory(
-                effective_from=dt.datetime.min.replace(tzinfo=dt.timezone.utc),
+                effective_from=dt.datetime.min.replace(
+                    tzinfo=dt.timezone.utc
+                ),
                 effective_until=None,
                 contexts=contexts,
             ),
@@ -595,27 +675,32 @@ def _required_contexts(
     schema_version = payload.get("schema_version")
     if schema_version is not None and schema_version != "1":
         raise Incomplete(
-            f"unsupported required-context inventory schema_version: "
+            "unsupported required-context inventory schema_version: "
             f"{schema_version!r}"
         )
 
     inventories: list[RequiredContextInventory] = []
+
     for index, raw_inventory in enumerate(raw_inventories, start=1):
         if not isinstance(raw_inventory, dict):
             raise Incomplete(
                 f"required-context inventory entry {index} must be an object"
             )
 
-        effective_from_value = raw_inventory.get("effective_from")
+        effective_from = parse_timestamp(
+            raw_inventory.get("effective_from")
+        )
         effective_until_value = raw_inventory.get("effective_until")
-
-        effective_from = parse_timestamp(effective_from_value)
         effective_until = (
             None
             if effective_until_value is None
             else parse_timestamp(effective_until_value)
         )
-        if effective_until is not None and effective_until <= effective_from:
+
+        if (
+            effective_until is not None
+            and effective_until <= effective_from
+        ):
             raise Incomplete(
                 f"required-context inventory entry {index} has an invalid "
                 "effective interval"
@@ -633,11 +718,37 @@ def _required_contexts(
     return tuple(inventories)
 
 
+def _required_contexts(
+    path: str | None,
+) -> tuple[RequiredContextInventory, ...]:
+    """Load a local inventory document, retaining every declared interval."""
+    if path is None:
+        return (
+            RequiredContextInventory(
+                effective_from=dt.datetime.min.replace(
+                    tzinfo=dt.timezone.utc
+                ),
+                effective_until=None,
+                contexts=REQUIRED_CONTEXTS,
+            ),
+        )
+
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise Incomplete(
+            f"cannot read required-context inventory: {exc}"
+        ) from exc
+
+    return _parse_inventory_payload(payload)
+
+
 def required_contexts_for_merge(
     inventories: Iterable[RequiredContextInventory],
     merged_at: dt.datetime,
 ) -> tuple[str, ...]:
-    """Select the unique inventory active at merge time."""
+    """Select the unique inventory active at merge time; never union fallback."""
     inventory_list = tuple(inventories)
     matches = [
         inventory
@@ -653,17 +764,15 @@ def required_contexts_for_merge(
     if len(matches) == 1:
         return matches[0].contexts
 
-    union: list[str] = []
-    seen: set[str] = set()
-    for inventory in inventory_list:
-        for context in inventory.contexts:
-            if context not in seen:
-                seen.add(context)
-                union.append(context)
-    return tuple(union)
+    raise Incomplete(
+        "no required-context inventory is effective at "
+        f"{isoformat_z(merged_at)}"
+    )
 
 
-def _pr_fields(pull: dict[str, Any]) -> tuple[int, str, str, dt.datetime]:
+def _pr_fields(
+    pull: dict[str, Any],
+) -> tuple[int, str, str, dt.datetime]:
     number = pull.get("number")
     merge_sha = pull.get("merge_commit_sha")
     head = pull.get("head")
@@ -675,9 +784,11 @@ def _pr_fields(pull: dict[str, Any]) -> tuple[int, str, str, dt.datetime]:
         raise Incomplete(f"PR #{number} has invalid merge_commit_sha")
     if not isinstance(head, dict):
         raise Incomplete(f"PR #{number} has no head object")
+
     head_sha = head.get("sha")
     if not isinstance(head_sha, str) or not SHA_RE.fullmatch(head_sha):
         raise Incomplete(f"PR #{number} has invalid head.sha")
+
     merged_at = parse_timestamp(merged_at_value)
     return number, merge_sha, head_sha, merged_at
 
@@ -708,10 +819,12 @@ def select_latest_runs(
         candidates.setdefault(run.name, []).append((completed_at, run))
 
     selected: dict[str, CheckRun] = {}
+
     for context, entries in candidates.items():
         latest_time = max(timestamp for timestamp, _ in entries)
         latest_runs = [
-            run for timestamp, run in entries if timestamp == latest_time
+            run for timestamp, run in entries
+            if timestamp == latest_time
         ]
 
         conclusions = {run.conclusion for run in latest_runs}
@@ -722,14 +835,20 @@ def select_latest_runs(
                     "conclusion": run.conclusion,
                     "completed_at": run.completed_at,
                 }
-                for run in sorted(latest_runs, key=lambda item: item.run_id)
+                for run in sorted(
+                    latest_runs,
+                    key=lambda item: item.run_id,
+                )
             ]
             raise Incomplete(
                 f"PR has ambiguous latest runs for context {context!r}: "
                 f"{json.dumps(details, ensure_ascii=False, sort_keys=True)}"
             )
 
-        selected[context] = max(latest_runs, key=lambda item: item.run_id)
+        selected[context] = max(
+            latest_runs,
+            key=lambda item: item.run_id,
+        )
 
     return selected
 
@@ -745,6 +864,7 @@ def input_identity(run: CheckRun) -> str:
         for line in summary.splitlines()
         if INPUT_IDENTITY_MARKER in line
     ]
+
     if not matching_lines:
         return "UNAVAILABLE"
     if len(matching_lines) != 1:
@@ -757,6 +877,7 @@ def input_identity(run: CheckRun) -> str:
         raise Incomplete(
             f"check run {run.run_id} has a malformed input identity marker"
         )
+
     return match.group(1)
 
 
@@ -786,15 +907,20 @@ def supersession_findings_for_pull(
         completed_at = parse_timestamp(run.completed_at)
         if completed_at > merged_at:
             continue
+
         input_identity(run)
-        candidates.setdefault(run.name, []).append((completed_at, run))
+        candidates.setdefault(run.name, []).append(
+            (completed_at, run)
+        )
 
     events: list[SupersessionFinding] = []
+
     for context, entries in candidates.items():
         ordered = sorted(
             entries,
             key=lambda entry: (entry[0], entry[1].run_id),
         )
+
         for index, (earlier_at, earlier_run) in enumerate(ordered):
             if earlier_run.conclusion == "success":
                 continue
@@ -807,6 +933,7 @@ def supersession_findings_for_pull(
                 ),
                 None,
             )
+
             if later is None:
                 continue
 
@@ -836,13 +963,15 @@ def findings_for_pull(
     raw_runs: Iterable[dict[str, Any]],
     required_contexts: Iterable[str],
 ) -> list[Finding]:
-    number, merge_sha, head_sha, merged_at = _pr_fields(pull)
+    _, merge_sha, head_sha, merged_at = _pr_fields(pull)
     runs = [CheckRun.from_api(item) for item in raw_runs]
     latest = select_latest_runs(runs, merged_at)
 
     findings: list[Finding] = []
+
     for context in required_contexts:
         run = latest.get(context)
+
         if run is None:
             findings.append(
                 Finding(
@@ -862,7 +991,9 @@ def findings_for_pull(
                     head_sha=head_sha,
                     context=context,
                     conclusion=run.conclusion,
-                    completed_at=isoformat_z(parse_timestamp(run.completed_at)),
+                    completed_at=isoformat_z(
+                        parse_timestamp(run.completed_at)
+                    ),
                     merged_at=isoformat_z(merged_at),
                 )
             )
@@ -873,6 +1004,7 @@ def findings_for_pull(
 def load_baseline(path: str | None) -> list[Failure]:
     if path is None:
         return []
+
     try:
         with open(path, "r", encoding="utf-8") as handle:
             lines = handle.readlines()
@@ -880,6 +1012,7 @@ def load_baseline(path: str | None) -> list[Failure]:
         raise Incomplete(f"cannot read baseline: {exc}") from exc
 
     failures: list[Failure] = []
+
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.rstrip("\r\n")
         if not line or line.startswith("#"):
@@ -887,23 +1020,36 @@ def load_baseline(path: str | None) -> list[Failure]:
 
         parts = line.split(" ", 2)
         if len(parts) != 3 or parts[0] != VIOLATION_TYPE:
-            raise Incomplete(f"invalid baseline line {line_number}: {line!r}")
+            raise Incomplete(
+                f"invalid baseline line {line_number}: {line!r}"
+            )
 
         merge_sha = parts[1]
         tail = parts[2].rsplit(" ", 3)
         if len(tail) != 4:
-            raise Incomplete(f"invalid baseline line {line_number}: {line!r}")
+            raise Incomplete(
+                f"invalid baseline line {line_number}: {line!r}"
+            )
+
         context, conclusion, completed_at, merged_at = tail
 
         if not SHA_RE.fullmatch(merge_sha):
-            raise Incomplete(f"invalid baseline merge SHA on line {line_number}")
+            raise Incomplete(
+                f"invalid baseline merge SHA on line {line_number}"
+            )
         if not context.strip() or not conclusion.strip():
-            raise Incomplete(f"invalid baseline identity on line {line_number}")
+            raise Incomplete(
+                f"invalid baseline identity on line {line_number}"
+            )
 
         failures.append(
             Failure(
                 key=make_failure_key(
-                    CHECKER, VIOLATION_TYPE, merge_sha, context, conclusion
+                    CHECKER,
+                    VIOLATION_TYPE,
+                    merge_sha,
+                    context,
+                    conclusion,
                 ),
                 evidence={
                     "completed_at": completed_at,
@@ -911,6 +1057,7 @@ def load_baseline(path: str | None) -> list[Failure]:
                 },
             )
         )
+
     return failures
 
 
@@ -951,7 +1098,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--required-contexts",
         default=DEFAULT_REQUIRED_CONTEXTS,
-        help=f"required-context inventory (default: {DEFAULT_REQUIRED_CONTEXTS})",
+        help=(
+            "repository path to the required-context inventory, "
+            "resolved in each PR merge commit tree"
+        ),
     )
     parser.add_argument(
         "--format",
@@ -971,7 +1121,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _red_findings(findings: Iterable[Finding]) -> list[Finding]:
-    return [finding for finding in findings if finding.conclusion != "MISSING"]
+    return [
+        finding
+        for finding in findings
+        if finding.conclusion != "MISSING"
+    ]
 
 
 def _schema_output(
@@ -984,18 +1138,23 @@ def _schema_output(
     new_failures: list[Failure],
     filtered_out_of_window: int,
     baselined_count: int,
+    unrecorded_inventories: list[dict[str, str]],
 ) -> dict[str, Any]:
     new_keys = {failure.key for failure in new_failures}
+
     new_findings = [
         finding
         for finding in findings
         if finding.conclusion != "MISSING"
         and finding.as_failure().key in new_keys
     ]
+
     missing_count = sum(
-        finding.conclusion == "MISSING" for finding in findings
+        finding.conclusion == "MISSING"
+        for finding in findings
     )
     red_count = len(findings) - missing_count
+
     return {
         "schema_version": 1,
         "checker": CHECKER,
@@ -1009,10 +1168,21 @@ def _schema_output(
         "baselined_count": baselined_count,
         "new_finding_count": len(new_findings),
         "filtered_out_of_window": filtered_out_of_window,
-        "findings": [finding.to_dict() for finding in findings],
-        "new_findings": [finding.to_dict() for finding in new_findings],
+        "findings": [
+            finding.to_dict()
+            for finding in findings
+        ],
+        "new_findings": [
+            finding.to_dict()
+            for finding in new_findings
+        ],
         "supersession_count": len(supersessions),
-        "supersessions": [event.to_dict() for event in supersessions],
+        "supersessions": [
+            event.to_dict()
+            for event in supersessions
+        ],
+        "unrecorded_inventory_count": len(unrecorded_inventories),
+        "unrecorded_inventories": unrecorded_inventories,
     }
 
 
@@ -1028,56 +1198,123 @@ def main(argv: list[str] | None = None) -> int:
                 "--diff-base is fail-closed: live REST Check Runs cannot "
                 "reconstruct immutable historical base/candidate snapshots"
             )
+
         if args.commit and args.diff_base is None:
-            raise Incomplete("--commit may only be used with --diff-base")
+            raise Incomplete(
+                "--commit may only be used with --diff-base"
+            )
 
-        inventories = _required_contexts(args.required_contexts)
-        baseline = load_baseline(args.baseline)
-
-        until = parse_timestamp(args.until) if args.until else utc_now()
+        until = (
+            parse_timestamp(args.until)
+            if args.until
+            else utc_now()
+        )
         since = (
             parse_timestamp(args.since)
             if args.since
             else until - dt.timedelta(days=args.days)
         )
+
         if since > until:
             raise Incomplete("--since is later than --until")
 
+        baseline = load_baseline(args.baseline)
         token = args.token or os.environ.get(args.token_env)
         api = GitHubAPI(token or "", args.repository)
-        pulls = api.merged_pull_requests(since, until, limit=args.limit)
+
+        pulls = api.merged_pull_requests(
+            since,
+            until,
+            limit=args.limit,
+        )
 
         observed: list[Finding] = []
         supersessions: list[SupersessionFinding] = []
+        unrecorded_inventories: list[dict[str, str]] = []
+
+        # Inventory content is immutable for a merge SHA. Keep the complete
+        # interval tuple in the cache; select the active interval per PR.
+        inventory_cache: dict[
+            str,
+            tuple[RequiredContextInventory, ...] | None,
+        ] = {}
+
         for pull_item in pulls:
-            number, _, head_sha, merged_at = _pr_fields(pull_item)
+            number, merge_sha, head_sha, merged_at = _pr_fields(
+                pull_item
+            )
+
             try:
-                contexts = required_contexts_for_merge(inventories, merged_at)
-                check_runs = api.check_runs_for_head(head_sha)
-                observed.extend(
-                    findings_for_pull(pull_item, check_runs, contexts)
+                if merge_sha not in inventory_cache:
+                    inventory_cache[merge_sha] = (
+                        api.required_contexts_at(
+                            args.required_contexts,
+                            merge_sha,
+                        )
+                    )
+
+                inventories = inventory_cache[merge_sha]
+
+                if inventories is None:
+                    unrecorded_inventories.append(
+                        {
+                            "merge_sha": merge_sha,
+                            "merged_at": isoformat_z(merged_at),
+                            "pr_number": str(number),
+                            "path": args.required_contexts,
+                        }
+                    )
+                    continue
+
+                contexts = required_contexts_for_merge(
+                    inventories,
+                    merged_at,
                 )
-                supersessions.extend(
-                    supersession_findings_for_pull(
-                        pull_item, check_runs, contexts
+
+                check_runs = api.check_runs_for_head(head_sha)
+
+                observed.extend(
+                    findings_for_pull(
+                        pull_item,
+                        check_runs,
+                        contexts,
                     )
                 )
+
+                supersessions.extend(
+                    supersession_findings_for_pull(
+                        pull_item,
+                        check_runs,
+                        contexts,
+                    )
+                )
+
             except Incomplete as exc:
-                raise Incomplete(f"PR #{number}: {exc}") from exc
+                raise Incomplete(
+                    f"PR #{number}: {exc}"
+                ) from exc
 
         # MISSING remains observable but is deliberately outside the ratchet.
-        # Supersession events are observational and never enter the ratchet.
+        # Supersession events and unrecorded inventories are observational.
         red_observed = _red_findings(observed)
+
         red_baseline = [
             failure
             for failure in baseline
             if failure.key.subject[2] != "MISSING"
         ]
+
         new_failures = compare_failure_sets(
             red_baseline,
-            [finding.as_failure() for finding in red_observed],
+            [
+                finding.as_failure()
+                for finding in red_observed
+            ],
         )
-        baselined_count = len(red_observed) - len(new_failures)
+
+        baselined_count = (
+            len(red_observed) - len(new_failures)
+        )
         missing_count = len(observed) - len(red_observed)
 
         if args.format == "schema":
@@ -1093,18 +1330,28 @@ def main(argv: list[str] | None = None) -> int:
                         new_failures,
                         api.filtered_out_of_window,
                         baselined_count,
+                        unrecorded_inventories,
                     ),
                     ensure_ascii=False,
                     sort_keys=True,
                 )
             )
         else:
-            # Emit every finding for observability, including MISSING and
-            # already-baselined red conclusions.
             for finding in observed:
                 print(finding.render())
+
             for event in supersessions:
                 print(event.render())
+
+            for item in unrecorded_inventories:
+                print(
+                    "REQUIRED_CONTEXT_INVENTORY unrecorded "
+                    f"merge_sha={item['merge_sha']} "
+                    f"pr=#{item['pr_number']} "
+                    f"merged_at={item['merged_at']} "
+                    f"path={item['path']}"
+                )
+
             print(
                 "RED_REQUIRED_MERGES_SUMMARY "
                 f"total={len(observed)} "
@@ -1113,12 +1360,18 @@ def main(argv: list[str] | None = None) -> int:
                 f"baselined={baselined_count} "
                 f"new={len(new_failures)} "
                 f"supersessions={len(supersessions)} "
-                f"filtered_out_of_window={api.filtered_out_of_window}"
+                f"filtered_out_of_window={api.filtered_out_of_window} "
+                f"unrecorded_inventories={len(unrecorded_inventories)}"
             )
 
         return 1 if new_failures else 0
 
-    except (Incomplete, FailureSetError, IndexError, TypeError) as exc:
+    except (
+        Incomplete,
+        FailureSetError,
+        IndexError,
+        TypeError,
+    ) as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2
 
