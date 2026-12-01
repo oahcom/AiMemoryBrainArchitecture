@@ -1,4 +1,4 @@
-work_item_id: AID-2026-561
+work_item_id: AID-2026-798
 title: "Make D the only logical Fence/Cursor issuer at the Event Store contract layer"
 class: CODE/TEST
 risk: R2
@@ -14,9 +14,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
 
-prompt_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
-prompt_sha256: "0217ef1a70b5bf648c045c0558da8b35bf52efeb555fe8314dba9bf3aca16c74"
-prompt_file_blob_sha: "33c8521fd64d12158d2fe63358413196a155d019"
+prompt_file: "14-ai-development/work-items/AID-2026-798/prompt-v1.md"
+prompt_sha256: "3763ef7b4dae6568afbbade45b080544f68620431375322552f8691e34dad478"
+prompt_file_blob_sha: "4f1e9aab1fd903127fc3d3194cf225f1944dff7e"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -55,9 +55,9 @@ documentation:
     relationship: code
   - path: "10-storage-consistency/storage-physical-consistency-contract.md"
     relationship: normative
-  - path: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-798/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-798/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -65,12 +65,12 @@ session_evidence:
     issue_refs:
       - "#1125"
     implementing_ai_session: "6b0eac09-ad2c-83ec-8fcf-b81488b1b93f"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
-    executed_prompt_sha256: "0217ef1a70b5bf648c045c0558da8b35bf52efeb555fe8314dba9bf3aca16c74"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-798/prompt-v1.md"
+    executed_prompt_sha256: "3763ef7b4dae6568afbbade45b080544f68620431375322552f8691e34dad478"
     executed_prompt_bytes: 15957
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-798/session-evidence.md"
 
 review:
   required: true

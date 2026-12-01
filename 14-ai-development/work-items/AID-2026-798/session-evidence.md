@@ -16,7 +16,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-798/session-evidence.md"
 
       revocation: null
 
@@ -43,7 +43,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-561"
+      - "AID-2026-798"
       - "IssuedFence"
       - "FenceIssuingAuthority"
     canonical_conflict_status: None
@@ -53,7 +53,7 @@ document_metadata:
 
 # Session role / use case
 
-This session authored the contract-layer change recorded for AID-2026-561: making D the only logical Fence/Cursor issuer expressible at the `memory-event-store` trait boundary.
+This session authored the contract-layer change recorded for AID-2026-798: making D the only logical Fence/Cursor issuer expressible at the `memory-event-store` trait boundary.
 
 implementing_ai_session: 6b0eac09-ad2c-83ec-8fcf-b81488b1b93f
 
@@ -75,9 +75,9 @@ The authoring inputs supplied, and this record repeats without re-verifying:
 The executed prompt is retained outside this repository at
 `D:\code\chatgpt-session-ops\prompts\x18-427-fence-issuer-contract.md`
 (14,441 bytes, SHA-256 `45b099f050b6284713217b54caa11507e206e4734a2662c926ec9beae837e93e`).
-Its repository copy `14-ai-development/work-items/AID-2026-561/prompt-v1.md` carries the mandatory
+Its repository copy `14-ai-development/work-items/AID-2026-798/prompt-v1.md` carries the mandatory
 `document_metadata` front matter and therefore has different bytes
-(15,957 bytes, SHA-256 `0217ef1a70b5bf648c045c0558da8b35bf52efeb555fe8314dba9bf3aca16c74`).
+(15,957 bytes, SHA-256 `3763ef7b4dae6568afbbade45b080544f68620431375322552f8691e34dad478`).
 Those measurements describe the operator's local files; they are not proof that the identical bytes
 were consumed by the authoring session, and no byte-level execution-input attestation is available.
 

@@ -16,8 +16,8 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-561/prompt-v1.md"
-        - "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-798/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-798/session-evidence.md"
       revocation: null
 
     evidence_verification:
@@ -43,7 +43,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-561"
+      - "AID-2026-798"
       - "IssuedFence"
       - "fence issuer contract"
     canonical_conflict_status: None
