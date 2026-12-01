@@ -110,13 +110,24 @@ verification:
     - "CI PASS: NOT CLAIMED; the exact-head workflow failed before steps/logs were available due to Actions infrastructure."
     - "Production readiness, Owner expert review for security-critical changes, and production activation: OUT-OF-SCOPE(dev-baseline)."
 review:
-  status: SELF_AUDIT_PASS_WITH_DECLARED_LIMITATIONS
-  independent_review: NOT_CLAIMED
-  review_note: >-
-    The change is limited to source-provenance metadata and a read-only
-    checker. The implementation session performed exact-blob and reciprocal
-    link checks; this is not an independent review by another identity.
-
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: SELF_AUDIT_PASS_WITH_DECLARED_LIMITATIONS
+  #   independent_review: NOT_CLAIMED
+  #   review_note: >-
+  #     The change is limited to source-provenance metadata and a read-only
+  #     checker. The implementation session performed exact-blob and reciprocal
+  #     link checks; this is not an independent review by another identity.
+  # 
 acceptance:
   implementation_acceptance: SELF_AUDIT_PASS
   owner_acceptance: ACCEPTED_BY_OWNER_DELEGATE — Issue #264 comment 7043180042 under Owner instrument #305 comment 7042461592 §3
