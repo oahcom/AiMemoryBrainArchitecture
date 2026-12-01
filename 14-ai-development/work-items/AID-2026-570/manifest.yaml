@@ -1,0 +1,157 @@
+work_item_id: AID-2026-570
+title: "Repair main-level work-item manifest schema regressions in AID-2026-550 and AID-2026-560"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This is a metadata-only governance repair addressing eight legacy-ratchet
+  regressions introduced by two already-merged work items. The change adds
+  the four required schema sections to the manifests of AID-2026-550 and
+  AID-2026-560 without changing implementation code, runtime behavior,
+  business semantics, CI policy, baseline contents, or enforcement rules.
+  The repair is limited to manifest metadata and the registration artifacts
+  for this work item.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6d2090fbbc3f3887e4d14fb3d207c5f82781dc11"
+tracking_issue: "#1889"
+prompt_file: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+prompt_sha256: "eafe3a07a4035918778bfbf101516a621154df82e42e5784a5433e0d67532142"
+prompt_file_blob_sha: "6ea5f3ad7be47e426bbc4ab3b617b94785e28176"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  summary: >-
+    Repair the eight main-branch work-item manifest schema regressions
+    caused by missing scope, evidence, documentation, and implementation
+    top-level sections in AID-2026-550 and AID-2026-560. Preserve the
+    original work-item identity, historical implementation facts,
+    attribution, ownership, and business semantics.
+  issue: "#1889"
+  issue_refs:
+    - "#1889"
+  files_to_modify:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  files_to_create:
+    - "14-ai-development/work-items/AID-2026-570/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+  in_scope:
+    - >-
+      Add the required scope mapping to AID-2026-550 and AID-2026-560,
+      describing their existing implementation boundaries without
+      introducing new implementation claims.
+    - >-
+      Add the required evidence section to both manifests, preserving
+      the distinction between previously recorded implementation
+      evidence and pending CI or independent review.
+    - >-
+      Add the required documentation sequences to both manifests,
+      using valid repository-relative paths that exist in the tree
+      and schema-approved relationship values.
+    - >-
+      Add the required implementation mappings to both manifests,
+      using IN_PROGRESS to avoid claiming completion of CI or review.
+    - >-
+      Register AID-2026-570 in the work-item index.
+    - >-
+      Record the supplied pre-fix and post-fix measurements and
+      verification boundaries in session evidence and the PR body.
+  files_out_of_scope:
+    - Production Rust implementation and tests.
+    - Existing business logic and runtime behavior.
+    - CI workflow definitions, triggers, and required contexts.
+    - Work-item manifest schema and schema validator implementation.
+    - Legacy ratchet baseline contents or grandfathered entries.
+    - Read-only baseline enforcement policy.
+    - Branch protection, rulesets, and merge enforcement.
+    - Any unrelated main-level regression or governance defect.
+  change_boundary: >-
+    The two existing work-item manifests receive only the four missing
+    required top-level sections. Existing metadata and implementation
+    semantics remain unchanged. This work item introduces no production
+    code modifications and does not alter schema enforcement, baseline
+    policy, or unrelated main-level defects.
+
+evidence: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
+    relationship: schema
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: implementation
+  - path: "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_documentation_links.py"
+    relationship: implementation
+  - path: "scripts/ci/check_line_endings.py"
+    relationship: implementation
+  - path: "scripts/ci/check_manifest_parse.py"
+    relationship: implementation
+  - path: ".github/PULL_REQUEST_TEMPLATE.md"
+    relationship: normative
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The two target manifests have received their missing scope, evidence,
+    documentation, and implementation sections. The supplied verification
+    measurements establish zero new legacy-ratchet regressions,
+    zero documentation-link violations, zero line-ending violations,
+    and successful parsing of all 276 manifests. GitHub Actions CI,
+    independent exact-Head review, and acceptance remain pending.
+    This work does not change business implementation or CI policy.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-550/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-560/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-570/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-570/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-570/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS: python scripts/ci/check_work_item_manifest_schema.py
+      --tree HEAD --baseline
+      "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+      — Legacy ratchet new regressions: 0.
+    - >-
+      PASS: python scripts/ci/check_work_item_documentation_links.py
+      --root . --tree HEAD --baseline origin/main
+      — enforced=2 grandfathered=274 violations=0.
+    - >-
+      PASS: python scripts/ci/check_line_endings.py
+      — 2679 files inspected, 0 violations.
+    - >-
+      PASS: python scripts/ci/check_manifest_parse.py .
+      — 276 manifests, 276 parsed, 0 failed.
+    - >-
+      NOT_RUN: GitHub Actions CI on the exact final PR Head.
+    - >-
+      NOT_RUN: Independent exact-Head review.
+    - >-
+      NOT_RUN: Owner acceptance.
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1889"
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-570/session-evidence.md"
