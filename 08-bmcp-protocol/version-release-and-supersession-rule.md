@@ -5,26 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      decision_status: Decided
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Draft proposal; pending formal review and dual-owner approval."
-    usage_status: Active
-    modification_status: Modified
+      usage_status: Active
+      modification_status: Modified
   authority:
     canonical_status: Candidate
-    canonical_scope: "BMCP protocol artifact version release and supersession"
-    canonical_scope_id: "protocol/version-release-and-supersession"
-    canonical_scope_keywords:
-      - BMCP
-      - version-release
-      - supersession
-      - canonical-current
+    canonical_scope_id: protocol/version-release-and-supersession
     canonical_conflict_status: None
     normative_status: Informative
   bilingual_counterpart:
@@ -35,302 +23,190 @@ document_metadata:
 
 # BMCP 版本发布与废止规则
 
-## 1. 文档状态与适用范围
+## 1. 目的与适用范围
 
-**状态：DRAFT — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION。**
+本规则定义 BMCP schema artifact 的版本排序、发布状态、权威裁决引用、双签要求和 supersession（废止/替代）条件。目标是让协议基线的状态可以由仓库内 policy 与磁盘 artifact 独立、可重复地审计，并在证据不完整或状态冲突时 fail-closed。
 
-本文定义 BMCP schema artifact 的版本登记、版本排序、canonical current 声明、supersession 和 archival 规则。
+本规则适用于 `08-bmcp-protocol/schemas/` 中登记的 BMCP schema artifact。当前 Phase 1 唯一 `DECIDED` 协议基线为 `bmcp.coc-jf10-unified-1.2.17`，对应外部 Owner 裁决 `#2062`、`#1999`，裁决依据由符号引用 `OWNER_RULING_20261201#2` 登记。
 
-本文当前仅为提案，不构成已经批准的协议规则，不建立 canonical baseline，不废止任何既有 artifact，也不授权任何 artifact 进入 `SUPERSEDED` 或 `ARCHIVED` 状态。
+本规则不把版本号最大值自动解释为当前权威版本。未获得合法裁决引用和完整双签的 artifact 不得标记为 `DECIDED`。
 
-正式生效必须同时满足：
+## 2. 权威来源与审计边界
 
-1. BMCP Protocol Owner（Owner H）签署并批准本文规定的发布与废止规则。
-2. Architecture Owner 签署并批准 canonical-current 声明机制。
-3. 对具体 canonical 声明或 supersession 决策，存在符合本文要求的完整签名记录。
-4. 相关机器可校验策略、schema artifact 和协议索引相互一致。
+本规则的判定权威来源仅有：
 
-任何单方意见、文件名顺序、版本号大小、Git 提交时间或目录排列均不能代替上述批准。
+1. `version-release-policy.yaml` 中的 artifact 登记、状态、裁决引用登记、签署方和 supersession 记录；
+2. `schemas/` 中实际存在的 schema artifact 文件及其 `$id`、精确文件字节。
 
-## 2. 版本标识与排序
+**`protocol-index.md` 不是本规则的权威来源。** 本规则的检查器不得读取、解析或依赖 `protocol-index.md`，也不得修改该索引。索引状态由 `#2062` / `#1999` 对应工作线独立维护；本规则只验证 policy 与 `schemas/` 磁盘事实是否一致。
 
-### 2.1 版本标识
+外部裁决文件可以位于仓库之外。policy 不要求把外部文件复制进仓库，也不得伪造其仓库内路径。外部裁决通过符号化 `decision_reference` 引用，并由 policy 顶层 `decision_references` 登记表提供可脱离外部文件阅读的审计摘要。
 
-BMCP schema artifact 使用：
+## 3. 版本排序与 artifact 身份
 
-`bmcp.<family>-<major>.<minor>.<patch>`
+### 3.1 数值语义版本排序
 
-作为逻辑 artifact 标识。
+BMCP artifact 版本采用 `MAJOR.MINOR.PATCH` 三段式语义版本。比较时必须先解析为三个非负整数，再按 `(MAJOR, MINOR, PATCH)` 元组进行数值比较。
 
-版本号由三个非负整数构成：
+禁止使用字符串字典序比较版本。举例：`1.0.10` 必须大于 `1.0.9`。
 
-- `major`：主版本。
-- `minor`：次版本。
-- `patch`：修订版本。
+同一 family 的登记版本必须按数值升序排列；本规则要求已登记 patch 序列连续。发现重复版本、逆序版本或 patch 空洞时，检查必须失败。不得因文件名排序、目录枚举顺序或“最新观察到”的版本推断权威状态。
 
-版本号比较必须采用三个整数构成的元组：
+### 3.2 文件名与 `$id`
 
-`(major, minor, patch)`
+每个 artifact 必须在 policy 中登记唯一的 `family`、`version`、`filename` 和精确 `schema_id`。检查器必须确认：
 
-禁止采用字符串字典序比较。
+- policy 登记的文件确实存在于 `schemas/`；
+- `schemas/` 中每个受管 schema 文件都已登记，不能存在未知 artifact；
+- 文件名解析出的 family 与 version 和登记值一致；
+- 文件内容是有效 JSON，且 `$id` 与 policy 中登记的 `schema_id` 完全一致。
 
-例如：
+文件名允许在版本号后带有身份后缀；后缀本身不决定 `$id`。例如，`bmcp.applied-ack` 的两个现存 artifact 具有不同文件名后缀和各自独立登记的 `$id`。`bmcp.applied-delivery-evidence-1.0.0.schema.json` 的 `$id` 也按其实际登记值校验，不得按通用 `$id` 模板推导或改写。
 
-- `1.2.9` 小于 `1.2.10`。
-- `1.9.0` 小于 `1.10.0`。
-- `2.0.0` 大于 `1.99.99`。
+### 3.3 当前登记基线
 
-版本号必须使用规范十进制表示，不允许前导零，不允许负数，不允许缺少组成部分。
+`bmcp.coc-jf10-unified` 的最高已登记版本为 `1.2.17`。它不是因为“版本最高”而自动成为基线；其 `DECIDED` 状态来自本规则登记的 Owner 裁决引用和 H Owner、Architecture Owner 双签。
 
-### 2.2 文件名与逻辑标识
+## 4. 状态模型与判定顺序
 
-逻辑 artifact 标识、磁盘文件名和 JSON Schema `$id` 是三个不同的身份字段。
+每个登记 artifact 必须显式声明状态。允许的状态为：
 
-机器策略必须逐 artifact 登记：
+- `CANDIDATE`：候选版本，尚未满足 `DECIDED` 条件；
+- `DECIDED`：经合法权威裁决引用及完整双签确认的协议决策版本；
+- `SUPERSEDED`：已被有效签名废止/替代记录明确取代；
+- `ARCHIVED`：已归档，但不因此自动产生替代关系，也不代表曾经是当前基线。
 
-1. family。
-2. version。
-3. 完整磁盘文件名。
-4. 完整 `$id`。
+### 4.1 状态判定优先级
 
-不得假定文件名一定以 `-<version>.schema.json` 结束。
+检查器按以下顺序判定最终状态：
 
-不得假定 `$id` 必须使用统一域名。
+1. **先判定 `SUPERSEDED`**：若存在指向该 artifact 的有效 supersession 记录，最终状态为 `SUPERSEDED`，优先于其原有 `DECIDED` 状态。
+2. **再判定 `DECIDED`**：只有 artifact 具有合法且已登记的 `decision_reference`，并且 H Owner 与 Architecture Owner 双签记录齐全，才允许 `DECIDED`。
+3. **否则判定 `CANDIDATE`**：无合法 `decision_reference` 的 artifact 只能是 `CANDIDATE`，不得以版本号、文件名、提交历史或单方批准推升为 `DECIDED`。
+4. `ARCHIVED` 必须显式登记；归档不能替代 supersession 证据，也不能绕过双签和裁决引用规则。
 
-不得根据文件名后缀推导 `$id` 后缀。
+### 4.2 状态判定表
 
-已有 artifact 的文件名和 `$id` 属于既存身份事实。修改这些字段必须作为独立的受控变更处理。
+| policy 声明及证据情况 | 结果 | 规则 |
+|---|---|---|
+| `DECIDED` + 合法 `decision_reference` + H Owner 与 Architecture Owner 双签 | **PASS** | 满足权威决策条件 |
+| `DECIDED`，但缺少 `decision_reference` | **FAIL** | 无权威裁决引用不得声明 `DECIDED` |
+| `DECIDED`，但签署方不全或任一签署记录不完整 | **FAIL** | 必须同时具备两类签署方及其签署证据 |
+| 未声明状态 | **FAIL** | 每个登记 artifact 都必须显式声明状态 |
 
-### 2.3 版本登记
+有效 supersession 记录是状态优先级规则的独立条件：满足本规则第 6 节要求时，旧 artifact 的最终状态为 `SUPERSEDED`，即使它曾经是 `DECIDED`。
 
-每个版本族必须具有明确的登记集合。
+## 5. 权威裁决引用与双签
 
-检查器必须验证：
+### 5.1 `decision_reference` 格式
 
-- 登记版本没有重复。
-- 登记顺序严格按数值升序。
-- 同一 major/minor 修订序列不得出现 patch 空洞。
-- 策略登记的 artifact 在磁盘上存在。
-- 磁盘上存在的 artifact 均已登记。
-- 文件名、逻辑版本和 `$id` 与策略登记完全一致。
+`decision_reference` 必须符合以下格式：
 
-无法识别的文件名、版本号、族或 `$id` 必须导致检查失败。
+`OWNER_RULING_<YYYYMMDD>#<n>`
 
-不得静默忽略未知 artifact。
+例如：`OWNER_RULING_20261201#2`。
 
-## 3. Artifact 状态
+该值是符号化引用，不是仓库路径。被引用的 Owner 裁决文件可以位于仓库外部。policy 的 `decision_references` 登记表必须为每个被使用的符号引用提供：
 
-### 3.1 默认状态
+- 符号 ID；
+- 裁决名称；
+- 裁决日期；
+- 适用范围；
+- 一句话裁决依据。
 
-没有有效批准记录的 artifact，其状态一律为：
+引用必须在登记表中存在，且日期、编号格式和适用范围必须与 artifact 的决策范围相符。未登记、格式不合法或适用范围不匹配的引用均视为无效。
 
-`CANDIDATE`
+### 5.2 必需签署方
 
-`CANDIDATE` 是默认状态。
+`DECIDED` artifact 必须同时具有以下两个不同角色的签署记录：
 
-它不等同于：
+- `H_OWNER`：H Owner；
+- `ARCHITECTURE_OWNER`：Architecture Owner。
 
-- `CURRENT`
-- `CANONICAL`
-- `SUPERSEDED`
-- `ARCHIVED`
+每条签署记录必须包含明确的角色、签署方身份、签署日期和签署证据引用。两条记录不能由同一角色重复满足。policy 中登记的签署证据必须关联到对应 `decision_reference`。
 
-版本号最高、发布时间最新或文件名排序最后的 artifact 不会自动获得 canonical 状态。
+### 5.3 当前 Phase 1 决策
 
-### 3.2 Canonical 状态
+Phase 1 唯一 `DECIDED` 协议基线为：
 
-只有经过 H Owner 和 Architecture Owner 双签的 canonical 声明才能建立 canonical current。
+- artifact：`bmcp.coc-jf10-unified-1.2.17`；
+- `decision_reference`：`OWNER_RULING_20261201#2`；
+- 关联工作项：`#2062`、`#1999`；
+- 必需签署方：H Owner、Architecture Owner。
 
-canonical 声明至少必须包含：
+其他 artifact 不得因为与该基线同 family、版本更低或已被历史使用而自动获得 `DECIDED` 状态。
 
-- 声明记录 ID。
-- artifact 逻辑标识。
-- canonical scope。
-- canonical scope ID。
-- 签署日期。
-- 依据及证据引用。
-- artifact 内容 SHA-256 摘要。
-- 签名记录。
-- H Owner 签署信息。
-- Architecture Owner 签署信息。
+## 6. Supersession（废止与替代）
 
-两名签署方必须是不同的签署记录，分别具有可识别的签署身份、角色、日期和签名证据引用。
+### 6.1 只能由显式签名记录触发
 
-缺少任一签署方、签署身份、签署日期、签名证据或决策依据时，canonical 声明无效。
+版本号较高、发布时间较晚、文件名相似、schema 内容变化或新 artifact 已经落盘，均不能单独触发 supersession。
 
-### 3.3 内容摘要
+每条 supersession 记录必须至少包括：
 
-canonical 声明中的 SHA-256 必须针对磁盘 artifact 的原始字节计算。
+- 唯一记录 ID；
+- 被替代 artifact 和 successor artifact；
+- 签署日期；
+- 决策证据引用；
+- 变更内容摘要；
+- 旧 artifact 与 successor 的 SHA-256 内容摘要；
+- H Owner 与 Architecture Owner 双签记录；
+- 记录本身的签名证据引用。
 
-计算范围为完整文件内容，包括换行符和文件末尾字节。
+检查器必须确认两个 artifact 都已登记且存在、属于同一 family、身份不同，successor 版本在数值上高于旧版本，且两个摘要与磁盘文件的精确字节匹配。缺少任一证据、签署方不全、摘要不匹配或引用不存在时，supersession 无效并导致检查失败。
 
-禁止对 JSON 重新序列化后计算摘要。
+### 6.2 受保护的等价性敏感 family
 
-摘要不匹配时必须拒绝 canonical 声明。
+以下 family 不得仅凭版本递增就被视为语义等价或自动废止：
 
-### 3.4 索引一致性
+- `bmcp.recovery-cutoff`
+- `bmcp.recovery-join`
+- `bmcp.i-owner-snapshot-attestation`
 
-`protocol-index.md` 中的 `canonical current version:` 必须与机器策略一致。
+对这些 family 的 supersession，必须提供明确的等价性/迁移审查证据引用，并满足本节全部双签和摘要要求。没有该证据时，不得建立替代关系。
 
-当策略没有有效 canonical 声明时，索引必须明确使用：
+### 6.3 无记录时的状态
 
-`NOT DECLARED`
+不存在有效 supersession 记录时，artifact 不得被检查器推断为 `SUPERSEDED`。未获权威决策的 artifact 保持 `CANDIDATE`；已获权威决策的 artifact 保持 `DECIDED`，直至出现有效 supersession 记录或显式归档状态。
 
-当策略存在有效 canonical 声明时，索引必须声明对应 artifact 的逻辑标识。
+## 7. Phase 1 冻结范围与 Phase 2 演进
 
-索引不得通过文件名排序、版本号大小或候选基线推导 canonical 状态。
+Phase 1 唯一 `DECIDED` 基线锁定为 BMCP `1.2.17`。所有超出 `1.2.17` 基线范围的 `1.3.0` 特性统一归类为 `Phase-2` 候选演进。
 
-## 4. Supersession 规则
+policy 通过独立的 Phase 范围声明表达 `1.3.0` 特性候选状态，而不是把尚未存在于 `schemas/` 的 `1.3.0` 文件伪装成已登记 artifact。此类特性必须标记为 `CANDIDATE`、`phase: "Phase-2"`，并明确 `phase_1_blocking: false`。
 
-### 4.1 唯一触发条件
+Phase 2 候选特性不得成为 Phase 1 基线冻结、合入或验收的阻塞项。未来若发布实际 `1.3.0` schema artifact，必须先登记真实文件名、版本和 `$id`，再按本规则接受完整磁盘校验；它仍不会仅凭发布而成为 `DECIDED`。
 
-Supersession 只能由完整、有效的双签名决策记录触发。
+## 8. 检查器行为与失败条件
 
-版本号递增、schema 内容变化、目录新增文件、Git 提交、测试通过或候选基线提议均不能单独触发 supersession。
+检查器只读取本 policy 文件和 `schemas/` 磁盘 artifact，不读取 `protocol-index.md`。检查器必须使用 Python 标准库完成 JSON-compatible YAML 解析和校验，不要求 PyYAML 或其他第三方依赖。
 
-### 4.2 必需记录字段
+policy 采用 JSON-compatible YAML 子集。JSON 是合法 YAML；本规则有意限制为标准库 `json` 可严格解析的形式。重复键、非法 JSON、缺失必需键、未知字段、类型错误或无效枚举均应 fail-closed，不得静默忽略。
 
-每条 supersession 记录必须包含：
+至少以下情况必须失败：
 
-- `record_id`：唯一决策记录 ID。
-- `artifact`：被废止 artifact 的逻辑标识。
-- `successor`：后继 artifact 的逻辑标识。
-- `signed_on`：签署日期。
-- `evidence_refs`：决策依据和证据引用。
-- `content_summary`：内容变化及废止理由摘要。
-- `superseded_sha256`：被废止 artifact 的原始文件 SHA-256。
-- `successor_sha256`：后继 artifact 的原始文件 SHA-256。
-- `record_signature`：决策记录签名证据。
-- `signers`：H Owner 与 Architecture Owner 的独立签署记录。
+- 未知磁盘 artifact 或 policy 登记 artifact 缺失；
+- 重复版本、数值逆序、patch 空洞；
+- 文件名 family/version 与登记不符；
+- schema JSON 无效或 `$id` 不匹配；
+- artifact 未声明状态；
+- `DECIDED` 缺少合法裁决引用或双签；
+- 裁决引用未登记或适用范围不匹配；
+- supersession 引用不存在的 artifact、签署不全或摘要不匹配；
+- 受保护 family 缺少等价性审查证据；
+- policy 存在重复键、未知字段或结构错误。
 
-签署记录必须包括：
+检查器不得自动修复 policy、重写 schema、修改索引或推断签名。检查成功只表示结构、登记、证据引用和内容摘要满足本规则；除非另有独立密码学验证流程，不得将结构校验描述为已完成密码学签名验证。
 
-- `role`
-- `identity`
-- `signed_on`
-- `signature_ref`
+## 9. 当前裁决状态摘要
 
-两名签署方必须齐全，且各自签署身份有效。
-
-### 4.3 版本关系
-
-被废止 artifact 与后继 artifact 必须属于同一版本族。
-
-后继版本必须在数值版本顺序上严格大于被废止版本。
-
-后继 artifact 必须实际存在，且其内容摘要必须与记录一致。
-
-禁止对不存在的 artifact 执行 supersession。
-
-禁止将 artifact 指向自身作为后继。
-
-禁止通过单条记录建立循环废止关系。
-
-### 4.4 状态转移
-
-只有有效 supersession 记录才能使被废止 artifact 进入：
-
-`SUPERSEDED`
-
-后继 artifact 不因被废止关系自动成为 canonical。
-
-Canonical 状态仍必须单独满足双签批准要求。
-
-任何记录缺失、摘要不一致或签署不完整，都必须保持 fail-closed，不得改变 artifact 状态。
-
-## 5. 等价性保护
-
-以下 schema 族及相关协议语义必须保留显式等价性审查：
-
-- Recovery Cutoff。
-- Recovery Join。
-- I Owner Snapshot Attestation。
-
-这些 artifact 之间的语义关系不能仅通过版本排序推断。
-
-即使出现更高版本，也不能自动废止较低版本。
-
-涉及 Recovery Cutoff、Recovery Join、attestation 及其关联 schema 的 supersession，必须提供明确的等价性分析证据，并由规定的双签批准记录确认。
-
-等价性要求未闭合时，supersession 必须拒绝。
-
-## 6. Archival 规则
-
-Archival 与 supersession 是不同的决策。
-
-`ARCHIVED` 表示 artifact 不再作为正常活动维护对象，不代表它被另一个版本替代。
-
-Archival 必须具备：
-
-- 明确的归档对象。
-- 归档原因。
-- 生效日期。
-- 决策依据。
-- 对应授权记录。
-
-不得因为某个 artifact 不再是最高版本就自动归档。
-
-不得把 proposed archival 当作已批准 archival。
-
-## 7. 机器策略与检查器
-
-`version-release-policy.yaml` 是本规则对应的机器可校验策略登记文件。
-
-`check_version_release_policy.py` 必须执行以下检查：
-
-1. 策略文件结构和字段完整性。
-2. 版本号规范性和数值单调性。
-3. 版本族登记连续性。
-4. 策略登记与磁盘 artifact 双向一致性。
-5. 文件名和 `$id` 精确匹配。
-6. canonical 双签批准有效性。
-7. supersession 双签、证据和摘要有效性。
-8. 协议索引 canonical 声明一致性。
-
-策略无法解析、存在重复键、未知字段、缺少必需字段或出现未支持的构造时必须失败。
-
-检查器不得依赖 PyYAML 或其他第三方运行时依赖。
-
-检查器通过只表示当前登记与策略约束一致，不表示本文已经批准，也不表示任何 artifact 已获得 canonical 身份。
-
-## 8. 当前基线判定
-
-当前状态：
-
-- 尚无经过 H Owner 与 Architecture Owner 双签的 canonical-current 声明。
-- `bmcp.coc-jf10-unified-1.2.17` 是该版本族当前最高已观察版本。
-- `bmcp.coc-jf10-unified-1.2.17` 的状态为 `CANDIDATE`。
-- `1.2.17` 不得标记为 `CANONICAL` 或 `CURRENT`。
-- `1.2.0` 至 `1.2.16` 不得标记为 `SUPERSEDED`。
-- `bmcp.applied-ack-1.1.0` 与 `1.1.1` 的既有 artifact 身份必须保持原样。
-- `bmcp.applied-delivery-evidence-1.0.0` 的既有 `$id` 域必须保持原样。
-- 不存在有效 supersession 决策记录。
-
-当前机器策略必须表达：
-
-`canonical_declaration: null`
-
-`supersession_records: []`
-
-当前协议索引继续声明：
-
-`canonical current version: NOT DECLARED`
-
-以上是当前基线事实，不构成 Owner H 或 Architecture Owner 的批准。
-
-## 9. 批准与生效
-
-本文正式生效需要分别记录：
-
-1. H Owner 对版本发布、版本废止和签名记录机制的批准。
-2. Architecture Owner 对 canonical-current 声明机制及其治理边界的批准。
-
-批准必须具有可追溯的签名证据和日期。
-
-批准本文不自动批准某个具体 schema 为 canonical。
-
-批准本文也不自动废止任何既有 schema。
-
-每一次 canonical 声明、supersession 或 archival 均须按照相应决策类型独立记录。
-
-在上述批准尚未完成前，本文保持 Draft，机器策略保持当前无 canonical 的状态。
+| 项目 | 当前值 |
+|---|---|
+| Phase 1 唯一 `DECIDED` 基线 | `bmcp.coc-jf10-unified-1.2.17` |
+| 决策引用 | `OWNER_RULING_20261201#2` |
+| 关联工作项 | `#2062`、`#1999` |
+| 双签角色 | H Owner、Architecture Owner |
+| `1.3.0` 特性 | `CANDIDATE`，`Phase-2` |
+| `1.3.0` 是否阻塞 Phase 1 | 否 |
+| supersession | 仅由有效签名记录触发 |
+| 索引权威性 | `protocol-index.md` 不属于本规则判定输入 |

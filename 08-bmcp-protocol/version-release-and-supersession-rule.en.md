@@ -5,26 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      decision_status: Decided
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Draft proposal; pending formal review and dual-owner approval."
-    usage_status: Active
-    modification_status: Modified
+      usage_status: Active
+      modification_status: Modified
   authority:
     canonical_status: Candidate
-    canonical_scope: "BMCP protocol artifact version release and supersession"
-    canonical_scope_id: "protocol/version-release-and-supersession"
-    canonical_scope_keywords:
-      - BMCP
-      - version-release
-      - supersession
-      - canonical-current
+    canonical_scope_id: protocol/version-release-and-supersession
     canonical_conflict_status: None
     normative_status: Informative
   bilingual_counterpart:
@@ -33,304 +21,192 @@ document_metadata:
     zh-CN: "08-bmcp-protocol/version-release-and-supersession-rule.md"
 ---
 
-# BMCP Version Release and Supersession Rules
+# BMCP Version Release and Supersession Rule
 
-## 1. Document Status and Scope
+## 1. Purpose and Scope
 
-**Status: DRAFT — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+This rule defines version ordering, release status, authoritative decision references, dual-signature requirements, and supersession conditions for BMCP schema artifacts. Its purpose is to make protocol-baseline status independently and reproducibly auditable from the repository policy and on-disk artifacts, while failing closed when evidence is incomplete or status is inconsistent.
 
-This document defines the rules for BMCP schema artifact registration, version ordering, canonical-current declarations, supersession, and archival.
+This rule applies to BMCP schema artifacts registered under `08-bmcp-protocol/schemas/`. The sole `DECIDED` Phase 1 protocol baseline is `bmcp.coc-jf10-unified-1.2.17`, corresponding to external Owner ruling items `#2062` and `#1999`, with its basis registered under the symbolic reference `OWNER_RULING_20261201#2`.
 
-This document is currently a proposal only. It does not constitute an approved protocol rule, establish a canonical baseline, supersede any existing artifact, or authorize any artifact to enter the `SUPERSEDED` or `ARCHIVED` state.
+This rule does not treat the numerically highest version as automatically authoritative. An artifact without a valid decision reference and complete dual-signature records must not be marked `DECIDED`.
 
-Formal effectiveness requires all of the following:
+## 2. Authority and Audit Boundary
 
-1. The BMCP Protocol Owner (Owner H) signs and approves the release and supersession rules defined herein.
-2. The Architecture Owner signs and approves the canonical-current declaration mechanism.
-3. Each specific canonical declaration or supersession decision has a complete signature record satisfying this document.
-4. The machine-verifiable policy, schema artifacts, and protocol index are mutually consistent.
+The authoritative inputs for decisions under this rule are limited to:
 
-A unilateral opinion, filename ordering, version number, Git commit timestamp, or directory ordering cannot substitute for these approvals.
+1. Artifact registrations, statuses, decision-reference registrations, signatories, and supersession records in `version-release-policy.yaml`;
+2. Actual schema artifact files under `schemas/`, including their `$id` values and exact file bytes.
 
-## 2. Version Identity and Ordering
+**`protocol-index.md` is not an authoritative source for this rule.** The checker for this rule must not read, parse, or depend on `protocol-index.md`, and this rule does not modify that index. Index state is maintained independently by the workstream associated with `#2062` / `#1999`; this rule validates only consistency between the policy and on-disk facts under `schemas/`.
 
-### 2.1 Version Identity
+An external ruling document may reside outside the repository. The policy does not require copying that document into the repository and must not fabricate an in-repository path for it. External rulings are referenced symbolically through `decision_reference`; the top-level `decision_references` registry in the policy provides an audit summary that remains understandable without access to the external file.
 
-A BMCP schema artifact uses:
+## 3. Version Ordering and Artifact Identity
 
-`bmcp.<family>-<major>.<minor>.<patch>`
+### 3.1 Numeric Semantic-Version Ordering
 
-as its logical artifact identifier.
+BMCP artifact versions use three-part semantic versions: `MAJOR.MINOR.PATCH`. Versions must be parsed into three non-negative integers and compared numerically as `(MAJOR, MINOR, PATCH)` tuples.
 
-The version consists of three non-negative integers:
+Lexicographic string comparison is prohibited. For example, `1.0.10` must compare greater than `1.0.9`.
 
-- `major`: major version.
-- `minor`: minor version.
-- `patch`: patch version.
+Registered versions within a family must be in numeric ascending order, and registered patch sequences must be contiguous under this rule. Duplicate versions, descending order, or patch gaps must fail validation. Authority must never be inferred from filename sorting, directory enumeration order, or the highest observed version.
 
-Version comparison MUST use a tuple of three integers:
+### 3.2 Filename and `$id`
 
-`(major, minor, patch)`
+Each artifact must have a unique registered `family`, `version`, `filename`, and exact `schema_id` in the policy. The checker must confirm that:
 
-String lexicographical comparison is prohibited.
+- Every policy-registered file exists under `schemas/`;
+- Every managed schema file under `schemas/` is registered, with no unknown artifact;
+- The family and version parsed from the filename match the registered values;
+- The file is valid JSON and its `$id` exactly matches the registered `schema_id`.
 
-For example:
+Filenames may contain an identity suffix after the version. The suffix does not determine the `$id`. For example, the two existing `bmcp.applied-ack` artifacts have distinct filename suffixes and separately registered `$id` values. The `$id` of `bmcp.applied-delivery-evidence-1.0.0.schema.json` is also validated against its actual registered value; it must not be derived or rewritten from a generic `$id` template.
 
-- `1.2.9` is less than `1.2.10`.
-- `1.9.0` is less than `1.10.0`.
-- `2.0.0` is greater than `1.99.99`.
+### 3.3 Registered Baseline
 
-Version numbers MUST use canonical decimal notation, without leading zeroes, negative values, or missing components.
+The highest registered version of `bmcp.coc-jf10-unified` is `1.2.17`. It is not a baseline merely because it is the highest version; its `DECIDED` status comes from the Owner ruling reference and the H Owner / Architecture Owner dual signatures registered by this rule.
 
-### 2.2 Filename and Logical Identity
+## 4. Status Model and Decision Order
 
-The logical artifact identifier, on-disk filename, and JSON Schema `$id` are three distinct identity fields.
+Every registered artifact must declare a status explicitly. The allowed statuses are:
 
-The machine policy MUST register each artifact's:
+- `CANDIDATE`: a candidate version that has not met the requirements for `DECIDED`;
+- `DECIDED`: a protocol decision version confirmed by a valid authoritative decision reference and complete dual signatures;
+- `SUPERSEDED`: an artifact explicitly replaced by a valid signed supersession record;
+- `ARCHIVED`: an archived artifact; this does not automatically establish a replacement relationship or imply that it was once the current baseline.
 
-1. Family.
-2. Version.
-3. Complete on-disk filename.
-4. Complete `$id`.
+### 4.1 Status Evaluation Priority
 
-It MUST NOT assume that a filename necessarily ends in `-<version>.schema.json`.
+The checker evaluates final status in this order:
 
-It MUST NOT assume that all `$id` values use the same domain.
+1. **Evaluate `SUPERSEDED` first**: if a valid supersession record targets the artifact, its final status is `SUPERSEDED`, taking priority over its former `DECIDED` status.
+2. **Evaluate `DECIDED` next**: an artifact may be `DECIDED` only if it has a valid, registered `decision_reference` and complete signatures from both H Owner and Architecture Owner.
+3. **Otherwise evaluate as `CANDIDATE`**: without a valid `decision_reference`, an artifact can only be `CANDIDATE`. Version number, filename, commit history, or unilateral approval cannot promote it to `DECIDED`.
+4. `ARCHIVED` must be declared explicitly. Archiving cannot replace supersession evidence or bypass the decision-reference and dual-signature requirements.
 
-It MUST NOT derive a `$id` suffix from a filename suffix.
+### 4.2 Status Decision Table
 
-Existing artifact filenames and `$id` values are established identity facts. Changes to these fields MUST be handled as separate controlled changes.
+| Policy declaration and evidence | Result | Rule |
+|---|---|---|
+| `DECIDED` + valid `decision_reference` + H Owner and Architecture Owner dual signatures | **PASS** | Authoritative decision requirements are met |
+| `DECIDED` with no `decision_reference` | **FAIL** | No artifact may be `DECIDED` without an authoritative ruling reference |
+| `DECIDED` with incomplete signatories or an incomplete signature record | **FAIL** | Both required signatory roles and their signature evidence are mandatory |
+| Status not declared | **FAIL** | Every registered artifact must have an explicit status |
 
-### 2.3 Version Registration
+A valid supersession record is an independent status-priority condition: when the requirements in Section 6 are met, the old artifact's final status is `SUPERSEDED`, even if it was previously `DECIDED`.
 
-Every version family MUST have an explicit registered version set.
+## 5. Authoritative Decision References and Dual Signatures
 
-The checker MUST verify that:
+### 5.1 `decision_reference` Format
 
-- No registered version is duplicated.
-- Registered versions are strictly ascending by numeric order.
-- No patch gap exists within a major/minor patch series.
-- Every policy-registered artifact exists on disk.
-- Every on-disk artifact is registered in the policy.
-- Filenames, logical versions, and `$id` values exactly match their registrations.
+A `decision_reference` must match this format:
 
-Unrecognized filenames, versions, families, or `$id` values MUST cause validation failure.
+`OWNER_RULING_<YYYYMMDD>#<n>`
 
-Unknown artifacts MUST NOT be silently ignored.
+For example: `OWNER_RULING_20261201#2`.
 
-## 3. Artifact Status
+This value is a symbolic reference, not a repository path. The referenced Owner ruling document may reside outside the repository. The policy's `decision_references` registry must provide the following for every symbolic reference in use:
 
-### 3.1 Default Status
+- Symbolic ID;
+- Ruling name;
+- Ruling date;
+- Applicable scope;
+- A one-sentence statement of the ruling basis.
 
-An artifact without a valid approval record MUST have the status:
+The reference must exist in the registry, and its date, identifier format, and applicable scope must match the artifact's decision scope. An unregistered reference, malformed reference, or scope mismatch is invalid.
 
-`CANDIDATE`
+### 5.2 Required Signatories
 
-`CANDIDATE` is the default status.
+A `DECIDED` artifact must have two distinct signatory-role records:
 
-It is not equivalent to:
+- `H_OWNER`: H Owner;
+- `ARCHITECTURE_OWNER`: Architecture Owner.
 
-- `CURRENT`
-- `CANONICAL`
-- `SUPERSEDED`
-- `ARCHIVED`
+Each signatory record must contain an explicit role, signer identity, signing date, and signature-evidence reference. The same role cannot be used twice to satisfy both requirements. The registered signature evidence must be associated with the corresponding `decision_reference`.
 
-The highest version number, latest publication date, or last filename in sort order does not automatically acquire canonical status.
+### 5.3 Current Phase 1 Decision
 
-### 3.2 Canonical Status
+The sole `DECIDED` Phase 1 protocol baseline is:
 
-Only a canonical declaration signed by both the H Owner and Architecture Owner can establish a canonical current artifact.
+- Artifact: `bmcp.coc-jf10-unified-1.2.17`;
+- `decision_reference`: `OWNER_RULING_20261201#2`;
+- Associated work items: `#2062`, `#1999`;
+- Required signatories: H Owner and Architecture Owner.
 
-A canonical declaration MUST contain at least:
+No other artifact may become `DECIDED` merely because it belongs to the same family, has a lower version, or has been used historically.
 
-- Declaration record ID.
-- Logical artifact identifier.
-- Canonical scope.
-- Canonical scope ID.
-- Signing date.
-- Decision basis and evidence references.
-- SHA-256 digest of the artifact content.
-- Record signature.
-- H Owner signing information.
-- Architecture Owner signing information.
+## 6. Supersession
 
-The two signers MUST have separate signing records and identifiable signing identities, roles, dates, and signature evidence references.
+### 6.1 Triggered Only by an Explicit Signed Record
 
-A canonical declaration is invalid if either signer, signing identity, signing date, signature evidence, or decision basis is missing.
+A higher version number, later publication date, similar filename, schema-content change, or newly written artifact does not independently trigger supersession.
 
-### 3.3 Content Digest
+Every supersession record must contain at least:
 
-The SHA-256 in a canonical declaration MUST be calculated over the original bytes of the on-disk artifact.
+- A unique record ID;
+- The artifact being replaced and its successor;
+- Signing date;
+- Decision-evidence references;
+- A summary of the content change;
+- SHA-256 content digests for the old artifact and successor;
+- Dual-signature records from H Owner and Architecture Owner;
+- A signature-evidence reference for the record itself.
 
-The digest MUST cover the complete file, including newline characters and the final byte.
+The checker must confirm that both artifacts are registered and exist, belong to the same family, have distinct identities, and that the successor has a numerically higher version. Both digests must match the exact bytes of the files on disk. Missing evidence, incomplete signatories, digest mismatch, or nonexistent artifact references invalidate the supersession and must fail validation.
 
-The digest MUST NOT be calculated by reserializing the JSON.
+### 6.2 Equivalence-Sensitive Protected Families
 
-A digest mismatch MUST invalidate the canonical declaration.
+The following families must not be treated as semantically equivalent or automatically superseded merely because their versions increase:
 
-### 3.4 Index Consistency
+- `bmcp.recovery-cutoff`
+- `bmcp.recovery-join`
+- `bmcp.i-owner-snapshot-attestation`
 
-The `canonical current version:` declaration in `protocol-index.md` MUST agree with the machine policy.
+Supersession of these families requires an explicit equivalence/migration review evidence reference, in addition to all dual-signature and digest requirements in this section. No replacement relationship may be established without that evidence.
 
-When the policy has no valid canonical declaration, the index MUST explicitly state:
+### 6.3 Status When No Record Exists
 
-`NOT DECLARED`
+Without a valid supersession record, the checker must not infer that an artifact is `SUPERSEDED`. An artifact without an authoritative decision remains `CANDIDATE`; an artifact with an authoritative decision remains `DECIDED` until a valid supersession record or an explicit archive status applies.
 
-When the policy contains a valid canonical declaration, the index MUST identify the corresponding logical artifact identifier.
+## 7. Phase 1 Freeze Scope and Phase 2 Evolution
 
-The index MUST NOT infer canonical status from filename ordering, version magnitude, or a proposed baseline.
+The sole `DECIDED` Phase 1 baseline is locked at BMCP `1.2.17`. All `1.3.0` features beyond the `1.2.17` baseline scope are classified as `Phase-2` candidate evolution.
 
-## 4. Supersession Rules
+The policy expresses the `1.3.0` feature candidates in a separate phase-scope declaration. It does not represent a `1.3.0` file that does not yet exist under `schemas/` as a registered artifact. Such features must be marked `CANDIDATE`, carry `phase: "Phase-2"`, and explicitly set `phase_1_blocking: false`.
 
-### 4.1 Exclusive Trigger
+Phase 2 candidate features must not block Phase 1 baseline freeze, merge, or acceptance. If actual `1.3.0` schema artifacts are published in the future, their real filenames, versions, and `$id` values must first be registered and then subjected to the complete on-disk checks in this rule. Publication alone still does not make them `DECIDED`.
 
-Supersession MUST be triggered exclusively by a complete and valid dual-signed decision record.
+## 8. Checker Behavior and Failure Conditions
 
-Version increments, schema changes, directory additions, Git commits, passing tests, or proposed baselines MUST NOT independently trigger supersession.
+The checker reads only this policy file and on-disk artifacts under `schemas/`. It must not read `protocol-index.md`. The checker must use the Python standard library for parsing and validation of the JSON-compatible YAML policy; PyYAML and other third-party dependencies are not required.
 
-### 4.2 Required Record Fields
+The policy uses a JSON-compatible YAML subset. JSON is valid YAML; this rule intentionally restricts the policy format to content that the standard-library `json` parser can validate strictly. Duplicate keys, invalid JSON, missing required keys, unknown fields, type errors, and invalid enum values must fail closed and must not be silently ignored.
 
-Every supersession record MUST contain:
+At minimum, the following conditions must fail:
 
-- `record_id`: unique decision record ID.
-- `artifact`: logical identifier of the artifact being superseded.
-- `successor`: logical identifier of the successor artifact.
-- `signed_on`: signing date.
-- `evidence_refs`: decision basis and evidence references.
-- `content_summary`: summary of content changes and supersession rationale.
-- `superseded_sha256`: SHA-256 of the original superseded artifact file.
-- `successor_sha256`: SHA-256 of the original successor artifact file.
-- `record_signature`: decision record signature evidence.
-- `signers`: independent H Owner and Architecture Owner signing records.
+- Unknown on-disk artifacts or missing policy-registered artifacts;
+- Duplicate versions, numeric ordering violations, or patch gaps;
+- Filename family/version mismatches;
+- Invalid schema JSON or `$id` mismatch;
+- An artifact with no declared status;
+- `DECIDED` without a valid decision reference or complete dual signatures;
+- An unregistered decision reference or scope mismatch;
+- Supersession referencing nonexistent artifacts, incomplete signatures, or mismatched digests;
+- Missing equivalence-review evidence for a protected family;
+- Duplicate policy keys, unknown fields, or structural errors.
 
-Each signing record MUST include:
+The checker must not automatically repair the policy, rewrite schemas, modify the index, or infer signatures. A passing check means that structure, registrations, evidence references, and content digests satisfy this rule. Unless a separate cryptographic verification process is provided, structural validation must not be described as completed cryptographic signature verification.
 
-- `role`
-- `identity`
-- `signed_on`
-- `signature_ref`
+## 9. Current Decision Summary
 
-Both signers MUST be present and have valid signing identities.
-
-### 4.3 Version Relationship
-
-The superseded artifact and successor MUST belong to the same version family.
-
-The successor version MUST be strictly greater than the superseded version under numeric version ordering.
-
-The successor artifact MUST exist, and its content digest MUST match the record.
-
-Supersession of a nonexistent artifact is prohibited.
-
-An artifact MUST NOT identify itself as its successor.
-
-A single record MUST NOT establish a circular supersession relationship.
-
-### 4.4 State Transition
-
-Only a valid supersession record can move the superseded artifact into:
-
-`SUPERSEDED`
-
-A successor artifact does not automatically become canonical as a consequence of supersession.
-
-Canonical status MUST independently satisfy the dual-signature approval requirements.
-
-If a record is missing, a digest is inconsistent, or signatures are incomplete, the checker MUST fail closed and MUST NOT change the artifact state.
-
-## 5. Equivalence Protection
-
-The following schema families and related protocol semantics MUST retain explicit equivalence review:
-
-- Recovery Cutoff.
-- Recovery Join.
-- I Owner Snapshot Attestation.
-
-Semantic relationships between these artifacts MUST NOT be inferred solely from version ordering.
-
-A higher version MUST NOT automatically supersede a lower version.
-
-Supersession involving Recovery Cutoff, Recovery Join, attestation, or associated schemas MUST provide explicit equivalence analysis evidence and confirmation through the required dual-signed approval record.
-
-Supersession MUST be rejected while equivalence requirements remain unresolved.
-
-## 6. Archival Rules
-
-Archival is a decision distinct from supersession.
-
-`ARCHIVED` means that an artifact is no longer maintained as a normal active maintenance object. It does not mean that another version has replaced it.
-
-Archival MUST have:
-
-- An explicitly identified artifact.
-- An archival reason.
-- An effective date.
-- A decision basis.
-- An associated authorization record.
-
-An artifact MUST NOT be automatically archived merely because it is no longer the highest version.
-
-Proposed archival MUST NOT be treated as approved archival.
-
-## 7. Machine Policy and Checker
-
-`version-release-policy.yaml` is the machine-verifiable policy registry corresponding to this document.
-
-`check_version_release_policy.py` MUST perform the following checks:
-
-1. Policy structure and required fields.
-2. Version syntax and numeric monotonicity.
-3. Version-family registration continuity.
-4. Bidirectional consistency between policy registrations and on-disk artifacts.
-5. Exact filename and `$id` matching.
-6. Validity of canonical dual-signature approval.
-7. Validity of supersession signatures, evidence, and digests.
-8. Consistency of the protocol index canonical declaration.
-
-An unparseable policy, duplicate key, unknown field, missing required field, or unsupported construct MUST cause validation failure.
-
-The checker MUST NOT depend on PyYAML or any other third-party runtime dependency.
-
-A passing check means only that the current registrations and policy constraints are consistent. It does not mean this document has been approved or that any artifact has acquired canonical status.
-
-## 8. Current Baseline Determination
-
-The current state is:
-
-- No canonical-current declaration signed by both the H Owner and Architecture Owner exists.
-- `bmcp.coc-jf10-unified-1.2.17` is the highest currently observed version in its family.
-- The status of `bmcp.coc-jf10-unified-1.2.17` is `CANDIDATE`.
-- `1.2.17` MUST NOT be marked `CANONICAL` or `CURRENT`.
-- `1.2.0` through `1.2.16` MUST NOT be marked `SUPERSEDED`.
-- The existing artifact identities of `bmcp.applied-ack-1.1.0` and `1.1.1` MUST remain unchanged.
-- The existing `$id` domain of `bmcp.applied-delivery-evidence-1.0.0` MUST remain unchanged.
-- No valid supersession decision records exist.
-
-The current machine policy MUST express:
-
-`canonical_declaration: null`
-
-`supersession_records: []`
-
-The current protocol index MUST continue to state:
-
-`canonical current version: NOT DECLARED`
-
-These are current baseline facts, not approvals by Owner H or the Architecture Owner.
-
-## 9. Approval and Effectiveness
-
-This document requires separate records of:
-
-1. H Owner approval of the version release, supersession, and signature-record mechanisms.
-2. Architecture Owner approval of the canonical-current declaration mechanism and its governance boundaries.
-
-Approvals MUST have traceable signature evidence and dates.
-
-Approval of this document does not automatically approve any schema as canonical.
-
-Approval of this document also does not automatically supersede any existing schema.
-
-Every canonical declaration, supersession, or archival decision MUST be independently recorded according to its respective decision type.
-
-Until the required approvals are completed, this document remains Draft and the machine policy remains in its current no-canonical state.
+| Item | Current value |
+|---|---|
+| Sole `DECIDED` Phase 1 baseline | `bmcp.coc-jf10-unified-1.2.17` |
+| Decision reference | `OWNER_RULING_20261201#2` |
+| Associated work items | `#2062`, `#1999` |
+| Dual-signature roles | H Owner, Architecture Owner |
+| `1.3.0` features | `CANDIDATE`, `Phase-2` |
+| Do `1.3.0` features block Phase 1? | No |
+| Supersession | Triggered only by a valid signed record |
+| Index authority | `protocol-index.md` is not an input to this rule |
