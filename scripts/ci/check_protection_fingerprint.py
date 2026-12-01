@@ -564,14 +564,7 @@ def format_value(value: Any) -> str:
 def monotonicity_violations(
     recorded: dict[str, Any], live: dict[str, Any]
 ) -> list[str]:
-    """Every way writing `live` over `recorded` would weaken the baseline.
-
-    A baseline is an authoritative record of protection that was *observed*.
-    Overwriting it with a weaker live state destroys the only evidence that the
-    weakening happened, so `--write` is monotone: only unchanged or tightened
-    fields may be recorded. A field whose type changed cannot be classified, and
-    that is reported as a violation rather than guessed.
-    """
+    """Report every weakening or incomparable field before a baseline write."""
     violations = []
     for field in FINGERPRINT_FIELDS:
         old, new = recorded[field], live[field]
@@ -591,6 +584,7 @@ def monotonicity_violations(
     if missing:
         violations.append("PROTECTION LOSS: " + ", ".join(missing))
     return violations
+
 
 def compare(
     recorded: dict[str, Any],
@@ -620,6 +614,11 @@ def compare(
             print(
                 f"NOTICE: {field} tightened; review and synchronize the fingerprint baseline."
             )
+
+    missing_contexts = sorted(set(recorded["contexts"]) - set(live["contexts"]))
+    if missing_contexts:
+        print("PROTECTION LOSS: " + ", ".join(missing_contexts))
+
     print(
         f"PROTECTION FINGERPRINT: {changed} field(s) changed, "
         f"{loosened} loosened, {tightened} tightened"
@@ -670,6 +669,10 @@ def compare_summary(
             print(
                 f"NOTICE: {field} tightened; review and synchronize the fingerprint baseline."
             )
+
+    missing_contexts = sorted(set(recorded["contexts"]) - set(live["contexts"]))
+    if missing_contexts:
+        print("PROTECTION LOSS: " + ", ".join(missing_contexts))
 
     report_unverifiable_fields()
     mode = "DEGRADED" if degraded else "SUMMARY-ONLY"
@@ -854,12 +857,12 @@ def main(
                 )
                 return 2
 
-            # Monotone guard: a baseline records protection that was observed.
-            # Writing a weaker live state over it would erase the evidence of
-            # the weakening and turn every later verification green.
+            # A baseline is an authoritative record of observed protection.
+            # Refuse any write that would erase evidence of a weakening.
             destination = Path(args.fingerprint)
             if destination.exists():
                 recorded = load_baseline_document(destination)["fingerprint"]
+                assert live_full is not None
                 violations = monotonicity_violations(recorded, live_full)
                 if violations:
                     for line in violations:
@@ -881,6 +884,7 @@ def main(
                         f"live={len(live_full['contexts'])} context(s)"
                     )
 
+            assert live_full is not None
             _write_live_baseline(
                 args.fingerprint,
                 selected_endpoint,
@@ -892,18 +896,9 @@ def main(
                 summary_payload_fetcher,
                 payload_fetcher,
             )
-            if selected_endpoint == "full":
-                print(
-                    f"PROTECTION FINGERPRINT: full baseline written ({args.fingerprint})"
-                )
-            elif degraded:
-                print(
-                    f"PROTECTION FINGERPRINT: degraded summary baseline written ({args.fingerprint})"
-                )
-            else:
-                print(
-                    f"PROTECTION FINGERPRINT: summary baseline written ({args.fingerprint})"
-                )
+            print(
+                f"PROTECTION FINGERPRINT: full baseline written ({args.fingerprint})"
+            )
             return 0
 
         # Comparisons require the complete, validated v4 baseline. Read it only

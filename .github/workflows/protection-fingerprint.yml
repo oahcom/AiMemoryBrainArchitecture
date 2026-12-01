@@ -54,18 +54,24 @@ jobs:
 
           grep '^PROTECTION FINGERPRINT:' "$output_file" >> "$GITHUB_STEP_SUMMARY" || true
 
-          # Make a weakening loud: the counters are easy to skim past, the lost
-          # contexts are not. Exit status is unchanged (the checker owns it).
-          if grep -q '^PROTECTION LOSS:' "$output_file" || grep -q 'DIRECTION=LOOSENED' "$output_file"; then
+          # Preserve the complete difference list in the job summary.
+          # Both removed contexts and field-level weakening are explicit.
+          if grep -q '^PROTECTION LOSS:' "$output_file" || \
+             grep -q 'DIRECTION=LOOSENED' "$output_file" || \
+             grep -q '^LOOSENED ' "$output_file" || \
+             grep -q '^INCOMPARABLE ' "$output_file"; then
             {
               echo
               echo '### PROTECTION LOOSENED'
               echo
+              echo 'The live protection fingerprint is weaker than, or incomparable with, the committed baseline.'
+              echo
               echo '```text'
-              grep -E '^(PROTECTION LOSS:|LOOSENED |INCOMPARABLE )' "$output_file" || true
+              grep -E '^(PROTECTION LOSS:|LOOSENED |INCOMPARABLE |FIELD .*DIRECTION=LOOSENED)' "$output_file" || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Branch protection is weaker than the committed baseline; see PROTECTION LOSS / LOOSENED lines above."
+
+            echo "::error::Branch protection is weaker than, or incomparable with, the committed baseline. See the PROTECTION LOSS / LOOSENED difference list in the job summary."
           fi
 
           if grep -Eq '^DEGRADED: /protection returned HTTP (401|403|404)' "$output_file"; then

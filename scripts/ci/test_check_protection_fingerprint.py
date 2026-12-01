@@ -708,30 +708,84 @@ class ProtectionFingerprintTests(unittest.TestCase):
         loosened = payload()
         loosened["required_status_checks"]["strict"] = False
         loosened["required_status_checks"]["contexts"] = list(CONTEXTS[:3])
-        loosened["required_status_checks"]["checks"] = [
-            {"context": name, "app_id": 15368} for name in CONTEXTS[:3]
-        ]
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fingerprint.json"
             self.make_baseline(path)
             before = path.read_bytes()
+
+            args = [
+                "--write",
+                "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+
             code, out, err = self.run_main(
-                [
-                    "--write", "--fingerprint", str(path),
-                    "--experiment-pr", EXPERIMENT["pr"],
-                    "--experiment-head", EXPERIMENT["head"],
-                    "--experiment-run", EXPERIMENT["run"],
-                    "--experiment-date", EXPERIMENT["date"],
-                ],
+                args,
                 fetcher=lambda repo, branch, token: loosened,
             )
             after = path.read_bytes()
-        self.assertEqual(code, 1)
+
+        self.assertEqual(code, 1, out + err)
         self.assertEqual(before, after)
         self.assertIn("LOOSENED strict:", out)
+        self.assertIn("LOOSENED contexts:", out)
         self.assertIn("PROTECTION LOSS:", out)
-        self.assertIn("PROTECTION WRITE REFUSED", err)
+        self.assertIn("recorded=16 context(s) live=3 context(s)", err)
         self.assertIn("拒绝以宽松值覆盖基线", err)
+        self.assertIn("--allow-loosening", err)
+
+    def test_write_allows_explicitly_authorized_loosening(self):
+        loosened = payload()
+        loosened["required_status_checks"]["strict"] = False
+        loosened["required_status_checks"]["contexts"] = list(CONTEXTS[:3])
+        reason = "OWNER-DECIDED protection migration; evidence retained in commit"
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+
+            args = [
+                "--write",
+                "--allow-loosening", reason,
+                "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+
+            code, out, err = self.run_main(
+                args,
+                fetcher=lambda repo, branch, token: loosened,
+            )
+            updated = checker.load_baseline(path)
+
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(err, "")
+        self.assertIn("PROTECTION WRITE FORCED:", out)
+        self.assertIn(reason, out)
+        self.assertEqual(updated["strict"], False)
+        self.assertEqual(updated["contexts"], sorted(CONTEXTS[:3]))
+
+    def test_monotonicity_guard_rejects_changed_field_types(self):
+        recorded = dict(self.live)
+        live = dict(self.live)
+        live["strict"] = "false"
+
+        violations = checker.monotonicity_violations(recorded, live)
+
+        self.assertTrue(
+            any(line.startswith("INCOMPARABLE strict:") for line in violations),
+            violations,
+        )
+        self.assertFalse(
+            any(line.startswith("LOOSENED strict:") for line in violations),
+            violations,
+        )
 
     def test_allow_loosening_forces_the_write_and_prints_the_reason(self):
         loosened = payload()
