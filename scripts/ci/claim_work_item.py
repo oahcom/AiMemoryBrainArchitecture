@@ -31,6 +31,8 @@ import sys
 
 import yaml
 
+from claim_work_item_id import UNBOUND_CLAIM_PROBLEM
+
 REGISTRY = "14-ai-development/work-items/registry/work-item-claims.yaml"
 REF = "refs/heads/work-item-claims"
 ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3}$")
@@ -370,11 +372,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--id", required=True)
     parser.add_argument("--pull-request", type=int, default=None)
     parser.add_argument(
-        "--issue", type=int, default=None,
-        help=(
-            "issue number the work is tracked by; recorded in the immutable A "
-            "claim so a later PR binding can verify the association"
-        ),
+        "--issue",
+        type=int,
+        default=None,
+        help="the issue this claim originates from, when no pull request exists yet",
     )
     parser.add_argument("--repository", default=None)
     parser.add_argument("--registry", default=REGISTRY)
@@ -394,6 +395,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if not ID_RE.match(args.id):
         print(f"CLAIM CONFIGURATION: {args.id} is not a work-item id")
+        return 4
+    if args.pull_request is None and args.issue is None and not args.repair_projection:
+        print(f"CLAIM CONFIGURATION: {UNBOUND_CLAIM_PROBLEM}")
         return 4
     if args.registry != REGISTRY or args.ref != REF:
         print(

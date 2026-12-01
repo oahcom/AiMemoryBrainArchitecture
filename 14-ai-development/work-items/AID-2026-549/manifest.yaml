@@ -1,0 +1,98 @@
+work_item_id: AID-2026-549
+title: "Anchor the review-contract baseline on the merge-base instead of the event base"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Risk classification has not been independently established from the supplied facts."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced implementation and PR description; executor performed mechanical application and verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 3d39fdedb59f06a4d7568d8849ee3bcc98b0317f
+
+scope:
+  objective: >-
+    Make the repository-hygiene review-contract scan event-independent by
+    reading its baseline and base-side findings from
+    `git merge-base(--base, --head)` instead of from the event-supplied
+    `--base` tree, so the same head yields the same gate result regardless
+    of when the workflow ran or how far the base branch has advanced.
+  in_scope:
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "14-ai-development/work-items/AID-2026-549/"
+  out_of_scope:
+    - "Changing new-path admission, its allowlist, or its --base input"
+    - "Changing the review-contract decision logic (new_findings, baseline_growth, violation_count, bootstrap conditions)"
+    - "Changing baseline files, adding baseline entries, or relaxing thresholds"
+    - "Changing the repository-hygiene workflow event payload or required contexts"
+  contract:
+    - "The review-contract baseline source is the merge-base of --base and --head."
+    - "The merge-base is validated as a full commit SHA and computed with the existing git helper."
+    - "The summary prints review_contract_base as the merge-base and review_contract_event_base as the event-supplied --base."
+    - "--base remains the input for new-path admission and for the base= admission log field."
+    - "One offline test asserts that the same head with two different --base values produces the same review-contract result."
+
+evidence: "14-ai-development/work-items/AID-2026-549/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-549/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-549/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-549/prompt-v1.md"
+    executed_prompt_sha256: "cac2b95fcd1aa54879376d0a12c94bf1506024a48ef870d2b07b8df9771b9b4d"
+    executed_prompt_bytes: 10915
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-549/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-549/prompt-v1.md"
+prompt_sha256: "cac2b95fcd1aa54879376d0a12c94bf1506024a48ef870d2b07b8df9771b9b4d"
+prompt_file_blob_sha: "36321d823bbddfea36e522cb5cc224735b00353b"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced implementation; coordinator local execution; implementing session identified by conv_id"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `check_review_contract` now computes the merge-base of the supplied base
+    and head, validates it, and reads the review baseline and base-side
+    findings from that tree. The summary prints the merge-base as
+    `review_contract_base` and the event-supplied base as
+    `review_contract_event_base`. New-path admission and the ratchet
+    decision logic are unchanged. One offline test asserts the review-contract
+    result is identical for the same head under an old ancestor base and an
+    advanced base tip that repairs the recorded debt.
+  files_changed:
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "14-ai-development/work-items/AID-2026-549/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-549/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-549/manifest.yaml"
+  tests:
+    - "Windows PowerShell / Python 3.12: python -m unittest test_check_repository_hygiene.py -> 0 failures"
+    - "Pre-fix control: the new test fails on the unmodified checker with 'review contract regression: REVIEW_STATUS_INVALID' under the advanced base"
