@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261201T185623Z-0fe9f0144b5c
+work_item_id: AID-2026-913
+actor: oahcom
+created_at: '2026-12-01T18:56:28Z'
+reason: 'PR #2114 carries the producer_admission delivery for the claim opened from
+  issue #2113'
+related_pr: 2114
+claim_ref_sha: 2e43fa32d2bf6c8378ae6b35e8fce3e7345fdaa0
+issue_number: 2113
+source_branch: work/mc-producer-admission
+repository: oahcom/AiMemoryBrainArchitecture
