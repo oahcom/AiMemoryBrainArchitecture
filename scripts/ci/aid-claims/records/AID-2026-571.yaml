@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-571
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1951
+  source_branch: fix/claim-rebind-pr-bound
+  created_at: "2026-12-01T11:56:19Z"
+  expires_at: "2026-12-15T11:56:19Z"
+  nonce: "5697d8f8f6ce944d1a3bcbbcf5cef0b9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-571/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-571
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
