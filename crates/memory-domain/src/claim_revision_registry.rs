@@ -40,6 +40,24 @@ impl ClaimRevisionRegistry {
             if !self.accepted.contains(parent_ref) {
                 return Err(DomainError::InvalidParent);
             }
+
+            let parent = self
+                .revisions
+                .get(parent_ref)
+                .ok_or(DomainError::InvalidParent)?;
+
+            // OWNER_RULING_20261201 ruling 3: reviving a retracted revision is
+            // append-only, and the append must prove itself with provenance the
+            // predecessor did not carry.
+            if parent.epistemic_status().is_retracted()
+                && revision.epistemic_status().is_active()
+                && !revision
+                    .provenance_refs()
+                    .iter()
+                    .any(|candidate| !parent.provenance_refs().contains(candidate))
+            {
+                return Err(DomainError::ReinstatementRequiresNewProvenance);
+            }
         }
 
         let claim_ref = revision.claim_ref().clone();
@@ -48,6 +66,23 @@ impl ClaimRevisionRegistry {
         self.heads.insert(claim_ref, revision_ref.clone());
 
         Ok(())
+    }
+
+    /// Names the forbidden operation: rewriting an existing revision's status
+    /// back to active. Never mutates registry state.
+    ///
+    /// OWNER_RULING_20261201 ruling 3 permits reinstatement only through
+    /// [`accept`](Self::accept) of a successor revision carrying provenance the
+    /// retracted revision lacks.
+    pub fn reinstate_in_place(
+        &mut self,
+        revision_ref: &ClaimRevisionRef,
+    ) -> Result<(), DomainError> {
+        if !self.revisions.contains_key(revision_ref) {
+            return Err(DomainError::UnknownClaimRevision);
+        }
+
+        Err(DomainError::ReinstatementRequiresAppend)
     }
 
     pub fn is_accepted(&self, revision_ref: &ClaimRevisionRef) -> bool {

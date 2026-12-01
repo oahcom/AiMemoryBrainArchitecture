@@ -50,6 +50,14 @@ class FakeApi:
         self.deleted: list[str] = []
         self.blobs: dict[str, str] = {}
         self._objects: dict[str, dict] = {}
+        self._trees: dict[str, list[dict]] = {}
+        self._commits: dict[str, dict] = {}
+
+        base_entries = [
+            {"path": name, "type": "blob", "sha": self._blob_sha(text)}
+            for name, text in self.tree.items()
+        ]
+        self._trees["tree-base"] = base_entries
 
     def _store(self, kind: str, payload: dict) -> str:
         digest = hashlib.sha1(
@@ -67,14 +75,22 @@ class FakeApi:
         return "/repos/o/r" + suffix
 
     def call(self, method: str, path: str, body: dict | None = None):
+        body = body or {}
+
         if method == "GET" and path == "/user":
             return 200, {"login": self.login}
+
         if path.startswith("/repos/o/r/git/trees/") and method == "GET":
-            entries = [
-                {"path": name, "type": "blob", "sha": self._blob_sha(text)}
-                for name, text in self.tree.items()
-            ]
-            return 200, {"sha": "tree-base", "tree": entries, "truncated": self.truncated}
+            sha = path.split("/git/trees/", 1)[1].split("?", 1)[0]
+            entries = self._trees.get(sha)
+            if entries is None:
+                return 404, {"message": "Not Found"}
+            return 200, {
+                "sha": sha,
+                "tree": [dict(entry) for entry in entries],
+                "truncated": self.truncated,
+            }
+
         if path.startswith("/repos/o/r/git/blobs/") and method == "GET":
             sha = path.rsplit("/", 1)[1]
             text = self.blobs.get(sha)
@@ -85,33 +101,81 @@ class FakeApi:
                 "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
                 "encoding": "base64",
             }
+
         if path.startswith("/repos/o/r/git/ref/heads/"):
             suffix = path[len("/repos/o/r/git/ref/heads/") :]
             sha = self.refs.get("refs/heads/" + suffix)
             if sha is None:
                 return 404, {"message": "Not Found"}
-            return 200, {"ref": "refs/heads/" + suffix, "object": {"sha": sha}}
-        if path.startswith("/repos/o/r/git/commits/") and method == "GET":
-            return 200, {"sha": path.rsplit("/", 1)[1], "tree": {"sha": "tree-base"}}
+            return 200, {
+                "ref": "refs/heads/" + suffix,
+                "object": {"sha": sha},
+            }
+
+        if (
+            path.startswith("/repos/o/r/git/commits/")
+            and method == "GET"
+        ):
+            sha = path.rsplit("/", 1)[1]
+            commit = self._commits.get(sha)
+            if commit is None:
+                # 夹具仅模拟 base commit；生产代码必须 fail-closed。
+                return 200, {"sha": sha, "tree": {"sha": "tree-base"}}
+            return 200, dict(commit)
+
         if path == "/repos/o/r/git/blobs" and method == "POST":
-            return 201, {"sha": self._store("blob", body)}
+            sha = self._blob_sha(body["content"])
+            self._store("blob", body)
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/trees" and method == "POST":
-            return 201, {"sha": self._store("tree", body)}
+            base_sha = body.get("base_tree", "tree-base")
+            base_entries = self._trees.get(base_sha)
+            if base_entries is None:
+                return 422, {"message": "Unknown base tree"}
+
+            entries = {entry["path"]: dict(entry) for entry in base_entries}
+            for item in body.get("tree", []):
+                item = dict(item)
+                if item.get("sha") is None:
+                    entries.pop(item["path"], None)
+                else:
+                    entries[item["path"]] = item
+
+            sha = self._store("tree", body)
+            self._trees[sha] = sorted(
+                entries.values(), key=lambda entry: entry["path"]
+            )
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/commits" and method == "POST":
-            return 201, {"sha": self._store("commit", body)}
+            sha = self._store("commit", body)
+            commit = {
+                "sha": sha,
+                "tree": {"sha": body["tree"]},
+                "parents": [{"sha": parent} for parent in body.get("parents", [])],
+            }
+            self._commits[sha] = commit
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/refs" and method == "POST":
             with self.lock:
                 self.create_calls.append((body["ref"], body["sha"]))
                 if body["ref"] in self.refs:
                     return 422, {"message": "Reference already exists"}
                 self.refs[body["ref"]] = body["sha"]
-                return 201, {"ref": body["ref"], "object": {"sha": body["sha"]}}
+                return 201, {
+                    "ref": body["ref"],
+                    "object": {"sha": body["sha"]},
+                }
+
         if method == "DELETE" and path.startswith("/repos/o/r/git/refs/"):
             ref = "refs/" + path[len("/repos/o/r/git/refs/") :]
             with self.lock:
                 self.deleted.append(ref)
                 self.refs.pop(ref, None)
             return 204, None
+
         raise AssertionError(f"unexpected call {method} {path}")
 
 
