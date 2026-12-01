@@ -1,0 +1,100 @@
+work_item_id: AID-2026-822
+title: "feat(authz): extend PolicyDomain to tenant/grant-domain/issuer and add per-domain watermark"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change rewrites the identity of a public authorization type: PolicyDomain moves from a single opaque id to a three-component key (tenant, grant domain, issuer) with a hand-written Hash, and InvalidationEvent.sequence moves from a bare integer to the InvalidationSeq newtype. It also fixes a per-domain clock-regression defect in the watermark path and replaces the stringly-typed reason channel with six ReasonCode variants plus from_wire. The only permitted break is removal of tuple construction and .0 access on PolicyDomain; every other #2096 public symbol is retained. The crate's 142 unit tests and 2 doc tests pass, clippy -D warnings and cargo fmt --check are clean."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8e8b5ef1de32ca454f6ca6eb456b3e1a15c90a7a"
+scope:
+  objective: >
+    Deliver the authorization baseline that #2096 deferred: make PolicyDomain
+    a three-dimensional key, give invalidation events a typed sequence, expose
+    a per-domain watermark with fail-closed unknown-domain behaviour, fix the
+    clock-regression defect that crossed domain boundaries, and type the reason
+    channel. The branch head is 13b263e4bc; this work item registers it and
+    opens the pull request without rebasing it.
+  contract:
+    - "PolicyDomain carries tenant, grant domain and issuer, with a hand-written Hash over all three."
+    - "InvalidationSeq is a newtype and InvalidationEvent.sequence is migrated to it."
+    - "EpochRegistry::watermark(&PolicyDomain) is monotonic per domain and fails closed for an unknown domain."
+    - "A regressing timestamp on one domain does not affect another domain's watermark."
+    - "ReasonCode exposes six variants with a from_wire constructor that rejects unknown wire strings."
+    - "The only permitted breaking change is removal of PolicyDomain(pub OpaqueId) tuple construction and .0 access."
+    - "No rebase: the branch head stays at 13b263e4bc and the work-item registration is appended on top."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "142 unit tests and 2 doc tests pass; 0 failed."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt --check"
+  fmt_result: "exit 0, no diff."
+  change_surface:
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-authorization/src/audit.rs"
+  pull_request:
+    number: 0
+    binding_state: "RECORDED_AFTER_CREATION; the pull request number, the claim ref commit and the first CI round are appended to this evidence block once they exist, because the create-only claim record binds the pull request number at creation time."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-822/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/epoch_registry.rs"
+    relationship: code
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-authorization/src/audit.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-822/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
+    executed_prompt_sha256: e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb
+    executed_prompt_bytes: 3982
+    executed_prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch extends PolicyDomain to tenant, grant domain and issuer with a hand-written Hash; migrates InvalidationEvent.sequence to the InvalidationSeq newtype; adds EpochRegistry::watermark(&PolicyDomain) with per-domain monotonicity and unknown-domain fail-closed behaviour; fixes the clock-regression path so a regressing timestamp is isolated per domain; and adds six ReasonCode variants with a from_wire constructor that rejects unknown wire strings. The branch head 13b263e4bc is not rebased; this work item's manifest, prompt snapshot, session evidence and INDEX row are appended on top of it."
+  files_changed:
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-authorization/src/audit.rs"
+    - "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-822/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 142 unit tests and 2 doc tests pass."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
+    - "cargo fmt --check: exit 0."
+prompt_file: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
+prompt_sha256: e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb
+prompt_bytes: 3982
+prompt_file_blob_sha: 83382d286534212df94fd74be1a9b0df1636a969
+prompt_commit_trace_initial_registration: true
