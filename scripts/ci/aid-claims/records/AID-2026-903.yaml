@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-903
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2062
+  source_branch: docs/aid-1217-bmcp-baseline
+  created_at: "2026-12-01T14:00:35Z"
+  expires_at: "2026-12-15T14:00:35Z"
+  nonce: "dd02eded9b700a5440375dde6a4f8b47"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-903/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-903
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
