@@ -268,6 +268,21 @@ class ClaimToolTests(unittest.TestCase):
         self.assertRegex(data["claim"]["created_at"], r"Z$")
         self.assertRegex(data["claim"]["expires_at"], r"Z$")
         self.assertEqual(data["provenance"]["claim_commit"], "SELF")
+        # This null-binding record is only the historical tombstone shape. The
+        # claim flow itself must now refuse to create one: claim refs are
+        # immutable, so an unbound record can never be bound later.
+        self.assertTrue(
+            claim_tool.validate_request(
+                "AID-2026-381",
+                "14-ai-development/work-items/AID-2026-381/manifest.yaml",
+                None,
+                "work/x",
+                14,
+                "alice",
+                None,
+                None,
+            )
+        )
 
     def test_claim_happy_path_creates_ref_and_cleans_candidate(self):
         api = FakeApi({"refs/heads/main": "base"})
@@ -341,6 +356,41 @@ class ClaimToolTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(api.create_calls, [])
 
+    def test_claim_without_binding_target_writes_nothing(self):
+        """The orphan-claim source: no PR and no issue must be refused."""
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=None, pull_request_number=None
+        )
+        self.assertEqual(code, 2, report)
+        self.assertEqual(report["result"], "ERROR")
+        self.assertTrue(
+            any("immutable" in problem for problem in report["problems"]), report
+        )
+        self.assertNotIn("record", report)
+        self.assertEqual(api.create_calls, [])
+        self.assertEqual(api.blobs, {})
+        self.assertEqual(api.refs, {"refs/heads/main": "base"})
+
+    def test_pull_request_only_claim_records_the_binding(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=None, pull_request_number=1843
+        )
+        self.assertEqual(code, 0, report)
+        data = yaml.safe_load(report["record"])
+        self.assertEqual(data["claim"]["pull_request_number"], 1843)
+        self.assertIsNone(data["claim"]["issue_number"])
+
+    def test_issue_only_claim_keeps_issue_origin_shape(self):
+        api = FakeApi({"refs/heads/main": "base"})
+        code, report = self.claim(
+            api, issue_number=1532, pull_request_number=None
+        )
+        self.assertEqual(code, 0, report)
+        data = yaml.safe_load(report["record"])
+        self.assertEqual(data["claim"]["issue_number"], 1532)
+        self.assertIsNone(data["claim"]["pull_request_number"])
 
     def test_tree_preflight_recognizes_approved_stage0_nested_proposed_id(self):
         work_item_id = "AID-2026-381"
