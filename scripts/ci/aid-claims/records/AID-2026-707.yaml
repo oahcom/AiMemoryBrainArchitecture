@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-707
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2080
+  source_branch: docs/aid-707-pillar-a-fold
+  created_at: "2026-12-01T15:33:46Z"
+  expires_at: "2026-12-15T15:33:46Z"
+  nonce: "7fea7184588e0d28fee85500474757fe"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-707/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-707
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
