@@ -726,22 +726,35 @@ class TreeOccupancyTests(unittest.TestCase):
 
     # ---- checker ------------------------------------------------------
 
-    def test_checker_rejects_claim_for_existing_base_manifest(self):
-        """Regression: base owns the id, a claim exists, the PR registers it."""
+    def test_claim_for_existing_base_manifest_is_history_when_merged(self):
+        """Regression: base owns the id, a claim exists, the PR registers it.
+
+        Rewritten on 2026-12-01. This test used to assert CLAIM_TREE_MISMATCH
+        for any claim whose id was already on the base tree. The claim refs are
+        protected against deletion (ruleset 28372909), so a ref whose pull
+        request has merged can never be removed and made every later pull
+        request that touched the same work item fail. The claim is now history
+        when its pull request merged, and a contest only when it is still held.
+        """
         self.fixture.write(
             "14-ai-development/work-items/AID-2026-382/manifest.yaml",
             manifest("AID-2026-382"),
         )
         base = self.fixture.commit("base owns 382")
-        self.fixture.claim("AID-2026-382", record_for("AID-2026-382"))
+        self.fixture.claim(
+            "AID-2026-382",
+            record_for("AID-2026-382", claim={"pull_request_number": 42}),
+        )
         self.fixture.write(
             "14-ai-development/work-items/INDEX.md",
             "| [AID-2026-382](AID-2026-382/manifest.yaml) | t |\n",
         )
         head = self.fixture.commit("register 382 again")
-        code, output = self.check(head, base_ref=base)
-        self.assertEqual(code, 1, output)
-        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        code, output = self.check(
+            head, base_ref=base, pull_request=43, pr_states={42: "MERGED"}
+        )
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_updating_existing_claimed_manifest_does_not_trigger_tree_mismatch(self):
         """Maintaining a manifest whose id the base tree already owns is not a claim."""
@@ -768,13 +781,15 @@ class TreeOccupancyTests(unittest.TestCase):
             manifest(aid),
         )
         base = self.fixture.commit("base owns the id")
-        self.fixture.claim(aid, record_for(aid))
+        self.fixture.claim(aid, record_for(aid, claim={"pull_request_number": 41}))
         self.fixture.write(
             "14-ai-development/work-items/INDEX.md",
             f"| [{aid}]({aid}/manifest.yaml) | t |\n",
         )
         head = self.fixture.commit("register the id again")
-        code, output = self.check(head, base_ref=base)
+        code, output = self.check(
+            head, base_ref=base, pull_request=42, pr_states={41: "OPEN"}
+        )
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
@@ -785,13 +800,15 @@ class TreeOccupancyTests(unittest.TestCase):
             manifest(aid),
         )
         base = self.fixture.commit("base owns the id")
-        self.fixture.claim(aid, record_for(aid))
+        self.fixture.claim(aid, record_for(aid, claim={"pull_request_number": 41}))
         self.fixture.write(
             f"14-ai-development/work-items/{aid}/manifest.yml",
             manifest(aid),
         )
         head = self.fixture.commit("duplicate manifest")
-        code, output = self.check(head, base_ref=base)
+        code, output = self.check(
+            head, base_ref=base, pull_request=42, pr_states={41: "OPEN"}
+        )
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
 
@@ -1249,6 +1266,124 @@ repository:
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn("NOT-AN-AID", output)
         self.assertNotIn("WORK ITEM ID CLAIM: INCOMPLETE", output)
+
+class HistoricalClaimTests(unittest.TestCase):
+    """2026-12-01 semantic correction: history versus a contested id.
+
+    ``refs/heads/aid-claims/*`` is protected so that no ref can be deleted
+    (ruleset 28372909). A ref whose pull request has already merged therefore
+    stays on the remote forever and used to fail every later pull request that
+    touched the same work item (AID-2026-442 on #1830, CLAIM_TREE_MISMATCH on
+    #1704). Such a ref is history, not a claim.
+
+    The exemption is deliberately narrow: it is keyed on the merge state of the
+    pull request the claim names, never on the base tree alone. An open holder
+    keeps the check red, and an id that is absent from the base tree keeps the
+    original rule untouched, so re-grabbing a merged number still fails.
+    """
+
+    AID = "AID-2026-382"
+    ITEM = "14-ai-development/work-items"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def row(self, suffix: str = "") -> str:
+        return f"| [{self.AID}]({self.AID}/manifest.yaml) | t{suffix} |\n"
+
+    def base_owns_the_id(self, claim: dict) -> str:
+        """Base tree already carries the id; the candidate re-registers its row."""
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row())
+        self.base = self.fixture.commit("base owns the id")
+        self.fixture.claim(self.AID, record_for(self.AID, claim=claim))
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row(" merged"))
+        return self.fixture.commit("re-register the merged id")
+
+    def introduces_the_id(self, claim: dict) -> str:
+        """The id is new; the claim was created by somebody else."""
+        self.fixture.claim(self.AID, record_for(self.AID, claim=claim))
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        return self.fixture.commit("introduce the id")
+
+    def check(self, head, **overrides):
+        kwargs = dict(
+            base_ref=self.base,
+            head_ref=head,
+            remote=self.fixture.path,
+            pull_request=None,
+            verify_all=False,
+            repo=self.fixture.path,
+        )
+        kwargs.update(overrides)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(**kwargs)
+        return code, buffer.getvalue()
+
+    def test_merged_claim_on_a_base_owned_id_is_history(self):
+        head = self.base_owns_the_id({"pull_request_number": 42})
+        code, output = self.check(head, pull_request=99, pr_states={42: "MERGED"})
+        self.assertEqual(code, 0, output)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+        self.assertNotIn("CLAIM_TREE_MISMATCH", output)
+
+    def test_legacy_record_without_a_pr_number_resolves_its_source_branch(self):
+        """AID-2026-442 shape: pull_request_number is null, the branch decides."""
+        head = self.base_owns_the_id(
+            {"pull_request_number": None, "source_branch": "work/x"}
+        )
+        code, output = self.check(
+            head, pull_request=99, branch_prs={"work/x": 1778}, pr_states={1778: "MERGED"}
+        )
+        self.assertEqual(code, 0, output)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+
+    def test_claim_still_held_by_another_open_pull_request_is_rejected(self):
+        head = self.base_owns_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("pull request #41 still holds it", output)
+
+    def test_this_pull_request_cannot_reclaim_a_base_owned_id(self):
+        head = self.base_owns_the_id({"pull_request_number": 42})
+        code, output = self.check(head, pull_request=42, pr_states={42: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("this change still holds it", output)
+
+    def test_id_absent_from_the_base_tree_has_no_historical_exemption(self):
+        """A merged claim does not excuse an id the base tree never owned."""
+        head = self.introduces_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "MERGED"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("bound to pull request 41", output)
+
+    def test_one_id_declared_by_the_current_and_another_open_pull_request(self):
+        head = self.introduces_the_id({"pull_request_number": 41})
+        code, output = self.check(head, pull_request=42, pr_states={41: "OPEN"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("41", output)
+        # The holder itself is not in a contest; only the second declaration is.
+        code, output = self.check(head, pull_request=41, pr_states={41: "OPEN"})
+        self.assertEqual(code, 0, output)
+
+    def test_unreadable_claim_pull_request_fails_closed(self):
+        head = self.base_owns_the_id(
+            {"pull_request_number": None, "source_branch": "work/gone"}
+        )
+        code, output = self.check(head, pull_request=99)
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_UNVERIFIED", output)
+
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         with open(WORKFLOW, encoding="utf-8") as handle:
