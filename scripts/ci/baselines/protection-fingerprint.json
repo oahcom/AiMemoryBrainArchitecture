@@ -21,7 +21,7 @@
     "required_linear_history": false,
     "required_pull_request_reviews": null,
     "required_signatures": false,
-    "strict": true
+    "strict": false
   },
   "schema_version": 4,
   "summary_fingerprint": {

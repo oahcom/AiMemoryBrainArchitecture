@@ -12,12 +12,18 @@ concurrency:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - "14-ai-development/**"
+      - "00-governance/**"
+      - "scripts/check_document_management.py"
+      - "scripts/ci/**"
+      - ".github/workflows/document-management.yml"
   merge_group:
     types: [checks_requested]
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read

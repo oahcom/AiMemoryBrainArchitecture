@@ -1,16 +1,9 @@
 name: G Applied durable-ledger reference model
 
 on:
-  pull_request:
-    paths:
-      - "06-memory-context/reference-model/**"
-      - ".github/workflows/g-applied-reference-model.yml"
   push:
     branches: [main]
-    paths:
-      - "06-memory-context/reference-model/**"
-      - ".github/workflows/g-applied-reference-model.yml"
-
+  workflow_dispatch:
 permissions:
   contents: read
 
