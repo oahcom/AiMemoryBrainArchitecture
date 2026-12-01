@@ -558,7 +558,11 @@ pub trait AuthorizationAuthority: Send + Sync {
 
     /// Obtains a decision and wraps it in the opaque verified type.
     ///
-    /// Implementors cannot override this issuance path.
+    /// Implementors may override this default method, but they cannot construct
+    /// `VerifiedAuthorization` because its issuance constructor is private.
+    /// Consequently, an override can only reject authorization; it cannot
+    /// mint a verified authorization or widen the issuance path. This is
+    /// enforced by Rust's privacy rules at compile time, not by convention.
     fn authorize(
         &self,
         request: &AuthorizationRequest,
