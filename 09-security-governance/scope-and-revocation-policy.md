@@ -3,7 +3,6 @@ document_metadata:
   steward: "Architecture Governance"
   domain: security-governance
   role: design-specification
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Approved
@@ -11,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "db499cd9a438803ad017e827d09289d66bb9449505a3e54f470f6788e6f61b58"
+        value: "b990fd71b29c92a1e4f358bb5b2641f0dbd6aee56d816e4eadd41c7c73989bad"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
