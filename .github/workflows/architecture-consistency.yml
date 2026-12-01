@@ -93,7 +93,17 @@ jobs:
 
       - name: Check claim authority drift
         run: |
+          git fetch origin '+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims'
+          set +e
           python3 scripts/ci/check_claim_authority_drift.py
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::claim authority drift incomplete (external ref)"
+            exit 0
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
 
       - name: Test repository hygiene
         run: |
@@ -125,4 +135,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
+          set +e
           python3 scripts/ci/check_protection_fingerprint.py
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::protection fingerprint incomplete (API quota/auth)"
+            exit 0
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
