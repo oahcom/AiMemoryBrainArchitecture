@@ -115,7 +115,7 @@ review:
    - 每一条都能被门禁解析（真实存在 or 合法 PR/commit URL）；
    - 语义上仍然是「实现/验证/独立评审」的证据，不虚构成不存在的文件；
    - 原有的命令与结论信息若要保留，写明应放到哪个字段（不得新增未知字段，除非你确认 `review:` 的九字段契约允许——门禁对未知字段会报 `REVIEW_FIELD_UNKNOWN`，所以默认不加）。
-3. 给出该 PR 的其余必需机械件（工作项 `AID-2026-796`）的最小 YAML/Markdown 骨架：`manifest.yaml` 必备键、`prompt-v1.md` 与 `session-evidence.md` 的 `document_metadata` front matter 最小合法形态（GOV-DOC-002 DM-01 依赖它）。只给骨架与字段值，不要长篇解释。
+3. 给出该 PR 的其余必需机械件（工作项 `AID-2026-902`）的最小 YAML/Markdown 骨架：`manifest.yaml` 必备键、`prompt-v1.md` 与 `session-evidence.md` 的 `document_metadata` front matter 最小合法形态（GOV-DOC-002 DM-01 依赖它）。只给骨架与字段值，不要长篇解释。
 4. 明确「禁止项」：不得改任何 workflow、不得改 branch protection、不得往 `scripts/ci/baselines/*` 追加掩盖条目。
 
 输出格式：先 `ROOT_CAUSE:` 一行结论，再 `PATCH:` 一个可直接落盘的替换块，再 `SCAFFOLD:` 三份文件骨架，每份用带文件名的 fenced block。

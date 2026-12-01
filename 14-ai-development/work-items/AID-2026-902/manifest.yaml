@@ -1,4 +1,4 @@
-work_item_id: AID-2026-796
+work_item_id: AID-2026-902
 title: "Repair AID-2026-517 review evidence references to restore the repository hygiene hard gate"
 class: GATE/CI/REPAIR
 risk: R2
@@ -29,7 +29,7 @@ scope:
     REVIEW_EVIDENCE_REFS_INVALID finding on main.
   in_scope:
     - "14-ai-development/work-items/AID-2026-517/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-796/"
+    - "14-ai-development/work-items/AID-2026-902/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing scripts/ci/check_repository_hygiene.py or any other checker."
@@ -51,16 +51,16 @@ scope:
       No original verification claim may be deleted without leaving the same
       claim in a verifiable artifact.
 
-evidence: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-902/session-evidence.md"
 
 documentation:
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: implementation
   - path: "scripts/ci/baselines/review-contract.txt"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-902/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -68,16 +68,16 @@ session_evidence:
     issue_refs:
       - "NONE"
     implementing_ai_session: 6b0ec96f-cb28-83e9-8c96-92a1c928b3bd
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
-    executed_prompt_sha256: ed010903df576949fa3f2d9737c641755fd4dbeafffb23e6920bbb46d4282827
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+    executed_prompt_sha256: ef844f4849cac1e3292e06d1d1f3ed67d7528d0e1a0ef13781374ed9b7043bc5
     executed_prompt_bytes: 6691
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-902/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
-prompt_sha256: ed010903df576949fa3f2d9737c641755fd4dbeafffb23e6920bbb46d4282827
-prompt_file_blob_sha: d08549df02619d36c47f635eb75022805852fb8d
+prompt_file: "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+prompt_sha256: ef844f4849cac1e3292e06d1d1f3ed67d7528d0e1a0ef13781374ed9b7043bc5
+prompt_file_blob_sha: 2ad251c6cd220628874a30307a957ed288000aa1
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -103,9 +103,9 @@ implementation:
     independent exact-Head review and Owner acceptance are not asserted.
   files_changed:
     - "14-ai-development/work-items/AID-2026-517/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-796/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-796/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-796/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-902/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-902/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-902/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
