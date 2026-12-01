@@ -1,0 +1,276 @@
+work_item_id: AID-2026-494
+title: "Migrate Document Management Merge-Group Payload Dependencies to Shared PR Context Resolution"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded CI governance correction to migrate the two required
+  contexts in document-management.yml to the shared fail-closed PR context
+  resolver for merge_group events. It updates the workflow to obtain PR_NUMBER,
+  PR_BODY, BASE_SHA, and HEAD_SHA through GITHUB_ENV, removes direct merge-group
+  pull-request lookup blocks, and preserves pull_request event values and
+  existing push behavior. It also updates the focused workflow assertions.
+  Operator-supplied local evidence reports 64 uniqueness tests passing,
+  391/391 document-management tests with 1 skipped, and zero
+  document-management payload-dependency findings, down from 12. The
+  pre-batch baseline at base dac5e639d was 24 findings across 22 required
+  contexts. After rebasing to main at
+  3ca7d935e829a920982c0d8b33996a7ecae4e4fe, which already includes the
+  session-evidence workflow migration, the current measurement under the
+  same protection JSON is 6 findings across 22 required contexts. All 6
+  remaining findings are outside this work item's scope; the global
+  reduction from 24 to 6 is not attributed entirely to this work item.
+  The session-evidence.yml migration was completed by prior work on main
+  and is not credited to this work item. GitHub Actions execution,
+  independent review, Owner acceptance, merge, and Issue closure are not
+  claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dac5e639dc4927a917e18fd47c87287521d59f6b"
+tracking_issue: "#1911"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: >-
+        The implementation inventory, byte counts, local test results,
+        deterministic checks, payload-dependency finding counts, and
+        required-context count are operator-supplied facts. This record does
+        not claim GitHub Actions execution, independent reproduction,
+        independent review, Owner acceptance, merge, or Issue closure.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Work-item authorization, implementation scope, and evidence record for
+      migrating document-management required contexts to shared fail-closed
+      merge-group PR context resolution.
+    canonical_scope_id: ai-development/work-item/AID-2026-494
+    canonical_scope_keywords:
+      - merge-group
+      - pull-request-context
+      - fail-closed
+      - pr-context-resolution
+      - document-management
+      - ci-governance
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-494/prompt-v1.md"
+    prompt_sha256: "3bb55d9ef2fe0f23a634964f74d81d30427f75e8ac6835a7b7370097299fdcef"
+    prompt_bytes: "9573"
+    prompt_file_blob_sha: "8fabe1a7e7e4abfdd30a6ed9b12ef1eb1d9d7018"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-494/prompt-v1.md"
+prompt_sha256: "3bb55d9ef2fe0f23a634964f74d81d30427f75e8ac6835a7b7370097299fdcef"
+prompt_file_blob_sha: "8fabe1a7e7e4abfdd30a6ed9b12ef1eb1d9d7018"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Migrate the GOV-DOC-002 metadata checks and Work-item claim uniqueness
+    required contexts in document-management.yml to the shared fail-closed
+    PR context resolver for merge_group events. Preserve pull_request values,
+    retain push behavior, consume resolved PR_NUMBER and BASE_SHA through
+    GITHUB_ENV, and remove direct curl-based merge-group PR lookup blocks.
+  in_scope:
+    - ".github/workflows/document-management.yml"
+    - "scripts/ci/test_work_item_uniqueness.py"
+    - "14-ai-development/work-items/AID-2026-494/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-494/evidence.md"
+    - "14-ai-development/work-items/AID-2026-494/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-494/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/pr_context.py."
+    - "Do not modify any other workflow."
+    - "Do not modify PR-GOVERNANCE-001.md."
+    - "Do not modify platform protected-branch settings, required contexts, or rulesets."
+    - "Do not use an allowlist or # merge-group: not-supported exemption to hide findings."
+    - "Do not remediate the remaining 6 payload-dependency findings: 5 in repository-hygiene.yml and 1 in session-identity-ratchet.yml. session-evidence.yml has no remaining finding; its migration was completed by prior work on main and is not credited to this work item."
+    - "Do not change values resolved for pull_request events."
+    - "Do not treat unresolved PR context as valid empty data."
+    - "Do not claim GitHub Actions execution, independent review, Owner acceptance, merge, or Issue closure."
+  contract:
+    - "Both required-context jobs add Self-check PR context resolution and Resolve current PR context steps before their business steps."
+    - "The resolver self-check runs python3 scripts/ci/test_pr_context.py."
+    - "The resolver step runs python3 scripts/ci/pr_context.py --github-env only for pull_request and merge_group events."
+    - "The resolver step supplies GITHUB_TOKEN and does not separately inject PR_NUMBER, PR_BODY, PR_TITLE, HEAD_SHA, or BASE_SHA environment-variable line names."
+    - "The resolver writes PR_NUMBER, PR_BODY, BASE_SHA, and HEAD_SHA to GITHUB_ENV for downstream steps."
+    - "For pull_request events, the existing values and decision behavior remain unchanged."
+    - "For merge_group events, the resolver uses HEAD_SHA to call GET /repos/{owner}/{repo}/commits/{sha}/pulls and identifies exactly one associated pull request."
+    - "Zero or multiple associated pull requests are INCOMPLETE conditions and return exit 2."
+    - "HTTP 401 and HTTP 403 failures are fail-closed INCOMPLETE conditions and return exit 2."
+    - "Network errors are fail-closed INCOMPLETE conditions and return exit 2."
+    - "The document-management workflow consumes PR_NUMBER from GITHUB_ENV rather than declaring PR_NUMBER in an env block."
+    - "The workflow uses pull_request and merge_group fallback expressions for PR_BASE_REF or BASE_REF and PR_HEAD_REF."
+    - "The merge_group head branch is derived using BRANCH=\"${MG_HEAD_REF#refs/heads/}\"."
+    - "The merge_group uniqueness checks use the resolved PR_NUMBER and preserve the MG_BASE and MG_HEAD inputs."
+    - "The merge_group git cat-file commit-availability checks remain in place."
+    - "The merge-group curl pulls?head= lookup blocks are removed."
+    - "The document-management census and metadata steps consume BASE_SHA through GITHUB_ENV and use ${BASE_SHA:-} for push-event compatibility."
+    - "The push event path retains its existing behavior."
+    - "The workflow comment describing the absent pull-request data does not contain the literal github.event.pull_request token."
+    - "The workflow does not contain github.event.pull_request.head.sha."
+    - "No allowlist and no # merge-group: not-supported exemption are used to suppress or conceal findings."
+    - "The deterministic payload-dependency result has a pre-batch baseline of 24 findings across 22 required contexts and a current post-rebase measurement of 6 findings across 22 required contexts; document-management.yml decreases from 12 findings to zero."
+    - "The remaining 6 findings are outside this work item's scope: 5 in repository-hygiene.yml and 1 in session-identity-ratchet.yml. session-evidence.yml has no remaining finding; its migration was completed by prior work on main and is not credited to this work item."
+    - "The existing uniqueness test intent remains: both jobs pass head-ref identity for pull_request and merge_group candidates."
+    - "The work item does not assert that the modified workflow has executed in GitHub Actions."
+evidence:
+    - "Repository: oahcom/AiMemoryBrainArchitecture."
+    - "Base branch: main."
+    - "Base commit: dac5e639dc4927a917e18fd47c87287521d59f6b."
+    - "Work item: AID-2026-494."
+    - "Claim ref: refs/heads/aid-claims/AID-2026-494."
+    - "Delivery branch: feat/2026-12-01-docmgmt-mergegroup2."
+    - "Date: 2026-12-01."
+    - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+    - "Sponsor and accountable owner: USER-PRINCIPAL-DELEGATED."
+    - "Acceptance authority: NOT_ASSIGNED."
+    - "Attribution: user-authorized operator (delegated by account owner)."
+    - "Implementing AI session: 6b0e2508-3594-83ec-87d5-184f1acd4890."
+    - ".github/workflows/document-management.yml: 15793 bytes."
+    - "scripts/ci/test_work_item_uniqueness.py: 55617 bytes."
+    - "The test file change is limited to rewriting one test class assertion to match the migrated workflow."
+    - "The workflow carries two required contexts: GOV-DOC-002 metadata checks and Work-item claim uniqueness."
+    - "Both jobs add Self-check PR context resolution and Resolve current PR context steps."
+    - "The resolver step uses if: github.event_name == 'pull_request' || github.event_name == 'merge_group' and supplies only GITHUB_TOKEN."
+    - "The resolver writes PR_NUMBER, PR_BODY, BASE_SHA, and HEAD_SHA to GITHUB_ENV."
+    - "The workflow no longer declares PR_NUMBER as an environment injection line."
+    - "The merge_group curl pulls?head= lookup blocks are removed and the resolved PR_NUMBER is used directly."
+    - "The workflow preserves MG_HEAD_REF, BRANCH derivation, git cat-file checks, and MG_BASE/MG_HEAD checker inputs."
+    - "The document-management census and metadata steps use BASE_SHA with push-compatible empty-variable handling."
+    - "The workflow comment was rewritten to refer to the pull request payload."
+    - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON>."
+    - "Operator-reported pre-batch baseline at base dac5e639d: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)."
+    - "Operator-reported current post-rebase result at main commit 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, under the same protection JSON: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 6 violation(s) across 22 context(s)."
+    - "The document-management.yml finding count decreased from 12 to 0."
+    - "The remaining 6 findings are 5 in repository-hygiene.yml and 1 in session-identity-ratchet.yml. session-evidence.yml has no finding; its migration was completed by prior work on main and is not credited to this work item. The global reduction from 24 to 6 is not attributed entirely to this work item."
+    - "Operator-reported command: python scripts/ci/test_work_item_uniqueness.py."
+    - "Operator-reported result: Ran 64 tests; OK."
+    - "Operator-reported command: python scripts/test_check_document_management.py."
+    - "Operator-reported result: 391/391; 1 skipped."
+    - "Operator-reported command: python scripts/check_document_management.py --require-changed dac5e639d."
+    - "Operator-reported result: PASS (incremental): no GOV-DOC-002 violations; 1221 classified, 364 unclassified."
+    - "Operator-reported command: python scripts/ci/check_merge_group_coverage.py."
+    - "Operator-reported result: MERGE GROUP COVERAGE: PASS 22 context(s)."
+    - "Operator-reported command: python scripts/check_required_contexts_merge_group.py."
+    - "Operator-reported result: REQUIRED CONTEXT MERGE_GROUP WIRING: PASS (22 platform-required contexts)."
+    - "Operator-reported command: python scripts/ci/test_check_merge_group_payload_dependencies.py."
+    - "Operator-reported result: Ran 14 tests; OK."
+    - "The platform required-context measurement reports 22 contexts and strict: true."
+    - "GitHub Actions workflow execution has not been reported."
+    - "Independent review, Owner acceptance, merge, and Issue closure have not occurred or are not asserted."
+
+documentation:
+  - path: ".github/workflows/document-management.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: "scripts/ci/test_work_item_uniqueness.py"
+    kind: test_code
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-494/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-494/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-494/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-494/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1911"
+    implementing_ai_session: "6b0e2508-3594-83ec-87d5-184f1acd4890"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-494/prompt-v1.md"
+    executed_prompt_sha256: "3bb55d9ef2fe0f23a634964f74d81d30427f75e8ac6835a7b7370097299fdcef"
+    executed_prompt_bytes: "9573"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-494/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The document-management workflow and its focused uniqueness workflow
+    assertions have been updated on the delivery branch. Operator-supplied
+    local evidence reports 64 uniqueness tests passing, 391/391
+    document-management tests with 1 skipped, and zero document-management
+    payload-dependency findings, down from 12. The pre-batch baseline at
+    base dac5e639d was 24 findings across 22 required contexts. After
+    rebasing to main at 3ca7d935e829a920982c0d8b33996a7ecae4e4fe, which
+    already includes the session-evidence workflow migration, the current
+    measurement under the same protection JSON is 6 findings across 22
+    required contexts. All 6 remaining findings are outside this work
+    item's scope: 5 in repository-hygiene.yml and 1 in
+    session-identity-ratchet.yml. The session-evidence.yml migration was
+    completed by prior work on main and is not credited to this work item.
+    The global reduction from 24 to 6 is not attributed entirely to this
+    work item. No GitHub Actions execution, independent review,
+    Owner acceptance, merge, or Issue closure is claimed.
+  pull_request: 0
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/document-management.yml"
+    - "scripts/ci/test_work_item_uniqueness.py"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/test_work_item_uniqueness.py — Ran 64 tests; OK"
+    - "EXECUTED_BY_OPERATOR: python scripts/test_check_document_management.py — 391/391; 1 skipped"
+    - "EXECUTED_BY_OPERATOR: python scripts/check_document_management.py --require-changed dac5e639d — PASS (incremental): no GOV-DOC-002 violations; 1221 classified, 364 unclassified"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_coverage.py — MERGE GROUP COVERAGE: PASS 22 context(s)"
+    - "EXECUTED_BY_OPERATOR: python scripts/check_required_contexts_merge_group.py — REQUIRED CONTEXT MERGE_GROUP WIRING: PASS (22 platform-required contexts)"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/test_check_merge_group_payload_dependencies.py — Ran 14 tests; OK"
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <平台 protection JSON> — MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 12 violation(s) across 22 context(s)"
+    - "NOT_RUN: GitHub Actions workflow execution"
+    - "NOT_RUN: independent exact-Head review"
+    - "NOT_RUN: Owner acceptance"
