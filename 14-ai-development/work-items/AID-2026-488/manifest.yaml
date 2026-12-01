@@ -1,0 +1,271 @@
+work_item_id: AID-2026-488
+title: "Resolve Session Evidence PR Context for Merge Group Required Checks"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This is a bounded CI-governance correction to one existing required workflow,
+  .github/workflows/session-evidence.yml. The pull_request path preserves its
+  previous behaviour, while the merge_group path now resolves the associated
+  pull request through the shared PR-context resolver and fails closed with
+  exit 2 when the associated pull request cannot be uniquely resolved. This
+  prevents unresolved merge-group PR context from being represented as an
+  empty body and bypassing downstream Issue-declaration and path-declaration
+  validation. Operator-supplied measurements report that the merge-group
+  payload-dependency detector decreased from 24 to 18 findings across 22
+  required contexts, with all 6 findings attributable to session-evidence.yml
+  cleared. The remaining 18 findings are outside this work item's scope.
+  Operator-executed local tests report 252 session-evidence tests, 43
+  merge-group tests, and 26 workflow-shape tests passing, together with a
+  passing workflow-shape checker. GitHub Actions execution, independent
+  review, Owner acceptance, merge, and Issue closure are not claimed.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dac5e639dc4927a917e18fd47c87287521d59f6b"
+tracking_issue: "#1900"
+
+document_metadata:
+  domain: ai-development
+  steward: "Architecture Governance"
+  role: work-item-manifest
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-01"
+      last_verification_note: >-
+        The implementation inventory, workflow byte count, local test results,
+        workflow-shape result, payload-dependency finding counts, and
+        required-context count are operator-supplied facts. The six findings
+        attributable to session-evidence.yml are reported as cleared, reducing
+        the detector result from 24 to 18 findings across 22 contexts.
+        This record does not claim GitHub Actions execution, independent
+        reproduction, independent review, Owner acceptance, merge, or Issue
+        closure. Prompt provenance remains NOT_VERIFIED.
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Canonical
+    canonical_scope: >-
+      Work-item authorization, implementation scope, workflow contract, and
+      evidence record for resolving Session Evidence pull-request context
+      during merge_group required-check execution.
+    canonical_scope_id: ai-development/work-item/AID-2026-488
+    canonical_scope_keywords:
+      - merge_group
+      - session-evidence
+      - pull-request-context
+      - payload-dependency
+      - fail-closed
+      - ci-governance
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  prompt_provenance:
+    prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    prompt_sha256: "daec55d82db0e06e3c97132e97903752c80e44b11ee42353a595adbd787ac1d0"
+    prompt_bytes: "10852"
+    prompt_file_blob_sha: "b57bcea6ca21c9d65a01595dd068ef715e41ea02"
+    prompt_file_commit_sha: "PENDING"
+    provenance_status: NOT_VERIFIED
+
+prompt_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+prompt_sha256: "daec55d82db0e06e3c97132e97903752c80e44b11ee42353a595adbd787ac1d0"
+prompt_file_blob_sha: "b57bcea6ca21c9d65a01595dd068ef715e41ea02"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Correct merge_group PR-context resolution in the existing
+    session-evidence required workflow. Preserve the pull_request path,
+    resolve the associated PR through scripts/ci/pr_context.py, and make
+    unresolved or ambiguous merge-group associations fail closed with exit 2.
+    Preserve the existing validator, merge-group candidate resolver,
+    per-member body digest binding, workflow job names, and platform required
+    contexts without introducing allowlists or unsupported-event exemptions.
+  in_scope:
+    - ".github/workflows/session-evidence.yml"
+    - "14-ai-development/work-items/AID-2026-488/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-488/evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify scripts/ci/pr_context.py."
+    - "Do not modify any file under scripts/governance/session_evidence/."
+    - "Do not modify any other workflow."
+    - "Do not modify platform protected-branch settings, required contexts, branch protection rules, or rulesets."
+    - "Do not remediate or otherwise modify the remaining 18 payload-dependency findings."
+    - "Do not introduce an allowlist to suppress, conceal, or bypass merge-group payload-dependency findings."
+    - "Do not add a # merge-group: not-supported exemption."
+    - "Do not change pull_request event values or the existing pull_request execution behaviour."
+    - "Do not change the Session Evidence job name or any existing required-context name."
+    - "Do not change the merge-group candidate resolver flow or per-member body digest binding."
+    - "Do not claim GitHub Actions execution, independent review, Owner acceptance, merge, or Issue closure."
+  contract:
+    - "For pull_request events, the workflow preserves the previous PR-context behaviour and resolves the same PR number, body, base SHA, and head SHA values as before."
+    - "For merge_group events, the associated pull request is resolved using GET /repos/{owner}/{repo}/commits/{sha}/pulls through scripts/ci/pr_context.py --github-env."
+    - "The resolver receives PR_BASE_SHA from github.event.pull_request.base.sha || github.event.merge_group.base_sha."
+    - "The resolver receives PR_HEAD_SHA from github.event.pull_request.head.sha || github.event.merge_group.head_sha."
+    - "The resolver writes PR_NUMBER, PR_BODY, BASE_SHA, and HEAD_SHA to $GITHUB_ENV for subsequent workflow steps."
+    - "An unresolved or ambiguous merge-group pull-request association is INCOMPLETE and returns exit 2."
+    - "An unresolved or ambiguous association must never be represented as a successful resolution with an empty PR body."
+    - "The validator's Issue-declaration and path-declaration checks must not be skipped because an unresolved merge-group association produced an empty body."
+    - "The workflow must not contain PR_BODY:, PR_NUMBER:, HEAD_SHA:, or BASE_SHA: environment-variable injection line names."
+    - "The Session Evidence job executes Self-check PR context resolution using python3 scripts/ci/test_pr_context.py before resolving the current PR context."
+    - "The Session Evidence job executes Resolve current PR context using python3 scripts/ci/pr_context.py --github-env before the validator."
+    - "The Validate session evidence step obtains PR_NUMBER from the resolver-provided $GITHUB_ENV rather than injecting it directly from github.event.pull_request.number."
+    - "The Bind the verdict to the body it judged step obtains PR_NUMBER from the resolver-provided environment, retains GH_TOKEN, and retains its existing GITHUB_REF shell fallback."
+    - "The merge-group body-binding path continues to require $RUNNER_TEMP/merge-group-members.json and persists every member body digest."
+    - "The merge-group candidate resolver flow in scripts/governance/merge_group/candidate.py and MERGE_GROUP_MEMBERS_JSON remains unchanged."
+    - "The Session Evidence self-test (base) and Session Evidence trusted-base checkout steps use github.event.pull_request.base.sha || github.event.merge_group.base_sha."
+    - "Session Evidence self-test (head) remains unchanged."
+    - "The permissions: pull-requests: read setting remains unchanged."
+    - "No allowlist or # merge-group: not-supported exemption is introduced."
+    - "The payload-dependency detector decreases from 24 to 18 findings across 22 required contexts."
+    - "The six findings attributable to session-evidence.yml are cleared, leaving zero findings attributable to that workflow."
+    - "The remaining 18 findings belong to document-management.yml, repository-hygiene.yml, and session-identity-ratchet.yml and remain outside this work item's scope."
+    - "The existing workflow job names and platform required-context names remain unchanged."
+    - "The platform protection measurement remains a reported 22 required contexts with strict: true; this work item does not modify platform protection."
+    - "The work item does not assert that the modified workflow has executed in GitHub Actions."
+
+evidence:
+    - "Repository: oahcom/AiMemoryBrainArchitecture."
+    - "Base branch: main."
+    - "Base commit: dac5e639dc4927a917e18fd47c87287521d59f6b."
+    - "Work item: AID-2026-488."
+    - "Title: Resolve Session Evidence PR Context for Merge Group Required Checks."
+    - "Tracking Issue: #1900."
+    - "Claim ref: refs/heads/aid-claims/AID-2026-488."
+    - "Delivery branch: feat/2026-12-01-aid-2026-488-session-evidence-merge-group."
+    - "Date: 2026-12-01."
+    - "Authorization principal: USER-PRINCIPAL-DELEGATED."
+    - "Attribution: user-authorized operator (delegated by account owner)."
+    - "Implementing ChatGPT session: 6b0e2516-0ab4-83ec-96f1-64d5c5c8049a."
+    - ".github/workflows/session-evidence.yml: 16451 bytes after the change."
+    - "Changed paths: exactly six paths listed in scope.in_scope."
+    - "Operator-reported command: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <platform protection JSON>."
+    - "Operator-reported before result: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s)."
+    - "Operator-reported after result: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s)."
+    - "The operator attributes six cleared findings to session-evidence.yml lines 41, 113, 122, and 202."
+    - "Line 41 accounts for one token; line 113 accounts for one token; line 122 accounts for github.event.pull_request and PR_NUMBER; line 202 accounts for github.event.pull_request and PR_NUMBER."
+    - "The six cleared findings cover Session Evidence self-test (base) and Session Evidence."
+    - "The remaining 18 findings are outside this batch: document-management.yml has 12, repository-hygiene.yml has 5, and session-identity-ratchet.yml has 1."
+    - "Operator-reported command: python -m unittest discover -s tests/session_evidence -p \"test_*.py\"."
+    - "Operator-reported result: Ran 252 tests; OK."
+    - "Operator-reported command: python -m unittest discover -s tests/merge_group -p \"test_*.py\"."
+    - "Operator-reported result: Ran 43 tests; OK."
+    - "Operator-reported command: cd scripts && python -m unittest test_check_session_evidence_workflow_shape."
+    - "Operator-reported result: Ran 26 tests; OK."
+    - "Operator-reported command: python scripts/check_session_evidence_workflow_shape.py."
+    - "Operator-reported result: SESSION EVIDENCE WORKFLOW SHAPE: PASS."
+    - "The operator reports that GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection returned 22 required contexts and strict: true."
+    - "The operator reports that the two trusted-base checkout steps now use github.event.pull_request.base.sha || github.event.merge_group.base_sha."
+    - "The operator reports that the resolver self-check and current PR-context resolution steps execute before the validator."
+    - "The operator reports that PR_NUMBER is obtained from the resolver-written GITHUB_ENV rather than direct pull_request event injection."
+    - "The operator reports that the merge-group candidate resolver and per-member body digest binding remain unchanged."
+    - "The operator reports that Session Evidence self-test (head), permissions: pull-requests: read, job names, and required-context names remain unchanged."
+    - "No allowlist or # merge-group: not-supported exemption was introduced."
+    - "GitHub Actions execution: NOT_RUN."
+    - "Independent exact-Head review: NOT_ASSIGNED / PENDING."
+    - "Owner acceptance: NOT_ASSIGNED."
+    - "Merge: NOT_CLAIMED."
+    - "Issue closure: NOT_CLAIMED."
+    - "Prompt provenance: NOT_VERIFIED."
+
+documentation:
+  - path: ".github/workflows/session-evidence.yml"
+    kind: workflow
+    relationship: implementation
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/manifest.yaml"
+    kind: work_item_manifest
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/evidence.md"
+    kind: work_item_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+    kind: session_evidence
+    relationship: evidence
+    normative_status: Informative
+  - path: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    kind: work_item_prompt
+    relationship: reference
+    normative_status: Informative
+  - path: "14-ai-development/work-items/INDEX.md"
+    kind: work_item_index
+    relationship: reference
+    normative_status: Normative
+
+session_evidence:
+  - role: authoring
+    issue_refs:
+      - "#1900"
+    implementing_ai_session: "6b0e2516-0ab4-83ec-96f1-64d5c5c8049a"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    executed_prompt_sha256: "daec55d82db0e06e3c97132e97903752c80e44b11ee42353a595adbd787ac1d0"
+    executed_prompt_bytes: 10852
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "user-authorized operator (delegated by account owner)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The existing Session Evidence workflow has been updated to resolve
+    merge-group PR context through the shared PR-context resolver while
+    preserving pull_request behaviour. The resolver writes PR_NUMBER,
+    PR_BODY, BASE_SHA, and HEAD_SHA to GITHUB_ENV; unresolved or ambiguous
+    merge-group associations fail closed with exit 2. Operator-supplied
+    measurements report a reduction from 24 to 18 payload-dependency findings
+    across 22 required contexts, with zero remaining findings in
+    session-evidence.yml. Local measurements report 252 session-evidence
+    tests, 43 merge-group tests, and 26 workflow-shape tests passing, and the
+    workflow-shape checker passing. The remaining 18 findings are outside
+    this work item's scope. GitHub Actions execution, independent review,
+    Owner acceptance, merge, and Issue closure are not claimed.
+  pull_request: PLACEHOLDER_PR_NUMBER
+  merge_commit: ""
+  implementation_commit: ""
+  ci_status: NOT_RUN
+  files_changed:
+    - ".github/workflows/session-evidence.yml"
+    - "14-ai-development/work-items/AID-2026-488/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-488/evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "EXECUTED_BY_OPERATOR: python scripts/ci/check_merge_group_payload_dependencies.py --protection-file <platform protection JSON> — before: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 24 violation(s) across 22 context(s); after: MERGE GROUP PAYLOAD DEPENDENCIES: VIOLATION 18 violation(s) across 22 context(s); session-evidence.yml findings: 6 before, 0 after."
+    - "EXECUTED_BY_OPERATOR: python -m unittest discover -s tests/session_evidence -p \"test_*.py\" — Ran 252 tests; OK."
+    - "EXECUTED_BY_OPERATOR: python -m unittest discover -s tests/merge_group -p \"test_*.py\" — Ran 43 tests; OK."
+    - "EXECUTED_BY_OPERATOR: cd scripts && python -m unittest test_check_session_evidence_workflow_shape — Ran 26 tests; OK."
+    - "EXECUTED_BY_OPERATOR: python scripts/check_session_evidence_workflow_shape.py — SESSION EVIDENCE WORKFLOW SHAPE: PASS."
+    - "EXECUTED_BY_OPERATOR: GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection — 22 required contexts; strict: true."
+    - "NOT_RUN: GitHub Actions workflow execution."
+    - "NOT_ASSIGNED: independent exact-Head review."
+    - "NOT_ASSIGNED: Owner acceptance."
