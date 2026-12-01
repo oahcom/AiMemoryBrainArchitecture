@@ -1,0 +1,169 @@
+work_item_id: AID-2026-792
+title: "Close SC-10/12/13/17/18 storage evidence with executable tests"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  The change adds five new additive modules and five integration-test files to
+  crates/memory-storage-sqlite only. No existing public item signature changes,
+  no dependency is added, and no SQLite table used by existing code paths is
+  altered. The new tables are created only when their schema initializer is
+  called explicitly, so existing behaviour and the other storage crates are
+  untouched.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Produce reproducible, executable evidence for the five EVIDENCE_REQUIRED
+    checkpoints SC-10, SC-12, SC-13, SC-17 and SC-18 of
+    10-storage-consistency/storage-physical-consistency-contract.md, without
+    touching the contract text or any crate outside crates/memory-storage-sqlite.
+  in_scope:
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/replica_visibility.rs"
+    - "crates/memory-storage-sqlite/src/projection_gate.rs"
+    - "crates/memory-storage-sqlite/src/restore_gate.rs"
+    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    - "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
+    - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
+    - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
+    - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
+    - "14-ai-development/work-items/AID-2026-792/"
+  out_of_scope:
+    - "Editing 10-storage-consistency/storage-physical-consistency-contract.md, including its section 8 table and its evidence-closure addendum."
+    - "crates/memory-event-store-sqlite/ and crates/memory-event-store/ (separately owned evidence lane; SC-04/05/06)."
+    - "crates/bmcp-protocol/ and crates/bmcp-server/."
+    - "Changing memory-storage, memory-store, memory-domain, or any existing public signature."
+    - "Adding dependencies, dev-dependencies, CI workflows, required contexts, branch protection or rulesets."
+    - "Declaring any checkpoint PASS or asserting Owner acceptance."
+  contract:
+    - >-
+      Each of SC-10, SC-12, SC-13, SC-17 and SC-18 MUST have at least one
+      executable test that fails when the described guarantee is violated.
+    - >-
+      Tests MUST be deterministic: no sleep, no wall-clock timeout, no
+      unordered-map dependence.
+    - >-
+      The new behaviour MUST NOT change the persistence of existing tables or
+      the outcome of existing tests.
+    - >-
+      Section 8 of the contract and its addendum map SC-10/12/13/17/18 to
+      different evidence closure descriptions; both readings are recorded in
+      session-evidence.md and the contract document is not edited.
+
+evidence: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+
+documentation:
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "crates/memory-storage-sqlite/src/replica_visibility.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/projection_gate.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/restore_gate.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    executed_prompt_sha256: 9a1d7a7c0b80e25be9aeb3abe7014839d0818d364a76261e03c1ac02598c5957
+    executed_prompt_bytes: 33217
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+prompt_sha256: 9a1d7a7c0b80e25be9aeb3abe7014839d0818d364a76261e03c1ac02598c5957
+prompt_file_blob_sha: be2233e056361f30806ad540ea394bccd0f30667
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output from one ChatGPT session; coordinator local execution only"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Added five additive modules to crates/memory-storage-sqlite covering replica
+    applied-position serving gates, projection freshness fail-closed gates with
+    D-authority rebuild, a restore gate bound to an independent anti-rollback
+    anchor, a cross-resource GID participant/terminal ledger, and a declared
+    RPO/RTO recovery profile with deterministic reconciliation. Added five
+    integration-test files, 24 tests total, each asserting a named failure
+    condition. Two deliberate mutation checks (projection gate forced Fresh,
+    restore watermark comparison disabled) were run locally and each made the
+    corresponding tests fail, so the tests are not vacuous. No checkpoint is
+    declared PASS and no Owner acceptance is claimed.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/replica_visibility.rs"
+    - "crates/memory-storage-sqlite/src/projection_gate.rs"
+    - "crates/memory-storage-sqlite/src/restore_gate.rs"
+    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    - "crates/memory-storage-sqlite/src/crash_recovery_profile.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
+    - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
+    - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
+    - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
+    - "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-792/manifest.yaml"
+  tests:
+    - >-
+      PASS (local): cargo test -p memory-storage-sqlite -- 62 unit tests plus
+      sc10 6, sc12 5, sc13 4, sc17 5, sc18 4 integration tests; 0 failed.
+    - >-
+      PASS (local): cargo test --workspace --no-fail-fast -- 74 test binaries,
+      882 tests passed, 0 failed, exit 0.
+    - >-
+      PASS (local): cargo clippy --workspace --all-targets -- -D warnings, exit 0.
+    - >-
+      PASS (local): cargo fmt --all -- --check, exit 0.
+    - >-
+      PASS (local, mutation check): forcing ProjectionGateReason::Stale to Fresh
+      makes stale_projection_blocks_read fail.
+    - >-
+      PASS (local, mutation check): disabling the restore watermark comparison
+      makes pre_fence_backup_cannot_resurrect_forgotten_data and
+      rejected_restore_leaves_live_database_unchanged fail.
+    - >-
+      NOT_RECORDED: exact-Head GitHub Actions results, independent review and
+      Owner acceptance.
