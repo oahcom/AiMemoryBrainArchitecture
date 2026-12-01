@@ -16,6 +16,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Mutex;
 
+mod scope_binding;
+
+pub use scope_binding::{
+    BindingError, RequiredDimensions, ScopeBinding, ScopeBindingBuilder, ScopeBindingFingerprint,
+    ScopeDimension, ENVIRONMENT_DEPENDENT, MAX_SCOPE_DIMENSION_VALUE_LEN,
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
