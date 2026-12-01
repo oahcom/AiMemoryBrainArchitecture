@@ -1,4 +1,4 @@
-work_item_id: AID-2026-500
+work_item_id: AID-2026-504
 title: "Turn Merge group payload dependencies into a hard gate and converge the 23-context snapshot"
 class: GATE/CI/TEST
 risk: R1
@@ -19,13 +19,13 @@ date: "2026-12-01"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "7dd452452b360867f87c2373c2c058f1009c2003"
-tracking_issue: "#1915"
-prompt_id: AID-2026-500-PROMPT
+tracking_issue: "#1917"
+prompt_id: AID-2026-504-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
-prompt_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
-prompt_file_blob_sha: "75cbb11e3c912abc43beaa2141eab80e508d071d"
-prompt_sha256: "727f218c3d650be40d69f2613c5a5c40725f7be0c71f019b39a6fc2d17f97fe5"
+prompt_file: "14-ai-development/work-items/AID-2026-504/prompt-v1.md"
+prompt_file_blob_sha: "a38555199fd4d3e0f1e2b9c66a511b3a5bbcaa01"
+prompt_sha256: "eb2b6528214d87a723e05162675675177336ec406dad5da449a6835239225239"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -34,18 +34,18 @@ scope:
     repository's recorded required-context snapshot, governance declaration,
     and protection-fingerprint context inventory with the 23 contexts required
     by the platform on main.
-  issue: "#1915"
+  issue: "#1917"
   issue_refs:
-    - "#1915"
+    - "#1917"
   in_scope:
     - ".github/workflows/merge-group-payload-dependencies.yml"
     - "scripts/ci/config/main-required-contexts.json"
     - "14-ai-development/PR-GOVERNANCE-001.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
     - "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    - "14-ai-development/work-items/AID-2026-500/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-504/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-504/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-504/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Do not write branch protection or rulesets."
@@ -93,11 +93,11 @@ evidence:
     this work item.
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-500/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-504/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-504/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-504/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -115,11 +115,11 @@ documentation:
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
-      - "#1915"
+      - "#1917"
     implementing_ai_session: "6b0e4a59-95c0-83ec-8e76-937c10d0fdb4"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-500/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
-    executed_prompt_sha256: "727f218c3d650be40d69f2613c5a5c40725f7be0c71f019b39a6fc2d17f97fe5"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-504/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-504/prompt-v1.md"
+    executed_prompt_sha256: "eb2b6528214d87a723e05162675675177336ec406dad5da449a6835239225239"
     executed_prompt_bytes: 6583
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
@@ -151,9 +151,9 @@ implementation:
     - "14-ai-development/PR-GOVERNANCE-001.md"
     - "scripts/ci/baselines/protection-fingerprint.json"
     - "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    - "14-ai-development/work-items/AID-2026-500/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-500/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-500/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-504/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-504/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-504/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Fixture workflow containing PR_BODY: ${{ github.event.pull_request.body }} -> detector exit 1"
