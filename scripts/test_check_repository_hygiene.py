@@ -447,7 +447,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             "  required: true\n"
             "  status: APPROVED\n"
             "  implementation_identity: NOT_AVAILABLE\n"
-            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_ASSIGNED\n"
             "  evidence_refs: []\n"
             "  blocker_reason: null\n"
             "  exception_ref: null\n"
