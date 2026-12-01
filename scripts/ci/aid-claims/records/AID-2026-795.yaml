@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-795
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2028
+  source_branch: docs/2026-12-01-aid795-storage-consistency-evidence-packages
+  created_at: "2026-12-01T13:12:13Z"
+  expires_at: "2026-12-15T13:12:13Z"
+  nonce: "3b76ad9e8678a0c8b8d93400d6d9e497"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-795/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-795
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
