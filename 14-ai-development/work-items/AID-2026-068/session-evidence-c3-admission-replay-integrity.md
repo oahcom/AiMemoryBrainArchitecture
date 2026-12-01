@@ -46,6 +46,11 @@ document_metadata:
 
 # Session Evidence — Admission Replay Integrity
 
+## Session role
+
+Implementer session in the `c3` lane: it produced the admission replay-integrity
+patch, its integration tests, the AID-2026-068 scope extension, and this carrier.
+
 ## Identity
 
 - Work item: `AID-2026-068`
@@ -54,6 +59,22 @@ document_metadata:
 - Branch: `c3/p1-admission-replay-integrity`
 - ChatGPT conversation: `6b0eae00-bbf0-83ec-8aac-931d830bebfa`
 - Provenance: `NOT_VERIFIED`
+
+## Actual AI input
+
+NOT_AVAILABLE
+The executed prompt was delivered to the ChatGPT session from this lane's local
+scratch directory and is not committed. The manifest records the digest and byte
+count of the prompt bytes that produced this document's source reply; because
+those bytes are absent from the tree, the entry declares
+`executed_prompt_provenance: NOT_VERIFIED` and the gate cannot verify them. The
+earlier turns of the same conversation are not committed either.
+
+## AI-visible output
+
+NOT_AVAILABLE
+The session reply was captured to a local reply file outside the repository.
+This document is the committed excerpt of that reply, not its full bytes.
 
 ## Change boundary
 
