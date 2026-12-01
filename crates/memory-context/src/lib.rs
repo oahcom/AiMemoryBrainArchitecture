@@ -1529,12 +1529,62 @@ pub fn select_within_budget(
     })
 }
 
-pub fn build_context(
+/// One dropped candidate and the remaining budget gap associated with it.
+///
+/// `required_bytes` is the candidate's complete rendered UTF-8 byte length.
+/// `available_bytes` and `available_entries` describe the remaining capacity
+/// after selection. `missing_bytes` and `missing_entries` report the
+/// corresponding positive shortfall for `BudgetInsufficient`; they are zero
+/// for `ZeroMarginalGain`.
+///
+/// This makes budget omissions inspectable alongside the exact drop reason,
+/// as required by context-budget-and-sufficiency.md:79 and :120.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContextOmission {
+    pub entry_id: OpaqueId,
+    pub reason: SelectionDropReason,
+    pub required_entries: usize,
+    pub available_entries: usize,
+    pub required_bytes: usize,
+    pub available_bytes: usize,
+    pub missing_entries: usize,
+    pub missing_bytes: usize,
+}
+
+/// Snapshot construction result with the selection evidence retained.
+///
+/// `dropped`, `omissions`, `coverage`, and `budget_usage` are populated only
+/// when the input exceeded an entry-count or rendered-byte budget and
+/// `select_within_budget` was run. When no selection was necessary, the
+/// vectors are empty and the coverage and usage counters are zero. Callers
+/// can use these fields to report exact omissions and uncovered requirements,
+/// consistent with context-budget-and-sufficiency.md:79 and :120.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContextBuildOutcome {
+    pub snapshot: ContextSnapshot,
+    pub dropped: Vec<DroppedCandidate>,
+    pub omissions: Vec<ContextOmission>,
+    pub coverage: SelectionCoverage,
+    pub budget_usage: SelectionBudgetUsage,
+}
+
+/// Builds a snapshot while retaining the deterministic selector's omissions.
+///
+/// Unlike `build_context`, this entry point returns the selection evidence:
+/// dropped entry IDs and reasons, per-omission byte/entry gaps, uncovered
+/// coverage units, and actual budget usage. Over-budget input is still
+/// reduced by `select_within_budget`; it is not rejected merely for exceeding
+/// a budget. If no complete candidate can fit, the existing
+/// `ContextError::ByteBudgetExceeded` is returned.
+///
+/// The omission and uncovered-unit data supports the exact-gap reporting
+/// contract in context-budget-and-sufficiency.md:79 and :120.
+pub fn build_context_with_selection(
     identity: ContextIdentity,
     context_version: u64,
     budget: ContextBudget,
-    mut candidates: Vec<ContextCandidate>,
-) -> Result<ContextSnapshot, ContextError> {
+    candidates: Vec<ContextCandidate>,
+) -> Result<ContextBuildOutcome, ContextError> {
     identity.validate()?;
     budget.validate()?;
     if context_version == 0 {
@@ -1572,9 +1622,74 @@ pub fn build_context(
         .map(|candidate| candidate.rendered_content.len())
         .min();
 
-    if candidates.len() > budget.max_entries || exceeds_byte_budget {
-        candidates = select_within_budget(&identity, &budget, candidates)?.selected;
-    }
+    let must_select = candidates.len() > budget.max_entries || exceeds_byte_budget;
+
+    let (
+        mut candidates,
+        dropped,
+        omissions,
+        coverage,
+        budget_usage,
+    ) = if must_select {
+        let outcome = select_within_budget(&identity, &budget, candidates)?;
+        let available_bytes = budget
+            .max_rendered_bytes
+            .saturating_sub(outcome.budget_usage.rendered_bytes);
+        let available_entries = budget
+            .max_entries
+            .saturating_sub(outcome.budget_usage.entries);
+
+        let omissions = outcome
+            .dropped
+            .iter()
+            .map(|dropped| {
+                let required_bytes = dropped.candidate.rendered_content.len();
+                let is_budget_drop = dropped.reason == SelectionDropReason::BudgetInsufficient;
+
+                ContextOmission {
+                    entry_id: dropped.candidate.entry_id.clone(),
+                    reason: dropped.reason,
+                    required_entries: 1,
+                    available_entries,
+                    required_bytes,
+                    available_bytes,
+                    missing_entries: if is_budget_drop && available_entries == 0 {
+                        1
+                    } else {
+                        0
+                    },
+                    missing_bytes: if is_budget_drop {
+                        required_bytes.saturating_sub(available_bytes)
+                    } else {
+                        0
+                    },
+                }
+            })
+            .collect();
+
+        (
+            outcome.selected,
+            outcome.dropped,
+            omissions,
+            outcome.coverage,
+            outcome.budget_usage,
+        )
+    } else {
+        (
+            candidates,
+            Vec::new(),
+            Vec::new(),
+            SelectionCoverage {
+                total_units: 0,
+                covered_units: 0,
+                uncovered_units: 0,
+            },
+            SelectionBudgetUsage {
+                entries: 0,
+                rendered_bytes: 0,
+            },
+        )
+    };
 
     // An empty selection is a byte-budget failure only when no complete
     // candidate can fit. An empty selection caused by zero marginal coverage
@@ -1643,14 +1758,38 @@ pub fn build_context(
         rendered_bytes
     );
 
-    Ok(ContextSnapshot {
+    let snapshot = ContextSnapshot {
         identity,
         context_version,
         entries,
         tombstones: Vec::new(),
         operation_records: Vec::new(),
         rendered_bytes,
+    };
+
+    Ok(ContextBuildOutcome {
+        snapshot,
+        dropped,
+        omissions,
+        coverage,
+        budget_usage,
     })
+}
+
+/// Builds a snapshot using deterministic budget selection when necessary.
+///
+/// This compatibility entry point preserves the original signature and
+/// snapshot-only return value. Call `build_context_with_selection` when the
+/// caller must report dropped candidates, budget gaps, or uncovered coverage
+/// units, as required by context-budget-and-sufficiency.md:79 and :120.
+pub fn build_context(
+    identity: ContextIdentity,
+    context_version: u64,
+    budget: ContextBudget,
+    candidates: Vec<ContextCandidate>,
+) -> Result<ContextSnapshot, ContextError> {
+    build_context_with_selection(identity, context_version, budget, candidates)
+        .map(|outcome| outcome.snapshot)
 }
 
 pub fn prepare_delivery_intent(
