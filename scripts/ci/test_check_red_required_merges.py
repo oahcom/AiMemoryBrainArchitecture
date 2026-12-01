@@ -141,6 +141,13 @@ class CheckRunParsingTests(unittest.TestCase):
         with self.assertRaises(detector.Incomplete):
             detector.CheckRun.from_api(item)
 
+    def test_parse_preserves_output_summary_marker(self):
+        summary = "AI-GATE-INPUT-SHA256: " + "a" * 64
+        run = detector.CheckRun.from_api(
+            api_run(10, name="Session Evidence", output_summary=summary)
+        )
+        self.assertEqual(run.output_summary, summary)
+        self.assertEqual(detector.input_identity(run), "a" * 64)
 
 class LatestRunSelectionTests(unittest.TestCase):
     def setUp(self):
@@ -621,6 +628,39 @@ class SupersessionTests(unittest.TestCase):
         self.assertEqual(events[0].later_input_identity, "UNAVAILABLE")
         self.assertFalse(events[0].same_verified_input)
 
+    def test_success_supersedes_failure_for_same_verified_input(self):
+        marker = "AI-GATE-INPUT-SHA256: " + self.INPUT_A
+        runs = [
+            api_run(10, name="Session Evidence", conclusion="failure",
+                    output_summary=marker),
+            api_run(11, name="Session Evidence", conclusion="success",
+                    output_summary=marker),
+        ]
+        events = self.collect(runs, contexts=["Session Evidence"])
+        self.assertEqual(len(events), 1)
+        self.assertTrue(events[0].same_verified_input)
+
+    def test_success_does_not_supersede_failure_for_different_input(self):
+        runs = [
+            api_run(10, name="Session Evidence", conclusion="failure",
+                    output_summary="AI-GATE-INPUT-SHA256: " + self.INPUT_A),
+            api_run(11, name="Session Evidence", conclusion="success",
+                    output_summary="AI-GATE-INPUT-SHA256: " + self.INPUT_B),
+        ]
+        events = self.collect(runs, contexts=["Session Evidence"])
+        self.assertEqual(len(events), 1)
+        self.assertFalse(events[0].same_verified_input)
+
+    def test_historical_runs_without_input_marker_do_not_supersede(self):
+        runs = [
+            api_run(10, name="Session Evidence", conclusion="failure"),
+            api_run(11, name="Session Evidence", conclusion="success"),
+        ]
+        events = self.collect(runs, contexts=["Session Evidence"])
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].earlier_input_identity, "UNAVAILABLE")
+        self.assertEqual(events[0].later_input_identity, "UNAVAILABLE")
+        self.assertFalse(events[0].same_verified_input)
 
 class PaginationTests(unittest.TestCase):
     def api(self):

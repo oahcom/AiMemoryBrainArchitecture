@@ -1236,6 +1236,24 @@ YES
             output,
         )
 
+    def test_work_item_id_none_with_no_related_issues_fails(self):
+        body = """- Work Item ID: NONE
+- Related issue(s): NONE
+- AI-assisted work: NO
+- Session evidence reference(s): N/A
+
+| Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
+| --- | --- | --- |
+"""
+        world = make_valid_world(pr_body=body)
+        self.install_world(world)
+        result, output = self.capture_validator()
+        self.assertEqual(result, 1, output)
+        self.assertIn(
+            "Work Item ID NONE requires at least one related Issue",
+            output,
+        )
+
     def test_work_item_id_none_with_ai_assisted_work_yes_fails(self):
         # NONE must not become an escape hatch from the manifest: a YES
         # declaration owes a canonical session_evidence entry, and the

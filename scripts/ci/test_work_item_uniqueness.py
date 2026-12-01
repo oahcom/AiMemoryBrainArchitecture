@@ -24,8 +24,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
+import contextlib
+import io
 from pathlib import Path
 
+import check_work_item_uniqueness as checker
 from check_work_item_uniqueness import a_claim_authorises
 
 SCRIPT = Path(__file__).with_name("check_work_item_uniqueness.py")
@@ -169,6 +173,92 @@ def invoke(
     extra: list[str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     return run_checker(SCRIPT, repo, base, head, extra=extra)
+
+
+def check_with_authority(
+    repo: Path,
+    base: str,
+    head: str,
+    *,
+    a_records: dict | None = None,
+    a_claims: dict | None = None,
+    claims: list | None = None,
+    maintenance_authorized: bool = False,
+) -> tuple[int, str]:
+    """Run the authoritative gate with deterministic allocation evidence."""
+    a_records = a_records or {}
+    a_claims = a_claims or {}
+    claims = claims or []
+    output = io.StringIO()
+
+    previous = Path.cwd()
+    try:
+        import os
+        os.chdir(repo)
+        with (
+            contextlib.redirect_stdout(output),
+            unittest.mock.patch.object(
+                checker, "load_authoritative_registry",
+                return_value=(claims, "test authoritative registry"),
+            ),
+            unittest.mock.patch.object(
+                checker, "list_aid_claim_refs", return_value=a_claims,
+            ),
+            unittest.mock.patch.object(
+                checker, "fetch_aid_claim_refs",
+            ),
+            unittest.mock.patch.object(
+                checker, "list_aid_event_refs", return_value={},
+            ),
+            unittest.mock.patch.object(
+                checker, "fetch_aid_event_refs",
+            ),
+            unittest.mock.patch.object(
+                checker, "read_aid_claim_events",
+                return_value=({}, []),
+            ),
+            unittest.mock.patch.object(
+                checker, "read_aid_claim_records",
+                return_value=(a_records, []),
+            ),
+        ):
+            result = checker.check(
+                base,
+                head,
+                pull_request=42,
+                repository=REPOSITORY,
+                registry_ref="test-registry",
+                remote="origin",
+                maintenance_authorized=maintenance_authorized,
+            )
+    finally:
+        os.chdir(previous)
+
+    return result, output.getvalue()
+
+
+def claimed_record(work_item_id: str, pull_request: int) -> dict:
+    return {
+        "work_item_id": work_item_id,
+        "status": "CLAIMED",
+        "claim": {
+            "pull_request_number": pull_request,
+            "source_branch": "fix/example",
+        },
+    }
+
+
+def allocated_projection(work_item_id: str, sha: str) -> dict:
+    return {
+        "work_item_id": work_item_id,
+        "status": "CLAIMED",
+        "pull_request": 42,
+        "repository": REPOSITORY,
+        "reservation": {
+            "ref": f"refs/heads/aid-claims/{work_item_id}",
+            "ref_commit_sha": sha,
+        },
+    }
 
 
 class WorkItemUniquenessTests(unittest.TestCase):
@@ -1714,6 +1804,125 @@ class BProjectionOwnershipTests(unittest.TestCase):
         for head_ref in (None, ""):
             with self.subTest(head_ref=head_ref):
                 self.assertFalse(self.owns(head_ref=head_ref))
+
+
+class TouchedManifestOwnershipTests(unittest.TestCase):
+    """Ownership is required only for touched existing manifests in PR mode."""
+
+    def make_existing(self, repo: Path) -> tuple[str, str]:
+        base = commit_file(
+            repo, RECORD, record("AID-2026-279"), "existing manifest",
+        )
+        return base, "AID-2026-279"
+
+    def test_non_owner_pr_cannot_modify_shared_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = commit_file(
+                repo, RECORD, record(work_item_id, "changed"), "modify",
+            )
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={work_item_id: claimed_record(work_item_id, 7)},
+                a_claims={work_item_id: "a" * 40},
+            )
+            self.assertEqual(result, 1, output)
+            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+
+    def test_unclaimed_pr_cannot_modify_legacy_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = commit_file(
+                repo, RECORD, record(work_item_id, "changed"), "modify",
+            )
+            result, output = check_with_authority(repo, base, head)
+            self.assertEqual(result, 1, output)
+            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+
+    def test_non_owner_pr_cannot_delete_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = delete_path(repo, RECORD, "delete")
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={work_item_id: claimed_record(work_item_id, 7)},
+                a_claims={work_item_id: "a" * 40},
+            )
+            self.assertEqual(result, 1, output)
+            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+            self.assertIn("action=D", output)
+
+    def test_rename_requires_old_owner_and_new_allocation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, old_id = self.make_existing(repo)
+            new_id = "AID-2026-280"
+            new_path = f"14-ai-development/work-items/{new_id}/manifest.yaml"
+            (repo / new_path).parent.mkdir(parents=True, exist_ok=True)
+            git(repo, "mv", RECORD, new_path)
+            git(repo, "commit", "-m", "rename manifest")
+            head = git(repo, "rev-parse", "HEAD")
+            sha = "b" * 40
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={new_id: claimed_record(new_id, 42)},
+                a_claims={new_id: sha},
+                claims=[allocated_projection(new_id, sha)],
+            )
+            self.assertEqual(result, 1, output)
+            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+            self.assertIn(old_id, output)
+
+    def test_owner_pr_can_modify_its_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = commit_file(
+                repo, RECORD, record(work_item_id, "changed"), "modify",
+            )
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={work_item_id: claimed_record(work_item_id, 42)},
+                a_claims={work_item_id: "a" * 40},
+            )
+            self.assertEqual(result, 0, output)
+
+    def test_owner_pr_can_delete_its_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = delete_path(repo, RECORD, "delete")
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={work_item_id: claimed_record(work_item_id, 42)},
+                a_claims={work_item_id: "a" * 40},
+            )
+            self.assertEqual(result, 0, output)
+
+    def test_trusted_write_maintainer_can_make_existing_manifest_maintenance_edit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, work_item_id = self.make_existing(repo)
+            head = commit_file(
+                repo, RECORD, record(work_item_id, "maintenance"), "maintain",
+            )
+            result, output = check_with_authority(
+                repo, base, head,
+                a_records={work_item_id: claimed_record(work_item_id, 7)},
+                a_claims={work_item_id: "a" * 40},
+                maintenance_authorized=True,
+            )
+            self.assertEqual(result, 0, output)
+
+    def test_unchanged_manifest_does_not_require_ownership_check(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            base, _ = self.make_existing(repo)
+            result, output = check_with_authority(repo, base, base)
+            self.assertEqual(result, 0, output)
 
 
 if __name__ == "__main__":
