@@ -46,9 +46,9 @@ document_metadata:
 
 - Work Item ID: AID-2026-561
 - Repository: oahcom/AiMemoryBrainArchitecture
-- PR: PR_NUMBER
-- Base: 224630c3 (abbreviated; full SHA pending verification)
-- Head: HEAD_SHA
+- PR: 1948
+- Base: 224630c34c334beae3882bd6ff9f2ee85c3e0fda
+- Head: the head SHA of pull request 1948 at review time; this file is committed on that branch
 - Owner: I
 - Authority: Advisory
 
