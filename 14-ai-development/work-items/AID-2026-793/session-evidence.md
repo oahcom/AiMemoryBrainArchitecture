@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-792 Session Evidence
+# AID-2026-793 Session Evidence
 
 ## Session role / use case
 
@@ -36,7 +36,7 @@ not independently verified.
 
 The task snapshot is recorded at:
 
-`14-ai-development/work-items/AID-2026-792/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-793/prompt-v1.md`
 
 The authorized task required, for
 `crates/memory-event-store-sqlite/src/forget_fence.rs`:

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-792
+work_item_id: AID-2026-793
 title: "Make D the sole issuer of the SQLite ForgetFence sequence"
 class: CODE/ARCH
 risk: R2
@@ -30,7 +30,7 @@ scope:
     - "crates/memory-event-store-sqlite/src/forget_fence.rs"
     - "crates/memory-event-store-sqlite/tests/forget_fence.rs"
     - "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
-    - "14-ai-development/work-items/AID-2026-792/"
+    - "14-ai-development/work-items/AID-2026-793/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing crates/memory-event-store-sqlite/src/authoritative_fence.rs."
@@ -56,7 +56,7 @@ scope:
       open_existing and restore MUST fail closed on an unmigrated legacy
       database.
 
-evidence: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-793/session-evidence.md"
 
 documentation:
   - path: "crates/memory-event-store-sqlite/src/forget_fence.rs"
@@ -65,7 +65,7 @@ documentation:
     relationship: evidence
   - path: "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
     relationship: reference
 
 session_evidence:
@@ -73,16 +73,16 @@ session_evidence:
     issue_refs:
       - "#481"
     implementing_ai_session: "6b0ead69-9aac-83ec-98c8-e26d1acc5f17"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
-    executed_prompt_sha256: 5f967decb0451c9e8ded9a7c7d0ba4ec961bf70949cccd6cd57752488f6e8404
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+    executed_prompt_sha256: b38f1ee0199b08373cc6e1f49b5a5b74768c7edeab87de46c648563f953c6f22
     executed_prompt_bytes: 2029
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-792/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-793/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
-prompt_sha256: 5f967decb0451c9e8ded9a7c7d0ba4ec961bf70949cccd6cd57752488f6e8404
-prompt_file_blob_sha: fe34eff443fbac52395fd9d39df24b2938b11888
+prompt_file: "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+prompt_sha256: b38f1ee0199b08373cc6e1f49b5a5b74768c7edeab87de46c648563f953c6f22
+prompt_file_blob_sha: 378da1a5f6ecd6dea40cd6036aa611b241dd6ca1
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -108,9 +108,9 @@ implementation:
     - "crates/memory-event-store-sqlite/src/forget_fence.rs"
     - "crates/memory-event-store-sqlite/tests/forget_fence.rs"
     - "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
-    - "14-ai-development/work-items/AID-2026-792/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-792/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-792/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-793/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-793/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-793/manifest.yaml"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: cargo test -p memory-event-store-sqlite (lib 35 passed incl. 4 new forget_fence tests; integration 5 + 2 + 6 passed)."
