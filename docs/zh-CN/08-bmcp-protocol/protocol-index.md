@@ -198,19 +198,32 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
+**状态：DECIDED。** BMCP 1.2.17 是 Phase 1 唯一权威协议基线。本裁决确立 Phase 1 协议基线，不代表生产就绪或实现符合性已经验证。
 
 本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
-### 候选基线提案
+### Phase 1 DECIDED 基线
 
-拟议候选基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。其最高已观察版本号仅表示工件版本顺序，不代表规范权威性或生产就绪状态。
+`bmcp.coc-jf10-unified-1.2.17.schema.json`：DECIDED；Phase 1 唯一权威 BMCP 协议基线。超出 BMCP 1.2.17 的版本及特性统一标记为 `CANDIDATE (Phase-2)` 演进项，不构成 Phase 1 阻塞要求。
+
+### Phase 1 协议基线
+
+| 协议版本 | 状态 | 阶段 | 权威依据 |
+|---|---|---|---|
+| BMCP 1.2.17 | DECIDED | Phase 1 | Architecture Owner 裁决 |
+| BMCP 1.3.0 | CANDIDATE | Phase 2 | 延后的协议演进 |
+
+BMCP 1.2.17 是 Phase 1 唯一已决议的协议基线。所有 Phase 1 要求和一致性检查 MUST 使用 BMCP 1.2.17 作为协议版本权威依据。
+
+BMCP 1.3.0 及其版本专属功能属于 Phase 2 演进候选项。它们 MUST NOT 被视为 Phase 1 前置条件，MUST NOT 阻塞 Phase 1 冻结，也 MUST NOT 覆盖 BMCP 1.2.17 基线。
+
+不得仅因为某项 Phase 2 功能已经具有 schema、validator、参考实现或测试工件，就将其表示为 Phase 1 要求。
 
 ### 生命周期处置提案
 
 - `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅为拟议候选基线；在获得上述批准之前，规范当前版本状态仍未声明。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：DECIDED；Phase 1 唯一权威 BMCP 协议基线。
 
 ### 等价性要求
 

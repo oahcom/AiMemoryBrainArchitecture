@@ -198,19 +198,32 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 ## BMCP Schema Consolidation & Canonical Baseline
 
-**Status: CANDIDATE — PENDING H OWNER & ARCHITECTURE OWNER RATIFICATION.** This section is a proposal only and does not establish an approved protocol decision, canonical baseline, supersession, or archival decision.
+**Status: DECIDED.** BMCP 1.2.17 is the sole DECIDED protocol baseline for Phase 1. This decision establishes the Phase 1 protocol baseline and does not claim production readiness.
 
 The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
 
-### Proposed Candidate Baseline
+### Phase 1 DECIDED Baseline
 
-Proposed candidate baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number establishes artifact ordering only, not canonical authority or production readiness.
+`bmcp.coc-jf10-unified-1.2.17.schema.json`: DECIDED; sole authoritative Phase 1 BMCP protocol baseline. Versions and features beyond BMCP 1.2.17 are `CANDIDATE (Phase-2)` evolution items and are not Phase 1 blocking requirements.
+
+### Phase 1 Protocol Baseline
+
+| Protocol version | Status | Phase | Authority |
+|---|---|---|---|
+| BMCP 1.2.17 | DECIDED | Phase 1 | Architecture Owner ruling |
+| BMCP 1.3.0 | CANDIDATE | Phase 2 | Deferred protocol evolution |
+
+BMCP 1.2.17 is the sole DECIDED protocol baseline for Phase 1. All Phase 1 requirements and conformance checks MUST use BMCP 1.2.17 as their protocol-version authority.
+
+BMCP 1.3.0 and its version-specific features are Phase 2 evolution candidates. They MUST NOT be treated as Phase 1 prerequisites, MUST NOT block Phase 1 freeze, and MUST NOT override the BMCP 1.2.17 baseline.
+
+A Phase 2 feature MUST NOT be represented as a Phase 1 requirement solely because its schema, validator, reference implementation, or test artifact already exists.
 
 ### Proposed Lifecycle Dispositions
 
 - `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval by both the H Owner and Architecture Owner is recorded.
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval by both the H Owner and Architecture Owner is recorded.
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`: proposed candidate baseline only; canonical-current status remains undeclared pending the same approvals.
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`: DECIDED; sole authoritative Phase 1 BMCP protocol baseline.
 
 ### Equivalence Requirements
 

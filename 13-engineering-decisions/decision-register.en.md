@@ -57,18 +57,18 @@ Decision owner: B.
 
 | ID | Status | Decision owner | Evidence anchor | This PR |
 |---|---|---|---|---|
-| B-DEC-001 | DECIDED (semantic principle); CANDIDATE (implementation ID algorithm) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23` | INDEX_ONLY |
-| B-DEC-002 | CANDIDATE | B | B Phase 3.6 typed identity Blob `0a6b78a842e550b58533b797cdfcd2d954ed6826`; I identity trust Blob `0cbf6bb7480db873790c454817593a9b1c5548ba` | INDEX_ONLY |
-| B-DEC-003 | DECIDED | B | Lifecycle Blob `81c48c928cb5f9c76ca29d493fbd9479079e62f7`; epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY |
-| B-DEC-004 | BLOCKED | B | Overview Blob `4d1debc0ec19b3917f9e76d04bb66da4df4cd346`; bilingual guide Blobs `a9f53a453aec25c47c58c4aea75adc43c83028d3` and `8a19cebacf5aefb0aded5fdbfeaff406291a5cf1`; A PR #53 | INDEX_ONLY |
-| B-DEC-005 | DECIDED (semantic distinctions); OPEN (identity granularity) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23`; provenance Blob `e762f84c59f69de7a44baad2123aed46e1ffea16` | INDEX_ONLY |
-| B-DEC-006 | CANDIDATE | B | Epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY |
-| B-DEC-007 | RECOMMENDED | B | Domain decision record, B-DEC-007; Martin Fowler Event Sourcing; Temporal Event History | INDEX_ONLY |
-| B-DEC-008 | RECOMMENDED | B | Domain decision record, B-DEC-008; W3C RDF 1.1, OWL 2, PROV-O | INDEX_ONLY |
-| B-DEC-009 | DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract) | B | G Applied Blob `aa3afa73d8a76cc6f025839c52bfbff6a983046`; C Final Request Blob `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b`; H capability Blob `74be8374a67da385a5f0f8e34c7aef2b38b72bcf`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY |
-| B-DEC-010 | DECIDED (semantic split); OPEN (global completion and physical proof) | B | D Forget Blob `1f0391bc49d007c44ec74165bd33d37412cc7990`; I Global Forget Blob `9100061fa986fb6676656169de3fcf9fc1c72664`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY |
-| B-DEC-011 | DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence) | B | B review Blob `e2bc4c8dde9706bfbe443269b702f1b5aa6965f6`; E review Blob `19d708bc29b6115d7bccb7d320781f452ee28b78`; Storage v3.2.11 manifest Blob `54a4f0dab7ab24f1f6fb01f8cc5c7da292f02c57` | INDEX_ONLY |
-| B-DEC-012 | CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress) | B | C review Blob `8fd6052cabf58a78962cc2e776398b2a40604bcd`; H correction Blob `4ba7e1699215d02224f805a15484b1da2e40c03f`; I review Blob `b6d1ea45825a1c2090abfba42474814f02f073a3`; A blocking review Blob `e12cd7b5c79e2234178014243fd51f2e7d51272e` | INDEX_ONLY |
+| B-DEC-001 | DECIDED (semantic principle); CANDIDATE (implementation ID algorithm) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-002 | CANDIDATE | B | B Phase 3.6 typed identity Blob `0a6b78a842e550b58533b797cdfcd2d954ed6826`; I identity trust Blob `0cbf6bb7480db873790c454817593a9b1c5548ba` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-003 | DECIDED | B | Lifecycle Blob `81c48c928cb5f9c76ca29d493fbd9479079e62f7`; epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-004 | BLOCKED | B | Overview Blob `4d1debc0ec19b3917f9e76d04bb66da4df4cd346`; bilingual guide Blobs `a9f53a453aec25c47c58c4aea75adc43c83028d3` and `8a19cebacf5aefb0aded5fdbfeaff406291a5cf1`; A PR #53 | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-005 | DECIDED (semantic distinctions); OPEN (identity granularity) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23`; provenance Blob `e762f84c59f69de7a44baad2123aed46e1ffea16` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-006 | CANDIDATE | B | Epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-007 | RECOMMENDED | B | Domain decision record, B-DEC-007; Martin Fowler Event Sourcing; Temporal Event History | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-008 | RECOMMENDED | B | Domain decision record, B-DEC-008; W3C RDF 1.1, OWL 2, PROV-O | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-009 | DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract) | B | G Applied Blob `aa3afa73d8a76cc6f025839c52bfbff6a983046`; C Final Request Blob `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b`; H capability Blob `74be8374a67da385a5f0f8e34c7aef2b38b72bcf`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-010 | DECIDED (semantic split); OPEN (global completion and physical proof) | B | D Forget Blob `1f0391bc49d007c44ec74165bd33d37412cc7990`; I Global Forget Blob `9100061fa986fb6676656169de3fcf9fc1c72664`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-011 | DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence) | B | B review Blob `e2bc4c8dde9706bfbe443269b702f1b5aa6965f6`; E review Blob `19d708bc29b6115d7bccb7d320781f452ee28b78`; Storage v3.2.11 manifest Blob `54a4f0dab7ab24f1f6fb01f8cc5c7da292f02c57` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| B-DEC-012 | CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress) | B | C review Blob `8fd6052cabf58a78962cc2e776398b2a40604bcd`; H correction Blob `4ba7e1699215d02224f805a15484b1da2e40c03f`; I review Blob `b6d1ea45825a1c2090abfba42474814f02f073a3`; A blocking review Blob `e12cd7b5c79e2234178014243fd51f2e7d51272e` | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
 
 ### 2.1 Qualifications
 
@@ -143,7 +143,7 @@ Source:
 
 | ID | Status | Decision owner | Evidence anchor | This PR |
 |---|---|---|---|---|
-| B-ADR-FACT-CLAIM-001 | BLOCKED | B / Architecture Governance approval required | ADR sections 1–11; B Owner evidence in §11.1; bilingual domain guides; A PR #53 | INDEX_ONLY |
+| B-ADR-FACT-CLAIM-001 | BLOCKED | B / Architecture Governance approval required | ADR sections 1–11; B Owner evidence in §11.1; bilingual domain guides; A PR #53 | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
 
 Recorded source status:
 
@@ -179,12 +179,12 @@ Decision owner: C.
 
 | ID | Status | Decision owner | Evidence anchor | This PR |
 |---|---|---|---|---|
-| C-DEC-001 | DECIDED | C | Agent integration decision record; current C overview and responsibility matrix | INDEX_ONLY |
-| C-DEC-002 | DECIDED (boundary principle); OPEN (exact pipeline) | C | Agent integration decision record; B epistemic distinctions and C boundary | INDEX_ONLY |
-| C-DEC-003 | CANDIDATE | C | Historical C Phase 3.8.4; five Provider Handoff outcomes | INDEX_ONLY |
-| C-DEC-004 | CANDIDATE | C | Agent integration decision record; layered Provider Capability Registry proposal | INDEX_ONLY |
-| C-DEC-005 | CANDIDATE | C | Agent integration decision record; A topology approval remains open | INDEX_ONLY |
-| C-DEC-006 | CANDIDATE | C | Agent integration decision record; W3C Trace Context and I audit authority boundary | INDEX_ONLY |
+| C-DEC-001 | DECIDED | C | Agent integration decision record; current C overview and responsibility matrix | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| C-DEC-002 | DECIDED (boundary principle); OPEN (exact pipeline) | C | Agent integration decision record; B epistemic distinctions and C boundary | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| C-DEC-003 | CANDIDATE | C | Historical C Phase 3.8.4; five Provider Handoff outcomes | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| C-DEC-004 | CANDIDATE | C | Agent integration decision record; layered Provider Capability Registry proposal | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| C-DEC-005 | CANDIDATE | C | Agent integration decision record; A topology approval remains open | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| C-DEC-006 | CANDIDATE | C | Agent integration decision record; W3C Trace Context and I audit authority boundary | INDEX_ONLY; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
 
 ### 4.1 Qualifications
 
@@ -228,10 +228,10 @@ They are not modified by this PR.
 
 | ID | Status | Decision owner | Evidence anchor | This PR |
 |---|---|---|---|---|
-| ADR-RUN-001 | CANDIDATE (PROPOSED; decision pending) | A; I/security; pilot Owner | `14-ai-development/adr/ADR-RUN-001-durable-store-and-transaction-boundaries.md` | OUT_OF_SCOPE |
-| ADR-RUN-002 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner | `14-ai-development/adr/ADR-RUN-002-github-app-webhook-security-and-secrets.md` | OUT_OF_SCOPE |
-| ADR-RUN-003 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner; Testing/Quality | `14-ai-development/adr/ADR-RUN-003-owner-worker-isolation-and-execution-boundary.md` | OUT_OF_SCOPE |
-| ADR-RUN-004 | CANDIDATE (DRAFT; no independent Owner approval recorded) | No independent Owner approval recorded; delegated operator recorded the draft | `14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md`; `ADR-RUN-004-typed-engineering-memory.en.md` | OUT_OF_SCOPE |
+| ADR-RUN-001 | CANDIDATE (PROPOSED; decision pending) | A; I/security; pilot Owner | `14-ai-development/adr/ADR-RUN-001-durable-store-and-transaction-boundaries.md` | OUT_OF_SCOPE; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| ADR-RUN-002 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner | `14-ai-development/adr/ADR-RUN-002-github-app-webhook-security-and-secrets.md` | OUT_OF_SCOPE; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| ADR-RUN-003 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner; Testing/Quality | `14-ai-development/adr/ADR-RUN-003-owner-worker-isolation-and-execution-boundary.md` | OUT_OF_SCOPE; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
+| ADR-RUN-004 | CANDIDATE (DRAFT; no independent Owner approval recorded) | No independent Owner approval recorded; delegated operator recorded the draft | `14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md`; `ADR-RUN-004-typed-engineering-memory.en.md` | OUT_OF_SCOPE; UNCHANGED (reason: not addressed by the 2026-12-01 Owner ruling) |
 
 ### 5.1 Original status preservation
 
@@ -287,3 +287,15 @@ Future changes to this register must:
 5. Record supersession at the narrowest applicable scope.
 6. Never interpret a research-package merge as decision approval.
 7. Never infer an owner decision from silence or implementation activity.
+
+## 8. A Architecture Decisions (Owner ruling 2026-12-01)
+
+| ID | Status | Decision owner | Evidence anchor | This PR |
+|---|---|---|---|---|
+| A-RULING-001 | DECIDED | Architecture Owner | Owner Architecture Ruling 2026-12-01 ruling 1; retain all 13 physical crates and organize them under four logical architecture pillars (brain-ingress, brain-storage, brain-context, brain-adapter-sdk); brain-cli is the vertical-slice assembly entry carrying E2E-VS-01 | DECIDED |
+| A-RULING-002 | DECIDED | Architecture Owner | Owner Architecture Ruling 2026-12-01 ruling 2; BMCP 1.2.17 is the sole DECIDED protocol baseline for Phase 1. BMCP 1.3.0 is a Phase 2 evolution candidate and is not a prerequisite for Phase 1 freeze. | DECIDED |
+
+These two entries record the 2026-12-01 Owner ruling. Every other entry keeps its
+recorded status and is annotated `UNCHANGED (reason: ...)` in its row.
+
+This register remains an index and does not replace any source record.

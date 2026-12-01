@@ -47,35 +47,35 @@ document_metadata:
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | 语义原则已经决定；具体实现 ID 算法仍为候选。 | `INDEX_ONLY` |
-| B-DEC-002 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚未形成可视为已采纳的最终结论。 | `INDEX_ONLY` |
-| B-DEC-003 | `DECIDED` | B | 该记录所明确限定的决策范围内已形成决定。 | `INDEX_ONLY` |
-| B-DEC-004 | `BLOCKED` | B | 相关事项仍受前置条件限制，不能视为已完成决定或实施批准。 | `INDEX_ONLY` |
-| B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | Source、Evidence 与 Provenance 的语义区分已经决定；每条 Source/Provenance 边的独立身份粒度仍未解决。 | `INDEX_ONLY` |
-| B-DEC-006 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚待进一步验证或评审。 | `INDEX_ONLY` |
-| B-DEC-007 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
-| B-DEC-008 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
-| B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | 语义区分已经决定；精确的 Applied/JF-10 契约仍受阻塞。 | `INDEX_ONLY` |
-| B-DEC-010 | `DECIDED (semantic split); OPEN (global completion and physical proof)` | B | Forget、Forgotten、Deleted 与 Purged 的语义区分已经决定；全局完成状态及物理清除证据仍未解决。 | `INDEX_ONLY` |
-| B-DEC-011 | `DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence)` | B | B 委派的 L1/L2 语义边界已经决定；联合 Storage 接受、重新进行 A 评审及 L4 证据仍是阻塞条件。 | `INDEX_ONLY` |
-| B-DEC-012 | `CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress)` | B | 语义边界仍处于候选/建议状态；生产级密码学、信任与入口条件仍受阻塞。 | `INDEX_ONLY` |
+| B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | 语义原则已经决定；具体实现 ID 算法仍为候选。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-002 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚未形成可视为已采纳的最终结论。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-003 | `DECIDED` | B | 该记录所明确限定的决策范围内已形成决定。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-004 | `BLOCKED` | B | 相关事项仍受前置条件限制，不能视为已完成决定或实施批准。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | Source、Evidence 与 Provenance 的语义区分已经决定；每条 Source/Provenance 边的独立身份粒度仍未解决。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-006 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚待进一步验证或评审。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-007 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-008 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | 语义区分已经决定；精确的 Applied/JF-10 契约仍受阻塞。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-010 | `DECIDED (semantic split); OPEN (global completion and physical proof)` | B | Forget、Forgotten、Deleted 与 Purged 的语义区分已经决定；全局完成状态及物理清除证据仍未解决。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-011 | `DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence)` | B | B 委派的 L1/L2 语义边界已经决定；联合 Storage 接受、重新进行 A 评审及 L4 证据仍是阻塞条件。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| B-DEC-012 | `CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress)` | B | 语义边界仍处于候选/建议状态；生产级密码学、信任与入口条件仍受阻塞。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
 
 ## 4. B 类 Fact/Claim 身份记录
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim 身份记录。Option A 仍是候选方案，尚未成为已决定、已接受或已冻结的模式。C2/Option B 不再作为当前 B 优先候选；该记录不构成对其正式取代关系的新增裁决。 | `INDEX_ONLY` |
+| B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim 身份记录。Option A 仍是候选方案，尚未成为已决定、已接受或已冻结的模式。C2/Option B 不再作为当前 B 优先候选；该记录不构成对其正式取代关系的新增裁决。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
 
 ## 5. C 类决策记录
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 权限边界之外。 | `INDEX_ONLY` |
-| C-DEC-002 | `DECIDED (boundary principle); OPEN (exact pipeline)` | C | 边界原则已经决定；精确处理流水线仍未解决。 | `INDEX_ONLY` |
-| C-DEC-003 | `CANDIDATE` | C | 模型输出应被视为不可信输入；该记录仍处于候选状态。 | `INDEX_ONLY` |
-| C-DEC-004 | `CANDIDATE` | C | 五状态交接模型仍处于候选阶段。 | `INDEX_ONLY` |
-| C-DEC-005 | `CANDIDATE` | C | 分层能力注册表仍处于候选阶段。 | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | 相关决策主题仍处于候选阶段，尚未完成最终评审或批准。 | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 权限边界之外。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| C-DEC-002 | `DECIDED (boundary principle); OPEN (exact pipeline)` | C | 边界原则已经决定；精确处理流水线仍未解决。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| C-DEC-003 | `CANDIDATE` | C | 模型输出应被视为不可信输入；该记录仍处于候选状态。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| C-DEC-004 | `CANDIDATE` | C | 五状态交接模型仍处于候选阶段。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| C-DEC-005 | `CANDIDATE` | C | 分层能力注册表仍处于候选阶段。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| C-DEC-006 | `CANDIDATE` | C | 相关决策主题仍处于候选阶段，尚未完成最终评审或批准。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
 
 ## 6. 跨分区 ADR 索引
 
@@ -83,10 +83,10 @@ document_metadata:
 
 | 标识 | 状态 | 所属分区 | 主题 | 处置 |
 |---|---|---|---|---|
-| ADR-RUN-001 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-002 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-003 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-004 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
+| ADR-RUN-001 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| ADR-RUN-002 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| ADR-RUN-003 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
+| ADR-RUN-004 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` — UNCHANGED (reason: 本次 Owner 裁决未涉及该条) |
 
 ## 7. 阅读与解释限制
 
@@ -102,3 +102,14 @@ document_metadata:
 本登记表记录了 B 类、Fact/Claim、C 类及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
 
 本登记表不提升候选方案或建议的权威性，不将阻塞事项视为已完成，也不对任何源记录建立新的取代关系。
+
+## 9. A 类架构决策（Owner 裁决 2026-12-01）
+
+| 标识 | 状态 | 分区 | 主题与限定 | 处置 |
+|---|---|---|---|---|
+| A-RULING-001 | `DECIDED` | A | 保留全部 13 个物理 crate，并将其组织到四个逻辑架构支柱（brain-ingress、brain-storage、brain-context、brain-adapter-sdk）之下；`brain-cli` 为垂直切片总装入口，承担 `E2E-VS-01`。物理 crate 合并不是架构要求。 | `DECIDED` |
+| A-RULING-002 | `DECIDED` | A | BMCP 1.2.17 是 Phase 1 唯一已决议的协议基线。BMCP 1.3.0 及其版本专属功能属于 Phase 2 演进候选项，不构成 Phase 1 冻结的前置条件。 | `DECIDED` |
+
+以上两条为 Owner 裁决 2026-12-01 的记录；其余条目保持原状态，并已在各自条目处置栏内标注 `UNCHANGED (reason: ...)`。
+
+本登记表仍是非规范性索引，不取代任何源记录。
