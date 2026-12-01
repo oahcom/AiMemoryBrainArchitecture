@@ -497,6 +497,9 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
         &mut self,
         request: ProducerRegistrationRequest,
     ) -> Result<ProducerRegistrationReceipt, AdmissionError> {
+        validate_producer_request(&request)?;
+        let request_json = bounded_request_json(&request)?;
+
         self.inner.with_immediate_tx(
             |tx| -> Result<ProducerRegistrationReceipt, AdmissionError> {
                 if !tx.is_producer_registered(request.producer_identity.as_str())? {
@@ -504,24 +507,34 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
                         producer_id: request.producer_identity.as_str().to_owned(),
                     });
                 }
-                validate_producer_request(&request)?;
+
                 if let Some(existing) = tx.producer_work(request.producer_work_item_id.as_str())? {
-                    if existing.request_digest != request.request_digest {
-                        return Err(AdmissionError::IdempotencyConflict);
-                    }
                     let existing_request: ProducerRegistrationRequest =
                         decode(&existing.request_json)?;
+
+                    // Identity must be checked before exposing payload-conflict details.
                     if existing_request.producer_identity != request.producer_identity {
                         return Err(AdmissionError::CrossPrincipalReplay);
                     }
+
+                    // Both the caller-supplied digest and the complete serialized
+                    // request must match for an idempotent replay.
+                    if existing.request_digest != request.request_digest
+                        || existing.request_json != request_json
+                    {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+
                     return decode(&existing.receipt_json);
                 }
+
                 let sequence = tx.insert_producer_work(
                     request.producer_work_item_id.as_str(),
                     &request.request_digest,
-                    &encode(&request)?,
+                    &request_json,
                     &encode(&WorkState::Accepted)?,
                 )?;
+
                 let receipt = ProducerRegistrationReceipt {
                     receipt_id: OpaqueId::new(format!("producer-registration:{sequence}"))
                         .map_err(|_| AdmissionError::InvalidInput("receipt id"))?,
@@ -530,10 +543,12 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
                     ledger_sequence: sequence,
                     disposition: RegistrationDisposition::Accepted,
                 };
+
                 tx.update_producer_work_receipt(
                     request.producer_work_item_id.as_str(),
                     &encode(&receipt)?,
                 )?;
+
                 Ok(receipt)
             },
         )
@@ -623,19 +638,26 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
         request: DependencyRegistrationRequest,
     ) -> Result<DependencyRegistrationReceipt, AdmissionError> {
         validate_dependency_request(&request)?;
+        let request_json = bounded_request_json(&request)?;
+
         self.inner.with_immediate_tx(
             |tx| -> Result<DependencyRegistrationReceipt, AdmissionError> {
                 if let Some(existing) =
                     tx.dependency_by_id(request.dependency_registration_id.as_str())?
                 {
-                    if existing.request_digest != request.request_digest {
+                    if existing.request_digest != request.request_digest
+                        || existing.request_json != request_json
+                    {
                         return Err(AdmissionError::IdempotencyConflict);
                     }
+
                     return decode(&existing.receipt_json);
                 }
+
                 if !tx.producer_work_exists(request.producer_work_item_id.as_str())? {
                     return Err(AdmissionError::NotFound);
                 }
+
                 let receipt = DependencyRegistrationReceipt {
                     receipt_id: OpaqueId::new(format!(
                         "dependency-registration:{}",
@@ -647,15 +669,17 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
                     artifact_version: request.artifact_version.clone(),
                     request_digest: request.request_digest.clone(),
                 };
+
                 tx.insert_dependency(DependencyInsert {
                     dependency_id: request.dependency_registration_id.as_str(),
                     artifact_ref: request.artifact_ref.as_str(),
                     artifact_version: request.artifact_version.as_str(),
                     work_item_id: request.producer_work_item_id.as_str(),
                     request_digest: &request.request_digest,
-                    request_json: &encode(&request)?,
+                    request_json: &request_json,
                     receipt_json: &encode(&receipt)?,
                 })?;
+
                 Ok(receipt)
             },
         )
@@ -1292,6 +1316,26 @@ fn parse_authorization_decision_kind(value: &str) -> Option<AuthorizationDecisio
         _ => None,
     }
 }
+const MAX_ADMISSION_REQUEST_BYTES: usize = 1024 * 1024;
+const MAX_ADMISSION_REQUEST_DIGEST_BYTES: usize = 4096;
+
+/// Serialize the complete request before entering an idempotent replay path.
+///
+/// serde_json provides a deterministic representation for these request
+/// structures. The exact serialized representation is persisted and compared
+/// on subsequent requests.
+fn bounded_request_json<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
+    let json = encode(value)?;
+
+    if json.len() > MAX_ADMISSION_REQUEST_BYTES {
+        return Err(AdmissionError::InvalidInput(
+            "admission request exceeds size limit",
+        ));
+    }
+
+    Ok(json)
+}
+
 fn encode<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
     Ok(serde_json::to_string(value)?)
 }
@@ -1313,6 +1357,7 @@ fn validate_producer_request(r: &ProducerRegistrationRequest) -> Result<(), Admi
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.producer_schema_version.trim().is_empty()
     {
         return Err(AdmissionError::InvalidInput(
@@ -1324,6 +1369,7 @@ fn validate_producer_request(r: &ProducerRegistrationRequest) -> Result<(), Admi
 fn validate_dependency_request(r: &DependencyRegistrationRequest) -> Result<(), AdmissionError> {
     if r.lineage_digest.trim().is_empty()
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.required_dependency_count == 0
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
@@ -1337,6 +1383,7 @@ fn validate_dependency_request(r: &DependencyRegistrationRequest) -> Result<(), 
 fn validate_publication_request(r: &PublicationGateRequest) -> Result<(), AdmissionError> {
     if r.dependency_receipt_ids.is_empty()
         || r.request_digest.trim().is_empty()
+        || r.request_digest.len() > MAX_ADMISSION_REQUEST_DIGEST_BYTES
         || r.scope_refs.is_empty()
         || r.scope_refs.iter().any(|s| s.validate().is_err())
     {
