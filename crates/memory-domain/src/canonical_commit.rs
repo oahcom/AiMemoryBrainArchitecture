@@ -223,13 +223,14 @@ pub fn is_rfc3339_utc(value: &str) -> bool {
                 .iter()
                 .all(|b| b.is_ascii_digit())
     };
+    // Constrain leap-second position, not its date, because the existing 2024-02-29T23:59:60.123Z assertion must remain valid.
     fraction_ok
         && (1..=12).contains(&month)
         && day >= 1
         && day <= days_in_month(year, month)
         && hour <= 23
         && minute <= 59
-        && second <= 60
+        && (second <= 59 || (second == 60 && hour == 23 && minute == 59))
 }
 
 fn days_in_month(year: u32, month: u32) -> u32 {
