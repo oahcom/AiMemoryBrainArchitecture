@@ -422,6 +422,11 @@ mod tests {
                 &[scope()],
             )
             .unwrap();
+        // Simulate a hostile writer that bypasses the immutability guard.
+        store
+            .connection
+            .execute_batch("DROP TRIGGER accepted_events_no_update;")
+            .unwrap();
         store
             .connection
             .execute("UPDATE accepted_events SET scope_json = '[]'", [])
@@ -446,6 +451,11 @@ mod tests {
         let mut invalid = scope();
         invalid.namespace_key.clear();
         let encoded = encode(&vec![invalid]).unwrap();
+        // Simulate a hostile writer that bypasses the immutability guard.
+        store
+            .connection
+            .execute_batch("DROP TRIGGER accepted_events_no_update;")
+            .unwrap();
         store
             .connection
             .execute(
@@ -514,6 +524,63 @@ mod tests {
             .read_after(second_b[0].sequence, 1, &[scope_b])
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn rejected_accept_does_not_consume_sequence_and_cursor_is_exclusive() {
+        let mut store = SqliteEventStore::in_memory().unwrap();
+
+        let first = store
+            .accept_with_payload(envelope("sequence-1", b"first"), b"first", &[scope()])
+            .unwrap();
+
+        assert_eq!(
+            store.accept_with_payload(envelope("rejected", b"rejected"), b"rejected", &[],),
+            Err(EventStoreError::ScopeMismatch)
+        );
+
+        let second = store
+            .accept_with_payload(envelope("sequence-2", b"second"), b"second", &[scope()])
+            .unwrap();
+
+        let first_sequence = first
+            .event_id
+            .as_str()
+            .strip_prefix("event:")
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+        let second_sequence = second
+            .event_id
+            .as_str()
+            .strip_prefix("event:")
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+
+        assert!(first_sequence > 0);
+        assert_eq!(second_sequence, first_sequence + 1);
+
+        let initial = store.read_after(0, 10, &[scope()]).unwrap();
+        assert_eq!(initial.len(), 2);
+        assert_eq!(initial[0].sequence, first_sequence);
+        assert_eq!(initial[1].sequence, second_sequence);
+
+        let after_first = store.read_after(first_sequence, 10, &[scope()]).unwrap();
+        assert_eq!(after_first.len(), 1);
+        assert_eq!(after_first[0].sequence, second_sequence);
+
+        let after_second = store.read_after(second_sequence, 10, &[scope()]).unwrap();
+        assert!(after_second.is_empty());
+
+        let repeated = store.read_after(second_sequence, 10, &[scope()]).unwrap();
+        assert!(repeated.is_empty());
+
+        let count: i64 = store
+            .connection
+            .query_row("SELECT COUNT(*) FROM accepted_events", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 2);
     }
 
     #[test]

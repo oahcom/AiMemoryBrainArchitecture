@@ -157,6 +157,21 @@ impl SqliteEventStore {
                 intent_kind TEXT NOT NULL CHECK (intent_kind = 'compile'),
                 created_at TEXT NOT NULL
             );
+            CREATE TRIGGER IF NOT EXISTS accepted_events_no_update
+            BEFORE UPDATE ON accepted_events
+            BEGIN
+                SELECT RAISE(ABORT, 'accepted events are immutable');
+            END;
+            CREATE TRIGGER IF NOT EXISTS event_payloads_no_update
+            BEFORE UPDATE ON event_payloads
+            BEGIN
+                SELECT RAISE(ABORT, 'event payloads are immutable');
+            END;
+            CREATE TRIGGER IF NOT EXISTS compile_outbox_no_update
+            BEFORE UPDATE ON compile_outbox
+            BEGIN
+                SELECT RAISE(ABORT, 'compile outbox entries are immutable');
+            END;
             INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
                 SELECT event_row, 'compile', accepted_at FROM accepted_events;
             COMMIT;"
@@ -586,6 +601,11 @@ mod tests {
 
         let event_row = SqliteEventStore::row_id(&receipt.event_id).unwrap();
 
+        // Simulate a hostile writer that bypasses the immutability guard.
+        store
+            .connection
+            .execute_batch("DROP TRIGGER event_payloads_no_update;")
+            .unwrap();
         store
             .connection
             .execute(
@@ -671,6 +691,10 @@ mod tests {
             )
             .unwrap();
 
+        store
+            .connection
+            .execute_batch("DROP TRIGGER event_payloads_no_update;")
+            .unwrap();
         store
             .connection
             .execute(
@@ -824,6 +848,76 @@ mod tests {
             store.accept(retry, &[other]),
             Err(EventStoreError::ScopeMismatch)
         );
+    }
+
+    #[test]
+    fn accepted_event_and_payload_updates_are_rejected_without_changing_rows() {
+        let mut store = SqliteEventStore::in_memory().unwrap();
+        let receipt = store
+            .accept_with_payload(
+                envelope_with_payload("immutable-1", b"original"),
+                b"original",
+                &[scope()],
+            )
+            .unwrap();
+        let event_row = SqliteEventStore::row_id(&receipt.event_id).unwrap();
+
+        let original_event: (String, String, String) = store
+            .connection
+            .query_row(
+                "SELECT scope_json, envelope_json, accepted_at
+                 FROM accepted_events WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        let original_payload: (Vec<u8>, String) = store
+            .connection
+            .query_row(
+                "SELECT payload_bytes, verified_digest
+                 FROM event_payloads WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+
+        assert!(store
+            .connection
+            .execute(
+                "UPDATE accepted_events SET scope_json = '[]' WHERE event_row = ?1",
+                params![event_row],
+            )
+            .is_err());
+
+        assert!(store
+            .connection
+            .execute(
+                "UPDATE event_payloads SET payload_bytes = ?1 WHERE event_row = ?2",
+                params![b"tampered".to_vec(), event_row],
+            )
+            .is_err());
+
+        let unchanged_event: (String, String, String) = store
+            .connection
+            .query_row(
+                "SELECT scope_json, envelope_json, accepted_at
+                 FROM accepted_events WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        let unchanged_payload: (Vec<u8>, String) = store
+            .connection
+            .query_row(
+                "SELECT payload_bytes, verified_digest
+                 FROM event_payloads WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+
+        assert_eq!(unchanged_event, original_event);
+        assert_eq!(unchanged_payload, original_payload);
     }
 
     #[test]

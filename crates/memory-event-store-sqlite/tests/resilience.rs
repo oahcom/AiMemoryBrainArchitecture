@@ -123,6 +123,10 @@ fn ordered_read_rejects_payload_and_verified_digest_tampering() {
             .parse::<i64>()
             .unwrap()
     };
+    // Simulate a hostile writer that bypasses the immutability guard.
+    connection
+        .execute_batch("DROP TRIGGER event_payloads_no_update;")
+        .unwrap();
     connection
         .execute(
             "UPDATE event_payloads SET payload_bytes = ?1 WHERE event_row = ?2",
