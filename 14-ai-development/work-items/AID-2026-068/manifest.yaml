@@ -117,9 +117,6 @@ session_evidence:
     session_evidence_ref: 14-ai-development/work-items/AID-2026-068/session-evidence-r44.md
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-068/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-068/session-evidence-r44.md"
-    relationship: reference
-  - path: "crates/memory-compiler/src/admission.rs"
-    relationship: implementation
+  - {path: "14-ai-development/work-items/AID-2026-068/prompt-v1.md", relationship: reference}
+  - {path: "14-ai-development/work-items/AID-2026-068/session-evidence-r44.md", relationship: reference}
+  - {path: "crates/memory-compiler/src/admission.rs", relationship: implementation}
