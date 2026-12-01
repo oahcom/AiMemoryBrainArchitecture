@@ -1,0 +1,146 @@
+work_item_id: AID-2026-569
+title: "Seal VerifiedAuthorization issuance behind AuthorizationAuthority"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  Tightens an authorization boundary in a security crate: a caller-constructed
+  AuthorizationDecision can no longer be promoted into an authorization
+  capability. The change is confined to one crate's lib.rs, adds no dependency,
+  and keeps every existing validation path and negative assertion unchanged.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#1965"
+prompt_id: AID-2026-569-PROMPT
+prompt_version: v1
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+prompt_file_blob_sha: 158f36714ab622d5e19e0355c8b8a80c9ff9bdea
+prompt_sha256: bf103795c40bdf3cb375b90ed248b6012b1dc0b52218882767462792086e1da9
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the caller-reachable path that turns an arbitrary
+    AuthorizationDecision into a VerifiedAuthorization and therefore into an
+    authorization capability, and prove the removal at compile time and at
+    run time without weakening any existing assertion.
+  issue: "#1965"
+  issue_refs:
+    - "#1965"
+  in_scope:
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-569/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "No change to validate_capability, validate_optional_capability, into_capability, the capability accessors, the replay guard, or any error variant."
+    - "No new dependency, feature flag, module, or generic parameter."
+    - "No rename of an existing public type or method."
+    - "No governance, CI, workflow, or INDEX structure change beyond one INDEX row."
+  change_boundary: >-
+    One crate file changes: the constructor visibility, the authority trait's
+    required method, its default issuance method, the two in-tree authority
+    implementations, two compile-fail doctests and one runtime negative test.
+
+evidence:
+  - >-
+    Before the change, `VerifiedAuthorization::from_authority_decision` was
+    `pub`, so any caller holding an `AuthorizationDecision` (also
+    caller-constructible through the `pub` `AuthorizationDecision::new`) could
+    obtain a capability with `effect: Allow` without any authority.
+  - >-
+    After the change the external probe crate fails with
+    `error[E0624]: associated function from_authority_decision is private` and,
+    separately, with `error[E0451]: fields ... of struct AuthorizationCapability
+    are private`.
+  - >-
+    `cargo test -p memory-authorization` reports 23 unit tests passed and 2
+    compile-fail doctests passed; `cargo clippy -p memory-authorization
+    --all-targets -- -D warnings` and `cargo fmt --check -p
+    memory-authorization` are clean on the same tree.
+  - >-
+    The 22 pre-existing tests are unchanged in name, body and expected error
+    values; only `TestAuthority::authorize` became `TestAuthority::decide`.
+
+documentation:
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-569/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs:
+      - "#1965"
+    implementing_ai_session: "6b0ea8fd-0a5c-83ec-b625-20c02dc22089"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    executed_prompt_sha256: bf103795c40bdf3cb375b90ed248b6012b1dc0b52218882767462792086e1da9
+    executed_prompt_bytes: 3272
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IMPLEMENTED
+  summary: |
+    `VerifiedAuthorization::from_authority_decision` is now a private
+    constructor. `AuthorizationAuthority` requires `decide`, which returns a
+    raw `AuthorizationDecision`, and provides a non-overridable default
+    `authorize` that calls `decide` and performs the private wrapping. An
+    implementor can therefore supply decisions but cannot construct or inject
+    a `VerifiedAuthorization`, and no caller outside the crate can reach the
+    constructor at all.
+
+    `UnavailableAuthorizationAuthority` returns `AuthorityUnavailable` from
+    `decide`, so the default `authorize` stays fail-closed. `TestAuthority`
+    moved its decision construction into `decide` and keeps the default
+    issuance path.
+
+    Two compile-fail doctests sit on public items (the `AuthorizationAuthority`
+    trait and `AuthorizationCapability`), and
+    `caller_decision_alone_is_not_a_capability` adds the runtime negative: a
+    complete caller-owned Allow decision still yields
+    `Err(AuthorityUnavailable)` from the unavailable authority, and a
+    capability obtained through the authority path is rejected when validated
+    against that authority.
+  files_changed:
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-569/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-569/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-569/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "LOCAL: cargo test -p memory-authorization -> 23 passed, 0 failed; 2 compile-fail doctests passed"
+    - "LOCAL: cargo clippy -p memory-authorization --all-targets -- -D warnings -> clean"
+    - "LOCAL: cargo fmt --check -p memory-authorization -> clean"
+    - "LOCAL: external probe crate -> E0624 for the private constructor, E0451 for the private capability fields"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  note: "No Owner acceptance of the completed implementation is asserted."
