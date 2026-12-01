@@ -6172,3 +6172,20 @@ claims:
     reference: refs/heads/aid-claims/AID-2026-701
     description: A create-only claim 1fa750636ea249d11939142b55f803dceca337fb was created by a racing push whose verification read raced the ref update; no work item ever used this id and the ref rules forbid deleting it, so it is recorded as a terminal tombstone
   history: []
+- work_item_id: AID-2026-710
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 2026
+  owner_work_item: AID-2026-710
+  claimed_at: '2026-12-01T12:32:17Z'
+  updated_at: '2026-12-01T12:32:17Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: migration
+    ref: refs/heads/aid-claims/AID-2026-710
+    ref_commit_sha: 065ac99c7911f92d71a5250929dd11957b15f09c
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2026-710
+    description: A create-only claim 065ac99c7911f92d71a5250929dd11957b15f09c projected into the ledger; the ledger does not allocate
