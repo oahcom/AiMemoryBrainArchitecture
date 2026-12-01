@@ -1,3 +1,25 @@
+---
+document_metadata:
+  domain: ai-development
+  role: evidence
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Verified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # TAB-001 Freeze Evidence Closure
 
 ## Baseline
