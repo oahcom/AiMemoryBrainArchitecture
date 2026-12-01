@@ -27,9 +27,7 @@ specification readback found in `crates/memory-compiler/src/evidence.rs` and
 `crates/memory-compiler/src/lib.rs`, inside the M03-C ownership boundary.
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
-Base branch: `main`
-Base commit: `017cc3a90c3139d7347fcb5eb06af7aa3924e57b`
-Related tracking issue: NONE.
+Base: `main` at `017cc3a90c3139d7347fcb5eb06af7aa3924e57b`; tracking issue NONE.
 
 ## Actual AI input
 
