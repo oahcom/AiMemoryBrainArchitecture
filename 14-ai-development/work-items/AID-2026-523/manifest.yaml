@@ -1,0 +1,110 @@
+work_item_id: AID-2026-523
+title: "Pin Protection fingerprint offline test interpreter to Python 3.12"
+class: MAINTENANCE
+risk: LOW
+risk_rationale: "The change only pins the Python interpreter used by the Protection fingerprint offline test job to Python 3.12, matching the interpreter version already used by other repository jobs. It does not change checker behavior, protection baseline, credentials, or verification requirements."
+status: OPEN
+id_status: REGISTERED
+sponsor: NOT_RECORDED
+accountable_owner: NOT_RECORDED
+acceptance_authority: NOT_RECORDED
+attribution: AI_ASSISTED
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 07b7ddba4c9bf331cba70722936b44e0986060c3
+
+scope:
+  objective: "Make Protection fingerprint offline tests execute using the repository-validated Python 3.12 interpreter instead of the floating latest Python 3.x release."
+  in_scope:
+    - "Pin python-version in the Protection fingerprint workflow job from 3.x to 3.12."
+    - "Register the work item and its session evidence."
+    - "Document the interpreter-related test failure and the independent live-check limitation."
+  out_of_scope:
+    - "Changing scripts/ci/test_check_protection_fingerprint.py."
+    - "Changing Protection fingerprint checker logic."
+    - "Changing protection fingerprint baseline."
+    - "Changing PROTECTION_FINGERPRINT_TOKEN or repository secrets."
+    - "Changing the INCOMPLETE or UNVERIFIABLE acceptance criteria."
+    - "Bypassing the live protection fingerprint verification."
+  contract:
+    - "The Protection fingerprint Run offline tests step must use Python 3.12."
+    - "The offline test suite must be executable with the repository-validated Python 3.12 interpreter."
+    - "The Check live protection fingerprint step retains its existing verification requirements."
+    - "Missing Administration read permission in PROTECTION_FINGERPRINT_TOKEN remains a blocking condition."
+    - "No checker, baseline, or secret changes are permitted within this work item."
+
+evidence:
+  - type: source_inspection
+    description: "The Protection fingerprint workflow currently configures python-version: 3.x, which resolves to Python 3.15.2 in CI."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "The complete test_check_protection_fingerprint.py test file passes all 66 tests under Python 3.12."
+    result: "66 passed"
+    verification_status: VERIFIED
+  - type: ci_test
+    description: "The same test file has one failing test under CI Python 3.15.2: test_auto_401_403_404_fail_closed_and_list_unverifiable_fields, specifically the status=401 subtest."
+    result: "1 failure"
+    verification_status: VERIFIED
+  - type: runtime_inspection
+    description: "Other repository jobs use Python 3.12.16. The Protection fingerprint job is the identified job using the floating 3.x version."
+    verification_status: VERIFIED
+  - type: live_protection_inspection
+    description: "The live protection API is accessible using repository Git credentials and returns HTTP 200, with strict=true, 22 required contexts, and enforce_admins=true. PROTECTION_FINGERPRINT_TOKEN lacks the required Administration read permission and produces 11 UNVERIFIABLE lines and an INCOMPLETE summary-only result."
+    result: "Live verification remains blocked by token permissions."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-523/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
+    relationship: reference
+  - path: ".github/workflows/protection-fingerprint.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
+    executed_prompt_sha256: 5ba354bf7dabb590185bfc7608d7a994ffcd5c14581244c93d5d50afa7f42c26
+    executed_prompt_bytes: 5614
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-523/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
+prompt_sha256: 5ba354bf7dabb590185bfc7608d7a994ffcd5c14581244c93d5d50afa7f42c26
+prompt_file_blob_sha: 0273b1da5e49147a6620c24f321ff3a10d818086
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side output; coordinator local execution; implementing session identity not recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: NOT_STARTED
+  summary: "Pin the Protection fingerprint offline test interpreter to Python 3.12 without changing checker behavior, protection baselines, secrets, or live verification requirements."
+  files_changed:
+    - ".github/workflows/protection-fingerprint.yml"
+    - "14-ai-development/work-items/AID-2026-523/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-523/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-523/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -m unittest -v test_check_protection_fingerprint"
+  test_working_directory: "scripts/ci"
+  test_interpreter: "Python 3.12"
+  expected_test_result: "66 tests passed"
+  acceptance_conditions:
+    - "The workflow uses python-version: 3.12 for the Protection fingerprint offline test job."
+    - "The offline test suite passes under Python 3.12."
+    - "The live protection fingerprint checker remains unchanged."
+    - "The live verification failure caused by insufficient PROTECTION_FINGERPRINT_TOKEN permissions remains visible and is not bypassed."
