@@ -1,4 +1,4 @@
-﻿work_item_id: AID-2026-904
+﻿work_item_id: AID-2026-905
 title: "Close SC-10/12/13/17/18 storage evidence with executable tests"
 class: CODE/TEST
 risk: R2
@@ -38,7 +38,7 @@ scope:
     - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
-    - "14-ai-development/work-items/AID-2026-904/"
+    - "14-ai-development/work-items/AID-2026-905/"
   out_of_scope:
     - "Editing 10-storage-consistency/storage-physical-consistency-contract.md, including its section 8 table and its evidence-closure addendum."
     - "crates/memory-event-store-sqlite/ and crates/memory-event-store/ (separately owned evidence lane; SC-04/05/06)."
@@ -61,7 +61,7 @@ scope:
       different evidence closure descriptions; both readings are recorded in
       session-evidence.md and the contract document is not edited.
 
-evidence: "14-ai-development/work-items/AID-2026-904/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
 
 documentation:
   - path: "10-storage-consistency/storage-physical-consistency-contract.md"
@@ -86,25 +86,25 @@ documentation:
     relationship: evidence
   - path: "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-904/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-904/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
     relationship: evidence
 
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: "6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-904/prompt-v1.md"
-    executed_prompt_sha256: e3a65d6be1effbe54f7010ddce5526486db55286a719584885219256c91439ee
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    executed_prompt_sha256: 0e7def9482cdef1e201d3e1ad242978c77de38cb89961eae570dff9fd5aad67b
     executed_prompt_bytes: 33221
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-904/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-905/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2026-904/prompt-v1.md"
-prompt_sha256: e3a65d6be1effbe54f7010ddce5526486db55286a719584885219256c91439ee
-prompt_file_blob_sha: a8a50c421da9943935467b69cf7a8602405d92d2
+prompt_file: "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+prompt_sha256: 0e7def9482cdef1e201d3e1ad242978c77de38cb89961eae570dff9fd5aad67b
+prompt_file_blob_sha: 9bb22060788e2e8baed27b56f83924046d9b20a4
 prompt_commit_trace_initial_registration: true
 
 review:
@@ -143,9 +143,9 @@ implementation:
     - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
     - "crates/memory-storage-sqlite/tests/sc17_gid_ledger.rs"
     - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
-    - "14-ai-development/work-items/AID-2026-904/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-904/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-904/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-905/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-905/manifest.yaml"
   tests:
     - >-
       PASS (local): cargo test -p memory-storage-sqlite -- 62 unit tests plus

@@ -4365,5 +4365,8 @@ pub use restore_gate::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
 mod gid_ledger;
 pub use gid_ledger::{GidReplay, ParticipantIdentity, TerminalDecision, TerminalRecord};
 
+mod gid_terminal_authority;
+pub use gid_terminal_authority::GidAuthorityResolution;
+
 mod crash_recovery_profile;
 pub use crash_recovery_profile::{RecoveryProfile, RecoveryReport};

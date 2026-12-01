@@ -18,7 +18,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-# AID-2026-904 鈥?Storage evidence closure for SC-10 / SC-12 / SC-13 / SC-17 / SC-18
+# AID-2026-905 鈥?Storage evidence closure for SC-10 / SC-12 / SC-13 / SC-17 / SC-18
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 Branch: `test/aid-sc10-12-13-17-18-evidence`
