@@ -1,9 +1,22 @@
 ---
 document_metadata:
-  domain: "architecture-governance"
-  role: "work-item-session-evidence"
-  lifecycle: "DISPATCHED"
-  authority: "user-supplied diff and Owner DECIDED outcomes"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-02"
+      last_verification_note: "The document records a DISPATCHED session and a PROVISIONAL ID status based on the user-supplied diff and Owner DECIDED outcomes. Independent verification, corrected-head CI, and final Owner acceptance are not asserted."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+    canonical_scope: "Session evidence for AID-2026-707, documenting the dispatched implementation session and its provisional identity status. Evidence is limited to the user-supplied diff and Owner DECIDED outcomes."
+  steward: "Architecture Governance"
 ---
 
 # AID-2026-707 — Session Evidence
