@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261201T122341Z-67d2858e5c86
+work_item_id: AID-2026-631
+actor: oahcom
+created_at: '2026-12-01T12:23:41Z'
+reason: PR 2000 introduces AID-2026-631; the claim was created before the pull request
+  existed.
+related_pr: 2000
+claim_ref_sha: 05b0618375af5b42981bdf0f0b821a2227b1a9de
+issue_number: 1989
+source_branch: feat/2026-12-01-authz-break-glass
+repository: oahcom/AiMemoryBrainArchitecture
