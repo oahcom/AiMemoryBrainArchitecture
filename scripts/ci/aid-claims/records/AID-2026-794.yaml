@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-794
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 1974
+  source_branch: docs/2026-12-01-aid794-storage-consistency-implementation-state
+  created_at: "2026-12-01T13:11:44Z"
+  expires_at: "2026-12-15T13:11:44Z"
+  nonce: "6c542d419aeedf462c9df2fe5de5f146"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-794/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-794
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
