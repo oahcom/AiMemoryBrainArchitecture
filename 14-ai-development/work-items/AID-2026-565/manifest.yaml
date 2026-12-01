@@ -1,4 +1,4 @@
-work_item_id: AID-2026-562
+work_item_id: AID-2026-565
 title: "Fail the protection fingerprint on any changed field, rebuilt on the current checker"
 class: GATE/CI/TEST
 risk: R2
@@ -20,7 +20,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "42a488f63657c8ca0bb4317ae722e20fe3826394"
 tracking_issue: "NONE"
-prompt_file: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
 prompt_sha256: "9f20a4a7ca5b667ed96ba631b9adba590a988ce76f12fdb18b2053fbb789c6b5"
 prompt_file_blob_sha: "a723f25778a0b07f7dab14e77ba6e232c25daf39"
 prompt_commit_trace_initial_registration: true
@@ -61,13 +61,13 @@ evidence:
   - "GitHub Actions CI has not been run at registration time; independent review and Owner acceptance have not been obtained."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-562/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-565/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-562/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-565/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-562/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
     relationship: evidence
   - path: "scripts/ci/check_protection_fingerprint.py"
     relationship: implementation
@@ -91,10 +91,10 @@ implementation:
   files_changed:
     - "scripts/ci/check_protection_fingerprint.py"
     - "scripts/ci/test_check_protection_fingerprint.py"
-    - "14-ai-development/work-items/AID-2026-562/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-562/evidence.md"
-    - "14-ai-development/work-items/AID-2026-562/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-565/evidence.md"
+    - "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "python -m unittest test_check_protection_fingerprint -> Ran 75 tests; OK."
@@ -108,12 +108,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-562/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
     executed_prompt_sha256: "9f20a4a7ca5b667ed96ba631b9adba590a988ce76f12fdb18b2053fbb789c6b5"
     executed_prompt_bytes: 4540
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-562/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
 
 review:
   required: true
