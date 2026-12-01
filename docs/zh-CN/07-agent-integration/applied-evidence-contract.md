@@ -143,6 +143,13 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 
 **CANDIDATE：** 被引用的 #2022 文档已合入 `main`，状态为 `Draft / Unverified / Non-Canonical`。此处引用其 §1.3 条件仅作为候选消费者收敛标准，不表示该标准已被采纳、批准或已满足。
 
+## Candidate stage-transition evidence
+
+- **CANDIDATE：** Stage 迁移证据记录至少 MUST 包含：`entry_id`、`from_stage`、`to_stage`、触发信号、`policy_tier`、迁移前后的 `content_hash`、迁移后的 `context_version`、`loss_or_omission` 声明，以及幂等键。
+- **CANDIDATE：** Stage 3 退场表示从活跃投影中移除，以 `removed` 加 tombstone 表示。这不等于 Forget；库中的 canonical memory 及其 evidence 保持不变，不受该迁移影响。
+- **CANDIDATE：** 当前 `memory-context` crate 尚未实现该 Stage 迁移证据面。本节定义的是 CANDIDATE 义务，不表示实现已经存在。
+- **CANDIDATE：** Stage 迁移记录是 operation record 的一种，MUST 写入 `ContextSnapshot.operation_records`，并关联迁移后产生的 `context_version`。
+
 ## Reviewer PASS/FAIL
 - AP-01 PASS：Applied 必须要求来自最终推理边界的 C/H Attestation；否则 FAIL。
 - AP-02 PASS：Attestation 绑定逻辑 Delivery ID 和唯一 Attempt ID；否则 FAIL。

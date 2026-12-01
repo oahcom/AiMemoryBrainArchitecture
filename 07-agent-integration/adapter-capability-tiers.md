@@ -229,6 +229,10 @@ Acceptance:
 - **DECIDED:** No tier guarantees model comprehension.
 - **DECIDED:** Capability claims require conformance evidence; failures trigger explicit degradation.
 - **OPEN:** Wire-level negotiation belongs to Session H.
+- **CANDIDATE:** Memory-entry lifecycle stages (`Stage 0..3`), adapter capability tiers (`CapabilityTier Tier1..3`), and context placement tiers (`ContextTier P0..P3`) are distinct concepts and MUST NOT be substituted for one another: Stage describes an entry's progressive lifecycle/degradation state; CapabilityTier describes what an adapter can prove; ContextTier describes an entry's placement priority in a context projection.
+- **CANDIDATE:** A Stage transition that changes the active projection (content, position, representation, or membership) MUST increment `context_version`. Internal timer-only changes that leave the active projection unchanged MUST NOT increment it.
+- **CANDIDATE:** Cache policy tiers (`High-Cache`, `Balanced`, `Low-Cache`) are host/assembly policies and MUST NOT alter `CapabilityTier` determination. Under `High-Cache`, position degradation inside the cached prefix is prohibited.
+- **CANDIDATE:** See [Context Staging and Cache Policy](context-staging-and-cache-policy.md) for lifecycle stages, cache policy boundaries, invalidation costs, and retrieval hints.
 
 
 ## 14. Executable operation binding (reference-model contract)

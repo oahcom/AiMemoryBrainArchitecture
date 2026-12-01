@@ -138,6 +138,13 @@ These are references to the D-owned evidence and fields; this contract does not 
 
 **CANDIDATE:** The referenced #2022 document is merged on `main` as `Draft / Unverified / Non-Canonical`. Its §1.3 conditions are cited here as candidate consumer-closure criteria, not as an adopted, approved or satisfied contract.
 
+## Candidate stage-transition evidence
+
+- **CANDIDATE:** A stage-transition evidence record MUST include at least: `entry_id`, `from_stage`, `to_stage`, the triggering signal, `policy_tier`, before/after `content_hash`, the post-transition `context_version`, a `loss_or_omission` declaration, and an idempotency key.
+- **CANDIDATE:** Stage 3 exit means removal from the active projection, represented by `removed` plus a tombstone. It is not Forget; the canonical memory and its evidence remain in the memory store and are not altered by this transition.
+- **CANDIDATE:** The current `memory-context` crate does not implement this stage-transition evidence surface. This section defines a candidate obligation, not an implementation claim.
+- **CANDIDATE:** A stage-transition record is one kind of operation record and MUST be represented in `ContextSnapshot.operation_records`, associated with the resulting `context_version`.
+
 ## Reviewer PASS/FAIL
 - AP-01 PASS iff Applied requires C/H attestation from final inference boundary; else FAIL.
 - AP-02 PASS iff attestation binds logical Delivery ID and unique Attempt ID; else FAIL.
