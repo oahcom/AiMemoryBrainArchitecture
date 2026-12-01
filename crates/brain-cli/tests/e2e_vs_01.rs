@@ -2,8 +2,9 @@ use serde_json::Value;
 use std::process::{Command, Output};
 
 fn run(budget: usize) -> Output {
+    let budget = budget.to_string();
     Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args(["e2e-vs-01", "--max-rendered-bytes", &budget.to_string()])
+        .args(["e2e-vs-01", "--max-rendered-bytes", budget.as_str()])
         .output()
         .expect("failed to run brain e2e-vs-01")
 }

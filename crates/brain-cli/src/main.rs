@@ -1053,8 +1053,7 @@ fn usage() -> String {
         "                       Without it the database is temporary and removed on exit.\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
-        "usage: brain e2e-vs-01 [--store <path>] [--event-store <path>] ",
-        "[--out <json>] [--max-rendered-bytes <n>]"
+        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>]"
     )
     .to_owned()
 }
