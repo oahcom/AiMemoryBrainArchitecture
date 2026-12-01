@@ -2,6 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -210,6 +211,10 @@ Acceptance:
 ## 12. Interfaces and open decisions
 
 - **Session H:** Negotiation schema, message IDs, acknowledgements, and conformance handshake.
+  - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined five-dimensional namespace `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`; a message ID MUST NOT substitute for any namespace dimension or for the namespace identity.
+  - **CANDIDATE:** Replay disposition MUST use the H receipt state `DUPLICATE`. The negotiation layer MUST NOT classify a repeated `message_id` by itself as a protocol error. A repeated ID associated with the same declaration is handled through the receipt state; only binding the same ID to a different declaration is a conflict.
+  - **CANDIDATE:** "Agent and Session are request/authorization attributes, not implicit namespace dimensions". Agent identity and Session identity MUST NOT be added as implicit dimensions of the H idempotency namespace.
+  - **CANDIDATE:** BMCP 1.2.17 remains a proposed candidate baseline; the canonical current version is **NOT DECLARED**. This document states the Session H identity and replay shape obligations only; it does not declare conformance or consistency with BMCP 1.2.17.
 - **Session G:** Context operations, version reconciliation, partial-apply semantics, Applied record.
 - **Session I:** Local cache retention, revocation, offline buffering, audit.
 - **OPEN:** Whether Tier 2 coverage is a percentage or per-request record. **CANDIDATE:** Per-request records are authoritative.

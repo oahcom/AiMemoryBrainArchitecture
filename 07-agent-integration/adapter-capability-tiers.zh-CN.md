@@ -2,6 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -230,6 +231,10 @@ Tier 1／2 的插入操作仅限于受管理区域；Tier 3 的结果属于不�
 ## 12. 接口与待决事项
 
 - **Session H：** 协商 Schema、消息 ID、确认机制和符合性握手。
+  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的五维命名空间 `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`；不得使用消息 ID 替代任何命名空间维度，也不得替代整个命名空间身份。
+  - **CANDIDATE：** 重放处置必须使用 H 的回执状态 `DUPLICATE`。协商层不得仅因 `message_id` 重复就将其判定为协议错误。重复 ID 关联相同声明时，应通过该回执状态处置；只有同一 ID 被绑定到不同声明时，才构成冲突。
+  - **CANDIDATE：** "Agent and Session are request/authorization attributes, not implicit namespace dimensions"。不得将 Agent 身份或 Session 身份隐式添加为 H 幂等命名空间的维度。
+  - **CANDIDATE：** BMCP 1.2.17 仍是提议中的候选基线；canonical current version 为 **NOT DECLARED**。本文仅声明 Session H 的身份与重放形状义务，不声明其符合或一致于 BMCP 1.2.17。
 - **Session G：** 上下文操作、版本协调、部分应用语义、Applied 记录。
 - **Session I：** 本地缓存保留期限、撤销、离线缓冲、审计。
 - **OPEN：** Tier 2 覆盖范围应采用百分比，还是逐请求记录。**CANDIDATE：** 逐请求记录具有权威性。

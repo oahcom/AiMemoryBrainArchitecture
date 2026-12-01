@@ -3,6 +3,7 @@ document_metadata:
   steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Approved
@@ -113,6 +114,34 @@ verification:
 G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/不可变 Version ID/序号；snapshot digest；Agent/Adapter/实例身份；最终 Boundary 和 Inference Request；Managed Region ID/Digest 与实际内容一致；签发者真实性/签名或在固定安全配置下的验证回执；以及相对于当前 Context head、Attempt、Supersession 和 Forget/Revocation 状态未过期。
 
 缺失、格式错误、不匹配、不可验证或过期的证据按失败类别产生 Unknown/Rejected，绝不能 Applied。历史证据保持不可变；当前使用有效性必须重新计算。
+
+## 交付侧 ForgetFence currentness 承载义务
+
+**CANDIDATE：** 交付／应用边界必须能够在交付载荷和最终 Applied 证据中，承载适用的、由 D 所有的 ForgetFence currentness 证据引用。必需引用如下：
+
+- `forget_fence_currentness_proof_ref`
+- `forget_fence_currentness_proof_digest`
+- `forget_fence_namespace_ref`
+- `forget_fence_generation_high_water`
+
+以上字段是对 D 所有证据及字段的引用；本契约不复制或重新定义这些字段，也不主张拥有其定义权。
+
+**CANDIDATE：** 在交付载荷可被视为 current 并应用之前，消费者必须确认所引用的 currentness 证据存在、可解析，并且对于适用的 operation、namespace、target set 和 generation 仍然有效。currentness 证据缺失、过期、被拒绝、已失效或不可用时，必须 fail closed：受影响的载荷和 Applied 证据不得授权当前交付或应用。消费者不得静默回退到上一版快照、last-known-good 快照、缓存的 Fence 状态或任何其他过期快照。
+
+**CANDIDATE — 当前 crate 状态：** `crates/agent-integration` 当前尚未在其交付载荷或 Applied 证据中承载上述四项 ForgetFence currentness 引用。本段记录的是候选契约义务，不表示 crate 已具备该能力。
+
+**CANDIDATE — closure condition 引用：** 消费者侧义务映射至 `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §1.3 的条件 1–8：
+
+1. 消费者构造路径显式接收 `forget_fence_currentness_proof` 输入，或显式命名的等价字段。
+2. Snapshot 显式承载 proof、proof digest、namespace 和 generation high-water 的引用。
+3. 将 `evidence.fence_generation` 绑定到 proof generation。
+4. 将 `evidence.target_set_digest` 绑定到 proof target-set digest，不得以 `lineage_manifest_digest` 替代。
+5. 消费者侧存在可识别的、有序验证序列。
+6. generation 格式校验与 generation 对 high-water 的比较谓词可分别识别。
+7. 至少有一个负向验证测试或可执行契约检查。
+8. 存在可观察的 fail-closed 结果，且不得静默回退到上一版快照。
+
+**CANDIDATE：** 被引用的 #2022 文档已合入 `main`，状态为 `Draft / Unverified / Non-Canonical`。此处引用其 §1.3 条件仅作为候选消费者收敛标准，不表示该标准已被采纳、批准或已满足。
 
 ## Reviewer PASS/FAIL
 - AP-01 PASS：Applied 必须要求来自最终推理边界的 C/H Attestation；否则 FAIL。
