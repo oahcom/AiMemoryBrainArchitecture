@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-915
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2123
+  source_branch: test/aid-sc10-12-13-17-18-evidence
+  created_at: "2026-12-01T19:36:03Z"
+  expires_at: "2026-12-15T19:36:03Z"
+  nonce: "b8a51b8d36ca46a0fdbeac135c941846"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-915/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-915
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
