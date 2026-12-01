@@ -11,3 +11,4 @@ memory-storage = { path = "../memory-storage" }
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
+rusqlite = { version = "0.43.0", features = ["bundled"] }

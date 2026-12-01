@@ -276,6 +276,7 @@ dependencies = [
  "memory-domain",
  "memory-storage",
  "memory-storage-sqlite",
+ "rusqlite",
 ]
 
 [[package]]
