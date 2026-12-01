@@ -1,0 +1,342 @@
+---
+document_metadata:
+  domain: memory-runtime
+  role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-01"
+      last_verification_note: "This file is a normative amendment against BMCP 1.2.17, with no Owner approval and no verified implementation."
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+---
+
+# Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
+
+## 1. 文档身份与状态
+
+### 1.1 身份
+
+- **领域：** Memory Runtime（`05-memory-runtime`），Owner F。
+- **文档角色：** 运行时侧规范性修订。
+- **契约基线：** BMCP 1.2.17，具体涉及其第 5–7 节中的 Forget Fence Generation 和 `forgetFenceCurrentnessProof` 要求。
+- **主要关注点：** 在激活、检索、调度、Working Set 和缓存操作中，对 D 权威 Forget Fence 状态的运行时消费与强制执行。
+- **权限边界：** D 拥有并签发权威 Forget Fence 状态，并确定其当前性。F 消费该状态并强制执行抑制。本文件不授予 F 签发、推进、重建或独立认证 D Forget Fence 的权限。
+
+这是 `05-memory-runtime` 中第一份 Phase 3.8 修订文档。所提供的 `05-memory-runtime/README.md` 清单列出了五份现有文档，并未列出 Phase 3.8 修订。README 在第 65 行声明 “All five documents below”，第 67 行为表头，第 68 行为分隔行，并在第 69–73 行列出五份现有文档。其清单计数 `5/15` 出现在第 88 行。目录索引没有本修订的条目，因此本修订在 `05-memory-runtime/README.md` 中的载体状态为 `NOT STATED`（第 67–73 行的表格；第 88 行的 `5/15`）。
+
+五份现有文档如下：
+
+1. `runtime-overview.md`
+2. `activation-policy-engine.md`
+3. `retrieval-engine.md`
+4. `runtime-scheduling.md`
+5. `working-set-and-cache.md`
+
+现有文档均将自身标记为 Draft、Unverified 和 Informative。它们存在于仓库中，并不能证明已获得 Owner 批准、已实现或符合 BMCP 1.2.17。
+
+### 1.2 生命周期与规范性解释
+
+本修订的状态为 **Draft / Unverified / Non-Canonical**。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+
+关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
+
+- **MUST / MUST NOT** 定义符合要求的运行时行为必须无条件满足的要求或禁止事项。
+- **SHOULD / SHOULD NOT** 定义强烈建议遵循的要求；只有在记录了理由且不违反任何 MUST 或 MUST NOT 要求时，才可以偏离。
+- **MAY** 表示允许采用的选项。
+- **NOT STATED** 表示所提供的权威基线或所引用的运行时源文件没有说明相关要求。这并不意味着可以推断、弱化或默默补全该要求。
+
+未提供 Owner 审批人或批准日期。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
+
+### 1.3 仓库落地的闭合条件
+
+将本修订作为仓库变更落地，必须具备以下所有可独立检查的工件与结果：
+
+1. 适用的 schema 工件 MUST 包含 BMCP 1.2.17 的 `$defs/forgetFenceGeneration` 和 `$defs/forgetFenceCurrentnessProof` 定义，包括所要求的 proof 字段和约束。相关的 D-owner snapshot、membership-proof 和 Forget owner-evidence schema 变更 MUST 在各自适用的条件位置中体现。仅有 schema 原语定义 MUST NOT 被视为足以证明名义类型安全。
+2. schema 验证套件 MUST 包含以下具名检查：
+   - `forget_fence_generation_decimal_format`；
+   - `forget_fence_currentness_proof_required_fields`；
+   - `forget_fence_currentness_proof_rejects_additional_properties`；
+   - `d_owner_snapshot_requires_forget_fence_high_water`；
+   - `non_d_owner_snapshot_does_not_require_d_forget_fields`；
+   - `d_membership_proof_requires_forget_fence_bindings`；
+   - `forget_evidence_requires_operation_target_and_namespace_bindings`。
+3. 运行时一致性测试套件 MUST 包含以下具名检查：
+   - `activation_rejects_fenced_candidate_before_relevance`；
+   - `retrieval_suppresses_fenced_candidate_at_every_checkpoint`；
+   - `late_retrieval_result_cannot_resurrect_fenced_memory`；
+   - `working_set_fill_rejects_old_fence_generation`；
+   - `cache_hit_revalidates_d_authoritative_currentness`；
+   - `generation_change_invalidates_bound_cache_and_working_set_entries`；
+   - `queued_request_revalidates_fence_before_execution`；
+   - `coalescing_requires_identical_fence_binding`；
+   - `prefetch_and_retry_revalidate_current_fence`；
+   - `unknown_currentness_fails_closed`；
+   - `numeric_generation_order_does_not_establish_currentness`；
+   - `restore_reconciles_fence_before_working_set_repopulation`。
+4. `05-memory-runtime/README.md` MUST 为本修订添加索引行，并一致地更新清单计数和描述性文本。
+5. 仓库适用的 schema 与文档验证门禁 MUST 全部通过。至少，`git diff --check` MUST 成功退出。适用于已变更文件的任何仓库配置 schema、文档、格式化和测试门禁也 MUST 成功退出。
+6. 落地记录 MUST 标明经过测试的确切 commit 以及实际命令结果。缺失的工件、缺失的命令结果或未运行的检查 MUST 记录为 `NOT_SUPPLIED` 或 `NOT RUN`，不得将其表述为通过。
+
+这些闭合条件说明了需要提供哪些内容才能证明仓库已具备落地条件。它们并不声称当前已经存在任何所列工件、测试、README 变更或门禁结果。
+
+## 2. 范围
+
+### 2.1 继承的 BMCP 1.2.17 义务与当前运行时载体
+
+下表将每项继承自 BMCP 1.2.17 的义务映射到所提供的运行时文档。只有在引用行实际陈述了相关内容时，才将其识别为载体。部分载体会明确标记为部分载体，MUST NOT 被解释为已经满足完整的 BMCP 义务。`NOT STATED` 表示没有任何所提供的运行时行承载该义务的任何部分。
+
+| ID | BMCP 条款 | 继承的义务 | 当前运行时载体 |
+|---|---|---|---|
+| O-05-01 | 5.1 | `ForgetFenceGeneration` MUST 是由 D-owner 签发的单调值，位于 ForgetFence namespace 中，并且 MUST 绑定到一个 ForgetOperation 及其不可变 target-set digest，且独立于 ProducerRegistrationHighWater。 | **部分：** `05-memory-runtime/runtime-overview.md:181` — `Owner D owns Canonical Memory commit-position semantics, aut…`。该行指出 D 拥有 `ForgetFenceGeneration`，但没有说明 namespace、operation 绑定、target-set digest、单调性或与 ProducerRegistrationHighWater 的分离。 |
+| O-05-02 | 5.2 | schema MUST 在指定的 owner-snapshot 和 proof 位置承载所要求的 Forget Fence high-water 和类型化 membership-proof 字段，同时不得强制其他 Owner 提供仅适用于 D 的字段。 | NOT STATED |
+| O-05-03 | 5.3 | `forgetFenceGeneration` MUST 使用规范十进制字符串格式 `^(0\|[1-9][0-9]*)$`，其名义含义 MUST 由字段位置以及 owner/namespace/operation 绑定确立，而不能仅依赖原始类型。 | **部分：** `05-memory-runtime/runtime-overview.md:195` — ``The following are distinct strong types: `CanonicalCommitCur…``；`05-memory-runtime/runtime-overview.md:197` — `Implicit conversion, integer coercion, equality comparison, …`。这些行确立了不同的强类型，并禁止在这些类型之间进行强制转换、比较、排序和替代。但它们没有说明所要求的规范十进制字符串格式，也没有说明完整的字段位置、Owner、namespace 和 operation 绑定要求。 |
+| O-05-04 | 5.4 | `forgetFenceCurrentnessProof` MUST 是一个封闭对象，包含所有必需的 proof、D-owner、operation、target、namespace、generation、high-water、snapshot、anti-rollback、status 和 signature 字段，同时在 D 确认签发和语义之前，仍保持为 H 侧提案。 | NOT STATED |
+| O-05-05 | 5.5 | D owner snapshots MUST 携带 ForgetFence namespace、generation high-water 以及 proof reference/digest 字段；非 D snapshot MUST NOT 被强制提供仅适用于 D 的字段。 | NOT STATED |
+| O-05-06 | 5.6 | D membership proofs MUST 有条件地携带所要求的 ForgetFence namespace、generation high-water 以及 proof reference/digest 绑定；非 D Owners MUST NOT 使用这些字段来确立 D Fence 当前性。 | NOT STATED |
+| O-05-07 | 5.7 | D Forget owner-evidence 分支 MUST 绑定 ForgetOperation、fence generation、target-set digest 和 ForgetFence namespace，并满足针对 LINEAGE 和 BARRIER_MEMBERSHIP evidence 的指定条件要求。 | NOT STATED |
+| O-05-08 | 5.8 | 运行时验证 MUST 将 `target_set_digest` 与 `lineage_manifest_digest` 区分开来，并且只有在权威 D manifest 明确声明该绑定时，才 MUST 接受二者之间的绑定。 | NOT STATED |
+| O-05-09 | 5.9 | 运行时验证 MUST 仅强制执行指定的 evidence-to-proof 相等关系，以及 proof generation 相对于其对应 ForgetFence namespace high-water 的上界。 | **部分：** `05-memory-runtime/retrieval-engine.md:181` — ``- D's `ProducerRegistrationSequence/HighWater` is a further di…``。该行承载了不得将 Forget Fence high-water 来源于或视为 ProducerWork Registration Ledger 状态的禁止要求：它将 ProducerRegistrationSequence/HighWater 标识为不同的 ledger 位置，并说明它不是 Forget generation。但它没有说明指定的 evidence-to-proof 相等关系，也没有说明 proof generation 相对于对应 ForgetFence namespace high-water 的上界。 |
+| O-06-01 | 6.1 | 运行时验证 MUST 按 BMCP 指定的顺序执行 D identity、operation、target、namespace、decimal-format、equality、high-water、snapshot、anti-rollback、signature 和 D-currentness 判断。 | NOT STATED |
+| O-06-02 | 6.2 | 运行时验证 MUST 保留 BMCP 的三值结果：失败或过期的 proof 为 INVALID，不可用或不确定的 proof 为 UNKNOWN，只有完全通过的 CURRENT proof 才为 VALID。 | NOT STATED |
+| O-06-03 | 6.3 | 运行时 MUST NOT 根据某个 generation 在数值上低于 high-water 推断其当前性；只有 D 权威当前性判定才能确立某个 Fence 是最新适用的 Fence。 | **部分：** `05-memory-runtime/retrieval-engine.md:156` — `F never casts, increments, numerically compares or substitut…`。该行禁止对不同的 owner-issued cursor 类型进行数值比较。但它没有明确规定 proof/high-water 规则，也没有要求进行 D 权威当前性判定。 |
+| O-07-01 | 7.1 | schema 和运行时契约 MUST 在指定位置包含完整的 BMCP Forget Fence generation、currentness-proof、owner-snapshot、membership-proof 和 Forget owner-evidence 增补内容。 | NOT STATED |
+| O-07-02 | 7.2 | 运行时 MUST 通过字段位置、Owner、namespace、operation 绑定、snapshot equality、权威 proof、decimal format 和 currentness 强制执行名义 Forget Fence 类型，而不能仅依赖 JSON 原语。 | **部分：** `05-memory-runtime/retrieval-engine.md:154` — `F consumes and stores these as distinct owner-issued types: …`。该行确立了以不同的 owner-issued 类型进行消费和存储。但它没有说明完整的字段位置、Owner、namespace、operation、snapshot、proof、decimal-format 和 currentness 要求。 |
+| O-07-03 | 7.3 | schema 和运行时变更 MUST 在拟议的共享契约版本下共同进行版本管理，任何 schema identifier/filename 迁移 MUST 明确说明，不得隐藏在未变更的版本号之后。 | NOT STATED |
+
+该表是载体审计，而不是声明现有运行时文本已经符合要求。现有文档包含有用的抑制、类型化 cursor、授权、取消和缓存失效原则，但所提供的文本没有承载 BMCP 1.2.17 中大多数具体 proof/schema 义务。本修订增加了运行时消费要求，但不声称 D 所拥有的 schema 或签发义务已经实现。
+
+### 2.2 涵盖的运行时职责
+
+本修订规范 F 在以下场景中对 D 权威 Forget Fence 状态的消费：
+
+- 激活候选资格与推荐新鲜度；
+- 检索候选生成、索引查找、规范化重新验证、融合、重排序、物化、最终返回以及向 G 移交；
+- 调度准入、队列条目、合并、进行中的工作、取消、预取、重试和后台刷新；
+- Working Set 和缓存的 key 绑定、填充准入、缓存命中验证、失效、驱逐、重新连接和恢复。
+
+无论运行时路径是同步、异步、缓存、重放、合并、重试、预取、恢复，还是以其他方式在延迟后继续执行，这些要求均适用。
+
+### 2.3 核心安全不变量
+
+**Fence 抑制不变量。** 被适用的 D Forget Fence 覆盖的条目 MUST NOT 被重新激活、重新加载到 Working Set、从缓存返回、通过检索披露，或作为符合资格的候选项移交给 G。延迟填充、重放、索引投影、预取、重试、预热、重新连接或恢复 MUST NOT 使该条目复活。
+
+**Generation 变更失效不变量。** 当适用的 D Forget Fence generation 发生变化时，所有绑定到旧 generation 的缓存条目和 Working Set 条目 MUST 立即变为不可用。它们 MUST 被失效、拒绝、驱逐或隔离。仅允许条目随时间自然过期是不充分的。TTL MUST NOT 替代基于 generation 绑定的失效或当前性重新验证。
+
+**D 权威当前性不变量。** proof generation 与 high-water 值之间的数值关系本身并不能证明该 generation 是最新适用的 Fence。F MUST NOT 通过本地比较计数器来推断当前性。只有成功的 D 权威当前性判定，且该判定由通过必要绑定和验证检查的有效 proof 表示，才能确立当前性。
+
+**三值结果不变量。** 运行时当前性评估 MUST 恰好产生 `VALID`、`INVALID` 或 `UNKNOWN` 三种结果之一。运行时代码 MUST NOT 增加第四种结果，也 MUST NOT 将 `UNKNOWN` 重新解释为成功、过期但仍可使用或尽力而为的授权状态。
+
+## 3. 规范性要求
+
+### 3.1 类型化输入与权限边界
+
+**R-05-01 — 将 D 所有的 Fence 状态作为独立类型化输入进行消费。**  
+输入：涉及 Memory 候选项、版本、lineage、缓存条目、Working Set 条目或 Forget 相关状态的运行时操作。判定条件：该操作适用的 Forget Fence 值以 D 所有的 `ForgetFenceGeneration`/`ForgetFenceCursor` 提供，并保留其 D namespace 以及 operation/target 绑定。结果：F MUST 将该值作为不透明的 owner-issued 类型进行消费，MUST NOT 签发、递增、规范化为无类型的本地计数器，或用其他 cursor 替代它。失败处理：如果缺少所需的 D 所有类型化值或绑定，或者其格式错误、不可用，F MUST 抑制受影响内容并以 fail-closed 方式处理。
+
+**R-05-02 — 保留 operation 与 target-set 绑定。**  
+输入：Forget Fence generation 及其关联的 ForgetOperation 和 target-set identity。判定条件：operation reference、不可变 target-set digest 和 ForgetFence namespace 均存在，并且均指向同一个 D 权威 Fence 上下文。结果：F MUST 将完整绑定作为一个整体保留并验证；MUST NOT 将单独的 generation 值视为 Fence 的身份标识。失败处理：任何缺失或不匹配的绑定，在已确认存在矛盾时 MUST 得出 `INVALID`，在无法获取所需权威事实时 MUST 得出 `UNKNOWN`；无论哪种结果，都 MUST 抑制受影响内容。
+
+**R-05-03 — 保持 cursor namespace 相互独立。**  
+输入：`ForgetFenceGeneration`、`ProducerRegistrationHighWater`、`IndexWatermark`、`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`PermissionEpoch` 和 `ContextVersion`（如存在）。判定条件：每个值仅在其自身 Owner、namespace 和语义范围内解释。结果：F MUST NOT 比较、合并、强制转换、相互替代这些值，或推断 `ForgetFenceGeneration` 与其他所列 cursor 或 epoch 类型之间存在相等或顺序关系。F MUST NOT 将 ProducerRegistrationHighWater 用作 ForgetFence high-water。失败处理：如果某项操作依赖的 namespace 绑定不可用或存在歧义，则 MUST fail-closed，而不是根据数值巧合选择某个 cursor。
+
+**R-05-04 — 强制执行规范十进制表示。**  
+输入：用于运行时验证的 Forget Fence generation 或 generation high-water 序列化值。判定条件：该值是匹配 `^(0|[1-9][0-9]*)$` 的字符串。结果：F MUST 拒绝非十进制表示、正负号、除数值 `0` 以外的前导零、空白字符、小数形式以及数值型 JSON 值。失败处理：格式违规 MUST 产生 `INVALID` 并抑制受影响内容；缺失值 MUST 产生 `UNKNOWN` 并抑制受影响内容。
+
+**R-05-05 — 将 proof schema 视为拟议的输入契约，而非 D 已签发 proof 的证明。**  
+输入：作为 `forgetFenceCurrentnessProof` 提交的值。判定条件：该 proof 具有 BMCP 定义的封闭对象结构和必需字段，包括 proof reference/digest、`owner_kind` D、ForgetOperation reference、target-set digest、ForgetFence namespace reference、generation、对应的 generation high-water、ProducerRegistrationHighWater、owner snapshot reference/digest、owner gate generation、anti-rollback anchor reference、currentness status 和 signature reference。结果：F MUST 在使用 proof 之前验证其必需结构和绑定。F MUST NOT 仅因为某个对象符合拟议的 H 侧结构，就推断该对象已由 D 签发或签名。失败处理：缺少必需字段或字段格式错误时，在已确认存在矛盾或缺失的情况下 MUST 分别产生 `INVALID` 或 `UNKNOWN`；不得披露任何受影响内容。
+
+**R-05-06 — 保持 target-set digest 与 lineage digest 在语义上的独立性。**  
+输入：`target_set_digest`、`lineage_manifest_digest`，以及二者之间任何由 D 权威 manifest 声明的绑定。判定条件：只有在权威 D manifest 明确声明该绑定，并且适用的 digest 域/规范化规则已经确立时，才声明 digest 相等或等价。结果：F MUST NOT 假定 `target_set_digest == lineage_manifest_digest`，不得从一个 digest 推导另一个，也不得用一个替代另一个。失败处理：未声明或无法验证的绑定 MUST 被视为 `UNKNOWN`；明确的矛盾 MUST 为 `INVALID`；两者均抑制受影响内容。
+
+### 3.2 激活
+
+**R-05-07 — 将 Forget 抑制作为激活硬门禁执行。**  
+输入：一个激活候选项，以及适用于该候选项 target 和 lineage 的当前 D 权威 Forget Fence 状态。判定条件：该候选项未被适用的 Fence 覆盖，且所需的当前性结果为 `VALID`。结果：F MUST 在评估 relevance、utility、priority、impact、trust weighting、cost 或 activation budget 之前确立该判定条件。被覆盖的候选项 MUST 从激活资格中排除。失败处理：`INVALID` 或 `UNKNOWN` MUST 阻止激活；任何 relevance score、priority class、budget reservation 或调用方紧急程度均不得覆盖该门禁。
+
+**R-05-08 — 在移交前重新验证推荐的新鲜度。**  
+输入：一个 ActivationRecommendation，以及其绑定的 Memory 版本、授权上下文和 Forget Fence 绑定。判定条件：在移交检查点，候选项的确切版本及适用的 D Fence 仍保持当前，并且 proof 结果仍为 `VALID`。结果：如果 Fence generation、operation、target 绑定、namespace 或当前性结果自推荐构建以来发生变化，F MUST 将该推荐标记为过期，并重新评估或抑制它。失败处理：如果无法确立当前性，F MUST NOT 将受影响候选项作为符合资格的候选项移交给 G。
+
+**R-05-09 — 绝不重新激活已被 Fence 覆盖的条目。**  
+输入：任何先前被 D Forget Fence 覆盖的候选项或推荐，包括从过期索引、事件重放、旧推荐或本地运行时状态中恢复的条目。判定条件：适用的 D 权威 Fence 仍覆盖该 target 或 lineage。结果：F MUST 持续抑制该条目，MUST NOT 因为新的 relevance score、新查询、旧版本引用或本地缓存/Working Set 命中而重新激活它。失败处理：如果覆盖状态或当前性未知，F MUST 在等待权威解析期间继续抑制该条目。
+
+### 3.3 检索
+
+**R-05-10 — 在候选项发出之前门控候选项生成。**  
+输入：经过认证的检索请求、可信 Scope/Permission 上下文以及 D 权威 Forget Fence 状态。判定条件：每个后端查询在候选项发出前均绑定可信 scope predicate，并且每个候选项的 target/lineage 均未被适用的 Fence 覆盖，且当前性为 `VALID`。结果：只有符合资格的候选项可以跨越后端适配器边界进入运行时候选缓冲区。失败处理：如果 Fence 状态或执行顺序不可用，则 MUST 阻止发出受影响候选项；F MUST NOT 以先执行全局 top-K、再进行事后过滤的方式替代该要求。
+
+**R-05-11 — 在索引查找后重新验证确切引用。**  
+输入：索引命中、确切的 Memory/version 引用、索引分区元数据以及当前 D Fence proof。判定条件：每个命中项在进入后续阶段之前，均须针对规范版本、生命周期、source lineage、适用的 Forget operation、target-set digest、namespace 和 D 权威当前性重新验证。结果：索引元数据和 watermarks MAY 描述投影新鲜度，但 MUST NOT 确立 Forget 抑制状态或 Fence 当前性。失败处理：过期、不匹配、被 Fence 覆盖或无法验证的命中项 MUST 被丢弃或隔离；MUST NOT 进入融合、计数、重排序或结果物化阶段。
+
+**R-05-12 — 门控融合与重排序。**  
+输入：来自检索通道的候选项流和 evidence 引用。判定条件：每个候选项均已通过 scope/permission 检查、规范版本/生命周期检查以及 `VALID` 的 D Forget 当前性检查。结果：只有此类候选项和经过独立授权的 evidence 才可以进入融合、去重、排序或重排序阶段。根据检索语义的要求，不同版本和冲突备选项 MUST 保持相互独立。失败处理：任何当前性变为 `INVALID` 或 `UNKNOWN` 的候选项 MUST 从受影响的工作结果中移除；如果无法安全确立剩余结果，F MUST 返回真实、准确的部分结果、降级结果或不可用结果，不得披露受影响内容。
+
+**R-05-13 — 在物化和最终披露前重新检查。**  
+输入：被选中用于结果物化、序列化或移交给 G 的候选项。判定条件：在读取受保护字段或 evidence 之前，以及在最终返回/移交之前，适用的 D Fence 当前性 proof 仍为 `VALID`。结果：即使早期阶段已经通过检查并且已收到取消通知，F 仍 MUST 执行这两次检查。失败处理：如果 Fence 已推进、proof 已失效或执行顺序未知，F MUST 丢弃受影响的物化结果，并抑制受影响结果或 fail-closed。
+
+**R-05-14 — 防止延迟及重放的检索结果复活。**  
+输入：延迟的通道结果、异步检索完成事件、重放的索引事件、重建输出，或其他在较早 Fence 绑定下生成的结果。判定条件：结果绑定的 Fence 上下文不是当前适用的 D 权威上下文，或者无法确立其当前性。结果：F MUST 拒绝该延迟/重放结果，MUST NOT 将其发布到响应、缓存、Working Set 或 G 移交中。失败处理：丢弃或隔离该结果；不得将其降级为缓存未命中，也不得仅因为其任务先前已获准而接受它。
+
+### 3.4 调度与异步工作
+
+**R-05-15 — 将调度准入和队列条目绑定到 Fence 上下文。**  
+输入：提交准入的请求或放入调度器队列的请求。判定条件：请求携带其经过认证的 principal、规范化 scopes、permission context、适用的 Forget Fence reference/generation 及其绑定、所需的 consistency fence，以及 request identity。结果：F MUST 将请求及每个队列条目绑定到其获准时所依据的确切 Fence 上下文。失败处理：如果缺少所需绑定或无法确立该绑定，则 MUST 拒绝或延迟该请求，不得执行受保护操作。
+
+**R-05-16 — 在出队和执行开始时重新验证。**  
+输入：已准入的队列条目或已调度的子任务。判定条件：当条目出队以及受保护工作开始之前，绑定的 Fence 上下文仍保持当前且有效。结果：F MUST 在执行前重新验证 D 权威 proof；仅在准入时验证是不充分的。失败处理：`INVALID` MUST 取消/拒绝该工作；`UNKNOWN` MUST 延迟执行或以 fail-closed 方式处理，不得执行受保护工作。
+
+**R-05-17 — 将合并限制为 Fence 绑定完全相同的请求。**  
+输入：两个或更多拟议共享进行中执行或刷新合并的请求。判定条件：它们的 principal、scopes、environment、permission context、Forget Fence reference/generation、operation/target/namespace 绑定、query fingerprint、configuration 和 consistency requirements 均兼容，并且在安全共享所要求的所有维度上完全相同。结果：只有在完整授权和新鲜度绑定匹配时，F MAY 进行合并。失败处理：任何不匹配或未知维度 MUST 阻止共享，并要求隔离执行或拒绝请求。
+
+**R-05-18 — 重新验证预取、预热和重试。**  
+输入：预取、后台预热、刷新或重试任务，包括延迟或失败后恢复的任务。判定条件：任务的原始 Fence 绑定仍与 D 权威当前上下文匹配，并且其 proof 结果为 `VALID`。结果：F MUST 在任务读取受保护内容之前，以及再次在其发布任何结果或填充之前进行重新验证。失败处理：被 Fence 覆盖、过期或无法验证的任务 MUST 被取消或拒绝；重试 MUST NOT 恢复先前的授权或 Fence 状态。
+
+**R-05-19 — 使取消从属于最终 Fence 检查。**  
+输入：受 Forget 通知、撤销、取消、替代或 Fence-generation 变更影响的进行中工作。判定条件：无论是否观察到取消或取消是否已完成，该工作生成的任何结果或填充都仍须接受当前 D Fence 验证。结果：取消 MUST 传播到受影响的工作，但 MUST NOT 仅将取消本身视为安全性证明。失败处理：延迟完成结果 MUST 被丢弃，并且最终返回/填充发布 MUST 独立抑制任何受影响内容。
+
+### 3.5 Working Set 与缓存
+
+**R-05-20 — 将受保护 key 和 Working Set namespace 绑定到完整 Fence identity。**  
+输入：受保护的缓存 key、Working Set namespace 或 Working Set 条目。判定条件：适用的 key/namespace 除其他必需的授权、会话、确切版本和查询维度外，还将 D ForgetFence reference 和 generation 与相关的 operation/target/namespace 覆盖范围绑定在一起。结果：F MUST 将 Fence 绑定保留为完整 key 和条目 identity 的组成部分。key 本身 MUST NOT 被视为授权。失败处理：如果缺少必需绑定、绑定不完整或无法验证，F MUST NOT 准入或提供该受保护条目。
+
+**R-05-21 — 在缓存填充或 Working Set 准入前要求当前性有效。**  
+输入：拟议的缓存填充或 Working Set 插入操作。判定条件：候选项已通过规范化和独立授权检查，未被当前 D Fence 覆盖，并且在填充准入时具有 `VALID` 的当前性结果。结果：F MUST 仅准入符合资格的内容，并且 MUST 记录准入获准时所依据的确切 Fence 绑定。失败处理：`INVALID` 或 `UNKNOWN` MUST 阻止插入；Fence 发生变化后，任何延迟填充都 MUST NOT 发布内容。
+
+**R-05-22 — 重新验证每次缓存命中和 Working Set 复用。**  
+输入：缓存命中、Working Set 引用、物化片段或其他被复用的运行时本地条目。判定条件：在访问 payload 之前以及返回之前，当前 I authorization、规范版本/生命周期、适用的 D Fence 覆盖状态和 D 权威当前性均通过检查。结果：F MUST 仅将缓存 key 视为分区辅助工具，并且 MUST 重新验证每次读取。失败处理：过期或无法验证的条目 MUST 被丢弃或隔离，绝不得仅附带警告后提供；D/I 权威不可用 MUST NOT 将过期命中转换成缓存未命中后，再从同一份过期数据中提供内容。
+
+**R-05-23 — 在 generation 变更时使所有旧 generation 条目失效。**  
+输入：针对某个 namespace/operation/target 上下文发生的权威 D Fence generation 变更。判定条件：某个缓存或 Working Set 条目绑定到旧 generation，或者绑定到受影响的 target/lineage。结果：F MUST 立即使每个受影响条目变得不可读取且不可使用，方式包括失效、拒绝、驱逐或隔离。该规则适用于热内存、entity、query、索引派生缓存、Working Set 引用/片段以及进行中的填充。失败处理：如果失效操作不完整、不充分或未经确认，则所有受影响 namespace MUST 保持 fail-closed 并处于隔离状态，直至完成协调。TTL 或最终驱逐 MUST NOT 被用作替代措施。
+
+**R-05-24 — 禁止先恢复、后验证的行为。**  
+输入：重新连接、会话恢复、进程重启、缓存恢复或 Working Set 恢复。判定条件：尚未获取当前 I authorization 和 D Fence 状态，也尚未将它们与存储的条目完成协调。结果：F MUST 先完成认证，获取当前 I PermissionEpoch 和 D Forget Fence 状态，协调相关 target/delivery 状态，使旧条目失效，然后才可以恢复经过独立重新授权且未被 Fence 覆盖的确切版本。失败处理：如果无法进行协调或无法确立当前性，F MUST NOT 恢复受保护条目；禁止先恢复、后清理的行为。
+
+### 3.6 当前性结果与合法判定条件
+
+**R-05-25 — 恰好产生三种运行时当前性结果。**  
+输入：完整 proof 以及所有 BMCP 要求的验证结果。判定条件：有序检查确立以下三种情况之一：完全通过的 CURRENT proof、明确的矛盾/失败，或不可用/不确定的条件。结果：F MUST 将结果映射为以下三种状态之一，且只能是其中一种：
+
+- `VALID`：所有必需绑定和验证均成功，并且 D 权威当前性判定返回 CURRENT；
+- `INVALID`：某项必需绑定或检查明确失败，包括明确的 STALE、签名拒绝、generation 超过其对应的 high-water，或已证实的不匹配；
+- `UNKNOWN`：proof 缺失、authority 查询不可用、status 为 UNKNOWN、无法验证 anti-rollback，或其他必需事实无法确立。
+
+失败处理：`INVALID` 和 `UNKNOWN` 均 MUST 抑制受影响内容。MUST NOT 通过重试耗尽、本地数值比较、过期缓存数据或尽力而为的回退方式将 `UNKNOWN` 转换为 `VALID`。运行时代码 MUST NOT 增加第四种状态。
+
+**R-05-26 — 仅强制执行 BMCP 定义的相等判定条件。**  
+输入：Forget owner-evidence 字段及其关联的 `forgetFenceCurrentnessProof`。判定条件：严格按照定义检查以下相等关系：
+
+- `evidence["fence_generation"] == currentness_proof["forget_fence_generation"]`；
+- `evidence["forget_operation_ref"] == currentness_proof["forget_operation_ref"]`；
+- `evidence["target_set_digest"] == currentness_proof["target_set_digest"]`；
+- `evidence["forget_fence_namespace_ref"] == currentness_proof["forget_fence_namespace_ref"]`。
+
+结果：F MUST 将这些绑定作为相等判定条件强制执行，并且 MUST NOT 使用不同字段或 cursor 替代任何操作数。失败处理：已确认的不相等 MUST 得出 `INVALID`；缺失或不可用的操作数 MUST 得出 `UNKNOWN`；两种情况均抑制受影响内容。
+
+**R-05-27 — 仅在自身 namespace 内应用 high-water 上界。**  
+输入：proof `forget_fence_generation` 及其对应的 `forget_fence_generation_high_water`。判定条件：两个值均具有所要求的十进制格式，并且属于同一个 ForgetFence namespace 和 D 权威 proof 上下文；generation 不超过其对应的 high-water。结果：大于其对应 high-water 的 generation MUST 为 `INVALID`。小于或等于该 high-water 的 generation 仅通过结构性上界检查，MUST NOT 因此确立当前性或 `VALID`。失败处理：缺少或存在歧义的 namespace/high-water 数据 MUST 得出 `UNKNOWN`；已证实的跨 namespace 或数值不匹配 MUST 得出 `INVALID`。
+
+**R-05-28 — 要求 D 权威当前性才能得出肯定结果。**  
+输入：结构有效且已通过绑定、snapshot、anti-rollback 和签名检查的 proof。判定条件：D 的权威当前性操作确认该 Fence 是针对绑定的 ForgetOperation、target set 和 namespace 的最新适用 Fence，并且 proof status 为 CURRENT。结果：只有这一 D 权威结果才可以将运行时结果提升为 `VALID`。失败处理：明确的 STALE 或被拒绝的 proof MUST 为 `INVALID`；权威不可用、查询语义不可用或 UNKNOWN status MUST 为 `UNKNOWN`；两种结果均不允许返回受影响内容。
+
+## 4. 判定顺序与失败处理
+
+### 4.1 强制判定顺序
+
+F MUST 按以下顺序评估拟议的 `forgetFenceCurrentnessProof`。不得使用后续判定绕过或修复较早阶段失败的绑定。
+
+1. **D Owner identity。** 确立 proof 绑定到 Owner D。不同或未经验证的 Owner 无法确立 D Forget Fence 当前性。
+2. **ForgetOperation reference。** 验证 ForgetOperation reference 及其与 evidence 和 proof 的绑定。
+3. **Target-set digest。** 验证不可变 target-set digest 及其与适用 operation 的绑定。
+4. **ForgetFence namespace reference。** 验证 namespace reference，并确保 generation 和 high-water 在该 namespace 内解释。
+5. **Decimal formats。** 验证 generation 和 generation high-water 的规范十进制字符串表示。
+6. **Evidence/proof generation equality。** 要求 evidence `fence_generation` 等于 proof `forget_fence_generation`。
+7. **Namespace high-water bound。** 拒绝 generation 大于对应 ForgetFence namespace high-water 的 proof。通过此检查 MUST NOT 被解释为当前性的证明。
+8. **Owner snapshot reference and digest。** 验证 snapshot reference 和 digest，以及 snapshot 与 proof 之间所要求的绑定。
+9. **Anti-rollback anchor。** 验证 anti-rollback anchor 及其与权威 proof 上下文之间所要求的关系。
+10. **Proof signature。** 验证 proof signature，并拒绝无效或不可信的签名。
+11. **D Owner ledger currentness。** 查询或消费针对绑定的 operation、target set 和 namespace 的 D 权威当前性判定。F MUST NOT 使用本地计数器比较替代此步骤。
+12. **Currentness status。** 将最终的权威 status 和所有前序检查映射为且仅映射为 `VALID`、`INVALID` 或 `UNKNOWN`。
+
+### 4.2 顺序不可互换的原因
+
+这些检查具有严格顺序，因为每项检查都建立了下一项检查具有意义所需的上下文：
+
+- **Identity 和 binding 必须先于数值验证。** 如果没有 Owner、namespace、operation 和 target-set 绑定，generation 值就没有可用的含义。在该 namespace 之外比较 generation 毫无意义。
+- **Equality 检查必须先于 high-water 解释。** 必须首先证明 evidence generation 与 proof 指向同一个 generation。对无关值应用 high-water 上界无法验证 evidence。
+- **Snapshot 和 anti-rollback 检查必须先于将签名接受为肯定依据。** proof 必须标识其声称代表的权威 snapshot 和 anti-rollback 上下文。签名无法使语义不匹配的 snapshot 或 namespace 绑定变为有效。
+- **Signature 验证必须先于肯定披露。** 未被接受签名的 proof 不能授权肯定的当前性结果。
+- **D 当前性检查必须最后执行。** 前面的检查确立了被评估 proof 的完整性和身份。只有 D 的权威当前性判定才能确立该 proof 是否代表最新适用的 Fence。任何本地 F 比较都不能将原本为 UNKNOWN 的结果提升为肯定结果。
+
+F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-rollback 和 signature 检查成功之前作出肯定披露决定的方式重新排列这些检查。
+
+### 4.3 失败映射
+
+| 条件 | 运行时结果 | 必需的运行时行为 |
+|---|---|---|
+| Proof 缺失 | `UNKNOWN` | 抑制受影响内容；不得使用旧缓存或 Working Set 条目作为回退。 |
+| D 当前性查询不可用 | `UNKNOWN` | 对受影响内容 fail-closed，或返回不披露任何受影响内容的不可用结果。 |
+| 当前性 status 明确为 UNKNOWN | `UNKNOWN` | 抑制；不得根据 generation 顺序推断当前性。 |
+| 无法验证 anti-rollback | `UNKNOWN` | 隔离受影响条目并抑制披露。 |
+| 明确的 STALE status | `INVALID` | 拒绝 proof 并抑制受影响内容。 |
+| 签名被拒绝 | `INVALID` | 拒绝 proof 并抑制受影响内容。 |
+| D Owner、operation、target、namespace 或 equality 不匹配 | `INVALID` | 拒绝 proof 并抑制受影响内容。 |
+| Proof generation 大于其对应的 namespace high-water | `INVALID` | 拒绝 proof 并抑制受影响内容。 |
+| Generation 在数值上小于或等于 high-water，但没有 D 当前性结果 | `UNKNOWN` | 不得将该上界视为最新适用性的证明。 |
+| 缓存/Working Set 仅部分失效 | 受影响 namespace 在完成协调前为 `UNKNOWN` | 隔离整个受影响 namespace，或以其他方式拒绝所有受影响条目，直至确认失效完整性。 |
+| 在命中、填充、恢复或最终返回期间无法访问权威机构 | `UNKNOWN` | 不得提供、发布或恢复受影响内容。 |
+| Fence 变更后才完成的延迟任务 | 根据已确立的证据为 `INVALID` 或 `UNKNOWN` | 丢弃完成结果；绝不得发布过期结果。 |
+
+### 4.4 Fail-closed 要求
+
+对于每一个 `INVALID` 或 `UNKNOWN` 结果，F MUST：
+
+1. 抑制受影响的候选项、payload、evidence、缓存条目、Working Set 条目或队列结果；
+2. 阻止受影响内容进入融合、重排序、激活、物化、序列化或 G 移交；
+3. 在适用情况下取消或隔离受影响的进行中工作和填充；
+4. 避免将受影响结果报告为完整或当前；
+5. 避免通过错误、遗漏、trace 或 metrics 披露受保护的标识符、计数、分数、存在性或内容；
+6. 保留足够的、符合策略安全要求的运行信息，以便诊断失败的检查，但不得将本地诊断状态视为权威 Fence 证据。
+
+可以使用有界重试来获取缺失的权威状态，前提是该重试为只读/幂等操作，遵守请求截止时间和资源限制，并且在当前性仍为 UNKNOWN 时不暴露或复用受影响内容。重试成功 MUST 基于新的权威结果，而不能基于早期 Fence generation 的缓存肯定结果。
+
+## 5. 范围外事项与非声明
+
+本修订仅限于 F 对 Forget Fence 状态的运行时消费与强制执行。本修订不作出以下任何声明：
+
+1. **不声明已实现。** 本修订不声称 BMCP 1.2.17、本修订或任何所列运行时行为已在任何仓库、分支、二进制文件、服务或部署中实现。
+2. **不声明已获 Owner 批准。** 本修订不声称已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。未提供审批人或批准日期。
+3. **不替代规范权威。** 本修订不取代、修订或替换 `08-bmcp-protocol/` 中的规范权威。当运行时消费者行为依赖 D 所有的语义时，适用的 BMCP 和 D-owner 契约仍具有权威性。
+4. **不声明测试符合性。** 本修订不声称运行时测试、schema 测试、集成测试或仓库门禁已覆盖或通过本文件中的要求。
+5. **不声明 D 已签发。** 本修订不声称 D 已签发 `forgetFenceCurrentnessProof`、接受拟议的 proof 结构、确认其签名语义，或提供所需的当前性查询。
+6. **不声明存在 Storage 证据。** 本修订不声称 storage、索引、投影、副本、缓存或物理清理能够提供 Forget 完成或全局擦除的证据。
+7. **不声明 proof 真实性。** 本修订不声称某个 proof reference、digest、字段集合、snapshot 或 signature 仅仅因为运行时能够解析它，或因为它符合拟议的 schema，就具有真实性。
+8. **不声明物理擦除。** 运行时抑制、失效、拒绝、隔离或驱逐并不能证明已完成物理删除或全局 Forget。
+9. **不声明 schema 完整性。** 此处的运行时要求不能证明 BMCP schema 增补、D owner-snapshot schema、membership-proof schema 或 Forget evidence schema 已经落地。
+10. **不假设 digest 域相同。** 本修订不定义缺失的规范化或 digest 域规则，也不假定 `target_set_digest` 和 `lineage_manifest_digest` 可以互换。
+11. **不赋予本地当前性权威。** F 不拥有 ForgetFence namespace、其 high-water、最新适用 Fence 的判定，或权威当前性 proof 的签发和签名权限。
+12. **不声明仅凭存在即可获得批准。** 本文件的存在、README 索引条目或将其纳入某个仓库 commit，本身均不能确立 Owner 接受或实现符合性。
+
+适用权威未提供的任何必需事实均保持为 `NOT_SUPPLIED`。任何未实际执行的验证均保持为 `NOT RUN`。
+
+## 6. 变更日志
+
+| 日期 | 来源 | 变更 |
+|---|---|---|
+| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。Draft；Unverified；Non-Canonical；不声称已获得 Owner 批准或已完成实现验证。 |
