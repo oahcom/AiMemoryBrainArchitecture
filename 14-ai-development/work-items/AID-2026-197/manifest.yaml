@@ -131,16 +131,6 @@ session_evidence:
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-197/session-evidence.md"
 
-review:
-  required: true
-  status: PENDING
-  implementation_identity: NOT_AVAILABLE
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: null
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
 documentation:
   - path: ".github/workflows/repository-hygiene.yml"
     relationship: implementation
@@ -152,3 +142,13 @@ documentation:
     relationship: code
   - path: "scripts/test_check_source_revision_pointers.py"
     relationship: code
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
