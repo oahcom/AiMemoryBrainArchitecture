@@ -22,23 +22,17 @@ document_metadata:
 
 # Session role / use case
 
-Authoring session for AID-2026-574. The session selected the work item, named the governing requirement,
-produced the complete new content of `crates/memory-compiler/src/evidence.rs`, then decided the
-migration of the one existing integration test it broke.
+Authoring session for AID-2026-574. The session selected the work item, named the governing requirement, produced the complete new content of `crates/memory-compiler/src/evidence.rs`, then decided the migration of the one existing integration test it broke.
 
 implementing_ai_session: 6b0e5a7f-61e4-83ec-93f9-1458a93098bc
 
 ## Actual AI input
 
-`prompt-v1.md` in this directory, plus (in a second message) the failing test output and the four call
-sites of `attachment_decision(`. The session chose resolution (b): keep the scope-blind API fail-closed
-and migrate the existing positive-path test to `attachment_decision_for_scopes` with its explicit scope.
+`prompt-v1.md` in this directory, plus (in a second message) the failing test output and the four call sites of `attachment_decision(`. The session chose resolution (b): keep the scope-blind API fail-closed and migrate the existing positive-path test to `attachment_decision_for_scopes` with its explicit scope.
 
 ## AI-visible output
 
-The complete file content of `crates/memory-compiler/src/evidence.rs` (with its own correction of a
-shadowed `id` helper binding), four unit tests, and the exact replacement text for
-`available_evidence_attaches`.
+The complete file content of `crates/memory-compiler/src/evidence.rs` (with its own correction of a shadowed `id` helper binding), four unit tests, and the exact replacement text for `available_evidence_attaches`.
 
 ## Coordinator verification (measured, not asserted)
 

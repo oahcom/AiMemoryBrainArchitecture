@@ -26,15 +26,11 @@ Repository: `oahcom/AiMemoryBrainArchitecture`. Crate: `crates/memory-compiler`.
 
 ## Governing requirement
 
-`02-domain-model/core-entities.md` §13 — "Scope-filter objects and references before disclosure.
-Evidence access may be stricter than Memory access."
+`02-domain-model/core-entities.md` §13 — "Scope-filter objects and references before disclosure. Evidence access may be stricter than Memory access."
 
 ## Task
 
-`EvidenceRegistry::attachment_decision` decides attachment eligibility from an Evidence id alone and
-returns `Attach` for `Available` evidence without any scope check. Add scope-aware attachment
-(`attachment_decision_for_scopes`) that requires every citing scope to be present in the evidence's
-scope set by full `ScopeRef` identity, and make the existing scope-blind entry point fail closed for
+`EvidenceRegistry::attachment_decision` decides attachment eligibility from an Evidence id alone and returns `Attach` for `Available` evidence without any scope check. Add scope-aware attachment (`attachment_decision_for_scopes`) that requires every citing scope to be present in the evidence's scope set by full `ScopeRef` identity, and make the existing scope-blind entry point fail closed for
 `Available` evidence instead of returning `Attach`.
 
 ## Constraints
@@ -50,4 +46,3 @@ scope set by full `ScopeRef` identity, and make the existing scope-blind entry p
 - `available_evidence_defers_when_any_required_scope_is_missing`
 - `unscoped_attachment_decision_defers_available_evidence`
 - `empty_required_scopes_are_rejected_for_attachment`
-
