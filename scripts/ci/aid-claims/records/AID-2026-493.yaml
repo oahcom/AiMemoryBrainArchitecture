@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-493
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: feat/2026-12-01-aid-2026-493-session-evidence-merge-group
+  created_at: "2026-12-01T02:07:59Z"
+  expires_at: "2026-12-15T02:07:59Z"
+  nonce: "397eaa418a8c04989972d2cc02e2ed9c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-493/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-493
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
