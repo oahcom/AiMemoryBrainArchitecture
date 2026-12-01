@@ -1,3 +1,20 @@
+---
+document_metadata:
+  domain: protocol
+  role: review-report
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
 # Schema non-empty constraint audit
 
 **Audit baseline:** `main` at `f3ddeb76` (2026-11-22). Scope: every direct-child `*.json` in `08-bmcp-protocol/schemas/`; **32** files were present.
@@ -15,13 +32,13 @@
 
 ### Count reconciliation (measured)
 
-The measured section-row count governs the number of data rows physically present in this audit. The section-by-section measured counts are A=107, B=14, C=5309, D=28, E=83, F=58, and G=14, totaling **5613 data rows**. The sum of the section-title declarations is **5599**, which remains a recorded declared count but does not govern the measured physical row count. The difference is 14 rows (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md:5600`; `08-bmcp-protocol/schema-nonempty-audit.md` §A; `08-bmcp-protocol/schema-nonempty-audit.md` §B; `08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schema-nonempty-audit.md` §D; `08-bmcp-protocol/schema-nonempty-audit.md` §E; `08-bmcp-protocol/schema-nonempty-audit.md` §F; `08-bmcp-protocol/schema-nonempty-audit.md` §G).
+The measured section-row count governs the number of data rows physically present in this audit. The section-by-section measured counts are A=107, B=14, C=5309, D=28, E=83, F=58, and G=14, totaling **5613 data rows**. The sum of the section-title declarations is **5599**, which remains a recorded declared count but does not govern the measured physical row count. The difference is 14 rows (`08-bmcp-protocol/schema-nonempty-audit.md:53`; `08-bmcp-protocol/schema-nonempty-audit.md:5629`; `08-bmcp-protocol/schema-nonempty-audit.md` §A; `08-bmcp-protocol/schema-nonempty-audit.md` §B; `08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schema-nonempty-audit.md` §D; `08-bmcp-protocol/schema-nonempty-audit.md` §E; `08-bmcp-protocol/schema-nonempty-audit.md` §F; `08-bmcp-protocol/schema-nonempty-audit.md` §G).
 
-The A-section title declares 93 constraints, while its measured data rows total 107: 42 rows for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 rows for `bmcp.recovery-join-1.0.2.schema.json`. Therefore, 107 governs the physical row count of A; 93 remains the original declared count and is not a substitute for that measurement (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
+The A-section title declares 93 constraints, while its measured data rows total 107: 42 rows for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 rows for `bmcp.recovery-join-1.0.2.schema.json`. Therefore, 107 governs the physical row count of A; 93 remains the original declared count and is not a substitute for that measurement (`08-bmcp-protocol/schema-nonempty-audit.md:53`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
 
-The F-section title declares 58 constraints and its measured rows also total 58: 8 rows for RecoveryJoin 1.0.0 and 50 rows for RecoveryJoin 1.0.1. Its statement that 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated describes the intended non-repetition in F. It does not negate the 65 measured 1.0.2 rows physically present in A (`08-bmcp-protocol/schema-nonempty-audit.md:5600-5602`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
+The F-section title declares 58 constraints and its measured rows also total 58: 8 rows for RecoveryJoin 1.0.0 and 50 rows for RecoveryJoin 1.0.1. Its statement that 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated describes the intended non-repetition in F. It does not negate the 65 measured 1.0.2 rows physically present in A (`08-bmcp-protocol/schema-nonempty-audit.md:5629-5631`; `08-bmcp-protocol/schema-nonempty-audit.md` §A).
 
-The Summary's 5506 deduplicated triples, 5599 declared occurrences, and 93 separately registered occurrences remain recorded as their original aggregation declarations. They are not interchangeable with the measured 5613 physical section rows. The measured row count governs physical audit-row accounting; the original Summary values remain citable only with their declared aggregation meaning (`08-bmcp-protocol/schema-nonempty-audit.md:5-9`).
+The Summary's 5506 deduplicated triples, 5599 declared occurrences, and 93 separately registered occurrences remain recorded as their original aggregation declarations. They are not interchangeable with the measured 5613 physical section rows. The measured row count governs physical audit-row accounting; the original Summary values remain citable only with their declared aggregation meaning (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 
 Append the following section at the end of the file, after the existing `## Open questions for Owner H` section:
 
@@ -5716,7 +5733,7 @@ These are findings from reading the schemas for this audit. None of them was rep
 
 ### Audit coverage and section accounting
 
-The A-section inventory physically contains 107 data rows: 42 for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 for `bmcp.recovery-join-1.0.2.schema.json`. The F-section contains 58 data rows, comprising 8 for RecoveryJoin 1.0.0 and 50 for RecoveryJoin 1.0.1. F explicitly states that RecoveryJoin 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated there (`08-bmcp-protocol/schema-nonempty-audit.md:24`; `08-bmcp-protocol/schema-nonempty-audit.md:5600-5602`).
+The A-section inventory physically contains 107 data rows: 42 for `bmcp.applied-delivery-evidence-1.0.0.schema.json` and 65 for `bmcp.recovery-join-1.0.2.schema.json`. The F-section contains 58 data rows, comprising 8 for RecoveryJoin 1.0.0 and 50 for RecoveryJoin 1.0.1. F explicitly states that RecoveryJoin 1.0.2 was already audited in the `88bf4875` baseline section and is not repeated there (`08-bmcp-protocol/schema-nonempty-audit.md:53`; `08-bmcp-protocol/schema-nonempty-audit.md:5629-5631`).
 
 The measured C-section inventory covers 18 Unified schema artifacts. Their individual measured data-row counts are:
 

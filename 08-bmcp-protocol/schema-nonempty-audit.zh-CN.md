@@ -1,3 +1,20 @@
+---
+document_metadata:
+  domain: protocol
+  role: review-report
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
 # Schema 非空约束审计
 
 **审计基线：** `main`，提交 `f3ddeb76`（2026-11-22）。范围：`08-bmcp-protocol/schemas/` 目录下全部直接子级 `*.json`；共 **32** 个文件。
@@ -15,13 +32,13 @@
 
 ### 计数协调（实测）
 
-实测各节数据行数决定本审计中物理存在的数据行数量。逐节实测计数为 A=107、B=14、C=5309、D=28、E=83、F=58、G=14，合计 **5613 行数据**。各节标题声明值之和为 **5599**，该值继续作为已记录的声明计数保留，但不决定实测物理行数。两者相差 14 行（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:24`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5600`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §B；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §D；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §E；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §F；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §G）。
+实测各节数据行数决定本审计中物理存在的数据行数量。逐节实测计数为 A=107、B=14、C=5309、D=28、E=83、F=58、G=14，合计 **5613 行数据**。各节标题声明值之和为 **5599**，该值继续作为已记录的声明计数保留，但不决定实测物理行数。两者相差 14 行（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §B；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §D；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §E；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §F；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §G）。
 
-A 节标题声明 93 处约束，而其实测数据行共 107 行：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 为 42 行，`bmcp.recovery-join-1.0.2.schema.json` 为 65 行。因此，A 节物理行数以 107 为准；93 继续作为原始声明计数保留，不替代该实测值（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:24`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
+A 节标题声明 93 处约束，而其实测数据行共 107 行：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 为 42 行，`bmcp.recovery-join-1.0.2.schema.json` 为 65 行。因此，A 节物理行数以 107 为准；93 继续作为原始声明计数保留，不替代该实测值（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
 
-F 节标题声明 58 处约束，其实测数据行也为 58 行：RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确说明 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出。这句话描述的是 F 节不重复列出的意图，不会否定 A 节中物理存在的 65 行 1.0.2 数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5600-5602`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
+F 节标题声明 58 处约束，其实测数据行也为 58 行：RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确说明 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出。这句话描述的是 F 节不重复列出的意图，不会否定 A 节中物理存在的 65 行 1.0.2 数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
 
-Summary 中的 5506 个去重三元组、5599 处声明和另外登记的 93 处，继续作为原始聚合声明保留。它们不能与实测的 5613 个物理章节数据行混为一谈。物理审计行数以实测值为准；原始 Summary 数值仍可引用，但只能按照其声明的聚合口径解释（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5-9`）。
+Summary 中的 5506 个去重三元组、5599 处声明和另外登记的 93 处，继续作为原始聚合声明保留。它们不能与实测的 5613 个物理章节数据行混为一谈。物理审计行数以实测值为准；原始 Summary 数值仍可引用，但只能按照其声明的聚合口径解释（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 
 将以下章节追加到文件末尾，位于现有 `## Open questions for Owner H` 之后：
 
@@ -5716,7 +5733,7 @@ Owner snapshot 关联证据。此处审计 `1.0.0` 与 `1.0.1`；`1.0.2` 已在�
 
 ### 审计覆盖与章节计数
 
-A 节盘点中物理存在 107 行数据：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 对应 42 行，`bmcp.recovery-join-1.0.2.schema.json` 对应 65 行。F 节包含 58 行数据，其中 RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确声明 RecoveryJoin 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:24`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5600-5602`）。
+A 节盘点中物理存在 107 行数据：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 对应 42 行，`bmcp.recovery-join-1.0.2.schema.json` 对应 65 行。F 节包含 58 行数据，其中 RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确声明 RecoveryJoin 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`）。
 
 C 节实测盘点覆盖 18 个 Unified schema 构件。各构件实测数据行数如下：
 
