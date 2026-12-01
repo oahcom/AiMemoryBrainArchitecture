@@ -7,6 +7,17 @@
 //!
 //! Replay protection is instance-scoped. Callers must retain and share the
 //! same CapabilityReplayGuard across operations that share a replay domain.
+//!
+//! ## Export surface
+//!
+//! Owner ruling O-4: modules stay crate-private and this root re-exports a
+//! reviewed whitelist only, so module namespaces are not public API. Reaching a
+//! type through its module path instead of this whitelist does not compile:
+//!
+//! ```compile_fail
+//! // Expected compiler error: E0603 (module is private).
+//! use memory_authorization::revocation::RevocationKind;
+//! ```
 
 use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
@@ -18,14 +29,18 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
-pub mod forget_fence;
-
-// Module visibility/export policy is pending Owner ruling O-4; keep it crate-internal.
-#[allow(dead_code)]
+// Owner ruling O-4: every module is crate-private; only the whitelist re-exported
+// below is public API.
+mod audit;
 mod epoch_registry;
+mod forget_fence;
 mod obligation;
-pub mod revocation;
+mod revocation;
 
+pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
+pub use epoch_registry::{
+    EpochAssessment, EpochDomain, EpochRegistryError, InvalidationSeq, PermissionEpochRegistry,
+};
 pub use forget_fence::{
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
     ForgetFenceState,
@@ -428,6 +443,18 @@ impl AuthorizationDecision {
 // Verified authorization
 // ---------------------------------------------------------------------------
 
+/// A decision the authority has already verified.
+///
+/// It has no external construction or issuance path: its field is private and
+/// the only constructor is the crate-internal issuance call used by
+/// [`AuthorizationAuthority::authorize`].
+///
+/// ```compile_fail
+/// // Expected compiler error: E0451 (private field).
+/// fn main() {
+///     let _ = memory_authorization::VerifiedAuthorization { decision: todo!() };
+/// }
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerifiedAuthorization {
     decision: AuthorizationDecision,
@@ -648,10 +675,18 @@ pub trait AuthorizationAuthority: Send + Sync {
         target: &AuthorizationTarget,
     ) -> Result<(), AuthorizationError>;
 
+    /// Authoritative watermark for the epoch domain a decision was issued
+    /// under.
+    ///
+    /// The lookup key is the epoch registry partition key — tenant, grant
+    /// domain and issuer — because a principal-only lookup cannot express the
+    /// domain/issuer isolation the contract requires. Implementations must
+    /// fail closed when the domain is unknown or its currency is unprovable;
+    /// there is no principal-only fallback.
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &EpochDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -692,8 +727,8 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &EpochDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -713,9 +748,15 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 // Centralized capability validation
 // ---------------------------------------------------------------------------
 
+/// Validates a capability at a resource boundary.
+///
+/// `domain` is the epoch domain (tenant, grant domain, issuer) the decision was
+/// issued under. The authoritative epoch watermark is keyed by that domain, so
+/// the boundary must name it explicitly; there is no principal-only fallback.
 pub fn validate_capability(
     capability: &AuthorizationCapability,
     target: &AuthorizationTarget,
+    domain: &EpochDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
@@ -766,8 +807,9 @@ pub fn validate_capability(
         return Err(AuthorizationError::ScopeNotGranted);
     }
 
-    // 8. Check the authoritative epoch high-watermark.
-    let high_watermark = authority.permission_epoch_high_watermark(&capability.principal)?;
+    // 8. Check the authoritative epoch high-watermark for the decision's
+    // epoch domain. An unknown or unprovable domain fails closed.
+    let (high_watermark, _sequence) = authority.permission_epoch_high_watermark(domain)?;
 
     if capability.permission_epoch < high_watermark {
         return Err(AuthorizationError::EpochStale);
@@ -810,12 +852,13 @@ pub fn validate_capability(
 pub fn validate_optional_capability(
     capability: Option<&AuthorizationCapability>,
     target: &AuthorizationTarget,
+    domain: &EpochDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
     let capability = capability.ok_or(AuthorizationError::MissingDecision)?;
 
-    validate_capability(capability, target, authority, replay_guard)
+    validate_capability(capability, target, domain, authority, replay_guard)
 }
 
 // ---------------------------------------------------------------------------
@@ -846,6 +889,7 @@ mod tests {
 
     struct TestAuthority {
         high_watermark: PermissionEpoch,
+        domain: EpochDomain,
         revoked: BTreeSet<String>,
         mode: AuthorityMode,
         now: Timestamp,
@@ -857,6 +901,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 high_watermark: PermissionEpoch::new(1),
+                domain: domain(),
                 revoked: BTreeSet::new(),
                 mode: AuthorityMode::Normal,
                 now: Timestamp::new(NOW).unwrap(),
@@ -946,9 +991,15 @@ mod tests {
 
         fn permission_epoch_high_watermark(
             &self,
-            _principal: &PrincipalRef,
-        ) -> Result<PermissionEpoch, AuthorizationError> {
-            Ok(self.high_watermark)
+            domain: &EpochDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            if domain != &self.domain {
+                return Err(AuthorizationError::AuthorityUnavailable);
+            }
+
+            let sequence = InvalidationSeq::new(domain, self.high_watermark.value());
+
+            Ok((self.high_watermark, sequence))
         }
 
         fn is_decision_revoked(
@@ -1045,13 +1096,17 @@ mod tests {
         )
     }
 
+    fn domain() -> EpochDomain {
+        EpochDomain::new("tenant-a", "subject-grants", "issuer-a").expect("valid domain")
+    }
+
     fn validate(
         capability: &AuthorizationCapability,
         target: &AuthorizationTarget,
         authority: &dyn AuthorizationAuthority,
         guard: &CapabilityReplayGuard,
     ) -> Result<(), AuthorizationError> {
-        validate_capability(capability, target, authority, guard)
+        validate_capability(capability, target, &domain(), authority, guard)
     }
 
     // 1. Requested scope B is not present in the granted set A.
@@ -1218,6 +1273,7 @@ mod tests {
             validate_optional_capability(
                 None,
                 &target("memory-1", &["scope-A"]),
+                &domain(),
                 &authority,
                 &guard,
             ),
@@ -1331,6 +1387,57 @@ mod tests {
                 &authority,
                 &guard,
             ),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    // O-1: the watermark is keyed by the decision's epoch domain. A foreign
+    // domain fails closed instead of widening to a principal-wide watermark.
+    #[test]
+    fn authz_rejects_foreign_epoch_domain() {
+        let authority = TestAuthority::new();
+        let guard = CapabilityReplayGuard::new();
+
+        let cap = capability(
+            "negative-foreign-domain-023",
+            "memory-foreign-domain-023",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+
+        let foreign = EpochDomain::new("tenant-b", "resource-grants", "issuer-b").unwrap();
+
+        assert_eq!(
+            validate_capability(
+                &cap,
+                &target("memory-foreign-domain-023", &["scope-A"]),
+                &foreign,
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    // O-1: the authority returns the epoch together with the invalidation
+    // sequence that belongs to the queried domain.
+    #[test]
+    fn authz_epoch_watermark_is_domain_scoped() {
+        let authority = TestAuthority::new();
+
+        let (epoch, sequence) = authority
+            .permission_epoch_high_watermark(&domain())
+            .expect("watermark");
+
+        assert_eq!(epoch, PermissionEpoch::new(1));
+        assert!(sequence.belongs_to(&domain()));
+
+        let other = EpochDomain::new("tenant-a", "resource-grants", "issuer-a").unwrap();
+
+        assert!(!sequence.belongs_to(&other));
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&other),
             Err(AuthorizationError::AuthorityUnavailable)
         );
     }
@@ -1598,6 +1705,7 @@ mod tests {
             validate_capability(
                 &cap,
                 &target("memory-1", &["scope-A"]),
+                &domain(),
                 &unavailable,
                 &CapabilityReplayGuard::new(),
             ),

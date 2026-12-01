@@ -65,7 +65,7 @@ pub struct InvalidationSeq {
 }
 
 impl InvalidationSeq {
-    fn new(domain: &EpochDomain, value: u64) -> Self {
+    pub(crate) fn new(domain: &EpochDomain, value: u64) -> Self {
         Self {
             domain: domain.clone(),
             value,
@@ -128,6 +128,35 @@ impl PermissionEpochRegistry {
             .get(domain)
             .map(|state| state.epoch)
             .ok_or(EpochRegistryError::UnknownDomain)
+    }
+
+    /// Authoritative watermark of a domain: the current epoch together with the
+    /// invalidation sequence published alongside it.
+    ///
+    /// This is the query behind
+    /// [`AuthorizationAuthority::permission_epoch_high_watermark`](crate::AuthorizationAuthority::permission_epoch_high_watermark).
+    /// It fails closed: an unknown domain is
+    /// `UnknownDomain`, and a domain quarantined by clock regression is
+    /// `Indeterminate`, because neither state proves currency.
+    pub fn watermark(
+        &self,
+        domain: &EpochDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), EpochRegistryError> {
+        let inner = self.lock()?;
+
+        let state = inner
+            .domains
+            .get(domain)
+            .ok_or(EpochRegistryError::UnknownDomain)?;
+
+        if state.indeterminate {
+            return Err(EpochRegistryError::Indeterminate);
+        }
+
+        Ok((
+            state.epoch,
+            InvalidationSeq::new(domain, state.published_seq),
+        ))
     }
 
     /// Advances the epoch by one and publishes an invalidation sequence.
@@ -555,5 +584,56 @@ mod tests {
             r.recheck_at_linearization_point(&unknown, PermissionEpoch::new(1), None),
             Err(EpochRegistryError::Indeterminate)
         );
+    }
+
+    #[test]
+    fn epoch_watermark_returns_epoch_with_its_sequence() {
+        let (r, d) = setup();
+        adv(&r, &d, T0);
+        adv(&r, &d, T1);
+
+        let (epoch, seq) = r.watermark(&d).expect("watermark");
+
+        assert_eq!(epoch.value(), 2);
+        assert_eq!(seq.value(), 2);
+        assert!(seq.belongs_to(&d));
+    }
+
+    #[test]
+    fn epoch_watermark_unknown_domain_fails_closed() {
+        let (r, d) = setup();
+        adv(&r, &d, T0);
+
+        let unknown = dom("tenant-z", "subject-grants");
+
+        assert_eq!(
+            r.watermark(&unknown),
+            Err(EpochRegistryError::UnknownDomain)
+        );
+    }
+
+    #[test]
+    fn epoch_watermark_quarantined_domain_is_indeterminate() {
+        let (r, d) = setup();
+        adv(&r, &d, T10);
+        assert_eq!(r.advance(&d, &ts(T5)), Err(ClockRegression));
+
+        assert_eq!(r.watermark(&d), Err(EpochRegistryError::Indeterminate));
+    }
+
+    #[test]
+    fn epoch_watermark_is_partitioned_by_issuer() {
+        let (r, issuer_a) = setup();
+        let issuer_b = dom_with_issuer("tenant-a", "subject-grants", "issuer-b");
+        adv(&r, &issuer_a, T0);
+        adv(&r, &issuer_a, T1);
+        adv(&r, &issuer_b, T0);
+
+        let (epoch_a, seq_a) = r.watermark(&issuer_a).expect("watermark a");
+        let (epoch_b, seq_b) = r.watermark(&issuer_b).expect("watermark b");
+
+        assert_eq!((epoch_a.value(), seq_a.value()), (2, 2));
+        assert_eq!((epoch_b.value(), seq_b.value()), (1, 1));
+        assert!(!seq_b.belongs_to(&issuer_a));
     }
 }
