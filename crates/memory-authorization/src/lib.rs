@@ -18,17 +18,36 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
+pub mod audit;
+pub mod decision_cache;
+pub mod epoch_registry;
 pub mod forget_fence;
+pub mod issuer_trust;
 mod obligation;
+pub mod payload_binding;
 pub mod revocation;
 
+pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
+pub use decision_cache::{
+    AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
+    DecisionCacheKey,
+};
+pub use epoch_registry::{
+    CurrencyAssessment, EpochError, InvalidationEvent, PermissionEpochRegistry, PolicyDomain,
+};
 pub use forget_fence::{
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
     ForgetFenceState,
 };
+pub use issuer_trust::{
+    CredentialType, IssuerTrustError, IssuerTrustRegistry, TrustedIssuer, TrustedKey,
+};
 pub use obligation::{
     enforce_obligations, BoundaryAttestation, CapabilityClaimedObligations, Obligation,
     ObligationError, ObligationReceipt, ObligationSet,
+};
+pub use payload_binding::{
+    verify_payload_binding, AuthenticatedContext, PayloadBindingMismatch, PayloadClaims,
 };
 pub use revocation::{
     evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
