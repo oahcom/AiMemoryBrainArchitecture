@@ -348,3 +348,52 @@ This dual approval establishes Unified schema artifact revision `1.2.17` as the 
 This approval does not automatically approve predecessor supersession, archival of `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`, schema equivalence, production conformance, or any unresolved structural correction. The three recorded divergences, unresolved audit-anchor reconciliation, and other explicitly OPEN matters retain their existing status. The convergence ledger remains an evidence record, not a claim that every proposed lifecycle transition has been completed.
 
 The approval record is the authoritative evidence for the Phase 1 baseline decision. It does not imply additional approvals, test results, or implementation changes.
+
+## Implementation mapping
+
+This section maps the protocol inventory and validation controls to verified crate and repository entry points.
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Unified schema versions 1.2.0–1.2.17 and envelope validation | bmcp-protocol | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | PARTIAL |
+| Protocol message-type and envelope field definitions | bmcp-protocol | crates/bmcp-protocol/src/lib.rs: message_type | IMPLEMENTED |
+| 1.2.17 candidate validation report | bmcp-protocol | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidationReport | IMPLEMENTED |
+| Index consistency gate and schema inventory | UNMAPPED | 08-bmcp-protocol/scripts/check_protocol_index.py: check_protocol_index.py | IMPLEMENTED |
+| Index consistency regression tests | UNMAPPED | 08-bmcp-protocol/tests/test_protocol_index_consistency.py: test_protocol_index_consistency.py | IMPLEMENTED |
+| Server request handling | bmcp-server | crates/bmcp-server/src/lib.rs: handle_request_body | PARTIAL |
+
+## Deviations
+
+This section records evidence-bounded differences without asserting semantic conformance from inventory evidence.
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| The index inventories message types and schema artifacts without certifying semantic correctness. | Protocol envelope fields and message-type identifiers are exposed in bmcp-protocol. | NONE | crates/bmcp-protocol/src/lib.rs: message_type |
+| Unified 1.2.17 remains CANDIDATE pending H Owner and Architecture Owner ratification. | A dedicated 1.2.17 envelope validator and validation report exist. | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
+| Canonical current unified schema remains NOT DECLARED. | Implementation evidence establishes validation capability, not canonical-current authority. | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidatedMessage |
+| CSubmitOutcome conformance boundary requires independent verification. | No corresponding implementation symbol is established by the supplied evidence. | PARTIAL | NOT VERIFIED |
+| RecoveryJoin 1.0.2 conformance boundary requires independent verification. | No corresponding implementation symbol is established by the supplied evidence. | PARTIAL | NOT VERIFIED |
+| Index consistency is enforced by a dedicated checker and regression test. | Checker and test artifacts exist; their runtime enforcement in CI is not established. | PARTIAL | NOT VERIFIED |
+
+## Unimplemented items
+
+This section identifies unresolved implementation or verification gaps and their blocking milestones.
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Formal 1.2.17 canonical-current declaration | Candidate ratification remains pending H Owner and Architecture Owner decisions. | H Owner | MO-4 |
+| CSubmitOutcome semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
+| RecoveryJoin 1.0.2 semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
+| Index consistency gate CI enforcement | Checker and test existence do not prove CI integration. | ARCH_DOC | MO-5 |
+
+## Responsible Owner
+
+This section assigns accountability according to the recorded Owner Ruling.
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| BMCP protocol versioning and release ratification | H Owner | Owner Ruling 2026-12-01 |
+| Canonical schema baseline and architecture compatibility | Architecture Owner | Owner Ruling 2026-12-01 |
+| BMCP protocol crate implementation | CRATES/A | Owner Ruling 2026-12-01 |
+| Protocol index and inventory documentation | ARCH_DOC | Owner Ruling 2026-12-01 |
+| Cross-pillar governance and milestone control | META_GOV | Owner Ruling 2026-12-01 |
