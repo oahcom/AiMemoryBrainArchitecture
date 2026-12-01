@@ -464,6 +464,32 @@ impl AuthoritativeForgetFence {
             .collect::<Result<_, _>>()?;
         drop(stmt);
 
+        let mut stmt = tx.prepare(
+            "SELECT target_kind, target_id, namespace_key
+             FROM authoritative_target_fences",
+        )?;
+        let target_fences: Vec<(String, String, String)> = stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?
+            .collect::<Result<_, _>>()?;
+        drop(stmt);
+
+        let memory_target_fences: Vec<(String, String)> = target_fences
+            .into_iter()
+            .filter_map(|(target_kind, target_id, namespace_key)| {
+                if target_kind == "Memory" {
+                    Some((target_id, namespace_key))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
         let live = live.as_ref();
         let parent = live.parent().unwrap_or_else(|| Path::new("."));
         fs::create_dir_all(parent)?;
@@ -498,69 +524,114 @@ impl AuthoritativeForgetFence {
             }
 
             let mut purged = 0usize;
-            for namespace in &namespaces {
-                let mut stmt =
-                    staged.prepare("SELECT event_row, scope_json FROM accepted_events")?;
-                let rows = stmt.query_map([], |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })?;
+            let select_sql = if memory_target_fences.is_empty() {
+                "SELECT event_row, scope_json, '' FROM accepted_events"
+            } else {
+                "SELECT event_row, scope_json, envelope_json FROM accepted_events"
+            };
+            let mut stmt = staged.prepare(select_sql)?;
+            let rows = stmt.query_map([], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?;
 
-                let mut event_rows = Vec::new();
-                for row in rows {
-                    let (event_row, scope_json) = row?;
-                    let value: serde_json::Value = serde_json::from_str(&scope_json)
-                        .map_err(|e| AuthoritativeFenceError::Integrity(e.to_string()))?;
-                    let scopes = value
-                        .as_array()
+            let mut event_rows = Vec::new();
+
+            for row in rows {
+                let (event_row, scope_json, envelope_json) = row?;
+
+                let value: serde_json::Value = serde_json::from_str(&scope_json)
+                    .map_err(|e| AuthoritativeFenceError::Integrity(e.to_string()))?;
+                let scopes = value
+                    .as_array()
+                    .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
+
+                let mut scope_namespaces = Vec::new();
+
+                for scope in scopes {
+                    let object = scope
+                        .as_object()
+                        .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
+                    let scope_id = object
+                        .get("scope_id")
+                        .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
+                    let valid_id = match scope_id {
+                        serde_json::Value::String(value) => !value.trim().is_empty(),
+                        serde_json::Value::Number(value) => value.as_i64().is_some_and(|id| id > 0),
+                        _ => false,
+                    };
+                    if !valid_id {
+                        return Err(AuthoritativeFenceError::InvalidScope(event_row));
+                    }
+
+                    let _ = object
+                        .get("scope_kind")
+                        .and_then(serde_json::Value::as_str)
+                        .filter(|value| !value.trim().is_empty())
                         .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
 
-                    let mut matches = false;
-                    for scope in scopes {
-                        let object = scope
-                            .as_object()
-                            .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
-                        let scope_id = object
-                            .get("scope_id")
-                            .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
-                        let valid_id = match scope_id {
-                            serde_json::Value::String(value) => !value.trim().is_empty(),
-                            serde_json::Value::Number(value) => {
-                                value.as_i64().is_some_and(|id| id > 0)
-                            }
-                            _ => false,
-                        };
-                        if !valid_id {
-                            return Err(AuthoritativeFenceError::InvalidScope(event_row));
-                        }
-                        let _ = object
-                            .get("scope_kind")
-                            .and_then(serde_json::Value::as_str)
-                            .filter(|value| !value.trim().is_empty())
-                            .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
-                        let scope_namespace = object
-                            .get("namespace_key")
-                            .and_then(serde_json::Value::as_str)
-                            .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
-                        if scope_namespace == namespace {
-                            matches = true;
-                        }
-                    }
+                    let scope_namespace = object
+                        .get("namespace_key")
+                        .and_then(serde_json::Value::as_str)
+                        .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
 
-                    if matches {
-                        event_rows.push(event_row);
-                    }
+                    scope_namespaces.push(scope_namespace);
                 }
-                drop(stmt);
 
-                for event_row in event_rows {
-                    for table in ["compile_outbox", "event_payloads", "accepted_events"] {
-                        let changed = staged.execute(
-                            &format!("DELETE FROM {table} WHERE event_row=?1"),
-                            [event_row],
-                        )?;
-                        if table == "accepted_events" {
-                            purged += changed;
-                        }
+                let namespace_match = scope_namespaces.iter().any(|scope_namespace| {
+                    namespaces
+                        .iter()
+                        .any(|namespace| *scope_namespace == namespace.as_str())
+                });
+
+                let target_match = if memory_target_fences.is_empty() {
+                    false
+                } else {
+                    let envelope: serde_json::Value = serde_json::from_str(&envelope_json)
+                        .map_err(|e| AuthoritativeFenceError::Integrity(e.to_string()))?;
+
+                    memory_target_fences
+                        .iter()
+                        .any(|(target_id, target_namespace)| {
+                            let in_namespace = scope_namespaces.iter().any(|scope_namespace| {
+                                *scope_namespace == target_namespace.as_str()
+                            });
+
+                            if !in_namespace {
+                                return false;
+                            }
+
+                            let source_id_matches = envelope
+                                .get("source_id")
+                                .and_then(serde_json::Value::as_str)
+                                == Some(target_id.as_str());
+
+                            let payload_ref_matches = envelope
+                                .get("payload_ref")
+                                .and_then(serde_json::Value::as_str)
+                                == Some(format!("payload-{target_id}").as_str());
+
+                            source_id_matches || payload_ref_matches
+                        })
+                };
+
+                if namespace_match || target_match {
+                    event_rows.push(event_row);
+                }
+            }
+            drop(stmt);
+
+            for event_row in event_rows {
+                for table in ["compile_outbox", "event_payloads", "accepted_events"] {
+                    let changed = staged.execute(
+                        &format!("DELETE FROM {table} WHERE event_row=?1"),
+                        [event_row],
+                    )?;
+                    if table == "accepted_events" {
+                        purged += changed;
                     }
                 }
             }
@@ -847,13 +918,21 @@ mod tests {
         let path = temp("df-05-distinct-targets");
         let store = AuthoritativeForgetFence::open(&path).unwrap();
 
-        let memory = target_projection(
+        let memory_001 = target_projection(
             CanonicalFenceTargetKind::Memory,
             "memory-001",
             "ns-shared",
             5,
             7,
-            "digest-memory",
+            "digest-memory-001",
+        );
+        let memory_002 = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-002",
+            "ns-shared",
+            5,
+            7,
+            "digest-memory-002",
         );
         let version = target_projection(
             CanonicalFenceTargetKind::Version,
@@ -864,24 +943,49 @@ mod tests {
             "digest-version",
         );
 
-        store.apply_target_projection(&memory).unwrap();
+        store.apply_target_projection(&memory_001).unwrap();
+        store.apply_target_projection(&memory_002).unwrap();
         store.apply_target_projection(&version).unwrap();
 
         assert!(store
             .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-001")
             .unwrap());
         assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-002")
+            .unwrap());
+        assert!(store
             .is_target_fenced(CanonicalFenceTargetKind::Version, "version-001")
             .unwrap());
 
         assert!(!store
-            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-002")
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-003")
             .unwrap());
         assert!(!store
             .is_target_fenced(CanonicalFenceTargetKind::Version, "version-002")
             .unwrap());
 
+        let conflicting_memory_001 = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-001",
+            "ns-shared",
+            5,
+            7,
+            "conflicting-digest",
+        );
+        assert!(matches!(
+            store.apply_target_projection(&conflicting_memory_001),
+            Err(AuthoritativeFenceError::AuthorityConflict(_))
+        ));
+
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-001")
+            .unwrap());
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-002")
+            .unwrap());
+
         let conn = store.connect().unwrap();
+
         let count: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM authoritative_target_fences
@@ -890,11 +994,198 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
+        assert_eq!(count, 3);
 
-        assert_eq!(count, 2);
+        let memory_rows: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM authoritative_target_fences
+                 WHERE target_kind='Memory'
+                   AND namespace_key='ns-shared'
+                   AND target_id IN ('memory-001', 'memory-002')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(memory_rows, 2);
+
+        let digest_001: String = conn
+            .query_row(
+                "SELECT reason_digest FROM authoritative_target_fences
+                 WHERE target_kind='Memory' AND target_id='memory-001'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let digest_002: String = conn
+            .query_row(
+                "SELECT reason_digest FROM authoritative_target_fences
+                 WHERE target_kind='Memory' AND target_id='memory-002'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(digest_001, "digest-memory-001");
+        assert_eq!(digest_002, "digest-memory-002");
 
         drop(conn);
         drop(store);
         let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn df_06_restore_enforces_target_fence_without_conflating_sibling_target() {
+        let fence_path = temp("df-06-fence");
+        let backup = temp("df-06-backup");
+        let live = temp("df-06-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+
+        store
+            .apply_target_projection(&target_projection(
+                CanonicalFenceTargetKind::Memory,
+                "memory-001",
+                "ns-shared",
+                1,
+                1,
+                "digest-memory-001",
+            ))
+            .unwrap();
+
+        let conn = Connection::open(&backup).unwrap();
+
+        conn.execute_batch(
+            "CREATE TABLE accepted_events (
+                event_row INTEGER PRIMARY KEY,
+                scope_json TEXT NOT NULL,
+                envelope_json TEXT NOT NULL
+             );
+             CREATE TABLE event_payloads (
+                event_row INTEGER PRIMARY KEY,
+                payload BLOB
+             );
+             CREATE TABLE compile_outbox (
+                event_row INTEGER PRIMARY KEY,
+                payload TEXT
+             );",
+        )
+        .unwrap();
+
+        for (event_row, target_id) in [(1_i64, "memory-001"), (2_i64, "memory-002")] {
+            let scope = serde_json::json!([{
+                "scope_id": event_row,
+                "scope_kind": "namespace",
+                "namespace_key": "ns-shared"
+            }]);
+
+            let envelope = serde_json::json!({
+                "source_id": target_id,
+                "payload_ref": format!("payload-{target_id}")
+            });
+
+            conn.execute(
+                "INSERT INTO accepted_events
+                 (event_row, scope_json, envelope_json)
+                 VALUES (?1, ?2, ?3)",
+                params![event_row, scope.to_string(), envelope.to_string()],
+            )
+            .unwrap();
+
+            conn.execute(
+                "INSERT INTO event_payloads(event_row, payload)
+                 VALUES (?1, ?2)",
+                params![event_row, format!("payload-{target_id}")],
+            )
+            .unwrap();
+
+            conn.execute(
+                "INSERT INTO compile_outbox(event_row, payload)
+                 VALUES (?1, ?2)",
+                params![event_row, target_id],
+            )
+            .unwrap();
+        }
+
+        drop(conn);
+
+        let purged = store
+            .restore_backup_with_gate(
+                &backup,
+                &live,
+                &AuthorityRestoreGate {
+                    required_d_fence_generation: 1,
+                    required_i_permission_epoch: 1,
+                },
+            )
+            .unwrap();
+
+        assert_eq!(purged, 1);
+
+        let restored = Connection::open(&live).unwrap();
+
+        let count: i64 = restored
+            .query_row("SELECT COUNT(*) FROM accepted_events", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(count, 1);
+
+        let fenced_count: i64 = restored
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM accepted_events
+                 WHERE json_extract(envelope_json, '$.source_id') = 'memory-001'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(fenced_count, 0);
+
+        let sibling_count: i64 = restored
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM accepted_events
+                 WHERE json_extract(envelope_json, '$.source_id') = 'memory-002'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(sibling_count, 1);
+
+        let payload_count: i64 = restored
+            .query_row("SELECT COUNT(*) FROM event_payloads", [], |row| row.get(0))
+            .unwrap();
+
+        let outbox_count: i64 = restored
+            .query_row("SELECT COUNT(*) FROM compile_outbox", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(payload_count, 1);
+        assert_eq!(outbox_count, 1);
+
+        drop(restored);
+
+        assert!(store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-001")
+            .unwrap());
+
+        assert!(!store
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, "memory-002")
+            .unwrap());
+
+        assert_eq!(
+            store.authority_watermarks().unwrap(),
+            AuthorityWatermarks {
+                max_d_fence_generation: 1,
+                max_i_permission_epoch: 1,
+            }
+        );
+
+        drop(store);
+
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
     }
 }
