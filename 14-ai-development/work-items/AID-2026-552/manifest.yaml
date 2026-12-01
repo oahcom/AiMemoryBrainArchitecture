@@ -23,8 +23,8 @@ prompt_id: AID-2026-552-PROMPT
 prompt_version: v1
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
-prompt_file_blob_sha: "3f0b68244d1acaf2711c2cbe615d51991f9f0157"
-prompt_sha256: "a06d3a4c881bfe78a44af96aa751bccbe1b73aa1a0135389bf9260443332ec26"
+prompt_file_blob_sha: "0ed7e5a89eed03be2fbd2de37d4f5c4001110701"
+prompt_sha256: "d6176c080bc8daee8823bf73910be17181e866f8f9faacea1917bbdf487a3637"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -125,8 +125,8 @@ session_evidence:
     implementing_ai_session: "NOT_AVAILABLE"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
-    executed_prompt_sha256: "a06d3a4c881bfe78a44af96aa751bccbe1b73aa1a0135389bf9260443332ec26"
-    executed_prompt_bytes: 3146
+    executed_prompt_sha256: "d6176c080bc8daee8823bf73910be17181e866f8f9faacea1917bbdf487a3637"
+    executed_prompt_bytes: 3733
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     adjudication_conversation: "6b0e5cdf-922c-83ec-ba05-8a602b0230a2"

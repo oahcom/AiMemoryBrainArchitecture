@@ -1,3 +1,25 @@
+---
+document_metadata:
+  domain: ai-development
+  role: reference
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # branch protection 变更记录
 
 对 `main` 分支保护配置的每一次已知变更的 append-only 记录，以及批准当前基线

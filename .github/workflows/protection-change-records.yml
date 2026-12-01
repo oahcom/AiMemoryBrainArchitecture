@@ -34,10 +34,12 @@ jobs:
         run: python -m unittest -v test_check_protection_change_records test_check_protection_fingerprint
 
       - name: Check append-only protection change records
-        env:
-          BASE_REF: ${{ github.base_ref || 'main' }}
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-          python scripts/ci/check_protection_change_records.py --base-ref "origin/${BASE_REF}"
+          # The record baseline is main's protected baseline for every event type.
+          # Reading github.base_ref here would be a pull_request-only payload: on
+          # merge_group it is empty, and a silent fallback would compare against
+          # an unstated base. Fetch main explicitly instead.
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          python scripts/ci/check_protection_change_records.py --base-ref origin/main
