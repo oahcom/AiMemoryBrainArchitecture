@@ -77,7 +77,7 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: VERIFIED
+  status: IMPLEMENTED
   summary: >-
     `check_review_contract` now computes the merge-base of the supplied base
     and head, validates it, and reads the review baseline and base-side

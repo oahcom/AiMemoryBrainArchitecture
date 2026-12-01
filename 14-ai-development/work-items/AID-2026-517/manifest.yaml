@@ -133,7 +133,7 @@ review:
   reviewed_head_sha: "74bed70d506b86aad8c32c5c639863f1183865d6"
 
 implementation:
-  status: VERIFIED
+  status: IMPLEMENTED
   summary: "Implemented and squash-merged as PR #1854 at 74bed70d506b86aad8c32c5c639863f1183865d6. Independent review APPROVE at the same reviewed SHA; AC1-AC4 PASS. The engineering_memory integration test passed 16/16 at that SHA. Owner acceptance remains unrecorded."
   files_changed:
     - "crates/bmcp-protocol/src/engineering_memory.rs"
