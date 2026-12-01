@@ -242,6 +242,24 @@ class OwnerGovernanceTraceabilityTests(unittest.TestCase):
             self.codes_and_paths(findings),
         )
 
+    def test_owner_canonical_steward_is_allowed(self):
+        self.assertIn(
+            "account owner (OWNER DECIDED)",
+            checker.ALLOWED_STEWARDS,
+        )
+
+    def test_non_authorized_steward_remains_unauthorized(self):
+        write(
+            self.root,
+            "unauthorized-steward.md",
+            governed_frontmatter(steward="unregistered external steward"),
+        )
+        _, _, findings = scan(self.root)
+        self.assertIn(
+            ("STEWARD_UNAUTHORIZED", "unauthorized-steward.md"),
+            self.codes_and_paths(findings),
+        )
+
     def test_duplicate_steward_parse_error_is_a_finding_not_incomplete(self):
         content = """---
 document_metadata:

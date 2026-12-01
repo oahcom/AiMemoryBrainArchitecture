@@ -24,6 +24,7 @@
     "strict": false
   },
   "schema_version": 4,
+  "strict_required": false,
   "summary_fingerprint": {
     "contexts": [
       "BMCP conformance suite (hard gate)",

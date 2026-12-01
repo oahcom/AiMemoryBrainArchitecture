@@ -20,7 +20,11 @@ DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_BRANCH = "main"
 DEFAULT_FINGERPRINT = "scripts/ci/baselines/protection-fingerprint.json"
 DEFAULT_REQUIRED_CONTEXTS_CONFIG = "scripts/ci/config/main-required-contexts.json"
-REQUIRED_POLICY_BOOLEANS = {"strict": True, "enforce_admins": True}
+# Owner 2026-12-01 ruling (Pillar C, AID-2026-600, commit 201f5d5ada):
+# main requires exactly the three inventoried status contexts and strict=false.
+# strict is checked against the baseline's explicit strict_required decision.
+# enforce_admins remains an unconditional hard requirement.
+REQUIRED_POLICY_BOOLEANS = {"enforce_admins": True}
 
 
 def _parse_utc_timestamp(value: Any, field: str) -> datetime:
@@ -102,8 +106,20 @@ def check_policy_invariants(
     recorded: dict[str, Any],
     live: dict[str, Any],
     inventory_contexts: list[str] | None = None,
+    strict_required: bool = False,
 ) -> list[str]:
     violations: list[str] = []
+
+    # strict_required is the Owner-ratified policy value, not a weakening of
+    # the direction ratchet: compare() still classifies true -> false as
+    # LOOSENED. Both recorded and live values must match this exact decision.
+    for label, fingerprint in (("live", live), ("recorded", recorded)):
+        if fingerprint.get("strict") is not strict_required:
+            violations.append(
+                f"POLICY_VIOLATION: {label} strict must be {strict_required}"
+            )
+
+    # Admin enforcement remains unconditional: both snapshots must require it.
     for field, expected in REQUIRED_POLICY_BOOLEANS.items():
         if live.get(field) is not expected:
             violations.append(f"POLICY_VIOLATION: live {field} must be True")
@@ -273,6 +289,12 @@ def validate_baseline(data: Any) -> dict[str, Any]:
     if data.get("schema_version") != SCHEMA_VERSION:
         raise IncompleteError(f"baseline schema_version must be {SCHEMA_VERSION}")
 
+    # Older v4 documents without this top-level policy decision retain the
+    # repository default of strict=false, ratified by Owner on 2026-12-01.
+    strict_required = data.get("strict_required", False)
+    if type(strict_required) is not bool:
+        raise IncompleteError("baseline strict_required must be a boolean")
+
     fingerprint = data.get("fingerprint")
     if not isinstance(fingerprint, dict) or set(fingerprint) != set(FINGERPRINT_FIELDS):
         raise IncompleteError(
@@ -315,6 +337,7 @@ def validate_baseline(data: Any) -> dict[str, Any]:
     ):
         raise IncompleteError("baseline experiment metadata is incomplete")
     return {
+        "strict_required": strict_required,
         "fingerprint": normalized_full,
         "summary_fingerprint": normalized_summary,
         "experiment": dict(experiment),
@@ -590,11 +613,15 @@ def stable_baseline_bytes(
     fingerprint: dict[str, Any],
     experiment: dict[str, str],
     summary_fingerprint: dict[str, Any] | None = None,
+    strict_required: bool = False,
 ) -> bytes:
     if summary_fingerprint is None:
         raise IncompleteError("schema-v4 writes require summary_fingerprint")
+    if type(strict_required) is not bool:
+        raise IncompleteError("strict_required must be a boolean")
     document = {
         "schema_version": SCHEMA_VERSION,
+        "strict_required": strict_required,
         "fingerprint": fingerprint,
         "summary_fingerprint": summary_fingerprint,
         "experiment": experiment,
@@ -628,11 +655,15 @@ def write_baseline(
     fingerprint: dict[str, Any],
     experiment: dict[str, str],
     summary_fingerprint: dict[str, Any] | None = None,
+    strict_required: bool = False,
 ) -> None:
     if summary_fingerprint is None:
         raise IncompleteError("schema-v4 writes require summary_fingerprint")
     _atomic_write(
-        path, stable_baseline_bytes(fingerprint, experiment, summary_fingerprint)
+        path,
+        stable_baseline_bytes(
+            fingerprint, experiment, summary_fingerprint, strict_required
+        ),
     )
 
 
@@ -970,7 +1001,10 @@ def main(
             else:
                 _, loosened, _ = compare(baseline["fingerprint"], live_full)
             violations = check_policy_invariants(
-                baseline["fingerprint"], live_full, inventory_contexts
+                baseline["fingerprint"],
+                live_full,
+                inventory_contexts,
+                baseline["strict_required"],
             )
             for violation in violations:
                 print(violation)

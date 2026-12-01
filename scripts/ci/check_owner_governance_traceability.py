@@ -28,6 +28,7 @@ ALLOWED_STEWARDS = {
     "user-authorized operator (delegated by account owner)",
     "Architecture Governance",
     "USER-PRINCIPAL-DELEGATED",
+    "account owner (OWNER DECIDED)",
 }
 CANONICAL_APPROVERS = {
     "USER-PRINCIPAL-DELEGATED",

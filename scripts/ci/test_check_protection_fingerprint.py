@@ -86,6 +86,7 @@ def summary_fingerprint():
 def baseline_document():
     return {
         "schema_version": 4,
+        "strict_required": True,
         "fingerprint": fingerprint(),
         "summary_fingerprint": summary_fingerprint(),
         "experiment": dict(EXPERIMENT),
@@ -1071,11 +1072,45 @@ class ProtectionFingerprintTests(unittest.TestCase):
             with self.assertRaises(checker.IncompleteError):
                 checker.load_active_required_contexts(path)
 
-    def test_strict_false_fails_even_when_baseline_false(self):
+    def test_strict_false_passes_when_baseline_false(self):
         live = payload()
         live["required_status_checks"]["strict"] = False
         doc = baseline_document()
         doc["fingerprint"]["strict"] = False
+        doc["strict_required"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 0)
+        self.assertNotIn("POLICY_VIOLATION", out)
+
+    def test_strict_true_to_false_remains_loosened(self):
+        live = payload()
+        live["required_status_checks"]["strict"] = False
+        doc = baseline_document()
+        doc["fingerprint"]["strict"] = True
+        doc["strict_required"] = True
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("FIELD strict:", out)
+        self.assertIn("DIRECTION=LOOSENED", out)
+
+    def test_strict_true_is_rejected_when_strict_is_not_required(self):
+        live = payload()
+        live["required_status_checks"]["strict"] = True
+        doc = baseline_document()
+        doc["fingerprint"]["strict"] = True
+        doc["strict_required"] = False
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "baseline.json"
             path.write_text(json.dumps(doc))
