@@ -50,8 +50,9 @@ pub use obligation::{
     ObligationError, ObligationReceipt, ObligationSet,
 };
 pub use revocation::{
-    evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
-    RevocationState, RevocationVerdict,
+    evaluate_revocation, evaluate_revocation_v2, RevocationBinding, RevocationError,
+    RevocationEventSeq, RevocationHandle, RevocationHandleV2, RevocationKind, RevocationSnapshot,
+    RevocationSnapshotV2, RevocationState, RevocationVerdict,
 };
 
 // ---------------------------------------------------------------------------

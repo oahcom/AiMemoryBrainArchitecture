@@ -13,12 +13,13 @@ use std::mem::size_of;
 use memory_domain::OpaqueId;
 
 use memory_authorization::{
-    enforce_obligations, evaluate_revocation, AuthorizationResourceRef, BoundaryAttestation,
-    CapabilityClaimedObligations, EpochAssessment, EpochDomain, EpochRegistryError,
-    FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
-    ForgetFenceState, Obligation, ObligationError, ObligationReceipt, ObligationSet,
-    PermissionEpoch, PermissionEpochRegistry, ReasonCode, RevocationError, RevocationHandle,
-    RevocationKind, RevocationSnapshot, RevocationState, RevocationVerdict, Timestamp,
+    enforce_obligations, evaluate_revocation, evaluate_revocation_v2, AuthorizationResourceRef,
+    BoundaryAttestation, CapabilityClaimedObligations, EpochAssessment, EpochDomain,
+    EpochRegistryError, FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence,
+    ForgetFenceError, ForgetFenceState, Obligation, ObligationError, ObligationReceipt,
+    ObligationSet, PermissionEpoch, PermissionEpochRegistry, ReasonCode, RevocationBinding,
+    RevocationError, RevocationEventSeq, RevocationHandle, RevocationHandleV2, RevocationKind,
+    RevocationSnapshot, RevocationSnapshotV2, RevocationState, RevocationVerdict, Timestamp,
 };
 
 fn ts(value: &str) -> Timestamp {
@@ -137,6 +138,62 @@ fn exported_revocation_surface_is_usable() {
         ),
         Err(RevocationError::SnapshotOffline)
     );
+}
+
+#[test]
+fn exported_revocation_v2_surface_is_usable() {
+    let domain = EpochDomain::new("tenant-a", "subject-grants", "issuer-a").expect("valid domain");
+    let issuer = OpaqueId::new("issuer-a").expect("valid issuer");
+
+    let handle = RevocationHandleV2::new(
+        RevocationKind::Credential,
+        OpaqueId::new("credential-1").expect("valid id"),
+        issuer,
+        domain.clone(),
+        PermissionEpoch::new(2),
+        RevocationEventSeq::new(1),
+    )
+    .expect("bound handle");
+
+    let mut snapshot = RevocationSnapshotV2::new();
+
+    snapshot
+        .record_watermark(
+            domain.clone(),
+            PermissionEpoch::new(2),
+            PermissionEpoch::new(1),
+            RevocationEventSeq::new(1),
+        )
+        .expect("watermark");
+    snapshot
+        .insert(&handle, RevocationState::Active)
+        .expect("insert");
+
+    let now = ts("2026-12-01T00:00:00Z");
+    let expires_at = ts("2026-12-01T01:00:00Z");
+
+    assert_eq!(
+        evaluate_revocation_v2(
+            &snapshot,
+            &domain,
+            PermissionEpoch::new(2),
+            &expires_at,
+            &now,
+            std::slice::from_ref(&handle),
+        ),
+        Ok(RevocationVerdict::Active)
+    );
+
+    let unbound = RevocationBinding {
+        kind: Some(RevocationKind::Credential),
+        id: Some(OpaqueId::new("credential-1").expect("valid id")),
+        issuer: Some(OpaqueId::new("issuer-b").expect("valid issuer")),
+        policy_domain: Some(domain),
+        permission_epoch: Some(PermissionEpoch::new(2)),
+        event_seq: Some(RevocationEventSeq::new(1)),
+    };
+
+    assert_eq!(unbound.bind(), Err(RevocationError::DomainMismatch));
 }
 
 #[test]
