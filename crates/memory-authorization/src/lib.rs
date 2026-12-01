@@ -19,6 +19,10 @@ use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
 pub mod forget_fence;
+
+// Module visibility/export policy is pending Owner ruling O-4; keep it crate-internal.
+#[allow(dead_code)]
+mod epoch_registry;
 mod obligation;
 pub mod revocation;
 
