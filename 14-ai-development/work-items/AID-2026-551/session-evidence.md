@@ -78,6 +78,14 @@ The substituted values are recorded in `AID-2026-551/manifest.yaml`.
 
 The values must be calculated from the archived file. They must not be guessed or copied from another work item.
 
+# Actual AI input
+
+The input for this session is the executed request archive `14-ai-development/work-items/AID-2026-551/prompt-v1.md`, executed as supplied; its byte length and SHA-256 are recorded in the work-item manifest. Verbatim first line of that input:
+
+> # Task: fix the permanent FAILURE of the "Audit red required merges" check on main
+
+The coordinating operator supplied the archive; this record names it rather than restating it in full.
+
 ## 3. Authoring scope
 
 The authored work covers:
