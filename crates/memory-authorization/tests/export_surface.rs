@@ -8,12 +8,12 @@
 use memory_domain::{IssuerId, OpaqueId};
 
 use memory_authorization::decision_cache::{
-    CacheEntry, CacheLookup, CacheState, DecisionBindings, DecisionCache, ValidityBounds,
+    CacheEntry, CacheLookup, CacheState, DecisionBindings, DecisionCache, PolicyDecisionCacheKey,
+    ValidityBounds,
 };
 use memory_authorization::{
-    evaluate_revocation, AuthorizationEffect, DecisionCacheKey, PermissionEpoch, PolicyDomain,
-    RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot, RevocationState,
-    Timestamp,
+    evaluate_revocation, AuthorizationEffect, PermissionEpoch, PolicyDomain, RevocationError,
+    RevocationHandle, RevocationKind, RevocationSnapshot, RevocationState, Timestamp,
 };
 
 fn ts(value: &str) -> Timestamp {
@@ -130,8 +130,8 @@ fn exported_decision_cache_key_is_partitioned_by_the_whole_policy_domain() {
     }
 
     let cache = DecisionCache::new(2).expect("capacity");
-    let key_a = DecisionCacheKey::v2(&bindings(&tenant_a)).expect("key a");
-    let key_b = DecisionCacheKey::v2(&bindings(&tenant_b)).expect("key b");
+    let key_a = PolicyDecisionCacheKey::v2(&bindings(&tenant_a)).expect("key a");
+    let key_b = PolicyDecisionCacheKey::v2(&bindings(&tenant_b)).expect("key b");
     assert_ne!(key_a, key_b);
 
     cache

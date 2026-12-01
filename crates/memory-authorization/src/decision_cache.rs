@@ -18,17 +18,20 @@
 //! undecidable is not cached, and a read that cannot prove currency is a miss
 //! that reauthorizes: TTL is an upper bound, never proof of authorization.
 //!
-//! Owner ruling O-6: [`DecisionCacheKey::new`] and [`CacheEntry::new`] keep
+//! Owner ruling O-6: [`PolicyDecisionCacheKey::new`] and [`CacheEntry::new`] keep
 //! their v1 shape and semantics. §14 is enforced only by the explicit v2 entry
-//! points ([`DecisionCacheKey::v2`], [`CacheEntry::negative`],
+//! points ([`PolicyDecisionCacheKey::v2`], [`CacheEntry::negative`],
 //! [`DecisionCache::insert_v2`], [`DecisionCache::lookup_v2`]); a v1 key is
 //! never a §14 hit, and a v2 key is never a v1 hit, so the two paths cannot
 //! mix.
 //!
-//! The superseded ten-dimension `DecisionCacheKey` from main is preserved
-//! verbatim in [`legacy`] under the name `LegacyDecisionCacheKey` so that the
-//! root re-export whitelist keeps working. Nothing in the v2 path consults it,
-//! and it carries no epoch, so callers must migrate to the §14 types.
+//! The ten-dimension cache from main is preserved verbatim in the private
+//! `legacy` module and re-exported under its original names
+//! (`AuthorizationDecisionCache`, `DecisionCacheKey`, ...), so main's consumers
+//! keep working unchanged. Nothing in the §14 path consults it, and it binds no
+//! PermissionEpoch and no [`PolicyDomain`], so it can never prove epoch
+//! currency: §14 decisions go through [`PolicyDecisionCacheKey`] and
+//! [`DecisionCache`] only, with no adapter back to the old cache.
 
 use crate::{AuthorizationEffect, PolicyDomain};
 use memory_domain::is_rfc3339_utc;
@@ -88,8 +91,28 @@ pub struct DecisionBindings {
 
 /// One length-prefixed canonical form over all bound dimensions.
 /// Construction is the write gate: a missing dimension is refused, not stored.
+///
+/// This is the §14 key only. It is a distinct type from main's ten-dimension
+/// `DecisionCacheKey`, so neither cache path can be fed the other's key and no
+/// adapter can downgrade a §14 decision onto the legacy cache:
+///
+/// ```compile_fail
+/// // Expected compiler error: E0308 (expected `DecisionCacheKey`).
+/// fn legacy_only(_: &memory_authorization::decision_cache::DecisionCacheKey) {}
+/// fn prove(key: &memory_authorization::decision_cache::PolicyDecisionCacheKey) {
+///     legacy_only(key)
+/// }
+/// ```
+///
+/// ```compile_fail
+/// // Expected compiler error: E0308 (expected `PolicyDecisionCacheKey`).
+/// fn v2_only(_: &memory_authorization::decision_cache::PolicyDecisionCacheKey) {}
+/// fn prove(key: &memory_authorization::decision_cache::DecisionCacheKey) {
+///     v2_only(key)
+/// }
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DecisionCacheKey {
+pub struct PolicyDecisionCacheKey {
     fingerprint: String,
     permission_epoch: u64,
     policy_version: String,
@@ -100,7 +123,7 @@ pub struct DecisionCacheKey {
     complete: bool,
 }
 
-impl DecisionCacheKey {
+impl PolicyDecisionCacheKey {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         principal: impl Into<String>,
@@ -319,7 +342,7 @@ pub enum CacheLookup {
 /// when full, so the store never grows past `capacity`.
 pub struct DecisionCache {
     capacity: usize,
-    entries: Mutex<Vec<(DecisionCacheKey, CacheEntry)>>,
+    entries: Mutex<Vec<(PolicyDecisionCacheKey, CacheEntry)>>,
 }
 
 impl DecisionCache {
@@ -337,7 +360,7 @@ impl DecisionCache {
     /// decision into a cached ALLOW.
     pub fn insert(
         &self,
-        key: DecisionCacheKey,
+        key: PolicyDecisionCacheKey,
         entry: CacheEntry,
         validities: &ValidityWindow,
         now: &str,
@@ -377,7 +400,7 @@ impl DecisionCache {
     /// input and nothing is stored.
     pub fn insert_v2(
         &self,
-        key: DecisionCacheKey,
+        key: PolicyDecisionCacheKey,
         entry: CacheEntry,
         bounds: &ValidityBounds,
         state: &CacheState<'_>,
@@ -433,7 +456,7 @@ impl DecisionCache {
         self.store(key, entry)
     }
 
-    fn store(&self, key: DecisionCacheKey, entry: CacheEntry) -> Result<(), CacheError> {
+    fn store(&self, key: PolicyDecisionCacheKey, entry: CacheEntry) -> Result<(), CacheError> {
         let mut entries = self
             .entries
             .lock()
@@ -448,7 +471,12 @@ impl DecisionCache {
 
     /// Read path: `Miss` and `Stale` both mean "reauthorize"; only a live,
     /// fully bound, current-epoch entry returns `Hit`.
-    pub fn lookup(&self, key: &DecisionCacheKey, current_epoch: u64, now: &str) -> CacheLookup {
+    pub fn lookup(
+        &self,
+        key: &PolicyDecisionCacheKey,
+        current_epoch: u64,
+        now: &str,
+    ) -> CacheLookup {
         if key.complete {
             // Legacy reads cannot prove the session, policy and fence bounds.
             return CacheLookup::Miss;
@@ -483,7 +511,7 @@ impl DecisionCache {
     /// domain, an unparsable clock, a corrupt entry or any bound that is no
     /// longer current is a `Miss` that forces reauthorization, never a hit
     /// carried by TTL.
-    pub fn lookup_v2(&self, key: &DecisionCacheKey, state: &CacheState<'_>) -> CacheLookup {
+    pub fn lookup_v2(&self, key: &PolicyDecisionCacheKey, state: &CacheState<'_>) -> CacheLookup {
         if !key.complete || state.provable().is_err() {
             return CacheLookup::Miss;
         }
@@ -519,7 +547,7 @@ impl DecisionCache {
 
     /// Receipt of an applicable revocation event invalidates the matching
     /// entries immediately, without waiting for TTL or a refresh.
-    pub fn invalidate(&self, key: &DecisionCacheKey) -> bool {
+    pub fn invalidate(&self, key: &PolicyDecisionCacheKey) -> bool {
         let Ok(mut entries) = self.entries.lock() else {
             return false;
         };
@@ -552,8 +580,8 @@ mod tests {
         scopes: Vec<String>,
         purpose: &str,
         epoch: u64,
-    ) -> Result<DecisionCacheKey, CacheError> {
-        DecisionCacheKey::new(
+    ) -> Result<PolicyDecisionCacheKey, CacheError> {
+        PolicyDecisionCacheKey::new(
             "principal-1",
             "memory.read",
             "memory-1",
@@ -567,8 +595,8 @@ mod tests {
         )
     }
 
-    fn with(dims: &[&str; 8]) -> Result<DecisionCacheKey, CacheError> {
-        DecisionCacheKey::new(
+    fn with(dims: &[&str; 8]) -> Result<PolicyDecisionCacheKey, CacheError> {
+        PolicyDecisionCacheKey::new(
             dims[0],
             dims[1],
             dims[2],
@@ -582,11 +610,11 @@ mod tests {
         )
     }
 
-    fn key(epoch: u64) -> DecisionCacheKey {
+    fn key(epoch: u64) -> PolicyDecisionCacheKey {
         build(vec!["scope-b".into(), "scope-a".into()], "purpose-1", epoch).unwrap()
     }
 
-    fn key_for(purpose: &str) -> DecisionCacheKey {
+    fn key_for(purpose: &str) -> PolicyDecisionCacheKey {
         build(vec!["scope-a".into()], purpose, 1).unwrap()
     }
 
@@ -621,7 +649,7 @@ mod tests {
         let reordered = build(vec!["scope-a".into(), "scope-b".into()], "purpose-1", 1).unwrap();
         assert_eq!(key(1), reordered);
         assert_eq!(key(1).fingerprint, reordered.fingerprint);
-        let swapped = DecisionCacheKey::new(
+        let swapped = PolicyDecisionCacheKey::new(
             "audience-1",
             "memory.read",
             "memory-1",
@@ -793,8 +821,8 @@ mod tests {
         dims
     }
 
-    fn v2_key() -> DecisionCacheKey {
-        DecisionCacheKey::v2(&bindings()).unwrap()
+    fn v2_key() -> PolicyDecisionCacheKey {
+        PolicyDecisionCacheKey::v2(&bindings()).unwrap()
     }
 
     fn bounds8() -> ValidityBounds {
@@ -834,7 +862,7 @@ mod tests {
             let dims = blanked(index);
             assert!(
                 matches!(
-                    DecisionCacheKey::v2(&dims),
+                    PolicyDecisionCacheKey::v2(&dims),
                     Err(CacheError::IncompleteBinding(_))
                 ),
                 "dimension {index} must be required"
@@ -844,7 +872,7 @@ mod tests {
         let mut sparse = bindings();
         sparse.applicability_scopes.push(String::new());
         assert_eq!(
-            DecisionCacheKey::v2(&sparse),
+            PolicyDecisionCacheKey::v2(&sparse),
             Err(CacheError::IncompleteBinding("applicability_scopes"))
         );
         // Every dimension of the policy domain is required as well. `OpaqueId`
@@ -857,11 +885,11 @@ mod tests {
                 _ => dims.policy_domain.issuer = IssuerId::new(" ").unwrap(),
             }
             assert!(matches!(
-                DecisionCacheKey::v2(&dims),
+                PolicyDecisionCacheKey::v2(&dims),
                 Err(CacheError::IncompleteBinding(_))
             ));
         }
-        assert!(DecisionCacheKey::v2(&bindings()).unwrap().complete);
+        assert!(PolicyDecisionCacheKey::v2(&bindings()).unwrap().complete);
         let cache = DecisionCache::new(2).unwrap();
         let legacy = key(3);
         assert_eq!(
@@ -876,18 +904,18 @@ mod tests {
         let mut reordered = bindings();
         reordered.applicability_scopes = vec!["user:acme".into(), "project:acme".into()];
         reordered.applicability_scopes.push("user:acme".into());
-        assert_eq!(DecisionCacheKey::v2(&reordered).unwrap(), v2_key());
+        assert_eq!(PolicyDecisionCacheKey::v2(&reordered).unwrap(), v2_key());
 
         // user vs project sharing the literal "acme" must not collide.
         let mut same_value = bindings();
         same_value.ownership_scope = "user:acme".into();
-        assert_ne!(DecisionCacheKey::v2(&same_value).unwrap(), v2_key());
+        assert_ne!(PolicyDecisionCacheKey::v2(&same_value).unwrap(), v2_key());
 
         // Same multiset of values, swapped dimensions: different keys.
         let mut swapped = bindings();
         swapped.principal = bindings().audience;
         swapped.audience = bindings().principal;
-        assert_ne!(DecisionCacheKey::v2(&swapped).unwrap(), v2_key());
+        assert_ne!(PolicyDecisionCacheKey::v2(&swapped).unwrap(), v2_key());
 
         let mut actor_and_principal = bindings();
         actor_and_principal.principal = "same".into();
@@ -896,10 +924,10 @@ mod tests {
         principal_and_action.principal = "same".into();
         principal_and_action.action = "same".into();
         assert_ne!(
-            DecisionCacheKey::v2(&actor_and_principal)
+            PolicyDecisionCacheKey::v2(&actor_and_principal)
                 .unwrap()
                 .fingerprint,
-            DecisionCacheKey::v2(&principal_and_action)
+            PolicyDecisionCacheKey::v2(&principal_and_action)
                 .unwrap()
                 .fingerprint
         );
@@ -1175,7 +1203,7 @@ mod tests {
         ] {
             let mut dims = bindings();
             dims.policy_domain = other.clone();
-            let other_key = DecisionCacheKey::v2(&dims).unwrap();
+            let other_key = PolicyDecisionCacheKey::v2(&dims).unwrap();
 
             // Same twelve dimensions, same epoch, different partition.
             assert_ne!(other_key, v2_key(), "{label} must be a key dimension");
@@ -1228,13 +1256,13 @@ mod tests {
 
 /// The ten-dimension decision cache shipped on main, kept as-is (O-4: the root
 /// whitelist does not grow; these four names were already exported).
-/// `DecisionCacheKey` now names the §14 key, so the legacy key is
-/// `LegacyDecisionCacheKey`. It binds no PermissionEpoch and no [`PolicyDomain`],
-/// so it cannot prove epoch currency: new callers must use
-/// [`DecisionCache`].
+/// `DecisionCacheKey` stays main's ten-dimension key; the §14 key is
+/// [`PolicyDecisionCacheKey`]. The legacy cache binds no PermissionEpoch and no
+/// [`PolicyDomain`], so it cannot prove epoch currency and is never used by the
+/// §14 path: new callers must use [`DecisionCache`].
 pub use legacy::{
     AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
-    LegacyDecisionCacheKey,
+    DecisionCacheKey,
 };
 
 mod legacy {
@@ -1243,7 +1271,7 @@ mod legacy {
     use crate::{AuthorizationEffect, PermissionEpoch, Timestamp};
 
     #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-    pub struct LegacyDecisionCacheKey {
+    pub struct DecisionCacheKey {
         pub tenant: String,
         pub principal: String,
         pub actor: String,
@@ -1263,7 +1291,7 @@ mod legacy {
         IndeterminateNotCacheable,
     }
 
-    impl LegacyDecisionCacheKey {
+    impl DecisionCacheKey {
         #[allow(clippy::too_many_arguments)]
         pub fn new(
             tenant: String,
@@ -1363,7 +1391,7 @@ mod legacy {
 
     #[derive(Default)]
     pub struct AuthorizationDecisionCache {
-        entries: HashMap<LegacyDecisionCacheKey, LegacyEntry>,
+        entries: HashMap<DecisionCacheKey, LegacyEntry>,
     }
 
     impl AuthorizationDecisionCache {
@@ -1373,7 +1401,7 @@ mod legacy {
 
         pub fn insert(
             &mut self,
-            key: LegacyDecisionCacheKey,
+            key: DecisionCacheKey,
             effect: AuthorizationEffect,
             epoch: PermissionEpoch,
             validity: CacheEntryValidity,
@@ -1401,7 +1429,7 @@ mod legacy {
 
         pub fn lookup(
             &self,
-            key: &LegacyDecisionCacheKey,
+            key: &DecisionCacheKey,
             current_epoch: PermissionEpoch,
             now: &Timestamp,
         ) -> Option<CachedDecisionEffect> {
@@ -1417,7 +1445,7 @@ mod legacy {
             Some(entry.effect)
         }
 
-        pub fn mark_corrupt(&mut self, key: &LegacyDecisionCacheKey) {
+        pub fn mark_corrupt(&mut self, key: &DecisionCacheKey) {
             if let Some(entry) = self.entries.get_mut(key) {
                 entry.corrupt = true;
             }
@@ -1428,8 +1456,8 @@ mod legacy {
     mod tests {
         use super::*;
 
-        fn key() -> LegacyDecisionCacheKey {
-            LegacyDecisionCacheKey::new(
+        fn key() -> DecisionCacheKey {
+            DecisionCacheKey::new(
                 "tenant".into(),
                 "principal".into(),
                 "actor".into(),
@@ -1462,7 +1490,7 @@ mod legacy {
         #[test]
         fn decision_cache_rejects_missing_dimension() {
             assert_eq!(
-                LegacyDecisionCacheKey::new(
+                DecisionCacheKey::new(
                     String::new(),
                     "p".into(),
                     "a".into(),
