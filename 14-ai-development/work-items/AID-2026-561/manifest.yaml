@@ -1,0 +1,177 @@
+work_item_id: AID-2026-561
+title: "Add advisory domain write leases and downstream baseline rebuild"
+class: implementation
+risk: medium
+risk_rationale: >-
+  The change introduces repository governance state, path conflict detection,
+  and downstream event processing. The first release remains advisory,
+  does not modify branch protection, and does not alter required checks.
+status: proposed
+id_status: CLAIMED
+sponsor: Architecture Governance
+accountable_owner: I
+acceptance_authority: Independent Maintainer
+attribution:
+  ai_assisted: true
+  implementation_author: ChatGPT
+  human_operator_role: delegated_executor
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "224630c34c334beae3882bd6ff9f2ee85c3e0fda"
+tracking_issue: null
+prompt_id: AID-2026-561
+prompt_version: "1"
+prompt_status: Draft
+prompt_file: 14-ai-development/work-items/AID-2026-561/prompt-v1.md
+prompt_file_blob_sha: "f47388f9455d99c9f4f91dd035850342ec1e345d"
+prompt_sha256: "91fd0a883096a901c10b4469f0b856d4910e3b3972491aae305bb25e9fa31c58"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Introduce advisory write leases partitioned by architectural Domain and
+    repository paths, and deterministic downstream baseline invalidation
+    after a confirmed parent work-item merge.
+  issue: NONE
+  issue_refs: []
+  in_scope:
+    - Define machine-readable crate/domain/owner/path ownership.
+    - Introduce MA-compatible path normalization and overlap detection.
+    - Validate lease metadata fail-closed.
+    - Track lease expiry, release, and revision.
+    - Process deterministic WORK_ITEM_MERGED events.
+    - Transition READY and ACTIVE child work items to REBASE_REQUIRED.
+    - Verify original and rebased Git file sets using four commit identifiers.
+    - Classify missing paths using the three MA-compatible classifications.
+    - Preserve dead letters and reject event reordering.
+    - Add standard-library unit tests.
+    - Add an independent advisory workflow.
+    - Add bilingual governance documentation.
+  out_of_scope:
+    - Adding or changing required contexts.
+    - Modifying branch protection or rulesets.
+    - Modifying Owner governance traceability (advisory).
+    - Administrator bypass or automatic merging.
+    - Introducing a third-party Python dependency.
+    - Claiming distributed-lock or strong mutual-exclusion guarantees.
+    - Automatically promoting advisory checks to required.
+    - Automatically releasing another PR's lease.
+  change_boundary:
+    baseline: "224630c3"
+    advisory_only: true
+    required_contexts_before: 23
+    required_contexts_after: 23
+    branch_protection_changes: false
+    ruleset_changes: false
+    existing_check_names_changed: false
+    existing_owner_traceability_changed: false
+
+evidence:
+  - type: repository_fact
+    description: "Measured main branch protection has 23 required contexts."
+    reference: "AID-2026-561 execution evidence"
+  - type: repository_fact
+    description: "AIMB has 13 workspace crates and Owner namespaces A through I."
+    reference: "crates/*/src/lib.rs; 01-system-architecture/component-map.md; responsibility-matrix.md"
+  - type: implementation_reference
+    description: "MA single-writer write-lock implementation."
+    reference: "oahcom/ai-memory-adapter#113; 49f69d2"
+  - type: implementation_reference
+    description: "MA event scheduler and downstream rebase invalidation."
+    reference: "oahcom/ai-memory-adapter#59; 5900a97"
+  - type: implementation_reference
+    description: "MA single-attempt CAS conflict handling."
+    reference: "oahcom/ai-memory-adapter#89; 26acf48"
+  - type: incident_reference
+    description: "Feature-branch-only CI change did not reach main."
+    reference: "eb43519; cc401c2; 508501e; c7f7d57"
+  - type: gate_result
+    description: "Initial manifest blob pin validation passed: 271 manifests, 802 pins, zero mismatches."
+    reference: "check_manifest_blob_pins.py execution"
+
+documentation:
+  - path: 14-ai-development/governance/domain-write-lock-and-baseline-rebuild.md
+    relationship: design
+  - path: 14-ai-development/governance/domain-write-lock-and-baseline-rebuild.zh-CN.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2026-561/prompt-v1.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2026-561/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/governance/write-domains.json
+    relationship: schema
+  - path: 14-ai-development/governance/domain-write-lock-state.json
+    relationship: schema
+  - path: scripts/ci/check_domain_write_lock.py
+    relationship: implementation
+  - path: scripts/ci/rebuild_baseline.py
+    relationship: implementation
+  - path: tests/ci/test_domain_governance.py
+    relationship: implementation
+  - path: .github/workflows/domain-governance-advisory.yml
+    relationship: implementation
+
+session_evidence:
+  - role: implementing
+    issue_refs: []
+    implementing_ai_session: "AID-2026-561 implementation session"
+    session_evidence_ref: session-evidence.md
+  - role: review
+    issue_refs: []
+    implementing_ai_session: "Independent review session"
+    session_evidence_ref: session-evidence.md
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Initial files were deposited and tested. The first execution exposed
+    document metadata, review-contract, and test-fixture defects. This revision
+    addresses the authoritative schema and the confirmed test diagnosis.
+    Automatic persistent downstream state updates remain outside the
+    implemented advisory workflow.
+  files_changed:
+    - 14-ai-development/governance/write-domains.json
+    - 14-ai-development/governance/domain-write-lock-state.json
+    - 14-ai-development/governance/domain-write-lock-and-baseline-rebuild.md
+    - 14-ai-development/governance/domain-write-lock-and-baseline-rebuild.zh-CN.md
+    - 14-ai-development/work-items/AID-2026-561/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-561/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-561/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+    - scripts/ci/check_domain_write_lock.py
+    - scripts/ci/rebuild_baseline.py
+    - tests/ci/test_domain_governance.py
+    - .github/workflows/domain-governance-advisory.yml
+  tests:
+    - "Standard-library unittest suite"
+    - "Domain overlap and path normalization"
+    - "Lease metadata and expiry"
+    - "Event idempotency and ordering"
+    - "Three-class baseline file-set verification"
+    - "Document management"
+    - "Repository hygiene"
+    - "Manifest blob pin validation"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AID-2026-561 implementing session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-561/session-evidence.md"
+    - "Python unittest output"
+    - "Document management output"
+    - "Repository hygiene output"
+    - "Manifest blob pin output"
+  blocker_reason: "Initial real gates failed; corrected revision awaits rerun."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: PENDING
+  note: >-
+    Acceptance requires corrected unit tests and all applicable repository
+    gates to pass. The 23 existing required contexts must remain unchanged.
+    Advisory workflow failure must not independently block merging.

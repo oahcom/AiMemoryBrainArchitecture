@@ -1,0 +1,65 @@
+name: Domain Write Lock and Baseline Rebuild (Advisory)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain-governance-advisory:
+    name: domain-governance-advisory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout PR head or main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run domain governance tests
+        run: python -m unittest discover -s tests/ci -p "test_domain_governance.py" -v
+
+      - name: Check domain write-lock declaration
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python scripts/ci/check_domain_write_lock.py \
+            --root . \
+            --domains 14-ai-development/governance/write-domains.json \
+            --state 14-ai-development/governance/domain-write-lock-state.json \
+            --pr "$PR_NUMBER" \
+            --mode write
+
+      - name: Report merge event for reconciliation
+        if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          echo "WORK_ITEM_MERGED_EVENT_CANDIDATE"
+          echo "PR_NUMBER=$PR_NUMBER"
+          echo "MERGE_SHA=$MERGE_SHA"
+          echo "ACTION: RECONCILE_WORK_ITEM_EVENT"
+          echo "No state mutation is performed by this advisory workflow."
+
+      - name: Report advisory policy
+        if: always()
+        run: |
+          echo "DOMAIN_GOVERNANCE_MODE=ADVISORY"
+          echo "REQUIRED_CONTEXTS_UNCHANGED=true"
+          echo "BRANCH_PROTECTION_UNCHANGED=true"
