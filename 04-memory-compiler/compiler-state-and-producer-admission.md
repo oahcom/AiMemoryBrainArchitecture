@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "9268d6ef0c009a9ec05a177956a14c1adc540113c6b6d46cc263e4e8f514d588"
+        value: "4c765aa9cf8cabb9f90a869b0c1834da9c99cb4c63c2c78b126894b473450870"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -52,7 +53,6 @@ document_metadata:
 **Owner:** Session E — Memory Compiler.
 **Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed.
 ## 1. Identity hierarchy
-
 | Identity | Stability | Meaning |
 |---|---|---|
 | EventRef | Immutable | One accepted source event |

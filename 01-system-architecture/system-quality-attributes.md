@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "281369c70406bb5aeb1db52f292365311192605681f777e4b12a18c5a90e53d1"
+        value: "78159db9a1ce423e0ba83e139052d733f43b89fb91489f5c677f77d44e96149b"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -43,7 +44,6 @@ document_metadata:
 **Status:** DECIDED quality priorities and measurement principles; CANDIDATE architectural tactics; TO_VALIDATE quantitative targets.  
 **Scope:** System-level quality model and verification plan. This document does not claim unmeasured performance or prescribe a deployment topology.
 ## 1. Quality model
-
 The system must be evaluated as a memory infrastructure in real Agent workflows, not merely as a vector-search benchmark. Quality attributes interact: stronger provenance and authorization may add latency; aggressive caching may reduce latency but increase staleness risk; larger context may improve coverage but consume tokens and distract the Agent.
 
 Priority attributes:

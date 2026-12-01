@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -8,7 +9,7 @@ document_metadata:
       approver: "Architecture Governance"
       decision_date: "2026-11-21"
       approved_version:
-        scheme: git
+        scheme: content-hash
         value: "ff7f5ddc88ef3cdfa25e926632e4e346b251d7bb6ac2da7bc909a6759ee38097"
       approval_scope:
         type: Full-document

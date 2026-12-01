@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "5b98fdb857b3fc0f794c20e33eec0eeb32cfee2e571942311d52072fb146148f"
+        value: "03f85541f53323843a864bba013ab26059df1581e6a105294cf477bdb8806af7"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -43,7 +44,6 @@ document_metadata:
 **Status:** DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H.  
 **Scope:** Inter-component contracts, inputs/outputs, sequencing, ownership, and failure behavior at system level.
 ## 1. Interaction model
-
 Components interact through explicit contracts, not shared undocumented state. A logical interaction may be an in-process call, durable message, stream, or protocol request; deployment topology is not prescribed.
 
 Rules:

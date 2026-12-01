@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -13,7 +14,6 @@ document_metadata:
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
     evidence_verification:
       verification_status: Verified
     usage_status: Active

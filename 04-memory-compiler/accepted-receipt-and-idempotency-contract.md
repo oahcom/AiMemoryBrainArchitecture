@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "83080e779e64315f70348af43bf7eacc38e9ec69dabe936607a8ae05e3bea758"
+        value: "dbac6bcef0b610504862974c774dfe10c9419eb0fc92f533ae4bd984db4382fb"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -53,7 +54,6 @@ document_metadata:
 **Integration:** INT-P1-03, INT-P1-04, INT-P1-06, INT-X-01, INT-X-06.
 **Authority:** E owns durable ingress receipt and compiler execution evidence. D owns Producer Admission ledger, canonical commit and CanonicalCommitCursor. F owns IndexWatermark. H owns wire/transport binding. I owns identity, authorization, PermissionEpoch, retention and global Forget policy.
 ## 1. Evidence is deliberately split
-
 These evidence objects prove different facts and MUST NOT be collapsed into one Accepted/Success boolean.
 
 | Evidence | Issuer / owner | What it proves | What it does not prove |

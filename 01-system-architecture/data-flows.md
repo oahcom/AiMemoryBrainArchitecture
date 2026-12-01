@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "4b9ab7af065f57a923f3e142fbd7c9edef2f12c35e9d63ef5277d620fe996782"
+        value: "70c7f4f8ebbe67db4285a34771fb35c9e796a2bcc17629593db1683ec3c0f70b"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -43,7 +44,6 @@ document_metadata:
 **Status:** DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets.  
 **Scope:** End-to-end logical data paths. Internal extraction, retrieval, lifecycle, and BMCP algorithms are delegated to their subsystem specifications.
 ## 1. Design rules
-
 1. Durable Event acceptance is separate from semantic compilation.
 2. Event Ingestion and Runtime Recall have distinct latency, reliability, and authorization profiles.
 3. Canonical Memory changes only through Brain-owned lifecycle/canonical workflows.

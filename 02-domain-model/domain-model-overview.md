@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "819f574003601237f61c13b1d0be1b8e829981cae55c67e0f3e3d3737a8bddb0"
+        value: "d461da87654a5d8fe16b3f5fe9e7de329ece029b6283881b4548e74b6745fb3b"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -46,7 +47,6 @@ document_metadata:
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
 ## 1. Decision
-
 Phase 1 uses these canonical domain objects:
 
 Event, Memory, MemoryVersion, Claim, ClaimRevision, Fact, FactRevision, Entity, Relation, Evidence, Provenance, MemorySource, MemoryContext, ContextEntry, ScopeRef, ActorRef, and TemporalRef.

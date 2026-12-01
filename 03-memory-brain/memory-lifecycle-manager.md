@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-brain
   role: design-specification
   lifecycle:
@@ -47,7 +48,6 @@ document_metadata:
     en: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     zh-CN: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
 ---
-
 # Memory Lifecycle Manager
 
 **Status:** State separation and canonical authority DECIDED; detailed policy thresholds and some transitions OPEN.  

@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: decision-record
 
@@ -9,7 +10,7 @@ document_metadata:
       approver: "Architecture Governance"
       decision_date: "2026-11-22"
       approved_version:
-        scheme: git
+        scheme: content-hash
         value: "7354c26a9bb05617a6d6d0dfd8cdc5efc382226d0e7a221e12f1e0f6095fc780"
       approval_scope:
         type: Full-document

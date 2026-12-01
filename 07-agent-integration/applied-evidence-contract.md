@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "502269f6246013d858b62bbdb1212d2c8359ea750b0f229da68abe6b63dfa312"
+        value: "f486504f448ec3240f9639de9f9316852b592ec2a4319bc3b5a7b76ede017ea5"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -37,7 +38,6 @@ document_metadata:
     canonical_scope_id: "agent-integration/decision-085"
     canonical_scope_keywords:
       - architecture-decision
-      - agent-integration
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Normative
@@ -61,7 +61,6 @@ Mapping:
 - C/H Accepted: Adapter validated and accepted payload for application. G retains this as distinct attempt metadata; no additional G lifecycle state is required.
 - G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.
 - Rejected/Expired/Superseded remain distinct. Timeout/lost ACK is Unknown/Pending, never Applied and not an inferred rejection.
-
 Delivery ID identifies the logical delivery; DeliveryAttempt ID identifies one concrete attempt. Retry creates a new Attempt ID under the same Delivery ID. Supersession creates a new logical Delivery ID or explicit successor relation. Attempt evidence is never overwritten.
 
 ## Minimum immutable AppliedAttestation record

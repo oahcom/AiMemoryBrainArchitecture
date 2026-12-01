@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
@@ -9,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "824625fd67c7eb94e3eef60a894494d5a215911c11dc0b570c0070403b08f4e4"
+        value: "7ba7854458b85143ad2a90c2cd5ee9d5d71e90b8e296d659527c86e7b334db75"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -43,7 +44,6 @@ document_metadata:
 **Status:** State vocabulary and separation DECIDED; policy thresholds and selected transitions OPEN.  
 **Owner:** Domain Model defines lifecycle semantics; D owns canonical Memory/Forget semantics and fence ordering; I owns authorization and cross-system governance policy; Memory Lifecycle Manager executes only authorized canonical transitions.
 ## 1. Purpose and boundaries
-
 Defines lifecycle semantics of canonical Memory assets and relation to Claim epistemic status, Memory Version history, Entity/Relation status, and Forget governance. Domain Model defines valid states; D owns canonical Memory/Forget semantics and fence ordering; I owns authorization, retention/legal-hold policy, cross-system inventory/evidence acceptance policy and cross-system governance assessment; Lifecycle Manager executes only authorized transitions and records local execution/audit evidence; Canonical Store owns persistence/version mechanics; Compiler proposes candidates but cannot bypass lifecycle policy.
 
 ## 2. Lifecycle is not epistemic status

@@ -1,6 +1,7 @@
 ---
 # provenance: AUTHORED_INDEX
 document_metadata:
+  steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "guide"
   lifecycle:
