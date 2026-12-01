@@ -1918,7 +1918,8 @@ def _read_review_baseline(root, commit, paths):
 
 
 def _review_scan_summary(
-    base_commit,
+    merge_base,
+    event_base_commit,
     head_commit,
     baseline_base,
     findings_base,
@@ -1926,7 +1927,8 @@ def _review_scan_summary(
     result,
 ):
     print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
-    print(f"review_contract_base={base_commit}")
+    print(f"review_contract_base={merge_base}")
+    print(f"review_contract_event_base={event_base_commit}")
     print(f"review_contract_head={head_commit}")
     print(f"review_contract_baseline_entries={len(baseline_base)}")
     print(f"review_contract_base_findings={len(findings_base)}")
@@ -1952,12 +1954,23 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
     tree is the candidate. The baseline file may shrink but never grow, and no
     manifest is skipped because it appears in it.
     """
-    base_paths = tree_paths(root, base_commit)
+    merge_base = run_git([
+        "-C",
+        root,
+        "merge-base",
+        base_commit,
+        head_commit,
+    ]).decode("ascii").strip()
 
-    baseline_base = _read_review_baseline(root, base_commit, base_paths)
+    if not FULL_SHA_RE.fullmatch(merge_base):
+        raise RuntimeError("git merge-base returned an invalid commit SHA")
+
+    base_paths = tree_paths(root, merge_base)
+
+    baseline_base = _read_review_baseline(root, merge_base, base_paths)
     baseline_head = _read_review_baseline(root, head_commit, head_paths)
 
-    findings_base = _review_findings(root, base_commit, base_paths)
+    findings_base = _review_findings(root, merge_base, base_paths)
     findings_head = _review_findings(root, head_commit, head_paths)
 
     if baseline_base is None and baseline_head is None:
@@ -2033,7 +2046,8 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
             )
 
         print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
-        print(f"review_contract_base={base_commit}")
+        print(f"review_contract_base={merge_base}")
+        print(f"review_contract_event_base={base_commit}")
         print(f"review_contract_head={head_commit}")
         print(f"review_contract_freeze={freeze_commit}")
         print(f"review_contract_bootstrap_entries={len(baseline_head)}")
@@ -2059,6 +2073,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         findings_head,
     )
     _review_scan_summary(
+        merge_base,
         base_commit,
         head_commit,
         baseline_base,

@@ -437,6 +437,117 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertIn("review_contract_effective_baseline_entries=1", result.stdout)
         self.assertIn("review_contract_new_findings=0", result.stdout)
 
+    def test_review_contract_is_stable_across_two_base_commits(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2099-999/manifest.yaml"
+        )
+        invalid_manifest = (
+            "work_item_id: AID-2099-999\n"
+            "review:\n"
+            "  required: true\n"
+            "  status: APPROVED\n"
+            "  implementation_identity: NOT_AVAILABLE\n"
+            "  reviewer_identity: NOT_AVAILABLE\n"
+            "  evidence_refs: []\n"
+            "  blocker_reason: null\n"
+            "  exception_ref: null\n"
+            "  reviewed_base_sha: null\n"
+            "  reviewed_head_sha: null\n"
+        )
+
+        ancestor = self.commit({
+            manifest_path: invalid_manifest,
+            check_repository_hygiene.REVIEW_BASELINE_PATH: self.review_baseline(
+                [(manifest_path, "REVIEW_STATUS_INVALID")]
+            ),
+        })
+
+        advanced_base = self.commit({
+            manifest_path: self.review_fixture_text(),
+            check_repository_hygiene.REVIEW_BASELINE_PATH: (
+                EMPTY_REVIEW_BASELINE
+            ),
+        })
+
+        git(self.repo, "checkout", "-q", ancestor)
+        head = self.commit({
+            "README.md": "Head repository content\n",
+            "14-ai-development/work-items/INDEX.md": (
+                "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
+                "| [AID-2099-999](AID-2099-999/manifest.yaml) |\n"
+            ),
+        })
+
+        old_base_result = self.run_checker(ancestor, head)
+        advanced_base_result = self.run_checker(advanced_base, head)
+
+        self.assertEqual(
+            old_base_result.returncode,
+            0,
+            msg=(
+                f"stdout:\n{old_base_result.stdout}\n"
+                f"stderr:\n{old_base_result.stderr}"
+            ),
+        )
+        self.assertEqual(
+            advanced_base_result.returncode,
+            0,
+            msg=(
+                f"stdout:\n{advanced_base_result.stdout}\n"
+                f"stderr:\n{advanced_base_result.stderr}"
+            ),
+        )
+
+        old_review_lines = [
+            line
+            for line in old_base_result.stdout.splitlines()
+            if line.startswith("review_contract_")
+            and not line.startswith("review_contract_event_base=")
+        ]
+        advanced_review_lines = [
+            line
+            for line in advanced_base_result.stdout.splitlines()
+            if line.startswith("review_contract_")
+            and not line.startswith("review_contract_event_base=")
+        ]
+
+        self.assertEqual(old_review_lines, advanced_review_lines)
+        self.assertIn(
+            f"review_contract_base={ancestor}",
+            old_base_result.stdout,
+        )
+        self.assertIn(
+            f"review_contract_base={ancestor}",
+            advanced_base_result.stdout,
+        )
+        self.assertIn(
+            f"review_contract_event_base={ancestor}",
+            old_base_result.stdout,
+        )
+        self.assertIn(
+            f"review_contract_event_base={advanced_base}",
+            advanced_base_result.stdout,
+        )
+
+        for result in (old_base_result, advanced_base_result):
+            self.assertIn("review_contract_base_findings=1", result.stdout)
+            self.assertIn(
+                "review_contract_baseline_entries=1",
+                result.stdout,
+            )
+            self.assertIn(
+                "review_contract_effective_baseline_entries=1",
+                result.stdout,
+            )
+            self.assertIn("review_contract_new_findings=0", result.stdout)
+            self.assertIn(
+                "review_contract_baseline_growth=0",
+                result.stdout,
+            )
+            self.assertIn("review_contract_violation_count=0", result.stdout)
+            self.assertNotIn("review baseline growth:", result.stderr)
+            self.assertNotIn("review contract regression:", result.stderr)
+
     # The defect the design exists for: one violation shape replaced by
     # another is a regression, not "the same debt".
     def test_existing_review_violation_cannot_change_shape(self):
