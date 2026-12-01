@@ -1,0 +1,7 @@
+schema_version: 1
+work_item_id: AID-2026-821
+status: CLAIMED
+branch: work/gov-ci-1783
+owner: ai-agent
+created_at: "2026-12-01T19:24:00Z"
+title: "fix(ci): restore touched-vs-head work-item claim cross-check (#1783)"
