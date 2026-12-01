@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261201T122500Z-925810737f27
+work_item_id: AID-2026-569
+actor: oahcom
+created_at: '2026-12-01T12:18:31Z'
+reason: Bind the sealed authorization issuance fix to this pull request.
+related_pr: 1982
+claim_ref_sha: 3a32895f230b5792a1b1f0775580ae652f162e89
+issue_number: 1965
+source_branch: fix/authorization-sealed-issuance
+repository: oahcom/AiMemoryBrainArchitecture
