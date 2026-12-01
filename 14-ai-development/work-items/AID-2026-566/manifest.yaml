@@ -1,0 +1,114 @@
+work_item_id: AID-2026-566
+title: "Add static regression coverage for the Work Item manifest schema workflow identity"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: "Adds a focused static regression test for an existing governance workflow job and its event coverage; does not change required status contexts or branch protection."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9496c8095b5b0c5dc92a23d60167458bbe9891dc"
+tracking_issue: "#1949"
+prompt_id: AID-2026-566-PROMPT
+prompt_file: "14-ai-development/work-items/AID-2026-566/prompt-v1.md"
+prompt_sha256: "1884980a28c3c3b56329f4a1bda8d41e2415364e1214ad63aebe1bef82d02d21"
+prompt_file_blob_sha: "cf93b0ea4d88632d860d6ae9128184fa0122a026"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Protect the identity and event-trigger coverage of the Work Item manifest schema workflow job with a static regression test, without promoting the check to a required status context."
+  in_scope:
+    - "Add a static test that parses .github/workflows/gates.yml and verifies the work-item-manifest-schema job identity and display name."
+    - "Verify the workflow retains pull_request targeting main, push targeting main, and merge_group checks_requested coverage."
+    - "Verify the workflow does not acquire path filters that could suppress the gate."
+    - "Run the static regression test in the work-item-manifest-schema job before the manifest schema enforcement step."
+    - "Record the work-item registration, prompt, and session evidence."
+  out_of_scope:
+    - "Promoting Work Item manifest schema to a required status context."
+    - "Changing branch protection, required-context inventories, protection fingerprints, or PR-GOVERNANCE-001."
+    - "Changing or repairing AID-2026-550 or AID-2026-545."
+    - "Changing the manifest schema checker or its baseline/ratchet behavior."
+  contract:
+    - "The regression test must fail when the target job is removed, renamed, or its display name changes."
+    - "The regression test must fail when any required workflow event coverage is removed or path filters are introduced."
+    - "The target check remains non-required until the separately documented promotion criteria are satisfied."
+    - "Do not claim Owner acceptance or independent review without recorded evidence."
+
+evidence:
+  - type: workflow_inspection
+    description: "The target job is work-item-manifest-schema in .github/workflows/gates.yml and its display name is Work Item manifest schema (read-only baseline). Its workflow events include pull_request targeting main, push targeting main, and merge_group checks_requested."
+    verification_status: RECORDED
+  - type: gate_status
+    description: "At the recorded main revision, the Work Item manifest schema (read-only baseline) check completed with failure. AID-2026-545 remediation in PR #1924 must merge and the main check must pass before this hardening change is merged."
+    verification_status: RECORDED
+  - type: promotion_boundary
+    description: "This work item does not modify branch protection or required-context inventories. Required-context promotion is deferred until ten consecutive successful main push runs span at least 24 hours, with no missing, cancelled, skipped, or failed target check."
+    verification_status: RECORDED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-566/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-566/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: "scripts/ci/test_work_item_manifest_schema_workflow.py"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1949"]
+    implementing_ai_session: "6b0e7b83-580c-83ec-b0fb-7cab7a335e60"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-566/prompt-v1.md"
+    executed_prompt_sha256: "1884980a28c3c3b56329f4a1bda8d41e2415364e1214ad63aebe1bef82d02d21"
+    executed_prompt_bytes: 2550
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: "Add a static regression test for the Work Item manifest schema workflow identity and event coverage, and invoke it in the existing job before schema enforcement. No required-context or branch-protection change is included."
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - "scripts/ci/test_work_item_manifest_schema_workflow.py"
+    - "14-ai-development/work-items/AID-2026-566/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-566/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-566/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python scripts/ci/test_work_item_manifest_schema_workflow.py -v"
+    - "scripts/test_check_work_item_manifest_schema.py"
+    - "scripts/test_check_document_management_sequence_mapping.py"
+    - "pytest scripts/test_build_legacy_ledger.py"
+    - "scripts/test_autofill_work_item_manifests.py"
+    - "scripts/test_apply_manifest_proposals.py"
+    - "scripts/test_check_work_item_documentation_links.py"
+    - "python scripts/ci/check_work_item_documentation_links.py --all"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: PENDING
+  authority: NOT_ASSIGNED
+  evidence_refs: []
+  accepted_base_sha: null
+  accepted_head_sha: null
