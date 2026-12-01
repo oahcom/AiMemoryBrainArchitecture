@@ -7,7 +7,8 @@
 use serde_json::json;
 
 use memory_compiler::evidence::{
-    AttachmentDecision, EvidenceEntry, EvidenceRegistry, EvidenceRejection, RegistrationOutcome,
+    AttachmentDecision, AttachmentDeferReason, EvidenceEntry, EvidenceRegistry, EvidenceRejection,
+    RegistrationOutcome,
 };
 use memory_domain::{
     ActorRef, DomainError, EventRef, Evidence, EvidenceAvailability, EvidenceExtension,
@@ -245,13 +246,12 @@ fn unavailable_evidence_defers_attachment_with_its_reason() {
         ),
     );
 
-    match registry.attachment_decision(&oid("ev-1")) {
-        AttachmentDecision::Defer { reason } => assert!(
-            reason.contains("unavailable"),
-            "the blocking state must survive: {reason}"
-        ),
-        other => panic!("unavailable evidence must not attach, got {other:?}"),
-    }
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-1")),
+        AttachmentDecision::Defer {
+            reason: AttachmentDeferReason::Unavailable,
+        }
+    );
 }
 
 #[test]
@@ -267,13 +267,12 @@ fn forgotten_evidence_defers_attachment_with_its_reason() {
         ),
     );
 
-    match registry.attachment_decision(&oid("ev-1")) {
-        AttachmentDecision::Defer { reason } => assert!(
-            reason.contains("forgotten"),
-            "the blocking state must survive: {reason}"
-        ),
-        other => panic!("forgotten evidence must not attach, got {other:?}"),
-    }
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-1")),
+        AttachmentDecision::Defer {
+            reason: AttachmentDeferReason::Forgotten,
+        }
+    );
 }
 
 #[test]
@@ -289,13 +288,12 @@ fn restricted_evidence_defers_attachment_with_its_reason() {
         ),
     );
 
-    match registry.attachment_decision(&oid("ev-1")) {
-        AttachmentDecision::Defer { reason } => assert!(
-            reason.contains("restricted"),
-            "the blocking state must survive: {reason}"
-        ),
-        other => panic!("restricted evidence must not attach, got {other:?}"),
-    }
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-1")),
+        AttachmentDecision::Defer {
+            reason: AttachmentDeferReason::Restricted,
+        }
+    );
 }
 
 #[test]
@@ -491,4 +489,112 @@ fn same_identity_with_different_scopes_is_a_conflict() {
         vec![scope("user-1")],
         "the original scope must survive"
     );
+}
+
+// ---------------------------------------------------------------------------
+// Forget fence applies to already-registered evidence
+
+#[test]
+fn forgetting_registered_evidence_prevents_future_attachment() {
+    let mut registry = EvidenceRegistry::new();
+
+    assert_eq!(
+        register(&mut registry, available("ev-forget")),
+        RegistrationOutcome::Registered
+    );
+
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-forget")),
+        AttachmentDecision::Attach
+    );
+
+    assert!(
+        registry.mark_forgotten(&oid("ev-forget")),
+        "an existing evidence entry must accept a forget transition"
+    );
+
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-forget")),
+        AttachmentDecision::Defer {
+            reason: memory_compiler::evidence::AttachmentDeferReason::Forgotten,
+        }
+    );
+
+    assert_eq!(registry.evidence_count(), 1);
+
+    let stored = registry
+        .get_evidence(&oid("ev-forget"))
+        .expect("forgotten entry must remain registered");
+
+    assert_eq!(
+        stored.extension.availability,
+        EvidenceAvailability::Forgotten
+    );
+}
+
+#[test]
+fn forgotten_evidence_cannot_be_restored_by_reregistration() {
+    let mut registry = EvidenceRegistry::new();
+
+    register(&mut registry, available("ev-monotonic"));
+
+    assert!(registry.mark_forgotten(&oid("ev-monotonic")));
+
+    assert_eq!(
+        register(&mut registry, available("ev-monotonic")),
+        RegistrationOutcome::Rejected(EvidenceRejection::IdentityConflict {
+            evidence_id: oid("ev-monotonic"),
+        })
+    );
+
+    assert_eq!(
+        registry.attachment_decision(&oid("ev-monotonic")),
+        AttachmentDecision::Defer {
+            reason: memory_compiler::evidence::AttachmentDeferReason::Forgotten,
+        }
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Defer reasons are typed, not free text
+
+#[test]
+fn attachment_defer_reasons_are_machine_readable() {
+    use memory_compiler::evidence::AttachmentDeferReason;
+
+    let cases = [
+        (
+            EvidenceAvailability::Unavailable,
+            AttachmentDeferReason::Unavailable,
+        ),
+        (
+            EvidenceAvailability::Restricted,
+            AttachmentDeferReason::Restricted,
+        ),
+        (
+            EvidenceAvailability::Forgotten,
+            AttachmentDeferReason::Forgotten,
+        ),
+    ];
+
+    for (availability, expected_reason) in cases {
+        let mut registry = EvidenceRegistry::new();
+
+        register(
+            &mut registry,
+            entry(
+                "ev-typed",
+                EvidenceRole::Supports,
+                availability,
+                vec![scope("user-1")],
+            ),
+        );
+
+        assert_eq!(
+            registry.attachment_decision(&oid("ev-typed")),
+            AttachmentDecision::Defer {
+                reason: expected_reason,
+            }
+        );
+    }
 }

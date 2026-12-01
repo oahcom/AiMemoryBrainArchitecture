@@ -127,10 +127,27 @@ impl EvidenceRegistry {
         self.evidence.len()
     }
 
+    /// Apply a forget-fence decision to an existing evidence entry.
+    ///
+    /// Forgetting is monotonic: an entry can never become attachable again
+    /// through this registry after this method succeeds.
+    ///
+    /// Returns false when the evidence identity is unknown.
+    pub fn mark_forgotten(&mut self, evidence_id: &OpaqueId) -> bool {
+        let Some(entry) = self.evidence.get_mut(evidence_id) else {
+            return false;
+        };
+
+        entry.extension.availability = EvidenceAvailability::Forgotten;
+        true
+    }
+
     /// Decide whether a Claim may cite this Evidence.
     ///
-    /// Restricted, unavailable, and forgotten evidence is deferred. The
-    /// registry retains the record and reports why it cannot be attached.
+    /// Missing and non-attachable evidence always fail closed.
+    ///
+    /// Scope compatibility (D6) is not checked here: this function is given only
+    /// an evidence id, so it cannot prove the citing Claim's target Scope.
     pub fn attachment_decision(&self, evidence_id: &OpaqueId) -> AttachmentDecision {
         let Some(entry) = self.evidence.get(evidence_id) else {
             return AttachmentDecision::UnknownEvidence {
@@ -140,25 +157,35 @@ impl EvidenceRegistry {
 
         match &entry.extension.availability {
             EvidenceAvailability::Available => AttachmentDecision::Attach,
+
             EvidenceAvailability::Unavailable => AttachmentDecision::Defer {
-                reason: "unavailable: source payload is not retained".into(),
+                reason: AttachmentDeferReason::Unavailable,
             },
-            // No scope comparison happens here: this function is given only an
-            // evidence id, so claiming the evidence is narrower than the citing
-            // Claim would assert something it never checked.
+
             EvidenceAvailability::Restricted => AttachmentDecision::Defer {
-                reason: "restricted: evidence is not currently attachable".into(),
+                reason: AttachmentDeferReason::Restricted,
             },
+
             EvidenceAvailability::Forgotten => AttachmentDecision::Defer {
-                reason: "forgotten: source was erased under a forget fence".into(),
+                reason: AttachmentDeferReason::Forgotten,
             },
         }
     }
 }
 
+/// Typed reason why an evidence entry cannot be attached.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AttachmentDeferReason {
+    Unavailable,
+    Restricted,
+    Forgotten,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AttachmentDecision {
     Attach,
-    Defer { reason: String },
+
+    Defer { reason: AttachmentDeferReason },
+
     UnknownEvidence { evidence_id: OpaqueId },
 }

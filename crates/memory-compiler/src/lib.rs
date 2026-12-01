@@ -148,6 +148,9 @@ pub enum CompilerError {
     MissingPublicationAdmission,
     StaleWorker,
     PublicationSuppressed,
+    /// Recovery cannot report Published without a durable publication
+    /// receipt that proves the Storage visibility commit.
+    PublicationReceiptUnavailable,
     InvalidPublicationProof,
     IllegalStateTransition,
     LeaseExpired,
@@ -827,18 +830,16 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
 
     /// §6.3 recovery entry point.
     ///
-    /// The supplied StagingInput contains the normalized stage result, so this
-    /// reference implementation resumes from that typed result and does not
-    /// repeat ingestion, extraction, or normalization. A missing durable-stage
-    /// marker does not provide an AcceptedEvent to this API; consequently the
-    /// available normalized input is the earliest stage result it can consume.
+    /// This recovery implementation deliberately fails closed.
     ///
-    /// This is deterministic in-process recovery only. It does not establish
-    /// durable storage, commit-outcome resolution, or production authorization.
+    /// A successful in-memory PublicationGate execution is not proof of
+    /// Storage publication. Until recovery can resolve the original
+    /// PublicationOperationId and verify its durable PublicationReceipt,
+    /// it must not report Published.
     pub fn resume(
         &mut self,
         execution: &StageExecution,
-        staging: StagingInput,
+        _staging: StagingInput,
         lease: WorkerLease,
         current_generation: u64,
     ) -> Result<PublishedDerivative, CompilerError> {
@@ -869,8 +870,9 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             return Err(CompilerError::IllegalStateTransition);
         }
 
-        let staged = StagingStage::run(staging, lease.generation)?;
-        PublicationGate::run(staged, &lease, current_generation, &mut self.authority)
+        // No PublicationReceipt readback is available through this recovery
+        // contract. Never turn an in-memory gate result into Published.
+        Err(CompilerError::PublicationReceiptUnavailable)
     }
 }
 
@@ -1660,7 +1662,7 @@ mod state_tests {
 
     #[cfg(feature = "sqlite")]
     #[test]
-    fn resume_from_last_durable_stage_skips_completed_work() {
+    fn resume_without_publication_receipt_fails_closed() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
             admission: admission::AdmissionStore::in_memory().unwrap(),
@@ -1670,14 +1672,18 @@ mod state_tests {
         execution.record_durable(StageName::Normalization);
         execution.lease = Some(worker_lease(1));
 
-        let result = compiler
-            .resume(&execution, staging_input(), worker_lease(1), 1)
-            .unwrap();
+        let result = compiler.resume(&execution, staging_input(), worker_lease(1), 1);
 
-        assert_eq!(result.disposition, PublicationDisposition::Published);
-        assert_eq!(result.derivative.visibility, Visibility::Visible);
-        assert_eq!(result.derivative.provenance.stage_name, StageName::Staging);
-        assert_eq!(compiler.authority.calls, 1);
+        assert_eq!(
+            result,
+            Err(CompilerError::PublicationReceiptUnavailable),
+            "resume must not report Published without durable receipt readback"
+        );
+
+        assert_eq!(
+            compiler.authority.calls, 0,
+            "the publication authority must not be invoked without receipt resolution"
+        );
     }
 }
 
