@@ -9,11 +9,14 @@
 //! same CapabilityReplayGuard across operations that share a replay domain.
 
 mod delegation;
+mod delegation_validity;
 
 pub use delegation::{
     validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
     DelegationGrantRef, EffectiveDelegation, DEFAULT_MAX_DELEGATION_DEPTH,
 };
+
+pub use delegation_validity::validate_delegation_validity;
 
 use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
