@@ -433,11 +433,11 @@ fn delivery_adapter(
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     // Dispatch production CLI verbs without shifting claim-carrier line anchors.
-    // Authoritative forget enforces D/I single-authority projections.
     match args.next().as_deref() {
         Some("compile") => run_compile(args),
         Some("forget") => run_forget(args),
         Some("forget-authoritative") => run_forget_authoritative(args),
+        Some("restore-authoritative") => run_restore_authoritative(args),
         _ => Err(usage()),
     }
 }
@@ -1024,6 +1024,69 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
         "authoritative forget applied: target={target} max_d_fence_generation={} max_i_permission_epoch={}",
         result.max_d_fence_generation,
         result.max_i_permission_epoch,
+    );
+
+    Ok(())
+}
+
+fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    use memory_event_store_sqlite::authoritative_fence::{
+        AuthoritativeForgetFence, AuthorityRestoreGate,
+    };
+
+    let mut fence_path = None;
+    let mut backup_path = None;
+    let mut live_path = None;
+    let mut required_d_generation = None;
+    let mut required_i_epoch = None;
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--fence" => fence_path = args.next(),
+            "--backup" => backup_path = args.next(),
+            "--live" => live_path = args.next(),
+            "--required-d-generation" => {
+                required_d_generation = Some(
+                    args.next()
+                        .ok_or_else(usage)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("{error:?}"))?,
+                );
+            }
+            "--required-i-epoch" => {
+                required_i_epoch = Some(
+                    args.next()
+                        .ok_or_else(usage)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("{error:?}"))?,
+                );
+            }
+            _ => return Err(usage()),
+        }
+    }
+
+    let fence_path = fence_path.ok_or_else(usage)?;
+    let backup_path = backup_path.ok_or_else(usage)?;
+    let live_path = live_path.ok_or_else(usage)?;
+    let required_d_fence_generation = required_d_generation.ok_or_else(usage)?;
+    let required_i_permission_epoch = required_i_epoch.ok_or_else(usage)?;
+
+    let fence =
+        AuthoritativeForgetFence::open(&fence_path).map_err(|error| format!("{error:?}"))?;
+
+    let purged = fence
+        .restore_backup_with_gate(
+            &backup_path,
+            &live_path,
+            &AuthorityRestoreGate {
+                required_d_fence_generation,
+                required_i_permission_epoch,
+            },
+        )
+        .map_err(|error| format!("{error:?}"))?;
+
+    println!(
+        "authoritative restore applied: purged={purged} required_d_generation={required_d_fence_generation} required_i_epoch={required_i_permission_epoch}"
     );
 
     Ok(())
