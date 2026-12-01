@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-488/evidence.md"
+        - "14-ai-development/work-items/AID-2026-489/evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-488"
+      - "AID-2026-489"
       - "merge_group"
       - "session-evidence"
       - "payload-dependency"
@@ -44,18 +44,18 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-488 — 实现与验证证据
+# AID-2026-489 — 实现与验证证据
 
 ## 1. 工作项身份与授权
 
 - 仓库：`oahcom/AiMemoryBrainArchitecture`。
 - base branch：`main`。
 - base commit：`dac5e639dc4927a917e18fd47c87287521d59f6b`。
-- 工作项：`AID-2026-488`。
+- 工作项：`AID-2026-489`。
 - 标题：`Resolve Session Evidence PR Context for Merge Group Required Checks`。
 - Tracking Issue：`#1900`。
-- claim ref：`refs/heads/aid-claims/AID-2026-488`。
-- 交付分支：`feat/2026-12-01-aid-2026-488-session-evidence-merge-group`。
+- claim ref：`refs/heads/aid-claims/AID-2026-489`。
+- 交付分支：`feat/2026-12-01-aid-2026-489-session-evidence-merge-group`。
 - 日期：`2026-12-01`。
 - 授权主体：`USER-PRINCIPAL-DELEGATED`。
 - attribution：`user-authorized operator (delegated by account owner)`。
@@ -71,10 +71,10 @@ document_metadata:
 | 文件 | 变更 | 字节数 |
 |---|---|---:|
 | `.github/workflows/session-evidence.yml` | 修改 | 16451（修改后） |
-| `14-ai-development/work-items/AID-2026-488/manifest.yaml` | 新增 | 由执行代理记录 |
-| `14-ai-development/work-items/AID-2026-488/evidence.md` | 新增 | 由执行代理记录 |
-| `14-ai-development/work-items/AID-2026-488/session-evidence.md` | 新增 | 由执行代理记录 |
-| `14-ai-development/work-items/AID-2026-488/prompt-v1.md` | 新增 | 由执行代理记录 |
+| `14-ai-development/work-items/AID-2026-489/manifest.yaml` | 新增 | 由执行代理记录 |
+| `14-ai-development/work-items/AID-2026-489/evidence.md` | 新增 | 由执行代理记录 |
+| `14-ai-development/work-items/AID-2026-489/session-evidence.md` | 新增 | 由执行代理记录 |
+| `14-ai-development/work-items/AID-2026-489/prompt-v1.md` | 新增 | 由执行代理记录 |
 | `14-ai-development/work-items/INDEX.md` | 修改 | 由执行代理记录 |
 
 本批变更路径严格限定为以上六项。未将其他 workflow、解析器或 validator 文件纳入本批修改。
@@ -284,10 +284,10 @@ strict: true
 本批涉及以下六个路径：
 
 1. `.github/workflows/session-evidence.yml`
-2. `14-ai-development/work-items/AID-2026-488/manifest.yaml`
-3. `14-ai-development/work-items/AID-2026-488/evidence.md`
-4. `14-ai-development/work-items/AID-2026-488/session-evidence.md`
-5. `14-ai-development/work-items/AID-2026-488/prompt-v1.md`
+2. `14-ai-development/work-items/AID-2026-489/manifest.yaml`
+3. `14-ai-development/work-items/AID-2026-489/evidence.md`
+4. `14-ai-development/work-items/AID-2026-489/session-evidence.md`
+5. `14-ai-development/work-items/AID-2026-489/prompt-v1.md`
 6. `14-ai-development/work-items/INDEX.md`
 
 本批不修改：
@@ -335,7 +335,7 @@ operator 提供的 payload-dependency 检测结果从 24 条降至 18 条，覆�
 
 ## Session role / use case
 
-本会话承担 `AID-2026-488` 的治理记录撰写与证据边界整理角色。
+本会话承担 `AID-2026-489` 的治理记录撰写与证据边界整理角色。
 
 工作目标是依据用户提供的固定基线、授权事实、已定稿 workflow 变更和 operator 已执行的测量结果，形成五项治理交付物：
 
@@ -349,12 +349,12 @@ operator 提供的 payload-dependency 检测结果从 24 条降至 18 条，覆�
 
 ## Actual AI input
 
-- 用户授权目标：为 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-488` 编制完整治理记录。
+- 用户授权目标：为 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-489` 编制完整治理记录。
 - 固定 base branch：`main`。
 - 固定 base commit：`dac5e639dc4927a917e18fd47c87287521d59f6b`。
 - Tracking Issue：`#1900`。
-- Claim ref：`refs/heads/aid-claims/AID-2026-488`。
-- Delivery branch：`feat/2026-12-01-aid-2026-488-session-evidence-merge-group`。
+- Claim ref：`refs/heads/aid-claims/AID-2026-489`。
+- Delivery branch：`feat/2026-12-01-aid-2026-489-session-evidence-merge-group`。
 - 日期：`2026-12-01`。
 - Authorization principal：`USER-PRINCIPAL-DELEGATED`。
 - Attribution：`user-authorized operator (delegated by account owner)`。

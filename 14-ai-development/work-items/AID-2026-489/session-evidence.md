@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-488/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-489/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-488"
+      - "AID-2026-489"
       - "merge_group"
       - "session-evidence"
       - "fail-closed"
@@ -46,7 +46,7 @@ document_metadata:
 
 # Session role / use case
 
-本会话承担 `AID-2026-488` 的治理文书撰写与证据边界整理角色。
+本会话承担 `AID-2026-489` 的治理文书撰写与证据边界整理角色。
 
 工作目标是将用户提供的已定稿 Session Evidence workflow 修改、固定基线、授权事实和 operator 已执行的本地测量整理为可追溯的治理记录。
 
@@ -60,7 +60,7 @@ implementing_ai_session: 6b0e2516-0ab4-83ec-96f1-64d5c5c8049a
 - Authorization principal: `USER-PRINCIPAL-DELEGATED`.
 - Attribution: `user-authorized operator (delegated by account owner)`.
 - Repository: `oahcom/AiMemoryBrainArchitecture`.
-- Work item: `AID-2026-488`.
+- Work item: `AID-2026-489`.
 - Tracking Issue: `#1900`.
 - 本记录将上述实现会话身份和 attribution 作为用户提供的会话来源信息记录。
 - 用户授权 operator 负责逐字交付模型输出并执行仓库命令。
@@ -69,13 +69,13 @@ implementing_ai_session: 6b0e2516-0ab4-83ec-96f1-64d5c5c8049a
 
 ## Actual AI input
 
-- 用户授权目标：为 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-488` 编制五项治理交付物。
+- 用户授权目标：为 `oahcom/AiMemoryBrainArchitecture` 的 `AID-2026-489` 编制五项治理交付物。
 - 固定 base branch：`main`。
 - 固定 base commit：`dac5e639dc4927a917e18fd47c87287521d59f6b`。
 - Work item title：`Resolve Session Evidence PR Context for Merge Group Required Checks`。
 - Tracking Issue：`#1900`。
-- Claim ref：`refs/heads/aid-claims/AID-2026-488`。
-- Delivery branch：`feat/2026-12-01-aid-2026-488-session-evidence-merge-group`。
+- Claim ref：`refs/heads/aid-claims/AID-2026-489`。
+- Delivery branch：`feat/2026-12-01-aid-2026-489-session-evidence-merge-group`。
 - Date：`2026-12-01`。
 - Authorization principal：`USER-PRINCIPAL-DELEGATED`。
 - Attribution：`user-authorized operator (delegated by account owner)`。

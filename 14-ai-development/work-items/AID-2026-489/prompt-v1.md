@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-488/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-489/prompt-v1.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -30,7 +30,7 @@ document_metadata:
     canonical_scope: null
     canonical_scope_id: null
     canonical_scope_keywords:
-      - "AID-2026-488"
+      - "AID-2026-489"
       - "merge_group"
       - "session-evidence"
       - "fail-closed"
@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-488 — Session Evidence Merge-Group PR Context Resolution
+# AID-2026-489 — Session Evidence Merge-Group PR Context Resolution
 
 ## 1. 授权目标
 
@@ -66,13 +66,13 @@ document_metadata:
 ## 2. 固定基线与执行对象
 
 - Repository：`oahcom/AiMemoryBrainArchitecture`。
-- Work item：`AID-2026-488`。
+- Work item：`AID-2026-489`。
 - Title：`Resolve Session Evidence PR Context for Merge Group Required Checks`。
 - Tracking Issue：`#1900`。
-- Claim ref：`refs/heads/aid-claims/AID-2026-488`。
+- Claim ref：`refs/heads/aid-claims/AID-2026-489`。
 - Base branch：`main`。
 - Base commit：`dac5e639dc4927a917e18fd47c87287521d59f6b`。
-- Delivery branch：`feat/2026-12-01-aid-2026-488-session-evidence-merge-group`。
+- Delivery branch：`feat/2026-12-01-aid-2026-489-session-evidence-merge-group`。
 - Date：`2026-12-01`。
 - Authorization principal：`USER-PRINCIPAL-DELEGATED`。
 - Attribution：`user-authorized operator (delegated by account owner)`。
@@ -202,10 +202,10 @@ document_metadata:
 本批仅涉及以下六个路径：
 
 1. `.github/workflows/session-evidence.yml`，修改，16451 bytes。
-2. `14-ai-development/work-items/AID-2026-488/manifest.yaml`。
-3. `14-ai-development/work-items/AID-2026-488/evidence.md`。
-4. `14-ai-development/work-items/AID-2026-488/session-evidence.md`。
-5. `14-ai-development/work-items/AID-2026-488/prompt-v1.md`。
+2. `14-ai-development/work-items/AID-2026-489/manifest.yaml`。
+3. `14-ai-development/work-items/AID-2026-489/evidence.md`。
+4. `14-ai-development/work-items/AID-2026-489/session-evidence.md`。
+5. `14-ai-development/work-items/AID-2026-489/prompt-v1.md`。
 6. `14-ai-development/work-items/INDEX.md`。
 
 本工作项不将共享 resolver、validator 或其他 workflow 的修改纳入本批交付。
