@@ -1,0 +1,11 @@
+schema_version: 1
+event_type: PR_BOUND
+event_id: 20261201T060643Z-332bdc423261
+work_item_id: AID-2026-547
+actor: oahcom
+created_at: '2026-12-01T06:06:43Z'
+reason: Implementation PR for the required-context audit fail-closed aggregation and
+  App-id binding
+related_pr: 1920
+claim_ref_sha: eb17610575a611cab06113a01928fb16aa174ed3
+repository: oahcom/AiMemoryBrainArchitecture
