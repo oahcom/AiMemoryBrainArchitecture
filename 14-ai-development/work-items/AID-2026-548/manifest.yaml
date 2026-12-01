@@ -1,0 +1,104 @@
+work_item_id: AID-2026-548
+title: "Scope owner-governance traceability to the pull-request delta and keep the full-tree ratchet on main"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "Risk classification has not been independently established from the supplied facts."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-produced adjudication and implementation instructions; executor applied them mechanically and ran verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: fbf3b5076438861f20771a2022d7e5f226f276b2
+
+scope:
+  objective: >-
+    Remove the class defect where the advisory owner-governance traceability
+    checker fails on every pull request regardless of its content. The
+    pull-request path now judges only the changed paths; the whole-tree
+    exact-set ratchet stays on pushes to main and on manual dispatch.
+  in_scope:
+    - "scripts/ci/check_owner_governance_traceability.py"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - "tests/session_evidence/test_check_owner_governance_traceability.py"
+    - "14-ai-development/work-items/AID-2026-548/"
+  out_of_scope:
+    - "Adding findings to scripts/ci/baselines/owner-governance-traceability.txt"
+    - "Adding steward values to ALLOWED_STEWARDS"
+    - "Changing the finding codes or the exact-set decision logic"
+    - "required-context-audit, which AID-2026-542 repairs separately"
+    - "Branch protection, required contexts, merge operations"
+  contract:
+    - "The pull-request path passes --require-changed with the pull-request base SHA."
+    - "Incremental mode restricts both the findings and the baseline entries to the changed paths."
+    - "Push to main and workflow_dispatch run the whole-tree exact-set ratchet with no --require-changed."
+    - "No continue-on-error, no paths filter, no merge_group participation."
+    - "A new unauthorised steward inside the delta still fails; untouched backlog does not."
+    - "The baseline file and ALLOWED_STEWARDS are unchanged."
+
+evidence: "14-ai-development/work-items/AID-2026-548/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-548/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-548/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_owner_governance_traceability.py"
+    relationship: implementation
+  - path: ".github/workflows/owner-governance-traceability.yml"
+    relationship: implementation
+  - path: "tests/session_evidence/test_check_owner_governance_traceability.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-548/prompt-v1.md"
+    executed_prompt_sha256: "30910bf982fe9250d0f34b8f9ea3051a0a889a40d19931f580c4aecd7c6f7f96"
+    executed_prompt_bytes: 6082
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-548/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-548/prompt-v1.md"
+prompt_sha256: "30910bf982fe9250d0f34b8f9ea3051a0a889a40d19931f580c4aecd7c6f7f96"
+prompt_file_blob_sha: "5826c48374021a51cff58fb83abe7fc1a64ebbbb"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-produced adjudication and edits; executor local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The incremental mode of the owner-governance checker now trims the baseline
+    entries to the changed paths as well as the findings, so an untouched
+    backlog cannot fail an unrelated pull request and cannot be reported as
+    stale by one. The workflow runs the incremental check on pull requests
+    against the pull-request base SHA and the whole-tree exact-set ratchet on
+    pushes to main and manual dispatch. Three offline tests cover the new
+    delta case, the untouched-backlog case and the full-tree case.
+  files_changed:
+    - "scripts/ci/check_owner_governance_traceability.py"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - "tests/session_evidence/test_check_owner_governance_traceability.py"
+    - "14-ai-development/work-items/AID-2026-548/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-548/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-548/manifest.yaml"
+  tests:
+    - "Windows PowerShell / Python 3.12: python -m unittest tests/session_evidence/test_check_owner_governance_traceability.py -> Ran 25 tests, OK, exit 0"
+    - "Negative control A: new unauthorised steward in the delta -> NEW STEWARD_UNAUTHORIZED <probe>, exit 1"
+    - "Negative control B: repair of a baselined violation in the delta -> STALE STEWARD_UNAUTHORIZED <baselined path>, exit 1"
+    - "Whole tree after merging origin/main -> PASS 0 findings added, 0 stale, exit 0"
