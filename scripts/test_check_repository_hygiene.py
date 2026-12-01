@@ -2849,8 +2849,9 @@ class RegistrationToolTests(unittest.TestCase):
         result = self.run_tool("--path", path, "--class", "data")
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertIn(f'+    "{path}",', result.stdout)
-        self.assertIn("(dry run", result.stdout)
+        self.assertIn("already admitted", result.stdout)
+        self.assertIn(path, result.stdout)
+        self.assertNotIn(f'+    "{path}",', result.stdout)
         self.assertEqual(self.checker.read_text(encoding="utf-8"), self.original)
 
     # T15: after --apply the gate's own admission function admits the path, and
