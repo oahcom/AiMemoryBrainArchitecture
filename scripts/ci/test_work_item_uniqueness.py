@@ -303,6 +303,124 @@ class WorkItemUniquenessTests(unittest.TestCase):
             self.assertPass(result)
             self.assertIn("introduced=1", result.stdout)
 
+    def test_registry_rejects_unknown_active_status(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo, base = init_repo(root)
+
+            work_item_id = "AID-2026-471"
+            pull_request = 42
+            prefix = "refs/heads/test-aid-claims/"
+
+            head = commit_file(
+                repo,
+                f"14-ai-development/work-items/{work_item_id}/manifest.yaml",
+                record(work_item_id),
+                "introduce candidate work item",
+            )
+
+            bare = root / "claims.git"
+            git(repo, "init", "--bare", str(bare))
+
+            a_repo = root / "a-claim"
+            a_repo.mkdir()
+            git(a_repo, "init", "-q")
+            git(a_repo, "config", "user.email", "gate-test@example.invalid")
+            git(a_repo, "config", "user.name", "Gate Test")
+
+            a_sha = commit_file(
+                a_repo,
+                f"scripts/ci/aid-claims/records/{work_item_id}.yaml",
+                (
+                    f"work_item_id: {work_item_id}\n"
+                    "status: CLAIMED\n"
+                    "claim:\n"
+                    f"  pull_request_number: {pull_request}\n"
+                ),
+                "create A allocation",
+            )
+
+            git(a_repo, "remote", "add", "origin", str(bare))
+            git(
+                a_repo,
+                "push",
+                "origin",
+                f"{a_sha}:{prefix}{work_item_id}",
+            )
+
+            ledger_repo = root / "ledger"
+            ledger_repo.mkdir()
+            git(ledger_repo, "init", "-q")
+            git(
+                ledger_repo,
+                "config",
+                "user.email",
+                "gate-test@example.invalid",
+            )
+            git(ledger_repo, "config", "user.name", "Gate Test")
+
+            ledger_content = (
+                "schema_version: 1\n"
+                "claims:\n"
+                f"  - work_item_id: {work_item_id}\n"
+                "    status: active\n"
+                f"    pull_request: {pull_request}\n"
+                f"    repository: {REPOSITORY}\n"
+                "    reservation:\n"
+                f"      ref: {prefix}{work_item_id}\n"
+                f"      ref_commit_sha: {a_sha}\n"
+            )
+
+            ledger_sha = commit_file(
+                ledger_repo,
+                LEDGER,
+                ledger_content,
+                "create invalid B projection",
+            )
+
+            git(ledger_repo, "remote", "add", "origin", str(bare))
+            git(
+                ledger_repo,
+                "push",
+                "origin",
+                f"{ledger_sha}:refs/heads/work-item-claims",
+            )
+
+            git(repo, "remote", "add", "origin", str(bare))
+            git(
+                repo,
+                "fetch",
+                "origin",
+                "+refs/heads/work-item-claims:"
+                "refs/remotes/origin/work-item-claims",
+            )
+
+            authoritative_args = [
+                "--registry-ref",
+                "refs/remotes/origin/work-item-claims",
+                "--remote",
+                "origin",
+                "--aid-claims-prefix",
+                prefix,
+            ]
+
+            result = invoke(
+                repo,
+                base,
+                head,
+                extra=authoritative_args,
+            )
+
+            self.assertIncomplete(result)
+            self.assertIn(
+                "unknown status 'active'",
+                result.stdout,
+            )
+            self.assertNotIn(
+                "WORK-ITEM UNIQUENESS: PASS",
+                result.stdout,
+            )
+
     def test_additive_file_under_existing_record_passes(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, _ = init_repo(Path(temp))
