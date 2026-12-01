@@ -1826,6 +1826,12 @@ pub enum DispatchError {
     InvalidUnified1217(crate::unified_1_2_17::Unified1217Error),
 }
 
+/// BMCP schema artifact revision implemented by this crate.
+pub const BMCP_SCHEMA_ARTIFACT_REVISION: &str = "1.2.17";
+
+/// BMCP wire schema version declared by the unified envelope.
+pub const BMCP_WIRE_SCHEMA_VERSION: &str = "1.3.0";
+
 /// Message types dispatched through the unified 1.2.17 validator.
 pub const UNIFIED_1_2_17_MESSAGE_TYPES: &[&str] = &[
     "COC_RECOVERY_CUTOFF_BATCH",

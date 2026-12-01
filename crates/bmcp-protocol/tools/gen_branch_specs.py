@@ -116,6 +116,7 @@ def main():
     lines.append("    pub envelope_required: &'static [&'static str],\n")
     lines.append("    pub branch_required: &'static [&'static str],\n")
     lines.append("    pub declared: &'static [&'static str],\n")
+    lines.append("    pub envelope_consts: &'static [(&'static str, &'static str)],\n")
     lines.append("    pub enums: &'static [(&'static str, &'static [&'static str])],\n")
     lines.append("    pub conditions: &'static [ConditionSpec],\n")
     lines.append("}\n\n")
@@ -129,6 +130,11 @@ def main():
             raise SystemExit("non-local ref: %s" % ref)
         envelope = defs[ref[len("#/$defs/"):]]
         envelope_required = list(envelope["required"])
+        envelope_consts = [
+            (field, rule["const"])
+            for field, rule in envelope["properties"].items()
+            if "const" in rule
+        ]
         if seen_envelope is None:
             seen_envelope = envelope_required
         elif envelope_required != seen_envelope:
@@ -168,6 +174,15 @@ def main():
             "        branch_required: %s,\n" % rust_list([rust_str(f) for f in branch_required], 8)
         )
         block.append("        declared: %s,\n" % rust_list([rust_str(f) for f in declared], 8))
+        if envelope_consts:
+            block.append("        envelope_consts: &[\n")
+            for field, value in envelope_consts:
+                block.append(
+                    "            (%s, %s),\n" % (rust_str(field), rust_str(value))
+                )
+            block.append("        ],\n")
+        else:
+            block.append("        envelope_consts: &[],\n")
         if enums:
             block.append("        enums: &[\n")
             for field, values in enums:
