@@ -13,7 +13,7 @@ document_metadata:
         value: "f55ca547bffa0c5af05e1ad123e1a349efe54af985d858fdfe18f1354d8b3a3a"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 9100061fa986fb6676656169de3fcf9fc1c72664 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -60,7 +60,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE - tracked as CF-008 (P0 OPEN); 不阻塞 Phase 1 freeze。该契约本身尚未获批准。**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -311,10 +311,11 @@ Completed is prohibited while any of the following holds:
 
 ## 14. Relationship to cross-module findings
 
-- **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
-- **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
-- **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
+- **CR-P1-05:** I-side target/evidence/ACK mapping remains a candidate governance contract；全局 Forget 清单/完成缺口由 **CF-008 (P0 OPEN)** 跟踪。
+- **CR-P0-02 / INT-P0-02:** typed ActorRef/ScopeRef 和 PrincipalRef/PermissionEpoch 已合并，构成权威基线；依据 Owner Ruling 2026-12-01 §3，相关身份与 Epoch 项目为 **DECIDED**。H transport binding 仍属于独立的一致性事项。
+  Source: Owner Ruling 2026-12-01 §3.
+- **INT-P0-03:** 由 **CF-008 (P0 OPEN)** 跟踪；D/E/Storage 原子注册/发布一致性及 F/G/H 目标证据仍未得到证明。
+- **B Fact/Claim ADR:** 由 **CF-006 (ADR-BLOCKED)** 跟踪。本文件不作出任何 Schema 决策。
 
 ## 15. Non-claims
 
@@ -339,7 +340,7 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ## 全局遗忘完成与证据补充条款 — 候选契约（2026-11-30）
 
-**状态：候选补充条款 — 待跨 Owner 验收（I + D/E/F/G/H/Storage）。**
+**状态：CANDIDATE (Phase-2) - 跨 Owner 验收由 CF-008 跟踪。**
 
 本补充条款仅补充现有架构契约，不覆盖或修改原有 `Draft/Unverified` frontmatter 状态；规范性条文不构成执行证据、实施完成证明或合规验证结论。
 
@@ -362,6 +363,8 @@ No new implementation or runtime test result is asserted by this addendum.
 9. **验收边界：** 只有所有跨模块 Owner 接受各自的接口义务，并独立审查所需执行证据后，才能认定全局 Forget 合规；此前状态均为未验证。
 
 ### 跨模块接口映射与签署矩阵
+
+验收列中的 `PENDING` 表示依据 **CF-008** 跟踪的执行证据尚未提供；它不表示存在尚未归属负责方的 Phase 1 决策。
 
 | 模块 | 与 I 的接口契约 | 签署责任 | 可验证执行证据制品 | 验收 | 执行证明 |
 |---|---|---|---|---|---|

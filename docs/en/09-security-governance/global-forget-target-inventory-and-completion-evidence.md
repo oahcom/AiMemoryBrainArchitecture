@@ -13,7 +13,7 @@ document_metadata:
         value: "84b23b35b4ce647dec0039e728fc4bf054d09a8a7ba3eade419414abf8c90e43"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 9100061fa986fb6676656169de3fcf9fc1c72664 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -48,7 +48,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE - tracked as CF-008 (P0 OPEN); does not block the Phase 1 freeze. The contract itself is not ratified.**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -299,10 +299,11 @@ Completed is prohibited while any of the following holds:
 
 ## 14. Relationship to cross-module findings
 
-- **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
-- **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
-- **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
+- **CR-P1-05:** I-side target/evidence/ACK mapping remains a candidate governance contract; the global Forget inventory/completion gap is tracked as **CF-008 (P0 OPEN)**.
+- **CR-P0-02 / INT-P0-02:** typed ActorRef/ScopeRef and PrincipalRef/PermissionEpoch are the merged authoritative baseline and are **DECIDED** under Owner Ruling 2026-12-01 §3. H transport binding remains a separate conformance matter.
+  Source: Owner Ruling 2026-12-01 §3.
+- **INT-P0-03:** tracked as **CF-008 (P0 OPEN)**; D/E/Storage atomic registration/publication conformance and F/G/H target evidence remain unproven.
+- **B Fact/Claim ADR:** tracked as **CF-006 (ADR-BLOCKED)**. No schema decision is made here.
 
 ## 15. Non-claims
 
@@ -327,7 +328,7 @@ No new implementation or runtime test result is asserted by this addendum.
 
 ## Global Forget Completion & Evidence Addendum — Candidate Contract (2026-11-30)
 
-**Status: CANDIDATE ADDENDUM — PENDING CROSS-OWNER ACCEPTANCE (I + D/E/F/G/H/Storage).**
+**Status: CANDIDATE (Phase-2) - cross-owner acceptance tracked as CF-008.**
 
 This addendum supplements the existing architecture contract without superseding or modifying its `Draft/Unverified` frontmatter status; normative statements herein do not constitute execution evidence, implementation completion, or verified compliance.
 
@@ -350,6 +351,8 @@ This addendum supplements the existing architecture contract without superseding
 9. **Acceptance Boundary:** Global Forget compliance remains unverified until all cross-module owners accept their respective interface obligations and independently review the required execution evidence.
 
 ### Cross-Module Interface Mapping & Sign-off Matrix
+
+`PENDING` in the Acceptance column means the corresponding execution evidence has not yet been supplied under **CF-008**; it does not represent an unowned Phase 1 decision.
 
 | Module | Interface Contract with I | Sign-off Responsibility | Verifiable Execution Evidence Artifact | Acceptance | Execution Proof |
 |---|---|---|---|---|---|

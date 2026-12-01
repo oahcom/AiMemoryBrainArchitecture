@@ -13,7 +13,7 @@ document_metadata:
         value: "f379ff920d1f0a10a40c28482e266106b021b91397a49df3d80077bc84c99aa1"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob f14cb2149ca3f817229533005ab89dbdc7f0b3a8 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -48,7 +48,9 @@ document_metadata:
 # Forget, Retention, Backup and Physical Erasure Policy
 
 - Owner: Session I
-- Status: **CANDIDATE global governance contract; D/E/F/G/H implementation and external-recipient proof OPEN**
+- Status: **DECIDED — Phase 1 suppression, retention and reinstatement semantics.**
+- Source: Owner Ruling 2026-12-01 §3.
+- External-recipient and backup/restore implementation evidence remain **CANDIDATE (Phase-2)**; related global Forget completion uncertainty is tracked by CF-008.
 - Related: INT-P0-03, INT-X-02, INT-X-04, D-REV-P1-003, CT-004, CT-009..014, CT-020.
 
 ## 1. Purpose and promises
@@ -152,6 +154,14 @@ Completion evaluation requires:
 
 If a producer or consumer is offline, the target stays Unknown/Pending and completion remains blocked unless a specifically authorized PolicyException allows only the stated residual risk. A closed watermark is meaningful only if producer registration is complete and no new producer can bypass it.
 
+### 6.1 Reinstatement after suppression (DECIDED)
+
+A suppressed or forgotten target is never restored silently.
+Reinstatement is permitted only by appending a new Revision/Claim carrying new provenance (strict append-only).
+Prior suppression evidence and audit history MUST be preserved and MUST NOT be edited.
+A restore path that would make content reappear without such an appended claim MUST remain blocked.
+Source: Owner Ruling 2026-12-01 §3.
+
 ## 7. Retention and legal hold
 
 Retention classes are policy metadata set at collection/commit time and re-evaluated when purpose or law changes. Retention must specify data class, owner, trigger, minimum/maximum period, disposition, backup treatment, region and legal basis. I defines governance; storage implements.
@@ -230,7 +240,7 @@ Global result:
 
 ## Phase 3 targeted remediation — global target inventory and evidence vector
 
-**Status: CANDIDATE I governance contract.** This section refines the global policy; it does not implement D/E/F/G/H mechanisms or close INT-P0-03.
+**Status: DECIDED.** Source: Owner Ruling 2026-12-01 §3. This section refines the global policy; it does not implement D/E/F/G/H mechanisms or close INT-P0-03.
 
 ### 12. Two independent inventory/barrier authorities
 
@@ -422,4 +432,4 @@ For avoidance of doubt:
 - External recipient request receipt proves delivery of a request only. Provider-internal and onward copies remain Unknown absent verifiable target-bound evidence or an approved narrow exception.
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
-All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
+Related residual governance matters remain tracked by CF-008 (Forget local suppression versus global completion, P0 OPEN) and CF-013 (Cedar PDP, CANDIDATE). This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.

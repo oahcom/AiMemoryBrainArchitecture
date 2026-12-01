@@ -13,7 +13,7 @@ document_metadata:
         value: "697080061481b9b60248e302688f5f7dc795609f6d19ac7ca0d78f70f38ed39c"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 26a990e44709d8604ae515a2a63b510400fd8471 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -70,7 +70,9 @@ document_metadata:
   - G: `session-g-memory-context` @ `3d2c065be863bc1d349faaeece6f6eaa0047abae`.
   - H: `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7` — six candidate BMCP design documents reviewed.
 - Governance baseline: all three files under `00-governance/` on the stated main baseline.
-- Status: **CANDIDATE architecture policy; not an approved production security policy or implementation certification**
+- Status: **DECIDED** for identity, scope, and PermissionEpoch decisions under Owner Ruling 2026-12-01 §3; this is not a production security policy approval or implementation certification.
+
+  Source: Owner Ruling 2026-12-01 §3.
 - Related issues: INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-03, INT-P1-04, INT-P1-05, INT-X-02, INT-X-03, INT-X-04, INT-X-06, INT-X-07, D-REV-P1-003.
 - Authority: I owns global identity/authorization policy, delegation/revocation, retention, audit governance, backup/external-copy policy, global Forget completion policy and physical-erasure requirements. D/E/F/G retain local mechanisms; H owns wire encoding; C owns Agent-side boundary semantics.
 
@@ -123,14 +125,14 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 
 | Topic | I position | Status / owner |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | CANDIDATE; I + H + B |
-| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | CANDIDATE; B + I |
-| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | CANDIDATE; I |
-| Reauthorization points | Required at ingress through final inference boundary | CANDIDATE; all boundary owners |
-| Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
-| Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
-| BMCP envelope | H owns serialization and wire fields | H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; its identity and Forget fields remain dependent on I/D/C and are not frozen |
-| Applied | C/G/H define evidence; no proof of model attention | CANDIDATE |
+| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | **DECIDED** for identity references; ProducerIdentity integration remains subject to its boundary semantics |
+| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | **DECIDED** |
+| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | **DECIDED** |
+| Reauthorization points | Required at ingress through final inference boundary | **DECIDED** |
+| Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | **OPEN - CF-008** |
+| Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED - CF-006** |
+| BMCP envelope | H owns serialization and wire fields | **CANDIDATE (Phase-2)**; H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; identity and Forget wire binding remain unfrozen |
+| Applied | C/G/H define evidence; no proof of model attention | **CANDIDATE (Phase-2)** |
 | External provider erasure | Contractual/API evidence only; hidden internal state outside control | Residual risk |
 
 ## 5. Security decision contract (logical, not wire)
@@ -184,7 +186,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 remains OPEN pending B typed-reference and H transport alignment. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document set is candidate governance policy, not implementation certification.
+**Open gates:** INT-P0-02 is DECIDED under Owner Ruling 2026-12-01 §3. INT-P0-03 remains **OPEN - CF-008**, pending D/E/Storage atomic registration/publication conformance and F/G/H global Forget completion evidence. Fact/Claim remains **ADR-BLOCKED - CF-006**. This document set is candidate governance policy, not implementation certification.
 
 
 
@@ -197,4 +199,4 @@ The authoritative Phase 3.5 I-owned mapping and its decision approval status hav
 - I Producer/Recipient Domain Inventory and its `ProducerDomainInventoryEpoch` are distinct from D's per-Forget WorkItemBarrier / ProducerRegistrationHighWater.
 - H ACKs are target/action/capability/session/Scope/managed-region bounded; UNKNOWN and UNSUPPORTED are not success.
 - Global Forget completion is a typed evidence vector spanning D/E/F/G/H, external recipients, backup/restore and physical erasure.
-- All Phase 3.5 policy decisions remain Proposed/OPEN pending their named approvers. This documentation does not certify implementation or deletion.
+- Identity, scope, PermissionEpoch and per-boundary reauthorization decisions are **DECIDED** under Owner Ruling 2026-12-01 §3. Global Forget completion remains **OPEN - CF-008**; external federation, credential/key management, wire binding and Applied evidence remain **CANDIDATE (Phase-2)**. Fact/Claim remains **ADR-BLOCKED - CF-006**. This documentation does not certify implementation or deletion.

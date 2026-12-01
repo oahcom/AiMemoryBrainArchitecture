@@ -13,7 +13,7 @@ document_metadata:
         value: "cff306676ba3c03a230908482816f9944f03377eff2ee19bc04a53a1407a8df3"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 03765efac4bb1153f303ce0030f9e277d602e81d on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -60,7 +60,9 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- Status: **CANDIDATE semantic contract; joint approval required from B/H and Architecture Governance**
+- Status: **DECIDED** for identity, scope, and PermissionEpoch semantics. B's merged ActorRef/ScopeRef types and I's PrincipalRef/PermissionEpoch types are the authoritative baseline. H retains ownership of transport and wire binding.
+
+  Source: Owner Ruling 2026-12-01 §3.
 - Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
 
 ## 1. Identity model
@@ -266,17 +268,23 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **OPEN INT-P0-02:** B/I/H must jointly approve typed ScopeRef and authenticated principal binding; B owns domain reference semantics, I policy, H transport binding.
-- **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
-- **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **OPEN:** exact issuer federation, credential format, key management, epoch partitioning and consistency SLA require security engineering and deployment threat assessment.
-- **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
+- **DECIDED INT-P0-02:** Typed PrincipalRef, ActorRef, ScopeRef and monotonic PermissionEpoch semantics are established by the merged strong types in `crates/memory-authorization/src/lib.rs` and `crates/memory-domain/src/lib.rs`. H retains ownership of transport binding.
+
+  Source: Owner Ruling 2026-12-01 §3.
+- **OPEN INT-P1-03 (cross-owner conformance dependency only):** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance. This dependency does not block this contract's DECIDED identity/scope/epoch status.
+- **OPEN INT-P1-04 (cross-owner conformance dependency only):** E/H/I/storage must finalize durable Accepted receipt and retention horizon. This dependency does not block this contract's DECIDED identity/scope/epoch status.
+- **CANDIDATE (Phase-2):** Exact issuer federation, credential format, key management, epoch partitioning and consistency SLA require security engineering and deployment threat assessment.
+- **DECIDED:** B's typed ActorRef/ScopeRef details are established by the merged authoritative strong types in `crates/memory-domain/src/lib.rs`.
+
+  Source: Owner Ruling 2026-12-01 §3.
 
 ---
 
 ## Phase 3 targeted remediation — authenticated identity and permission binding
 
-**Status: CANDIDATE security semantics; INT-P0-02 remains OPEN pending B typed-reference and H transport alignment.**
+**Status: DECIDED for identity, scope, and PermissionEpoch semantics; H retains ownership of transport/wire binding.**
+
+Source: Owner Ruling 2026-12-01 §3.
 
 ### 9. Cross-module identity binding
 
@@ -329,4 +337,4 @@ Normative clarification: each protected operation is independently authorized at
 
 The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were historically specified in `phase-3.6-principal-trust-chain-authorization-revocation.md` (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)).
 
-This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. A's Phase 3.5 closure review still records INT-P0-02 OPEN and no formal cross-owner approval. Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branch trees; therefore the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**, and no Contract Freeze or implementation conformance is claimed.
+This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. Identity, scope, and PermissionEpoch semantics are **DECIDED** under Owner Ruling 2026-12-01 §3. Separate Phase 3.6 governance-register and test items remain **CANDIDATE (Phase-2)**; no Contract Freeze or implementation conformance is claimed. Fact/Claim remains **ADR-BLOCKED** under CF-006.

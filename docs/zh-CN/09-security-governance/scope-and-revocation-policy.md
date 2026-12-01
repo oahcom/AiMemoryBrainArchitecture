@@ -13,7 +13,7 @@ document_metadata:
         value: "dde10ab6b1f0613fca9cd2c72bd41e54685f7d0c3c50cb4e257a364da38bbc29"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -72,7 +72,9 @@ document_metadata:
 # Scope and Revocation Policy
 
 - Owner: Session I
-- Status: **CANDIDATE policy; end-to-end enforcement proof OPEN**
+- Status: **DECIDED** for scope resolution, ActorRef/ScopeRef semantics, revocation, and monotonic PermissionEpoch semantics. End-to-end enforcement evidence remains an outstanding implementation-conformance requirement, not an open policy decision.
+
+  Source: Owner Ruling 2026-12-01 §3.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
 ## 1. Scope is a domain boundary, not a grant
@@ -202,17 +204,23 @@ A degraded mode must name the data class, permitted action, maximum staleness, e
 
 ## 8. Open dependencies
 
-- B must approve typed ScopeRef/ActorRef and explicit scope hierarchy semantics.
-- H must bind authenticated transport principal, audience, producer and capability epoch; no I wire fields are prescribed here.
-- C must expose the final inference boundary and distinguish managed-region inclusion from model behavior.
-- D/E/F/G must map local reauthorization to their transaction, worker, query, cache and delivery linearization points.
-- A must register common typed epochs/cursors without conflating PermissionEpoch, ForgetFence, canonical commit sequence, index watermark, ContextVersion or Adapter capability epoch.
+The following are implementation or cross-owner conformance dependencies; they do not block this policy's DECIDED status.
+
+- **DECIDED:** B's typed ScopeRef/ActorRef semantics are established by the merged authoritative strong types in `crates/memory-domain/src/lib.rs`.
+
+  Source: Owner Ruling 2026-12-01 §3.
+- **CANDIDATE (Phase-2):** H transport binding for authenticated transport principal, audience, producer and capability epoch; no I wire fields are prescribed here.
+- C must expose the final inference boundary and distinguish managed-region inclusion from model behavior; this remains an implementation-conformance dependency.
+- D/E/F/G must map local reauthorization to their transaction, worker, query, cache and delivery linearization points; this remains an implementation-conformance dependency.
+- A must register common typed epochs/cursors without conflating PermissionEpoch, ForgetFence, canonical commit sequence, index watermark, ContextVersion or Adapter capability epoch; this remains an implementation-conformance dependency.
 
 ---
 
 ## Phase 3 targeted remediation — permission epoch, revocation and boundary obligations
 
-**Status: CANDIDATE policy semantics; implementation conformance OPEN.**
+**Status: DECIDED for scope resolution, revocation, and PermissionEpoch semantics. Implementation conformance evidence remains outstanding.**
+
+Source: Owner Ruling 2026-12-01 §3.
 
 ### 7. PermissionEpoch contract
 
