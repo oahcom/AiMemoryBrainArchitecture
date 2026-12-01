@@ -1,5 +1,8 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use memory_domain::OpaqueId;
+
+use crate::epoch_registry::EpochDomain;
 use crate::{AuthorizationResourceRef, Timestamp};
 
 /// Lifecycle state of a resource's Forget fence.
@@ -40,6 +43,7 @@ pub enum ForgetFenceError {
     MissingTimestamp,
     ResourceMismatch,
     ManagementMetadataNotPermitted,
+    LegacyReadRetirementBlocked,
 }
 
 impl ForgetFenceError {
@@ -48,6 +52,8 @@ impl ForgetFenceError {
             Self::ForgetFenceActive | Self::FenceActivatedMidFlight => "FORGET_FENCE_ACTIVE",
 
             Self::RetentionBlocked => "RETENTION_BLOCKED",
+
+            Self::LegacyReadRetirementBlocked => "LEGACY_SNAPSHOTS_REMAIN",
 
             Self::AuthorizationIndeterminate
             | Self::SourceUnavailable
@@ -92,6 +98,320 @@ impl FenceTimeBounds {
     }
 }
 
+/// Issuer dimension of a three-part Forget fence identity.
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct IssuerRef(OpaqueId);
+
+impl IssuerRef {
+    pub fn new(value: impl Into<String>) -> Result<Self, ForgetFenceError> {
+        OpaqueId::new(value)
+            .map(Self)
+            .map_err(|_| ForgetFenceError::AuthorizationIndeterminate)
+    }
+
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+}
+
+impl ForgetFenceState {
+    fn as_wire(self) -> &'static str {
+        match self {
+            Self::Inactive => "inactive",
+            Self::Active => "active",
+            Self::Completed => "completed",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    fn from_wire(value: &str) -> Result<Self, ForgetFenceError> {
+        match value {
+            "inactive" => Ok(Self::Inactive),
+            "active" => Ok(Self::Active),
+            "completed" => Ok(Self::Completed),
+            "unknown" => Ok(Self::Unknown),
+            _ => Err(ForgetFenceError::AuthorizationIndeterminate),
+        }
+    }
+}
+
+const SNAPSHOT_TAG_V2: &str = "ff-snapshot/v2";
+const SNAPSHOT_TAG_V3: &str = "ff-snapshot/v3";
+
+/// Pre-migration two-part snapshot: resource and state only.
+///
+/// The row carries no domain and no issuer, so its owning scope is not
+/// knowable from the row itself. It is readable for migration accounting,
+/// never for restoring an attributed fence.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ForgetFenceSnapshot {
+    pub resource: AuthorizationResourceRef,
+    pub state: ForgetFenceState,
+}
+
+/// Three-part snapshot: policy domain + issuer + the original two-part content.
+///
+/// The issuer must agree with `domain.issuer()`; a disagreeing row is
+/// rejected instead of being resolved one way or the other.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ForgetFenceSnapshotV3 {
+    pub domain: EpochDomain,
+    pub issuer: IssuerRef,
+    pub resource: AuthorizationResourceRef,
+    pub state: ForgetFenceState,
+}
+
+impl ForgetFenceSnapshotV3 {
+    fn is_consistent(&self) -> bool {
+        self.domain.issuer() == self.issuer.as_str()
+    }
+}
+
+/// Result of reading a snapshot, with attribution stated explicitly.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SnapshotAttribution {
+    /// Three-part snapshot: domain and issuer are known.
+    Determined(ForgetFenceSnapshotV3),
+    /// Legacy two-part snapshot read back. Its domain/issuer cannot be
+    /// determined, and callers must not guess one.
+    Unknown(ForgetFenceSnapshot),
+}
+
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct SnapshotKey {
+    domain: EpochDomain,
+    issuer: IssuerRef,
+    resource: AuthorizationResourceRef,
+}
+
+fn resource_ref(value: &str) -> Result<AuthorizationResourceRef, ForgetFenceError> {
+    AuthorizationResourceRef::new(value).map_err(|_| ForgetFenceError::AuthorizationIndeterminate)
+}
+
+/// Snapshot store for the domain/issuer migration window.
+///
+/// Writes go to the three-part format and, for readers that have not
+/// migrated yet, to the legacy two-part row. Reads prefer the three-part
+/// row and fall back to the legacy row only with
+/// [`SnapshotAttribution::Unknown`].
+#[derive(Clone, Debug, Default)]
+pub struct ForgetFenceSnapshotStore {
+    triple: BTreeMap<SnapshotKey, ForgetFenceState>,
+    legacy: BTreeMap<AuthorizationResourceRef, ForgetFenceState>,
+    legacy_conflicts: BTreeSet<AuthorizationResourceRef>,
+}
+
+impl ForgetFenceSnapshotStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Dual-writes one snapshot: three-part row plus legacy shadow row.
+    ///
+    /// A second write of the same resource with a different state makes the
+    /// legacy row ambiguous, so it is never treated as an attributed shadow.
+    pub fn write(&mut self, snapshot: ForgetFenceSnapshotV3) -> Result<(), ForgetFenceError> {
+        if !snapshot.is_consistent() {
+            return Err(ForgetFenceError::AuthorizationIndeterminate);
+        }
+
+        self.triple.insert(
+            SnapshotKey {
+                domain: snapshot.domain.clone(),
+                issuer: snapshot.issuer.clone(),
+                resource: snapshot.resource.clone(),
+            },
+            snapshot.state,
+        );
+
+        match self.legacy.get(&snapshot.resource) {
+            Some(existing) if *existing != snapshot.state => {
+                self.legacy_conflicts.insert(snapshot.resource);
+            }
+            Some(_) => {}
+            None => {
+                self.legacy.insert(snapshot.resource, snapshot.state);
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Reads the three-part row first, then the legacy row.
+    pub fn read(
+        &self,
+        domain: &EpochDomain,
+        issuer: &IssuerRef,
+        resource: &AuthorizationResourceRef,
+    ) -> Option<SnapshotAttribution> {
+        let key = SnapshotKey {
+            domain: domain.clone(),
+            issuer: issuer.clone(),
+            resource: resource.clone(),
+        };
+
+        if let Some(state) = self.triple.get(&key) {
+            return Some(SnapshotAttribution::Determined(ForgetFenceSnapshotV3 {
+                domain: domain.clone(),
+                issuer: issuer.clone(),
+                resource: resource.clone(),
+                state: *state,
+            }));
+        }
+
+        self.legacy.get(resource).map(|state| {
+            SnapshotAttribution::Unknown(ForgetFenceSnapshot {
+                resource: resource.clone(),
+                state: *state,
+            })
+        })
+    }
+
+    pub fn legacy_snapshot_count(&self) -> usize {
+        self.legacy.len()
+    }
+
+    /// Legacy rows whose domain/issuer cannot be determined.
+    ///
+    /// A legacy row is attributable only when exactly one three-part row for
+    /// the same resource carries the same state and the row never conflicted.
+    /// Everything else is pre-migration stock.
+    pub fn unattributed_legacy_count(&self) -> usize {
+        self.legacy
+            .iter()
+            .filter(|(resource, state)| !self.is_shadowed(resource, **state))
+            .count()
+    }
+
+    fn is_shadowed(&self, resource: &AuthorizationResourceRef, state: ForgetFenceState) -> bool {
+        if self.legacy_conflicts.contains(resource) {
+            return false;
+        }
+
+        let mut shadows = self
+            .triple
+            .iter()
+            .filter(|(key, value)| &key.resource == resource && **value == state);
+
+        shadows.next().is_some() && shadows.next().is_none()
+    }
+
+    /// Loads every attributed snapshot of one domain/issuer scope.
+    ///
+    /// A single unattributed legacy row makes the whole scope indeterminable,
+    /// because that row could belong to any scope. An issuer that contradicts
+    /// the domain identity is indeterminable as well.
+    pub fn load_scope(
+        &self,
+        domain: &EpochDomain,
+        issuer: &IssuerRef,
+    ) -> Result<Vec<ForgetFenceSnapshotV3>, ForgetFenceError> {
+        if domain.issuer() != issuer.as_str() || self.unattributed_legacy_count() > 0 {
+            return Err(ForgetFenceError::AuthorizationIndeterminate);
+        }
+
+        Ok(self
+            .triple
+            .iter()
+            .filter(|(key, _)| &key.domain == domain && &key.issuer == issuer)
+            .map(|(key, state)| ForgetFenceSnapshotV3 {
+                domain: domain.clone(),
+                issuer: issuer.clone(),
+                resource: key.resource.clone(),
+                state: *state,
+            })
+            .collect())
+    }
+
+    pub fn encode(&self) -> String {
+        let mut encoded = String::new();
+
+        for (key, state) in &self.triple {
+            encoded.push_str(&format!(
+                "{SNAPSHOT_TAG_V3}\t{}\t{}\t{}\t{}\t{}\n",
+                key.domain.tenant(),
+                key.domain.grant_domain(),
+                key.issuer.as_str(),
+                key.resource.as_str(),
+                state.as_wire()
+            ));
+        }
+
+        for (resource, state) in &self.legacy {
+            encoded.push_str(&format!(
+                "{SNAPSHOT_TAG_V2}\t{}\t{}\n",
+                resource.as_str(),
+                state.as_wire()
+            ));
+        }
+
+        encoded
+    }
+
+    /// Decodes persisted rows. Legacy rows stay legacy: decoding never
+    /// attributes them to a domain or issuer.
+    pub fn decode(encoded: &str) -> Result<Self, ForgetFenceError> {
+        let mut store = Self::default();
+
+        for line in encoded.lines().filter(|line| !line.trim().is_empty()) {
+            let fields: Vec<&str> = line.split('\t').collect();
+
+            match *fields.as_slice() {
+                [SNAPSHOT_TAG_V3, tenant, grant_domain, issuer, resource, state] => {
+                    let snapshot = ForgetFenceSnapshotV3 {
+                        domain: EpochDomain::new(tenant, grant_domain, issuer)
+                            .map_err(|_| ForgetFenceError::AuthorizationIndeterminate)?,
+                        issuer: IssuerRef::new(issuer)?,
+                        resource: resource_ref(resource)?,
+                        state: ForgetFenceState::from_wire(state)?,
+                    };
+
+                    if !snapshot.is_consistent() {
+                        return Err(ForgetFenceError::AuthorizationIndeterminate);
+                    }
+
+                    store.triple.insert(
+                        SnapshotKey {
+                            domain: snapshot.domain,
+                            issuer: snapshot.issuer,
+                            resource: snapshot.resource,
+                        },
+                        snapshot.state,
+                    );
+                }
+                [SNAPSHOT_TAG_V2, resource, state] => {
+                    store
+                        .legacy
+                        .insert(resource_ref(resource)?, ForgetFenceState::from_wire(state)?);
+                }
+                _ => return Err(ForgetFenceError::AuthorizationIndeterminate),
+            }
+        }
+
+        Ok(store)
+    }
+
+    /// Drops the legacy rows, e.g. after an offline migration backfill.
+    pub fn clear_legacy_snapshots(&mut self) {
+        self.legacy.clear();
+        self.legacy_conflicts.clear();
+    }
+
+    /// Gate for deleting the legacy read path: no legacy stock left, the
+    /// recovery compatibility suite passed, and the Owner approved separately.
+    pub fn legacy_read_retirement_gate(
+        &self,
+        recovery_compatibility_passed: bool,
+        owner_approved: bool,
+    ) -> Result<(), ForgetFenceError> {
+        if self.legacy_snapshot_count() == 0 && recovery_compatibility_passed && owner_approved {
+            Ok(())
+        } else {
+            Err(ForgetFenceError::LegacyReadRetirementBlocked)
+        }
+    }
+}
+
 /// A previously admitted operation.
 ///
 /// This receipt is informational only. It does not authorize a later
@@ -119,6 +439,9 @@ pub struct ForgetFence {
     parents: HashMap<AuthorizationResourceRef, AuthorizationResourceRef>,
     legal_holds: HashSet<AuthorizationResourceRef>,
     source_unavailable: bool,
+    /// Set when a snapshot restore could not attribute legacy rows. Every
+    /// protected operation fails closed until an attributed restore succeeds.
+    snapshot_attribution_indeterminate: bool,
 }
 
 impl ForgetFence {
@@ -165,15 +488,52 @@ impl ForgetFence {
         self.source_unavailable = unavailable;
     }
 
+    /// Restores one domain/issuer scope from snapshots.
+    ///
+    /// Any unattributed legacy row fails the restore and marks this fence
+    /// indeterminate, so protected operations are refused rather than allowed
+    /// against a partially known fence. A fence instance represents one
+    /// restored scope; a later attributed restore clears the mark.
+    pub fn restore_scope(
+        &mut self,
+        snapshots: &ForgetFenceSnapshotStore,
+        domain: &EpochDomain,
+        issuer: &IssuerRef,
+    ) -> Result<usize, ForgetFenceError> {
+        match snapshots.load_scope(domain, issuer) {
+            Ok(scope) => {
+                for snapshot in &scope {
+                    self.states
+                        .insert(snapshot.resource.clone(), snapshot.state);
+                }
+
+                self.snapshot_attribution_indeterminate = false;
+                Ok(scope.len())
+            }
+            Err(error) => {
+                self.snapshot_attribution_indeterminate = true;
+                Err(error)
+            }
+        }
+    }
+
+    pub fn snapshot_attribution_indeterminate(&self) -> bool {
+        self.snapshot_attribution_indeterminate
+    }
+
     /// Returns the effective fence state, considering ancestor states.
     ///
-    /// Unknown states and ancestry cycles fail closed.
+    /// Unknown states, ancestry cycles and unattributed snapshots fail closed.
     pub fn effective_state(
         &self,
         resource: &AuthorizationResourceRef,
     ) -> Result<ForgetFenceState, ForgetFenceError> {
         if self.source_unavailable {
             return Err(ForgetFenceError::SourceUnavailable);
+        }
+
+        if self.snapshot_attribution_indeterminate {
+            return Err(ForgetFenceError::AuthorizationIndeterminate);
         }
 
         let mut current = resource;
@@ -599,5 +959,324 @@ mod tests {
                 .unwrap_err(),
             ForgetFenceError::AuthorizationIndeterminate
         );
+    }
+
+    fn domain(grant_domain: &str, issuer_id: &str) -> EpochDomain {
+        EpochDomain::new("tenant-a", grant_domain, issuer_id).unwrap()
+    }
+
+    fn issuer(value: &str) -> IssuerRef {
+        IssuerRef::new(value).unwrap()
+    }
+
+    fn triple(
+        domain_id: &str,
+        issuer_id: &str,
+        resource_id: &str,
+        state: ForgetFenceState,
+    ) -> ForgetFenceSnapshotV3 {
+        ForgetFenceSnapshotV3 {
+            domain: domain(domain_id, issuer_id),
+            issuer: issuer(issuer_id),
+            resource: resource(resource_id),
+            state,
+        }
+    }
+
+    fn legacy_only_store() -> ForgetFenceSnapshotStore {
+        ForgetFenceSnapshotStore::decode("ff-snapshot/v2\tresource-1\tactive\n").unwrap()
+    }
+
+    #[test]
+    fn triple_snapshot_roundtrip_keeps_scope_and_state() {
+        let mut store = ForgetFenceSnapshotStore::new();
+        store
+            .write(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active,
+            ))
+            .unwrap();
+
+        assert_eq!(
+            store
+                .read(
+                    &domain("policy-a", "issuer-1"),
+                    &issuer("issuer-1"),
+                    &resource("resource-1")
+                )
+                .unwrap(),
+            SnapshotAttribution::Determined(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active
+            ))
+        );
+
+        let decoded = ForgetFenceSnapshotStore::decode(&store.encode()).unwrap();
+        let scope = decoded
+            .load_scope(&domain("policy-a", "issuer-1"), &issuer("issuer-1"))
+            .unwrap();
+
+        assert_eq!(
+            scope,
+            vec![triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active
+            )]
+        );
+        assert_eq!(
+            decoded.read(
+                &domain("policy-a", "issuer-1"),
+                &issuer("issuer-1"),
+                &resource("resource-1")
+            ),
+            store.read(
+                &domain("policy-a", "issuer-1"),
+                &issuer("issuer-1"),
+                &resource("resource-1")
+            )
+        );
+    }
+
+    #[test]
+    fn legacy_snapshot_is_readable_but_attribution_unknown() {
+        let store = legacy_only_store();
+
+        assert_eq!(store.legacy_snapshot_count(), 1);
+        assert_eq!(
+            store.read(
+                &domain("policy-a", "issuer-1"),
+                &issuer("issuer-1"),
+                &resource("resource-1")
+            ),
+            Some(SnapshotAttribution::Unknown(ForgetFenceSnapshot {
+                resource: resource("resource-1"),
+                state: ForgetFenceState::Active,
+            }))
+        );
+        assert_eq!(
+            store.load_scope(&domain("policy-a", "issuer-1"), &issuer("issuer-1")),
+            Err(ForgetFenceError::AuthorizationIndeterminate)
+        );
+    }
+
+    #[test]
+    fn dual_write_keeps_legacy_row_consistent_with_triple() {
+        let mut store = ForgetFenceSnapshotStore::new();
+        store
+            .write(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Completed,
+            ))
+            .unwrap();
+
+        assert_eq!(store.legacy_snapshot_count(), 1);
+        assert_eq!(store.unattributed_legacy_count(), 0);
+
+        let decoded = ForgetFenceSnapshotStore::decode(&store.encode()).unwrap();
+        assert_eq!(decoded.unattributed_legacy_count(), 0);
+        assert_eq!(decoded.legacy_snapshot_count(), 1);
+
+        let determined = decoded
+            .read(
+                &domain("policy-a", "issuer-1"),
+                &issuer("issuer-1"),
+                &resource("resource-1"),
+            )
+            .unwrap();
+
+        match determined {
+            SnapshotAttribution::Determined(snapshot) => {
+                assert_eq!(snapshot.state, ForgetFenceState::Completed);
+
+                let legacy = decoded.read(
+                    &domain("policy-b", "issuer-2"),
+                    &issuer("issuer-2"),
+                    &resource("resource-1"),
+                );
+
+                assert_eq!(
+                    legacy,
+                    Some(SnapshotAttribution::Unknown(ForgetFenceSnapshot {
+                        resource: resource("resource-1"),
+                        state: ForgetFenceState::Completed,
+                    }))
+                );
+            }
+            SnapshotAttribution::Unknown(_) => panic!("triple row must win over the legacy row"),
+        }
+    }
+
+    #[test]
+    fn inferring_a_domain_for_a_legacy_snapshot_is_an_error() {
+        let store = legacy_only_store();
+
+        for domain_id in ["policy-a", "policy-b"] {
+            for issuer_id in ["issuer-1", "issuer-2"] {
+                let attribution = store.read(
+                    &domain(domain_id, issuer_id),
+                    &issuer(issuer_id),
+                    &resource("resource-1"),
+                );
+
+                assert!(matches!(attribution, Some(SnapshotAttribution::Unknown(_))));
+                assert_eq!(
+                    store.load_scope(&domain(domain_id, issuer_id), &issuer(issuer_id)),
+                    Err(ForgetFenceError::AuthorizationIndeterminate)
+                );
+            }
+        }
+
+        assert_eq!(
+            store.read(
+                &domain("policy-a", "issuer-1"),
+                &issuer("issuer-1"),
+                &resource("resource-2")
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn migration_window_mixed_stock_blocks_scope_load() {
+        let mixed = [
+            "ff-snapshot/v3\ttenant-a\tpolicy-a\tissuer-1\tresource-a\tactive",
+            "ff-snapshot/v2\tresource-a\tactive",
+            "ff-snapshot/v2\tresource-b\tactive",
+        ]
+        .join("\n");
+
+        let mut store = ForgetFenceSnapshotStore::decode(&mixed).unwrap();
+
+        assert_eq!(store.legacy_snapshot_count(), 2);
+        assert_eq!(store.unattributed_legacy_count(), 1);
+        assert_eq!(
+            store.load_scope(&domain("policy-a", "issuer-1"), &issuer("issuer-1")),
+            Err(ForgetFenceError::AuthorizationIndeterminate)
+        );
+
+        store.clear_legacy_snapshots();
+
+        assert_eq!(store.legacy_snapshot_count(), 0);
+        assert_eq!(
+            store
+                .load_scope(&domain("policy-a", "issuer-1"), &issuer("issuer-1"))
+                .unwrap(),
+            vec![triple(
+                "policy-a",
+                "issuer-1",
+                "resource-a",
+                ForgetFenceState::Active
+            )]
+        );
+    }
+
+    #[test]
+    fn legacy_read_retirement_needs_zero_stock_compat_and_owner_approval() {
+        let mut store = ForgetFenceSnapshotStore::new();
+        store
+            .write(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active,
+            ))
+            .unwrap();
+
+        assert_eq!(
+            store.legacy_read_retirement_gate(true, true),
+            Err(ForgetFenceError::LegacyReadRetirementBlocked)
+        );
+
+        store.clear_legacy_snapshots();
+
+        assert_eq!(
+            store.legacy_read_retirement_gate(false, true),
+            Err(ForgetFenceError::LegacyReadRetirementBlocked)
+        );
+        assert_eq!(
+            store.legacy_read_retirement_gate(true, false),
+            Err(ForgetFenceError::LegacyReadRetirementBlocked)
+        );
+        assert_eq!(store.legacy_read_retirement_gate(true, true), Ok(()));
+    }
+
+    #[test]
+    fn unattributed_restore_fails_closed_until_attribution_succeeds() {
+        let mut store = legacy_only_store();
+        let mut fence = ForgetFence::new();
+        let resource = resource("resource-1");
+
+        assert_eq!(
+            fence.restore_scope(&store, &domain("policy-a", "issuer-1"), &issuer("issuer-1")),
+            Err(ForgetFenceError::AuthorizationIndeterminate)
+        );
+        assert!(fence.snapshot_attribution_indeterminate());
+        assert_eq!(fence.state(&resource), ForgetFenceState::Inactive);
+        assert_eq!(
+            fence
+                .admit(&resource, FenceOperation::Read, false)
+                .unwrap_err(),
+            ForgetFenceError::AuthorizationIndeterminate
+        );
+
+        store
+            .write(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active,
+            ))
+            .unwrap();
+
+        assert_eq!(
+            fence.restore_scope(&store, &domain("policy-a", "issuer-1"), &issuer("issuer-1")),
+            Ok(1)
+        );
+        assert!(!fence.snapshot_attribution_indeterminate());
+        assert_eq!(
+            fence
+                .admit(&resource, FenceOperation::Read, false)
+                .unwrap_err(),
+            ForgetFenceError::ForgetFenceActive
+        );
+    }
+
+    #[test]
+    fn conflicting_dual_writes_are_never_treated_as_attributed() {
+        let mut store = ForgetFenceSnapshotStore::new();
+        store
+            .write(triple(
+                "policy-a",
+                "issuer-1",
+                "resource-1",
+                ForgetFenceState::Active,
+            ))
+            .unwrap();
+        store
+            .write(triple(
+                "policy-b",
+                "issuer-2",
+                "resource-1",
+                ForgetFenceState::Completed,
+            ))
+            .unwrap();
+
+        assert_eq!(store.legacy_snapshot_count(), 1);
+        assert_eq!(store.unattributed_legacy_count(), 1);
+
+        for (domain_id, issuer_id) in [("policy-a", "issuer-1"), ("policy-b", "issuer-2")] {
+            assert_eq!(
+                store.load_scope(&domain(domain_id, issuer_id), &issuer(issuer_id)),
+                Err(ForgetFenceError::AuthorizationIndeterminate)
+            );
+        }
     }
 }
