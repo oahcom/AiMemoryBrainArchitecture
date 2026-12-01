@@ -1,0 +1,550 @@
+#!/usr/bin/env python3
+"""Resolve pull-request context for pull_request and merge_group events.
+
+The merge queue payload does not contain a pull_request object. For merge_group
+events, PR_NUMBER and PR_BODY are therefore resolved through GitHub's
+commit-associated-pull-requests API.
+
+Resolution is fail-closed: missing, ambiguous, malformed, or inaccessible
+context never becomes an empty successful result.
+
+Usage:
+    python3 scripts/ci/pr_context.py --github-env
+    python3 scripts/ci/pr_context.py --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+
+class PrContextError(Exception):
+    """Raised when the current event's PR context cannot be resolved."""
+
+
+SLEEP = time.sleep
+HTTP_FETCHER = None
+
+SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+RATE_LIMIT_DELAYS = (5, 15, 45)
+
+CONTEXT_FIELDS = (
+    "PR_NUMBER",
+    "PR_BODY",
+    "BASE_SHA",
+    "HEAD_SHA",
+)
+
+
+def _required_string(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise PrContextError(f"{field} is missing or invalid")
+    return value
+
+
+def _required_sha(value: Any, field: str) -> str:
+    value = _required_string(value, field)
+    if not SHA_PATTERN.fullmatch(value):
+        raise PrContextError(f"{field} is not a valid SHA")
+    return value
+
+
+def _required_number(value: Any) -> str:
+    if isinstance(value, bool):
+        raise PrContextError("PR_NUMBER is missing or invalid")
+
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str) and value.isdigit():
+        number = int(value)
+    else:
+        raise PrContextError("PR_NUMBER is missing or invalid")
+
+    if number < 1:
+        raise PrContextError("PR_NUMBER is missing or invalid")
+
+    return str(number)
+
+
+def _payload_object(value: Any, field: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise PrContextError(f"{field} is missing or invalid")
+    return value
+
+
+def _nested_value(
+    value: dict[str, Any],
+    *keys: str,
+) -> Any:
+    current: Any = value
+
+    for key in keys:
+        if not isinstance(current, dict):
+            return None
+        current = current.get(key)
+
+    return current
+
+
+def read_event_payload() -> dict[str, Any]:
+    event_path = os.environ.get("GITHUB_EVENT_PATH", "").strip()
+
+    if not event_path:
+        raise PrContextError("GITHUB_EVENT_PATH is missing")
+
+    try:
+        raw = Path(event_path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise PrContextError(
+            f"cannot read GitHub event payload: {exc}"
+        ) from exc
+
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise PrContextError(
+            "GitHub event payload contains invalid JSON"
+        ) from exc
+
+    if not isinstance(payload, dict):
+        raise PrContextError(
+            "GitHub event payload must be a JSON object"
+        )
+
+    return payload
+
+
+def _api_url() -> str:
+    value = os.environ.get(
+        "GITHUB_API_URL",
+        "https://api.github.com",
+    ).rstrip("/")
+
+    if not value.startswith(("https://", "http://")):
+        raise PrContextError("GITHUB_API_URL is invalid")
+
+    return value
+
+
+def _repository() -> tuple[str, str]:
+    repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
+
+    parts = repository.split("/")
+
+    if len(parts) != 2 or not all(parts):
+        raise PrContextError(
+            "GITHUB_REPOSITORY must be owner/repository"
+        )
+
+    return parts[0], parts[1]
+
+
+def _default_http_fetcher(
+    url: str,
+    headers: dict[str, str],
+    context: ssl.SSLContext | None,
+    timeout: int,
+) -> tuple[int, bytes]:
+    request = urllib.request.Request(
+        url,
+        method="GET",
+        headers=headers,
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=timeout,
+            context=context,
+        ) as response:
+            return response.status, response.read()
+
+    except urllib.error.HTTPError as exc:
+        try:
+            return exc.code, exc.read()
+        finally:
+            exc.close()
+
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise PrContextError(
+            f"GitHub API request failed: {exc}"
+        ) from exc
+
+
+def _fetch_associated_pulls(head_sha: str) -> list[dict[str, Any]]:
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+
+    if not token:
+        raise PrContextError(
+            "GITHUB_TOKEN is required to resolve merge-group PR context"
+        )
+
+    owner, repository = _repository()
+
+    url = (
+        f"{_api_url()}/repos/{owner}/{repository}"
+        f"/commits/{head_sha}/pulls"
+    )
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    context = None
+    if os.environ.get("GITHUB_API_INSECURE") == "1":
+        context = ssl._create_unverified_context()
+
+    fetcher = HTTP_FETCHER or _default_http_fetcher
+
+    for attempt in range(len(RATE_LIMIT_DELAYS) + 1):
+        try:
+            status, raw = fetcher(
+                url,
+                headers,
+                context,
+                30,
+            )
+        except PrContextError:
+            raise
+        except Exception as exc:
+            raise PrContextError(
+                f"GitHub API request failed: {exc}"
+            ) from exc
+
+        if not isinstance(status, int) or not isinstance(raw, bytes):
+            raise PrContextError(
+                "GitHub API fetcher returned an invalid response"
+            )
+
+        if status == 200:
+            try:
+                result = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise PrContextError(
+                    "GitHub API returned invalid JSON"
+                ) from exc
+
+            if not isinstance(result, list):
+                raise PrContextError(
+                    "GitHub API returned a non-array pull request response"
+                )
+
+            if not all(isinstance(item, dict) for item in result):
+                raise PrContextError(
+                    "GitHub API returned an invalid pull request entry"
+                )
+
+            return result
+
+        response_text = raw.decode("utf-8", errors="replace")
+
+        if status == 403 and "rate limit" in response_text.lower():
+            if attempt < len(RATE_LIMIT_DELAYS):
+                SLEEP(RATE_LIMIT_DELAYS[attempt])
+                continue
+
+            raise PrContextError(
+                "GitHub API rate limit persisted after three retries"
+            )
+
+        if status == 401:
+            raise PrContextError(
+                "GitHub API authentication failed (HTTP 401)"
+            )
+
+        if status == 403:
+            raise PrContextError(
+                "GitHub API access forbidden (HTTP 403)"
+            )
+
+        raise PrContextError(
+            f"GitHub API returned HTTP {status}"
+        )
+
+    raise PrContextError(
+        "GitHub API rate limit persisted after retries"
+    )
+
+
+def _resolve_associated_pull(
+    head_sha: str,
+) -> dict[str, Any]:
+    candidates = _fetch_associated_pulls(head_sha)
+
+    if len(candidates) == 1:
+        return candidates[0]
+
+    if not candidates:
+        raise PrContextError(
+            "no pull request is associated with the merge-group HEAD_SHA"
+        )
+
+    matching: list[dict[str, Any]] = []
+
+    for candidate in candidates:
+        merge_sha = candidate.get("merge_commit_sha")
+        candidate_head_sha = _nested_value(
+            candidate,
+            "head",
+            "sha",
+        )
+
+        if merge_sha == head_sha or candidate_head_sha == head_sha:
+            matching.append(candidate)
+
+    if len(matching) != 1:
+        raise PrContextError(
+            "multiple associated pull requests cannot be uniquely identified "
+            "by HEAD_SHA"
+        )
+
+    return matching[0]
+
+
+def _pull_request_values(
+    pull_request: dict[str, Any],
+) -> dict[str, str]:
+    number = _required_number(pull_request.get("number"))
+
+    body = pull_request.get("body")
+    if body is None:
+        body = ""
+
+    if not isinstance(body, str):
+        raise PrContextError("PR_BODY is missing or invalid")
+
+    base_sha = _required_sha(
+        _nested_value(pull_request, "base", "sha"),
+        "BASE_SHA",
+    )
+
+    head_sha = _required_sha(
+        _nested_value(pull_request, "head", "sha"),
+        "HEAD_SHA",
+    )
+
+    return {
+        "PR_NUMBER": number,
+        "PR_BODY": body,
+        "BASE_SHA": base_sha,
+        "HEAD_SHA": head_sha,
+    }
+
+
+def resolve_context() -> dict[str, str]:
+    event_name = os.environ.get("GITHUB_EVENT_NAME", "").strip()
+
+    if event_name not in {"pull_request", "merge_group"}:
+        raise PrContextError(
+            f"unsupported GitHub event type: {event_name!r}"
+        )
+
+    payload = read_event_payload()
+
+    result: dict[str, str] = {}
+
+    # Existing canonical environment variables have highest priority.
+    # An explicitly present empty PR_BODY is preserved as an empty string.
+    for field in CONTEXT_FIELDS:
+        if field in os.environ:
+            result[field] = os.environ[field]
+
+    if event_name == "pull_request":
+        pull_request = _payload_object(
+            payload.get("pull_request"),
+            "pull_request",
+        )
+
+        payload_values = _pull_request_values(pull_request)
+
+        for field in CONTEXT_FIELDS:
+            if field not in result:
+                result[field] = payload_values[field]
+
+    elif event_name == "merge_group":
+        merge_group = _payload_object(
+            payload.get("merge_group"),
+            "merge_group",
+        )
+
+        # These aliases are supplied by the workflows using the event's
+        # pull_request-or-merge_group expressions. The merge-group payload
+        # remains the authoritative fallback for queue base and head.
+        if "BASE_SHA" not in result:
+            alias_base = os.environ.get("PR_BASE_SHA")
+            if alias_base is not None:
+                result["BASE_SHA"] = alias_base
+            else:
+                result["BASE_SHA"] = _required_sha(
+                    merge_group.get("base_sha"),
+                    "BASE_SHA",
+                )
+
+        if "HEAD_SHA" not in result:
+            alias_head = os.environ.get("PR_HEAD_SHA")
+            if alias_head is not None:
+                result["HEAD_SHA"] = alias_head
+            else:
+                result["HEAD_SHA"] = _required_sha(
+                    merge_group.get("head_sha"),
+                    "HEAD_SHA",
+                )
+
+        result["BASE_SHA"] = _required_sha(
+            result["BASE_SHA"],
+            "BASE_SHA",
+        )
+        result["HEAD_SHA"] = _required_sha(
+            result["HEAD_SHA"],
+            "HEAD_SHA",
+        )
+
+        missing_pr_fields = (
+            "PR_NUMBER" not in result,
+            "PR_BODY" not in result,
+        )
+
+        if any(missing_pr_fields):
+            candidate = _resolve_associated_pull(
+                result["HEAD_SHA"]
+            )
+
+            number = _required_number(candidate.get("number"))
+
+            body = candidate.get("body")
+            if body is None:
+                body = ""
+
+            if not isinstance(body, str):
+                raise PrContextError(
+                    "associated pull request PR_BODY is invalid"
+                )
+
+            # Validate the associated PR's base SHA as part of validating
+            # the API candidate. It never replaces the merge-group base.
+            _required_sha(
+                _nested_value(candidate, "base", "sha"),
+                "associated pull request base.sha",
+            )
+
+            if "PR_NUMBER" not in result:
+                result["PR_NUMBER"] = number
+
+            if "PR_BODY" not in result:
+                result["PR_BODY"] = body
+
+    result["PR_NUMBER"] = _required_number(
+        result.get("PR_NUMBER")
+    )
+
+    if not isinstance(result.get("PR_BODY"), str):
+        raise PrContextError("PR_BODY is missing or invalid")
+
+    result["BASE_SHA"] = _required_sha(
+        result.get("BASE_SHA"),
+        "BASE_SHA",
+    )
+
+    result["HEAD_SHA"] = _required_sha(
+        result.get("HEAD_SHA"),
+        "HEAD_SHA",
+    )
+
+    return result
+
+
+def write_github_env(values: dict[str, str]) -> None:
+    path = os.environ.get("GITHUB_ENV", "").strip()
+
+    if not path:
+        raise PrContextError("GITHUB_ENV is missing")
+
+    lines: list[str] = []
+
+    for field in CONTEXT_FIELDS:
+        value = values[field]
+
+        if "\n" not in value and "\r" not in value:
+            lines.append(f"{field}={value}\n")
+            continue
+
+        delimiter = "PR_CONTEXT_" + os.urandom(16).hex()
+
+        while delimiter in value:
+            delimiter = "PR_CONTEXT_" + os.urandom(16).hex()
+
+        lines.append(f"{field}<<{delimiter}\n")
+        lines.append(value)
+        lines.append("\n")
+        lines.append(f"{delimiter}\n")
+
+    try:
+        with open(path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.writelines(lines)
+    except OSError as exc:
+        raise PrContextError(
+            f"cannot write GitHub environment file: {exc}"
+        ) from exc
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Resolve pull-request context for GitHub Actions."
+    )
+
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--github-env",
+        action="store_true",
+        help="Write resolved values to GITHUB_ENV.",
+    )
+    mode.add_argument(
+        "--json",
+        action="store_true",
+        help="Print resolved context as JSON.",
+    )
+
+    args = parser.parse_args(argv)
+
+    try:
+        values = resolve_context()
+
+        if args.github_env:
+            write_github_env(values)
+        else:
+            print(
+                json.dumps(
+                    values,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
+            )
+
+        return 0
+
+    except PrContextError as exc:
+        print(f"::error::PR context resolution failed: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print(
+            f"::error::PR context resolution failed: "
+            f"unexpected error: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
