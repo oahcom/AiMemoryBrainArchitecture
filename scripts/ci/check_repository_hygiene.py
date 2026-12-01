@@ -82,7 +82,15 @@ from pathlib import Path, PurePosixPath
 # anchored to the immutable freeze commit recorded beside the baseline, so a
 # violation introduced on main after the freeze stays a regression instead of
 # becoming history.
-CHECK_VERSION = "2026-11-29.4"
+#
+# 2026-12-01.1 is a rule change on exactly two governance-state paths:
+# `14-ai-development/governance/domain-write-lock-state.json` and
+# `14-ai-development/governance/write-domains.json` are admitted as the
+# explicit state and policy inputs for advisory domain write governance.
+# This is an exact two-path rule, not a directory allowance: other files
+# under `14-ai-development/governance/` remain refused. No previously
+# admitted or rejected path changes verdict.
+CHECK_VERSION = "2026-12-01.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -314,6 +322,13 @@ WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE = re.compile(
 )
 REMOTE_WORKER_INVENTORY_RE = re.compile(r"14-ai-development/remote-worker-inventory\.yaml")
 
+# AID-2026-561: admit only the two explicit domain-governance JSON inputs.
+# Do not widen this to a directory pattern.
+DOMAIN_WRITE_GOVERNANCE_FILES_RE = re.compile(
+    r"14-ai-development/governance/"
+    r"(?:domain-write-lock-state|write-domains)\.json"
+)
+
 
 def error(message):
     print(f"::error::{message}", file=sys.stderr)
@@ -501,6 +516,9 @@ def is_allowed_new_path(path):
         return True
 
     if REMOTE_WORKER_INVENTORY_RE.fullmatch(path):
+        return True
+
+    if DOMAIN_WRITE_GOVERNANCE_FILES_RE.fullmatch(path):
         return True
 
     return False

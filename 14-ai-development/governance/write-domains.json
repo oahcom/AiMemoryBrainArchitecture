@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "repo": "oahcom/AiMemoryBrainArchitecture",
+  "path_match": "normalized_segment_prefix",
+  "domains": [
+    {"id":"domain-agent-integration","owner":"C","paths":["crates/agent-integration/"]},
+    {"id":"domain-bmcp-protocol","owner":"H","paths":["crates/bmcp-protocol/"]},
+    {"id":"domain-bmcp-server","owner":"H","paths":["crates/bmcp-server/"]},
+    {"id":"domain-brain-cli","owner":"A","paths":["crates/brain-cli/"]},
+    {"id":"domain-memory-authorization","owner":"I","paths":["crates/memory-authorization/"]},
+    {"id":"domain-memory-compiler","owner":"E","paths":["crates/memory-compiler/"]},
+    {"id":"domain-memory-context","owner":"G","paths":["crates/memory-context/"]},
+    {"id":"domain-memory-domain","owner":"B","paths":["crates/memory-domain/"]},
+    {"id":"domain-memory-event-store","owner":"D","paths":["crates/memory-event-store/"]},
+    {"id":"domain-memory-event-store-sqlite","owner":"D","paths":["crates/memory-event-store-sqlite/"]},
+    {"id":"domain-memory-storage","owner":"D","paths":["crates/memory-storage/"]},
+    {"id":"domain-memory-storage-sqlite","owner":"D","paths":["crates/memory-storage-sqlite/"]},
+    {"id":"domain-memory-store","owner":"D","paths":["crates/memory-store/"]},
+
+    {"id":"domain-workspace","owner":"A","paths":["Cargo.toml","Cargo.lock","rust-toolchain","rust-toolchain.toml"]},
+    {"id":"domain-work-item-registry","owner":"I","paths":["14-ai-development/work-items/INDEX.md"]},
+    {"id":"domain-governance","owner":"I","paths":["00-governance/"]},
+    {"id":"domain-aimb-governance","owner":"I","paths":["14-ai-development/governance/"]},
+    {"id":"domain-documentation","owner":"I","paths":["14-ai-development/governance/"]},
+    {"id":"domain-ci-governance","owner":"I","paths":["scripts/",".github/workflows/"]},
+    {"id":"domain-architecture-decisions","owner":"A","paths":["13-engineering-decisions/"]}
+  ],
+  "ownership_policy": {
+    "unmatched_path": "REJECT",
+    "multiple_domain_match": "REQUIRE_ALL_MATCHING_DOMAINS",
+    "public_path_requires_explicit_domain": true,
+    "domain_name_is_not_non_overlap_proof": true
+  }
+}

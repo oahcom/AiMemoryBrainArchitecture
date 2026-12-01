@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "revision": 0,
+  "repo": "oahcom/AiMemoryBrainArchitecture",
+  "updated_at": null,
+  "leases": [],
+  "work_items": [],
+  "events": [],
+  "dead_letters": [],
+  "policy": {
+    "default_lease_days": 30,
+    "stale_push_days": 30,
+    "expired_lease_is_write_authority": false,
+    "delete_audit_records": false,
+    "cas": "single_attempt",
+    "cas_conflict_exit": 7
+  }
+}
