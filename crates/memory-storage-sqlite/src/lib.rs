@@ -4352,3 +4352,6 @@ mod authoritative_fence;
 pub use authoritative_fence::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
 };
+
+mod fts5;
+pub use fts5::{ensure_schema, rebuild, verify_consistency, IndexConsistency};
