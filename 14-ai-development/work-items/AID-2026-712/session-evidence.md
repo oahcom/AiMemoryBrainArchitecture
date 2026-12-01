@@ -56,12 +56,12 @@ cargo test exit=0
   test sc_10_aborted_commit_leaves_no_visible_state ... ok
   test sc_10_read_your_writes_across_every_authoritative_read_path ... ok
   test sc_16_storage_receipt_never_promotes_delivery_state ... ok
-  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 ```
 
 ```text
 cargo test --no-fail-fast   (workspace)
-exit = 0; 70 test targets; 865 passed; 0 failed; 0 ignored
+exit = 0; 70 test targets; 861 passed; 0 failed; 0 ignored
 ```
 
 ## What the evidence establishes
