@@ -126,7 +126,7 @@ fn unified_envelope_dispatches_in_protocol_but_tools_call_uses_evidence_validato
 }
 
 #[test]
-fn tools_list_exposes_exactly_the_two_existing_evidence_tools() {
+fn tools_list_exposes_the_evidence_tools_and_the_unified_envelope_validator() {
     let request = br#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
     let result = response(request);
     let tools = result["result"]["tools"]
@@ -141,7 +141,8 @@ fn tools_list_exposes_exactly_the_two_existing_evidence_tools() {
         names,
         [
             "validate_applied_delivery_evidence",
-            "digest_applied_delivery_evidence"
+            "digest_applied_delivery_evidence",
+            "validate_unified_1_2_17_envelope"
         ]
     );
 }

@@ -1,10 +1,10 @@
 use crate::SqliteMemoryStorage;
-use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeRef};
+use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
-const FTS_SCHEMA_VERSION: &str = "1";
+const FTS_SCHEMA_VERSION: &str = "2";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IndexWatermark {
@@ -50,12 +50,44 @@ pub struct Fts5SearchResponse {
 
 impl SqliteMemoryStorage {
     pub fn init_fts5_schema(conn: &Connection) -> Result<(), StorageError> {
+        let existing_sql: Option<String> = conn
+            .query_row(
+                "SELECT sql FROM sqlite_master
+                 WHERE type = 'table' AND name = 'memories_fts'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if let Some(sql) = existing_sql {
+            if !sql.to_ascii_lowercase().contains("content=") {
+                // The previous ordinary FTS5 table owns a private content
+                // shadow table containing plaintext. Dropping it removes
+                // that duplicate. Historical entries cannot be safely
+                // migrated into the external-content table here; callers
+                // must invoke rebuild_fts5_index after schema initialization.
+                conn.execute_batch("DROP TABLE memories_fts;")
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+            }
+        }
+
         conn.execute_batch(
-            "CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts
+            "CREATE TABLE IF NOT EXISTS fts5_documents (
+                 doc_id INTEGER PRIMARY KEY,
+                 memory_id TEXT NOT NULL,
+                 version_id TEXT NOT NULL,
+                 content_text TEXT NOT NULL
+             );
+
+             CREATE UNIQUE INDEX IF NOT EXISTS fts5_documents_target
+             ON fts5_documents(memory_id, version_id);
+
+             CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts
              USING fts5(
-                 memory_id UNINDEXED,
-                 version_id UNINDEXED,
                  content_text,
+                 content='fts5_documents',
+                 content_rowid='doc_id',
                  tokenize='unicode61'
              );
 
@@ -79,8 +111,8 @@ impl SqliteMemoryStorage {
     ) -> Result<(), StorageError> {
         Self::validate_scope_set(scope)?;
 
-        let conn = &mut self.connection;
-        let tx = conn
+        let tx = self
+            .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
@@ -94,7 +126,7 @@ impl SqliteMemoryStorage {
             .query_row(
                 "SELECT memory_json FROM memories WHERE memory_id = ?1",
                 params![memory_id],
-                |r| r.get(0),
+                |row| row.get(0),
             )
             .map_err(|_| StorageError::NotFoundOrNotVisible)?;
 
@@ -106,12 +138,62 @@ impl SqliteMemoryStorage {
 
         Self::scope_allowed(&Self::encode(&memory.scope_refs)?, scope)?;
 
-        tx.execute(
-            "INSERT INTO memories_fts(memory_id, version_id, content_text)
-             VALUES (?1, ?2, ?3)",
-            params![memory_id, version_id, content_text],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        let old: Option<(i64, String)> = tx
+            .query_row(
+                "SELECT doc_id, content_text
+                 FROM fts5_documents
+                 WHERE memory_id = ?1 AND version_id = ?2",
+                params![memory_id, version_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        match old {
+            Some((doc_id, old_text)) => {
+                if old_text != content_text {
+                    tx.execute(
+                        "INSERT INTO memories_fts(memories_fts, rowid, content_text)
+                         VALUES ('delete', ?1, ?2)",
+                        params![doc_id, old_text],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                    tx.execute(
+                        "UPDATE fts5_documents
+                         SET content_text = ?1
+                         WHERE doc_id = ?2",
+                        params![content_text, doc_id],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                    tx.execute(
+                        "INSERT INTO memories_fts(rowid, content_text)
+                         VALUES (?1, ?2)",
+                        params![doc_id, content_text],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                }
+            }
+            None => {
+                tx.execute(
+                    "INSERT INTO fts5_documents
+                     (memory_id, version_id, content_text)
+                     VALUES (?1, ?2, ?3)",
+                    params![memory_id, version_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                let doc_id = tx.last_insert_rowid();
+
+                tx.execute(
+                    "INSERT INTO memories_fts(rowid, content_text)
+                     VALUES (?1, ?2)",
+                    params![doc_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            }
+        }
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)
@@ -140,15 +222,15 @@ impl SqliteMemoryStorage {
                         applied_lifecycle_cursor
                  FROM fts5_index_watermarks WHERE partition_id = ?1",
                 params![watermark.partition_id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        if let Some((g, c, l)) = old {
-            if watermark.generation < g
-                || watermark.applied_canonical_cursor < c
-                || watermark.applied_lifecycle_cursor < l
+        if let Some((generation, canonical, lifecycle)) = old {
+            if watermark.generation < generation
+                || watermark.applied_canonical_cursor < canonical
+                || watermark.applied_lifecycle_cursor < lifecycle
             {
                 return Err(StorageError::StaleVersion);
             }
@@ -189,13 +271,13 @@ impl SqliteMemoryStorage {
                         schema_version
                  FROM fts5_index_watermarks WHERE partition_id = ?1",
                 params![partition_id],
-                |r| {
+                |row| {
                     Ok(IndexWatermark {
-                        partition_id: r.get(0)?,
-                        generation: r.get(1)?,
-                        applied_canonical_cursor: r.get(2)?,
-                        applied_lifecycle_cursor: r.get(3)?,
-                        schema_version: r.get(4)?,
+                        partition_id: row.get(0)?,
+                        generation: row.get(1)?,
+                        applied_canonical_cursor: row.get(2)?,
+                        applied_lifecycle_cursor: row.get(3)?,
+                        schema_version: row.get(4)?,
                     })
                 },
             )
@@ -218,7 +300,7 @@ impl SqliteMemoryStorage {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        tx.execute("DELETE FROM memories_fts", [])
+        tx.execute("DELETE FROM fts5_documents", [])
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let mut stmt = tx
@@ -226,11 +308,11 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let rows = stmt
-            .query_map([], |r| {
+            .query_map([], |row| {
                 Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
                 ))
             })
             .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -263,17 +345,17 @@ impl SqliteMemoryStorage {
                     "SELECT version_json FROM versions
                      WHERE memory_id = ?1 AND version_id = ?2",
                     params![id, version_id],
-                    |r| r.get(0),
+                    |row| row.get(0),
                 )
                 .optional()
                 .map_err(|_| StorageError::TransactionUnavailable)?;
 
             if let Some(json) = version_json {
                 let version: MemoryVersion = Self::decode(&json)?;
-                let text = serde_json::to_string(&version.claims)
+                let content = serde_json::to_string(&version.claims)
                     .map_err(|_| StorageError::InvalidSchema)?;
 
-                entries.push((id, version_id, text));
+                entries.push((id, version_id, content));
             }
 
             let _ = scope_json;
@@ -281,22 +363,28 @@ impl SqliteMemoryStorage {
 
         drop(stmt);
 
-        for (id, version_id, content) in entries {
+        for (memory_id, version_id, content_text) in entries {
             tx.execute(
-                "INSERT INTO memories_fts
+                "INSERT INTO fts5_documents
                  (memory_id, version_id, content_text)
                  VALUES (?1, ?2, ?3)",
-                params![id, version_id, content],
+                params![memory_id, version_id, content_text],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
         }
+
+        tx.execute(
+            "INSERT INTO memories_fts(memories_fts) VALUES ('rebuild')",
+            [],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let generation = self
             .fts5_watermark(partition_id)?
-            .map(|w| w.generation.saturating_add(1))
+            .map(|watermark| watermark.generation.saturating_add(1))
             .unwrap_or(1);
 
         self.advance_fts5_watermark(&IndexWatermark {
@@ -306,6 +394,127 @@ impl SqliteMemoryStorage {
             applied_lifecycle_cursor: lifecycle_cursor,
             schema_version: FTS_SCHEMA_VERSION.to_owned(),
         })
+    }
+
+    pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let mut erased = 0usize;
+
+        for memory_id in memory_ids {
+            let id = memory_id.as_str();
+
+            let memory_json: Option<String> = tx
+                .query_row(
+                    "SELECT memory_json FROM memories WHERE memory_id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let forgotten = match memory_json {
+                Some(json) => {
+                    let memory: Memory = Self::decode(&json)?;
+                    memory.lifecycle_state == MemoryLifecycle::Forgotten
+                }
+                None => false,
+            };
+
+            let fenced = Self::is_fenced(&tx, "Memory", id)?;
+
+            if !forgotten && !fenced {
+                continue;
+            }
+
+            let documents: Vec<(i64, String)> = {
+                let mut stmt = tx
+                    .prepare(
+                        "SELECT doc_id, content_text
+                         FROM fts5_documents
+                         WHERE memory_id = ?1",
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                let rows = stmt
+                    .query_map(params![id], |row| {
+                        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+                    })
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                rows.collect::<Result<Vec<_>, _>>()
+                    .map_err(|_| StorageError::TransactionUnavailable)?
+            };
+
+            for (doc_id, content_text) in &documents {
+                tx.execute(
+                    "INSERT INTO memories_fts(memories_fts, rowid, content_text)
+                     VALUES ('delete', ?1, ?2)",
+                    params![doc_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            }
+
+            tx.execute(
+                "DELETE FROM fts5_documents WHERE memory_id = ?1",
+                params![id],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            erased = erased.saturating_add(documents.len());
+        }
+
+        tx.execute(
+            "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
+            [],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        tx.commit()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        // Checkpoint busy results are SQLite status values, not SQL errors.
+        // The checkpoint itself must still execute successfully.
+        self.connection
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        self.connection
+            .execute_batch("VACUUM")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        self.connection
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(erased)
+    }
+
+    pub fn fts5_indexed_match_count(&self, query: &str) -> Result<usize, StorageError> {
+        self.connection
+            .query_row(
+                "SELECT COUNT(*) FROM memories_fts
+                 WHERE memories_fts MATCH ?1",
+                params![query],
+                |row| row.get::<_, i64>(0),
+            )
+            .map(|count| count.max(0) as usize)
+            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     pub fn search_fts5(
@@ -332,7 +541,7 @@ impl SqliteMemoryStorage {
         // commit-cursor or lifecycle-cursor high-watermark to compare against.
         // Schema compatibility remains the directly comparable validation.
         let stale = match watermark.as_ref() {
-            Some(w) => w.schema_version != FTS_SCHEMA_VERSION,
+            Some(watermark) => watermark.schema_version != FTS_SCHEMA_VERSION,
             None => true,
         };
 
@@ -342,19 +551,16 @@ impl SqliteMemoryStorage {
 
         let limit = request.limit.clamp(1, 1000);
 
-        // Bind the trusted requested ScopeRefs into the backend query.
-        // Scope, lifecycle and Forget predicates are evaluated by SQLite
-        // before LIMIT, so out-of-scope or revoked matches cannot consume
-        // the candidate window.
         let requested_scopes_json = Self::encode(&scope.to_vec())?;
 
         let mut stmt = self
             .connection
             .prepare(
-                "SELECT f.memory_id, f.version_id, f.content_text,
+                "SELECT d.memory_id, d.version_id, f.content_text,
                         m.memory_json, m.scope_json
                  FROM memories_fts f
-                 JOIN memories m ON m.memory_id = f.memory_id
+                 JOIN fts5_documents d ON d.doc_id = f.rowid
+                 JOIN memories m ON m.memory_id = d.memory_id
                  WHERE memories_fts MATCH ?1
 
                    AND EXISTS (
@@ -378,18 +584,18 @@ impl SqliteMemoryStorage {
                        SELECT 1
                        FROM canonical_forget_fences cf
                        WHERE (cf.target_kind = 'Memory'
-                              AND cf.target_id = f.memory_id)
+                              AND cf.target_id = d.memory_id)
                           OR (cf.target_kind = 'Version'
-                              AND cf.target_id = f.version_id)
+                              AND cf.target_id = d.version_id)
                    )
 
                    AND NOT EXISTS (
                        SELECT 1
                        FROM authoritative_canonical_fences af
                        WHERE (af.target_kind = 'Memory'
-                              AND af.target_id = f.memory_id)
+                              AND af.target_id = d.memory_id)
                           OR (af.target_kind = 'Version'
-                              AND af.target_id = f.version_id)
+                              AND af.target_id = d.version_id)
                    )
 
                  LIMIT ?3",
@@ -399,13 +605,13 @@ impl SqliteMemoryStorage {
         let rows = stmt
             .query_map(
                 params![request.query, requested_scopes_json, limit as i64],
-                |r| {
+                |row| {
                     Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, String>(2)?,
-                        r.get::<_, String>(3)?,
-                        r.get::<_, String>(4)?,
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                        row.get::<_, String>(4)?,
                     ))
                 },
             )
@@ -419,9 +625,6 @@ impl SqliteMemoryStorage {
 
             let memory: Memory = Self::decode(&memory_json)?;
 
-            // Keep the application-side checks as defense in depth.
-            // The SQL predicates above are the mandatory pre-LIMIT filters;
-            // these checks additionally protect candidate materialization.
             if memory.lifecycle_state == MemoryLifecycle::Forgotten
                 || Self::is_fenced(&self.connection, "Memory", &memory_id)?
                 || Self::is_fenced(&self.connection, "Version", &version_id)?
@@ -495,7 +698,7 @@ mod tests {
         content: &str,
         scopes: &[ScopeRef],
     ) -> Result<(), StorageError> {
-        let m = Memory {
+        let memory = Memory {
             memory_id: id(mem_id),
             memory_kind: "note".into(),
             scope_refs: scopes.to_vec(),
@@ -506,7 +709,7 @@ mod tests {
             created_at: "2026-12-01T00:00:00Z".into(),
             updated_at: "2026-12-01T00:00:00Z".into(),
         };
-        let _ = db.create_memory(m, scopes);
+        let _ = db.create_memory(memory, scopes);
         db.upsert_fts5_entry(mem_id, &format!("v-{mem_id}"), content, scopes)
     }
 
@@ -548,45 +751,66 @@ mod tests {
     #[test]
     fn f_tc_01_empty_index() {
         let db = storage();
-        let s = scope("a");
-        let result = search(&db, "p", "anything", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let scope = scope("a");
+        let result = search(
+            &db,
+            "p",
+            "anything",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(result.hits.is_empty());
     }
 
     #[test]
     fn f_tc_02_insert_and_search() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "unique searchable memory",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        let result = search(&db, "p", "searchable", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "searchable",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(!result.hits.is_empty());
     }
 
     #[test]
     fn f_tc_03_strict_requires_watermark() {
         let db = storage();
-        let s = scope("a");
-        assert!(search(&db, "p", "anything", &[s], Fts5ConsistencyMode::Strict).is_err());
+        let scope = scope("a");
+        assert!(search(&db, "p", "anything", &[scope], Fts5ConsistencyMode::Strict).is_err());
     }
 
     #[test]
     fn f_tc_04_non_strict_without_watermark() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "partial searchable content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        let result = search(&db, "p", "searchable", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "searchable",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert_eq!(result.completeness, Fts5SearchCompleteness::Partial);
     }
 
@@ -634,9 +858,9 @@ mod tests {
     fn f_tc_09_rebuild_watermark() {
         let mut db = storage();
         db.rebuild_fts5_index("p", 15, 7).unwrap();
-        let wm = db.fts5_watermark("p").unwrap().unwrap();
-        assert_eq!(wm.applied_canonical_cursor, 15);
-        assert_eq!(wm.applied_lifecycle_cursor, 7);
+        let watermark = db.fts5_watermark("p").unwrap().unwrap();
+        assert_eq!(watermark.applied_canonical_cursor, 15);
+        assert_eq!(watermark.applied_lifecycle_cursor, 7);
     }
 
     #[test]
@@ -661,33 +885,39 @@ mod tests {
     #[test]
     fn sc_06_fence_suppresses_before_retrieval() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "fenced content", std::slice::from_ref(&s)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        let scope = scope("a");
+        insert(
+            &mut db,
+            "m1",
+            "fenced content",
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
-        let result = search(&db, "p", "fenced", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(&db, "p", "fenced", &[scope], Fts5ConsistencyMode::NonStrict).unwrap();
         assert!(result.hits.is_empty());
     }
 
     #[test]
     fn sc_07_fence_suppresses_during_retrieval() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "repeated fenced content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
         for _ in 0..3 {
             let result = search(
                 &db,
                 "p",
                 "repeated",
-                std::slice::from_ref(&s),
+                std::slice::from_ref(&scope),
                 Fts5ConsistencyMode::NonStrict,
             )
             .unwrap();
@@ -698,37 +928,50 @@ mod tests {
     #[test]
     fn sc_08_fence_suppresses_after_retrieval() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "durable fence content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
         let _ = search(
             &db,
             "p",
             "durable",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
             Fts5ConsistencyMode::NonStrict,
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
-        let result = search(&db, "p", "durable", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "durable",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(result.hits.is_empty());
     }
 
     #[test]
     fn sc_09_late_projection_rejected() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "initial content", std::slice::from_ref(&s)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        let scope = scope("a");
+        insert(
+            &mut db,
+            "m1",
+            "initial content",
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
         assert!(matches!(
-            db.upsert_fts5_entry("m1", "v-m1-late", "late projection", &[s]),
+            db.upsert_fts5_entry("m1", "v-m1-late", "late projection", &[scope]),
             Err(StorageError::Forgotten)
         ));
     }
@@ -736,76 +979,106 @@ mod tests {
     #[test]
     fn sc_10_rebuild_excludes_fenced_entries() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "fenced rebuild content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
-        let result = search(&db, "p", "rebuild", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "rebuild",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(result.hits.is_empty());
     }
 
     #[test]
     fn sc_11_rebuild_excludes_forgotten() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "forgotten rebuild content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
-        assert!(
-            search(&db, "p", "forgotten", &[s], Fts5ConsistencyMode::NonStrict)
-                .unwrap()
-                .hits
-                .is_empty()
-        );
+        assert!(search(
+            &db,
+            "p",
+            "forgotten",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict
+        )
+        .unwrap()
+        .hits
+        .is_empty());
     }
 
     #[test]
     fn sc_12_fence_generation_anti_rollback() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "content", std::slice::from_ref(&s)).unwrap();
-        insert(&mut db, "m2", "content2", std::slice::from_ref(&s)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 2, 20), std::slice::from_ref(&s))
+        let scope = scope("a");
+        insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
+        insert(&mut db, "m2", "content2", std::slice::from_ref(&scope)).unwrap();
+        db.apply_authoritative_forget_fence(&fence("m1", 2, 20), std::slice::from_ref(&scope))
             .unwrap();
         assert!(db
-            .apply_authoritative_forget_fence(&fence("m2", 1, 10), &[s])
+            .apply_authoritative_forget_fence(&fence("m2", 1, 10), &[scope])
             .is_err());
     }
 
     #[test]
     fn sc_13_authority_watermarks() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "content", std::slice::from_ref(&s)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), &[s])
+        let scope = scope("a");
+        insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), &[scope])
             .unwrap();
-        let wm = db.canonical_authority_watermarks().unwrap();
-        assert_eq!(wm.max_d_fence_generation, 1);
+        let watermarks = db.canonical_authority_watermarks().unwrap();
+        assert_eq!(watermarks.max_d_fence_generation, 1);
     }
 
     #[test]
     fn sc_14_unrelated_memory_survives_fence() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "target content", std::slice::from_ref(&s)).unwrap();
-        insert(&mut db, "m2", "unrelated content", std::slice::from_ref(&s)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        let scope = scope("a");
+        insert(
+            &mut db,
+            "m1",
+            "target content",
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
+        insert(
+            &mut db,
+            "m2",
+            "unrelated content",
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
-        let result = search(&db, "p", "unrelated", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "unrelated",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(!result.hits.is_empty());
     }
 
@@ -834,42 +1107,56 @@ mod tests {
     #[test]
     fn sc_16_empty_scope_fails_closed() {
         let mut db = storage();
-        let s = scope("a");
-        insert(&mut db, "m1", "private content", &[s]).unwrap();
+        let scope = scope("a");
+        insert(&mut db, "m1", "private content", &[scope]).unwrap();
         assert!(search(&db, "p", "private", &[], Fts5ConsistencyMode::NonStrict).is_err());
     }
 
     #[test]
     fn sc_17_strict_after_catchup() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "complete searchable content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
         db.advance_fts5_watermark(&watermark("p", 1, 10, 10))
             .unwrap();
-        let result = search(&db, "p", "searchable", &[s], Fts5ConsistencyMode::Strict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "searchable",
+            &[scope],
+            Fts5ConsistencyMode::Strict,
+        )
+        .unwrap();
         assert_eq!(result.completeness, Fts5SearchCompleteness::Complete);
     }
 
     #[test]
     fn sc_18_non_strict_after_fence() {
         let mut db = storage();
-        let s = scope("a");
+        let scope = scope("a");
         insert(
             &mut db,
             "m1",
             "fenced partial content",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
             .unwrap();
-        let result = search(&db, "p", "partial", &[s], Fts5ConsistencyMode::NonStrict).unwrap();
+        let result = search(
+            &db,
+            "p",
+            "partial",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
         assert!(result.hits.is_empty());
     }
 
@@ -878,13 +1165,13 @@ mod tests {
     #[test]
     fn idx_01_cursor_not_compared_to_fence_generation() {
         let mut db = storage();
-        let s = scope("idx-01");
+        let scope = scope("idx-01");
 
         insert(
             &mut db,
             "idx01-target",
             "idx01 searchable target",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
 
@@ -892,17 +1179,16 @@ mod tests {
             &mut db,
             "idx01-fence-marker",
             "idx01 fence marker",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
 
         db.apply_authoritative_forget_fence(
             &fence("idx01-fence-marker", 100, 200),
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
 
-        // Cursor 10 is intentionally below the unrelated Fence generation 100.
         db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
             .unwrap();
 
@@ -910,7 +1196,7 @@ mod tests {
             &db,
             "p",
             "searchable",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
             Fts5ConsistencyMode::Strict,
         )
         .unwrap();
@@ -925,13 +1211,13 @@ mod tests {
     #[test]
     fn idx_02_lifecycle_not_compared_to_permission_epoch() {
         let mut db = storage();
-        let s = scope("idx-02");
+        let scope = scope("idx-02");
 
         insert(
             &mut db,
             "idx02-target",
             "idx02 searchable target",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
 
@@ -939,17 +1225,16 @@ mod tests {
             &mut db,
             "idx02-fence-marker",
             "idx02 fence marker",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
         )
         .unwrap();
 
         let mut marker_fence = fence("idx02-fence-marker", 1, 10);
         marker_fence.i_permission_epoch = 100;
 
-        db.apply_authoritative_forget_fence(&marker_fence, std::slice::from_ref(&s))
+        db.apply_authoritative_forget_fence(&marker_fence, std::slice::from_ref(&scope))
             .unwrap();
 
-        // Lifecycle cursor 1 is intentionally below PermissionEpoch 100.
         db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
             .unwrap();
 
@@ -957,7 +1242,7 @@ mod tests {
             &db,
             "p",
             "searchable",
-            std::slice::from_ref(&s),
+            std::slice::from_ref(&scope),
             Fts5ConsistencyMode::Strict,
         )
         .unwrap();
@@ -973,8 +1258,6 @@ mod tests {
         let in_scope = scope("in-scope");
         let out_of_scope = scope("out-of-scope");
 
-        // Insert the out-of-scope match first so it would consume LIMIT 1
-        // if scope filtering were performed only after candidate selection.
         insert(
             &mut db,
             "out-of-scope-memory",
@@ -990,11 +1273,11 @@ mod tests {
         )
         .unwrap();
 
-        let mut req = request("p", "scopelimittoken", Fts5ConsistencyMode::NonStrict);
-        req.limit = 1;
+        let mut request = request("p", "scopelimittoken", Fts5ConsistencyMode::NonStrict);
+        request.limit = 1;
 
         let result = db
-            .search_fts5(&req, std::slice::from_ref(&in_scope))
+            .search_fts5(&request, std::slice::from_ref(&in_scope))
             .unwrap();
 
         assert_eq!(result.hits.len(), 1);

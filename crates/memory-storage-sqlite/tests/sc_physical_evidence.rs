@@ -1,0 +1,1140 @@
+use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
+use memory_storage::{
+    CommitRequest, CommitSequence, MemoryStorage, PrepareRequest, PublicationState, StorageError,
+};
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
+    SqliteMemoryStorage,
+};
+use rusqlite::Connection;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn id(value: &str) -> OpaqueId {
+    OpaqueId::new(value).expect("valid id")
+}
+
+fn scope() -> ScopeRef {
+    ScopeRef {
+        scope_id: id("s1"),
+        scope_kind: ScopeKind::User,
+        namespace_key: "user:s1".into(),
+    }
+}
+
+fn scope_other() -> ScopeRef {
+    ScopeRef {
+        scope_id: id("s2"),
+        scope_kind: ScopeKind::User,
+        namespace_key: "user:s2".into(),
+    }
+}
+
+fn memory() -> Memory {
+    memory_with_id("m1")
+}
+
+fn memory_with_id(memory_id: &str) -> Memory {
+    Memory {
+        memory_id: id(memory_id),
+        memory_kind: "knowledge".into(),
+        scope_refs: vec![scope()],
+        current_version_id: None,
+        lifecycle_state: MemoryLifecycle::Candidate,
+        retention_class: "default".into(),
+        sensitivity: "normal".into(),
+        created_at: "now".into(),
+        updated_at: "now".into(),
+    }
+}
+
+fn version(idv: &str, n: u64, parent: Option<&str>) -> MemoryVersion {
+    version_for("m1", idv, n, parent)
+}
+
+fn version_for(memory_id: &str, idv: &str, n: u64, parent: Option<&str>) -> MemoryVersion {
+    MemoryVersion {
+        memory_version_id: id(idv),
+        memory_id: id(memory_id),
+        version_number: n,
+        parent_version_id: parent.map(id),
+        created_at: "now".into(),
+        author_kind: "test".into(),
+        change_reason: "test".into(),
+        claims: vec![],
+        entity_refs: vec![],
+        relation_refs: vec![],
+        source_refs: vec![],
+        provenance_refs: vec![],
+        content_digest: format!("digest-{idv}"),
+        schema_version: "1".into(),
+    }
+}
+
+fn temp_db_path(label: &str) -> PathBuf {
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock after Unix epoch")
+        .as_nanos();
+
+    std::env::temp_dir().join(format!("sc-{label}-{}-{nonce}.sqlite", std::process::id()))
+}
+
+fn remove_db_files(path: &Path) {
+    let _ = fs::remove_file(path);
+    let _ = fs::remove_file(format!("{}-wal", path.display()));
+    let _ = fs::remove_file(format!("{}-shm", path.display()));
+}
+
+fn commit_request(
+    memory_id: &str,
+    version_id: &str,
+    version_number: u64,
+    parent: Option<&str>,
+    expected_current_version: Option<&str>,
+    key: &str,
+    digest: &str,
+) -> CommitRequest {
+    CommitRequest {
+        memory_id: id(memory_id),
+        expected_current_version: expected_current_version.map(id),
+        new_version: version_for(memory_id, version_id, version_number, parent),
+        idempotency_key: key.into(),
+        request_digest: digest.into(),
+    }
+}
+
+fn authoritative_fence(
+    memory_id: &str,
+    generation: u64,
+    cursor: u64,
+    epoch: u64,
+    reason_digest: &str,
+) -> AuthoritativeCanonicalFence {
+    AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: id(memory_id),
+        memory_id: id(memory_id),
+        d_fence_generation: generation,
+        d_commit_cursor: cursor,
+        i_permission_epoch: epoch,
+        reason_digest: reason_digest.into(),
+    }
+}
+
+fn assert_receipts_equal(
+    left: &memory_storage::CommitReceipt,
+    right: &memory_storage::CommitReceipt,
+) {
+    assert_eq!(left.memory_id, right.memory_id);
+    assert_eq!(left.resulting_version_id, right.resulting_version_id);
+    assert_eq!(left.commit_sequence, right.commit_sequence);
+    assert_eq!(left.idempotency_key, right.idempotency_key);
+}
+
+#[test]
+fn sc_04_abrupt_exit_worker() {
+    let path = match std::env::var_os("SC04_CRASH_DB") {
+        Some(path) => PathBuf::from(path),
+        None => return,
+    };
+
+    let mut store = SqliteMemoryStorage::open(&path).expect("worker opens file-backed database");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("worker creates memory");
+
+    store
+        .commit_version(
+            commit_request(
+                "m1",
+                "v1",
+                1,
+                None,
+                None,
+                "sc04-worker-commit",
+                "sc04-worker-digest",
+            ),
+            &[scope()],
+        )
+        .expect("worker commits version");
+
+    // Exit without dropping the store or performing an explicit checkpoint.
+    std::process::exit(86);
+}
+
+#[test]
+fn sc_04_commit_receipt_is_not_returned_before_durable_flush() {
+    let path = temp_db_path("sc04-crash");
+
+    remove_db_files(&path);
+
+    let executable = std::env::current_exe().expect("locate current integration-test executable");
+
+    let status = Command::new(executable)
+        .args(["--exact", "sc_04_abrupt_exit_worker", "--nocapture"])
+        .env("SC04_CRASH_DB", &path)
+        .status()
+        .expect("start abrupt-exit worker");
+
+    assert_eq!(
+        status.code(),
+        Some(86),
+        "worker must exit immediately after successful commit"
+    );
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen after abrupt process exit");
+
+    let current = reopened
+        .read_current(&id("m1"), &[scope()])
+        .expect("read current after restart")
+        .expect("committed version survives abrupt process exit");
+
+    assert_eq!(current.memory_version_id, id("v1"));
+
+    let page = reopened
+        .list_changes(None, &[scope()], 10)
+        .expect("read committed change log");
+
+    assert_eq!(page.records.len(), 1);
+    assert_eq!(page.records[0].commit_sequence, CommitSequence(1));
+    assert_eq!(page.records[0].memory_id, id("m1"));
+    assert_eq!(page.records[0].version_id, id("v1"));
+
+    drop(reopened);
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_04_backend_profile_is_wal_and_full_synchronous() {
+    let path = temp_db_path("sc04-profile");
+
+    remove_db_files(&path);
+
+    {
+        let _store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
+    }
+
+    let connection = Connection::open(&path).expect("open raw SQLite connection");
+
+    let journal_mode: String = connection
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .expect("read journal mode");
+
+    let synchronous: i64 = connection
+        .query_row("PRAGMA synchronous", [], |row| row.get(0))
+        .expect("read synchronous mode");
+
+    assert_eq!(journal_mode.to_ascii_lowercase(), "wal");
+    assert_eq!(synchronous, 2, "FULL synchronous mode is represented by 2");
+
+    drop(connection);
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_05_checkpoint_truncation_preserves_contiguous_committed_prefix() {
+    let path = temp_db_path("sc05");
+
+    remove_db_files(&path);
+
+    {
+        let mut store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
+
+        store
+            .create_memory(memory(), &[scope()])
+            .expect("create memory");
+
+        let first = store
+            .commit_version(
+                commit_request("m1", "v1", 1, None, None, "sc05-1", "sc05-d1"),
+                &[scope()],
+            )
+            .expect("commit v1");
+
+        let second = store
+            .commit_version(
+                commit_request("m1", "v2", 2, Some("v1"), Some("v1"), "sc05-2", "sc05-d2"),
+                &[scope()],
+            )
+            .expect("commit v2");
+
+        let third = store
+            .commit_version(
+                commit_request("m1", "v3", 3, Some("v2"), Some("v2"), "sc05-3", "sc05-d3"),
+                &[scope()],
+            )
+            .expect("commit v3");
+
+        assert_eq!(first.commit_sequence, CommitSequence(1));
+        assert_eq!(second.commit_sequence, CommitSequence(2));
+        assert_eq!(third.commit_sequence, CommitSequence(3));
+    }
+
+    let connection = Connection::open(&path).expect("open raw SQLite connection");
+
+    let checkpoint: (i64, i64, i64) = connection
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .expect("truncate WAL checkpoint");
+
+    assert_eq!(checkpoint.0, 0, "checkpoint must not report busy");
+
+    drop(connection);
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen after checkpoint");
+
+    let page = reopened
+        .list_changes(None, &[scope()], 10)
+        .expect("read complete committed prefix");
+
+    assert_eq!(page.records.len(), 3);
+
+    let expected = [
+        (CommitSequence(1), "v1"),
+        (CommitSequence(2), "v2"),
+        (CommitSequence(3), "v3"),
+    ];
+
+    for (record, (sequence, version_id)) in page.records.iter().zip(expected.iter()) {
+        assert_eq!(record.commit_sequence, *sequence);
+        assert_eq!(record.version_id, id(version_id));
+        assert_eq!(record.memory_id, id("m1"));
+    }
+
+    for pair in page.records.windows(2) {
+        assert_eq!(
+            pair[1].commit_sequence.0,
+            pair[0].commit_sequence.0 + 1,
+            "committed prefix must not contain a gap"
+        );
+    }
+
+    let current = reopened
+        .read_current(&id("m1"), &[scope()])
+        .expect("read current version")
+        .expect("current version exists");
+
+    assert_eq!(current.memory_version_id, id("v3"));
+
+    let first_page = reopened
+        .list_changes(None, &[scope()], 2)
+        .expect("read first page");
+
+    assert_eq!(first_page.records.len(), 2);
+
+    let next_cursor = first_page
+        .next_cursor
+        .expect("first page has continuation cursor");
+
+    let second_page = reopened
+        .list_changes(Some(next_cursor), &[scope()], 2)
+        .expect("read second page");
+
+    assert_eq!(second_page.records.len(), 1);
+    assert_eq!(second_page.records[0].commit_sequence, CommitSequence(3));
+
+    drop(reopened);
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_06_corrupt_version_payload_fails_closed() {
+    let path = temp_db_path("sc06-corrupt");
+
+    remove_db_files(&path);
+
+    {
+        let mut store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
+
+        store
+            .create_memory(memory(), &[scope()])
+            .expect("create memory");
+
+        store
+            .commit_version(
+                commit_request("m1", "v1", 1, None, None, "sc06-corrupt", "sc06-digest"),
+                &[scope()],
+            )
+            .expect("commit version");
+    }
+
+    {
+        let connection = Connection::open(&path).expect("open raw SQLite connection");
+
+        connection
+            .execute(
+                "UPDATE versions SET version_json = ?1 WHERE version_id = ?2",
+                rusqlite::params!["{not-json", "v1"],
+            )
+            .expect("corrupt stored version payload");
+
+        drop(connection);
+    }
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen corrupted database");
+
+    assert_eq!(
+        reopened.read_current(&id("m1"), &[scope()]),
+        Err(StorageError::InvalidSchema),
+        "corrupt current-version JSON must fail closed"
+    );
+
+    assert_eq!(
+        reopened.read_version(&id("m1"), &id("v1"), &[scope()]),
+        Err(StorageError::InvalidSchema),
+        "corrupt version JSON must fail closed"
+    );
+
+    drop(reopened);
+    remove_db_files(&path);
+}
+
+#[test]
+#[ignore = "SC-06: no public torn-write quarantine API or crash-during-restore-activation path exists in the adapter"]
+fn sc_06_torn_write_quarantine_and_restore_activation_are_unimplemented() {
+    panic!("SC-06 requires torn-write quarantine and crash-safe restore activation APIs");
+}
+
+#[test]
+#[ignore = "SC-07: CommitReceipt has no state field; ABORTED and UNKNOWN are not representable"]
+fn sc_07_receipt_terminal_state_is_unimplemented() {
+    panic!("SC-07 requires a receipt model that distinguishes COMMITTED, ABORTED, and UNKNOWN");
+}
+
+#[test]
+fn sc_08_identical_digest_replays_same_receipt_and_changed_digest_conflicts() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    let request = commit_request(
+        "m1",
+        "v1",
+        1,
+        None,
+        None,
+        "sc08-idempotency",
+        "sc08-original-digest",
+    );
+
+    let first = store
+        .commit_version(request, &[scope()])
+        .expect("first commit");
+
+    let replay = store
+        .commit_version(
+            commit_request(
+                "m1",
+                "v1",
+                1,
+                None,
+                None,
+                "sc08-idempotency",
+                "sc08-original-digest",
+            ),
+            &[scope()],
+        )
+        .expect("identical request replays receipt");
+
+    assert_receipts_equal(&first, &replay);
+
+    let resolved = store
+        .resolve_idempotency("sc08-idempotency", "sc08-original-digest", &[scope()])
+        .expect("resolve idempotency")
+        .expect("receipt exists");
+
+    assert_receipts_equal(&first, &resolved);
+
+    assert_eq!(
+        store.commit_version(
+            commit_request(
+                "m1",
+                "v1",
+                1,
+                None,
+                None,
+                "sc08-idempotency",
+                "sc08-changed-digest",
+            ),
+            &[scope()],
+        ),
+        Err(StorageError::IdempotencyConflict)
+    );
+
+    let changes = store
+        .list_changes(None, &[scope()], 10)
+        .expect("read commit log");
+
+    assert_eq!(changes.records.len(), 1);
+    assert_eq!(changes.records[0].commit_sequence, first.commit_sequence);
+}
+
+#[test]
+fn sc_09_conflicting_cas_writers_serialize_deterministically() {
+    let path = temp_db_path("sc09-cas");
+
+    remove_db_files(&path);
+
+    let mut first = SqliteMemoryStorage::open(&path).expect("open first storage handle");
+
+    first
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    let mut second = SqliteMemoryStorage::open(&path).expect("open second storage handle");
+
+    let first_result = first.commit_version(
+        commit_request("m1", "v1", 1, None, None, "sc09-writer-1", "sc09-digest-1"),
+        &[scope()],
+    );
+
+    let second_result = second.commit_version(
+        commit_request("m1", "v2", 1, None, None, "sc09-writer-2", "sc09-digest-2"),
+        &[scope()],
+    );
+
+    assert!(first_result.is_ok(), "first CAS writer must succeed");
+
+    assert_eq!(
+        second_result,
+        Err(StorageError::StaleVersion),
+        "second writer's stale CAS must fail deterministically"
+    );
+
+    let current = second
+        .read_current(&id("m1"), &[scope()])
+        .expect("read current")
+        .expect("one version remains current");
+
+    assert_eq!(current.memory_version_id, id("v1"));
+
+    let changes = second
+        .list_changes(None, &[scope()], 10)
+        .expect("read commit log");
+
+    assert_eq!(changes.records.len(), 1);
+    assert_eq!(changes.records[0].version_id, id("v1"));
+
+    drop(second);
+    drop(first);
+
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_09_blocked_immediate_transaction_fails_without_partial_write() {
+    let path = temp_db_path("sc09-blocked");
+
+    remove_db_files(&path);
+
+    let mut store = SqliteMemoryStorage::open(&path).expect("open storage");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    let connection = Connection::open(&path).expect("open competing raw connection");
+
+    connection
+        .execute_batch("BEGIN IMMEDIATE")
+        .expect("hold immediate write transaction");
+
+    let result = store.commit_version(
+        commit_request(
+            "m1",
+            "v1",
+            1,
+            None,
+            None,
+            "sc09-blocked",
+            "sc09-blocked-digest",
+        ),
+        &[scope()],
+    );
+
+    assert_eq!(
+        result,
+        Err(StorageError::TransactionUnavailable),
+        "busy immediate transaction must fail as unavailable"
+    );
+
+    connection
+        .execute_batch("ROLLBACK")
+        .expect("release immediate write transaction");
+
+    drop(connection);
+
+    let current = store
+        .read_current(&id("m1"), &[scope()])
+        .expect("read current after failed write");
+
+    assert_eq!(current, None, "failed write must not partially publish");
+
+    let changes = store
+        .list_changes(None, &[scope()], 10)
+        .expect("read changes after failed write");
+
+    assert!(changes.records.is_empty());
+
+    drop(store);
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_10_read_your_writes_and_prepared_visibility() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    let first = store
+        .commit_version(
+            commit_request("m1", "v1", 1, None, None, "sc10-commit-1", "sc10-digest-1"),
+            &[scope()],
+        )
+        .expect("commit v1");
+
+    assert_eq!(
+        store
+            .read_current(&id("m1"), &[scope()])
+            .expect("read current")
+            .expect("current exists")
+            .memory_version_id,
+        id("v1")
+    );
+
+    assert!(store
+        .read_memory(&id("m1"), &[scope()])
+        .expect("read memory")
+        .is_some());
+
+    assert!(store
+        .read_version(&id("m1"), &id("v1"), &[scope()])
+        .expect("read committed version")
+        .is_some());
+
+    let changes = store
+        .list_changes(None, &[scope()], 10)
+        .expect("read changes");
+
+    assert_eq!(changes.records.len(), 1);
+    assert_eq!(changes.records[0].commit_sequence, first.commit_sequence);
+
+    let resolved = store
+        .resolve_idempotency("sc10-commit-1", "sc10-digest-1", &[scope()])
+        .expect("resolve committed operation")
+        .expect("committed receipt exists");
+
+    assert_receipts_equal(&first, &resolved);
+
+    let prepared = store
+        .prepare_version(
+            PrepareRequest {
+                memory_id: id("m1"),
+                expected_current_version: Some(id("v1")),
+                new_version: version("v2", 2, Some("v1")),
+                idempotency_key: "sc10-prepare-2".into(),
+                request_digest: "sc10-prepare-digest".into(),
+                publication_id: "sc10-publication-2".into(),
+                generation: 2,
+            },
+            &[scope()],
+        )
+        .expect("prepare v2");
+
+    assert_eq!(prepared.prepared_version_id, id("v2"));
+
+    assert_eq!(
+        store
+            .publication_state("sc10-publication-2", &[scope()])
+            .expect("read preparation state"),
+        Some(PublicationState::PreparedHidden)
+    );
+
+    assert_eq!(
+        store
+            .read_version(&id("m1"), &id("v2"), &[scope()])
+            .expect("read hidden prepared version"),
+        None
+    );
+
+    assert_eq!(
+        store
+            .read_current(&id("m1"), &[scope()])
+            .expect("read current while prepared")
+            .expect("v1 remains current")
+            .memory_version_id,
+        id("v1")
+    );
+
+    let published = store
+        .publish_prepared("sc10-publication-2", Some(id("v1")), &[scope()])
+        .expect("publish prepared v2");
+
+    assert_eq!(published.memory_id, id("m1"));
+    assert_eq!(published.resulting_version_id, id("v2"));
+
+    assert_eq!(
+        store
+            .publication_state("sc10-publication-2", &[scope()])
+            .expect("read published state"),
+        Some(PublicationState::Published)
+    );
+
+    assert_eq!(
+        store
+            .read_version(&id("m1"), &id("v2"), &[scope()])
+            .expect("read published version")
+            .expect("v2 is now visible")
+            .memory_version_id,
+        id("v2")
+    );
+
+    assert_eq!(
+        store
+            .read_current(&id("m1"), &[scope()])
+            .expect("read current after publication")
+            .expect("v2 is current")
+            .memory_version_id,
+        id("v2")
+    );
+}
+
+#[test]
+fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
+    let path = temp_db_path("sc11");
+
+    remove_db_files(&path);
+
+    let mut store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create m1");
+
+    let fence = authoritative_fence("m1", 5, 9, 4, "sc11-reason");
+
+    let first = store
+        .apply_authoritative_forget_fence(&fence, &[scope()])
+        .expect("apply D-issued fence");
+
+    assert_eq!(
+        first,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 5,
+            max_i_permission_epoch: 4,
+        }
+    );
+
+    let replay = store
+        .apply_authoritative_forget_fence(&fence, &[scope()])
+        .expect("replay identical D-issued fence");
+
+    assert_eq!(replay, first);
+
+    let connection = Connection::open(&path).expect("inspect authoritative fence table");
+
+    let count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM authoritative_canonical_fences",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count authoritative fence records");
+
+    assert_eq!(count, 1);
+
+    drop(connection);
+
+    store
+        .create_memory(memory_with_id("m2"), &[scope()])
+        .expect("create unrelated memory");
+
+    store
+        .commit_version(
+            commit_request(
+                "m2",
+                "v2",
+                1,
+                None,
+                None,
+                "sc11-unrelated",
+                "sc11-unrelated-digest",
+            ),
+            &[scope()],
+        )
+        .expect("commit unrelated memory");
+
+    assert_eq!(
+        store
+            .canonical_authority_watermarks()
+            .expect("read authority watermarks"),
+        first,
+        "ordinary storage commits must not advance D or I authority"
+    );
+
+    let conflicting = authoritative_fence("m1", 5, 9, 4, "sc11-different-reason");
+
+    assert_eq!(
+        store.apply_authoritative_forget_fence(&conflicting, &[scope()]),
+        Err(StorageError::IdempotencyConflict)
+    );
+
+    drop(store);
+    remove_db_files(&path);
+}
+
+#[test]
+fn sc_12_stale_fence_blocks_read_and_publication() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create m1");
+
+    store
+        .create_memory(memory_with_id("m2"), &[scope()])
+        .expect("create unrelated m2");
+
+    store
+        .commit_version(
+            commit_request(
+                "m1",
+                "v1",
+                1,
+                None,
+                None,
+                "sc12-commit",
+                "sc12-commit-digest",
+            ),
+            &[scope()],
+        )
+        .expect("commit m1");
+
+    store
+        .prepare_version(
+            PrepareRequest {
+                memory_id: id("m1"),
+                expected_current_version: Some(id("v1")),
+                new_version: version("v2", 2, Some("v1")),
+                idempotency_key: "sc12-prepare".into(),
+                request_digest: "sc12-prepare-digest".into(),
+                publication_id: "sc12-publication".into(),
+                generation: 2,
+            },
+            &[scope()],
+        )
+        .expect("prepare m1 v2");
+
+    store
+        .apply_authoritative_forget_fence(
+            &authoritative_fence("m1", 5, 9, 4, "sc12-reason"),
+            &[scope()],
+        )
+        .expect("apply fence to m1");
+
+    assert_eq!(
+        store
+            .read_current(&id("m1"), &[scope()])
+            .expect("read fenced current"),
+        None
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m1"), &[scope()])
+            .expect("read fenced memory"),
+        None
+    );
+
+    assert_eq!(
+        store.publish_prepared("sc12-publication", Some(id("v1")), &[scope()],),
+        Err(StorageError::Forgotten)
+    );
+
+    assert!(
+        store
+            .read_memory(&id("m2"), &[scope()])
+            .expect("read unrelated memory")
+            .is_some(),
+        "unrelated memory must remain readable"
+    );
+
+    assert_eq!(
+        store.apply_authoritative_forget_fence(
+            &authoritative_fence("m2", 4, 8, 3, "sc12-stale"),
+            &[scope()],
+        ),
+        Err(StorageError::StaleVersion)
+    );
+}
+
+#[test]
+fn sc_12_underscoped_fence_is_rejected() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    assert_eq!(
+        store.apply_authoritative_forget_fence(
+            &authoritative_fence("m1", 5, 9, 4, "sc12-underscoped"),
+            &[scope_other()],
+        ),
+        Err(StorageError::ScopeMismatch)
+    );
+
+    assert!(
+        store
+            .read_memory(&id("m1"), &[scope()])
+            .expect("read memory after rejected projection")
+            .is_some(),
+        "rejected underscoped projection must not hide the memory"
+    );
+
+    assert_eq!(
+        store
+            .canonical_authority_watermarks()
+            .expect("read watermarks"),
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 0,
+            max_i_permission_epoch: 0,
+        }
+    );
+}
+
+#[test]
+fn sc_13_stale_projection_cannot_roll_back_authority() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+
+    // Each projection target must be distinct when testing watermark regression:
+    // an existing target with different projection values returns IdempotencyConflict
+    // before the global watermark-regression check is reached.
+    store
+        .create_memory(memory_with_id("m1"), &[scope()])
+        .expect("create m1");
+
+    store
+        .create_memory(memory_with_id("m2"), &[scope()])
+        .expect("create m2");
+
+    store
+        .create_memory(memory_with_id("m3"), &[scope()])
+        .expect("create m3");
+
+    // First target establishes authority watermarks 5/4.
+    let m1_fence = authoritative_fence("m1", 5, 9, 4, "sc13-m1-reason");
+
+    let first = store
+        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
+        .expect("fence m1");
+
+    assert_eq!(
+        first,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 5,
+            max_i_permission_epoch: 4,
+        }
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m1"), &[scope()])
+            .expect("read fenced m1"),
+        None
+    );
+
+    // A different target advances authority to 6/5.
+    let m2_fence = authoritative_fence("m2", 6, 10, 5, "sc13-m2-reason");
+
+    let advanced = store
+        .apply_authoritative_forget_fence(&m2_fence, &[scope()])
+        .expect("advance authority using m2");
+
+    assert_eq!(
+        advanced,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 6,
+            max_i_permission_epoch: 5,
+        }
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m2"), &[scope()])
+            .expect("read fenced m2"),
+        None
+    );
+
+    // A third, previously unfenced target carrying the older authority
+    // values must be rejected as a stale projection.
+    let m3_stale_fence = authoritative_fence("m3", 5, 9, 4, "sc13-m3-stale-reason");
+
+    assert_eq!(
+        store.apply_authoritative_forget_fence(&m3_stale_fence, &[scope()]),
+        Err(StorageError::StaleVersion)
+    );
+
+    let after_rejection = store
+        .canonical_authority_watermarks()
+        .expect("read watermarks after stale rejection");
+
+    assert_eq!(
+        after_rejection,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 6,
+            max_i_permission_epoch: 5,
+        },
+        "rejected stale projection must not move authority backwards"
+    );
+
+    assert!(
+        store
+            .read_memory(&id("m3"), &[scope()])
+            .expect("read m3 after rejected projection")
+            .is_some(),
+        "rejected stale projection must not hide m3"
+    );
+
+    // An exact replay of the original m1 projection remains idempotent.
+    // It must not resurrect the already fenced memory.
+    let replay = store
+        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
+        .expect("replay original m1 projection");
+
+    assert_eq!(
+        replay,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 6,
+            max_i_permission_epoch: 5,
+        }
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m1"), &[scope()])
+            .expect("read m1 after replay"),
+        None,
+        "replaying an old identical projection must not resurrect m1"
+    );
+
+    // A different projection for an already-fenced target conflicts
+    // before the global stale-watermark check.
+    let m2_conflict = authoritative_fence("m2", 5, 9, 4, "sc13-other-digest");
+
+    assert_eq!(
+        store.apply_authoritative_forget_fence(&m2_conflict, &[scope()]),
+        Err(StorageError::IdempotencyConflict)
+    );
+
+    assert_eq!(
+        store
+            .canonical_authority_watermarks()
+            .expect("read final authority watermarks"),
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 6,
+            max_i_permission_epoch: 5,
+        }
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m1"), &[scope()])
+            .expect("final m1 read"),
+        None
+    );
+
+    assert_eq!(
+        store
+            .read_memory(&id("m2"), &[scope()])
+            .expect("final m2 read"),
+        None
+    );
+
+    assert!(store
+        .read_memory(&id("m3"), &[scope()])
+        .expect("final m3 read")
+        .is_some());
+}
+
+#[test]
+fn sc_14_storage_persists_caller_supplied_identity() {
+    let path = temp_db_path("sc14");
+
+    remove_db_files(&path);
+
+    let custom_memory_id = "sc14-caller-memory";
+    let custom_version_id = "sc14-caller-version";
+    let custom_digest = "sc14-caller-content-digest";
+
+    let mut store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
+
+    let mut custom_memory = memory_with_id(custom_memory_id);
+    custom_memory.memory_kind = "caller-defined-kind".into();
+
+    store
+        .create_memory(custom_memory, &[scope()])
+        .expect("create caller-identified memory");
+
+    let mut custom_version = version_for(custom_memory_id, custom_version_id, 1, None);
+
+    custom_version.content_digest = custom_digest.into();
+
+    let receipt = store
+        .commit_version(
+            CommitRequest {
+                memory_id: id(custom_memory_id),
+                expected_current_version: None,
+                new_version: custom_version,
+                idempotency_key: "sc14-caller-operation".into(),
+                request_digest: "sc14-request-digest".into(),
+            },
+            &[scope()],
+        )
+        .expect("commit caller-identified version");
+
+    assert_eq!(receipt.memory_id, id(custom_memory_id));
+    assert_eq!(receipt.resulting_version_id, id(custom_version_id));
+    assert_eq!(receipt.idempotency_key, "sc14-caller-operation");
+
+    // commit_sequence is the physical ordering value assigned by Storage.
+    assert_eq!(receipt.commit_sequence, CommitSequence(1));
+
+    drop(store);
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen file-backed store");
+
+    let restored = reopened
+        .read_version(&id(custom_memory_id), &id(custom_version_id), &[scope()])
+        .expect("read caller-supplied version")
+        .expect("caller-supplied version survives reopen");
+
+    assert_eq!(restored.memory_id, id(custom_memory_id));
+    assert_eq!(restored.memory_version_id, id(custom_version_id));
+    assert_eq!(restored.content_digest, custom_digest);
+
+    let current = reopened
+        .read_current(&id(custom_memory_id), &[scope()])
+        .expect("read current")
+        .expect("current version exists");
+
+    assert_eq!(current.memory_version_id, id(custom_version_id));
+
+    drop(reopened);
+    remove_db_files(&path);
+}
+
+#[test]
+#[ignore = "SC-18: no backup/replica/failover API or declared RPO/RTO profile exists in crates; unit-level WAL tests cannot establish production recovery"]
+fn sc_18_no_rpo_rto_profile_is_implemented() {
+    panic!("SC-18 evidence requires backup/replica/failover support that does not exist");
+}
