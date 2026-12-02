@@ -2,8 +2,8 @@
 //! root and usable from outside the crate.
 //!
 //! The baseline rebuild removed the old `export_surface` integration test along
-//! with `EpochDomain`/`EpochRegistryError`/`EpochAssessment`; this file keeps the
-//! v2 half of that guard against the rebuilt `PolicyDomain` surface.
+//! with the pre-rebuild epoch types; this file keeps the v2 half of that guard
+//! against the rebuilt `PolicyDomain` surface.
 
 use memory_domain::{IssuerId, OpaqueId};
 
