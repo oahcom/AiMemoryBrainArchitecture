@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "1d6b182a523ae4bcef66a958971936ad2d6112d9b4515307166a6bc578099cee"
+        value: "4078796ac4b77d8a76fa2c3d6a3d0093051fee7220e2158d6bf8a9a8903c991b"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "This document is a normative amendment converging the memory-compiler producer path onto BMCP 1.2.17; Owner approval not obtained; implementation not verified."
+      last_verification_note: "Owner E design-stage approval completed 2026-12-02 (normative contract approved; D transport OPEN); implementation remains Unverified."
     usage_status: "Active"
     modification_status: "Modified"
   authority:
@@ -438,7 +438,7 @@ The following cases define the minimum producer-side conformance suite for this 
 
 1. **No implementation claim.** This document does not claim that BMCP 1.2.17 is implemented in `memory-compiler`, D, or any other module. Its normative requirements are not evidence of code changes or executable conformance.
 
-2. **No Owner approval claim.** This document does not claim Owner approval, approval by D, or approval by the authority responsible for the canonical BMCP contract. Its lifecycle approval status remains Draft.
+2. **Design-stage approval boundary.** Owner E design-stage approval completed 2026-12-02 (normative contract approved; D transport remains OPEN and implementation remains Unverified).
 
 3. **No replacement of module 08 authority.** This document does not replace, supersede, amend by implication, or weaken the normative authority of module 08. Where module 08 owns an applicable authority or protocol decision, that authority remains controlling.
 

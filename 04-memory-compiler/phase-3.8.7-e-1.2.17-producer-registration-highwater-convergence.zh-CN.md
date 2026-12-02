@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "129d9ba5b097edcdab31b8f570528328c39a660064d52998124f386ef4c8d78f"
+        value: "5b578915b3c3a8088e3c0af32d897facd380899067266215ec385365edc26841"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "本文档是一项规范性修订，旨在使 memory-compiler 生产者路径收敛到 BMCP 1.2.17；尚未获得 Owner 批准；尚未验证实现。"
+      last_verification_note: "Owner E 设计阶段批准已于 2026-12-02 完成（规范契约已批准；D 传输保持 OPEN）；实现仍为 Unverified。"
     usage_status: "Active"
     modification_status: "Modified"
   authority:
@@ -438,7 +438,7 @@ MUST NOT 通过使用新创建的工作项身份重试，将已拒绝的注册�
 
 1. **不声明已实现。** 本文档不声称 BMCP 1.2.17 已在 `memory-compiler`、D 或任何其他模块中实现。其规范性要求不构成代码变更或可执行一致性的证据。
 
-2. **不声明已获得 Owner 批准。** 本文档不声称已获得 Owner、D 或负责规范 BMCP 契约的 authority 批准。其生命周期审批状态仍为 Draft。
+2. **设计阶段批准边界。** Owner E 设计阶段批准已于 2026-12-02 完成（仅批准规范契约；D 传输仍为 OPEN 且实现仍为 Unverified）。
 
 3. **不取代 module 08 的 authority。** 本文档不取代、不隐含 supersede、不通过暗示修订，也不削弱 module 08 的规范性 authority。对于 module 08 所拥有的适用 authority 或协议决策，仍以该 authority 为准。
 

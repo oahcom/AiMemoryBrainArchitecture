@@ -10,16 +10,17 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "f37ffd3356b14d61684004088b48dc191fd18be7d2903fa13fef146cc6a87944"
+        value: "046fe90ffa8e6f42ac505a17d7af189cba7eade0516f09b62a9cd445db34996a"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
-      evidence_reference: []
+      evidence_reference:
+        - "Owner G 设计阶段批准 2026-12-02（消费侧 BMCP 1.2.17 收敛已批准；实现仍为 Unverified）"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "Normative consumer-side amendment mapping BMCP 1.2.17 ForgetFence currentness obligations onto the build_context to ContextSnapshot path; no Owner approval was obtained and no implementation was verified."
+      last_verification_note: "Owner G 设计阶段批准已于 2026-12-02 完成；实现仍为 Unverified。"
     usage_status: "Active"
     modification_status: "Modified"
   authority:
@@ -38,7 +39,7 @@ document_metadata:
 |---|---|
 | 领域 | `memory-context` |
 | 角色 | `design-specification` |
-| 状态 | `Draft / Unverified / Non-Canonical` |
+| 状态 | `Approved (Design Only) / Unverified / Non-Canonical` |
 | Steward | 由 user principal 委派 |
 | 主题 | 通过 `build_context` 构建 `ContextSnapshot` 的消费侧 ForgetFence currentness 验证 |
 | 来源契约 | BMCP 1.2.17 |
@@ -468,7 +469,7 @@ D-specific currentness 字段适用于 D Owner snapshots。
 本文档仅限于 `build_context` 路径中的消费侧 currentness 判定。以下边界明确成立：
 
 1. 本文档不声称 BMCP 1.2.17 已经实现。本文档定义义务，不确立实现状态。
-2. 本文档不声称已获得 Owner approval。其状态仍为 Draft / Unverified / Non-Canonical。
+2. 本文档记录 Owner G 设计阶段批准（2026-12-02）；其实现仍为 Unverified 且为 Non-Canonical。
 3. 本文档不取代 08 protocol contract 的规范权威。
 4. 本文档不声称 runtime behaviour 已有测试覆盖。其闭合条件标识了落地所需的证据，但不声称这些证据已经存在。
 5. 本文档不是 coverage matrix。其义务与载体表是对选定要求的有限映射，而不是完整的 repository coverage assessment。

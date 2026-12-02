@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "f058d10681f5351ce031fdfb7a5af5b8ebc54700e75b0d2c71b86039ff910d85"
+        value: "da8512553f03a2cfff9cd5b6e44016b8a4f1ec69890978271c9ddf9527b8cd07"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
@@ -55,7 +55,7 @@ The existing documents identify themselves as Draft, Unverified, and Informative
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Draft / Unverified / Non-Canonical**. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Approved (Design Only) / Unverified / Non-Canonical** (Owner F/R 2026-12-02; §1.3 closure conditions & implementation remain pending/Unverified). Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -338,4 +338,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 
 | Date | Source | Change |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Draft; Unverified; Non-Canonical; no Owner approval or verified implementation claimed. |
+| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Approved (Design Only, Owner F/R 2026-12-02); Unverified; Non-Canonical; §1.3 closure conditions and implementation remain unverified. |
