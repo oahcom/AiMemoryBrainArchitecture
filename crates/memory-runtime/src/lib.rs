@@ -33,11 +33,22 @@ pub struct LifecycleEventCursor(pub u64);
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct ForgetFenceCursor(pub u64);
 
+/// Three-state knowledge of whether a derived index has a gap.
+///
+/// `Unknown` is deliberately distinct from `KnownNoGap`.
+/// This type has no `Default` or `From<bool>` implementation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GapState {
+    KnownNoGap,
+    KnownGap,
+    Unknown,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IndexWatermark {
     pub partition_id: String,
     pub applied_through: CanonicalCommitCursor,
-    pub has_gap: bool,
+    pub gap_state: GapState,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -88,6 +99,7 @@ pub enum RuntimeSuppressionError {
     EmptyPrincipal,
     EmptyTrustedScopes,
     IndexGap,
+    IndexGapUnknown,
     IndexStale,
     AuthorityIndeterminate,
     CursorRegression,
@@ -104,8 +116,14 @@ pub fn candidate_generation(
     if filter.trusted_scopes.is_empty() {
         return Err(RuntimeSuppressionError::EmptyTrustedScopes);
     }
-    if watermark.has_gap {
-        return Err(RuntimeSuppressionError::IndexGap);
+    match watermark.gap_state {
+        GapState::KnownNoGap => {}
+        GapState::KnownGap => {
+            return Err(RuntimeSuppressionError::IndexGap);
+        }
+        GapState::Unknown => {
+            return Err(RuntimeSuppressionError::IndexGapUnknown);
+        }
     }
     if watermark.applied_through < filter.required_cursor {
         return Err(RuntimeSuppressionError::IndexStale);
@@ -302,26 +320,23 @@ mod verified_suppression_pipeline_tests {
     }
 
     fn watermarks() -> Vec<DerivedIndexWatermark> {
-        vec![
-            DerivedIndexWatermark {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let persisted = [
+            IndexWatermark {
                 partition_id: FTS5_ID.to_owned(),
-                partition_kind: IndexPartitionKind::Fts5,
                 applied_through: CanonicalCommitCursor(100),
-                applied_fence_cursor: ForgetFenceCursor(20),
-                permission_epoch: PermissionEpoch::new(7),
-                verified_generation: VerifiedIndexGeneration(3),
-                has_gap: false,
+                gap_state: GapState::KnownNoGap,
             },
-            DerivedIndexWatermark {
+            IndexWatermark {
                 partition_id: VECTOR_ID.to_owned(),
-                partition_kind: IndexPartitionKind::Vector,
                 applied_through: CanonicalCommitCursor(100),
-                applied_fence_cursor: ForgetFenceCursor(20),
-                permission_epoch: PermissionEpoch::new(7),
-                verified_generation: VerifiedIndexGeneration(3),
-                has_gap: false,
+                gap_state: GapState::KnownNoGap,
             },
-        ]
+        ];
+
+        convert_persisted_watermarks(&persisted, &authority, &TestPartitionRegistry::new())
+            .expect("fixture watermarks convert")
     }
 
     fn candidate(memory_id: &str, cursor: u64) -> CandidateRecord {
@@ -440,7 +455,7 @@ mod verified_suppression_pipeline_tests {
         let watermark = IndexWatermark {
             partition_id: "legacy-index".to_owned(),
             applied_through: CanonicalCommitCursor(10),
-            has_gap: false,
+            gap_state: GapState::KnownNoGap,
         };
         let raw = vec![candidate("memory-live", 10)];
 
@@ -451,5 +466,18 @@ mod verified_suppression_pipeline_tests {
         let emitted = emit_results(checked, &checkpoint, &final_authority()).unwrap();
 
         assert_eq!(emitted, raw);
+
+        let unknown = IndexWatermark {
+            gap_state: GapState::Unknown,
+            ..watermark
+        };
+        assert_eq!(
+            candidate_generation(&filter, &unknown, &raw),
+            Err(RuntimeSuppressionError::IndexGapUnknown)
+        );
+        assert_ne!(
+            candidate_generation(&filter, &unknown, &raw),
+            Err(RuntimeSuppressionError::IndexGap)
+        );
     }
 }

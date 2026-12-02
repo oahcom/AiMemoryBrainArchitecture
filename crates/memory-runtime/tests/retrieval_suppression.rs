@@ -23,7 +23,11 @@ fn watermark(gap: bool, cursor: u64) -> IndexWatermark {
     IndexWatermark {
         partition_id: "partition-1".into(),
         applied_through: CanonicalCommitCursor(cursor),
-        has_gap: gap,
+        gap_state: if gap {
+            GapState::KnownGap
+        } else {
+            GapState::KnownNoGap
+        },
     }
 }
 

@@ -178,8 +178,8 @@ mod tests {
 
     use crate::{
         evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state},
-        DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,
-        VerifiedIndexGeneration, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
+        IndexPartitionKind, TrustedPartitionRegistry, VerifiedIndexGeneration, VerifiedReadContext,
+        VerifiedReadError, VerifiedReadRequest,
     };
 
     use memory_authorization::forget_fence::FenceOperation;
@@ -563,26 +563,7 @@ mod tests {
         let result = VerifiedReadContext::verify_with_partitions(
             &request,
             &authority,
-            &[
-                DerivedIndexWatermark {
-                    partition_id: "fts".to_owned(),
-                    partition_kind: IndexPartitionKind::Fts5,
-                    applied_through: CanonicalCommitCursor(COMMIT),
-                    applied_fence_cursor: ForgetFenceCursor(FENCE),
-                    permission_epoch: PermissionEpoch::new(EPOCH),
-                    verified_generation: VerifiedIndexGeneration(1),
-                    has_gap: false,
-                },
-                DerivedIndexWatermark {
-                    partition_id: "vector".to_owned(),
-                    partition_kind: IndexPartitionKind::Vector,
-                    applied_through: CanonicalCommitCursor(COMMIT),
-                    applied_fence_cursor: ForgetFenceCursor(FENCE),
-                    permission_epoch: PermissionEpoch::new(EPOCH),
-                    verified_generation: VerifiedIndexGeneration(1),
-                    has_gap: false,
-                },
-            ],
+            &[],
             ("fts", "vector"),
             &EmptyRegistry,
         );

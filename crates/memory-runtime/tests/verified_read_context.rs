@@ -1,7 +1,8 @@
 use memory_runtime::{
     apply_suppression_checkpoint, candidate_generation, CandidateRecord, CanonicalCommitCursor,
-    ForgetFenceCursor, IndexWatermark, PermissionEpoch, ResolvedPrincipal, RetrievalScopeFilter,
-    RuntimeSuppressionError, SuppressionAuthorityState, SuppressionCheckpoint,
+    ForgetFenceCursor, GapState, IndexWatermark, PermissionEpoch, ResolvedPrincipal,
+    RetrievalScopeFilter, RuntimeSuppressionError, SuppressionAuthorityState,
+    SuppressionCheckpoint,
 };
 use std::collections::BTreeSet;
 
@@ -39,7 +40,7 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
     let watermark = IndexWatermark {
         partition_id: "fts5-primary".to_owned(),
         applied_through: CanonicalCommitCursor(10),
-        has_gap: false,
+        gap_state: GapState::KnownNoGap,
     };
     let candidates = vec![
         candidate("memory:read", 10),
@@ -71,7 +72,7 @@ fn public_candidate_generation_fails_closed_on_index_gap() {
     let watermark = IndexWatermark {
         partition_id: "fts5-primary".to_owned(),
         applied_through: CanonicalCommitCursor(10),
-        has_gap: true,
+        gap_state: GapState::KnownGap,
     };
 
     assert_eq!(
