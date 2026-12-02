@@ -221,8 +221,13 @@ fn t2_reclaims_canary_across_db_wal_and_shm() {
         "T2 left {outcome:?}; zero canary hits is the only passing value"
     );
     assert!(
-        outcome.erased_documents > 0,
-        "nothing was erased: {outcome:?}"
+        outcome.erased_documents == 0,
+        "T1 already erased the FTS documents; T2 must report no new erasures: {outcome:?}"
+    );
+    assert_eq!(
+        fx.store.fts5_indexed_match_count("CANARY").unwrap(),
+        0,
+        "the index still answers for a token of the forgotten payload"
     );
     eprintln!(
         "t2_canary_hits={} erased_documents={}",

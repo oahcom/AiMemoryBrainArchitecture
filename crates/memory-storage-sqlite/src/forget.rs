@@ -90,7 +90,7 @@ impl SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let tx = self.begin_write()?;
+        let mut tx = self.begin_write()?;
 
         let (scope_json, memory_json): (String, String) = tx
             .connection()
@@ -161,6 +161,15 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         Self::invalidate_vector_index(tx.connection(), memory_id.as_str())?;
+
+        // Same transaction: logical index erasure + payload tombstone. Physical
+        // reclaim (checkpoint/VACUUM) stays in T2.
+        crate::fts5::erase_and_reindex_in_tx(
+            &mut tx,
+            &SqliteDAuthority,
+            std::slice::from_ref(memory_id),
+        )?;
+        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
 
         tx.connection()
             .execute(
@@ -443,19 +452,28 @@ impl SqliteMemoryStorage {
         Ok(())
     }
 
-    /// Strips payload from the storage projection so T2 has nothing left to
-    /// leave behind. Rows and foreign keys stay intact; only content goes.
-    fn tombstone_payload(&mut self, memory_id: &OpaqueId) -> Result<(), StorageError> {
-        let tx = self.begin_write()?;
+    /// Strips payload from the storage projection so nothing readable is left
+    /// behind. Rows and foreign keys stay intact; only content goes.
+    ///
+    /// Runs on the caller's transaction connection — never a second connection.
+    /// `version_id: None` tombstones every version of the memory.
+    pub(crate) fn tombstone_payload_in_tx(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+        version_id: Option<&OpaqueId>,
+    ) -> Result<(), StorageError> {
+        let version = version_id.map(OpaqueId::as_str);
 
         let versions: Vec<(String, String)> = {
-            let mut stmt = tx
-                .connection()
-                .prepare("SELECT version_id, version_json FROM versions WHERE memory_id = ?1")
+            let mut stmt = connection
+                .prepare(
+                    "SELECT version_id, version_json FROM versions
+                     WHERE memory_id = ?1 AND (?2 IS NULL OR version_id = ?2)",
+                )
                 .map_err(|_| StorageError::TransactionUnavailable)?;
 
             let rows = stmt
-                .query_map(params![memory_id.as_str()], |row| {
+                .query_map(params![memory_id.as_str(), version], |row| {
                     Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
                 })
                 .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -474,7 +492,7 @@ impl SqliteMemoryStorage {
             version.change_reason.clear();
             let tombstoned = Self::encode(&version)?;
 
-            tx.connection()
+            connection
                 .execute(
                     "UPDATE versions SET version_json = ?1 WHERE version_id = ?2",
                     params![tombstoned, version_id],
@@ -482,13 +500,15 @@ impl SqliteMemoryStorage {
                 .map_err(|_| StorageError::TransactionUnavailable)?;
         }
 
-        tx.connection()
-            .execute(
-                "DELETE FROM vector_documents WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-            )
-            .ok();
+        Self::invalidate_vector_index(connection, memory_id.as_str())?;
 
+        Ok(())
+    }
+
+    /// Opens its own transaction for callers that have none (T2).
+    fn tombstone_payload(&mut self, memory_id: &OpaqueId) -> Result<(), StorageError> {
+        let tx = self.begin_write()?;
+        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
         tx.commit()
     }
 }

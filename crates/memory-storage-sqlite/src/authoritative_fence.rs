@@ -255,6 +255,12 @@ impl super::SqliteMemoryStorage {
                 params![memory_json, fence.memory_id.as_str()],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, None)?;
+            Self::tombstone_payload_in_tx(&tx, &fence.memory_id, None)?;
+        } else {
+            crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;
+            Self::tombstone_payload_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;
         }
 
         tx.commit()

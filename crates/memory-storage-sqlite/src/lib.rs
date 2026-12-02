@@ -9,9 +9,11 @@ pub mod fts5;
 pub mod uow;
 pub mod vector_index;
 
+#[cfg(test)]
+mod forget_wiring_tests;
+
 use memory_domain::{
-    scope_set_contains_all, scopes_intersect, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
-    ScopeRef,
+    scope_set_contains_all, scopes_intersect, Memory, MemoryVersion, OpaqueId, ScopeRef,
 };
 use memory_storage::{
     ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
@@ -1069,6 +1071,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         reason_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<i64, StorageError> {
+        /* origin/main implementation retained for audit; the T1 kernel below is authoritative.
         Self::validate_scope_set(scope)?;
 
         if reason_digest.is_empty() {
@@ -1144,6 +1147,10 @@ impl MemoryStorage for SqliteMemoryStorage {
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(sequence)
+        */
+        // Single T1 kernel: fence + projection + index erasure + payload
+        // tombstone + cleanup-task enqueue in one transaction.
+        self.forget_t1(memory_id, reason_digest, scope)
     }
 
     fn forget_version(
@@ -1237,6 +1244,11 @@ impl MemoryStorage for SqliteMemoryStorage {
             ],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        // Same transaction, version scope only: a version fence must not erase
+        // its siblings' index entries or payloads.
+        crate::fts5::erase_documents_in_tx(&tx, memory_id, Some(version_id))?;
+        Self::tombstone_payload_in_tx(&tx, memory_id, Some(version_id))?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
