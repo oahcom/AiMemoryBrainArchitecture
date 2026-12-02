@@ -3,11 +3,13 @@
 //! ```compile_fail
 //! use memory_runtime::{ForgetFenceCursor, PermissionEpoch};
 //! let fence = ForgetFenceCursor(7);
-//! let epoch = PermissionEpoch(7);
+//! let epoch = PermissionEpoch::new(7);
 //! assert_eq!(fence, epoch);
 //! ```
 
 use std::collections::BTreeSet;
+
+pub use memory_authorization::PermissionEpoch;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct CanonicalCommitCursor(pub u64);
@@ -17,8 +19,6 @@ pub struct AggregateRevision(pub u64);
 pub struct LifecycleEventCursor(pub u64);
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct ForgetFenceCursor(pub u64);
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct PermissionEpoch(pub u64);
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IndexWatermark {
@@ -277,7 +277,7 @@ mod verified_suppression_pipeline_tests {
         VerifiedReadRequest::new(
             ResolvedPrincipal::new("alice", "tenant-a").unwrap(),
             BTreeSet::from(["memory:read".to_owned()]),
-            PermissionEpoch(7),
+            PermissionEpoch::new(7),
             ForgetFenceCursor(20),
             CanonicalCommitCursor(100),
             VerifiedIndexGeneration(3),
@@ -291,7 +291,7 @@ mod verified_suppression_pipeline_tests {
                 partition_kind: IndexPartitionKind::Fts5,
                 applied_through: CanonicalCommitCursor(100),
                 applied_fence_cursor: ForgetFenceCursor(20),
-                permission_epoch: PermissionEpoch(7),
+                permission_epoch: PermissionEpoch::new(7),
                 verified_generation: VerifiedIndexGeneration(3),
                 has_gap: false,
             },
@@ -300,7 +300,7 @@ mod verified_suppression_pipeline_tests {
                 partition_kind: IndexPartitionKind::Vector,
                 applied_through: CanonicalCommitCursor(100),
                 applied_fence_cursor: ForgetFenceCursor(20),
-                permission_epoch: PermissionEpoch(7),
+                permission_epoch: PermissionEpoch::new(7),
                 verified_generation: VerifiedIndexGeneration(3),
                 has_gap: false,
             },
@@ -314,7 +314,7 @@ mod verified_suppression_pipeline_tests {
             scope_id: "memory:read".to_owned(),
             canonical_cursor: CanonicalCommitCursor(cursor),
             forget_fence_cursor: Some(ForgetFenceCursor(20)),
-            permission_epoch: PermissionEpoch(7),
+            permission_epoch: PermissionEpoch::new(7),
         }
     }
 
@@ -322,7 +322,7 @@ mod verified_suppression_pipeline_tests {
         SuppressionAuthorityState::Current {
             active_fence_cursor: ForgetFenceCursor(20),
             fenced_memory_ids: vec!["memory-deleted".to_owned()],
-            current_permission_epoch: PermissionEpoch(7),
+            current_permission_epoch: PermissionEpoch::new(7),
         }
     }
 

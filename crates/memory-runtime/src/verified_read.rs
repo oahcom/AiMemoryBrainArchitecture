@@ -146,7 +146,7 @@ pub enum AuthorityProviderError {
 ///         tenant_id: "tenant-a".into(),
 ///     }),
 ///     scopes: Some(BTreeSet::from(["memory:read".to_owned()])),
-///     permission_epoch: Some(PermissionEpoch(1)),
+///     permission_epoch: Some(PermissionEpoch::new(1)),
 ///     fence_cursor: Some(ForgetFenceCursor(1)),
 ///     commit_cursor: Some(CanonicalCommitCursor(1)),
 ///     index_generation: Some(VerifiedIndexGeneration(1)),
@@ -743,7 +743,7 @@ mod tests {
         VerifiedReadRequest::new(
             principal,
             scopes(&["memory:read"]),
-            PermissionEpoch(permission_epoch),
+            PermissionEpoch::new(permission_epoch),
             ForgetFenceCursor(fence_cursor),
             CanonicalCommitCursor(commit_cursor),
             VerifiedIndexGeneration(generation),
@@ -796,7 +796,7 @@ mod tests {
             partition_kind: kind,
             applied_through: CanonicalCommitCursor(commit_cursor),
             applied_fence_cursor: ForgetFenceCursor(fence_cursor),
-            permission_epoch: PermissionEpoch(permission_epoch),
+            permission_epoch: PermissionEpoch::new(permission_epoch),
             verified_generation: VerifiedIndexGeneration(generation),
             has_gap,
         }
@@ -806,7 +806,7 @@ mod tests {
         vec![
             watermark(
                 IndexPartitionKind::Fts5,
-                request.permission_epoch.0,
+                request.permission_epoch.value(),
                 request.fence_cursor.0,
                 request.commit_cursor.0,
                 request.index_generation.0,
@@ -814,7 +814,7 @@ mod tests {
             ),
             watermark(
                 IndexPartitionKind::Vector,
-                request.permission_epoch.0,
+                request.permission_epoch.value(),
                 request.fence_cursor.0,
                 request.commit_cursor.0,
                 request.index_generation.0,
@@ -851,7 +851,7 @@ mod tests {
             scope_id: scope_id.to_owned(),
             canonical_cursor: CanonicalCommitCursor(canonical_cursor),
             forget_fence_cursor: fence_cursor.map(ForgetFenceCursor),
-            permission_epoch: PermissionEpoch(permission_epoch),
+            permission_epoch: PermissionEpoch::new(permission_epoch),
         }
     }
 
@@ -970,7 +970,7 @@ mod tests {
         let current = request(principal("alice", "tenant-a"), 4, 10, 20, 3);
 
         let mut changed_stamp = stamp_for(&current);
-        changed_stamp.permission_epoch = Some(PermissionEpoch(5));
+        changed_stamp.permission_epoch = Some(PermissionEpoch::new(5));
         let changed_authority = authority_from_stamp(&current, changed_stamp).unwrap();
 
         assert_eq!(
@@ -981,7 +981,7 @@ mod tests {
         let next_epoch = request(principal("alice", "tenant-a"), 5, 10, 20, 3);
         let mut stale_indexes = watermarks(&next_epoch);
         for watermark in &mut stale_indexes {
-            watermark.permission_epoch = PermissionEpoch(4);
+            watermark.permission_epoch = PermissionEpoch::new(4);
         }
 
         assert_eq!(
@@ -1060,7 +1060,7 @@ mod tests {
         );
 
         let mut stamp = stamp_for(&base);
-        stamp.permission_epoch = Some(PermissionEpoch(3));
+        stamp.permission_epoch = Some(PermissionEpoch::new(3));
         assert_eq!(
             verify(
                 &base,

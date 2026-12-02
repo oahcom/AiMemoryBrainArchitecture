@@ -1428,6 +1428,44 @@ class HistoricalClaimTests(unittest.TestCase):
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn("pull request #41 still holds it", output)
 
+    def test_modifying_existing_manifest_without_index_edit_checks_open_claim(self):
+        self.fixture.write(
+            f"{self.ITEM}/{self.AID}/manifest.yaml",
+            manifest(self.AID),
+        )
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row())
+        self.base = self.fixture.commit("base owns the id")
+        self.fixture.claim(
+            self.AID,
+            record_for(
+                self.AID,
+                claim={"pull_request_number": 41},
+            ),
+        )
+
+        self.fixture.write(
+            f"{self.ITEM}/{self.AID}/manifest.yaml",
+            manifest(self.AID) + "note: updated\n",
+        )
+        head = self.fixture.commit("modify existing manifest without INDEX edit")
+
+        code, output = self.check(
+            head,
+            pull_request=42,
+            pr_states={41: "OPEN"},
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("pull request #41 still holds it", output)
+
+        code, output = self.check(
+            head,
+            pull_request=42,
+            pr_states={41: "MERGED"},
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+
     def test_this_pull_request_cannot_reclaim_a_base_owned_id(self):
         head = self.base_owns_the_id({"pull_request_number": 42})
         code, output = self.check(head, pull_request=42, pr_states={42: "OPEN"})

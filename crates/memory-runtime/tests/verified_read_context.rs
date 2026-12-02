@@ -12,7 +12,7 @@ fn candidate(scope_id: &str, cursor: u64) -> CandidateRecord {
         scope_id: scope_id.to_owned(),
         canonical_cursor: CanonicalCommitCursor(cursor),
         forget_fence_cursor: Some(ForgetFenceCursor(7)),
-        permission_epoch: PermissionEpoch(2),
+        permission_epoch: PermissionEpoch::new(2),
     }
 }
 
@@ -106,7 +106,7 @@ fn public_suppression_api_rejects_fence_cursor_regression() {
     let authority = SuppressionAuthorityState::Current {
         active_fence_cursor: ForgetFenceCursor(7),
         fenced_memory_ids: Vec::new(),
-        current_permission_epoch: PermissionEpoch(2),
+        current_permission_epoch: PermissionEpoch::new(2),
     };
 
     assert_eq!(
