@@ -32,6 +32,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+mod e2e_vs_01;
+
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
 
@@ -445,6 +447,7 @@ fn run() -> Result<(), String> {
     // Dispatch production CLI verbs without shifting claim-carrier line anchors.
     match args.next().as_deref() {
         Some("compile") => run_compile(args),
+        Some("e2e-vs-01") => e2e_vs_01::run(args),
         Some("forget") => run_forget(args),
         Some("forget-authoritative") => run_forget_authoritative(args),
         Some("restore-authoritative") => run_restore_authoritative(args),
@@ -1409,7 +1412,8 @@ fn usage() -> String {
         "         --recall-limit      maximum FTS5 hits (default: 32).\n",
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
-        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]"
+        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
+        "usage: brain e2e-vs-01 [--max-rendered-bytes <n>] [--fixture <path>]\n       --fixture overrides the embedded slice fixture, for failure-path diagnosis only"
     )
     .to_owned()
 }

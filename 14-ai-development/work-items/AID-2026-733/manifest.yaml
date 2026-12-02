@@ -1,0 +1,101 @@
+work_item_id: AID-2026-733
+title: "Land the E2E-VS-01 brain-cli command implementation and its CLI tests on main"
+class: FEATURE/CRATES
+risk: R2
+risk_rationale: "Adds a command implementation and its tests to brain-cli on top of the four E2E-VS-01 tests main already carries. The command writes only to per-run temporary paths, changes no schema, workflow, required context or governance baseline, and its blast radius is the brain-cli crate plus one work-item carrier."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-733/prompt-v1.md"
+prompt_sha256: "bfaf648bdde75d9183b86b06e3fa71233a65f42e30b327a537fb6ae5979730f0"
+prompt_file_blob_sha: "d3d04b9f2b92aca1e12442970570d2695de05371"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Re-raise the E2E-VS-01 work as the focused pull request that the PR #2135 closing comment asked for: main carries the vertical-slice test file but not the command it exercises, so add the command, the dispatch arm and the CLI-level tests, and pin the emitted hop vocabulary so an unimplemented renderer, injector or fallback cannot be passed off as end-to-end capability."
+  in_scope:
+    - "Add crates/brain-cli/src/e2e_vs_01.rs, the five-hop vertical-slice command."
+    - "Add the e2e-vs-01 dispatch arm, module declaration and usage lines in crates/brain-cli/src/main.rs."
+    - "Add the five CLI-level tests for the command to crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs."
+    - "Pin the emitted hop vocabulary with an exact set-and-order assertion."
+    - "Register this work item, its prompt snapshot, its session evidence and its INDEX row."
+  out_of_scope:
+    - "Rewriting, re-adding or re-asserting the four E2E-VS-01 tests that already exist on main."
+    - "Any renderer, injector or fallback implementation or stub; none exists in crates/."
+    - "Committing Cargo.lock; the stale working-copy delta belongs to the old base."
+    - "Carrying the AID-2026-713 carrier, which records a different buildability-fix session."
+    - "Changing CI configuration, required contexts, branch protection or any governance baseline."
+    - "Claiming CI success, independent review, Owner acceptance or merge."
+  contract:
+    - "git diff origin/main -- crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs is additive apart from the std::process import widening; no pre-existing test body changes."
+    - "The command emits exactly domain, store, compiler, context, cli, result in that order, and the hop-set test fails if any other name appears."
+    - "--max-rendered-bytes compares against the rendered_bytes the compiler recorded for the snapshot it actually wrote, and the boundary test passes at that value and fails closed one byte below it."
+    - "Every failure path exits non-zero and emits no result hop."
+
+evidence:
+  - type: test_execution
+    description: "On the candidate head, cargo test -p brain-cli --test e2e_vs_01_vertical_slice reported 10 passed, 0 failed, 0 ignored; cargo fmt --all -- --check exited 0; cargo clippy -p brain-cli --all-targets -- -D warnings exited 0."
+    verification_status: VERIFIED
+  - type: source_inspection
+    description: "git cat-file -e origin/main:crates/brain-cli/src/e2e_vs_01.rs exits 128 while origin/main:crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs resolves with 4 tests and no #[ignore], so the command implementation is the part main lacks."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-733/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-733/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-733/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/brain-cli/src/e2e_vs_01.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-733/prompt-v1.md"
+    executed_prompt_sha256: "bfaf648bdde75d9183b86b06e3fa71233a65f42e30b327a537fb6ae5979730f0"
+    executed_prompt_bytes: 2553
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-733/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Lands the e2e-vs-01 command that main was missing: domain validation, store commit and read-back, compiler stage disposition read from the compiler's own sidecar, context snapshot budget gate, file-backed delivery read-back, and a result record that carries the compiler's disposition so ok:true stays distinguishable from published. Adds five CLI-level tests and one hop-vocabulary test on top of the four tests main already carries."
+  files_changed:
+    - "crates/brain-cli/src/e2e_vs_01.rs"
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+  tests:
+    - "cargo test -p brain-cli --test e2e_vs_01_vertical_slice: 10 passed, 0 failed, 0 ignored."
+    - "cargo fmt --all -- --check: exit 0."
+    - "cargo clippy -p brain-cli --all-targets -- -D warnings: exit 0."
+    - "cargo test --workspace --no-fail-fast: recorded in the session evidence; see pull request."
+    - "NOT_RECORDED: GitHub CI and required-context results."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; subagent session under operator coordination; session identifier NOT_RECORDED"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

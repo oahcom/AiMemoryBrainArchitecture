@@ -20,11 +20,12 @@ use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
     SqliteMemoryStorage,
 };
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::PathBuf,
-    process::Command,
+    process::{Command, Output},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -632,4 +633,187 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
             let _ = std::fs::remove_file(std::path::PathBuf::from(sidecar));
         }
     }
+}
+
+fn e2e_vs_01_command(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_brain"))
+        .arg("e2e-vs-01")
+        .args(args)
+        .output()
+        .expect("failed to run brain e2e-vs-01")
+}
+
+fn e2e_vs_01_run(budget: usize) -> Output {
+    let budget = budget.to_string();
+    e2e_vs_01_command(&["--max-rendered-bytes", budget.as_str()])
+}
+
+fn e2e_vs_01_records(output: &Output) -> Vec<Value> {
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("invalid JSON hop record"))
+        .collect()
+}
+
+fn e2e_vs_01_hops(output: &Output) -> Vec<String> {
+    e2e_vs_01_records(output)
+        .iter()
+        .map(|record| {
+            record["hop"]
+                .as_str()
+                .expect("hop record carries a hop name")
+                .to_owned()
+        })
+        .collect()
+}
+
+/// The complete hop vocabulary this slice claims, in emission order.
+///
+/// `renderer`, `injector` and `fallback` have no implementation anywhere in
+/// `crates/`, so they are absent here and the result hop never reports them.
+/// Wiring one of them into the command must widen this list first, which turns
+/// the test below red instead of silently widening what the slice claims.
+const E2E_VS_01_HOPS: [&str; 6] = ["domain", "store", "compiler", "context", "cli", "result"];
+
+#[test]
+fn e2e_vs_01_hop_set_is_exactly_the_declared_slice() {
+    let output = e2e_vs_01_run(65_536);
+    assert!(
+        output.status.success(),
+        "stdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let hops = e2e_vs_01_hops(&output);
+    assert_eq!(hops, E2E_VS_01_HOPS, "hop order drifted from the claim");
+
+    let mut emitted = hops.clone();
+    emitted.sort();
+    emitted.dedup();
+    let mut declared: Vec<String> = E2E_VS_01_HOPS.iter().map(|hop| (*hop).to_owned()).collect();
+    declared.sort();
+    assert_eq!(emitted, declared, "emitted hop set is not the declared set");
+    assert_eq!(
+        hops.len(),
+        declared.len(),
+        "no hop may be emitted twice: {hops:?}"
+    );
+}
+
+#[test]
+fn e2e_vs_01_reports_all_successful_hops() {
+    let output = e2e_vs_01_run(65_536);
+    assert!(
+        output.status.success(),
+        "stdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let rows = e2e_vs_01_records(&output);
+    assert_eq!(rows.len(), 6, "{rows:?}");
+    assert_eq!(
+        e2e_vs_01_hops(&output),
+        ["domain", "store", "compiler", "context", "cli", "result"]
+    );
+    assert_eq!(rows[0]["event_id"], "event-demo-001");
+    assert_eq!(rows[1]["memory_version_id"], "memory-version-demo-001");
+    assert_eq!(rows[2]["disposition"], "blocked");
+    assert_eq!(rows[3]["context_version"], 1);
+    assert_eq!(rows[3]["entries"], 1);
+    assert!(rows[3]["rendered_bytes"].as_u64().unwrap() > 0);
+    assert_eq!(rows[4]["delivery"], "applied");
+    assert_eq!(rows[5]["ok"], true);
+    assert_eq!(
+        rows[5]["publication"], "blocked",
+        "`ok:true` must stay distinguishable from a published disposition"
+    );
+}
+
+#[test]
+fn e2e_vs_01_budget_failure_never_emits_success() {
+    let output = e2e_vs_01_run(1);
+    assert!(!output.status.success(), "command unexpectedly succeeded");
+    assert_eq!(e2e_vs_01_hops(&output), ["domain", "store", "compiler"]);
+    assert!(!e2e_vs_01_records(&output)
+        .iter()
+        .any(|record| record["ok"] == true));
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("brain: hop context: rendered byte budget exceeded"));
+}
+
+#[test]
+fn e2e_vs_01_budget_boundary_is_exact() {
+    let baseline = e2e_vs_01_run(65_536);
+    assert!(
+        baseline.status.success(),
+        "stderr:\n{}",
+        String::from_utf8_lossy(&baseline.stderr)
+    );
+    let rendered = e2e_vs_01_records(&baseline)[3]["rendered_bytes"]
+        .as_u64()
+        .expect("context hop reports rendered_bytes") as usize;
+    assert!(rendered > 1, "fixture renders {rendered} bytes");
+
+    let exact = e2e_vs_01_run(rendered);
+    assert!(
+        exact.status.success(),
+        "a budget exactly equal to the rendered bytes must pass; stderr:\n{}",
+        String::from_utf8_lossy(&exact.stderr)
+    );
+    assert_eq!(e2e_vs_01_records(&exact).len(), 6);
+
+    let short = e2e_vs_01_run(rendered - 1);
+    assert!(!short.status.success(), "one byte short must fail closed");
+    assert_eq!(e2e_vs_01_hops(&short), ["domain", "store", "compiler"]);
+    assert!(String::from_utf8_lossy(&short.stderr)
+        .contains("brain: hop context: rendered byte budget exceeded"));
+}
+
+#[test]
+fn e2e_vs_01_zero_budget_is_rejected_before_any_hop() {
+    let output = e2e_vs_01_run(0);
+    assert!(!output.status.success(), "a zero budget must be rejected");
+    assert!(
+        output.stdout.is_empty(),
+        "no hop record may be emitted; stdout:\n{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("--max-rendered-bytes must be greater than zero"));
+}
+
+#[test]
+fn e2e_vs_01_rejects_an_invalid_fixture_before_the_store_hop() {
+    let path = temp_path("vs01-bad-fixture");
+    let dir = path.with_extension("dir");
+    fs::create_dir_all(&dir).expect("create fixture directory");
+    let fixture_path = dir.join("event.json");
+
+    let mut fixture: Value = serde_json::from_str(include_str!("../fixtures/event.json"))
+        .expect("embedded fixture is valid JSON");
+    fixture["event"]["event_kind"] = Value::String(String::new());
+    fs::write(
+        &fixture_path,
+        serde_json::to_vec(&fixture).expect("serialize broken fixture"),
+    )
+    .expect("write broken fixture");
+
+    let output = e2e_vs_01_command(&["--fixture", fixture_path.to_str().expect("fixture path")]);
+    let _ = fs::remove_dir_all(&dir);
+
+    assert!(
+        !output.status.success(),
+        "a fixture that fails domain validation must fail the slice"
+    );
+    let hops = e2e_vs_01_hops(&output);
+    assert!(
+        !hops.iter().any(|hop| hop == "store"),
+        "the store hop must not run on an invalid fixture; hops were {hops:?}"
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("brain: hop domain:"),
+        "stderr:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
