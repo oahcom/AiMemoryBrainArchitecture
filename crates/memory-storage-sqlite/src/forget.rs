@@ -1,0 +1,541 @@
+//! Two-stage Forget plus the default retrieval mode.
+//!
+//! T1 ??one `ActiveWriteTx`: D fence + storage projection + index
+//!      invalidation + durable cleanup task enqueue, then COMMIT. No
+//!      `VACUUM`, no index `rebuild`, no `wal_checkpoint`. T1 is the fast
+//!      path: visibility changes here, reclaim happens later.
+//!
+//! T2 ??separate, opt-in entry point: tombstone the payload, delete the FTS5
+//!      rows, `PRAGMA secure_delete=ON`, `VACUUM`,
+//!      `wal_checkpoint(TRUNCATE)`, then byte-level canary verification over
+//!      `<db>`, `<db>-wal` and `<db>-shm`.
+//!
+//! Retrieval default is a bounded, fail-closed lexical fallback (NT-05).
+//! FTS5 is never the default: callers must pass [`RetrievalMode::Fts5`].
+
+use std::path::{Path, PathBuf};
+
+use crate::authoritative_fence::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
+use crate::authority::{DAuthorityPort, SqliteDAuthority};
+use crate::fts5::{Fts5SearchCompleteness, Fts5SearchHit, Fts5SearchRequest, Fts5SearchResponse};
+use crate::SqliteMemoryStorage;
+use memory_domain::{MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
+use memory_storage::StorageError;
+use rusqlite::{params, Connection, OptionalExtension};
+
+/// Upper bound for the default lexical fallback. Without it a wide query can
+/// scan the whole `versions` table.
+pub const LEXICAL_FALLBACK_MAX_LIMIT: usize = 50;
+
+/// Which retrieval implementation a caller wants.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum RetrievalMode {
+    /// Default. Bounded substring scan, fail-closed.
+    #[default]
+    LexicalFallback,
+    /// Explicit opt-in only.
+    Fts5,
+}
+
+/// Durable T1 output consumed by T2.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ForgetCleanupTask {
+    pub memory_id: String,
+    pub fence_sequence: i64,
+    pub state: String,
+}
+
+/// What T2 actually achieved.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ForgetT2Outcome {
+    pub erased_documents: usize,
+    /// Occurrences of the canary across `<db>`, `<db>-wal` and `<db>-shm`.
+    /// Zero is the only passing value.
+    pub canary_hits: usize,
+}
+
+impl SqliteMemoryStorage {
+    pub fn init_forget_cleanup_schema(conn: &Connection) -> Result<(), StorageError> {
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS forget_cleanup_tasks (
+                 memory_id TEXT PRIMARY KEY NOT NULL,
+                 fence_sequence INTEGER NOT NULL CHECK(fence_sequence > 0),
+                 requested_at TEXT NOT NULL,
+                 state TEXT NOT NULL CHECK(state IN ('pending','done'))
+             );",
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    /// T1: advance D authority, project the legacy storage fence, invalidate
+    /// indexes, and enqueue durable cleanup work in one write transaction.
+    ///
+    /// D authority values are derived exclusively from D authority state.
+    /// The legacy fence sequence is used only by legacy projection tables
+    /// and must never be promoted into a D authority value.
+    ///
+    /// Fails closed when canonical D authority watermarks are unavailable.
+    /// No changes become visible unless the entire transaction commits.
+    ///
+    /// Deliberately performs no physical reclaim work.
+    pub fn forget_t1(
+        &mut self,
+        memory_id: &OpaqueId,
+        reason_digest: &str,
+        scope: &[ScopeRef],
+    ) -> Result<i64, StorageError> {
+        Self::validate_scope_set(scope)?;
+
+        if reason_digest.is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let mut tx = self.begin_write()?;
+
+        let (scope_json, memory_json): (String, String) = tx
+            .connection()
+            .query_row(
+                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?
+            .ok_or(StorageError::NotFoundOrNotVisible)?;
+
+        Self::scope_allowed(&scope_json, scope)?;
+
+        if let Some(sequence) = tx
+            .connection()
+            .query_row(
+                "SELECT fence_sequence FROM canonical_forget_fences
+                 WHERE target_kind = 'Memory' AND target_id = ?1",
+                params![memory_id.as_str()],
+                |row| row.get::<_, i64>(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?
+        {
+            tx.commit()?;
+            return Ok(sequence);
+        }
+
+        // Legacy sequence: exclusively for legacy projection tables.
+        let sequence = Self::next_fence_sequence(tx.connection())?;
+
+        // Read D authority independently of the legacy fence sequence.
+        // Missing canonical watermarks are an error; never fall back to
+        // legacy storage values.
+        let current = Self::read_watermarks(tx.connection())?;
+
+        let d_commit_cursor = SqliteDAuthority
+            .read_canonical_commit_cursor(tx.connection())?
+            .checked_add(1)
+            .ok_or(StorageError::InvalidSchema)?;
+
+        let d_fence_generation = current
+            .max_d_fence_generation
+            .checked_add(1)
+            .ok_or(StorageError::InvalidSchema)?;
+
+        let i_permission_epoch = current.max_i_permission_epoch.max(1);
+
+        let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
+        memory.lifecycle_state = MemoryLifecycle::Forgotten;
+        let updated_memory_json = Self::encode(&memory)?;
+
+        tx.connection()
+            .execute(
+                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
+                params![updated_memory_json, memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        tx.connection()
+            .execute(
+                "INSERT INTO canonical_forget_fences
+                    (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+                 VALUES ('Memory', ?1, ?2, ?3, ?4)",
+                params![
+                    memory_id.as_str(),
+                    sequence,
+                    reason_digest,
+                    Self::recorded_at()
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        // D authority values originate exclusively from D authority reads.
+        // The legacy sequence never enters this fence.
+        let fence = AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: memory_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation,
+            d_commit_cursor,
+            i_permission_epoch,
+            reason_digest: reason_digest.to_owned(),
+        };
+
+        SqliteDAuthority.advance_fence(&mut tx, &fence)?;
+
+        Self::invalidate_vector_index(tx.connection(), memory_id.as_str())?;
+
+        tx.connection()
+            .execute(
+                "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
+                 VALUES (?1, ?2, ?3, 'pending')
+                 ON CONFLICT(memory_id) DO UPDATE SET
+                     fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
+                     requested_at = excluded.requested_at,
+                     state = CASE
+                         WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
+                         ELSE 'pending'
+                     END",
+                params![memory_id.as_str(), sequence, Self::recorded_at()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        tx.commit()?;
+        Ok(sequence)
+    }
+
+    /// T2: physical reclaim. Requires a prior T1 for the same memory.
+    ///
+    /// `canary` is the exact byte string that must not survive anywhere in the
+    /// database files. Pass the forgotten claim text.
+    pub fn forget_t2(
+        &mut self,
+        memory_id: &OpaqueId,
+        canary: &[u8],
+    ) -> Result<ForgetT2Outcome, StorageError> {
+        let fenced: bool = self
+            .connection
+            .query_row(
+                "SELECT EXISTS(
+                     SELECT 1 FROM canonical_forget_fences
+                     WHERE target_kind = 'Memory' AND target_id = ?1
+                 )",
+                params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if !fenced {
+            return Err(StorageError::InvalidReference);
+        }
+
+        // Order matters: scrub the index while the content rows still exist so
+        // FTS5 gets a proper 'delete' per document, then drop the payload, then
+        // truncate the WAL. secure_delete is on for every step so no freed cell
+        // keeps its old bytes.
+        //
+        // FTS5 exposes no table-level `secure-delete` switch in this SQLite
+        // build (`INSERT ... VALUES('secure-delete=1')` fails with a SQL logic
+        // error). The shadow tables are ordinary tables, so `PRAGMA
+        // secure_delete` is what zeroes them; the `'rebuild'` inside
+        // `erase_and_reindex` then rewrites the segment index from the emptied
+        // content table.
+        self.connection
+            .execute_batch("PRAGMA secure_delete = ON;")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let erased_documents = self.erase_and_reindex(std::slice::from_ref(memory_id))?;
+
+        self.tombstone_payload(memory_id)?;
+
+        self.connection
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        self.connection
+            .execute(
+                "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let canary_hits = self.canary_hits(canary)?;
+
+        Ok(ForgetT2Outcome {
+            erased_documents,
+            canary_hits,
+        })
+    }
+
+    /// Lists cleanup work still owed by T2.
+    pub fn pending_forget_cleanup(&self) -> Result<Vec<ForgetCleanupTask>, StorageError> {
+        let mut stmt = self
+            .connection
+            .prepare(
+                "SELECT memory_id, fence_sequence, state
+                 FROM forget_cleanup_tasks
+                 WHERE state = 'pending'
+                 ORDER BY requested_at",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let rows = stmt
+            .query_map([], |row| {
+                Ok(ForgetCleanupTask {
+                    memory_id: row.get(0)?,
+                    fence_sequence: row.get(1)?,
+                    state: row.get(2)?,
+                })
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    /// Bytes of `canary` found across the database and its WAL/SHM sidecars.
+    /// `in_memory()` databases have no files and report zero.
+    pub fn canary_hits(&self, canary: &[u8]) -> Result<usize, StorageError> {
+        if canary.is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let Some(path) = self.db_path.as_deref() else {
+            return Ok(0);
+        };
+
+        let mut hits = 0usize;
+        for candidate in [
+            path.to_path_buf(),
+            sidecar(path, "-wal"),
+            sidecar(path, "-shm"),
+        ] {
+            match std::fs::read(&candidate) {
+                Ok(bytes) => hits += count_occurrences(&bytes, canary),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(StorageError::TransactionUnavailable),
+            }
+        }
+
+        Ok(hits)
+    }
+
+    /// Default retrieval entry point. Bounded, fail-closed.
+    pub fn retrieve(
+        &self,
+        mode: RetrievalMode,
+        request: &Fts5SearchRequest,
+        scope: &[ScopeRef],
+    ) -> Result<Fts5SearchResponse, StorageError> {
+        match mode {
+            RetrievalMode::Fts5 => self.search_fts5(request, scope),
+            RetrievalMode::LexicalFallback => Ok(self.lexical_fallback(request, scope)),
+        }
+    }
+
+    /// NT-05 fallback: substring scan over stored claim JSON.
+    ///
+    /// Bounded by [`LEXICAL_FALLBACK_MAX_LIMIT`] and fail-closed: any error or
+    /// malformed scope set yields an empty `Partial` response rather than an
+    /// unfiltered one.
+    fn lexical_fallback(
+        &self,
+        request: &Fts5SearchRequest,
+        scope: &[ScopeRef],
+    ) -> Fts5SearchResponse {
+        let empty = Fts5SearchResponse {
+            hits: Vec::new(),
+            completeness: Fts5SearchCompleteness::Partial,
+        };
+
+        if Self::validate_scope_set(scope).is_err() {
+            return empty;
+        }
+
+        let term = request.query.trim();
+        if term.is_empty() {
+            return empty;
+        }
+
+        let limit = request.limit.clamp(1, LEXICAL_FALLBACK_MAX_LIMIT) as i64;
+        let pattern = format!("%{}%", escape_like(term));
+
+        let Ok(mut stmt) = self.connection.prepare(
+            "SELECT v.memory_id, v.version_id, v.version_json, v.scope_json, m.memory_json
+             FROM versions v
+             JOIN memories m ON m.memory_id = v.memory_id
+             WHERE v.version_json LIKE ?1 ESCAPE '\\'
+               AND NOT EXISTS (
+                   SELECT 1 FROM canonical_forget_fences cf
+                   WHERE (cf.target_kind = 'Memory' AND cf.target_id = v.memory_id)
+                      OR (cf.target_kind = 'Version' AND cf.target_id = v.version_id)
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM authoritative_canonical_fences af
+                   WHERE (af.target_kind = 'Memory' AND af.target_id = v.memory_id)
+                      OR (af.target_kind = 'Version' AND af.target_id = v.version_id)
+               )
+             ORDER BY v.commit_sequence
+             LIMIT ?2",
+        ) else {
+            return empty;
+        };
+
+        let Ok(rows) = stmt.query_map(params![pattern, limit], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        }) else {
+            return empty;
+        };
+
+        let mut hits = Vec::new();
+        for row in rows {
+            let Ok((memory_id, version_id, version_json, scope_json, memory_json)) = row else {
+                return empty;
+            };
+
+            let Ok(memory) = Self::decode::<memory_domain::Memory>(&memory_json) else {
+                return empty;
+            };
+            if memory.lifecycle_state == MemoryLifecycle::Forgotten {
+                continue;
+            }
+            if Self::scope_allowed(&scope_json, scope).is_err() {
+                continue;
+            }
+            if Self::decode::<MemoryVersion>(&version_json).is_err() {
+                return empty;
+            }
+
+            hits.push(Fts5SearchHit {
+                memory_id,
+                version_id,
+                content_text: version_json,
+            });
+
+            if hits.len() >= limit as usize {
+                break;
+            }
+        }
+
+        Fts5SearchResponse {
+            hits,
+            completeness: Fts5SearchCompleteness::Partial,
+        }
+    }
+
+    /// Drops vector rows for `memory_id` when the vector index shares this
+    /// database. No-op on databases that never created `vector_documents`.
+    fn invalidate_vector_index(
+        connection: &Connection,
+        memory_id: &str,
+    ) -> Result<(), StorageError> {
+        let present: bool = connection
+            .query_row(
+                "SELECT EXISTS(
+                     SELECT 1 FROM sqlite_master
+                     WHERE type = 'table' AND name = 'vector_documents'
+                 )",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if !present {
+            return Ok(());
+        }
+
+        connection
+            .execute(
+                "DELETE FROM vector_documents WHERE memory_id = ?1",
+                params![memory_id],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
+    }
+
+    /// Strips payload from the storage projection so T2 has nothing left to
+    /// leave behind. Rows and foreign keys stay intact; only content goes.
+    fn tombstone_payload(&mut self, memory_id: &OpaqueId) -> Result<(), StorageError> {
+        let tx = self.begin_write()?;
+
+        let versions: Vec<(String, String)> = {
+            let mut stmt = tx
+                .connection()
+                .prepare("SELECT version_id, version_json FROM versions WHERE memory_id = ?1")
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let rows = stmt
+                .query_map(params![memory_id.as_str()], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            rows.collect::<Result<Vec<_>, _>>()
+                .map_err(|_| StorageError::TransactionUnavailable)?
+        };
+
+        for (version_id, version_json) in versions {
+            let mut version = Self::decode::<MemoryVersion>(&version_json)?;
+            version.claims.clear();
+            version.entity_refs.clear();
+            version.relation_refs.clear();
+            version.source_refs.clear();
+            version.provenance_refs.clear();
+            version.change_reason.clear();
+            let tombstoned = Self::encode(&version)?;
+
+            tx.connection()
+                .execute(
+                    "UPDATE versions SET version_json = ?1 WHERE version_id = ?2",
+                    params![tombstoned, version_id],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+
+        tx.connection()
+            .execute(
+                "DELETE FROM vector_documents WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+            )
+            .ok();
+
+        tx.commit()
+    }
+}
+
+fn sidecar(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+fn escape_like(term: &str) -> String {
+    let mut escaped = String::with_capacity(term.len());
+    for ch in term.chars() {
+        if matches!(ch, '%' | '_' | '\\') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    escaped
+}
+
+fn count_occurrences(haystack: &[u8], needle: &[u8]) -> usize {
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return 0;
+    }
+
+    haystack
+        .windows(needle.len())
+        .filter(|window| *window == needle)
+        .count()
+}

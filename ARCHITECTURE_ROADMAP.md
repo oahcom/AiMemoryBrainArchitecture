@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Decided
-      approver: "account owner (OWNER DECIDED)"
+      approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-01"
       approved_version: "2026-12-01"
       approval_scope:

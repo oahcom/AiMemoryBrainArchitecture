@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Bind GOV-DOC-001's PR-body input to this job's Check Run output.summary."""
+"""Bind GOV-DOC-001's PR-body input to this job's Check Run output.summary.
+
+`capture` calls no API at all: it reads the values the workflow resolved from
+the event payload (PR_NUMBER, PR_BODY, HEAD_SHA) or the trusted local
+merge-group resolver. Only `finalize` talks to GitHub, and those calls are the
+binding itself (Check Runs, workflow jobs, the summary PATCH): quota exhaustion
+there is reported as a retryable transport failure, distinctly from a real
+binding defect.
+"""
 
 from __future__ import annotations
 
@@ -16,6 +24,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import github_api
+
 MARKER = "AI-GATE-INPUT-SHA256:"
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
@@ -25,16 +35,31 @@ CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
 VERIFY_ATTEMPTS = 6
 VERIFY_DELAY_SECONDS = 2.0
 
-# Retry transient GitHub API authorization/rate-limit responses.
-# Three retries means at most four requests, with delays of 1, 2, and 4 seconds.
+# Retry transient GitHub API authorization/rate-limit responses through the
+# shared transport in github_api, so this gate and the required-context drift
+# checker cannot drift apart: three retries with 1s/4s/16s backoff, then a
+# failure that names quota exhaustion instead of looking like a real defect.
 HTTP_RETRY_STATUSES = frozenset({403, 429})
-HTTP_MAX_RETRIES = 3
-HTTP_RETRY_BASE_SECONDS = 1.0
+HTTP_MAX_RETRIES = len(github_api.BACKOFF_SECONDS)
 HTTP_DIAGNOSTIC_BODY_BYTES = 512
+
+PR_BODY_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      body
+    }
+  }
+}
+"""
 
 
 class BindingError(Exception):
     """Raised when the gate input cannot be bound to its Check Run."""
+
+
+class RateLimitExhausted(BindingError):
+    """Raised when quota exhaustion, not a real binding defect, stopped the bind."""
 
 
 class BodyChanged(BindingError):
@@ -258,16 +283,82 @@ class GitHubAPI:
             + json.dumps(rate_headers, sort_keys=True)
         )
 
+    def _send(
+        self,
+        request: urllib.request.Request,
+        method: str,
+        path: str,
+    ) -> tuple[dict[str, Any], dict[str, str]]:
+        """Send one request under the shared retry policy."""
+
+        def attempt() -> tuple[dict[str, Any], dict[str, str]]:
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    raw = response.read()
+                    result = json.loads(raw.decode("utf-8")) if raw else {}
+                    if not isinstance(result, dict):
+                        raise BindingError(
+                            "GitHub API returned a non-object response"
+                        )
+                    return result, dict(response.headers.items())
+
+            except urllib.error.HTTPError as exc:
+                # The diagnostic keeps the status, the bounded body and the
+                # rate-limit headers, so a quota failure is never mistaken for
+                # a real binding defect.
+                raise github_api.ApiError(
+                    self._http_error_diagnostic(exc),
+                    status=exc.code,
+                ) from exc
+
+            except (urllib.error.URLError, TimeoutError) as exc:
+                raise github_api.TransportError(
+                    f"GitHub API {method} {path} failed: {exc}"
+                ) from exc
+
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise github_api.TransportError(
+                    f"GitHub API {method} {path} returned invalid JSON"
+                ) from exc
+
+        def retryable(exc: BaseException) -> bool:
+            return getattr(exc, "status", None) in HTTP_RETRY_STATUSES
+
+        def log_retry(exc: Exception, delay: float) -> None:
+            print(
+                "::warning::GitHub API "
+                f"{method} {path} returned HTTP {getattr(exc, 'status', '?')}; "
+                f"retry after {delay:g}s; {exc}",
+                file=sys.stderr,
+            )
+
+        try:
+            return github_api.with_retries(
+                attempt,
+                sleep=time.sleep,
+                retryable=retryable,
+                on_retry=log_retry,
+            )
+        except github_api.RateLimitError as exc:
+            raise RateLimitExhausted(
+                f"quota exhausted, not a binding defect: {exc}"
+            ) from exc
+        except github_api.ApiError as exc:
+            raise BindingError(
+                f"GitHub API {method} {path} failed: {exc}"
+            ) from exc
+        except github_api.TransportError as exc:
+            raise BindingError(str(exc)) from exc
+
     def request(
         self,
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
     ) -> tuple[dict[str, Any], dict[str, str]]:
-        url = self.api_url + path
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
-            url,
+            self.api_url + path,
             data=data,
             method=method,
             headers={
@@ -277,52 +368,7 @@ class GitHubAPI:
                 **({"Content-Type": "application/json"} if data is not None else {}),
             },
         )
-
-        for attempt in range(HTTP_MAX_RETRIES + 1):
-            try:
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    raw = response.read()
-                    result = json.loads(raw.decode("utf-8")) if raw else {}
-                    if not isinstance(result, dict):
-                        raise BindingError("GitHub API returned a non-object response")
-                    return result, dict(response.headers.items())
-
-            except urllib.error.HTTPError as exc:
-                diagnostic = self._http_error_diagnostic(exc)
-                if exc.code in HTTP_RETRY_STATUSES and attempt < HTTP_MAX_RETRIES:
-                    delay = HTTP_RETRY_BASE_SECONDS * (2 ** attempt)
-                    print(
-                        "::warning::GitHub API "
-                        f"{method} {path} returned HTTP {exc.code}; "
-                        f"retry {attempt + 1}/{HTTP_MAX_RETRIES} "
-                        f"after {delay:g}s; {diagnostic}",
-                        file=sys.stderr,
-                    )
-                    time.sleep(delay)
-                    continue
-
-                raise BindingError(
-                    f"GitHub API {method} {path} failed: {diagnostic}"
-                    + (
-                        f"; exhausted {HTTP_MAX_RETRIES} retries"
-                        if exc.code in HTTP_RETRY_STATUSES
-                        else ""
-                    )
-                ) from exc
-
-            except (urllib.error.URLError, TimeoutError) as exc:
-                raise BindingError(
-                    f"GitHub API {method} {path} failed: {exc}"
-                ) from exc
-
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                raise BindingError(
-                    f"GitHub API {method} {path} returned invalid JSON"
-                ) from exc
-
-        raise BindingError(
-            f"GitHub API {method} {path} failed after retry loop"
-        )
+        return self._send(request, method, path)
 
     def find_current_check_run(
         self,
@@ -432,7 +478,60 @@ class GitHubAPI:
             },
         )
 
+    def _pull_body_graphql(self, pull_number: int) -> str:
+        owner, _, name = self.repository.partition("/")
+        request = urllib.request.Request(
+            self.api_url + github_api.GRAPHQL_PATH,
+            data=json.dumps(
+                {
+                    "query": PR_BODY_QUERY,
+                    "variables": {
+                        "owner": owner,
+                        "name": name,
+                        "number": pull_number,
+                    },
+                }
+            ).encode("utf-8"),
+            method="POST",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + self.token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+            },
+        )
+        result, _ = self._send(request, "POST", github_api.GRAPHQL_PATH)
+        if result.get("errors"):
+            raise BindingError(f"GraphQL returned errors: {result['errors']}")
+        data = result.get("data")
+        repository = data.get("repository") if isinstance(data, dict) else None
+        pull = (
+            repository.get("pullRequest")
+            if isinstance(repository, dict)
+            else None
+        )
+        if not isinstance(pull, dict):
+            raise BindingError("GraphQL response carries no pullRequest")
+        body = pull.get("body")
+        if body is None:
+            return ""
+        if not isinstance(body, str):
+            raise BindingError("GraphQL pullRequest.body is not a string")
+        return body
+
     def get_pull_body(self, pull_number: int) -> str:
+        """Read the live PR body: GraphQL first, REST only as the fallback."""
+        try:
+            return self._pull_body_graphql(pull_number)
+        except RateLimitExhausted:
+            raise
+        except BindingError as graphql_error:
+            print(
+                "::warning::GraphQL PR body read failed; falling back to REST: "
+                f"{graphql_error}",
+                file=sys.stderr,
+            )
+
         result, _ = self.request(
             "GET",
             f"/repos/{self.repository}/pulls/{pull_number}",
@@ -653,6 +752,13 @@ def main() -> int:
     except BodyChanged as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 3
+    except RateLimitExhausted as exc:
+        print(
+            "::error::GOV-DOC-001 input binding failed: QUOTA EXHAUSTED "
+            f"(retryable transport failure, not a binding defect): {exc}",
+            file=sys.stderr,
+        )
+        return 2
     except Exception as exc:
         print(f"::error::GOV-DOC-001 input binding failed: {exc}", file=sys.stderr)
         return 2

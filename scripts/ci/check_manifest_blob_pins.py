@@ -1959,23 +1959,25 @@ def verify_reference_modes(
         path = pin.path or ""
 
         if pin.algorithm != "git":
-            incomplete += 1
+            mismatch += 1
             evidence = (
                 "historical reference_mode requires a Git blob SHA-1 pin"
             )
             problems.append(
-                f"INCOMPLETE {pin.field} algorithm={pin.algorithm!r}: "
+                "HISTORICAL_REFERENCE_ALGORITHM_INVALID "
+                f"manifest={quoted(pin.manifest)} "
+                f"field={quoted(pin.field)} "
+                f"path={quoted(pin.path or '')} "
+                f"algorithm={quoted(str(pin.algorithm))}: "
                 "historical reference_mode requires git"
             )
-            problems.append(
-                f"INCOMPLETE {pin.field} path={pin.path}: "
-                f"{evidence}"
-            )
+            if mismatch_identities is not None:
+                mismatch_identities.add(pin.value_identity)
 
             if findings is not None:
                 add_finding(
                     findings,
-                    "INCOMPLETE",
+                    "HISTORICAL_REFERENCE_ALGORITHM_INVALID",
                     pin.manifest,
                     pin.field,
                     pin.path or "<not-declared>",
@@ -1985,24 +1987,26 @@ def verify_reference_modes(
             continue
 
         if not HEX40.fullmatch(declared):
-            incomplete += 1
+            mismatch += 1
             evidence = (
                 f"invalid historical Git blob declaration "
                 f"{pin.declared!r}"
             )
             problems.append(
-                f"INCOMPLETE {pin.field} path={pin.path}: "
-                f"{evidence}"
+                "HISTORICAL_GIT_BLOB_DECLARATION_INVALID "
+                f"manifest={quoted(pin.manifest)} "
+                f"field={quoted(pin.field)} "
+                f"path={quoted(pin.path or '')} "
+                f"declared={quoted(declared)}: "
+                "historical reference_mode requires a 40-hex Git blob SHA-1"
             )
-            problems.append(
-                f"INCOMPLETE {pin.field} algorithm=git "
-                f"declared={declared!r}: invalid Git object ID"
-            )
+            if mismatch_identities is not None:
+                mismatch_identities.add(pin.value_identity)
 
             if findings is not None:
                 add_finding(
                     findings,
-                    "INCOMPLETE",
+                    "HISTORICAL_GIT_BLOB_DECLARATION_INVALID",
                     pin.manifest,
                     pin.field,
                     pin.path or "<not-declared>",

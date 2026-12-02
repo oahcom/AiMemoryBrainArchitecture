@@ -6,7 +6,9 @@
 pub mod payload;
 pub use payload::{PayloadEventStoreExt, StoredEvent};
 
+mod admission_ledger;
 mod admission_schema;
+pub use admission_ledger::{AdmissionWriteTx, SqliteAdmissionLedger};
 pub use admission_schema::initialize_admission_schema;
 
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};

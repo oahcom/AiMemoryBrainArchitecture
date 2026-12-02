@@ -1,0 +1,147 @@
+work_item_id: AID-2026-978
+title: "Repair four CI plumbing defects: quota-exhausted drift and GOV-DOC-001 binding failures, the missing main-push documentation gate, and the truncated rust-workspace-test push filter"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change adds retries and one read-only GraphQL fallback to a checker, adds one workflow trigger and three
+  path patterns, and adds its own work-item record. It removes no gate, weakens no condition, changes no job
+  name, touches no Rust source and no baseline file. The worst case of a defect here is a spurious red on main
+  push, not a missing gate.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "2f793f475813827785bf2efae529f2f222d3ec98"
+prompt_file: "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
+prompt_sha256: "59cb395fb1ba61d90049bd2559afd28ac726d3222c059e1b15257e5d032b138f"
+prompt_file_blob_sha: "5bdf090fa628168bf7dd642c466ee9b3f66d5bc1"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the required-context drift checker survive installation-level quota exhaustion, make the
+    GOV-DOC-001 input binder distinguish quota exhaustion from a real binding defect, make the
+    GOV-DOC-001 structural check run on main push, and close the three push-path blind spots in the
+    rust-workspace-test filter, without changing any gate's strength.
+  in_scope:
+    - "scripts/ci/github_api.py"
+    - "scripts/ci/check_required_context_drift.py"
+    - "scripts/ci/test_check_required_context_drift.py"
+    - "scripts/ci/bind_gov_doc_001_input.py"
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - ".github/workflows/rust-phase1.yml"
+    - "14-ai-development/work-items/AID-2026-978/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** and any Rust source or test."
+    - "scripts/ci/baselines/** and any required-context baseline entry."
+    - "Any other workflow's triggers, job names, conditions or required contexts."
+    - "scripts/ci/config/main-required-contexts.json and the PR-GOVERNANCE-001 declaration block."
+    - "Any pull request other than lane-ci/plumbing."
+  contract:
+    - "One shared transport module owns the 1s/4s/16s retry schedule and the rate-limit predicate."
+    - "INCOMPLETE requires the retries, the branch-summary fallback and the GraphQL fallback to all fail."
+    - "The input binder reports quota exhaustion as a retryable transport failure, not as a binding defect."
+    - "bilingual-docs.yml gains a main-push trigger and keeps its job name and step conditions."
+    - "rust-phase1.yml only gains path entries; no existing entry is removed."
+
+evidence:
+  - type: local_test
+    description: "Reproduced the pre-fix drift defect: the origin/main copy of the checker against a mock API that answers 403 'API rate limit exceeded for installation' twice and then succeeds prints 'Protection endpoint and branch-summary fallback both failed' and exits 2."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Same mock against the repaired checker: source=protection, REQUIRED CONTEXT DRIFT: PASS, exit 0 after the 1s+4s backoff."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/test_check_required_context_drift.py: Ran 45 tests, OK, exit 0 (41 pre-existing plus 4 new retry/GraphQL cases)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/test_bind_gov_doc_001_input.py: Ran 28 tests, OK, exit 0 (25 pre-existing plus 3 new quota, GraphQL-first and REST-fallback cases)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "yaml.safe_load over bilingual-docs.yml and rust-phase1.yml: exit 0, no exception."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo metadata --no-deps lists 15 workspace members including brain-bench, which lives at benchmarks/brain-bench, outside crates/."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-978/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-978/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/github_api.py"
+    relationship: implementation
+  - path: "scripts/ci/check_required_context_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_required_context_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/bind_gov_doc_001_input.py"
+    relationship: implementation
+  - path: "scripts/ci/test_bind_gov_doc_001_input.py"
+    relationship: implementation
+  - path: ".github/workflows/bilingual-docs.yml"
+    relationship: implementation
+  - path: ".github/workflows/rust-phase1.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "94e016e2-5e76-4ec9-83a1-acc16054b62e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
+    executed_prompt_sha256: "59cb395fb1ba61d90049bd2559afd28ac726d3222c059e1b15257e5d032b138f"
+    executed_prompt_bytes: 5983
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-978/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds a shared transport module (1s/4s/16s retry schedule, rate-limit predicate, GraphQL entry
+    point), a read-only GraphQL fallback that reads repository.branchProtectionRules, a
+    GraphQL-first live PR-body read in the GOV-DOC-001 input binder, a quota-versus-defect
+    distinction in that binder's failure output, seven regression tests, a main-push trigger for the
+    bilingual documentation workflow, and three push-path patterns for rust-workspace-test.
+    Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/ci/github_api.py"
+    - "scripts/ci/check_required_context_drift.py"
+    - "scripts/ci/test_check_required_context_drift.py"
+    - "scripts/ci/bind_gov_doc_001_input.py"
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - ".github/workflows/bilingual-docs.yml"
+    - ".github/workflows/rust-phase1.yml"
+    - "14-ai-development/work-items/AID-2026-978/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-978/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: mock 403 x2 then success, pre-fix exit 2 INCOMPLETE, post-fix exit 0 PASS source=protection."
+    - "PASS: test_check_required_context_drift.py 45 tests OK."
+    - "PASS: test_bind_gov_doc_001_input.py 28 tests OK."
+    - "PASS: bilingual-docs.yml and rust-phase1.yml parse as YAML."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

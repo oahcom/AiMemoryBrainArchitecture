@@ -258,7 +258,9 @@ class GitHubAPI:
         output = found[0].get("output")
         if not isinstance(output, dict):
             raise BindingError("Check Run output is invalid")
-        summary = output.get("summary", "")
+        summary = output.get("summary")
+        if summary is None:
+            summary = ""
         if not isinstance(summary, str):
             raise BindingError("Check Run output.summary is not a string")
         return check_id, summary
@@ -280,6 +282,8 @@ class GitHubAPI:
             summary = payload["output"]["summary"]
         except (TypeError, KeyError) as exc:
             raise BindingError("Check Run response has no output.summary") from exc
+        if summary is None:
+            summary = ""
         if not isinstance(summary, str):
             raise BindingError("Check Run output.summary is not a string")
         return summary

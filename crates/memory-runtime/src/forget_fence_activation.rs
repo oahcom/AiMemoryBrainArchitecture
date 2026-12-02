@@ -1,33 +1,6 @@
 //! Lines: 199
 //! Fail-closed activation gate for owner-issued ForgetFence currentness.
-use std::fmt;
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ForgetFenceGeneration(String);
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct GenerationFormatError;
-
-impl ForgetFenceGeneration {
-    pub fn new(value: impl Into<String>) -> Result<Self, GenerationFormatError> {
-        let value = value.into();
-        if value.is_empty()
-            || (value.len() > 1 && value.starts_with('0'))
-            || !value.bytes().all(|byte| byte.is_ascii_digit())
-        {
-            return Err(GenerationFormatError);
-        }
-        Ok(Self(value))
-    }
-}
-
-impl fmt::Display for GenerationFormatError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("generation must be a canonical unsigned decimal string")
-    }
-}
-
-impl std::error::Error for GenerationFormatError {}
+use memory_domain::ForgetFenceGeneration;
 
 /// Immutable identity and owner-issued generation of one ForgetFence binding.
 #[derive(Clone, Debug, Eq, PartialEq)]

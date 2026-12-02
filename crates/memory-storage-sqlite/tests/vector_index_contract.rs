@@ -2,8 +2,10 @@ use rusqlite::Connection;
 use std::path::PathBuf;
 
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
+use memory_storage_sqlite::authority::SqliteDAuthority;
 use memory_storage_sqlite::vector_index::{
-    SqliteVectorIndex, VectorDocument, VectorIndexError, VectorSearchQuery, VectorWatermark,
+    SqliteVectorIndex, VectorDocument, VectorIndexError, VectorSearchHit, VectorSearchQuery,
+    VectorWatermark,
 };
 
 fn unique_db_path(label: &str) -> PathBuf {
@@ -83,33 +85,134 @@ fn remove_db_files(path: &PathBuf) {
     let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
 }
 
+// Every write goes through the caller-owned `ActiveWriteTx`; the index opens no
+// transaction of its own. Fence verdicts come from `DAuthorityPort`, which
+// reads the D authority projection on the connection handed to it.
+
+fn ensure_authority_table(index: &SqliteVectorIndex) {
+    index
+        .connection()
+        .execute_batch(
+            "CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (
+                 target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')),
+                 target_id TEXT NOT NULL,
+                 d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
+                 d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                 i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                 reason_digest TEXT NOT NULL,
+                 recorded_at TEXT NOT NULL,
+                 PRIMARY KEY (target_kind, target_id)
+             );
+             CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (
+                 singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                 max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0),
+                 max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)
+             );
+             INSERT OR IGNORE INTO canonical_authority_watermarks
+                 (singleton, max_d_fence_generation, max_i_permission_epoch)
+                 VALUES (1, 3, 7);",
+        )
+        .expect("create authoritative fence schema");
+}
+
+fn set_authority_generation(index: &SqliteVectorIndex, generation: u64) {
+    ensure_authority_table(index);
+
+    let generation = i64::try_from(generation).expect("generation fits SQLite integer");
+
+    index
+        .connection()
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = ?1
+             WHERE singleton = 1",
+            [generation],
+        )
+        .expect("advance authoritative fence generation");
+}
+
+fn record_fence(index: &SqliteVectorIndex, memory_id: &str) {
+    ensure_authority_table(index);
+
+    index
+        .connection()
+        .execute(
+            "INSERT INTO authoritative_canonical_fences (
+                 target_kind, target_id, d_fence_generation, d_commit_cursor,
+                 i_permission_epoch, reason_digest, recorded_at
+             ) VALUES ('Memory', ?1, 1, 1, 1, 'test-reason-digest', CURRENT_TIMESTAMP)",
+            [memory_id],
+        )
+        .expect("record authoritative fence");
+}
+
+fn set_watermark(
+    index: &mut SqliteVectorIndex,
+    watermark: VectorWatermark,
+) -> Result<(), VectorIndexError> {
+    ensure_authority_table(index);
+    let mut tx = index.begin_write()?;
+    SqliteVectorIndex::set_watermark(&mut tx, watermark)?;
+    tx.commit()
+        .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))
+}
+
+fn upsert(
+    index: &mut SqliteVectorIndex,
+    partition: &str,
+    doc: &VectorDocument,
+) -> Result<(), VectorIndexError> {
+    ensure_authority_table(index);
+    let mut tx = index.begin_write()?;
+    SqliteVectorIndex::upsert_document(&mut tx, partition, doc, &SqliteDAuthority)?;
+    tx.commit()
+        .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))
+}
+
+fn search(
+    index: &SqliteVectorIndex,
+    query: &VectorSearchQuery,
+) -> Result<Vec<VectorSearchHit>, VectorIndexError> {
+    ensure_authority_table(index);
+    index.search(query, &SqliteDAuthority)
+}
+
+fn verify_and_clear_gap(
+    index: &mut SqliteVectorIndex,
+    recovered: VectorWatermark,
+) -> Result<(), VectorIndexError> {
+    ensure_authority_table(index);
+    let mut tx = index.begin_write()?;
+    SqliteVectorIndex::verify_and_clear_gap(&mut tx, recovered, &SqliteDAuthority)?;
+    tx.commit()
+        .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))
+}
+
 #[test]
 fn vector_index_scope_filtering_precedes_limit() {
     let mut index = SqliteVectorIndex::in_memory().unwrap();
-    index.set_watermark(watermark()).unwrap();
+    set_watermark(&mut index, watermark()).unwrap();
 
-    index
-        .upsert_document(
-            "partition-a",
-            &document("outside-1", vec![scope("tenant-b")], vec![1.0, 0.0], 10),
-        )
-        .unwrap();
-    index
-        .upsert_document(
-            "partition-a",
-            &document("outside-2", vec![scope("tenant-c")], vec![0.99, 0.01], 11),
-        )
-        .unwrap();
-    index
-        .upsert_document(
-            "partition-a",
-            &document("inside", vec![scope("tenant-a")], vec![0.8, 0.2], 12),
-        )
-        .unwrap();
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("outside-1", vec![scope("tenant-b")], vec![1.0, 0.0], 10),
+    )
+    .unwrap();
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("outside-2", vec![scope("tenant-c")], vec![0.99, 0.01], 11),
+    )
+    .unwrap();
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("inside", vec![scope("tenant-a")], vec![0.8, 0.2], 12),
+    )
+    .unwrap();
 
-    let hits = index
-        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 1))
-        .unwrap();
+    let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 1)).unwrap();
 
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].memory_id, opaque("inside"));
@@ -118,7 +221,7 @@ fn vector_index_scope_filtering_precedes_limit() {
 #[test]
 fn vector_index_forget_fence_suppresses_and_prevents_resurrection() {
     let mut index = SqliteVectorIndex::in_memory().unwrap();
-    index.set_watermark(watermark()).unwrap();
+    set_watermark(&mut index, watermark()).unwrap();
 
     let doc = document(
         "forgotten-memory",
@@ -126,18 +229,25 @@ fn vector_index_forget_fence_suppresses_and_prevents_resurrection() {
         vec![1.0, 0.0],
         10,
     );
-    index.upsert_document("partition-a", &doc).unwrap();
-    index.record_forget_fence(&doc.memory_id, 50).unwrap();
+    upsert(&mut index, "partition-a", &doc).unwrap();
+
+    // The D authority is the only fence authority: no index-local table.
+    record_fence(&index, doc.memory_id.as_str());
 
     let hits = index
-        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
+        .search(
+            &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+            &SqliteDAuthority,
+        )
         .unwrap();
     assert!(hits.is_empty());
 
+    let mut tx = index.begin_write().unwrap();
     assert_eq!(
-        index.upsert_document("partition-a", &doc),
+        SqliteVectorIndex::upsert_document(&mut tx, "partition-a", &doc, &SqliteDAuthority),
         Err(VectorIndexError::Forgotten)
     );
+    drop(tx);
 }
 
 #[test]
@@ -145,50 +255,57 @@ fn vector_index_enforces_watermark_requirements() {
     let base_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 5);
 
     let index = SqliteVectorIndex::in_memory().unwrap();
-    assert_eq!(index.search(&base_query), Err(VectorIndexError::IndexGap));
+    assert_eq!(search(&index, &base_query), Err(VectorIndexError::IndexGap));
 
     let mut gap_index = SqliteVectorIndex::in_memory().unwrap();
     let mut gap = watermark();
     gap.has_gap = true;
-    gap_index.set_watermark(gap).unwrap();
+    set_watermark(&mut gap_index, gap).unwrap();
     assert_eq!(
-        gap_index.search(&base_query),
+        search(&gap_index, &base_query),
         Err(VectorIndexError::IndexGap)
     );
 
     let mut commit_index = SqliteVectorIndex::in_memory().unwrap();
     let mut commit_lag = watermark();
     commit_lag.applied_through = 99;
-    commit_index.set_watermark(commit_lag).unwrap();
+    set_watermark(&mut commit_index, commit_lag).unwrap();
     assert_eq!(
-        commit_index.search(&base_query),
+        search(&commit_index, &base_query),
         Err(VectorIndexError::CommitLag)
     );
 
     let mut fence_index = SqliteVectorIndex::in_memory().unwrap();
     let mut fence_lag = watermark();
     fence_lag.applied_fence_cursor = 99;
-    fence_index.set_watermark(fence_lag).unwrap();
+    set_watermark(&mut fence_index, fence_lag).unwrap();
     assert_eq!(
-        fence_index.search(&base_query),
+        search(&fence_index, &base_query),
         Err(VectorIndexError::FenceLag)
     );
 
     let mut epoch_index = SqliteVectorIndex::in_memory().unwrap();
     let mut epoch_mismatch = watermark();
     epoch_mismatch.permission_epoch = 8;
-    epoch_index.set_watermark(epoch_mismatch).unwrap();
+    set_watermark(&mut epoch_index, epoch_mismatch).unwrap();
     assert_eq!(
-        epoch_index.search(&base_query),
+        search(&epoch_index, &base_query),
         Err(VectorIndexError::PermissionEpochMismatch)
     );
 
     let mut gen_index = SqliteVectorIndex::in_memory().unwrap();
+
+    // Authority advances first, so projection generation 4 is admissible.
+    set_authority_generation(&gen_index, 4);
+
     let mut generation_mismatch = watermark();
     generation_mismatch.verified_generation = 4;
-    gen_index.set_watermark(generation_mismatch).unwrap();
+    set_watermark(&mut gen_index, generation_mismatch).unwrap();
+
+    // The projection is valid relative to authority, but does not satisfy this
+    // query's required generation 3.
     assert_eq!(
-        gen_index.search(&base_query),
+        search(&gen_index, &base_query),
         Err(VectorIndexError::GenerationMismatch)
     );
 }
@@ -199,9 +316,7 @@ fn vector_index_set_watermark_rejects_corrupted_has_gap_value() {
 
     {
         let mut index = SqliteVectorIndex::open(&path).expect("open index");
-        index
-            .set_watermark(watermark())
-            .expect("set initial watermark");
+        set_watermark(&mut index, watermark()).expect("set initial watermark");
     }
 
     {
@@ -217,7 +332,7 @@ fn vector_index_set_watermark_rejects_corrupted_has_gap_value() {
     {
         let mut index = SqliteVectorIndex::open(&path).expect("reopen index");
         assert!(matches!(
-            index.set_watermark(watermark()),
+            set_watermark(&mut index, watermark()),
             Err(VectorIndexError::CorruptedEntry(_))
         ));
     }
@@ -228,24 +343,22 @@ fn vector_index_set_watermark_rejects_corrupted_has_gap_value() {
 #[test]
 fn vector_index_excludes_documents_above_snapshot_cursor() {
     let mut index = SqliteVectorIndex::in_memory().unwrap();
-    index.set_watermark(watermark()).unwrap();
+    set_watermark(&mut index, watermark()).unwrap();
 
-    index
-        .upsert_document(
-            "partition-a",
-            &document("visible", vec![scope("tenant-a")], vec![1.0, 0.0], 90),
-        )
-        .unwrap();
-    index
-        .upsert_document(
-            "partition-a",
-            &document("future", vec![scope("tenant-a")], vec![1.0, 0.0], 101),
-        )
-        .unwrap();
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("visible", vec![scope("tenant-a")], vec![1.0, 0.0], 90),
+    )
+    .unwrap();
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("future", vec![scope("tenant-a")], vec![1.0, 0.0], 101),
+    )
+    .unwrap();
 
-    let hits = index
-        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
-        .unwrap();
+    let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)).unwrap();
 
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].memory_id, opaque("visible"));
@@ -257,13 +370,13 @@ fn vector_index_persists_documents_and_watermarks_across_reopen() {
 
     {
         let mut index = SqliteVectorIndex::open(&path).unwrap();
-        index.set_watermark(watermark()).unwrap();
-        index
-            .upsert_document(
-                "partition-a",
-                &document("persisted", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
-            )
-            .unwrap();
+        set_watermark(&mut index, watermark()).unwrap();
+        upsert(
+            &mut index,
+            "partition-a",
+            &document("persisted", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+        )
+        .unwrap();
     }
 
     {
@@ -273,9 +386,7 @@ fn vector_index_persists_documents_and_watermarks_across_reopen() {
             Some(watermark())
         );
 
-        let hits = index
-            .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
-            .unwrap();
+        let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].memory_id, opaque("persisted"));
     }
@@ -289,18 +400,18 @@ fn vector_index_corrupted_embedding_fails_closed() {
 
     {
         let mut index = SqliteVectorIndex::open(&path).unwrap();
-        index.set_watermark(watermark()).unwrap();
-        index
-            .upsert_document(
-                "partition-a",
-                &document(
-                    "corrupt-embedding",
-                    vec![scope("tenant-a")],
-                    vec![1.0, 0.0],
-                    10,
-                ),
-            )
-            .unwrap();
+        set_watermark(&mut index, watermark()).unwrap();
+        upsert(
+            &mut index,
+            "partition-a",
+            &document(
+                "corrupt-embedding",
+                vec![scope("tenant-a")],
+                vec![1.0, 0.0],
+                10,
+            ),
+        )
+        .unwrap();
     }
 
     {
@@ -318,7 +429,7 @@ fn vector_index_corrupted_embedding_fails_closed() {
         let index = SqliteVectorIndex::open(&path).unwrap();
 
         assert!(matches!(
-            index.search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
+            search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
             Err(VectorIndexError::CorruptedEntry(_))
         ));
     }
@@ -332,13 +443,13 @@ fn vector_index_corrupted_scope_json_fails_closed() {
 
     {
         let mut index = SqliteVectorIndex::open(&path).unwrap();
-        index.set_watermark(watermark()).unwrap();
-        index
-            .upsert_document(
-                "partition-a",
-                &document("corrupt-scope", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
-            )
-            .unwrap();
+        set_watermark(&mut index, watermark()).unwrap();
+        upsert(
+            &mut index,
+            "partition-a",
+            &document("corrupt-scope", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+        )
+        .unwrap();
     }
 
     {
@@ -356,7 +467,7 @@ fn vector_index_corrupted_scope_json_fails_closed() {
         let index = SqliteVectorIndex::open(&path).unwrap();
 
         assert!(matches!(
-            index.search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
+            search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
             Err(VectorIndexError::CorruptedEntry(_))
         ));
     }
@@ -369,18 +480,18 @@ fn vector_index_dimension_mismatch_fails_closed() {
     let path = unique_db_path("dimension-mismatch");
     let mut index = SqliteVectorIndex::open(&path).expect("open index");
 
-    index.set_watermark(watermark()).expect("set watermark");
-    index
-        .upsert_document(
-            "partition-a",
-            &document("memory-a", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
-        )
-        .expect("insert document");
+    set_watermark(&mut index, watermark()).expect("set watermark");
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("memory-a", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+    )
+    .expect("insert document");
 
-    let search = query(vec![scope("tenant-a")], vec![1.0, 0.0, 0.0], 5);
+    let mismatch = query(vec![scope("tenant-a")], vec![1.0, 0.0, 0.0], 5);
 
     assert!(matches!(
-        index.search(&search),
+        search(&index, &mismatch),
         Err(VectorIndexError::InvalidQuery(_))
     ));
 
@@ -393,62 +504,59 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     let path = unique_db_path("watermark-monotonicity");
     let mut index = SqliteVectorIndex::open(&path).expect("open index");
 
+    set_authority_generation(&index, 4);
+
     let initial = watermark();
-    index
-        .set_watermark(initial.clone())
-        .expect("set initial watermark");
+    set_watermark(&mut index, initial.clone()).expect("set initial watermark");
 
     let mut commit_rollback = initial.clone();
     commit_rollback.applied_through -= 1;
     assert_eq!(
-        index.set_watermark(commit_rollback),
+        set_watermark(&mut index, commit_rollback),
         Err(VectorIndexError::CommitLag)
     );
 
     let mut fence_rollback = initial.clone();
     fence_rollback.applied_fence_cursor -= 1;
     assert_eq!(
-        index.set_watermark(fence_rollback),
+        set_watermark(&mut index, fence_rollback),
         Err(VectorIndexError::FenceLag)
     );
 
     let mut permission_rollback = initial.clone();
     permission_rollback.permission_epoch -= 1;
     assert_eq!(
-        index.set_watermark(permission_rollback),
+        set_watermark(&mut index, permission_rollback),
         Err(VectorIndexError::PermissionEpochMismatch)
     );
 
     let mut generation_rollback = initial.clone();
     generation_rollback.verified_generation -= 1;
     assert_eq!(
-        index.set_watermark(generation_rollback),
+        set_watermark(&mut index, generation_rollback),
         Err(VectorIndexError::GenerationMismatch)
     );
 
     let mut gap_watermark = initial;
     gap_watermark.has_gap = true;
-    index
-        .set_watermark(gap_watermark.clone())
-        .expect("record index gap");
+    set_watermark(&mut index, gap_watermark.clone()).expect("record index gap");
 
     let mut unverified_clear = gap_watermark;
     unverified_clear.has_gap = false;
     unverified_clear.verified_generation += 1;
     assert_eq!(
-        index.set_watermark(unverified_clear.clone()),
+        set_watermark(&mut index, unverified_clear.clone()),
         Err(VectorIndexError::IndexGap)
     );
 
-    index
-        .upsert_document(
-            "partition-a",
-            &document("memory-valid", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
-        )
-        .expect("insert valid document");
+    upsert(
+        &mut index,
+        "partition-a",
+        &document("memory-valid", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+    )
+    .expect("insert valid document");
 
-    index
-        .verify_and_clear_gap(unverified_clear)
+    verify_and_clear_gap(&mut index, unverified_clear)
         .expect("clear gap after successful partition audit");
 
     assert!(
@@ -465,40 +573,25 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     // A fenced document must prevent recovery even if its other fields are valid.
     let fenced_path = unique_db_path("watermark-fenced-document");
     let mut fenced_index = SqliteVectorIndex::open(&fenced_path).expect("open fenced index");
+
+    set_authority_generation(&fenced_index, 4);
+
     let mut fenced_gap = watermark();
     fenced_gap.has_gap = true;
-    fenced_index
-        .set_watermark(fenced_gap.clone())
-        .expect("record fenced partition gap");
+    set_watermark(&mut fenced_index, fenced_gap.clone()).expect("record fenced partition gap");
 
     let fenced_doc = document("memory-fenced", vec![scope("tenant-a")], vec![1.0, 0.0], 10);
-    fenced_index
-        .upsert_document("partition-a", &fenced_doc)
-        .expect("insert document before fence");
-    drop(fenced_index);
+    upsert(&mut fenced_index, "partition-a", &fenced_doc).expect("insert document before fence");
+    record_fence(&fenced_index, fenced_doc.memory_id.as_str());
 
-    {
-        let connection = Connection::open(&fenced_path).expect("open database for fence fixture");
-        connection
-            .execute(
-                "INSERT INTO vector_forget_fences (memory_id, fence_cursor)
-                 VALUES (?1, ?2)",
-                rusqlite::params![
-                    fenced_doc.memory_id.as_str(),
-                    i64::try_from(fenced_doc.canonical_cursor).expect("cursor fits")
-                ],
-            )
-            .expect("insert forget fence");
-    }
-
-    let mut fenced_index = SqliteVectorIndex::open(&fenced_path).expect("reopen fenced index");
     let mut fenced_recovery = fenced_gap;
     fenced_recovery.has_gap = false;
     fenced_recovery.verified_generation += 1;
     assert_eq!(
-        fenced_index.verify_and_clear_gap(fenced_recovery),
+        verify_and_clear_gap(&mut fenced_index, fenced_recovery),
         Err(VectorIndexError::Forgotten)
     );
+
     drop(fenced_index);
     remove_db_files(&fenced_path);
 
@@ -506,10 +599,12 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     let wrong_epoch_path = unique_db_path("watermark-wrong-epoch");
     let mut wrong_epoch_index =
         SqliteVectorIndex::open(&wrong_epoch_path).expect("open wrong-epoch index");
+
+    set_authority_generation(&wrong_epoch_index, 4);
+
     let mut wrong_epoch_gap = watermark();
     wrong_epoch_gap.has_gap = true;
-    wrong_epoch_index
-        .set_watermark(wrong_epoch_gap.clone())
+    set_watermark(&mut wrong_epoch_index, wrong_epoch_gap.clone())
         .expect("record wrong-epoch partition gap");
 
     let mut wrong_epoch_doc = document(
@@ -519,15 +614,14 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
         10,
     );
     wrong_epoch_doc.permission_epoch = wrong_epoch_gap.permission_epoch + 1;
-    wrong_epoch_index
-        .upsert_document("partition-a", &wrong_epoch_doc)
+    upsert(&mut wrong_epoch_index, "partition-a", &wrong_epoch_doc)
         .expect("insert wrong-epoch document");
 
     let mut wrong_epoch_recovery = wrong_epoch_gap;
     wrong_epoch_recovery.has_gap = false;
     wrong_epoch_recovery.verified_generation += 1;
     assert_eq!(
-        wrong_epoch_index.verify_and_clear_gap(wrong_epoch_recovery),
+        verify_and_clear_gap(&mut wrong_epoch_index, wrong_epoch_recovery),
         Err(VectorIndexError::PermissionEpochMismatch)
     );
 
@@ -539,11 +633,11 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
 fn vector_index_gap_recovery_rejects_document_fence_lag() {
     let mut index = SqliteVectorIndex::in_memory().expect("open index");
 
+    set_authority_generation(&index, 4);
+
     let mut gap_watermark = watermark();
     gap_watermark.has_gap = true;
-    index
-        .set_watermark(gap_watermark.clone())
-        .expect("record index gap");
+    set_watermark(&mut index, gap_watermark.clone()).expect("record index gap");
 
     let mut doc = document(
         "memory-fence-lag",
@@ -552,8 +646,7 @@ fn vector_index_gap_recovery_rejects_document_fence_lag() {
         10,
     );
     doc.forget_fence_cursor = gap_watermark.applied_fence_cursor + 1;
-    index
-        .upsert_document("partition-a", &doc)
+    upsert(&mut index, "partition-a", &doc)
         .expect("insert document with an unapplied fence cursor");
 
     let mut recovered = gap_watermark;
@@ -561,7 +654,7 @@ fn vector_index_gap_recovery_rejects_document_fence_lag() {
     recovered.verified_generation += 1;
 
     assert_eq!(
-        index.verify_and_clear_gap(recovered),
+        verify_and_clear_gap(&mut index, recovered),
         Err(VectorIndexError::FenceLag)
     );
     assert!(
@@ -576,7 +669,7 @@ fn vector_index_gap_recovery_rejects_document_fence_lag() {
 #[test]
 fn vector_index_search_excludes_documents_above_required_fence_cursor() {
     let mut index = SqliteVectorIndex::in_memory().expect("open index");
-    index.set_watermark(watermark()).expect("set watermark");
+    set_watermark(&mut index, watermark()).expect("set watermark");
 
     let mut doc = document(
         "memory-fence-cursor-ahead",
@@ -585,14 +678,15 @@ fn vector_index_search_excludes_documents_above_required_fence_cursor() {
         10,
     );
     doc.forget_fence_cursor = 101;
-    index
-        .upsert_document("partition-a", &doc)
+    upsert(&mut index, "partition-a", &doc)
         .expect("insert document with a future forget fence cursor");
 
-    let search = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
-    assert!(doc.canonical_cursor <= search.required_commit_cursor);
-    assert!(doc.forget_fence_cursor > search.required_fence_cursor);
-    assert!(index.search(&search).expect("search succeeds").is_empty());
+    let fence_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+    assert!(doc.canonical_cursor <= fence_query.required_commit_cursor);
+    assert!(doc.forget_fence_cursor > fence_query.required_fence_cursor);
+    assert!(search(&index, &fence_query)
+        .expect("search succeeds")
+        .is_empty());
 }
 
 #[test]
@@ -600,20 +694,170 @@ fn vector_index_stale_document_cannot_overwrite_newer_version() {
     let path = unique_db_path("stale-document");
     let mut index = SqliteVectorIndex::open(&path).expect("open index");
 
-    index.set_watermark(watermark()).expect("set watermark");
+    set_watermark(&mut index, watermark()).expect("set watermark");
 
     let newer = document("memory-a", vec![scope("tenant-a")], vec![1.0, 0.0], 50);
-    index
-        .upsert_document("partition-a", &newer)
-        .expect("insert newer document");
+    upsert(&mut index, "partition-a", &newer).expect("insert newer document");
 
     let stale = document("memory-a", vec![scope("tenant-a")], vec![0.0, 1.0], 49);
 
     assert_eq!(
-        index.upsert_document("partition-a", &stale),
+        upsert(&mut index, "partition-a", &stale),
         Err(VectorIndexError::CommitLag)
     );
 
     drop(index);
     remove_db_files(&path);
+}
+
+#[test]
+fn vector_projection_ahead_of_authority_fails_closed() {
+    // 1. set_watermark: reject a new projection at generation 4 while the
+    //    authority remains at generation 3.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        let mut ahead = watermark();
+        ahead.verified_generation = 4;
+
+        assert_eq!(
+            set_watermark(&mut index, ahead),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+    }
+
+    // 2. verify_and_clear_gap: recovery must not clear a gap using a
+    //    generation ahead of the authority.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        let mut existing = watermark();
+        existing.has_gap = true;
+        set_watermark(&mut index, existing.clone()).unwrap();
+
+        let mut recovered = existing;
+        recovered.has_gap = false;
+        recovered.verified_generation = 4;
+
+        assert_eq!(
+            verify_and_clear_gap(&mut index, recovered),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+
+        assert!(
+            index
+                .load_watermark("partition-a")
+                .unwrap()
+                .unwrap()
+                .has_gap
+        );
+    }
+
+    // 3. upsert_document: a legacy projection row already persisted at
+    //    generation 4 must not accept new documents.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        set_watermark(&mut index, watermark()).unwrap();
+
+        index
+            .connection()
+            .execute(
+                "UPDATE vector_watermarks
+                 SET verified_generation = 4
+                 WHERE partition_id = 'partition-a'",
+                [],
+            )
+            .unwrap();
+
+        let doc = document(
+            "projection-ahead-upsert",
+            vec![scope("tenant-a")],
+            vec![1.0, 0.0],
+            10,
+        );
+
+        assert_eq!(
+            upsert(&mut index, "partition-a", &doc),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+
+        let exists: i64 = index
+            .connection()
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM vector_documents
+                 WHERE partition_id = 'partition-a'
+                   AND memory_id = 'projection-ahead-upsert'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(exists, 0);
+    }
+
+    // 4. search: an existing projection ahead of the authority must never
+    //    produce search results.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        set_watermark(&mut index, watermark()).unwrap();
+
+        index
+            .connection()
+            .execute(
+                "UPDATE vector_watermarks
+                 SET verified_generation = 4
+                 WHERE partition_id = 'partition-a'",
+                [],
+            )
+            .unwrap();
+
+        let mut search_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+        search_query.required_verified_generation = 4;
+
+        assert_eq!(
+            search(&index, &search_query),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+    }
+}
+
+#[test]
+fn vector_projection_equal_to_authority_is_served() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+    // Fixture authority generation = 3, projection generation = 3.
+    set_watermark(&mut index, watermark()).unwrap();
+
+    let doc = document(
+        "projection-equal",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+
+    upsert(&mut index, "partition-a", &doc).unwrap();
+
+    let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)).unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("projection-equal"));
 }

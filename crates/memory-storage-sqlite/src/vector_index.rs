@@ -1,7 +1,10 @@
 use std::fmt;
 
+use crate::authoritative_fence::CanonicalFenceTargetKind;
+use crate::authority::DAuthorityPort;
+use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -16,6 +19,11 @@ pub enum VectorIndexError {
     GenerationMismatch,
     ScopeMismatch,
     Forgotten,
+    ProjectionAheadOfAuthority {
+        partition_id: String,
+        projection_generation: u64,
+        authority_generation: u64,
+    },
 }
 
 impl fmt::Display for VectorIndexError {
@@ -36,6 +44,16 @@ impl fmt::Display for VectorIndexError {
             Self::GenerationMismatch => write!(f, "vector index verified generation mismatch"),
             Self::ScopeMismatch => write!(f, "vector document does not intersect caller scopes"),
             Self::Forgotten => write!(f, "forgotten memory cannot be re-indexed"),
+            Self::ProjectionAheadOfAuthority {
+                partition_id,
+                projection_generation,
+                authority_generation,
+            } => write!(
+                f,
+                "vector projection for partition {partition_id} is ahead of D authority: \
+                 projection generation {projection_generation}, authority generation \
+                 {authority_generation}"
+            ),
         }
     }
 }
@@ -152,6 +170,31 @@ fn decode_opaque_id(value: &str, field: &str) -> Result<OpaqueId, VectorIndexErr
         .map_err(|error| VectorIndexError::CorruptedEntry(format!("invalid {field}: {error:?}")))
 }
 
+/// Enforces `StorageFenceProjection <= AuthorityFence` for a vector partition.
+///
+/// A projection generation ahead of the D authority generation is a fail-closed
+/// condition: the projection may never claim more than the authority recorded.
+fn ensure_projection_not_ahead(
+    connection: &Connection,
+    partition_id: &str,
+    projection_generation: u64,
+) -> Result<(), VectorIndexError> {
+    let authority_watermarks = crate::SqliteMemoryStorage::read_watermarks(connection)
+        .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?;
+
+    let authority_generation = authority_watermarks.max_d_fence_generation;
+
+    if projection_generation > authority_generation {
+        return Err(VectorIndexError::ProjectionAheadOfAuthority {
+            partition_id: partition_id.to_owned(),
+            projection_generation,
+            authority_generation,
+        });
+    }
+
+    Ok(())
+}
+
 impl SqliteVectorIndex {
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, VectorIndexError> {
         let connection = Connection::open(path)?;
@@ -198,11 +241,6 @@ impl SqliteVectorIndex {
                 PRIMARY KEY (partition_id, memory_id)
             );
 
-            CREATE TABLE IF NOT EXISTS vector_forget_fences (
-                memory_id TEXT PRIMARY KEY NOT NULL,
-                fence_cursor INTEGER NOT NULL
-            );
-
             CREATE INDEX IF NOT EXISTS vector_documents_partition_idx
                 ON vector_documents(partition_id);
             ",
@@ -210,7 +248,22 @@ impl SqliteVectorIndex {
         Ok(())
     }
 
-    pub fn set_watermark(&mut self, watermark: VectorWatermark) -> Result<(), VectorIndexError> {
+    /// Read-only handle, for callers that need to build a `DAuthorityPort`
+    /// over this index's connection.
+    pub fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    /// Opens the single write transaction for this index handle.
+    pub fn begin_write(&mut self) -> Result<ActiveWriteTx<'_>, VectorIndexError> {
+        SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))
+    }
+
+    pub fn set_watermark(
+        tx: &mut ActiveWriteTx<'_>,
+        watermark: VectorWatermark,
+    ) -> Result<(), VectorIndexError> {
         if watermark.partition_id.trim().is_empty() {
             return Err(VectorIndexError::InvalidQuery(
                 "partition_id must not be blank".to_owned(),
@@ -224,9 +277,13 @@ impl SqliteVectorIndex {
         let verified_generation =
             sqlite_integer(watermark.verified_generation, "verified_generation")?;
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = tx.connection();
+
+        ensure_projection_not_ahead(
+            transaction,
+            &watermark.partition_id,
+            watermark.verified_generation,
+        )?;
 
         let existing = transaction
             .query_row(
@@ -298,13 +355,13 @@ impl SqliteVectorIndex {
             ],
         )?;
 
-        transaction.commit()?;
         Ok(())
     }
 
     pub fn verify_and_clear_gap(
-        &mut self,
+        tx: &mut ActiveWriteTx<'_>,
         recovered_watermark: VectorWatermark,
+        authority: &dyn DAuthorityPort,
     ) -> Result<(), VectorIndexError> {
         if recovered_watermark.partition_id.trim().is_empty() {
             return Err(VectorIndexError::InvalidQuery(
@@ -328,9 +385,13 @@ impl SqliteVectorIndex {
             "verified_generation",
         )?;
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = tx.connection();
+
+        ensure_projection_not_ahead(
+            transaction,
+            &recovered_watermark.partition_id,
+            recovered_watermark.verified_generation,
+        )?;
 
         let existing = transaction
             .query_row(
@@ -426,15 +487,10 @@ impl SqliteVectorIndex {
                     return Err(VectorIndexError::FenceLag);
                 }
 
-                let is_fenced: bool = transaction.query_row(
-                    "SELECT EXISTS(
-                        SELECT 1 FROM vector_forget_fences
-                        WHERE memory_id = ?1
-                     )",
-                    params![memory_id],
-                    |row| row.get(0),
-                )?;
-                if is_fenced {
+                if authority
+                    .is_fenced(transaction, CanonicalFenceTargetKind::Memory, &memory_id)
+                    .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
+                {
                     return Err(VectorIndexError::Forgotten);
                 }
 
@@ -467,7 +523,6 @@ impl SqliteVectorIndex {
             ],
         )?;
 
-        transaction.commit()?;
         Ok(())
     }
 
@@ -537,9 +592,10 @@ impl SqliteVectorIndex {
     }
 
     pub fn upsert_document(
-        &mut self,
+        tx: &mut ActiveWriteTx<'_>,
         partition_id: &str,
         doc: &VectorDocument,
+        authority: &dyn DAuthorityPort,
     ) -> Result<(), VectorIndexError> {
         if partition_id.trim().is_empty() {
             return Err(VectorIndexError::InvalidQuery(
@@ -559,9 +615,12 @@ impl SqliteVectorIndex {
             VectorIndexError::CorruptedEntry(format!("embedding serialization failed: {error}"))
         })?;
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = tx.connection();
+
+        let watermark = Self::load_watermark_from(transaction, partition_id)?
+            .ok_or(VectorIndexError::IndexGap)?;
+
+        ensure_projection_not_ahead(transaction, partition_id, watermark.verified_generation)?;
 
         let existing_cursor: Option<i64> = transaction
             .query_row(
@@ -577,15 +636,14 @@ impl SqliteVectorIndex {
             return Err(VectorIndexError::CommitLag);
         }
 
-        let forgotten: bool = transaction.query_row(
-            "SELECT EXISTS(
-                SELECT 1 FROM vector_forget_fences WHERE memory_id = ?1
-             )",
-            params![doc.memory_id.as_str()],
-            |row| row.get(0),
-        )?;
-
-        if forgotten {
+        if authority
+            .is_fenced(
+                transaction,
+                CanonicalFenceTargetKind::Memory,
+                doc.memory_id.as_str(),
+            )
+            .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
+        {
             return Err(VectorIndexError::Forgotten);
         }
 
@@ -613,40 +671,13 @@ impl SqliteVectorIndex {
             ],
         )?;
 
-        transaction.commit()?;
-        Ok(())
-    }
-
-    pub fn record_forget_fence(
-        &mut self,
-        memory_id: &OpaqueId,
-        fence_cursor: u64,
-    ) -> Result<(), VectorIndexError> {
-        let fence_cursor = sqlite_integer(fence_cursor, "fence_cursor")?;
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-
-        transaction.execute(
-            "INSERT INTO vector_forget_fences (memory_id, fence_cursor)
-             VALUES (?1, ?2)
-             ON CONFLICT(memory_id) DO UPDATE SET
-                fence_cursor = MAX(vector_forget_fences.fence_cursor, excluded.fence_cursor)",
-            params![memory_id.as_str(), fence_cursor],
-        )?;
-
-        transaction.execute(
-            "DELETE FROM vector_documents WHERE memory_id = ?1",
-            params![memory_id.as_str()],
-        )?;
-
-        transaction.commit()?;
         Ok(())
     }
 
     pub fn search(
         &self,
         query: &VectorSearchQuery,
+        authority: &dyn DAuthorityPort,
     ) -> Result<Vec<VectorSearchHit>, VectorIndexError> {
         if query.partition_id.trim().is_empty() {
             return Err(VectorIndexError::InvalidQuery(
@@ -670,10 +701,16 @@ impl SqliteVectorIndex {
         }
         validate_embedding(&query.query_embedding).map_err(VectorIndexError::InvalidQuery)?;
 
-        let transaction = self.connection.unchecked_transaction()?;
+        let connection = &self.connection;
 
-        let watermark = Self::load_watermark_from(&transaction, &query.partition_id)?
+        let watermark = Self::load_watermark_from(connection, &query.partition_id)?
             .ok_or(VectorIndexError::IndexGap)?;
+
+        ensure_projection_not_ahead(
+            connection,
+            &query.partition_id,
+            watermark.verified_generation,
+        )?;
 
         if watermark.has_gap {
             return Err(VectorIndexError::IndexGap);
@@ -691,7 +728,7 @@ impl SqliteVectorIndex {
             return Err(VectorIndexError::GenerationMismatch);
         }
 
-        let mut statement = transaction.prepare(
+        let mut statement = connection.prepare(
             "SELECT d.memory_id, d.version_id, d.scope_refs_json,
                     d.canonical_cursor, d.forget_fence_cursor,
                     d.permission_epoch, d.embedding_json
@@ -750,13 +787,13 @@ impl SqliteVectorIndex {
                 ));
             }
 
-            let is_fenced: bool = transaction.query_row(
-                "SELECT EXISTS(
-                    SELECT 1 FROM vector_forget_fences WHERE memory_id = ?1
-                 )",
-                params![memory_id.as_str()],
-                |row| row.get(0),
-            )?;
+            let is_fenced = authority
+                .is_fenced(
+                    connection,
+                    CanonicalFenceTargetKind::Memory,
+                    memory_id.as_str(),
+                )
+                .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?;
 
             if is_fenced
                 || canonical_cursor > query.required_commit_cursor
@@ -791,7 +828,6 @@ impl SqliteVectorIndex {
         hits.truncate(query.limit);
         drop(rows);
         drop(statement);
-        transaction.commit()?;
         Ok(hits)
     }
 }

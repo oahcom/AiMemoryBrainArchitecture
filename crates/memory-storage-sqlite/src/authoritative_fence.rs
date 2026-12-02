@@ -96,17 +96,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
 
-        self.connection
-            .query_row(
-                "SELECT EXISTS(
-                    SELECT 1
-                    FROM authoritative_canonical_fences
-                    WHERE target_kind = ?1 AND target_id = ?2
-                )",
-                params![target_kind.as_str(), target_id],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)
+        Self::is_fenced(&self.connection, target_kind.as_str(), target_id)
     }
 
     /// Returns the greatest D canonical commit cursor persisted with a target
@@ -123,6 +113,21 @@ impl super::SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         u64::try_from(cursor).map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    /// Returns the greatest sequence in the canonical commit log, or zero
+    /// when the commit log is empty.
+    pub fn max_commit_sequence(&self) -> Result<u64, StorageError> {
+        let sequence: i64 = self
+            .connection
+            .query_row(
+                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        u64::try_from(sequence).map_err(|_| StorageError::TransactionUnavailable)
     }
 
     pub fn apply_authoritative_forget_fence(

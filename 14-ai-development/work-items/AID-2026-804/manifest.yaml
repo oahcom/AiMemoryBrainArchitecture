@@ -1,0 +1,120 @@
+work_item_id: AID-2026-804
+title: "fix(ci): read claim manifests from the local object database before the REST blob API"
+class: CODE/CI
+risk: R2
+risk_rationale: "The change is ~60 lines of Python in scripts/ci/claim_work_item_id.py plus tests, but it sits in the path that decides whether a work-item id is already occupied: check_id_absent_from_tree reads every matching manifest and INDEX.md at the base commit (350-400 blobs per claim today) and now prefers the local git object database over GET /git/blobs. The risk is therefore not in the new code but in what a wrong read would mean: a blob read that silently returned nothing, or an ApiError swallowed as 'blob absent', would weaken the ID_ALREADY_PRESENT_IN_BASE_TREE verdict. Git blobs are content-addressed, so the local object and the API body are the same bytes; the fallback is remote-only when the object is not present locally, and a remote failure still aborts the claim. No occupancy signal is relaxed, no CLI argument, record format or ref name changes, and nothing under crates/ is touched."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c7779b2a82e94862b0144b18fae1161ddb02fe95"
+scope:
+  objective: >
+    Stop the claim tool from spending the REST core on blob reads it can answer
+    from disk. _blob_text() only ever called GET /git/blobs/{sha}; because
+    check_id_absent_from_tree reads every AID manifest plus INDEX.md at the base
+    commit, one claim issued 350-400 blob requests through an eight-thread pool.
+    On 2026-12-02 that surfaced as http.client.IncompleteRead(510885 bytes read,
+    5297 more expected) and RemoteDisconnected, AID-2026-838's claim failed exit 2
+    four times in a row, and the 5000/hour REST core was exhausted so that every
+    PR creation and claim returned 403. base_tree_entries() already falls back to
+    git ls-tree -r (AID-2026-824); this unit gives the blob reads the same origin.
+  contract:
+    - "New _local_blob_text(blob_sha, repo_root) reads the object with git cat-file; a missing object is an ApiError, never an empty string."
+    - "_blob_text(api, blob_sha, repo_root=None) tries the local object first and falls back to the REST blob read only when the local read raised ApiError."
+    - "The REST branch keeps its original body unchanged: encoding must be base64, base64.b64decode(validate=True) must succeed, and every original error message survives."
+    - "A local read failure is never reported as 'the blob does not exist'; when the remote read fails too, the ApiError propagates and the claim does not proceed."
+    - "check_id_absent_from_tree takes an optional repo_root and passes it to both the tree read and every blob read; the default is os.getcwd(), so the CLI is unchanged."
+    - "Content addressing is the correctness argument: the object stored under blob_sha is byte-identical to the body the API serves, so the occupancy verdict does not depend on which side supplies the bytes."
+    - "All three ID_ALREADY_PRESENT_IN_BASE_TREE signals are kept as-is: canonical manifest path, a manifest declaring the id, and INDEX registration."
+    - "No crates/ file, no CLI argument, no claim record field and no ref name changes."
+    - "The branch is never rebased and never force-pushed; conflicts, if any, are resolved with git merge origin/main."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "python -X utf8 -m pytest scripts/ci/ -k claim -q"
+  test_result: "202 passed, 2 failed, 1053 deselected. Both failures pre-exist on origin/main at c7779b2a82 (TreeOccupancyTests::test_updating_existing_claimed_manifest_does_not_trigger_tree_mismatch and WorkflowTests::test_required_wiring: NameError: name 'Path' is not defined); they reproduce on a pristine detached worktree of origin/main and are unrelated to this change."
+  clippy_command: "NOT_APPLICABLE"
+  clippy_result: "Pure Python: no Rust target changed, so cargo clippy and cargo fmt have nothing to check."
+  fmt_command: "NOT_APPLICABLE"
+  fmt_result: "Pure Python: clippy/fmt are not in scope for this change."
+  change_surface:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+  branch:
+    name: "fix/2026-12-02-claim-local-blob-fallback"
+    head_commit_sha: "a7c0c78661e5dc7c749663eb528cb571ef67ca2a"
+    head_subject: "fix(ci): read claim manifests from the local object database before the REST blob API"
+    merge_base_with_main: "c7779b2a82e94862b0144b18fae1161ddb02fe95"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-804"
+    record_commit: 4d0153cf96d6eb751638191d06ac827d649629fc
+    record_commit_subject: "claim(AID-2026-804): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-804 --pull-request 2366 --source-branch fix/2026-12-02-claim-local-blob-fallback --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "CLAIMED via the A authority and projected to the B ledger; the record binds pull request 2366."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-804/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: code
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-804/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
+    executed_prompt_sha256: 48daaa6caf49486420e120b173b3a97c8be67836fbafdd6a9dca415369d47dbe
+    executed_prompt_bytes: 6035
+    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >
+    scripts/ci/claim_work_item_id.py gains _local_blob_text(), a git cat-file
+    read that raises ApiError when the object is absent, and _blob_text() now
+    tries it first, falling back to the unchanged REST blob read. Both blob call
+    sites in check_id_absent_from_tree pass a repo_root through, as does the
+    tree read, so a claim reads manifests and INDEX.md from the object database
+    instead of spending 350-400 REST blob requests. A claim with the base commit
+    present locally now issues no blob requests at all; a checkout that never
+    fetched the base commit still works through the remote path, and a remote
+    failure still aborts the claim rather than reporting 'unoccupied'.
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-804/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-804/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "test_present_local_blob_is_read_without_any_http_call: api.call count 0, content equals git cat-file blob."
+    - "test_absent_local_blob_falls_back_to_the_remote_exactly_once: api.call count 1, remote content returned."
+    - "test_remote_blob_must_still_be_base64: encoding != base64 still raises ApiError (remote path regression guard)."
+    - "test_non_ascii_local_blob_decodes_as_utf8: Chinese text plus an emoji round-trips without mojibake, 0 HTTP calls."
+    - "test_occupancy_verdict_survives_with_zero_http_blob_reads: real base tree, all three signals still raise ID_ALREADY_PRESENT_IN_BASE_TREE with the only REST attempt being the tree listing."
+    - "python -X utf8 -m pytest scripts/ci/ -k claim -q: 202 passed, 2 failed, 1053 deselected; both failures pre-exist on origin/main (test_required_wiring NameError: Path, and the AID-2026-382 carrier test)."
+prompt_file: "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
+prompt_sha256: 48daaa6caf49486420e120b173b3a97c8be67836fbafdd6a9dca415369d47dbe
+prompt_bytes: 6035
+prompt_file_blob_sha: 009b918980359e192b5fd0211125f09a23d45b02
+prompt_commit_trace_initial_registration: true

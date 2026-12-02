@@ -440,7 +440,53 @@ def base_tree_entries(
             raise ApiError(f"{remote_exc}; local git fallback failed: {local_exc}") from local_exc
 
 
-def _blob_text(api, blob_sha: str) -> str:
+def _local_blob_text(blob_sha: str, repo_root: str) -> str:
+    """A blob's bytes, read from the local object database.
+
+    A missing object is an explicit error, never an empty body: the caller
+    falls back to the REST blob API, which is the only read that can cover a
+    checkout that never fetched the base commit.
+    """
+    probe = subprocess.run(
+        ["git", "cat-file", "-e", f"{blob_sha}^{{blob}}"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode != 0:
+        raise ApiError(
+            f"blob {blob_sha} is not present in the local repository at {repo_root}"
+        )
+    read = subprocess.run(
+        ["git", "cat-file", "blob", blob_sha],
+        cwd=repo_root,
+        capture_output=True,
+    )
+    if read.returncode != 0:
+        detail = read.stderr.decode("utf-8", "replace").strip()
+        raise ApiError(f"git cat-file blob {blob_sha} failed in {repo_root}: {detail}")
+    return read.stdout.decode("utf-8", "replace")
+
+
+def _blob_text(api, blob_sha: str, repo_root: str | None = None) -> str:
+    """A blob's text: local object database first, REST blob API as fallback.
+
+    Git blobs are content-addressed: the object stored under ``blob_sha`` is
+    byte-identical to the one the API serves, so an occupancy verdict does not
+    depend on which side supplies the bytes. Reading locally is not an
+    approximation of the API answer -- it is the same answer, without 350-400
+    requests per claim burning the REST core (and without the intermittent
+    ``IncompleteRead`` / ``RemoteDisconnected`` those requests hit).
+
+    Only a blob absent from the local repository falls back to the REST read;
+    a local read failure never becomes "the blob does not exist". When the
+    remote read fails too, the error propagates and the claim stops.
+    """
+    try:
+        return _local_blob_text(blob_sha, repo_root or os.getcwd())
+    except ApiError:
+        pass
+
     status, data = api.call("GET", api.repo_path(f"/git/blobs/{blob_sha}"))
     if status != 200 or not isinstance(data, dict):
         raise ApiError(f"cannot read blob {blob_sha}: HTTP {status}")
@@ -457,7 +503,9 @@ def _blob_text(api, blob_sha: str) -> str:
         raise ApiError(f"cannot decode blob {blob_sha}: {exc}") from exc
 
 
-def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
+def check_id_absent_from_tree(
+    api, *, base_sha: str, work_item_id: str, repo_root: str | None = None
+) -> None:
     """Refuse an id the authoritative tree already owns.
 
     Three independent signals, any one of which is enough: the canonical
@@ -469,8 +517,11 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
     identifier_status is the exact coordinator-verified value. If an
     unapproved nested candidate equals the requested id, reject through the
     existing ApiError path rather than silently trusting it or proceeding.
+
+    ``repo_root`` lets the tree and blob reads come from the local object
+    database; it changes where the bytes are read, never what they mean.
     """
-    entries = base_tree_entries(api, base_sha)
+    entries = base_tree_entries(api, base_sha, repo_root)
 
     canonical = f"{TREE_MANIFEST_ROOT}/{work_item_id}/manifest.yaml"
     if canonical in entries:
@@ -484,7 +535,7 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
     def declared_identities(
         path: str,
     ) -> tuple[str, set[str], str | None]:
-        text = _blob_text(api, entries[path])
+        text = _blob_text(api, entries[path], repo_root)
         declared, unverified_nested = _manifest_declared_identities(text)
         return path, declared, unverified_nested
 
@@ -511,7 +562,7 @@ def check_id_absent_from_tree(api, *, base_sha: str, work_item_id: str) -> None:
     index_sha = entries.get(TREE_INDEX_PATH)
     if index_sha is not None:
         registered = {
-            match.group(1) for match in INDEX_ID_RE.finditer(_blob_text(api, index_sha))
+            match.group(1) for match in INDEX_ID_RE.finditer(_blob_text(api, index_sha, repo_root))
         }
         if work_item_id in registered:
             raise IdAlreadyPresentInTree(

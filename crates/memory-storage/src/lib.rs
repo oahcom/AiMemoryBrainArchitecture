@@ -19,6 +19,19 @@ pub enum StorageError {
     TransactionUnavailable,
     PublicationStateConflict,
     Forgotten,
+
+    /// A SQLite write transaction could not acquire its lock within the
+    /// configured bounded retry budget.
+    WriteLockBusy {
+        attempts: u32,
+        timeout_ms: u64,
+    },
+
+    /// A SQLite write transaction failed for a reason other than lock
+    /// contention. `attempts` is one because non-busy errors are not retried.
+    WriteTransactionFailed {
+        attempts: u32,
+    },
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]

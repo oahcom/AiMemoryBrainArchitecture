@@ -23,13 +23,21 @@ SIGNERS = [
         "role": "H_OWNER",
         "identity": "H Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2",
+        "signature_ref": (
+            "14-ai-development/adr/"
+            "OWNER-RULING-architecture-baseline-2026-12-01.md"
+            "#ruling-2-baseline"
+        ),
     },
     {
         "role": "ARCHITECTURE_OWNER",
         "identity": "Architecture Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2",
+        "signature_ref": (
+            "14-ai-development/adr/"
+            "OWNER-RULING-architecture-baseline-2026-12-01.md"
+            "#ruling-2-phase-2-demotion"
+        ),
     },
 ]
 
@@ -300,6 +308,41 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.policy["canonical_declaration"]["signers"] = copy.deepcopy(signers)
         self._write_policy()
         self._assert_error("signed_on must be a valid")
+
+    def test_distinct_signature_evidence_references_pass(self) -> None:
+        signers = copy.deepcopy(SIGNERS)
+        self._find_artifact("1.2.10")["signers"] = signers
+        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(
+            signers
+        )
+        self._write_policy()
+
+        errors = self._audit()["errors"]
+
+        self.assertFalse(
+            any(
+                "reuses the same signature evidence reference" in error
+                for error in errors
+            ),
+            msg=(
+                "distinct signature evidence references must not trigger "
+                f"the duplicate-evidence diagnostic; got: {errors!r}"
+            ),
+        )
+
+    def test_duplicate_signature_evidence_reference_fails(self) -> None:
+        signers = copy.deepcopy(SIGNERS)
+        signers[1]["signature_ref"] = signers[0]["signature_ref"]
+
+        self._find_artifact("1.2.10")["signers"] = signers
+        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(
+            signers
+        )
+        self._write_policy()
+
+        self._assert_error(
+            "reuses the same signature evidence reference"
+        )
 
     def test_decided_with_missing_signature_reference_fails(self) -> None:
         signers = copy.deepcopy(SIGNERS)

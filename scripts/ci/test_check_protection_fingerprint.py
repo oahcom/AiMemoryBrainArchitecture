@@ -1071,7 +1071,9 @@ class ProtectionFingerprintTests(unittest.TestCase):
             with self.assertRaises(checker.IncompleteError):
                 checker.load_active_required_contexts(path)
 
-    def test_strict_false_fails_even_when_baseline_false(self):
+    def test_strict_false_is_not_a_policy_violation(self):
+        # strict is tracked by the baseline comparison, not required as a policy
+        # (PR-GOVERNANCE-001 §4: requiresStrictStatusChecks=false).
         live = payload()
         live["required_status_checks"]["strict"] = False
         doc = baseline_document()
@@ -1083,8 +1085,24 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 ["--fingerprint", str(path)],
                 fetcher=lambda repo, branch, token: live,
             )
+        self.assertEqual(code, 0)
+        self.assertNotIn("POLICY_VIOLATION", out)
+
+    def test_strict_true_to_false_is_loosened_without_policy_violation(self):
+        live = payload()
+        live["required_status_checks"]["strict"] = False
+        doc = baseline_document()
+        doc["fingerprint"]["strict"] = True
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(
+                ["--fingerprint", str(path)],
+                fetcher=lambda repo, branch, token: live,
+            )
         self.assertEqual(code, 1)
-        self.assertIn("POLICY_VIOLATION", out)
+        self.assertIn("DIRECTION=LOOSENED", out)
+        self.assertNotIn("POLICY_VIOLATION", out)
 
     def test_enforce_admins_false_fails_even_when_baseline_false(self):
         live = payload()
@@ -1099,7 +1117,17 @@ class ProtectionFingerprintTests(unittest.TestCase):
                 fetcher=lambda repo, branch, token: live,
             )
         self.assertEqual(code, 1)
-        self.assertIn("POLICY_VIOLATION", out)
+        self.assertIn("POLICY_VIOLATION: live enforce_admins must be True", out)
+
+    def test_recorded_enforce_admins_false_fails_when_live_true(self):
+        doc = baseline_document()
+        doc["fingerprint"]["enforce_admins"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.json"
+            path.write_text(json.dumps(doc))
+            code, out, _ = self.run_main(["--fingerprint", str(path)])
+        self.assertEqual(code, 1)
+        self.assertIn("POLICY_VIOLATION: recorded enforce_admins must be True", out)
 
     def test_strict_or_admins_missing_or_non_boolean_is_incomplete(self):
         for field in ("strict", "enforce_admins"):

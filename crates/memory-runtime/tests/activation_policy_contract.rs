@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationDecision, ActivationFeatures,
     ActivationGateContext, ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine,
-    ActivationReasonCode,
+    ActivationReasonCode, CommitCursorAuthority,
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 
@@ -27,6 +27,7 @@ fn gate() -> ActivationGateContext {
         required_scopes: BTreeSet::from(["memory:read".to_owned()]),
         required_permission_epoch: PermissionEpoch::new(7),
         required_commit_cursor: CanonicalCommitCursor(100),
+        commit_cursor_authority: CommitCursorAuthority::RequirePositive,
         active_forget_fence_cursor: ForgetFenceCursor(20),
         fenced_memory_ids: BTreeSet::new(),
         verified_index_has_gap: false,
@@ -41,7 +42,7 @@ fn candidate(memory_id: &str) -> ActivationCandidate {
         memory_id: memory_id.to_owned(),
         version_id: format!("{memory_id}-v1"),
         scope_id: "memory:read".to_owned(),
-        canonical_cursor: CanonicalCommitCursor(90),
+        canonical_cursor: CanonicalCommitCursor(100),
         forget_fence_cursor: Some(ForgetFenceCursor(20)),
         permission_epoch: PermissionEpoch::new(7),
         conflict_set_id: None,
@@ -304,6 +305,44 @@ fn required_candidate_fence_proof_cannot_be_missing() {
 }
 
 #[test]
+fn candidate_fence_cursor_behind_active_cursor_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-fence-behind");
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor(19));
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::ForgetFenced);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
+fn candidate_fence_cursor_equal_to_active_cursor_is_retained() {
+    let engine = engine();
+    let mut candidate = candidate("memory-fence-equal");
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor(20));
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+}
+
+#[test]
+fn candidate_fence_cursor_ahead_of_active_cursor_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-fence-ahead");
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor(21));
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::ForgetFenced);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
 fn blank_candidate_identity_fields_fail_closed() {
     let engine = engine();
 
@@ -357,6 +396,130 @@ fn exact_recommendation_and_risk_threshold_boundaries_are_inclusive() {
 }
 
 #[test]
+fn unknown_zero_commit_cursor_fails_closed_even_when_required_cursor_is_zero() {
+    let engine = engine();
+    let mut candidate = candidate("memory-unknown-zero-cursor");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn known_empty_initial_store_allows_zero_cursor_through_normal_scoring() {
+    let engine = engine();
+    let mut candidate = candidate("memory-known-empty-store");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor(0));
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(decision.score_milli >= 700);
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+}
+
+#[test]
+fn known_empty_initial_store_requires_verified_authority() {
+    let engine = engine();
+    let mut candidate = candidate("memory-unverified-empty-store");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.authority_verified = false;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::AuthorityUnknown);
+}
+
+#[test]
+fn known_empty_initial_store_rejects_index_gap() {
+    let engine = engine();
+    let mut candidate = candidate("memory-empty-store-index-gap");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.verified_index_has_gap = true;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::IndexGapOrUnverified);
+}
+
+#[test]
+fn known_empty_initial_store_rejects_nonzero_authority_watermarks() {
+    let engine = engine();
+    let mut candidate = candidate("memory-empty-store-nonzero-watermark");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+    candidate.forget_fence_cursor = None;
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor(1);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn known_empty_initial_store_preserves_over_budget_deferral() {
+    let mut policy = config();
+    policy.remaining_token_budget = 5;
+    let engine = ActivationPolicyEngine::new(policy).unwrap();
+    let mut candidate = candidate("memory-empty-store-over-budget");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+    candidate.forget_fence_cursor = None;
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendDeferred);
+    assert!(decision.score_milli >= 700);
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+    assert_reason(&decision, ActivationReasonCode::OverBudgetDeferred);
+}
+
+#[test]
 fn zero_token_candidate_fits_zero_token_budget() {
     let mut policy = config();
     policy.remaining_token_budget = 0;
@@ -373,4 +536,91 @@ fn zero_token_candidate_fits_zero_token_budget() {
     assert!(!decision
         .reason_codes
         .contains(&ActivationReasonCode::OverBudgetDeferred));
+}
+
+#[test]
+fn commit_cursor_behind_required_cursor_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-future");
+    candidate.canonical_cursor = CanonicalCommitCursor(99);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn unknown_zero_commit_cursor_fails_closed_when_required_cursor_is_positive() {
+    let engine = engine();
+    let mut candidate = candidate("memory-future");
+    candidate.canonical_cursor = CanonicalCommitCursor(0);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn committed_within_snapshot_allows_multiple_distinct_positive_cursors() {
+    let engine = engine();
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(5);
+    gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(11),
+    };
+
+    for cursor in [10, 11] {
+        let mut candidate = candidate(&format!("memory-cursor-{cursor}"));
+        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+
+        let decision = engine.evaluate_candidate(&candidate, &gate);
+
+        assert_eq!(
+            decision.outcome,
+            ActivationOutcome::RecommendNow,
+            "cursor {cursor}"
+        );
+    }
+}
+
+#[test]
+fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() {
+    let engine = engine();
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(11);
+    gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(11),
+    };
+
+    for (name, cursor) in [("zero", 0), ("above-snapshot", 12)] {
+        let mut candidate = candidate(&format!("memory-{name}"));
+        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+
+        let decision = engine.evaluate_candidate(&candidate, &gate);
+
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude, "{name}");
+        assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+    }
+
+    let mut stale_candidate = candidate("memory-stale-cursor");
+    stale_candidate.canonical_cursor = CanonicalCommitCursor(10);
+    let decision = engine.evaluate_candidate(&stale_candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+
+    let mut lagging_gate = gate.clone();
+    lagging_gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(10),
+    };
+    let mut candidate = candidate("memory-lagging-snapshot");
+    candidate.canonical_cursor = CanonicalCommitCursor(10);
+
+    let decision = engine.evaluate_candidate(&candidate, &lagging_gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
 }

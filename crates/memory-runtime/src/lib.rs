@@ -17,8 +17,9 @@ pub use evidence::{
 pub mod forget_fence_activation;
 pub use forget_fence_activation::{
     decide_activation, ActivationCandidate, ActivationDecision, FenceAuthorityState,
-    ForgetFenceBinding, ForgetFenceGeneration, GenerationFormatError, SchemaArtifactFacts,
+    ForgetFenceBinding, SchemaArtifactFacts,
 };
+pub use memory_domain::{AggregateRevision, ForgetFenceGeneration, GenerationFormatError};
 
 use std::collections::BTreeSet;
 
@@ -26,8 +27,6 @@ pub use memory_authorization::PermissionEpoch;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct CanonicalCommitCursor(pub u64);
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct AggregateRevision(pub u64);
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct LifecycleEventCursor(pub u64);
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

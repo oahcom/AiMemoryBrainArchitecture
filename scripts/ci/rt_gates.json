@@ -1,6 +1,17 @@
 {
   "version": 1,
   "source": "research_reports/ARCH_FREEZE_2180_2186_V3.md",
+  "exclusions": [
+    {
+      "path": "crates/bmcp-server/tests/rt_scenarios.rs",
+      "reason": "This file's rt_01..rt_17 are bmcp-server readiness scenario tests in a different namespace. They are not V3 Red-Team acceptance evidence for RT-01..RT-17, even when their names match: matching names must not be read as gate evidence by the RT checker, an audit report or an acceptance record.",
+      "not_evidence_for": [
+        "RT-01", "RT-02", "RT-03", "RT-04", "RT-05", "RT-06",
+        "RT-07", "RT-08", "RT-09", "RT-10", "RT-11", "RT-12",
+        "RT-13", "RT-14", "RT-15", "RT-16", "RT-17"
+      ]
+    }
+  ],
   "gates": [
     {
       "id": "RT-01",
@@ -170,7 +181,7 @@
       "primary_issues": ["#2180"],
       "status": "Pending",
       "verification_kind": "ci_parity",
-      "planned_test_path": "scripts/ci/tests/test_rt_19_compiler_dependency_parity.py",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -179,7 +190,7 @@
       "primary_issues": ["#2180", "#2184", "#2186"],
       "status": "Pending",
       "verification_kind": "benchmark",
-      "planned_test_path": "scripts/ci/tests/test_rt_20_dependency_graph_stress.py",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
     }
   ]
