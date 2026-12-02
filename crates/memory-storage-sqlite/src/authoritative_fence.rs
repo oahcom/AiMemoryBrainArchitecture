@@ -96,17 +96,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
 
-        self.connection
-            .query_row(
-                "SELECT EXISTS(
-                    SELECT 1
-                    FROM authoritative_canonical_fences
-                    WHERE target_kind = ?1 AND target_id = ?2
-                )",
-                params![target_kind.as_str(), target_id],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)
+        Self::is_fenced(&self.connection, target_kind.as_str(), target_id)
     }
 
     /// Returns the greatest D canonical commit cursor persisted with a target
