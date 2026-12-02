@@ -68,9 +68,6 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-828/session-evidence.md"
-    executed_prompt_snapshot_file: NOT_AVAILABLE
-    executed_prompt_sha256: NOT_AVAILABLE
-    executed_prompt_bytes: NOT_AVAILABLE
     executed_prompt_provenance: NOT_VERIFIED
 review:
   required: true
@@ -97,8 +94,5 @@ implementation:
     - "cargo test -p memory-authorization: 154 unit tests, 6 integration tests and 2 doc tests pass; 0 failed."
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
     - "cargo fmt -p memory-authorization -- --check: exit 0."
-prompt_file: NOT_AVAILABLE
-prompt_sha256: NOT_AVAILABLE
-prompt_bytes: NOT_AVAILABLE
 prompt_file_blob_sha: NOT_AVAILABLE
 prompt_commit_trace_initial_registration: false
