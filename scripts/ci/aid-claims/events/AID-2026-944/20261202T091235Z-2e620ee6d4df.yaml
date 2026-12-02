@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T091235Z-2e620ee6d4df
+work_item_id: AID-2026-944
+actor: oahcom
+created_at: '2026-12-02T09:12:40Z'
+reason: 'PR #2232 carries the OWNER_ADMISSION_ENTRY validation delivery for the claim
+  opened from issue #2230'
+related_pr: 2232
+claim_ref_sha: 3e9da0def297dd6ebd896695ad52550400d177ff
+issue_number: 2230
+source_branch: work/bmcp-owner-admission-entry
+repository: oahcom/AiMemoryBrainArchitecture
