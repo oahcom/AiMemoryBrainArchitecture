@@ -15,6 +15,59 @@ document_metadata:
 
 # AID-2026-833 — Session Evidence
 
+## Session role / use case
+
+Implementation authoring for one CI script fix: a subagent session (opencode 2.4,
+Windows PowerShell) spawn by a coordinator session, executing a task brief that
+carries an Owner ruling on the `base_tree_entries()` fallback. The session reads
+and writes this repository only; the claim for the id is performed with the
+fixed tool itself.
+
+## Actual AI input
+
+The task brief, recorded verbatim as `prompt-v1.md` (SHA-256
+`b56e898a9b52449f5d6ecf11fb03e5499e8f86ea4e0c6928c7e6ba963675bce9`, 4423 bytes).
+Its operative paragraphs:
+
+```
+## Owner 裁决
+**Q1 = B**：给 `scripts/ci/claim_work_item_id.py` 的 `base_tree_entries()` 加**本地 Git 兜底**——REST 读取失败时改用
+`git ls-tree -r --name-only <base_sha>`；必须校验目标 commit/tree 对象存在，取不到本地对象时**明确失败**，
+不得返回不完整结果或静默跳过文件。`_blob_text()` 仍可用 REST，但读取失败必须明确报错，不能把截断内容当完整 blob。
+```
+
+and the reproduced failure:
+
+```
+http.client.IncompleteRead: IncompleteRead(981463 bytes read, 28940 more expected)
+```
+
+A later supplemental ruling asked for the gzip/`Content-Length` lead to be
+recorded in the pull request as an unverified hypothesis. The original ruling
+file named in the brief (`reply-6b0ce1c9-131131.md`) was not provided to this
+session, so its text cannot be quoted directly: NOT_AVAILABLE.
+
+## AI-visible output
+
+Commands run in this session and their observed verdicts:
+
+```
+python -X utf8 -m unittest test_claim_work_item_id.TreeFallbackTests -v
+Ran 4 tests ... OK
+
+python -X utf8 -m unittest discover -s scripts/ci -p "test_claim_work_item_id.py"
+Ran 74 tests ... FAILED (failures=1, errors=1)   # both pre-existing on origin/main
+
+python -X utf8 scripts/ci/check_test_reachability.py
+Test reachability: 127 test files, 127 reachable, 0 unreachable
+
+python scripts/ci/claim_work_item.py --id AID-2026-833 --pull-request 2189
+CLAIMED AID-2026-833; A authority; B projection updated      # exit 0
+```
+
+The claim line is the bootstrap proof: the preflight read the base tree through
+the new fallback and the create-only ref decided ownership.
+
 来源：实际下发给子代理的任务书；ChatGPT 会话侧原始裁决请求 NOT_AVAILABLE。
 
 `prompt-v1.md` 是那份任务书的逐字副本，未润色。任务书引用的
