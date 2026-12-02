@@ -1,0 +1,135 @@
+work_item_id: AID-2026-930
+title: "docs(governance): mark 9 DM-10 approvals stale after owner-ruling drift (AID-2026-930)"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Documentation-metadata-only change. The nine governed documents are edited on
+  exactly two front-matter keys (approval_applicability and
+  modification_status); no normative sentence, heading, table, schema, validator,
+  test, crate, workflow, baseline, allowlist or required-context file changes, and
+  no approval is granted or withdrawn. The work-item registration files added here
+  (manifest, INDEX row, evidence section) are bookkeeping, not governance
+  authority. The residual exposure is that a stale approval_applicability value
+  could under-state a document's approval, which is fail-closed by construction:
+  Not-Applicable-To-Current-Version is the conservative value and DM-10 reports a
+  document whose text is unchanged but whose applicability says otherwise as a
+  note, not a violation.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "842b2dccfcebeaf76357351160033535cf9c94f0"
+tracking_issue: null
+
+scope:
+  objective: >-
+    Record the DM-10 approval-drift classification for the nine governed
+    documents the owner-ruling drift invalidated, and apply only the L1 metadata
+    transition GOV-DOC-002 requires for that classification.
+  in_scope:
+    - "05-memory-runtime/runtime-overview.md and its docs/en and docs/zh-CN mirrors."
+    - "09-security-governance/forget-retention-backup-and-erasure-policy.md and its docs/en and docs/zh-CN mirrors."
+    - "09-security-governance/global-forget-target-inventory-and-completion-evidence.md and its docs/en and docs/zh-CN mirrors."
+    - "approval_applicability: Not-Applicable-To-Current-Version and modification_status: Pending-Reapproval on those nine files only."
+    - "14-ai-development/work-items/AID-2026-930/ registration files and one appended 14-ai-development/work-items/INDEX.md row."
+  out_of_scope:
+    - "Any body prose of the nine documents; the diff is two front-matter lines per file."
+    - "08-bmcp-protocol/protocol-index.md, already handled by PR #2120 and not part of this nine-file list."
+    - "Re-approval, re-certification or withdrawal of any historical Approved record."
+    - "scripts/ci/**, .github/**, every baseline / allowlist / required-context configuration and 14-ai-development/reports/*.json."
+    - "Any other work item's directory or INDEX row."
+  contract:
+    - "Each of the nine files changes exactly two document_metadata values and nothing else."
+    - "Every changed source document keeps its docs/en and docs/zh-CN mirror in the same commit, so bilingual pairing holds."
+    - "A historical Approved record stays recorded; Pending-Reapproval states the current version only and asserts no new approval."
+    - "The INDEX row is derived from this manifest by scripts/render_work_item_index.py, not hand-authored."
+
+evidence:
+  - type: source_proof
+    description: "git diff origin/main...HEAD shows ten changed paths: nine documents at +2/-2 front-matter lines and the new AID-2026-930/session-evidence.md."
+    verification_status: VERIFIED
+  - type: gate_execution
+    description: "check_document_management.py --require-changed origin/main, check_work_item_manifest_schema.py --tree HEAD --all-manifests --schema-driven, check_repository_hygiene.py and check_bilingual_docs.py run against the PR head; AID-2026-930 contributes no new finding."
+    verification_status: PENDING
+  - type: claim_record
+    description: "refs/heads/aid-claims/AID-2026-930 commit 321e7d9e998ff5346a3d1b90fbf1373768771bf0 records status CLAIMED, pull_request_number 2165, source_branch fix/dm10-approval-drift and target manifest_path 14-ai-development/work-items/AID-2026-930/manifest.yaml."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-930/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-930/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: normative
+  - path: "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: normative
+  - path: "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    relationship: normative
+  - path: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: normative
+  - path: "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: normative
+  - path: "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    relationship: normative
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-930/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Applied the GOV-DOC-002 L1 transition to the nine documents the DM-10
+    approval-drift classification covers: approval_applicability from
+    Applicable-To-Current-Version to Not-Applicable-To-Current-Version and
+    modification_status from Unchanged to Pending-Reapproval, two front-matter
+    lines per file and no body text. Added the AID-2026-930 registration set
+    (manifest, one append-only INDEX row derived by the renderer, and an evidence
+    section recording every manifest value against its basis).
+  files_changed:
+    - "05-memory-runtime/runtime-overview.md"
+    - "docs/en/05-memory-runtime/runtime-overview.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    - "09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
+    - "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
+    - "14-ai-development/work-items/AID-2026-930/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-930/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -X utf8 scripts/check_document_management.py --require-changed origin/main"
+    - "python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --all-manifests --schema-driven"
+    - "python -X utf8 scripts/ci/check_repository_hygiene.py --base origin/main --head HEAD"
+    - "BASE_SHA/HEAD_SHA/PR_BODY python -X utf8 scripts/check_bilingual_docs.py"
+    - "python -X utf8 scripts/render_work_item_index.py --check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

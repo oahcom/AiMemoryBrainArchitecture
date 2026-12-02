@@ -198,17 +198,17 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 **状态：DECIDED。** BMCP 1.2.17 是 Phase 1 唯一权威协议基线。本裁决确立 Phase 1 协议基线，不代表生产就绪或实现符合性已经验证。
 
-本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
+本文件 frontmatter 仍具有权威性：`decision_status: Approved`、`verification_status: Unverified`、`normative_status: Normative`。本节 MUST NOT 覆盖或提升这些元数据状态。本节的 DECIDED 主张与已记录的批准状态一致，不构成对元数据的覆盖或升级，不声明 canonical current version，也不改变 `canonical_status: Non-Canonical` 或 `approval_applicability: Not-Applicable-To-Current-Version`。
 
-### 候选基线提案
+### 已裁定基线
 
-拟议候选基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。其最高已观察版本号仅表示工件版本顺序，不代表规范权威性或生产就绪状态。
+Phase 1 唯一权威 BMCP 协议基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。该 DECIDED 主张确立 Phase 1 的协议基线，不声明 canonical current version，也不代表生产就绪或实现符合性已经验证。
 
 ### 生命周期处置提案
 
 - `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅为拟议候选基线；在获得上述批准之前，规范当前版本状态仍未声明。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：Phase 1 唯一权威 BMCP 协议基线（DECIDED）；超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase 2 演进项，不属于 Phase 1 阻塞要求。该裁决不声明规范当前版本。
 
 ### 等价性要求
 
@@ -230,7 +230,7 @@ H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处
 
 **状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
 
-本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。
+本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不覆盖或提升现有文档元数据：`decision_status: Approved`、`verification_status: Unverified`、`normative_status: Normative` 和 `canonical_status: Non-Canonical` 均保持其已记录状态（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。本节的 DECIDED 主张与已记录的批准状态一致，不构成对元数据的覆盖或升级，不声明 canonical current version，也不改变 `canonical_status: Non-Canonical` 或 `approval_applicability: Not-Applicable-To-Current-Version`。
 
 现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。实测最高构件修订号 1.2.17 以及提议中的候选基线，均不构成 canonical current version 声明（`08-bmcp-protocol/protocol-index.zh-CN.md:108-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:189-199`）。
 
