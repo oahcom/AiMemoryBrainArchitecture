@@ -13,7 +13,7 @@ document_metadata:
         value: "a36f8c6b537c8360cc36c0b4635c2a59e99212108519cac6937ade86eb922a84"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "AID-2026-11-26-SOURCE-RESTORE-02"
         - "Issue #1177"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Index identifies candidate source versions only; final Owner acceptance is pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -71,3 +71,40 @@ The EN and ZH-CN reading companions remain non-canonical mirrors. Their prose is
 ## Acceptance boundary
 
 No document in this set is declared `Approved` or `Normative` by this PR. D Owner must review each exact final Blob. Relevant dependency Owners and Governance must separately accept their assigned boundaries. A later approval must bind to the exact final Blob, not merely to this branch name.
+
+## Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `03-memory-brain/` | Canonical source index, source references and pinned source Blob SHAs are recorded. | ASSET PRESENT |
+| `crates/` | The index does not itself establish that indexed source requirements are implemented. | UNKNOWN |
+| `docs/en/03-memory-brain/README.md` | Reading companion describes authority and source revision discipline. | DOCUMENTED |
+| `docs/zh-CN/03-memory-brain/README.md` | Chinese reading companion describes the corresponding authority boundaries. | DOCUMENTED |
+
+## Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| D-DEV-01 | Indexed canonical source requirements must be traceable to implementation evidence without changing source authority. | The index preserves source references and original Blob SHA pins; a complete implementation crosswalk is not established. | NOT ESTABLISHED |
+| D-DEV-02 | Reading companions must not be interpreted as canonical approval or implementation acceptance. | Existing source-revision and acceptance boundaries explicitly preserve this distinction. | DOCUMENTED |
+
+## Unimplemented Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| D-OPEN-01 | Source-index-to-implementation mapping. | Map each indexed source requirement to exact implementation artifacts and independently reviewed evidence. |
+| D-OPEN-02 | Lifecycle and canonical cursor implementation verification. | Provide commit-pinned source and test evidence for the applicable D-owned semantics. |
+| D-OPEN-03 | Forget operation and fence implementation verification. | Demonstrate the required behavior and dependency/barrier evidence with independent review. |
+| D-OPEN-04 | Cross-module boundaries and runtime conformance. | Obtain separate acceptance from the responsible dependency Owners and Governance. |
+
+## Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Canonical memory identities, versions, lifecycle and Forget semantics | D — Memory Brain | NEEDS-HUMAN |
+| Domain-model consistency | B — Domain Model | NEEDS-HUMAN |
+| Architecture and cross-module boundaries | A — Architecture | NEEDS-HUMAN |
+| Compiler and derived structures | E — Compiler | NEEDS-HUMAN |
+| Context and ContextVersion boundaries | G — Context | NEEDS-HUMAN |
+| BMCP wire and protocol boundaries | H — BMCP | NEEDS-HUMAN |
+| Security and governance acceptance | I — Security Governance | NEEDS-HUMAN |

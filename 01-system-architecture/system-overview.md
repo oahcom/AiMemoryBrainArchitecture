@@ -198,6 +198,44 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 6. Which storage/index candidates win under representative mixed retrieval workloads?
 7. What are the retention and physical-erasure guarantees for derived memories, caches, and backups?
 
+## 13. Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `01-system-architecture/` | Architecture source documents exist; this does not establish implementation conformance. | ASSET PRESENT |
+| `02-domain-model/` | Domain specifications provide the intended memory and lifecycle model. | DOCUMENTED |
+| `03-memory-brain/` | Canonical source index and reading companions exist. | ASSET PRESENT |
+| `crates/` | Repository implementation requires component-level and commit-pinned verification. | UNKNOWN |
+
+## 14. Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| A-DEV-01 | Architecture responsibilities must map to actual implementation ownership and observable evidence. | Existing architecture documents establish intended boundaries; a complete implementation crosswalk is not established. | NOT ESTABLISHED |
+| A-DEV-02 | Quantitative architecture targets must be supported by representative workloads and hardware baselines. | The existing specification explicitly leaves quantitative targets OPEN. | OPEN BY DESIGN |
+
+## 15. Unimplemented and Unverified Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| A-OPEN-01 | End-to-end mapping from architecture components to implementation artifacts. | Identify exact source paths, symbols, tests and commit-pinned evidence for every component. |
+| A-OPEN-02 | Cross-component consistency and runtime guarantees. | Obtain independently reviewed integration evidence covering event log, canonical store, indexes and dependent services. |
+| A-OPEN-03 | Quantitative performance and hardware targets. | Define representative workloads, hardware baselines, measurement procedures and Owner acceptance. |
+| A-OPEN-04 | Retention, derived-memory deletion and physical-erasure guarantees. | Obtain evidence from responsible subsystem Owners and Security Governance. |
+
+## 16. Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Overall architecture and cross-component boundaries | A — Architecture | NEEDS-HUMAN |
+| Domain model and canonical memory semantics | B — Domain Model | NEEDS-HUMAN |
+| Agent integration | C — Agent Integration | NEEDS-HUMAN |
+| Memory Brain and lifecycle | D — Memory Brain | NEEDS-HUMAN |
+| Compilation pipeline | E — Compiler | NEEDS-HUMAN |
+| Context construction and sufficiency | G — Context | NEEDS-HUMAN |
+| BMCP protocol integration | H — BMCP | NEEDS-HUMAN |
+| Security and governance boundaries | I — Security Governance | NEEDS-HUMAN |
+
 ## Implementation mapping
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 

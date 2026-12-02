@@ -643,6 +643,44 @@ Implementation Conformance：NOT ESTABLISHED。
 
 R1–R5 全部经过独立复审确认闭合之前，不得派发测试执行。
 
+## 14. 实现映射
+
+| 实现位置 | 证据 | 状态 |
+|---|---|---|
+| `02-domain-model/` | 规范源描述了身份、版本和生命周期语义。 | DOCUMENTED |
+| `03-memory-brain/` | D 规范源索引和阅读伴随文档提供领域来源引用。 | ASSET PRESENT |
+| `crates/` | 尚未独立确立所有领域不变量与实际实现的完整对应关系。 | UNKNOWN |
+| `08-bmcp-protocol/` | 协议规范描述外部契约边界，不证明生产实现符合性。 | DOCUMENTED |
+
+## 15. 偏差登记
+
+| ID | 要求 | 证据 | 状态 |
+|---|---|---|---|
+| B-DEV-01 | Canonical Identity、Version 和 Lifecycle 语义必须对应实际实现行为。 | 领域规范已经存在，但完整实现证据尚未确立。 | NOT ESTABLISHED |
+| B-DEV-02 | Schema 和契约决策不得被解释为生产实现已经接受。 | 现有治理边界区分文档决策与实现符合性。 | DOCUMENTED |
+
+## 16. 未实现与未验证事项
+
+| ID | 事项 | 关闭条件 |
+|---|---|---|
+| B-OPEN-01 | Canonical Identity 和 Version 的完整实现映射。 | 确认准确实现符号、持久化路径和独立复审的测试。 |
+| B-OPEN-02 | Lifecycle 转换与保留策略符合性。 | 以 Commit 固定的实现及测试证据证明每项规定转换。 |
+| B-OPEN-03 | 跨模块领域语义一致性。 | 取得依赖模块 Owner 的明确接受和集成证据。 |
+| B-OPEN-04 | Schema 与 Runtime 符合性。 | 独立核验准确 Schema、运行时实现和适用测试。 |
+
+## 17. 责任与所有权
+
+| 责任 | 角色 | 人员指派 |
+|---|---|---|
+| 领域身份、版本和不变量 | B — 领域模型 | NEEDS-HUMAN |
+| 架构边界 | A — 架构 | NEEDS-HUMAN |
+| Agent 集成 | C — Agent 集成 | NEEDS-HUMAN |
+| Canonical Memory 与 Lifecycle | D — 记忆脑 | NEEDS-HUMAN |
+| 编译 | E — 编译器 | NEEDS-HUMAN |
+| 上下文 | G — 上下文 | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| 安全治理 | I — 安全治理 | NEEDS-HUMAN |
+
 ## 变更历史
 
 ### AID-2026-014 R3 规范修正同步

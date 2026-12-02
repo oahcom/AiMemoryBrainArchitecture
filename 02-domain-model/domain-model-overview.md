@@ -616,6 +616,44 @@ No R1-R5 item may be marked CLOSED solely from author assertions.
 
 No test execution may be dispatched until R1-R5 have all been independently confirmed closed.
 
+## 14. Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `02-domain-model/` | Canonical domain-model specifications describe identities, versions and lifecycle semantics. | DOCUMENTED |
+| `03-memory-brain/` | D source index and reading companions provide domain-source references. | ASSET PRESENT |
+| `crates/` | Exact implementation correspondence for every domain invariant has not been independently established. | UNKNOWN |
+| `08-bmcp-protocol/` | Protocol specifications describe external contract boundaries, not domain implementation conformance. | DOCUMENTED |
+
+## 15. Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| B-DEV-01 | Canonical identity, version and lifecycle semantics must correspond to actual implementation behavior. | Domain specifications exist; complete implementation evidence is not established. | NOT ESTABLISHED |
+| B-DEV-02 | Schema and contract decisions must not be interpreted as production implementation acceptance. | Existing decision and governance boundaries distinguish documentation decisions from implementation conformance. | DOCUMENTED |
+
+## 16. Unimplemented and Unverified Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| B-OPEN-01 | Complete mapping of canonical identities and versions to implementation. | Identify exact implementation symbols, persistence paths and independently reviewed tests. |
+| B-OPEN-02 | Lifecycle transition and retention conformance. | Demonstrate each specified transition with commit-pinned implementation and test evidence. |
+| B-OPEN-03 | Cross-module consistency of domain semantics. | Obtain explicit acceptance and integration evidence from dependent Owners. |
+| B-OPEN-04 | Schema and runtime conformance. | Independently verify the exact schema, runtime implementation and applicable test evidence. |
+
+## 17. Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Domain identities, versions and domain invariants | B — Domain Model | NEEDS-HUMAN |
+| Overall architecture boundaries | A — Architecture | NEEDS-HUMAN |
+| Agent-facing integration | C — Agent Integration | NEEDS-HUMAN |
+| Canonical memory and lifecycle | D — Memory Brain | NEEDS-HUMAN |
+| Compilation and derived structures | E — Compiler | NEEDS-HUMAN |
+| Context semantics | G — Context | NEEDS-HUMAN |
+| BMCP contract integration | H — BMCP | NEEDS-HUMAN |
+| Security and governance | I — Security Governance | NEEDS-HUMAN |
+
 ## Change History
 
 ### AID-2026-014 R3 correction synchronization
