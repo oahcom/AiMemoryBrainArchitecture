@@ -30,10 +30,20 @@ provenance is `NOT_AVAILABLE`.
 
 ## Actual AI input
 
-The executed assignment for the branch itself is not held by this authoring step,
-and has no captured snapshot; `prompt_file` and the prompt digest fields are
-therefore `NOT_AVAILABLE` rather than a re-typed approximation. The registration
-assignment is: take `feat/2026-12-01-authz-payload-binding-o5` at `c3fc7ecb33`,
+来源：实际下发给子代理的任务书。`prompt-v1.md` in this directory is the verbatim
+assignment text delivered to the executing subagent, including the
+"Windows PowerShell，禁止 WSL" constraint, the context, the numbered steps, the
+boundary and the report requirements, followed by the two later instructions
+(freshness self-check and the Owner ruling) verbatim and unsummarised. Its
+SHA-256 is pinned in `manifest.yaml` (`prompt_sha256`) against the blob
+`prompt_file_blob_sha`.
+
+ChatGPT 会话侧原始裁决请求 NOT_AVAILABLE: the orchestration session's own
+request text to the reviewing ChatGPT conversation is not held by this work
+item, so no digest is claimed for it and none is implied by the prompt pin
+above.
+
+The registration assignment is: take `feat/2026-12-01-authz-payload-binding-o5` at `c3fc7ecb33`,
 merge `origin/main` into it (never rebase, never force push), resolve conflicts
 in `payload_binding.rs` only, verify, write the manifest and this evidence file,
 render its INDEX row, then claim it with a create-only claim record bound to the
