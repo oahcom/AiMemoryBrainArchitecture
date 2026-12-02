@@ -19,6 +19,46 @@ prompt_sha256: "bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869
 prompt_file_blob_sha: "86ca29254653d01a11b0992c46caf0f16ead7889"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: "Implement deterministic delivery-side ForgetFence currentness evaluation and fail-closed validation of currentness witnesses in agent-integration."
+  in_scope:
+    - "Define the public currentness identity and witness types: FenceGeneration, FenceRef, CurrentnessWitness, and CurrentnessVerdict."
+    - "Implement three-valued currentness evaluation with Current, Stale, and Unknown outcomes."
+    - "Implement require_current with fail-closed rejection of Stale and Unknown."
+    - "Add InvalidCurrentnessWitness and ForgetFenceNotCurrent to AdapterError as append-only extensions."
+    - "Preserve std-only Rust implementation, deterministic behavior, and absence of I/O."
+  out_of_scope:
+    - "Wire encoding and transport integration."
+    - "Authentication and persistence."
+    - "Adding currentness fields to DeliveryPayload or AppliedAttestation."
+    - "Negotiation replay rework."
+  contract:
+    - "Authority mismatch and scope mismatch MUST evaluate to Unknown."
+    - "Equal generation MUST evaluate to Current."
+    - "An older witness generation MUST evaluate to Stale."
+    - "A future witness generation MUST evaluate to Unknown."
+    - "require_current MUST reject both Stale and Unknown."
+    - "FENCE_REF_MAX_LEN MUST remain 128 and EVIDENCE_REF_MAX_LEN MUST remain 256."
+    - "DeliveryPayload semantics MUST remain unchanged."
+    - "AdapterError extensions MUST be append-only."
+
+evidence:
+  - type: operator_reported_implementation_record
+    description: "PR #2217, commit 7d06637fcf, feat(agent-integration): owner-defined replay identity and delivery-side currentness. The AID-2026-823 implementation files are currentness.rs, lib.rs, and tests/currentness.rs. Negotiation replay files and AID-2026-702 records are excluded from this item's evidence and implementation attribution."
+    verification_status: RECORDED_NOT_INDEPENDENTLY_VERIFIED
+  - type: operator_reported_local_test_result
+    description: "Operator-reported local result: cargo test -p agent-integration completed with exit 0; 116 passed, 0 failed. Reported suite counts: 55, 2, 10, 19, 6, and 24."
+    verification_status: OPERATOR_REPORTED_NOT_INDEPENDENTLY_REPRODUCED
+  - type: operator_reported_local_test_result
+    description: "Operator-reported local result: cargo clippy -p agent-integration --all-targets -- -D warnings completed with exit 0."
+    verification_status: OPERATOR_REPORTED_NOT_INDEPENDENTLY_REPRODUCED
+  - type: operator_reported_local_test_result
+    description: "Operator-reported local result: cargo fmt -p agent-integration -- --check completed with exit 0."
+    verification_status: OPERATOR_REPORTED_NOT_INDEPENDENTLY_REPRODUCED
+  - type: implementation_session_evidence
+    description: "The item's session evidence records the implemented three-valued currentness semantics, fail-closed require_current behavior, public API additions, length limits, and the stated implementation constraints."
+    verification_status: RECORDED_NOT_INDEPENDENTLY_VERIFIED
+
 session_evidence:
   - role: implementation_authoring
     issue_refs:
@@ -31,6 +71,18 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
 
+documentation:
+  - path: "crates/agent-integration/src/currentness.rs"
+    relationship: code
+  - path: "crates/agent-integration/src/lib.rs"
+    relationship: code
+  - path: "crates/agent-integration/tests/currentness.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    relationship: evidence
+
 review:
   required: true
   status: PENDING
@@ -41,3 +93,15 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The delivery-side ForgetFence currentness implementation was merged in PR #2217 at commit 7d06637fcf. It provides deterministic three-valued currentness evaluation, fail-closed witness validation, public currentness types and APIs, and append-only AdapterError extensions. The implementation preserves DeliveryPayload semantics and does not introduce wire encoding, transport integration, authentication, persistence, or negotiation replay changes."
+  files_changed:
+    - "crates/agent-integration/src/currentness.rs"
+    - "crates/agent-integration/src/lib.rs"
+    - "crates/agent-integration/tests/currentness.rs"
+  tests:
+    - "Operator-reported local result: cargo test -p agent-integration — exit 0; 116 passed, 0 failed; suite counts 55 / 2 / 10 / 19 / 6 / 24. Not independently reproduced."
+    - "Operator-reported local result: cargo clippy -p agent-integration --all-targets -- -D warnings — exit 0. Not independently reproduced."
+    - "Operator-reported local result: cargo fmt -p agent-integration -- --check — exit 0. Not independently reproduced."

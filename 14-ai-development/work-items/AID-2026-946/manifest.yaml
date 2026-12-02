@@ -19,6 +19,44 @@ prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577
 prompt_file_blob_sha: "382bc46acbafeeabf6424b500f1b8e7ed968eaee"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: "Align Agent Integration Pillar A architecture documentation for staged context degradation, cache policy, delivery replay, and currentness while keeping candidate guidance external to approved contract bodies."
+  in_scope:
+    - "Document the staged context degradation ladder and associated state machine."
+    - "Separate capability classification, context classification, cache policy, and authorization responsibilities."
+    - "Document cache-tier and operation-boundary constraints."
+    - "Document the High-Cache prefix-position restriction and the requirement to advance context_version when a projection changes."
+    - "Document delivery replay disposition and currentness references."
+    - "Maintain corresponding English and Chinese documentation under 07-agent-integration."
+    - "Refresh the steward adoption baseline report."
+    - "Keep candidate status vocabulary limited to CANDIDATE, TO_VALIDATE, and OPEN."
+  out_of_scope:
+    - "Modifying the bodies of approved applied-evidence-contract.md documents."
+    - "Creating new Markdown documents under docs/en or docs/zh-CN."
+    - "Promoting candidate material into approved normative contract bodies."
+  contract:
+    - "Stage 0 through Stage 3 MUST NOT be represented as CapabilityTier or ContextTier."
+    - "A projection change MUST advance context_version."
+    - "Cache policy MUST remain separate from capability authorization."
+    - "The High-Cache prefix-position restriction MUST be documented."
+    - "Staging, cache policy, delivery replay, and currentness guidance MUST remain aligned across English and Chinese counterparts."
+    - "Candidate status vocabulary MUST remain limited to CANDIDATE, TO_VALIDATE, and OPEN."
+    - "Approved applied-evidence-contract.md bodies MUST remain unmodified."
+
+evidence:
+  - type: operator_reported_documentation_commit
+    description: "PR #2218, commit 6665159451, docs(agent-integration): stage degradation, cache policy tiers and replay disposition. The delivered documentation includes the English and Chinese capability-tier, context-staging and cache-policy, and delivery-replay and currentness documents, together with the steward adoption baseline report refresh."
+    verification_status: RECORDED_NOT_INDEPENDENTLY_VERIFIED
+  - type: operator_reported_local_check_result
+    description: "Operator-reported local result: python scripts/check_document_management.py --require-changed origin/main reported two remaining errors, both in 14-ai-development/work-items/AID-2026-822/prompt-v1.md (DM-02 enumeration), and zero violations for this item's files. This is a reported diagnostic, not a claim of overall check success."
+    verification_status: OPERATOR_REPORTED_NOT_INDEPENDENTLY_REPRODUCED
+  - type: operator_reported_local_check_result
+    description: "Operator-reported local result: python scripts/check_bilingual_docs.py with BASE=1a271c6e1b reported 76 frozen, 0 new gaps. The remaining diagnostic concerned a PR-body manifest declaration, not a documentation defect. This is a reported local result, not independent verification."
+    verification_status: OPERATOR_REPORTED_NOT_INDEPENDENTLY_REPRODUCED
+  - type: documentation_content_record
+    description: "The delivered English and Chinese documents cover the stage ladder and state machine, three separate classification ladders, cache-tier and operation-boundary matrix, cost relation C/B = H*r + (1-H)*w, retirement and recall behavior, replay disposition, four currentness references, stage migration evidence, and the relationship to the existing approved contract."
+    verification_status: RECORDED_NOT_INDEPENDENTLY_VERIFIED
+
 session_evidence:
   - role: documentation_authoring
     issue_refs:
@@ -31,6 +69,26 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
 
+documentation:
+  - path: "07-agent-integration/adapter-capability-tiers.md"
+    relationship: design
+  - path: "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    relationship: design
+  - path: "07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: design
+  - path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    relationship: design
+  - path: "14-ai-development/reports/steward-adoption-baseline.json"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+    relationship: evidence
+
 review:
   required: true
   status: PENDING
@@ -41,3 +99,18 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The Agent Integration Pillar A documentation alignment was merged in PR #2218 at commit 6665159451. The delivered English and Chinese documentation covers staged context degradation, cache policy, delivery replay, and currentness, with a steward adoption baseline report refresh. Approved applied-evidence-contract.md bodies were deliberately left unmodified. No new Markdown was created under docs/en or docs/zh-CN, and candidate status vocabulary remains limited to CANDIDATE, TO_VALIDATE, and OPEN."
+  files_changed:
+    - "07-agent-integration/adapter-capability-tiers.md"
+    - "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  tests:
+    - "Operator-reported local result: python scripts/check_document_management.py --require-changed origin/main — two remaining errors, both in 14-ai-development/work-items/AID-2026-822/prompt-v1.md (DM-02 enumeration); zero violations for this item's files. Not independently reproduced."
+    - "Operator-reported local result: python scripts/check_bilingual_docs.py with BASE=1a271c6e1b — 76 frozen, 0 new gaps; remaining diagnostic concerned a PR-body manifest declaration, not a documentation defect. Not independently reproduced."
