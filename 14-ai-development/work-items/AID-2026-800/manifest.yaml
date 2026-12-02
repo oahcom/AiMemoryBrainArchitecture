@@ -12,7 +12,7 @@ risk_rationale: >-
   level below benchmarks/ and continues to refuse deeper Cargo.toml files. The
   only new external dependency is the dev-only Criterion crate used by the
   benchmark target.
-status: DISPATCHED
+status: MERGED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -107,7 +107,7 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     A Criterion benchmark crate was added at benchmarks/brain-bench with six
     benchmarks over public APIs that exist at the base commit: MemoryStore
@@ -115,13 +115,19 @@ implementation:
     IngestionStage single-event ingestion; and one BMCP tools/call round trip.
     The hygiene gate gained an independent admission rule for
     benchmarks/<name>/Cargo.toml and a CHECK_VERSION bump; two regression tests
-    exercise admission and refusal through the real tree-diff path. Local
-    fmt, clippy, workspace all-targets tests, doctests and a Criterion
-    smoke run are green. The id is bound by the create-only claim ref
-    refs/heads/aid-claims/AID-2026-800 to pull request #2021; two earlier
-    candidate ids were already claimed by other sessions before the claim
-    was made. Pull-request CI, independent review and Owner acceptance are
-    not asserted here.
+    exercise admission and refusal through the real tree-diff path. The change
+    was squash-merged through pull request #2021 to main at
+    291db55df80ddaa1540cf76cc91bca6c683773d8, whose direct parent is
+    5a7e9f969ed4a00acac61fa5103e7c83064fb4a3. Post-merge clean-main
+    verification recorded successful formatting, clippy, workspace all-targets
+    tests, doctests, Criterion smoke testing and line-ending checks. The
+    workspace test result was independently reproduced. The repository-hygiene
+    checker returned exit 1 with pre-existing REVIEW_NODE_MISSING findings;
+    the coordinating run observed six findings and the independent run observed
+    eight for the same base/head pair. Those findings concern other work items
+    and are being repaired separately. No performance measurement was
+    performed; the Criterion target was exercised only in --test smoke mode.
+    Independent exact-head review and Owner acceptance remain NOT_RECORDED.
   files_changed:
     - "Cargo.toml"
     - "benchmarks/brain-bench/Cargo.toml"
@@ -159,3 +165,41 @@ implementation:
     - >-
       NOT_RECORDED: pull-request CI, independent exact-Head review, Owner
       acceptance.
+    - >-
+      POST-MERGE PASS: cargo fmt --all -- --check — exit 0 on a clean
+      Windows checkout of main at 291db55df80ddaa1540cf76cc91bca6c683773d8.
+    - >-
+      POST-MERGE PASS: cargo clippy --workspace --all-targets -- -D warnings
+      — exit 0 on the same clean main checkout.
+    - >-
+      POST-MERGE PASS: cargo test --workspace --all-targets --no-fail-fast
+      — exit 0, 93 suites, 1276 passed, 0 failed, 10 ignored. An independent
+      re-run in a separate clean worktree reproduced the same result.
+    - >-
+      POST-MERGE PASS: cargo test --workspace --doc — exit 0.
+    - >-
+      POST-MERGE PASS: cargo bench -p brain-bench --bench core -- --test
+      — exit 0, all six benchmarks reach Success. This is a smoke run only;
+      no performance measurement was performed.
+    - >-
+      POST-MERGE PASS: python scripts/ci/check_line_endings.py — exit 0,
+      2965 files inspected, 0 violations.
+    - >-
+      POST-MERGE NON-GREEN: python
+      scripts/ci/check_repository_hygiene.py --base
+      5a7e9f969ed4a00acac61fa5103e7c83064fb4a3 --head
+      291db55df80ddaa1540cf76cc91bca6c683773d8 — exit 1.
+      The coordinating run observed review_contract_violation_count=6,
+      with REVIEW_NODE_MISSING findings for AID-2026-813 through AID-2026-817.
+      An independent re-run of the same base/head pair observed
+      review_contract_violation_count=8, with affected items within
+      AID-2026-813 through AID-2026-821. The count varied between runs.
+      These are pre-existing work-item review-node findings, reported as
+      regressions when the checker uses the previous commit as its base.
+      They are being repaired separately and are not part of AID-2026-800.
+      This result is neither a passing gate nor evidence that AID-2026-800
+      failed acceptance.
+    - >-
+      NOT_RECORDED: independent exact-head review, reviewer identity and
+      disposition, Owner acceptance, performance measurement, performance
+      baseline, performance threshold and performance conclusion.

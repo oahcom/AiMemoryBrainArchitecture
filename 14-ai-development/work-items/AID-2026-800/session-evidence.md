@@ -177,3 +177,84 @@ The `AID-2026-517` finding that made `Repository hygiene` red on the base
 commit is gone from the merged tree, which confirms D3 was a dependency and not
 a defect of this branch. `#2062` and `#1999` were still unmerged at the time of
 this measurement; the branch stays local until they land.
+
+## 9. Post-merge measurement and acceptance status
+
+### 9.1. Squash merge record
+
+The implementing pull request was squash-merged to `main`:
+
+| Field | Recorded value |
+|---|---|
+| Pull request | #2021 |
+| Merged title | Add Criterion benchmarks and workspace admission |
+| Merge method | SQUASH |
+| Merge commit | `291db55df80ddaa1540cf76cc91bca6c683773d8` |
+| Previous `main` tip (direct parent) | `5a7e9f969ed4a00acac61fa5103e7c83064fb4a3` |
+| Pre-merge head | `35bdd114bc` |
+| Pre-merge `BMCP conformance suite (hard gate)` | SUCCESS |
+| Pre-merge `GOV-DOC-001 structural checks` | SUCCESS |
+| Pre-merge `rust-workspace-test` | SUCCESS |
+
+The previous `main` tip is the direct parent of the squash merge commit. The earlier internal reference to `1a271c6e1ba8e23e55c02186e3825ae315fde7aa` as the previous `main` tip was incorrect; that commit is an ancestor, not the direct parent.
+
+The squash merge incorporated 11 files, including the benchmark crate, workspace membership, repository-hygiene admission rule and regression tests, work-item documentation and manifest, and the work-item index entry.
+
+The pull request explicitly performed no performance measurement. The Criterion target was exercised only as a `--test` smoke run. The merge establishes the merge checkpoint, not performance validation, independent review, or Owner acceptance.
+
+### 9.2. Post-merge verification on clean `main`
+
+The coordinating session performed post-merge verification on a clean Windows checkout of `main` at `291db55df80ddaa1540cf76cc91bca6c683773d8`, after `git reset --hard`, with `CC` pointed at a working WinLibs `gcc`.
+
+| Command | Result |
+|---|---|
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `cargo test --workspace --all-targets --no-fail-fast` | exit 0, 93 suites, 1276 passed, 0 failed, 10 ignored |
+| `cargo test --workspace --doc` | exit 0 |
+| `cargo bench -p brain-bench --bench core -- --test` | exit 0, all six benchmarks reach `Success` |
+| `python scripts/ci/check_line_endings.py` | exit 0, 2965 files inspected, 0 violations |
+
+An independent re-run in a separate clean worktree of the same merge commit reproduced the workspace all-targets test result of 93 suites, 1276 passed, 0 failed, and 10 ignored, together with the same five zero exits for the other measured verification commands.
+
+These results establish the recorded post-merge formatting, lint, test, doctest, benchmark smoke-test, and line-ending checks. They do not establish a performance result or a performance comparison.
+
+### 9.3. Repository-hygiene checker result and scope
+
+The following command was run against the previous `main` tip and the squash merge commit:
+
+`python scripts/ci/check_repository_hygiene.py --base 5a7e9f969ed4a00acac61fa5103e7c83064fb4a3 --head 291db55df80ddaa1540cf76cc91bca6c683773d8`
+
+The coordinating session observed exit 1 with `review_contract_violation_count=6`, reporting `REVIEW_NODE_MISSING` for pre-existing work items `AID-2026-813` through `AID-2026-817`.
+
+An independent re-run of the same base/head pair observed exit 1 with `review_contract_violation_count=8`, reporting the same violation type for pre-existing work items within `AID-2026-813` through `AID-2026-821`.
+
+The count therefore varied between two runs of the same base and head: 6 versus 8. The affected items are within the stated range; the independent run's affected set is not represented here as an exact reproduction of the coordinating run's set.
+
+The measured behavior is that when this checker is run with `--base` set to the previous commit, it reports missing `review:` nodes of pre-existing work items as though they were regressions introduced by the head commit.
+
+This is a pre-existing checker defect being repaired separately by another subagent under its own ChatGPT adjudication. It is not part of AID-2026-800's delivered content, and AID-2026-800 neither modifies nor takes ownership of that repair.
+
+This non-green result is recorded as measured. It is not reported as a passing gate. It does not establish that AID-2026-800 failed acceptance: the reported violations concern pre-existing work items that this work item did not touch. Equally, the result must not be represented as a successful repository-hygiene check.
+
+### 9.4. Remaining checkpoints and NOT_RECORDED evidence
+
+The following remain NOT_RECORDED after the squash merge:
+
+| Checkpoint or claim | Evidence status |
+|---|---|
+| Independent exact-head review of the merged implementation | NOT_RECORDED |
+| Reviewer identity and review disposition | NOT_RECORDED |
+| Owner acceptance by an assigned acceptance authority | NOT_RECORDED |
+| Performance measurement | NOT_RECORDED |
+| Performance baseline, threshold, comparison, or performance conclusion | NOT_RECORDED |
+
+The manifest's review status remains `PENDING`. The reviewer remains `NOT_ASSIGNED`, and no review evidence references or reviewed commit SHAs are asserted.
+
+The acceptance authority remains `NOT_ASSIGNED`. No Owner acceptance decision is asserted.
+
+The Criterion smoke run confirms that all six benchmark targets reach `Success` in test mode. It is not a performance measurement and cannot support a performance claim.
+
+The implementation is recorded as merged and implemented. The work item is not recorded as accepted or closed.
+
+**MERGED != ACCEPTED.** Merge, verification, independent review, Owner acceptance, and closeout remain distinct checkpoints. Missing evidence remains NOT_RECORDED.
