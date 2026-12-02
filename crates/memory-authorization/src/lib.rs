@@ -66,7 +66,8 @@ pub use obligation::{
     ObligationError, ObligationReceipt, ObligationSet,
 };
 pub use payload_binding::{
-    verify_payload_binding, AuthenticatedContext, PayloadBindingMismatch, PayloadClaims,
+    verify_payload_binding, AuthenticatedContext, AuthenticatedContextData, PayloadBindingMismatch,
+    PayloadClaims,
 };
 pub use revocation::{
     evaluate_revocation, evaluate_revocation_v2, RevocationBinding, RevocationError,
