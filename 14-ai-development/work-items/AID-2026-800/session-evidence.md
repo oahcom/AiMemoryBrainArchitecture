@@ -180,7 +180,7 @@ this measurement; the branch stays local until they land.
 
 ## 9. Post-merge measurement and acceptance status
 
-### 9.1. Squash merge record
+### 9.1. Merge record and current verification head
 
 The implementing pull request was squash-merged to `main`:
 
@@ -196,50 +196,90 @@ The implementing pull request was squash-merged to `main`:
 | Pre-merge `GOV-DOC-001 structural checks` | SUCCESS |
 | Pre-merge `rust-workspace-test` | SUCCESS |
 
-The previous `main` tip is the direct parent of the squash merge commit. The earlier internal reference to `1a271c6e1ba8e23e55c02186e3825ae315fde7aa` as the previous `main` tip was incorrect; that commit is an ancestor, not the direct parent.
+The earlier internal reference to `1a271c6e1ba8e23e55c02186e3825ae315fde7aa` as the previous `main` tip was incorrect; that commit is an ancestor, not the direct parent.
 
-The squash merge incorporated 11 files, including the benchmark crate, workspace membership, repository-hygiene admission rule and regression tests, work-item documentation and manifest, and the work-item index entry.
+The implementing PR incorporated 11 files, including the benchmark crate, workspace membership, repository-hygiene admission rule and regression tests, work-item documentation and manifest, and the work-item index entry.
 
-The pull request explicitly performed no performance measurement. The Criterion target was exercised only as a `--test` smoke run. The merge establishes the merge checkpoint, not performance validation, independent review, or Owner acceptance.
+The current verification head is `8edfbc79130b486b98bac1d0cfe667eca3209192`. The base used for the current work-item claim check is `b2c9153067716e989f7751f9e62d867025de45c5`.
 
-### 9.2. Post-merge verification on clean `main`
+The squash merge establishes the merge checkpoint only. It does not establish performance validation, independent review, or Owner acceptance.
 
-The coordinating session performed post-merge verification on a clean Windows checkout of `main` at `291db55df80ddaa1540cf76cc91bca6c683773d8`, after `git reset --hard`, with `CC` pointed at a working WinLibs `gcc`.
+### 9.2. Post-merge verification results
+
+The coordinating session measured the following commands in its Windows working tree at head `8edfbc79130b486b98bac1d0cfe667eca3209192`.
 
 | Command | Result |
 |---|---|
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
-| `cargo test --workspace --all-targets --no-fail-fast` | exit 0, 93 suites, 1276 passed, 0 failed, 10 ignored |
+| `cargo test --workspace` | exit 0, 135 suites, 1951 passed, 0 failed, 3 ignored |
+| `cargo test --workspace --all-targets --no-fail-fast` | exit 0, 136 suites, 1951 passed, 0 failed, 3 ignored |
 | `cargo test --workspace --doc` | exit 0 |
-| `cargo bench -p brain-bench --bench core -- --test` | exit 0, all six benchmarks reach `Success` |
-| `python scripts/ci/check_line_endings.py` | exit 0, 2965 files inspected, 0 violations |
+| `cargo bench -p brain-bench --bench core -- --test` | exit 0, six benchmark targets all reach `Success` |
+| `python scripts/ci/check_line_endings.py` | exit 0, 3245 files inspected, 0 binary skipped, 0 violations |
+| `python scripts/ci/check_work_item_claims.py --base-ref b2c9153067716e989f7751f9e62d867025de45c5 --head-ref 8edfbc79130b486b98bac1d0cfe667eca3209192 --repository oahcom/AiMemoryBrainArchitecture` | exit 0, WORK ITEM ID CLAIM: PASS; claim_refs=267, checked=0, historical=1, violations=0, mode=changed |
+| `python scripts/ci/check_manifest_parse.py` | exit 0, 364 manifests found, 364 parsed, 0 failed |
 
-An independent re-run in a separate clean worktree of the same merge commit reproduced the workspace all-targets test result of 93 suites, 1276 passed, 0 failed, and 10 ignored, together with the same five zero exits for the other measured verification commands.
+The work-item claim check also reported:
 
-These results establish the recorded post-merge formatting, lint, test, doctest, benchmark smoke-test, and line-ending checks. They do not establish a performance result or a performance comparison.
+`NOTE: HISTORICAL_CLAIM 1 merged claim(s) accepted as evidence`
 
-### 9.3. Repository-hygiene checker result and scope
+The Criterion command was executed only with `--test`. All six benchmark targets reached `Success`, establishing test-mode execution only. No performance measurement was performed.
 
-The following command was run against the previous `main` tip and the squash merge commit:
+These results record the measured formatting, lint, test, doctest, benchmark smoke-test, line-ending, work-item claim and manifest parsing outcomes. They do not establish a performance result or comparative performance conclusion.
 
-`python scripts/ci/check_repository_hygiene.py --base 5a7e9f969ed4a00acac61fa5103e7c83064fb4a3 --head 291db55df80ddaa1540cf76cc91bca6c683773d8`
+### 9.3. Non-green schema and repository-hygiene results; historical review-node finding
 
-The coordinating session observed exit 1 with `review_contract_violation_count=6`, reporting `REVIEW_NODE_MISSING` for pre-existing work items `AID-2026-813` through `AID-2026-817`.
+Two current checks returned nonzero exit codes. Both findings concern other work items and are recorded without being repaired or attributed to AID-2026-800.
 
-An independent re-run of the same base/head pair observed exit 1 with `review_contract_violation_count=8`, reporting the same violation type for pre-existing work items within `AID-2026-813` through `AID-2026-821`.
+#### Manifest schema check
 
-The count therefore varied between two runs of the same base and head: 6 versus 8. The affected items are within the stated range; the independent run's affected set is not represented here as an exact reproduction of the coordinating run's set.
+The following command returned exit 1:
 
-The measured behavior is that when this checker is run with `--base` set to the previous commit, it reports missing `review:` nodes of pre-existing work items as though they were regressions introduced by the head commit.
+`python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json`
 
-This is a pre-existing checker defect being repaired separately by another subagent under its own ChatGPT adjudication. It is not part of AID-2026-800's delivered content, and AID-2026-800 neither modifies nor takes ownership of that repair.
+Measured output:
 
-This non-green result is recorded as measured. It is not reported as a passing gate. It does not establish that AID-2026-800 failed acceptance: the reported violations concern pre-existing work items that this work item did not touch. Equally, the result must not be represented as a successful repository-hygiene check.
+- `new_manifest_noncompliance: 0 across 0 manifests`
+- `regressions: 1`
+
+The sole regression was:
+
+`14-ai-development/work-items/AID-2026-044/manifest.yaml: documentation[2].path not in git tree: crates/bmcp-server/tests/protocol_parity.rs`
+
+This is an unrelated pre-existing/other-work-item documentation-path finding. It is recorded but not repaired by AID-2026-800.
+
+#### Repository-hygiene check
+
+The following comparison returned exit 1:
+
+`python scripts/ci/check_repository_hygiene.py --base <origin/main~1> --head <origin/main>`
+
+The reported violation was:
+
+`::error::index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-979`
+
+The checker also reported:
+
+`Work-item index membership version=2026-12-01.1 directories=374 linked=373`
+
+This is an unrelated other-work-item index-membership finding. It is recorded but not repaired by AID-2026-800. The result is non-green and must not be represented as a passing repository-hygiene check.
+
+#### Historical REVIEW_NODE_MISSING finding
+
+The earlier post-merge evidence recorded a separate repository-hygiene result for base `5a7e9f969ed4a00acac61fa5103e7c83064fb4a3` and head `291db55df80ddaa1540cf76cc91bca6c683773d8`.
+
+That historical result returned exit 1 with `REVIEW_NODE_MISSING` findings concerning pre-existing work items in the range `AID-2026-813` through `AID-2026-821`.
+
+The coordinating run observed six findings, covering `AID-2026-813` through `AID-2026-817`. An independent run of the same base/head pair observed eight findings, with affected items within `AID-2026-813` through `AID-2026-821`. The count varied between those two runs: 6 versus 8.
+
+This defect was subsequently eliminated upstream by PR #2178. The `REVIEW_NODE_MISSING` class of violation is not reproduced in the current base/head interval. This work item did not repair that defect and must not claim credit for its elimination.
+
+The current non-green repository-hygiene result concerns the separate `AID-2026-979` index-membership violation, not the historical `REVIEW_NODE_MISSING` finding.
 
 ### 9.4. Remaining checkpoints and NOT_RECORDED evidence
 
-The following remain NOT_RECORDED after the squash merge:
+The following remain NOT_RECORDED:
 
 | Checkpoint or claim | Evidence status |
 |---|---|
@@ -249,12 +289,12 @@ The following remain NOT_RECORDED after the squash merge:
 | Performance measurement | NOT_RECORDED |
 | Performance baseline, threshold, comparison, or performance conclusion | NOT_RECORDED |
 
-The manifest's review status remains `PENDING`. The reviewer remains `NOT_ASSIGNED`, and no review evidence references or reviewed commit SHAs are asserted.
+The manifest review status remains `PENDING`. The reviewer identity remains `NOT_ASSIGNED`; no review evidence references or reviewed commit SHAs are asserted.
 
 The acceptance authority remains `NOT_ASSIGNED`. No Owner acceptance decision is asserted.
 
-The Criterion smoke run confirms that all six benchmark targets reach `Success` in test mode. It is not a performance measurement and cannot support a performance claim.
+The six Criterion benchmark targets have only been exercised in `--test` mode. No performance measurement has been performed, and no performance claim can be derived from the smoke run.
 
-The implementation is recorded as merged and implemented. The work item is not recorded as accepted or closed.
+The implementation remains recorded as `IMPLEMENTED`, and the work-item status remains `MERGED`. The current verification results, including the non-green findings belonging to other work items, do not change the outstanding review and acceptance checkpoints.
 
 **MERGED != ACCEPTED.** Merge, verification, independent review, Owner acceptance, and closeout remain distinct checkpoints. Missing evidence remains NOT_RECORDED.
