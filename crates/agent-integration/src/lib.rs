@@ -12,6 +12,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+pub mod currentness;
 pub mod negotiation;
 
 /// Capability tier demonstrated by an adapter.
@@ -154,6 +155,19 @@ pub enum AdapterError {
     MissingConformanceEvidence,
     /// The requested operation was not declared by the Adapter.
     OperationNotDeclared,
+    /// A delivery-side currentness reference or evidence reference is invalid.
+    InvalidCurrentnessWitness {
+        field: &'static str,
+        reason: &'static str,
+    },
+    /// The delivery-side witness does not establish current ForgetFence state.
+    ///
+    /// Indeterminate observations, including cross-authority observations and
+    /// observations from a future generation, are not current.
+    ForgetFenceNotCurrent {
+        observed_generation: u64,
+        current_generation: u64,
+    },
 }
 
 /// Check whether an adapter tier is sufficient for an operation.
