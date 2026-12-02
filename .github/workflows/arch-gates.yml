@@ -22,6 +22,24 @@ permissions:
   contents: read
 
 jobs:
+  rt-gates:
+    name: rt-gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run checker self-tests
+        run: python scripts/ci/check_rt_gates.py --self-test
+
+      - name: Validate RT-01..RT-20 gate registry
+        run: python scripts/ci/check_rt_gates.py
+
   crate-layering:
     name: crate-layering
     runs-on: ubuntu-latest
