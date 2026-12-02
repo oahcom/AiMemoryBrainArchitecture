@@ -42,7 +42,7 @@ impl super::SqliteMemoryStorage {
                     target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')),
                     target_id TEXT NOT NULL,
                     d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
-                    d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                    d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor >= 0),
                     i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
                     reason_digest TEXT NOT NULL,
                     recorded_at TEXT NOT NULL,
@@ -55,7 +55,14 @@ impl super::SqliteMemoryStorage {
                 );
                 INSERT OR IGNORE INTO canonical_authority_watermarks
                     (singleton, max_d_fence_generation, max_i_permission_epoch)
-                    VALUES (1, 0, 0);",
+                    VALUES (1, 0, 0);
+                CREATE TABLE IF NOT EXISTS canonical_commit_authority (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    max_d_commit_cursor INTEGER NOT NULL CHECK(max_d_commit_cursor >= 0)
+                );
+                INSERT OR IGNORE INTO canonical_commit_authority
+                    (singleton, max_d_commit_cursor)
+                    VALUES (1, 0);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(())
@@ -118,14 +125,7 @@ impl super::SqliteMemoryStorage {
     /// Returns the greatest sequence in the canonical commit log, or zero
     /// when the commit log is empty.
     pub fn max_commit_sequence(&self) -> Result<u64, StorageError> {
-        let sequence: i64 = self
-            .connection
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let sequence = Self::latest_committed_sequence(&self.connection)?;
 
         u64::try_from(sequence).map_err(|_| StorageError::TransactionUnavailable)
     }

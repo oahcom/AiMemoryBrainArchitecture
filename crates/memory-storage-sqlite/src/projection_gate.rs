@@ -211,14 +211,7 @@ impl super::SqliteMemoryStorage {
     ) -> Result<u64, StorageError> {
         Self::validate_scope_set(scope)?;
         let watermarks = self.canonical_authority_watermarks()?;
-        let authoritative_cursor: i64 = self
-            .connection
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let authoritative_cursor = Self::latest_committed_sequence(&self.connection)?;
 
         let required_cursor = (authoritative_cursor as u64).max(
             self.connection
