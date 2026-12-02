@@ -221,11 +221,33 @@ def main() -> int:
         git(repo, "merge", "-q", "--no-ff", "-m", "merge a stale main", advanced)
         stale_merged_head = git(repo, "rev-parse", "HEAD")
         case(
-            "merging a stale base leaves the branch stale",
-            1,
-            "merge the latest base branch",
+            "merging a stale base without overlapping guarded paths passes",
+            0,
+            "no overlapping guarded paths were found",
             further,
             stale_merged_head,
+            repo,
+        )
+
+        # Case 11: main deletes a guarded file while the stale PR modifies it.
+        # A deletion must count as a base-side change, even though the original
+        # AMR `moved` diagnostic deliberately excludes deletions.
+        git(repo, "checkout", "-q", "-b", "main-deletes-guarded", advanced)
+        git(repo, "rm", "-q", DOC_FILE)
+        git(repo, "commit", "-qm", "main deletes guarded document")
+        deleted_base = git(repo, "rev-parse", "HEAD")
+
+        git(repo, "checkout", "-q", "-b", "pr-modifies-deleted-guarded", base)
+        (repo / DOC_FILE).write_text("stale PR modification\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "PR modifies guarded document")
+        delete_conflict_head = git(repo, "rev-parse", "HEAD")
+
+        case(
+            "main deletion overlaps stale guarded PR modification",
+            1,
+            "guarded: " + DOC_FILE,
+            deleted_base,
+            delete_conflict_head,
             repo,
         )
     finally:
