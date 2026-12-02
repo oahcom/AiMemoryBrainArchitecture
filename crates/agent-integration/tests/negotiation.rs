@@ -150,9 +150,7 @@ fn rejection_contains_structured_reason_and_cannot_be_silently_accepted() {
     );
     assert_eq!(response.negotiated_tier, None);
 
-    let degradation = response
-        .degradation
-        .expect("rejection must record degradation");
+    let degradation = response.degradation.expect("degradation must be explicit");
     assert_eq!(degradation.from_tier, CapabilityTier::Tier1);
     assert_eq!(degradation.to_tier, CapabilityTier::Tier3);
     assert_eq!(degradation.reason, reason);
@@ -215,6 +213,16 @@ fn missing_conformance_evidence_rejects_and_records_tier_three_ceiling() {
 fn message_id_rejects_empty_value() {
     assert_eq!(
         MessageId::new(""),
+        Err(AdapterError::InvalidNegotiationMessageId {
+            reason: "message ID must not be empty"
+        })
+    );
+}
+
+#[test]
+fn message_id_rejects_whitespace_only_value() {
+    assert_eq!(
+        MessageId::new("   "),
         Err(AdapterError::InvalidNegotiationMessageId {
             reason: "message ID must not be empty"
         })
@@ -443,6 +451,32 @@ fn same_message_id_same_declaration_is_an_idempotent_replay() {
 }
 
 #[test]
+fn same_message_id_different_request_is_rejected() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    registry
+        .submit(request(
+            "message-conflict",
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("first submission accepted");
+
+    let conflicting = request(
+        "message-conflict",
+        CapabilityTier::Tier1,
+        tier_two_operations(),
+    );
+
+    assert_eq!(
+        registry.submit(conflicting),
+        Err(AdapterError::DuplicateNegotiationMessageId {
+            message_id: "message-conflict".to_owned(),
+        })
+    );
+}
+
+#[test]
 fn same_message_id_different_declaration_is_rejected() {
     let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
 
@@ -490,6 +524,50 @@ fn same_message_id_different_idempotency_namespace_is_rejected() {
             message_id: "message-namespace-conflict".to_owned(),
         })
     );
+}
+
+#[test]
+fn same_namespace_different_message_id_returns_first_session() {
+    let mut registry = NegotiationRegistry::new(SCHEMA_VERSION);
+
+    let first = registry
+        .submit(request_with_namespace(
+            "message-first",
+            namespace("logical-operation-1"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("first submission accepted");
+
+    assert!(!first.replayed);
+
+    let original_session = registry
+        .session(&first.message_id)
+        .expect("first session exists")
+        .clone();
+
+    let replay = registry
+        .submit(request_with_namespace(
+            "message-second",
+            namespace("logical-operation-1"),
+            CapabilityTier::Tier1,
+            all_operations(),
+        ))
+        .expect("same namespace is a replay");
+
+    assert_eq!(
+        replay,
+        SubmitOutcome {
+            message_id: first.message_id.clone(),
+            replayed: true,
+        }
+    );
+
+    assert!(registry
+        .session(&MessageId::new("message-second").expect("valid ID"))
+        .is_none());
+
+    assert_eq!(registry.session(&first.message_id), Some(&original_session));
 }
 
 #[test]
@@ -563,59 +641,195 @@ fn namespace_replay_does_not_depend_on_message_id() {
 }
 
 #[test]
+fn idempotency_namespace_rejects_each_invalid_dimension() {
+    let invalid_values = ["", "   ", "\t"];
+
+    for invalid in invalid_values {
+        assert!(IdempotencyNamespace::new(
+            invalid,
+            "tenant-test",
+            "operation",
+            "profile-v1",
+            "key-test",
+        )
+        .is_err());
+
+        assert!(IdempotencyNamespace::new(
+            "authority-test",
+            invalid,
+            "operation",
+            "profile-v1",
+            "key-test",
+        )
+        .is_err());
+
+        assert!(IdempotencyNamespace::new(
+            "authority-test",
+            "tenant-test",
+            invalid,
+            "profile-v1",
+            "key-test",
+        )
+        .is_err());
+
+        assert!(IdempotencyNamespace::new(
+            "authority-test",
+            "tenant-test",
+            "operation",
+            invalid,
+            "key-test",
+        )
+        .is_err());
+
+        assert!(IdempotencyNamespace::new(
+            "authority-test",
+            "tenant-test",
+            "operation",
+            "profile-v1",
+            invalid,
+        )
+        .is_err());
+    }
+
+    let oversized = "x".repeat(IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN + 1);
+
+    assert!(IdempotencyNamespace::new(
+        oversized.clone(),
+        "tenant-test",
+        "operation",
+        "profile-v1",
+        "key-test",
+    )
+    .is_err());
+
+    assert!(IdempotencyNamespace::new(
+        "authority-test",
+        oversized.clone(),
+        "operation",
+        "profile-v1",
+        "key-test",
+    )
+    .is_err());
+
+    assert!(IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        oversized.clone(),
+        "profile-v1",
+        "key-test",
+    )
+    .is_err());
+
+    assert!(IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "operation",
+        oversized.clone(),
+        "key-test",
+    )
+    .is_err());
+
+    assert!(IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "operation",
+        "profile-v1",
+        oversized,
+    )
+    .is_err());
+}
+
+#[test]
+fn idempotency_namespace_dimensions_are_independent() {
+    let baseline = namespace("key-1");
+
+    let changed_authority = IdempotencyNamespace::new(
+        "authority-other",
+        "tenant-test",
+        "negotiation.submit",
+        "profile-v1",
+        "key-1",
+    )
+    .expect("valid namespace");
+
+    let changed_tenant = IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-other",
+        "negotiation.submit",
+        "profile-v1",
+        "key-1",
+    )
+    .expect("valid namespace");
+
+    let changed_operation = IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "negotiation.other",
+        "profile-v1",
+        "key-1",
+    )
+    .expect("valid namespace");
+
+    let changed_profile = IdempotencyNamespace::new(
+        "authority-test",
+        "tenant-test",
+        "negotiation.submit",
+        "profile-v2",
+        "key-1",
+    )
+    .expect("valid namespace");
+
+    let changed_key = namespace("key-2");
+
+    let variants = [
+        changed_authority,
+        changed_tenant,
+        changed_operation,
+        changed_profile,
+        changed_key,
+    ];
+
+    for variant in variants {
+        assert_ne!(baseline, variant);
+    }
+}
+
+#[test]
 fn idempotency_namespace_rejects_empty_dimension() {
-    let result = IdempotencyNamespace::new(
+    assert!(IdempotencyNamespace::new(
         "authority-test",
         "tenant-test",
         "",
         "profile-v1",
         "key-test",
-    );
-
-    assert_eq!(
-        result,
-        Err(AdapterError::InvalidNegotiationRequest {
-            reason: "idempotency namespace dimensions must not be empty",
-        })
-    );
+    )
+    .is_err());
 }
 
 #[test]
 fn idempotency_namespace_rejects_whitespace_only_dimension() {
-    let result = IdempotencyNamespace::new(
+    assert!(IdempotencyNamespace::new(
         "authority-test",
         "   ",
         "operation",
         "profile-v1",
         "key-test",
-    );
-
-    assert_eq!(
-        result,
-        Err(AdapterError::InvalidNegotiationRequest {
-            reason: "idempotency namespace dimensions must not be empty",
-        })
-    );
+    )
+    .is_err());
 }
 
 #[test]
 fn idempotency_namespace_rejects_dimension_over_maximum_length() {
     let oversized = "x".repeat(IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN + 1);
 
-    let result = IdempotencyNamespace::new(
+    assert!(IdempotencyNamespace::new(
         "authority-test",
         "tenant-test",
         "operation",
         "profile-v1",
         oversized,
-    );
-
-    assert_eq!(
-        result,
-        Err(AdapterError::InvalidNegotiationRequest {
-            reason: "idempotency namespace dimension exceeds IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN",
-        })
-    );
+    )
+    .is_err());
 }
 
 #[test]

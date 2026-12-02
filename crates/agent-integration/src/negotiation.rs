@@ -34,6 +34,11 @@ impl MessageId {
         let value = value.into();
         let bytes = value.as_bytes();
 
+        if value.trim().is_empty() {
+            return Err(AdapterError::InvalidNegotiationMessageId {
+                reason: "message ID must not be empty",
+            });
+        }
         if bytes.len() < MESSAGE_ID_MIN_LEN {
             return Err(AdapterError::InvalidNegotiationMessageId {
                 reason: "message ID must not be empty",
@@ -56,6 +61,10 @@ impl MessageId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    fn validate(&self) -> Result<(), AdapterError> {
+        Self::new(self.0.clone()).map(|_| ())
+    }
 }
 
 /// Owner-defined five-dimensional idempotency identity.
@@ -65,13 +74,15 @@ impl MessageId {
 ///
 /// All dimensions must be non-empty and must not exceed
 /// IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN UTF-8 bytes.
+///
+/// Fields are private so callers cannot bypass constructor validation.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct IdempotencyNamespace {
-    pub authority_ref: String,
-    pub tenant_or_scope_ref: String,
-    pub operation_kind: String,
-    pub key_profile: String,
-    pub idempotency_key: String,
+    authority_ref: String,
+    tenant_or_scope_ref: String,
+    operation_kind: String,
+    key_profile: String,
+    idempotency_key: String,
 }
 
 impl IdempotencyNamespace {
@@ -90,12 +101,37 @@ impl IdempotencyNamespace {
             idempotency_key: idempotency_key.into(),
         };
 
-        for (field, value) in [
-            ("authority_ref", &namespace.authority_ref),
-            ("tenant_or_scope_ref", &namespace.tenant_or_scope_ref),
-            ("operation_kind", &namespace.operation_kind),
-            ("key_profile", &namespace.key_profile),
-            ("idempotency_key", &namespace.idempotency_key),
+        namespace.validate()?;
+        Ok(namespace)
+    }
+
+    pub fn authority_ref(&self) -> &str {
+        &self.authority_ref
+    }
+
+    pub fn tenant_or_scope_ref(&self) -> &str {
+        &self.tenant_or_scope_ref
+    }
+
+    pub fn operation_kind(&self) -> &str {
+        &self.operation_kind
+    }
+
+    pub fn key_profile(&self) -> &str {
+        &self.key_profile
+    }
+
+    pub fn idempotency_key(&self) -> &str {
+        &self.idempotency_key
+    }
+
+    fn validate(&self) -> Result<(), AdapterError> {
+        for value in [
+            &self.authority_ref,
+            &self.tenant_or_scope_ref,
+            &self.operation_kind,
+            &self.key_profile,
+            &self.idempotency_key,
         ] {
             if value.trim().is_empty() {
                 return Err(AdapterError::InvalidNegotiationRequest {
@@ -104,14 +140,13 @@ impl IdempotencyNamespace {
             }
 
             if value.len() > IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN {
-                let _ = field;
                 return Err(AdapterError::InvalidNegotiationRequest {
                     reason: "idempotency namespace dimension exceeds IDEMPOTENCY_NAMESPACE_FIELD_MAX_LEN",
                 });
             }
         }
 
-        Ok(namespace)
+        Ok(())
     }
 }
 
@@ -120,14 +155,16 @@ impl IdempotencyNamespace {
 /// `supported_operations` is a declaration, not proof that those operations
 /// passed conformance. `schema_version` must exactly match the registry's
 /// configured version.
+///
+/// Fields are private so struct literals cannot bypass validation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NegotiationRequest {
-    pub message_id: MessageId,
-    pub idempotency: IdempotencyNamespace,
-    pub adapter_id: String,
-    pub claimed_tier: CapabilityTier,
-    pub supported_operations: Vec<AdapterOperation>,
-    pub schema_version: NegotiationSchemaVersion,
+    message_id: MessageId,
+    idempotency: IdempotencyNamespace,
+    adapter_id: String,
+    claimed_tier: CapabilityTier,
+    supported_operations: Vec<AdapterOperation>,
+    schema_version: NegotiationSchemaVersion,
 }
 
 impl NegotiationRequest {
@@ -139,21 +176,61 @@ impl NegotiationRequest {
         supported_operations: Vec<AdapterOperation>,
         schema_version: NegotiationSchemaVersion,
     ) -> Result<Self, AdapterError> {
-        let adapter_id = adapter_id.into();
+        let request = Self {
+            message_id,
+            idempotency,
+            adapter_id: adapter_id.into(),
+            claimed_tier,
+            supported_operations,
+            schema_version,
+        };
 
-        if adapter_id.trim().is_empty() {
+        request.validate()?;
+        Ok(request)
+    }
+
+    pub fn message_id(&self) -> &MessageId {
+        &self.message_id
+    }
+
+    pub fn idempotency(&self) -> &IdempotencyNamespace {
+        &self.idempotency
+    }
+
+    pub fn adapter_id(&self) -> &str {
+        &self.adapter_id
+    }
+
+    pub fn claimed_tier(&self) -> CapabilityTier {
+        self.claimed_tier
+    }
+
+    pub fn supported_operations(&self) -> &[AdapterOperation] {
+        &self.supported_operations
+    }
+
+    pub fn schema_version(&self) -> NegotiationSchemaVersion {
+        self.schema_version
+    }
+
+    fn validate(&self) -> Result<(), AdapterError> {
+        self.message_id.validate()?;
+        self.idempotency.validate()?;
+
+        if self.adapter_id.trim().is_empty() {
             return Err(AdapterError::EmptyIdentity {
                 field: "negotiation.adapter_id",
             });
         }
-        if supported_operations.is_empty() {
+
+        if self.supported_operations.is_empty() {
             return Err(AdapterError::InvalidNegotiationRequest {
                 reason: "supported_operations must not be empty",
             });
         }
 
-        for (index, operation) in supported_operations.iter().enumerate() {
-            if supported_operations[..index].contains(operation) {
+        for (index, operation) in self.supported_operations.iter().enumerate() {
+            if self.supported_operations[..index].contains(operation) {
                 return Err(AdapterError::InvalidNegotiationRequest {
                     reason: "supported_operations contains a duplicate operation",
                 });
@@ -161,18 +238,12 @@ impl NegotiationRequest {
         }
 
         // Preserve the established crate-level tier enforcement.
-        for operation in &supported_operations {
-            authorize(claimed_tier, *operation)?;
+        // Do not duplicate or infer the operation-to-tier mapping here.
+        for operation in &self.supported_operations {
+            authorize(self.claimed_tier, *operation)?;
         }
 
-        Ok(Self {
-            message_id,
-            idempotency,
-            adapter_id,
-            claimed_tier,
-            supported_operations,
-            schema_version,
-        })
+        Ok(())
     }
 }
 
@@ -500,8 +571,11 @@ impl NegotiationRegistry {
     /// 3. Different message ID but identical idempotency namespace: return
     ///    the first session as a replay without modifying it.
     ///
+    /// All input invariants are revalidated before registry mutation.
     /// The namespace index is populated only when a new session is inserted.
     pub fn submit(&mut self, request: NegotiationRequest) -> Result<SubmitOutcome, AdapterError> {
+        request.validate()?;
+
         if request.schema_version != self.schema_version {
             return Err(AdapterError::UnsupportedNegotiationSchema {
                 expected: self.schema_version,
@@ -517,8 +591,6 @@ impl NegotiationRegistry {
                 });
             }
 
-            // This error is reserved for reuse of one correlation ID with
-            // a different declaration or a different idempotency namespace.
             return Err(AdapterError::DuplicateNegotiationMessageId {
                 message_id: request.message_id.as_str().to_owned(),
             });
@@ -558,5 +630,92 @@ impl NegotiationRegistry {
 
     pub fn session_mut(&mut self, message_id: &MessageId) -> Option<&mut NegotiationSession> {
         self.sessions.get_mut(message_id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn valid_namespace() -> IdempotencyNamespace {
+        IdempotencyNamespace::new("authority", "tenant", "operation", "profile", "key")
+            .expect("valid namespace")
+    }
+
+    fn valid_request() -> NegotiationRequest {
+        NegotiationRequest::new(
+            MessageId::new("message-test").expect("valid ID"),
+            valid_namespace(),
+            "adapter-test",
+            CapabilityTier::Tier1,
+            vec![AdapterOperation::SubmitScopedTelemetry],
+            1,
+        )
+        .expect("valid request")
+    }
+
+    #[test]
+    fn negotiation_submit_rejects_bypassed_invalid_request() {
+        let mut registry = NegotiationRegistry::new(1);
+        let mut request = valid_request();
+
+        request.supported_operations.clear();
+
+        assert_eq!(
+            registry.submit(request),
+            Err(AdapterError::InvalidNegotiationRequest {
+                reason: "supported_operations must not be empty",
+            })
+        );
+        assert!(registry.sessions.is_empty());
+        assert!(registry.idempotency_index.is_empty());
+    }
+
+    #[test]
+    fn negotiation_submit_rejects_bypassed_duplicate_operations() {
+        let mut registry = NegotiationRegistry::new(1);
+        let mut request = valid_request();
+        request.supported_operations = vec![
+            AdapterOperation::SubmitScopedTelemetry,
+            AdapterOperation::SubmitScopedTelemetry,
+        ];
+
+        assert_eq!(
+            registry.submit(request),
+            Err(AdapterError::InvalidNegotiationRequest {
+                reason: "supported_operations contains a duplicate operation",
+            })
+        );
+        assert!(registry.sessions.is_empty());
+    }
+
+    #[test]
+    fn negotiation_submit_rejects_bypassed_invalid_namespace() {
+        let mut registry = NegotiationRegistry::new(1);
+        let mut request = valid_request();
+        request.idempotency.authority_ref = "   ".to_owned();
+
+        assert_eq!(
+            registry.submit(request),
+            Err(AdapterError::InvalidNegotiationRequest {
+                reason: "idempotency namespace dimensions must not be empty",
+            })
+        );
+        assert!(registry.sessions.is_empty());
+    }
+
+    #[test]
+    fn negotiation_submit_rejects_bypassed_whitespace_message_id() {
+        let mut registry = NegotiationRegistry::new(1);
+        let mut request = valid_request();
+        request.message_id = MessageId("   ".to_owned());
+
+        assert_eq!(
+            registry.submit(request),
+            Err(AdapterError::InvalidNegotiationMessageId {
+                reason: "message ID must not be empty",
+            })
+        );
+        assert!(registry.sessions.is_empty());
     }
 }

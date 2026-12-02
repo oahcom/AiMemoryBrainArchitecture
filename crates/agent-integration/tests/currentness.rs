@@ -29,9 +29,9 @@ fn public_api_constructs_valid_fence_and_witness() {
     let witness = CurrentnessWitness::new(fence.clone(), FenceGeneration::new(12), "evidence-001")
         .expect("valid witness");
 
-    assert_eq!(witness.fence, fence);
-    assert_eq!(witness.observed_at_generation.get(), 12);
-    assert_eq!(witness.evidence_ref, "evidence-001");
+    assert_eq!(witness.fence(), &fence);
+    assert_eq!(witness.observed_at_generation().get(), 12);
+    assert_eq!(witness.evidence_ref(), "evidence-001");
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn public_api_rejects_empty_evidence() {
     let fence = make_fence("authority-A", "scope-A", 12).expect("valid fence");
 
     assert_eq!(
-        CurrentnessWitness::new(fence, FenceGeneration::new(12), "",),
+        CurrentnessWitness::new(fence, FenceGeneration::new(12), ""),
         Err(AdapterError::InvalidCurrentnessWitness {
             field: "evidence_ref",
             reason: "must not be empty",
@@ -148,7 +148,7 @@ fn public_api_rejects_overlong_references() {
     let fence = make_fence("authority-A", "scope-A", 12).expect("valid fence");
 
     assert!(matches!(
-        CurrentnessWitness::new(fence, FenceGeneration::new(12), evidence,),
+        CurrentnessWitness::new(fence, FenceGeneration::new(12), evidence),
         Err(AdapterError::InvalidCurrentnessWitness {
             field: "evidence_ref",
             ..
@@ -171,6 +171,7 @@ fn public_api_rejects_control_characters() {
 fn public_api_generation_boundary_does_not_wrap() {
     let maximum = FenceGeneration::new(u64::MAX);
 
+    assert_eq!(maximum.checked_next(), None);
     assert_eq!(maximum.saturating_next(), FenceGeneration::new(u64::MAX));
 
     let witness = make_witness("authority-A", "scope-A", u64::MAX, u64::MAX, "evidence-max")
@@ -181,4 +182,14 @@ fn public_api_generation_boundary_does_not_wrap() {
     assert_eq!(witness.evaluate(&current), CurrentnessVerdict::Current);
 
     assert_eq!(require_current(&witness, &current), Ok(()));
+}
+
+#[test]
+fn public_api_checked_generation_advances_to_maximum() {
+    let generation = FenceGeneration::new(u64::MAX - 1);
+
+    assert_eq!(
+        generation.checked_next(),
+        Some(FenceGeneration::new(u64::MAX))
+    );
 }

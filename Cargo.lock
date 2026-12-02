@@ -87,6 +87,7 @@ name = "brain-cli"
 version = "0.1.0"
 dependencies = [
  "agent-integration",
+ "bmcp-server",
  "memory-compiler",
  "memory-context",
  "memory-domain",
@@ -529,6 +530,8 @@ name = "memory-store"
 version = "0.1.0"
 dependencies = [
  "memory-domain",
+ "memory-event-store",
+ "memory-event-store-sqlite",
  "memory-storage",
  "memory-storage-sqlite",
 ]

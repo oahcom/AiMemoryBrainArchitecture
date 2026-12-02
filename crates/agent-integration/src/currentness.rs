@@ -43,10 +43,20 @@ impl FenceGeneration {
         self.0
     }
 
+    /// Advance by one, returning `None` when advancement is impossible.
+    ///
+    /// A saturated value is not reported as a successful advancement.
+    pub const fn checked_next(self) -> Option<Self> {
+        match self.0.checked_add(1) {
+            Some(next) => Some(Self(next)),
+            None => None,
+        }
+    }
+
     /// Advance by one, saturating at `u64::MAX`.
     ///
-    /// Saturation prevents generation wraparound from making an older
-    /// generation appear current.
+    /// Compatibility helper only. Callers requiring proof that advancement
+    /// occurred must use `checked_next`.
     pub const fn saturating_next(self) -> Self {
         Self(self.0.saturating_add(1))
     }
@@ -63,11 +73,13 @@ impl fmt::Display for FenceGeneration {
 /// Authority and scope identify the domain in which generation comparisons
 /// are meaningful. A generation from another authority or scope cannot be
 /// classified as stale or current.
+///
+/// Fields are private to prevent bypassing reference validation.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct FenceRef {
-    pub authority_ref: String,
-    pub scope_ref: String,
-    pub generation: FenceGeneration,
+    authority_ref: String,
+    scope_ref: String,
+    generation: FenceGeneration,
 }
 
 impl FenceRef {
@@ -77,18 +89,32 @@ impl FenceRef {
         scope_ref: impl Into<String>,
         generation: FenceGeneration,
     ) -> Result<Self, AdapterError> {
-        let authority_ref = authority_ref.into();
-        let scope_ref = scope_ref.into();
-
-        validate_reference(&authority_ref, "authority_ref", FENCE_REF_MAX_LEN)?;
-
-        validate_reference(&scope_ref, "scope_ref", FENCE_REF_MAX_LEN)?;
-
-        Ok(Self {
-            authority_ref,
-            scope_ref,
+        let fence = Self {
+            authority_ref: authority_ref.into(),
+            scope_ref: scope_ref.into(),
             generation,
-        })
+        };
+
+        fence.validate()?;
+        Ok(fence)
+    }
+
+    pub fn authority_ref(&self) -> &str {
+        &self.authority_ref
+    }
+
+    pub fn scope_ref(&self) -> &str {
+        &self.scope_ref
+    }
+
+    pub fn generation(&self) -> FenceGeneration {
+        self.generation
+    }
+
+    fn validate(&self) -> Result<(), AdapterError> {
+        validate_reference(&self.authority_ref, "authority_ref", FENCE_REF_MAX_LEN)?;
+        validate_reference(&self.scope_ref, "scope_ref", FENCE_REF_MAX_LEN)?;
+        Ok(())
     }
 }
 
@@ -98,11 +124,13 @@ impl FenceRef {
 /// belongs. `observed_at_generation` records the generation actually
 /// observed. `evidence_ref` identifies the evidence supporting that
 /// observation.
+///
+/// Fields are private to prevent bypassing witness validation.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct CurrentnessWitness {
-    pub fence: FenceRef,
-    pub observed_at_generation: FenceGeneration,
-    pub evidence_ref: String,
+    fence: FenceRef,
+    observed_at_generation: FenceGeneration,
+    evidence_ref: String,
 }
 
 impl CurrentnessWitness {
@@ -112,21 +140,39 @@ impl CurrentnessWitness {
         observed_at_generation: FenceGeneration,
         evidence_ref: impl Into<String>,
     ) -> Result<Self, AdapterError> {
-        let evidence_ref = evidence_ref.into();
-
-        validate_reference(&evidence_ref, "evidence_ref", EVIDENCE_REF_MAX_LEN)?;
-
-        Ok(Self {
+        let witness = Self {
             fence,
             observed_at_generation,
-            evidence_ref,
-        })
+            evidence_ref: evidence_ref.into(),
+        };
+
+        witness.validate()?;
+        Ok(witness)
+    }
+
+    pub fn fence(&self) -> &FenceRef {
+        &self.fence
+    }
+
+    pub fn observed_at_generation(&self) -> FenceGeneration {
+        self.observed_at_generation
+    }
+
+    pub fn evidence_ref(&self) -> &str {
+        &self.evidence_ref
+    }
+
+    fn validate(&self) -> Result<(), AdapterError> {
+        self.fence.validate()?;
+        validate_reference(&self.evidence_ref, "evidence_ref", EVIDENCE_REF_MAX_LEN)?;
+        Ok(())
     }
 
     /// Evaluate this witness against an authoritative current fence.
     ///
     /// The result is:
     ///
+    /// - `Unknown` when either reference fails validation.
     /// - `Unknown` when authority or scope differs.
     /// - `Current` when the observed generation equals the current generation.
     /// - `Stale` when the observed generation precedes the current generation.
@@ -135,6 +181,10 @@ impl CurrentnessWitness {
     /// This function does not independently establish the authoritative
     /// current generation.
     pub fn evaluate(&self, current: &FenceRef) -> CurrentnessVerdict {
+        if self.validate().is_err() || current.validate().is_err() {
+            return CurrentnessVerdict::Unknown;
+        }
+
         if self.fence.authority_ref != current.authority_ref
             || self.fence.scope_ref != current.scope_ref
         {
@@ -166,7 +216,8 @@ pub enum CurrentnessVerdict {
 
     /// Currentness cannot be established.
     ///
-    /// This includes authority/scope mismatches and future observations.
+    /// This includes invalid references, authority/scope mismatches
+    /// and future observations.
     Unknown,
 }
 
@@ -248,9 +299,9 @@ mod tests {
             CurrentnessWitness::new(fence.clone(), FenceGeneration::new(10), "evidence-001")
                 .expect("valid witness");
 
-        assert_eq!(witness.fence, fence);
-        assert_eq!(witness.observed_at_generation.get(), 10);
-        assert_eq!(witness.evidence_ref, "evidence-001");
+        assert_eq!(witness.fence(), &fence);
+        assert_eq!(witness.observed_at_generation().get(), 10);
+        assert_eq!(witness.evidence_ref(), "evidence-001");
     }
 
     #[test]
@@ -445,19 +496,80 @@ mod tests {
     }
 
     #[test]
-    fn generation_saturates_at_u64_max() {
+    fn generation_advance_fails_at_u64_max() {
         let maximum = FenceGeneration::new(u64::MAX);
 
+        assert_eq!(maximum.checked_next(), None);
         assert_eq!(maximum.saturating_next(), maximum);
         assert_eq!(maximum.get(), u64::MAX);
-        assert_eq!(maximum.to_string(), u64::MAX.to_string());
     }
 
     #[test]
     fn generation_advances_without_wrapping() {
         let generation = FenceGeneration::new(u64::MAX - 1);
 
-        assert_eq!(generation.saturating_next(), FenceGeneration::new(u64::MAX));
+        assert_eq!(
+            generation.checked_next(),
+            Some(FenceGeneration::new(u64::MAX))
+        );
         assert!(FenceGeneration::new(1) < FenceGeneration::new(2));
+    }
+
+    #[test]
+    fn currentness_rejects_bypassed_invalid_references() {
+        let valid_fence = fence(10);
+
+        let invalid_fence = FenceRef {
+            authority_ref: "   ".to_owned(),
+            scope_ref: "scope-A".to_owned(),
+            generation: FenceGeneration::new(10),
+        };
+
+        let invalid_witness = CurrentnessWitness {
+            fence: valid_fence.clone(),
+            observed_at_generation: FenceGeneration::new(10),
+            evidence_ref: " \t ".to_owned(),
+        };
+
+        let invalid_embedded_fence_witness = CurrentnessWitness {
+            fence: invalid_fence.clone(),
+            observed_at_generation: FenceGeneration::new(10),
+            evidence_ref: "evidence-001".to_owned(),
+        };
+
+        assert_eq!(
+            invalid_witness.evaluate(&valid_fence),
+            CurrentnessVerdict::Unknown
+        );
+        assert!(matches!(
+            require_current(&invalid_witness, &valid_fence),
+            Err(AdapterError::ForgetFenceNotCurrent { .. })
+        ));
+
+        assert_eq!(
+            invalid_embedded_fence_witness.evaluate(&valid_fence),
+            CurrentnessVerdict::Unknown
+        );
+        assert!(matches!(
+            require_current(&invalid_embedded_fence_witness, &valid_fence),
+            Err(AdapterError::ForgetFenceNotCurrent { .. })
+        ));
+
+        let invalid_current = FenceRef {
+            authority_ref: "authority-A".to_owned(),
+            scope_ref: String::new(),
+            generation: FenceGeneration::new(10),
+        };
+
+        let valid_witness = witness(10, 10);
+
+        assert_eq!(
+            valid_witness.evaluate(&invalid_current),
+            CurrentnessVerdict::Unknown
+        );
+        assert!(matches!(
+            require_current(&valid_witness, &invalid_current),
+            Err(AdapterError::ForgetFenceNotCurrent { .. })
+        ));
     }
 }
