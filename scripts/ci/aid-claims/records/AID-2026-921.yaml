@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-921
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2159
+  source_branch: feat/bmcp-schema-drift-pin
+  created_at: "2026-12-02T03:58:18Z"
+  expires_at: "2026-12-16T03:58:18Z"
+  nonce: "1c27d5901c0ef2d6ed9425f567566b02"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-921/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-921
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
