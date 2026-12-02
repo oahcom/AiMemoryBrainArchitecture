@@ -5,13 +5,16 @@
 use std::path::Path;
 use std::time::Duration;
 
-use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
+use memory_domain::{
+    CanonicalCommitCursor, LifecycleEventCursor, Memory, MemoryLifecycle, OpaqueId, ScopeKind,
+    ScopeRef,
+};
 use memory_storage::{MemoryStorage, StorageError};
 use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::fts5::{
     advance_fts5_watermark_in_tx, erase_and_reindex_in_tx, rebuild_fts5_index_in_tx,
     upsert_fts5_entry_in_tx, Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest,
-    IndexWatermark,
+    IndexPartitionKind, IndexWatermark,
 };
 use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork, UowRetryConfig};
 use memory_storage_sqlite::{
@@ -481,10 +484,14 @@ fn rt02_stale_when_cursor_advances_without_generation_change() {
 
     let initial_watermark = IndexWatermark {
         partition_id: "p".into(),
-        generation: 7,
-        applied_canonical_cursor: 1,
-        applied_lifecycle_cursor: 0,
-        schema_version: "2".into(),
+        partition_kind: IndexPartitionKind::Fts5,
+        applied_through: CanonicalCommitCursor::new(1),
+        applied_fence_cursor: None,
+        permission_epoch: None,
+        applied_lifecycle_cursor: Some(LifecycleEventCursor::new(0)),
+        index_generation: 7,
+        schema_version: Some("2".into()),
+        has_gap: false,
     };
 
     {
@@ -541,10 +548,14 @@ fn rt02_stale_when_cursor_advances_without_generation_change() {
 
     let caught_up_watermark = IndexWatermark {
         partition_id: "p".into(),
-        generation: 7,
-        applied_canonical_cursor: 5,
-        applied_lifecycle_cursor: 0,
-        schema_version: "2".into(),
+        partition_kind: IndexPartitionKind::Fts5,
+        applied_through: CanonicalCommitCursor::new(5),
+        applied_fence_cursor: None,
+        permission_epoch: None,
+        applied_lifecycle_cursor: Some(LifecycleEventCursor::new(0)),
+        index_generation: 7,
+        schema_version: Some("2".into()),
+        has_gap: false,
     };
 
     {
