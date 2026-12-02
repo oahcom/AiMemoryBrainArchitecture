@@ -218,11 +218,6 @@ fn usage_documents_every_dispatched_command() {
         .map(str::to_owned)
         .collect();
 
-    assert!(
-        names.iter().any(|name| name == "restore-authoritative"),
-        "the dispatch table must list restore-authoritative, got {names:?}"
-    );
-
     let usage = brain_usage();
 
     for name in &names {

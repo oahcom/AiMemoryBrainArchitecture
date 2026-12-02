@@ -3,27 +3,26 @@ use agent_integration::{
     InMemoryContextDeliveryAdapter,
 };
 use memory_compiler::admission::{
-    rfc3339_utc_now, AdmissionStore, DependencyRegistrationRequest, ProducerRegistrationRequest,
+    AdmissionStore, DependencyRegistrationRequest, ProducerRegistrationRequest,
 };
 use memory_compiler::publication_authority::AdmissionPublicationAuthority;
 use memory_compiler::{
-    accepted_event_from, canonical_subject_digest, ExtractionStage, Identity, IngestionStage,
-    MemoryCompiler, NormalizationStage, ProducerWorkItemId, PublicationAuthority,
-    PublicationDisposition, PublicationProof, StagingInput, StagingStage, WorkerLease,
-    COMPILER_VERSION,
+    accepted_event_from, ExtractionStage, Identity, IngestionStage, MemoryCompiler,
+    NormalizationStage, ProducerWorkItemId, PublicationAuthority, PublicationDisposition,
+    PublicationProof, StagingInput, WorkerLease, COMPILER_VERSION,
 };
 use memory_context::{
     build_context, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
 };
 use memory_domain::{
-    scope_set_contains_all, CanonicalCommitRef, Claim, Event, IssuerId, Memory, MemoryLifecycle,
-    MemoryVersion, OpaqueId, ScopeRef, DEV_BASELINE_ISSUER,
+    scope_set_contains_all, CanonicalCommitRef, Claim, Event, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeRef,
 };
-use memory_event_store::{EventClassification, EventEnvelope};
+use memory_event_store::{DAuthorityPort, EventClassification, EventEnvelope};
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeForgetFence, CanonicalFenceTargetKind, D_AUTHORITY_ISSUER,
 };
-use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
+use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteDAuthorityAdapter, SqliteEventStore};
 use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
     ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine,
@@ -192,10 +191,6 @@ struct CompilerStageRequest<'a> {
     publication_id: &'a str,
     storage_path: &'a Path,
     admission_path: &'a Path,
-    /// Issue a durable dev-baseline canonical commit record for this run's
-    /// derivative. Off by default so the ordinary path keeps the legacy pending
-    /// reference and the unchanged `blocked` disposition.
-    issue_canonical_commit: bool,
 }
 
 struct CompilerStageOutcome {
@@ -346,42 +341,11 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         producer_admitted: false,
         canonical_commit_cursor_recorded: false,
     };
-    // The dev-baseline issuer writes one durable record for exactly the
-    // derivative this run stages. Staging is deterministic, so the preview below
-    // produces the same provenance `compile` re-derives; the record commits
-    // before the reference is handed to the request. Without the flag the run
-    // carries the legacy pending reference, which never validates.
-    let (cursor, reference) = if request.issue_canonical_commit {
-        let preview = StagingStage::run(
-            StagingInput {
-                dependency_ids: vec![Identity(request.source_ref.as_str().to_owned())],
-                dependency_closure_complete: true,
-                producer_admitted: true,
-                canonical_commit_cursor_recorded: true,
-                ..staging.clone()
-            },
-            COMPILER_GENERATION,
-        )
-        .map_err(|error| format!("staging preview failed: {error:?}"))?;
-        let subject = canonical_subject_digest(&preview.provenance)
-            .map_err(|error| format!("cannot derive canonical subject digest: {error:?}"))?;
-        let commit_id = identifier(format!("canonical-commit:{event_id}"))?;
-        let issued = admission
-            .issue_canonical_commit(
-                &commit_id,
-                &IssuerId::new(DEV_BASELINE_ISSUER)
-                    .map_err(|error| format!("invalid issuer: {error:?}"))?,
-                &subject,
-                &rfc3339_utc_now(),
-            )
-            .map_err(|error| format!("issue_canonical_commit failed: {error}"))?;
-        (commit_id, issued)
-    } else {
-        (
-            identifier(format!("canonical-commit:{event_id}"))?,
-            CanonicalCommitRef::pending_d(),
-        )
-    };
+    // The CLI has no authority to issue a canonical commit. Keep the
+    // admission cursor identity local to this work item, but pass the
+    // explicitly pending D reference to the compiler.
+    let cursor = identifier(format!("canonical-commit:{event_id}"))?;
+    let reference = CanonicalCommitRef::pending_d();
 
     admission
         .register_producer(&producer_identity, "brain-cli-registry-digest")
@@ -519,7 +483,6 @@ const COMMANDS: &[(&str, CommandHandler)] = &[
     ("compile", run_compile),
     ("forget", run_forget),
     ("forget-authoritative", run_forget_authoritative),
-    ("restore-authoritative", run_restore_authoritative),
 ];
 
 fn run() -> Result<(), String> {
@@ -553,7 +516,6 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut store_path: Option<PathBuf> = None;
     let mut delivery_root: Option<PathBuf> = None;
     let mut verbose = false;
-    let mut issue_canonical_commit = false;
     let mut recall_limit = DEFAULT_RECALL_LIMIT;
     let mut recall_partition = DEFAULT_RECALL_PARTITION.to_owned();
 
@@ -586,9 +548,6 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                 );
             }
             "--verbose" => verbose = true,
-            // Dev-baseline issuance. Without it the run keeps the legacy pending
-            // reference and the unchanged `blocked` disposition.
-            "--canonical-commit" => issue_canonical_commit = true,
             "--recall-limit" => {
                 recall_limit = args
                     .next()
@@ -920,7 +879,6 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         publication_id: &publication_id,
         storage_path: storage_database_path,
         admission_path: admission_database.path(),
-        issue_canonical_commit,
     })?;
     let notice = stage.notice();
 
@@ -1137,193 +1095,72 @@ fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 }
 
 fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
     let mut store_path: Option<PathBuf> = None;
-    let mut scope_path: Option<PathBuf> = None;
     let mut memory_id: Option<String> = None;
     let mut version_id: Option<String> = None;
-    let mut d_fence_generation: Option<u64> = None;
-    let mut d_commit_cursor: Option<u64> = None;
-    let mut i_permission_epoch: Option<u64> = None;
-    let mut forget_reason: Option<String> = None;
 
-    while let Some(arg) = args.next() {
-        let value = || format!("missing value for {arg}");
-
-        match arg.as_str() {
+    while let Some(argument) = args.next() {
+        match argument.as_str() {
             "--store" => {
-                store_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
-            }
-            "--scope" => {
-                scope_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
+                store_path = Some(
+                    args.next()
+                        .ok_or_else(|| "--store requires a path".to_owned())?
+                        .into(),
+                );
             }
             "--forget" => {
-                memory_id = Some(args.next().ok_or_else(value)?);
+                memory_id = Some(
+                    args.next()
+                        .ok_or_else(|| "--forget requires a target id".to_owned())?,
+                );
             }
             "--forget-version" => {
-                version_id = Some(args.next().ok_or_else(value)?);
-            }
-            "--d-fence-generation" => {
-                d_fence_generation = Some(
+                version_id = Some(
                     args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --d-fence-generation: {error}"))?,
+                        .ok_or_else(|| "--forget-version requires a target id".to_owned())?,
                 );
             }
-            "--d-commit-cursor" => {
-                d_commit_cursor = Some(
-                    args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --d-commit-cursor: {error}"))?,
-                );
-            }
-            "--i-permission-epoch" => {
-                i_permission_epoch = Some(
-                    args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --i-permission-epoch: {error}"))?,
-                );
-            }
-            "--forget-reason" => {
-                forget_reason = Some(args.next().ok_or_else(value)?);
-            }
-            _ => return Err(usage()),
+            _ => return Err(format!("unknown argument: {argument}\n{}", usage())),
         }
     }
 
     let store_path = store_path.ok_or_else(usage)?;
-    let scope_path = scope_path.ok_or_else(usage)?;
-    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
-    let d_fence_generation = d_fence_generation.ok_or_else(usage)?;
-    let d_commit_cursor = d_commit_cursor.ok_or_else(usage)?;
-    let i_permission_epoch = i_permission_epoch.ok_or_else(usage)?;
 
-    let reason_digest = forget_reason
-        .filter(|reason| !reason.trim().is_empty())
-        .ok_or_else(|| "--forget-reason must be non-empty".to_string())?;
-
-    let (target_kind, target_id, target) = if let Some(version_id) = version_id {
-        let version_id = identifier(version_id)?;
-        (CanonicalFenceTargetKind::Version, version_id, "Version")
-    } else {
-        (
-            CanonicalFenceTargetKind::Memory,
-            memory_id.clone(),
-            "Memory",
-        )
+    let (target_kind, raw_target_id) = match (memory_id, version_id) {
+        (Some(memory_id), None) => (CanonicalFenceTargetKind::Memory, memory_id),
+        (None, Some(version_id)) => (CanonicalFenceTargetKind::Version, version_id),
+        _ => return Err(usage()),
     };
 
-    let scope_bytes =
-        fs::read(&scope_path).map_err(|error| format!("failed to read scope file: {error}"))?;
+    let target_id = identifier(raw_target_id)?;
+    let target_id = target_id.as_str();
 
-    let scope: Vec<ScopeRef> = serde_json::from_slice(&scope_bytes)
-        .map_err(|error| format!("invalid scope JSON: {error}"))?;
+    let authority = SqliteDAuthorityAdapter::open(&store_path)
+        .map_err(|error| format!("cannot open D authority store: {error:?}"))?;
 
-    let fence = AuthoritativeCanonicalFence {
-        target_kind,
-        target_id,
-        memory_id,
-        d_fence_generation,
-        d_commit_cursor,
-        i_permission_epoch,
-        reason_digest,
-    };
-
-    let mut storage = SqliteMemoryStorage::open(&store_path)
-        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
-
-    let result = storage
-        .apply_authoritative_forget_fence(&fence, &scope)
-        .map_err(|error| format!("authoritative forget failed: {error:?}"))?;
-
-    println!(
-        "authoritative forget applied: target={target} max_d_fence_generation={} max_i_permission_epoch={}",
-        result.max_d_fence_generation,
-        result.max_i_permission_epoch,
-    );
-
-    Ok(())
-}
-
-fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    use memory_event_store_sqlite::authoritative_fence::{
-        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
-        D_AUTHORITY_ISSUER,
-    };
-
-    let mut fence_path = None;
-    let mut backup_path = None;
-    let mut live_path = None;
-    let mut required_d_generation = None;
-    let mut required_i_epoch = None;
-
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "--fence" => fence_path = args.next(),
-            "--backup" => backup_path = args.next(),
-            "--live" => live_path = args.next(),
-            "--required-d-generation" => {
-                required_d_generation = Some(
-                    args.next()
-                        .ok_or_else(usage)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("{error:?}"))?,
-                );
-            }
-            "--required-i-epoch" => {
-                required_i_epoch = Some(
-                    args.next()
-                        .ok_or_else(usage)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("{error:?}"))?,
-                );
-            }
-            _ => return Err(usage()),
+    let projection = match authority.target_projection(target_kind, target_id) {
+        Ok(projection) => projection,
+        Err(memory_event_store::DAuthorityError::NotFound { .. }) => {
+            return Err(
+                "D_AUTHORITY_ISSUANCE_UNAVAILABLE: Phase-1 provides read-only D authority access.\n\
+                 No authoritative forget operation was committed."
+                    .to_owned(),
+            );
         }
-    }
-
-    let fence_path = fence_path.ok_or_else(usage)?;
-    let backup_path = backup_path.ok_or_else(usage)?;
-    let live_path = live_path.ok_or_else(usage)?;
-    let required_d_fence_generation = required_d_generation.ok_or_else(usage)?;
-    let required_i_permission_epoch = required_i_epoch.ok_or_else(usage)?;
-
-    let fence =
-        AuthoritativeForgetFence::open(&fence_path).map_err(|error| format!("{error:?}"))?;
-
-    // The fence is per namespace, so the operator-declared D generation and I
-    // epoch are applied to every namespace that carries a projection. Storage
-    // supplies the cursor and digest it already holds; it never invents them.
-    let required_projections = fence
-        .projections()
-        .map_err(|error| format!("{error:?}"))?
-        .into_iter()
-        .map(|stored| AuthoritativeFenceProjection {
-            namespace_key: stored.namespace_key,
-            issuer: D_AUTHORITY_ISSUER.to_owned(),
-            d_fence_generation: required_d_fence_generation,
-            d_commit_cursor: stored.d_commit_cursor,
-            i_permission_epoch: required_i_permission_epoch,
-            reason_digest: stored.reason_digest,
-        })
-        .collect();
-
-    let purged = fence
-        .restore_backup_with_gate(
-            &backup_path,
-            &live_path,
-            &AuthorityRestoreGate {
-                required_targets: Vec::new(),
-                required_projections,
-            },
-        )
-        .map_err(|error| format!("{error:?}"))?;
+        Err(error) => {
+            return Err(format!(
+                "cannot read authoritative target projection: {error:?}"
+            ));
+        }
+    };
 
     println!(
-        "authoritative restore applied: purged={purged} required_d_generation={required_d_fence_generation} required_i_epoch={required_i_permission_epoch}"
+        "authoritative forget authority snapshot: target={} target_id={} fence_generation={} commit_cursor={} permission_epoch={}",
+        target_kind.as_str(),
+        target_id,
+        projection.state.fence_generation.get(),
+        projection.state.commit_cursor.get(),
+        projection.state.permission_epoch.get(),
     );
 
     Ok(())
@@ -1558,61 +1395,86 @@ fn read_cli_authority_snapshot(
         .max_canonical_commit_cursor()
         .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
 
-    let fence_store = AuthoritativeForgetFence::open(event_database_path)
-        .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
+    // The EventStore database is initialized by SqliteEventStore. Its normal
+    // schema does not include the optional authoritative Forget Fence tables.
+    // Do not create those tables from this read path.
+    //
+    // A missing database file or a missing Forget Fence schema means that
+    // this EventStore has no readable D authority projection. Other errors
+    // remain fail-closed.
+    let fence_store = if event_database_path.exists() {
+        match AuthoritativeForgetFence::open_read_only(event_database_path) {
+            Ok(fence_store) => Some(fence_store),
+            Err(
+                memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::MissingSchema(
+                    _,
+                ),
+            ) => None,
+            Err(error) => {
+                return Err(format!(
+                    "cannot open authoritative Forget Fence: {error}"
+                ));
+            }
+        }
+    } else {
+        None
+    };
 
     let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
     let mut required_commit_cursor = storage_commit_cursor;
     let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
     let mut fenced_memory_ids = BTreeSet::new();
 
-    for scope in &identity.scope_refs {
-        let namespace_key = scope.scope_id.as_str();
+    if let Some(fence_store) = fence_store.as_ref() {
+        for scope in &identity.scope_refs {
+            let namespace_key = scope.scope_id.as_str();
 
-        let namespace_fenced = fence_store
-            .is_namespace_fenced(namespace_key)
-            .map_err(|error| {
+            let namespace_fenced =
+                fence_store
+                    .is_namespace_fenced(namespace_key)
+                    .map_err(|error| {
+                        format!(
+                            "cannot check namespace Forget Fence {}: {error}",
+                            namespace_key
+                        )
+                    })?;
+
+            let projection = fence_store.projection_for(namespace_key).map_err(|error| {
                 format!(
-                    "cannot check namespace Forget Fence {}: {error}",
+                    "cannot read authoritative projection {}: {error}",
                     namespace_key
                 )
             })?;
 
-        let projection = fence_store.projection_for(namespace_key).map_err(|error| {
-            format!(
-                "cannot read authoritative projection {}: {error}",
-                namespace_key
-            )
-        })?;
+            if let Some(projection) = projection {
+                if projection.issuer != D_AUTHORITY_ISSUER {
+                    return Err(format!(
+                        "namespace {} has a non-D-authoritative Forget Fence projection",
+                        namespace_key
+                    ));
+                }
 
-        if let Some(projection) = projection {
-            if projection.issuer != D_AUTHORITY_ISSUER {
+                active_forget_fence_cursor =
+                    active_forget_fence_cursor.max(projection.d_fence_generation);
+                required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
+                required_permission_epoch =
+                    required_permission_epoch.max(projection.i_permission_epoch);
+            } else if namespace_fenced {
                 return Err(format!(
-                    "namespace {} has a non-D-authoritative Forget Fence projection",
+                    "namespace {} reports a Forget Fence but has no readable projection",
                     namespace_key
                 ));
             }
 
-            active_forget_fence_cursor =
-                active_forget_fence_cursor.max(projection.d_fence_generation);
-            required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
-            required_permission_epoch =
-                required_permission_epoch.max(projection.i_permission_epoch);
-        } else if namespace_fenced {
-            return Err(format!(
-                "namespace {} reports a Forget Fence but has no readable projection",
-                namespace_key
-            ));
-        }
-
-        if namespace_fenced {
-            for candidate in candidates {
-                if candidate
-                    .scope_refs
-                    .iter()
-                    .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
-                {
-                    fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+            if namespace_fenced {
+                for candidate in candidates {
+                    if candidate
+                        .scope_refs
+                        .iter()
+                        .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
+                    {
+                        fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+                    }
                 }
             }
         }
@@ -1643,29 +1505,35 @@ fn read_cli_authority_snapshot(
                 )
             })?;
 
-        let event_memory_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Memory,
-                candidate.memory_id.as_str(),
-            )
-            .map_err(|error| {
-                format!(
-                    "cannot check EventStore Memory target fence {}: {error}",
-                    candidate.memory_id.as_str()
+        let event_memory_fenced = match fence_store.as_ref() {
+            Some(fence_store) => fence_store
+                .is_target_fenced(
+                    CanonicalFenceTargetKind::Memory,
+                    candidate.memory_id.as_str(),
                 )
-            })?;
+                .map_err(|error| {
+                    format!(
+                        "cannot check EventStore Memory target fence {}: {error}",
+                        candidate.memory_id.as_str()
+                    )
+                })?,
+            None => false,
+        };
 
-        let event_version_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Version,
-                candidate.memory_version_id.as_str(),
-            )
-            .map_err(|error| {
-                format!(
-                    "cannot check EventStore Version target fence {}: {error}",
-                    candidate.memory_version_id.as_str()
+        let event_version_fenced = match fence_store.as_ref() {
+            Some(fence_store) => fence_store
+                .is_target_fenced(
+                    CanonicalFenceTargetKind::Version,
+                    candidate.memory_version_id.as_str(),
                 )
-            })?;
+                .map_err(|error| {
+                    format!(
+                        "cannot check EventStore Version target fence {}: {error}",
+                        candidate.memory_version_id.as_str()
+                    )
+                })?,
+            None => false,
+        };
 
         if storage_memory_fenced
             || storage_version_fenced
@@ -1875,11 +1743,8 @@ fn usage() -> String {
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
-        "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
-        "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
-        "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
-        "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
-        "--live <path> --required-d-generation <n> --required-i-epoch <n>"
+        "usage: brain forget-authoritative --store <authority.sqlite> ",
+        "(--forget <memory_id> | --forget-version <version_id>)\n"
     )
     .to_owned()
 }
@@ -2398,6 +2263,11 @@ mod tests {
             .unwrap();
 
         drop(storage);
+
+        // The compile read path opens the EventStore forget fence read-only, so
+        // it no longer creates the authority schema. The fixture must create it
+        // before the production read path opens it.
+        drop(AuthoritativeForgetFence::open(event_database.path()).unwrap());
 
         let candidate = ContextCandidate {
             entry_id: test_id("entry-storage-authoritative-forget"),

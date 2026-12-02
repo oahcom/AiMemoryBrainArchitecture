@@ -6,6 +6,10 @@
 pub mod payload;
 pub use payload::{PayloadEventStoreExt, StoredEvent};
 
+pub mod d_authority_adapter;
+
+pub use d_authority_adapter::SqliteDAuthorityAdapter;
+
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,

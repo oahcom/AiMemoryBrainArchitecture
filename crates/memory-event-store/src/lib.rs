@@ -176,3 +176,10 @@ mod tests {
 
 pub mod acceptance;
 pub use acceptance::{decide_acceptance, AcceptanceDecision, ExistingAcceptance};
+
+pub mod d_authority;
+
+pub use d_authority::{
+    DAuthorityError, DAuthorityPort, DAuthorityProjection, DAuthorityState,
+    DAuthorityTargetProjection,
+};

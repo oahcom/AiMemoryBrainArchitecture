@@ -385,251 +385,92 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
 }
 
 #[test]
-fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regression() {
-    let store_path = temp_path("cli-authoritative-forget-store");
-    let secret_scope_path = temp_path("cli-authoritative-forget-secret-scope.json");
-    let public_scope_path = temp_path("cli-authoritative-forget-public-scope.json");
+fn e2e_vs_01_cli_forget_authoritative_reads_d_target_projection_without_writing() {
+    let store_path = temp_path("cli-authoritative-forget-read-only");
 
-    let secret_scope = scope("user:alice");
-    let public_scope = scope("user:bob");
+    let fence = AuthoritativeForgetFence::open(&store_path).expect("open authoritative fence");
 
-    let secret_scope_bytes =
-        serde_json::to_vec(&vec![secret_scope.clone()]).expect("serialize secret scope");
-    let public_scope_bytes =
-        serde_json::to_vec(&vec![public_scope.clone()]).expect("serialize public scope");
+    fence
+        .apply_target_projection(
+            &memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection {
+                target_kind:
+                    memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Memory,
+                target_id: "m-secret".to_owned(),
+                namespace_key: "user:alice".to_owned(),
+                issuer: D_AUTHORITY_ISSUER.to_owned(),
+                d_fence_generation: 5,
+                d_commit_cursor: 100,
+                i_permission_epoch: 3,
+                reason_digest: "sha256:cli-auth-forget".to_owned(),
+            },
+        )
+        .expect("write D target projection");
 
-    fs::write(&secret_scope_path, secret_scope_bytes).expect("write secret scope file");
-    fs::write(&public_scope_path, public_scope_bytes).expect("write public scope file");
-
-    {
-        let mut storage = SqliteMemoryStorage::open(&store_path).expect("open seed store");
-
-        commit_memory(&mut storage, "m-secret", "user:alice", "secret material");
-        commit_memory(&mut storage, "m-public", "user:bob", "public material");
-    }
+    drop(fence);
 
     let output = Command::new(env!("CARGO_BIN_EXE_brain"))
         .args([
             "forget-authoritative",
             "--store",
-            store_path.to_str().expect("store path"),
-            "--scope",
-            secret_scope_path.to_str().expect("secret scope path"),
+            store_path.to_str().expect("authority store path"),
             "--forget",
             "m-secret",
-            "--d-fence-generation",
-            "5",
-            "--d-commit-cursor",
-            "100",
-            "--i-permission-epoch",
-            "3",
-            "--forget-reason",
-            "sha256:cli-auth-forget",
         ])
         .output()
-        .expect("invoke authoritative forget CLI");
+        .expect("invoke read-only authoritative forget CLI");
 
     assert!(
         output.status.success(),
-        "authoritative forget failed: {}",
+        "authoritative target projection read failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
 
     let stdout = String::from_utf8_lossy(&output.stdout);
 
     assert!(
-        stdout.contains("authoritative forget applied:"),
+        stdout.contains("target=Memory"),
         "unexpected stdout: {stdout}"
     );
     assert!(
-        stdout.contains("max_d_fence_generation=5"),
+        stdout.contains("target_id=m-secret"),
         "unexpected stdout: {stdout}"
     );
     assert!(
-        stdout.contains("max_i_permission_epoch=3"),
+        stdout.contains("fence_generation=5"),
+        "unexpected stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("commit_cursor=100"),
+        "unexpected stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("permission_epoch=3"),
         "unexpected stdout: {stdout}"
     );
 
-    {
-        let storage = SqliteMemoryStorage::open(&store_path).expect("reopen store");
+    let reopened = AuthoritativeForgetFence::open(&store_path).expect("reopen authoritative fence");
 
-        assert!(
-            storage
-                .read_current(&opaque("m-secret"), std::slice::from_ref(&secret_scope),)
-                .expect("read forgotten memory")
-                .is_none(),
-            "forgotten secret memory must not be readable"
-        );
-
-        assert!(
-            storage
-                .read_current(&opaque("m-public"), std::slice::from_ref(&public_scope),)
-                .expect("read public memory")
-                .is_some(),
-            "unrelated public memory must remain readable"
-        );
-    }
-
-    let regression_output = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "forget-authoritative",
-            "--store",
-            store_path.to_str().expect("store path"),
-            "--scope",
-            public_scope_path.to_str().expect("public scope path"),
-            "--forget",
-            "m-public",
-            "--d-fence-generation",
-            "4",
-            "--d-commit-cursor",
-            "101",
-            "--i-permission-epoch",
-            "3",
-            "--forget-reason",
-            "sha256:cli-auth-forget",
-        ])
-        .output()
-        .expect("invoke regressed authoritative forget");
-
-    assert!(
-        !regression_output.status.success(),
-        "regressed fence must fail closed"
-    );
-    assert!(
-        String::from_utf8_lossy(&regression_output.stderr).contains("StaleVersion"),
-        "regression must report StaleVersion; nonzero exit alone also accepts argument and lookup errors without proving the fence rejected the regression"
-    );
-
-    {
-        let storage =
-            SqliteMemoryStorage::open(&store_path).expect("reopen store after regression");
-
-        assert!(
-            storage
-                .read_current(&opaque("m-public"), std::slice::from_ref(&public_scope),)
-                .expect("read public memory after regression")
-                .is_some(),
-            "failed regression must not make public memory unreadable"
-        );
-    }
-
-    fs::remove_file(&secret_scope_path).expect("remove secret scope file");
-    fs::remove_file(&public_scope_path).expect("remove public scope file");
-    fs::remove_file(&store_path).expect("remove SQLite store");
-
-    let wal_path = PathBuf::from(format!("{}-wal", store_path.display()));
-    let shm_path = PathBuf::from(format!("{}-shm", store_path.display()));
-
-    let _ = fs::remove_file(wal_path);
-    let _ = fs::remove_file(shm_path);
-}
-
-#[test]
-fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
-    let live = temp_path("cli-restore-live");
-    let backup = temp_path("cli-restore-backup");
-    let fence_path = temp_path("cli-restore-fence");
-
-    let alice = scope("user:alice");
-    let bob = scope("user:bob");
-    let alice_payload = br#"{"memory":"alice-cli"}"#;
-    let bob_payload = br#"{"memory":"bob-cli"}"#;
-
-    let mut store = SqliteEventStore::open(&live).expect("open live store");
-    store
-        .accept_with_payload(
-            event_envelope("user:alice", "cli-alice", alice_payload),
-            alice_payload,
-            std::slice::from_ref(&alice),
+    let projection = reopened
+        .target_projection_for(
+            memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Memory,
+            "m-secret",
         )
-        .expect("seed alice");
-    store
-        .accept_with_payload(
-            event_envelope("user:bob", "cli-bob", bob_payload),
-            bob_payload,
-            std::slice::from_ref(&bob),
-        )
-        .expect("seed bob");
-    drop(store);
+        .expect("read target projection")
+        .expect("target projection remains present");
 
-    std::fs::copy(&live, &backup).expect("copy backup");
+    assert_eq!(projection.d_fence_generation, 5);
+    assert_eq!(projection.d_commit_cursor, 100);
+    assert_eq!(projection.i_permission_epoch, 3);
+    assert_eq!(projection.reason_digest, "sha256:cli-auth-forget");
 
-    let fence = AuthoritativeForgetFence::open(&fence_path).expect("open authoritative fence");
-    fence
-        .apply_projection(&AuthoritativeFenceProjection {
-            namespace_key: "user:alice".to_owned(),
-            issuer: D_AUTHORITY_ISSUER.to_owned(),
-            d_fence_generation: 5,
-            d_commit_cursor: 100,
-            i_permission_epoch: 3,
-            reason_digest: "sha256:cli-restore-forget".to_owned(),
-        })
-        .expect("apply forget projection");
-    drop(fence);
+    drop(reopened);
 
-    let stale = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "restore-authoritative",
-            "--fence",
-            fence_path.to_str().expect("fence path"),
-            "--backup",
-            backup.to_str().expect("backup path"),
-            "--live",
-            live.to_str().expect("live path"),
-            "--required-d-generation",
-            "6",
-            "--required-i-epoch",
-            "3",
-        ])
-        .output()
-        .expect("run stale restore");
-    assert!(!stale.status.success(), "stale gate must fail closed");
-    assert!(
-        String::from_utf8_lossy(&stale.stderr).contains("StaleProjection"),
-        "stale gate must report StaleProjection; nonzero exit alone also accepts argument parsing errors without proving the gate was evaluated"
-    );
-
-    let accepted = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "restore-authoritative",
-            "--fence",
-            fence_path.to_str().expect("fence path"),
-            "--backup",
-            backup.to_str().expect("backup path"),
-            "--live",
-            live.to_str().expect("live path"),
-            "--required-d-generation",
-            "5",
-            "--required-i-epoch",
-            "3",
-        ])
-        .output()
-        .expect("run authorized restore");
-
-    assert!(
-        accepted.status.success(),
-        "restore failed: {}",
-        String::from_utf8_lossy(&accepted.stderr)
-    );
-    assert!(String::from_utf8_lossy(&accepted.stdout)
-        .contains("authoritative restore applied: purged=1"));
-
-    let restored = SqliteEventStore::open(&live).expect("reopen live store");
-    let events = restored
-        .read_after(0, 100, &[alice, bob])
-        .expect("read restored events");
-
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0].envelope.scope_refs[0].namespace_key, "user:bob");
-
-    drop(restored);
-
-    for path in [&live, &backup, &fence_path] {
-        let _ = std::fs::remove_file(path);
+    for path in [&store_path] {
+        let _ = fs::remove_file(path);
         for suffix in ["-wal", "-shm"] {
             let mut sidecar = path.as_os_str().to_os_string();
             sidecar.push(suffix);
-            let _ = std::fs::remove_file(std::path::PathBuf::from(sidecar));
+            let _ = fs::remove_file(PathBuf::from(sidecar));
         }
     }
 }

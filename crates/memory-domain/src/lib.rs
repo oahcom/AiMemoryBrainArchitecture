@@ -20,6 +20,9 @@ pub use relation_registry::*;
 mod provenance_graph;
 pub use provenance_graph::*;
 
+mod authority;
+pub use authority::*;
+
 #[derive(
     serde::Serialize, serde::Deserialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd,
 )]

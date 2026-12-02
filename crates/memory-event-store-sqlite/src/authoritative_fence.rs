@@ -2,7 +2,7 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 
 #[derive(Debug)]
 pub enum AuthoritativeFenceError {
@@ -73,20 +73,7 @@ pub struct AuthorityRestoreGate {
     pub required_targets: Vec<AuthoritativeTargetFenceProjection>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CanonicalFenceTargetKind {
-    Memory,
-    Version,
-}
-
-impl CanonicalFenceTargetKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Memory => "Memory",
-            Self::Version => "Version",
-        }
-    }
-}
+pub use memory_domain::CanonicalFenceTargetKind;
 
 /// Canonical identity is (target_kind, target_id).
 /// namespace_key is an associated scope, not target identity.
@@ -105,6 +92,7 @@ pub struct AuthoritativeTargetFenceProjection {
 #[derive(Clone, Debug)]
 pub struct AuthoritativeForgetFence {
     path: PathBuf,
+    read_only: bool,
 }
 
 impl AuthoritativeForgetFence {
@@ -161,12 +149,73 @@ impl AuthoritativeForgetFence {
             )?;
         }
 
-        Ok(Self { path })
+        Ok(Self {
+            path,
+            read_only: false,
+        })
+    }
+
+    pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self, AuthoritativeFenceError> {
+        let path = path.as_ref().to_path_buf();
+
+        let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+
+        for table in [
+            "authoritative_forget_projections",
+            "authoritative_target_fences",
+        ] {
+            let exists: bool = conn.query_row(
+                "SELECT EXISTS(
+                     SELECT 1
+                     FROM sqlite_master
+                     WHERE type='table' AND name=?1
+                 )",
+                [table],
+                |row| row.get(0),
+            )?;
+
+            if !exists {
+                return Err(AuthoritativeFenceError::MissingSchema(table));
+            }
+        }
+
+        drop(conn);
+
+        Ok(Self {
+            path,
+            read_only: true,
+        })
+    }
+
+    fn ensure_writable(&self) -> Result<(), AuthoritativeFenceError> {
+        if self.read_only {
+            return Err(AuthoritativeFenceError::Io(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "read-only authority handle",
+            )));
+        }
+
+        Ok(())
     }
 
     fn connect(&self) -> Result<Connection, AuthoritativeFenceError> {
-        let conn = Connection::open(&self.path)?;
-        conn.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")?;
+        let flags = if self.read_only {
+            OpenFlags::SQLITE_OPEN_READ_ONLY
+        } else {
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE
+        };
+
+        let conn = Connection::open_with_flags(&self.path, flags)?;
+
+        if self.read_only {
+            conn.execute_batch("PRAGMA foreign_keys=ON;")?;
+        } else {
+            conn.execute_batch(
+                "PRAGMA synchronous=FULL;
+                 PRAGMA foreign_keys=ON;",
+            )?;
+        }
+
         Ok(conn)
     }
 
@@ -243,6 +292,8 @@ impl AuthoritativeForgetFence {
         &self,
         projection: &AuthoritativeFenceProjection,
     ) -> Result<(), AuthoritativeFenceError> {
+        self.ensure_writable()?;
+
         if projection.namespace_key.trim().is_empty() {
             return Err(AuthoritativeFenceError::InvalidProjection(
                 "empty namespace_key",
@@ -404,6 +455,48 @@ impl AuthoritativeForgetFence {
         )?)
     }
 
+    pub fn target_projection_for(
+        &self,
+        kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<Option<AuthoritativeTargetFenceProjection>, AuthoritativeFenceError> {
+        if target_id.trim().is_empty() {
+            return Err(AuthoritativeFenceError::InvalidProjection(
+                "empty target_id",
+            ));
+        }
+
+        let conn = self.connect()?;
+
+        let projection = conn
+            .query_row(
+                "SELECT namespace_key,
+                        issuer,
+                        d_fence_generation,
+                        d_commit_cursor,
+                        i_permission_epoch,
+                        reason_digest
+                 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2",
+                params![kind.as_str(), target_id],
+                |row| {
+                    Ok(AuthoritativeTargetFenceProjection {
+                        target_kind: kind,
+                        target_id: target_id.to_owned(),
+                        namespace_key: row.get(0)?,
+                        issuer: row.get(1)?,
+                        d_fence_generation: row.get::<_, i64>(2)? as u64,
+                        d_commit_cursor: row.get::<_, i64>(3)? as u64,
+                        i_permission_epoch: row.get::<_, i64>(4)? as u64,
+                        reason_digest: row.get(5)?,
+                    })
+                },
+            )
+            .optional()?;
+
+        Ok(projection)
+    }
+
     /// Record a D-issued projection for one canonical target.
     ///
     /// Monotonicity is per target, exactly like the namespace projections: a
@@ -412,6 +505,8 @@ impl AuthoritativeForgetFence {
         &self,
         projection: &AuthoritativeTargetFenceProjection,
     ) -> Result<(), AuthoritativeFenceError> {
+        self.ensure_writable()?;
+
         if projection.target_id.trim().is_empty() {
             return Err(AuthoritativeFenceError::InvalidProjection(
                 "empty target_id",
@@ -559,6 +654,8 @@ impl AuthoritativeForgetFence {
         live: impl AsRef<Path>,
         gate: &AuthorityRestoreGate,
     ) -> Result<usize, AuthoritativeFenceError> {
+        self.ensure_writable()?;
+
         let mut fence_conn = self.connect()?;
         let tx = fence_conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
 
