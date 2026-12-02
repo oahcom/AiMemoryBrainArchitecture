@@ -5,16 +5,16 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: git
         value: null
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference: ["Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"]
       revocation: null
     evidence_verification:
       verification_status: Unverified

@@ -72,6 +72,7 @@ All five documents below are **Draft / Candidate / Informative**. Their source b
 | [Retrieval Engine](retrieval-engine.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` | [EN](../docs/en/05-memory-runtime/retrieval-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/retrieval-engine.md) |
 | [Runtime Scheduling](runtime-scheduling.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `ca35d8cddd012c1ff067328ee22177f57c40ae36` | [EN](../docs/en/05-memory-runtime/runtime-scheduling.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-scheduling.md) |
 | [Working Set and Cache](working-set-and-cache.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `a934491950c876701e8ac592a0e6aaea983b44e3` | [EN](../docs/en/05-memory-runtime/working-set-and-cache.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/working-set-and-cache.md) |
+| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) / [中文版](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) |  |  | Approved (Design Only) / Unverified; §1.3 closure conditions pending |
 
 ## Governance and use
 
