@@ -807,6 +807,19 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
         // sits before `observe_fence`, so a rejection here leaves the admission
         // ledger untouched: no observation is consumed and no receipt is
         // persisted.
+        //
+        // Boundary, stated rather than implied: the D projections live in their
+        // own database file, so this read and the receipt write below are two
+        // transactions on two connections, never one. A fence that commits after
+        // this read and before `final_publication_gate`'s COMMIT is not visible
+        // here; `commit_recheck_and_receipt_write_are_separate_transactions`
+        // pins that semantics so it cannot quietly change. Two things keep the
+        // window from resurrecting data in the meantime: the durable write is
+        // fenced by storage inside its own write transaction, and in this tree
+        // the window carries no production traffic, because
+        // `AdmissionPublicationAuthority` reports
+        // `publication_participant_admitted: false` and the gate is therefore
+        // terminal before this line is reached.
         self.authority.revalidate_commit(&gated.derivative)?;
 
         let observation = self

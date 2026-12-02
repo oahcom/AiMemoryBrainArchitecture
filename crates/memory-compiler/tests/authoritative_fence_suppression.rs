@@ -460,3 +460,91 @@ fn compile_commit_succeeds_when_the_fence_predates_staging_outside_its_scope() {
 
     cleanup(&path);
 }
+
+/// Runs the real fence recheck, then lands a projection before returning.
+///
+/// The window under test is the span between the commit-point recheck and the
+/// receipt write. Nothing in the compiler can inject into that span, so this
+/// decorator stands exactly at its start: the wrapped recheck has already read
+/// the projections and answered `Allowed`.
+struct FenceLandsAfterRecheck<A: PublicationAuthority> {
+    inner: AuthoritativeFencePublicationAuthority<A>,
+    path: PathBuf,
+    namespace: String,
+    armed: bool,
+}
+
+impl<A: PublicationAuthority> PublicationAuthority for FenceLandsAfterRecheck<A> {
+    fn obtain_proof(
+        &mut self,
+        staged: &StagedDerivative,
+        lease: &WorkerLease,
+    ) -> Result<PublicationProof, CompilerError> {
+        self.inner.obtain_proof(staged, lease)
+    }
+
+    fn revalidate_commit(&mut self, staged: &StagedDerivative) -> Result<(), CompilerError> {
+        self.inner.revalidate_commit(staged)?;
+        if self.armed {
+            self.armed = false;
+            AuthoritativeForgetFence::open(&self.path)
+                .unwrap()
+                .apply_projection(&projection(&self.namespace))
+                .unwrap();
+        }
+        Ok(())
+    }
+}
+
+/// Pins the transaction boundary instead of implying there is none.
+///
+/// The D projections live in their own database file, so the commit-point
+/// recheck and the publication receipt are two transactions on two connections.
+/// A fence that commits after the recheck read is therefore not seen by the
+/// receipt write, and this write is reported `Published`. The window is the
+/// in-flight span only: the projection is durable, so the same write replayed
+/// against it is refused. Shrinking the span further would need the recheck
+/// inside `final_publication_gate`'s transaction, which cannot make a cross-file
+/// read atomic and would need a refusal code `AdmissionError` does not carry.
+#[test]
+fn commit_recheck_and_receipt_write_are_separate_transactions() {
+    let path = temp_path("commit-window");
+    let mut admission = AdmissionStore::in_memory().unwrap();
+    let work_id = register_compile_inputs(&mut admission);
+
+    let inner = DummyAuthority::new();
+    let gate = AuthoritativeCompilerFenceGate::open(&path).unwrap();
+    let proposed =
+        AuthoritativeFencePublicationAuthority::new(inner, gate, vec![scope("user:alice")], 0, 0);
+    let mut compiler = MemoryCompiler {
+        authority: FenceLandsAfterRecheck {
+            inner: proposed,
+            path: path.clone(),
+            namespace: "user:alice".to_owned(),
+            armed: true,
+        },
+        admission,
+    };
+
+    // The recheck ran and allowed; the fence landed after it; the receipt still
+    // wrote. This is the documented residual, not a passing grade.
+    let published = compiler
+        .compile(accepted_event(), staging_input(), lease(), 1, &work_id)
+        .unwrap();
+    assert_eq!(published.disposition, PublicationDisposition::Published);
+    assert_eq!(published.derivative.visibility, Visibility::Visible);
+    assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 1);
+
+    // The same write against the now-durable fence is refused, so the residual
+    // is bounded by the in-flight span and cannot be replayed. The refusal comes
+    // from the staging-time gate, which still reports a moved watermark as
+    // `AdmissionStoreFailure` (`obtain_proof`'s historical mapping); only the
+    // commit-point recheck names it `PublicationSuppressed`.
+    assert_eq!(
+        compiler.compile(accepted_event(), staging_input(), lease(), 1, &work_id),
+        Err(CompilerError::AdmissionStoreFailure)
+    );
+    assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 1);
+
+    cleanup(&path);
+}

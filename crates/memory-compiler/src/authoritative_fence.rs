@@ -196,6 +196,12 @@ impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublica
     ///   staged one. This is the "staged before fence, committing after fence"
     ///   race, and it is a fence refusal, not a store fault, so it must not be
     ///   folded into `AdmissionStoreFailure`.
+    ///
+    /// Boundary: the projections live in the fence database file, so this read
+    /// cannot join the admission ledger's receipt transaction. The window it
+    /// leaves is one receipt write wide rather than the whole gate body; a fence
+    /// committed inside that window is refused on the next attempt, once the
+    /// projection is durable.
     fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
         match self.gate.evaluate_scopes(
             &self.scope_refs,
