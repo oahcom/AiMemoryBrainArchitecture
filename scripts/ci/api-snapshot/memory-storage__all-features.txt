@@ -64,6 +64,11 @@ pub memory_storage::StorageError::ScopeMismatch
 pub memory_storage::StorageError::StaleVersion
 pub memory_storage::StorageError::TransactionUnavailable
 pub memory_storage::StorageError::VersionImmutable
+pub memory_storage::StorageError::WriteLockBusy
+pub memory_storage::StorageError::WriteLockBusy::attempts: u32
+pub memory_storage::StorageError::WriteLockBusy::timeout_ms: u64
+pub memory_storage::StorageError::WriteTransactionFailed
+pub memory_storage::StorageError::WriteTransactionFailed::attempts: u32
 impl core::clone::Clone for memory_storage::StorageError
 pub fn memory_storage::StorageError::clone(&self) -> Self
 impl core::cmp::Eq for memory_storage::StorageError

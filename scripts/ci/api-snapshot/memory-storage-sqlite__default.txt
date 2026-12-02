@@ -750,6 +750,8 @@ impl memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::begin_nested(&self) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::connection(&self) -> &rusqlite::Connection
+impl core::ops::drop::Drop for memory_storage_sqlite::uow::ActiveWriteTx<'_>
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::drop(&mut self)
 impl<'conn> core::marker::Forget for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl<'conn> core::marker::Freeze for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl<'conn> core::marker::Move for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
@@ -778,6 +780,7 @@ pub fn memory_storage_sqlite::uow::ActiveWriteTx<'conn>::from(T) -> T
 pub struct memory_storage_sqlite::uow::SqliteUnitOfWork
 impl memory_storage_sqlite::uow::SqliteUnitOfWork
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::begin(&mut rusqlite::Connection) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage::StorageError>
+pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::begin_with_config(&mut rusqlite::Connection, memory_storage_sqlite::uow::UowRetryConfig) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage::StorageError>
 impl core::marker::Forget for memory_storage_sqlite::uow::SqliteUnitOfWork
 impl core::marker::Freeze for memory_storage_sqlite::uow::SqliteUnitOfWork
 impl core::marker::Move for memory_storage_sqlite::uow::SqliteUnitOfWork
@@ -803,6 +806,57 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::SqliteUnitOfW
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::SqliteUnitOfWork
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::from(T) -> T
+pub struct memory_storage_sqlite::uow::UowRetryConfig
+pub memory_storage_sqlite::uow::UowRetryConfig::max_attempts: u32
+pub memory_storage_sqlite::uow::UowRetryConfig::per_attempt_busy_timeout: core::time::Duration
+pub memory_storage_sqlite::uow::UowRetryConfig::retry_backoff: core::time::Duration
+impl core::clone::Clone for memory_storage_sqlite::uow::UowRetryConfig
+pub fn memory_storage_sqlite::uow::UowRetryConfig::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::uow::UowRetryConfig
+impl core::cmp::PartialEq for memory_storage_sqlite::uow::UowRetryConfig
+pub fn memory_storage_sqlite::uow::UowRetryConfig::eq(&self, &Self) -> bool
+impl core::default::Default for memory_storage_sqlite::uow::UowRetryConfig
+pub fn memory_storage_sqlite::uow::UowRetryConfig::default() -> Self
+impl core::fmt::Debug for memory_storage_sqlite::uow::UowRetryConfig
+pub fn memory_storage_sqlite::uow::UowRetryConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Forget for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Freeze for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Move for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Send for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Sync for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::Unpin for memory_storage_sqlite::uow::UowRetryConfig
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::uow::UowRetryConfig
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::uow::UowRetryConfig
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::uow::UowRetryConfig
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::uow::UowRetryConfig where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::UowRetryConfig::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::uow::UowRetryConfig where U: core::convert::From<T>
+pub fn memory_storage_sqlite::uow::UowRetryConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::uow::UowRetryConfig where U: core::convert::Into<T>
+pub type memory_storage_sqlite::uow::UowRetryConfig::Error = never
+pub fn memory_storage_sqlite::uow::UowRetryConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::uow::UowRetryConfig where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::uow::UowRetryConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::uow::UowRetryConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::uow::UowRetryConfig where T: core::clone::Clone
+pub type memory_storage_sqlite::uow::UowRetryConfig::Owned = T
+pub fn memory_storage_sqlite::uow::UowRetryConfig::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::uow::UowRetryConfig::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::uow::UowRetryConfig where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::UowRetryConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::uow::UowRetryConfig where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::UowRetryConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::UowRetryConfig where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::UowRetryConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::UowRetryConfig where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::uow::UowRetryConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::uow::UowRetryConfig
+pub fn memory_storage_sqlite::uow::UowRetryConfig::from(T) -> T
+pub const memory_storage_sqlite::uow::DEFAULT_UOW_BUSY_TIMEOUT: core::time::Duration
+pub const memory_storage_sqlite::uow::DEFAULT_UOW_MAX_ATTEMPTS: u32
+pub const memory_storage_sqlite::uow::DEFAULT_UOW_RETRY_BACKOFF: core::time::Duration
 pub mod memory_storage_sqlite::vector_index
 pub enum memory_storage_sqlite::vector_index::VectorIndexError
 pub memory_storage_sqlite::vector_index::VectorIndexError::CommitLag
@@ -813,6 +867,10 @@ pub memory_storage_sqlite::vector_index::VectorIndexError::GenerationMismatch
 pub memory_storage_sqlite::vector_index::VectorIndexError::IndexGap
 pub memory_storage_sqlite::vector_index::VectorIndexError::InvalidQuery(alloc::string::String)
 pub memory_storage_sqlite::vector_index::VectorIndexError::PermissionEpochMismatch
+pub memory_storage_sqlite::vector_index::VectorIndexError::ProjectionAheadOfAuthority
+pub memory_storage_sqlite::vector_index::VectorIndexError::ProjectionAheadOfAuthority::authority_generation: u64
+pub memory_storage_sqlite::vector_index::VectorIndexError::ProjectionAheadOfAuthority::partition_id: alloc::string::String
+pub memory_storage_sqlite::vector_index::VectorIndexError::ProjectionAheadOfAuthority::projection_generation: u64
 pub memory_storage_sqlite::vector_index::VectorIndexError::ScopeMismatch
 pub memory_storage_sqlite::vector_index::VectorIndexError::Sqlite(alloc::string::String)
 impl core::clone::Clone for memory_storage_sqlite::vector_index::VectorIndexError
