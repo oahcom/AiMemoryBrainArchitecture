@@ -1,179 +1,211 @@
 {
-  "schema_version": 1,
-  "layer_map_version": 1,
-  "rules_version": 2,
+  "schema_version": 2,
+  "layer_map_version": 2,
+  "rules_version": 3,
+  "v3_basis": "#2180 item 3 / #2181 D-authority",
+  "description": "V3 authoritative dependency matrix. A -> B means A depends on B.",
   "layers": {
-    "L0": [
-      "memory-domain"
-    ],
-    "L1": [
-      "memory-storage",
-      "memory-storage-sqlite",
-      "memory-event-store",
-      "memory-event-store-sqlite"
-    ],
-    "L2": [
-      "memory-authorization",
-      "memory-compiler",
-      "memory-context",
-      "memory-store",
-      "memory-runtime"
-    ],
-    "L3": [
-      "agent-integration",
-      "bmcp-protocol"
-    ],
-    "L4": [
-      "brain-cli",
-      "bmcp-server"
-    ]
+    "L0": ["memory-domain", "bmcp-protocol"],
+    "L1": ["memory-storage", "memory-event-store", "memory-authorization", "memory-context"],
+    "L2": ["memory-storage-sqlite"],
+    "L3": ["memory-event-store-sqlite", "memory-store"],
+    "L4": ["memory-runtime", "memory-compiler", "bmcp-server", "brain-cli"],
+    "L5": ["agent-integration"]
   },
   "out_of_scope": {
     "brain-bench": {
-      "reason": "Benchmark-only workspace package; excluded from architecture layering and public API snapshots."
+      "reason": "NT-10: test/benchmark-only workspace member. Not a production security authority. Dev dependencies remain fully audited."
     }
   },
-  "rules": [
-    {
-      "id": "DEP-UP-01",
-      "kind": "layer",
-      "source_layers": [
-        "L0"
-      ],
-      "target_layers": [
-        "L1",
-        "L2",
-        "L3",
-        "L4"
-      ],
-      "reason": "L0 domain types must not depend on higher architecture layers."
+  "rules": [],
+  "matrix": {
+    "semantics": "A -> B means A depends on B. The matrix is default-deny. Composition-root wiring edges are explicitly allowed but are not required production dependency coverage.",
+    "allowed_internal_edges": [
+      {"from": "memory-storage", "to": "memory-domain"},
+      {"from": "memory-event-store", "to": "memory-domain"},
+      {"from": "memory-authorization", "to": "memory-domain"},
+      {"from": "memory-context", "to": "memory-domain"},
+      {"from": "memory-storage-sqlite", "to": "memory-storage"},
+      {"from": "memory-storage-sqlite", "to": "memory-domain"},
+      {"from": "memory-event-store-sqlite", "to": "memory-event-store"},
+      {"from": "memory-event-store-sqlite", "to": "memory-storage-sqlite"},
+      {"from": "memory-event-store-sqlite", "to": "memory-domain"},
+      {"from": "memory-store", "to": "memory-storage"},
+      {"from": "memory-store", "to": "memory-event-store"},
+      {"from": "memory-store", "to": "memory-domain"},
+      {"from": "memory-runtime", "to": "memory-domain"},
+      {"from": "memory-runtime", "to": "memory-authorization"},
+      {"from": "memory-runtime", "to": "memory-store"},
+      {"from": "memory-compiler", "to": "memory-domain"},
+      {"from": "memory-compiler", "to": "memory-context"},
+      {"from": "memory-compiler", "to": "memory-authorization"},
+      {"from": "memory-compiler", "to": "memory-store"},
+      {"from": "memory-compiler", "to": "memory-event-store"},
+      {"from": "agent-integration", "to": "memory-domain"},
+      {"from": "agent-integration", "to": "memory-runtime"},
+      {"from": "agent-integration", "to": "memory-context"},
+
+      {"from": "brain-cli", "to": "agent-integration"},
+      {"from": "brain-cli", "to": "memory-compiler"},
+      {"from": "brain-cli", "to": "memory-context"},
+      {"from": "brain-cli", "to": "memory-runtime"},
+      {"from": "brain-cli", "to": "memory-domain"},
+      {"from": "brain-cli", "to": "memory-authorization"},
+      {"from": "brain-cli", "to": "memory-storage"},
+      {"from": "brain-cli", "to": "memory-event-store"},
+      {"from": "brain-cli", "to": "memory-storage-sqlite"},
+      {"from": "brain-cli", "to": "memory-event-store-sqlite"},
+      {"from": "brain-cli", "to": "memory-store"},
+
+      {"from": "bmcp-server", "to": "bmcp-protocol"},
+      {"from": "bmcp-server", "to": "memory-domain"},
+      {"from": "bmcp-server", "to": "memory-authorization"},
+      {"from": "bmcp-server", "to": "memory-storage"},
+      {"from": "bmcp-server", "to": "memory-event-store"},
+      {"from": "bmcp-server", "to": "memory-storage-sqlite"},
+      {"from": "bmcp-server", "to": "memory-event-store-sqlite"},
+      {"from": "bmcp-server", "to": "memory-store"},
+      {"from": "bmcp-server", "to": "memory-runtime"}
+    ],
+    "required_internal_edges": [
+      {"from": "memory-storage", "to": "memory-domain"},
+      {"from": "memory-event-store", "to": "memory-domain"},
+      {"from": "memory-authorization", "to": "memory-domain"},
+      {"from": "memory-context", "to": "memory-domain"},
+      {"from": "memory-storage-sqlite", "to": "memory-storage"},
+      {"from": "memory-storage-sqlite", "to": "memory-domain"},
+      {"from": "memory-event-store-sqlite", "to": "memory-event-store"},
+      {"from": "memory-event-store-sqlite", "to": "memory-storage-sqlite"},
+      {"from": "memory-event-store-sqlite", "to": "memory-domain"},
+      {"from": "memory-store", "to": "memory-storage"},
+      {"from": "memory-store", "to": "memory-event-store"},
+      {"from": "memory-store", "to": "memory-domain"},
+      {"from": "memory-runtime", "to": "memory-domain"},
+      {"from": "memory-runtime", "to": "memory-authorization"},
+      {"from": "memory-runtime", "to": "memory-store"},
+      {"from": "memory-compiler", "to": "memory-domain"},
+      {"from": "memory-compiler", "to": "memory-context"},
+      {"from": "memory-compiler", "to": "memory-authorization"},
+      {"from": "memory-compiler", "to": "memory-store"},
+      {"from": "memory-compiler", "to": "memory-event-store"},
+      {"from": "agent-integration", "to": "memory-domain"},
+      {"from": "agent-integration", "to": "memory-runtime"},
+      {"from": "agent-integration", "to": "memory-context"}
+    ],
+    "notes": [
+      "V3 authority: #2180 item 3 and #2181 D-authority.",
+      "required_internal_edges contains the literal non-composition-root V3 dependency requirements. Composition-root wiring edges are allowed but excluded from required coverage.",
+      "brain-cli is a composition root invoking the memory-runtime Application Facade and wiring adapters. Its edges to agent-integration, memory-compiler, memory-context, memory-domain, memory-authorization, memory-storage, memory-event-store, memory-storage-sqlite, memory-event-store-sqlite, and memory-store are explicitly allowed composition-root assembly edges. They do not authorize bypassing memory-runtime business boundaries or directly invoking SQLite adapters as business APIs. Forget and VerifiedRead must not be reimplemented.",
+      "bmcp-server is a composition root. Its listed edges are adapter and protocol assembly edges, not required production dependency coverage.",
+      "agent-integration depends on memory-domain and memory-runtime, with memory-context permitted as a verified context boundary.",
+      "memory-event-store has seven Ports: EventAcceptancePort, DAuthorityPort, CanonicalCommitPort, CompileOutboxPort, AdmissionLedgerPort, PublicationDecisionPort, and GidDecisionPort. This is descriptive metadata; the checker does not parse Rust source.",
+      "memory-event-store-sqlite is the sole persistent authority for D Fence and Cursor state.",
+      "memory-storage-sqlite fence tables are read-only derived projections, not authoritative D Fence persistence.",
+      "memory-authorization::ForgetFence is pure policy evaluation.",
+      "memory-compiler retains final_publication_gate as a business gate and accesses capabilities through Ports.",
+      "brain-bench is test/benchmark-only and must not bypass memory-runtime to provide production security guarantees."
+    ],
+    "external_allowlist": {
+      "bmcp-protocol": ["serde", "serde_json", "sha2"]
     },
-    {
-      "id": "DEP-UP-02",
-      "kind": "layer",
-      "source_layers": [
-        "L1"
-      ],
-      "target_layers": [
-        "L2",
-        "L3",
-        "L4"
-      ],
-      "reason": "L1 persistence adapters must not depend on higher architecture layers."
+    "external_denylist": {
+      "memory-compiler": ["rusqlite"]
     },
-    {
-      "id": "DEP-UP-03",
-      "kind": "layer",
-      "source_layers": [
-        "L2"
-      ],
-      "target_layers": [
-        "L3",
-        "L4"
-      ],
-      "reason": "L2 application components must not depend on delivery layers."
+    "forbidden_default_features": {
+      "memory-compiler": ["sqlite"]
     },
+    "feature_scoped_ports": {
+      "memory-event-store": [
+        "EventAcceptancePort",
+        "DAuthorityPort",
+        "CanonicalCommitPort",
+        "CompileOutboxPort",
+        "AdmissionLedgerPort",
+        "PublicationDecisionPort",
+        "GidDecisionPort"
+      ]
+    }
+  },
+  "hard_prohibitions": [
     {
-      "id": "DEP-UP-04",
-      "kind": "layer",
-      "source_layers": [
-        "L3"
-      ],
-      "target_layers": [
-        "L4"
-      ],
-      "reason": "L3 integration contracts must not depend on L4 entry points."
-    },
-    {
-      "id": "DEP-PORT-01",
-      "kind": "pair",
-      "from": "memory-storage",
-      "to": "memory-storage-sqlite",
-      "reason": "The storage abstraction must not depend on its SQLite adapter."
-    },
-    {
-      "id": "DEP-PORT-02",
-      "kind": "pair",
-      "from": "memory-event-store",
+      "id": "V3-COMPILER-NO-SQLITE-ADAPTER",
+      "kind": "internal_edge",
+      "from": "memory-compiler",
       "to": "memory-event-store-sqlite",
-      "reason": "The event-store abstraction must not depend on its SQLite adapter."
+      "feature_sets": ["default", "all-features"]
     },
     {
-      "id": "DEP-ADAPTER-01",
-      "kind": "adapter",
-      "source_layers": [
-        "L2"
-      ],
-      "targets": [
-        "memory-storage-sqlite",
-        "memory-event-store-sqlite"
-      ],
-      "reason": "L2 application components must depend on persistence ports, not concrete SQLite adapters."
+      "id": "V3-COMPILER-NO-RUSQLITE",
+      "kind": "external_dependency",
+      "package": "memory-compiler",
+      "dependency": "rusqlite",
+      "feature_sets": ["default", "all-features"]
+    },
+    {
+      "id": "V3-COMPILER-NO-DEFAULT-SQLITE",
+      "kind": "default_feature",
+      "package": "memory-compiler",
+      "feature": "sqlite"
+    },
+    {
+      "id": "V3-BMCP-PROTOCOL-PURE",
+      "kind": "external_allowlist",
+      "package": "bmcp-protocol",
+      "allowed": ["serde", "serde_json", "sha2"]
     }
   ],
   "baseline": {
     "declared_normal_edges": [
-      { "from": "agent-integration", "to": "memory-context" },
-      { "from": "agent-integration", "to": "memory-domain" },
-      { "from": "bmcp-server", "to": "bmcp-protocol" },
-      { "from": "brain-cli", "to": "agent-integration" },
-      { "from": "brain-cli", "to": "memory-compiler" },
-      { "from": "brain-cli", "to": "memory-context" },
-      { "from": "brain-cli", "to": "memory-domain" },
-      { "from": "brain-cli", "to": "memory-event-store" },
-      { "from": "brain-cli", "to": "memory-event-store-sqlite" },
-      { "from": "brain-cli", "to": "memory-storage" },
-      { "from": "brain-cli", "to": "memory-storage-sqlite" },
-      { "from": "brain-cli", "to": "memory-runtime" },
-      { "from": "brain-cli", "to": "memory-store" },
-      { "from": "memory-authorization", "to": "memory-domain" },
-      { "from": "memory-compiler", "to": "memory-context" },
-      { "from": "memory-compiler", "to": "memory-domain" },
-      { "from": "memory-compiler", "to": "memory-storage" },
-      { "from": "memory-context", "to": "memory-domain" },
-      { "from": "memory-event-store", "to": "memory-domain" },
-      { "from": "memory-event-store-sqlite", "to": "memory-domain" },
-      { "from": "memory-event-store-sqlite", "to": "memory-event-store" },
-      { "from": "memory-runtime", "to": "memory-authorization" },
-      { "from": "memory-storage", "to": "memory-domain" },
-      { "from": "memory-storage-sqlite", "to": "memory-domain" },
-      { "from": "memory-storage-sqlite", "to": "memory-storage" },
-      { "from": "memory-store", "to": "memory-domain" },
-      { "from": "memory-store", "to": "memory-event-store" },
-      { "from": "memory-store", "to": "memory-storage" }
+      {"from": "agent-integration", "to": "memory-context"},
+      {"from": "agent-integration", "to": "memory-domain"},
+      {"from": "bmcp-server", "to": "bmcp-protocol"},
+      {"from": "brain-cli", "to": "agent-integration"},
+      {"from": "brain-cli", "to": "memory-compiler"},
+      {"from": "brain-cli", "to": "memory-context"},
+      {"from": "brain-cli", "to": "memory-domain"},
+      {"from": "brain-cli", "to": "memory-event-store"},
+      {"from": "brain-cli", "to": "memory-event-store-sqlite"},
+      {"from": "brain-cli", "to": "memory-runtime"},
+      {"from": "brain-cli", "to": "memory-storage"},
+      {"from": "brain-cli", "to": "memory-storage-sqlite"},
+      {"from": "brain-cli", "to": "memory-store"},
+      {"from": "memory-authorization", "to": "memory-domain"},
+      {"from": "memory-compiler", "to": "memory-context"},
+      {"from": "memory-compiler", "to": "memory-domain"},
+      {"from": "memory-compiler", "to": "memory-storage"},
+      {"from": "memory-context", "to": "memory-domain"},
+      {"from": "memory-event-store", "to": "memory-domain"},
+      {"from": "memory-event-store-sqlite", "to": "memory-domain"},
+      {"from": "memory-event-store-sqlite", "to": "memory-event-store"},
+      {"from": "memory-runtime", "to": "memory-authorization"},
+      {"from": "memory-storage", "to": "memory-domain"},
+      {"from": "memory-storage-sqlite", "to": "memory-domain"},
+      {"from": "memory-storage-sqlite", "to": "memory-storage"},
+      {"from": "memory-store", "to": "memory-authorization"},
+      {"from": "memory-store", "to": "memory-domain"},
+      {"from": "memory-store", "to": "memory-event-store"},
+      {"from": "memory-store", "to": "memory-storage"}
     ],
     "declared_optional_edges": [
-      { "from": "memory-compiler", "to": "memory-event-store" },
-      { "from": "memory-compiler", "to": "memory-event-store-sqlite" }
+      {"from": "memory-compiler", "to": "memory-event-store"},
+      {"from": "memory-compiler", "to": "memory-event-store-sqlite"}
     ],
     "dev_edges": [
-      { "from": "brain-bench", "to": "bmcp-server" },
-      { "from": "brain-bench", "to": "memory-compiler" },
-      { "from": "brain-bench", "to": "memory-domain" },
-      { "from": "brain-bench", "to": "memory-storage-sqlite" },
-      { "from": "brain-bench", "to": "memory-store" },
-      { "from": "brain-cli", "to": "bmcp-server" },
-      { "from": "memory-compiler", "to": "memory-storage-sqlite" },
-      { "from": "memory-context", "to": "memory-event-store-sqlite" },
-      { "from": "memory-context", "to": "memory-storage" },
-      { "from": "memory-context", "to": "memory-storage-sqlite" },
-      { "from": "memory-context", "to": "memory-store" },
-      { "from": "memory-event-store-sqlite", "to": "memory-storage" },
-      { "from": "memory-event-store-sqlite", "to": "memory-storage-sqlite" },
-      { "from": "memory-store", "to": "memory-event-store-sqlite" },
-      { "from": "memory-store", "to": "memory-storage-sqlite" }
-    ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-01",
-        "feature_sets": [
-          "default",
-          "all-features"
-        ],
-        "reason": "Existing optional dependency retained as the sole ratcheted architecture violation."
-      }
+      {"from": "brain-bench", "to": "bmcp-server"},
+      {"from": "brain-bench", "to": "memory-compiler"},
+      {"from": "brain-bench", "to": "memory-domain"},
+      {"from": "brain-bench", "to": "memory-storage-sqlite"},
+      {"from": "brain-bench", "to": "memory-store"},
+      {"from": "brain-cli", "to": "bmcp-server"},
+      {"from": "memory-compiler", "to": "memory-storage-sqlite"},
+      {"from": "memory-context", "to": "memory-event-store-sqlite"},
+      {"from": "memory-context", "to": "memory-storage"},
+      {"from": "memory-context", "to": "memory-storage-sqlite"},
+      {"from": "memory-context", "to": "memory-store"},
+      {"from": "memory-event-store-sqlite", "to": "memory-storage"},
+      {"from": "memory-event-store-sqlite", "to": "memory-storage-sqlite"},
+      {"from": "memory-store", "to": "memory-event-store-sqlite"},
+      {"from": "memory-store", "to": "memory-storage-sqlite"}
     ]
   }
 }
