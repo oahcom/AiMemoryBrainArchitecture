@@ -60,6 +60,8 @@ evidence:
     created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-825 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-decision-cache-twelve-rb --repository oahcom/AiMemoryBrainArchitecture"
     binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
 documentation:
+  - path: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-825/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
@@ -74,8 +76,10 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-825/session-evidence.md"
-    executed_prompt_snapshot_file: NOT_AVAILABLE
-    executed_prompt_provenance: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+    executed_prompt_sha256: 642a4f8559cb7e4e9eab5dc3d217c2ad6bea2d2bae6e8964cac0fc4dbf7b968a
+    executed_prompt_bytes: 5529
+    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent"
 review:
   required: true
   status: PENDING
@@ -94,11 +98,15 @@ implementation:
     - "crates/memory-authorization/src/decision_cache.rs"
     - "crates/memory-authorization/tests/export_surface.rs"
     - "14-ai-development/work-items/AID-2026-825/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-825/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "cargo test -p memory-authorization: 168 passed, 0 failed, 0 ignored (lib 161, epoch_monotonic_authorization 5, export_surface 2) plus 4 doctests passed, two of them compile_fail pins."
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0, no diagnostics."
     - "cargo fmt -p memory-authorization -- --check: exit 0, no diff."
-prompt_file: NOT_AVAILABLE
-prompt_commit_trace_initial_registration: false
+prompt_file: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+prompt_sha256: 642a4f8559cb7e4e9eab5dc3d217c2ad6bea2d2bae6e8964cac0fc4dbf7b968a
+prompt_bytes: 5529
+prompt_file_blob_sha: 5ddd423e2a1c5ca3b50cd7c8a8604117e80333ba
+prompt_commit_trace_initial_registration: true

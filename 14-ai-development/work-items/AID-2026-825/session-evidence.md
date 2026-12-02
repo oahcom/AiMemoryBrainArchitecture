@@ -30,8 +30,12 @@ session identity is `NOT_RECORDED`.
 
 ## Actual AI input
 
-The executed assignment for the branch itself is not held by this authoring
-step, so the original implementation prompt is recorded as `NOT_AVAILABLE`.
+来源：实际下发给子代理的任务书 — `prompt-v1.md` in this directory holds that
+task book verbatim (including the "Windows PowerShell，禁止 WSL" header), plus
+the two follow-up constraints that arrived with it. The ChatGPT-side original
+ruling request behind the branch itself is `NOT_AVAILABLE`: this subagent never
+saw it, and nothing here reconstructs it.
+
 The registration assignment is: check out
 `feat/2026-12-01-authz-decision-cache-twelve-rb` in a fresh worktree, merge
 `origin/main` at `5a7e9f969e` (which carries #2145's three-dimensional
