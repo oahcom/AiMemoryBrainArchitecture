@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -16,6 +17,7 @@ SCHEMAS_RELATIVE_PATH = Path("08-bmcp-protocol/schemas")
 ROOT_KEYS = {
     "policy_version",
     "policy_status",
+    "decision_state",
     "format",
     "version_ordering",
     "artifact_identity",
@@ -107,6 +109,18 @@ PHASE_2_CANDIDATE_KEYS = {
     "registered_schema_artifact",
     "decision_reference",
 }
+DECISION_STATE_DECIDED = "DECIDED"
+DECISION_STATE_WITHDRAWN = "WITHDRAWN"
+WITHDRAWAL_REASON_UNVERIFIABLE_APPROVAL_EVIDENCE = "UNVERIFIABLE_APPROVAL_EVIDENCE"
+WITHDRAWAL_EXTERNAL_PREFIX = "EXTERNAL_UNVERIFIED:"
+WITHDRAWAL_KEYS = {
+    "artifact",
+    "withdrawn_on",
+    "reason_code",
+    "reason",
+    "prior_decision_reference",
+    "withdrawal_evidence_ref",
+}
 
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 FILENAME_RE = re.compile(
@@ -180,6 +194,52 @@ def _valid_date(value: Any) -> bool:
     return re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is not None
 
 
+def _path_exists_in_head(root: Path, relative: str) -> bool | None:
+    """True/False when git answers, None when git itself is unavailable."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", "HEAD", "--", relative],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return bool(result.stdout.strip())
+
+
+def _validate_withdrawal_anchor(
+    root: Path, ref: Any, errors: list[str], warnings: list[str]
+) -> None:
+    where = "withdrawal_record.withdrawal_evidence_ref"
+    if not isinstance(ref, str) or not ref.strip():
+        errors.append(f"{where} must be a non-empty string")
+        return
+    if ref.startswith(WITHDRAWAL_EXTERNAL_PREFIX):
+        external_id = ref[len(WITHDRAWAL_EXTERNAL_PREFIX):].strip()
+        if not external_id:
+            errors.append(f"{where} has an empty external evidence identifier")
+        else:
+            warnings.append(f"{where} is EXTERNAL_UNVERIFIED: {external_id}")
+        return
+    ref_path = Path(ref)
+    if ref_path.is_absolute() or ".." in ref_path.parts:
+        errors.append(
+            f"{where} must be a repository-relative path or EXTERNAL_UNVERIFIED:<id>"
+        )
+        return
+    if ref_path.suffix != ".md":
+        errors.append(f"{where} must point at a repository markdown record")
+        return
+    exists = _path_exists_in_head(root, ref)
+    if exists is None:
+        errors.append(f"{where} cannot be verified in git")
+    elif not exists:
+        errors.append(f"{where} does not exist in HEAD: {ref}")
+
+
 def _parse_version(value: Any) -> tuple[int, int, int] | None:
     if not isinstance(value, str):
         return None
@@ -198,6 +258,8 @@ def _validate_signers(
     required_signatories: list[str],
     where: str,
     errors: list[str],
+    root: Path,
+    warnings: list[str],
 ) -> bool:
     if not isinstance(signers, list):
         errors.append(f"{where}.signers must be an array")
@@ -205,6 +267,7 @@ def _validate_signers(
 
     roles: list[str] = []
     identities: list[str] = []
+    signature_refs: list[tuple[str, str]] = []
     valid = True
 
     for index, signer in enumerate(signers):
@@ -241,6 +304,86 @@ def _validate_signers(
         if not isinstance(signature_ref, str) or not signature_ref.strip():
             errors.append(f"{location}.signature_ref must be a non-empty evidence reference")
             valid = False
+            continue
+
+        signature_ref = signature_ref.strip()
+
+        if signature_ref.startswith("EXTERNAL_UNVERIFIED:"):
+            external_id = signature_ref[len("EXTERNAL_UNVERIFIED:"):].strip()
+            if not external_id:
+                errors.append(
+                    f"{location}.signature_ref has an empty external evidence identifier"
+                )
+                valid = False
+            else:
+                warnings.append(
+                    f"{location}.signature_ref is EXTERNAL_UNVERIFIED: {external_id}"
+                )
+        else:
+            ref_path = Path(signature_ref)
+            if (
+                ref_path.is_absolute()
+                or ".." in ref_path.parts
+                or not signature_ref
+            ):
+                errors.append(
+                    f"{location}.signature_ref must be a repository-relative path "
+                    "or EXTERNAL_UNVERIFIED:<id>"
+                )
+                valid = False
+            else:
+                try:
+                    result = subprocess.run(
+                        [
+                            "git",
+                            "ls-tree",
+                            "-r",
+                            "--name-only",
+                            "HEAD",
+                            "--",
+                            signature_ref,
+                        ],
+                        cwd=root,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    )
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    errors.append(
+                        f"{location}.signature_ref cannot be verified in git: "
+                        f"{type(exc).__name__}"
+                    )
+                    valid = False
+                else:
+                    if not result.stdout.strip():
+                        errors.append(
+                            f"{location}.signature_ref does not exist in HEAD: "
+                            f"{signature_ref}"
+                        )
+                        valid = False
+
+        signature_refs.append(
+            (
+                signature_ref,
+                identity.strip() if isinstance(identity, str) else "",
+            )
+        )
+
+    ref_identities: dict[str, set[str]] = {}
+    for signature_ref, identity in signature_refs:
+        ref_identities.setdefault(signature_ref, set()).add(identity)
+
+    duplicated_refs = sorted(
+        ref for ref, ref_identity_set in ref_identities.items()
+        if len(ref_identity_set) > 1
+    )
+    for signature_ref in duplicated_refs:
+        errors.append(
+            f"{where}.signers reuses signature_ref across different identities: "
+            f"{signature_ref}"
+        )
+        valid = False
 
     if len(roles) != len(set(roles)):
         errors.append(f"{where}.signers contains duplicate signatory roles")
@@ -297,6 +440,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
     """Audit policy registrations against schemas/ without consulting the index."""
     root = Path(root)
     errors: list[str] = []
+    warnings: list[str] = []
     policy_path = root / POLICY_RELATIVE_PATH
     schemas_dir = root / SCHEMAS_RELATIVE_PATH
 
@@ -305,6 +449,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
     if load_errors:
         return {
             "errors": errors,
+            "warnings": warnings,
             "families": 0,
             "artifacts": 0,
             "decided": 0,
@@ -313,9 +458,12 @@ def audit_repository(root: Path) -> dict[str, Any]:
             "phase_2_candidates": 0,
         }
 
-    if not _check_keys(policy, ROOT_KEYS, ROOT_KEYS, "policy", errors):
+    if not _check_keys(
+        policy, ROOT_KEYS, ROOT_KEYS | {"withdrawal_record"}, "policy", errors
+    ):
         return {
             "errors": errors,
+            "warnings": warnings,
             "families": 0,
             "artifacts": 0,
             "decided": 0,
@@ -323,6 +471,55 @@ def audit_repository(root: Path) -> dict[str, Any]:
             "supersession_records": 0,
             "phase_2_candidates": 0,
         }
+
+    decision_state = policy.get("decision_state")
+    withdrawn = decision_state == DECISION_STATE_WITHDRAWN
+    if decision_state not in {DECISION_STATE_DECIDED, DECISION_STATE_WITHDRAWN}:
+        errors.append("decision_state must be DECIDED or WITHDRAWN")
+
+    withdrawal: dict[str, Any] | None = None
+    if withdrawn:
+        withdrawal_candidate = policy.get("withdrawal_record")
+        if _check_keys(
+            withdrawal_candidate,
+            WITHDRAWAL_KEYS,
+            WITHDRAWAL_KEYS,
+            "withdrawal_record",
+            errors,
+        ):
+            withdrawal = withdrawal_candidate
+            if (
+                not isinstance(withdrawal.get("artifact"), str)
+                or not withdrawal["artifact"].strip()
+            ):
+                errors.append("withdrawal_record.artifact must be a non-empty string")
+            if not _valid_date(withdrawal.get("withdrawn_on")):
+                errors.append(
+                    "withdrawal_record.withdrawn_on must be a valid YYYY-MM-DD date"
+                )
+            if (
+                withdrawal.get("reason_code")
+                != WITHDRAWAL_REASON_UNVERIFIABLE_APPROVAL_EVIDENCE
+            ):
+                errors.append(
+                    "withdrawal_record.reason_code must be "
+                    "UNVERIFIABLE_APPROVAL_EVIDENCE"
+                )
+            if (
+                not isinstance(withdrawal.get("reason"), str)
+                or not withdrawal["reason"].strip()
+            ):
+                errors.append("withdrawal_record.reason must be a non-empty string")
+            prior_ref = withdrawal.get("prior_decision_reference")
+            if not isinstance(prior_ref, str) or not DECISION_REFERENCE_RE.fullmatch(
+                prior_ref
+            ):
+                errors.append(
+                    "withdrawal_record.prior_decision_reference has invalid format"
+                )
+            _validate_withdrawal_anchor(
+                root, withdrawal.get("withdrawal_evidence_ref"), errors, warnings
+            )
 
     if policy.get("format") != "restricted-json-compatible-yaml":
         errors.append("policy.format must be restricted-json-compatible-yaml")
@@ -532,6 +729,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     required_signatories,
                     artifact_where,
                     errors,
+                    root,
+                    warnings,
                 ):
                     pass
             else:
@@ -541,7 +740,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                         errors.append(f"{artifact_where}.decision_reference has invalid format")
                 if "signers" in artifact:
                     _validate_signers(
-                        artifact["signers"], required_signatories, artifact_where, errors
+                        artifact["signers"], required_signatories,
+                        artifact_where, errors, root, warnings
                     )
 
             logical_id = _artifact_key(family, version)
@@ -613,26 +813,52 @@ def audit_repository(root: Path) -> dict[str, Any]:
         errors.append("canonical_declaration must be an object")
     elif _check_keys(canonical, CANONICAL_KEYS, CANONICAL_KEYS, "canonical_declaration", errors):
         canonical_id = canonical.get("artifact", "<none>")
-        if canonical.get("status") != "DECIDED":
-            errors.append("canonical_declaration.status must be DECIDED")
-        if not isinstance(canonical_id, str) or canonical_id not in registered:
-            errors.append("canonical_declaration.artifact is not registered in families")
-        else:
-            canonical_artifact = registered[canonical_id]
-            if canonical_artifact["status"] != "DECIDED":
-                errors.append("canonical_declaration.artifact status is not DECIDED")
-
         canonical_ref = canonical.get("decision_reference")
-        if (
-            not isinstance(canonical_ref, str)
-            or not DECISION_REFERENCE_RE.fullmatch(canonical_ref)
-            or canonical_ref not in decision_registry
-        ):
-            errors.append("canonical_declaration has missing, invalid, or unregistered decision_reference")
-        elif canonical_id in registered:
-            scope = decision_registry[canonical_ref].get("applicable_scope", "")
-            if canonical_id not in scope:
-                errors.append("canonical_declaration decision_reference scope does not cover its artifact")
+        if withdrawn:
+            if canonical.get("status") != "WITHDRAWN":
+                errors.append(
+                    "canonical_declaration.status must be WITHDRAWN when "
+                    "decision_state is WITHDRAWN"
+                )
+            if not isinstance(canonical_id, str) or canonical_id not in registered:
+                errors.append("canonical_declaration.artifact is not registered in families")
+            elif registered[canonical_id]["status"] != "WITHDRAWN":
+                errors.append("canonical_declaration.artifact status is not WITHDRAWN")
+            if withdrawal is not None:
+                if canonical_id != withdrawal.get("artifact"):
+                    errors.append(
+                        "canonical_declaration.artifact differs from "
+                        "withdrawal_record.artifact"
+                    )
+                if canonical_ref != withdrawal.get("prior_decision_reference"):
+                    errors.append(
+                        "canonical_declaration.decision_reference differs from "
+                        "withdrawal_record.prior_decision_reference"
+                    )
+            if canonical.get("signers") != []:
+                errors.append(
+                    "canonical_declaration.signers must be empty for a withdrawn decision"
+                )
+        else:
+            if canonical.get("status") != "DECIDED":
+                errors.append("canonical_declaration.status must be DECIDED")
+            if not isinstance(canonical_id, str) or canonical_id not in registered:
+                errors.append("canonical_declaration.artifact is not registered in families")
+            else:
+                canonical_artifact = registered[canonical_id]
+                if canonical_artifact["status"] != "DECIDED":
+                    errors.append("canonical_declaration.artifact status is not DECIDED")
+
+            if (
+                not isinstance(canonical_ref, str)
+                or not DECISION_REFERENCE_RE.fullmatch(canonical_ref)
+                or canonical_ref not in decision_registry
+            ):
+                errors.append("canonical_declaration has missing, invalid, or unregistered decision_reference")
+            elif canonical_id in registered:
+                scope = decision_registry[canonical_ref].get("applicable_scope", "")
+                if canonical_id not in scope:
+                    errors.append("canonical_declaration decision_reference scope does not cover its artifact")
 
         if not _valid_date(canonical.get("signed_on")):
             errors.append("canonical_declaration.signed_on must be a valid YYYY-MM-DD date")
@@ -641,19 +867,33 @@ def audit_repository(root: Path) -> dict[str, Any]:
             "canonical_declaration.evidence_refs",
             errors,
         )
-        _validate_signers(
-            canonical.get("signers"),
-            required_signatories,
-            "canonical_declaration",
-            errors,
-        )
 
-        if canonical_id in registered:
-            artifact_record = registered[canonical_id]["record"]
-            if artifact_record.get("decision_reference") != canonical_ref:
-                errors.append("canonical_declaration decision_reference differs from artifact registration")
-            if artifact_record.get("signers") != canonical.get("signers"):
-                errors.append("canonical_declaration signers differ from artifact registration")
+        if withdrawn:
+            if canonical_id in registered:
+                artifact_record = registered[canonical_id]["record"]
+                if artifact_record.get("decision_reference") != canonical_ref:
+                    errors.append(
+                        "canonical_declaration decision_reference differs from "
+                        "artifact registration"
+                    )
+                if artifact_record.get("signers"):
+                    errors.append("withdrawn artifact still carries signers")
+        else:
+            _validate_signers(
+                canonical.get("signers"),
+                required_signatories,
+                "canonical_declaration",
+                errors,
+                root,
+                warnings,
+            )
+
+            if canonical_id in registered:
+                artifact_record = registered[canonical_id]["record"]
+                if artifact_record.get("decision_reference") != canonical_ref:
+                    errors.append("canonical_declaration decision_reference differs from artifact registration")
+                if artifact_record.get("signers") != canonical.get("signers"):
+                    errors.append("canonical_declaration signers differ from artifact registration")
 
     supersession_records = policy.get("supersession_records")
     if not isinstance(supersession_records, list):
@@ -743,7 +983,10 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     except OSError as exc:
                         errors.append(f"{where} cannot hash {disk_path.name}: {exc}")
 
-        _validate_signers(record.get("signers"), required_signatories, where, errors)
+        _validate_signers(
+            record.get("signers"), required_signatories, where,
+            errors, root, warnings
+        )
 
         if old_artifact and old_artifact["family"] in protected_families:
             _validate_evidence_refs(
@@ -779,7 +1022,18 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 canonical.get("decision_reference") if isinstance(canonical, dict) else None
             ):
                 errors.append("phase_scope.phase_1.decision_reference differs from canonical_declaration")
-            if phase_1.get("exclusive_decided_baseline") is not True:
+            if withdrawn:
+                if phase_1.get("exclusive_decided_baseline") is not False:
+                    errors.append(
+                        "phase_scope.phase_1.exclusive_decided_baseline must be false "
+                        "when decision_state is WITHDRAWN"
+                    )
+                if withdrawal is not None and baseline != withdrawal.get("artifact"):
+                    errors.append(
+                        "phase_scope.phase_1.baseline_artifact differs from "
+                        "withdrawal_record.artifact"
+                    )
+            elif phase_1.get("exclusive_decided_baseline") is not True:
                 errors.append("phase_scope.phase_1.exclusive_decided_baseline must be true")
             if baseline not in registered:
                 errors.append("phase_scope.phase_1.baseline_artifact is not registered")
@@ -820,7 +1074,10 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     if artifact["version"] == version_line and artifact["status"] == "DECIDED":
                         errors.append(f"{where} overlaps DECIDED artifact {logical_id}")
 
-    if (
+    if withdrawn:
+        if decided_count != 0:
+            errors.append("WITHDRAWN decision_state requires decided_count == 0")
+    elif (
         isinstance(phase_scope, dict)
         and isinstance(phase_scope.get("phase_1"), dict)
         and phase_scope["phase_1"].get("exclusive_decided_baseline") is True
@@ -834,10 +1091,15 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
     return {
         "errors": errors,
+        "warnings": warnings,
         "families": len(family_names),
         "artifacts": len(registered),
         "decided": decided_count,
-        "canonical": canonical_id if isinstance(canonical_id, str) else "<none>",
+        "canonical": (
+            "<none>"
+            if withdrawn
+            else (canonical_id if isinstance(canonical_id, str) else "<none>")
+        ),
         "supersession_records": len(supersession_records),
         "phase_2_candidates": len(phase_2_candidates),
     }
@@ -868,6 +1130,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {error}")
         print("FAIL")
         return 1
+
+    if result["warnings"]:
+        for warning in result["warnings"]:
+            print(f"WARN: {warning}")
+        print("PASS_WITH_WARNINGS")
+        return 0
 
     print("PASS")
     return 0

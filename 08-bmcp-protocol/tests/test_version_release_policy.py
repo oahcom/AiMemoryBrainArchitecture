@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
@@ -23,13 +24,13 @@ SIGNERS = [
         "role": "H_OWNER",
         "identity": "H Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2",
+        "signature_ref": "EXTERNAL_UNVERIFIED:OWNER_RULING_20261201#2",
     },
     {
         "role": "ARCHITECTURE_OWNER",
         "identity": "Architecture Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2",
+        "signature_ref": "EXTERNAL_UNVERIFIED:ARCHITECTURE_RULING_20261201#2",
     },
 ]
 
@@ -77,6 +78,7 @@ def _make_policy(
     return {
         "policy_version": "1.0.0",
         "policy_status": "DECIDED_BASELINE_RULE_DRAFT",
+        "decision_state": "DECIDED",
         "format": "restricted-json-compatible-yaml",
         "version_ordering": {
             "scheme": "semver-major-minor-patch",
@@ -171,6 +173,31 @@ def _make_policy(
             }
         ],
     }
+
+
+def _make_withdrawn_policy() -> dict[str, Any]:
+    policy = _make_policy()
+    policy["decision_state"] = "WITHDRAWN"
+    policy["allowed_artifact_statuses"] = [
+        *policy["allowed_artifact_statuses"],
+        "WITHDRAWN",
+    ]
+    policy["withdrawal_record"] = {
+        "artifact": "bmcp.sample-1.2.10",
+        "withdrawn_on": "2026-12-02",
+        "reason_code": "UNVERIFIABLE_APPROVAL_EVIDENCE",
+        "reason": "The asserted approval is not verifiable from repository evidence.",
+        "prior_decision_reference": "OWNER_RULING_20261201#2",
+        "withdrawal_evidence_ref": "08-bmcp-protocol/decisions/withdrawal.md",
+    }
+    decided_artifact = policy["families"][0]["artifacts"][-1]
+    decided_artifact["status"] = "WITHDRAWN"
+    decided_artifact.pop("signers", None)
+    canonical = policy["canonical_declaration"]
+    canonical["status"] = "WITHDRAWN"
+    canonical["signers"] = []
+    policy["phase_scope"]["phase_1"]["exclusive_decided_baseline"] = False
+    return policy
 
 
 class VersionReleasePolicyTests(unittest.TestCase):
@@ -472,6 +499,41 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self._write_policy()
         self._assert_error("families must be an array")
 
+    def test_decided_policy_still_requires_exclusive_baseline(self) -> None:
+        self.policy["phase_scope"]["phase_1"]["exclusive_decided_baseline"] = False
+        self._write_policy()
+        self._assert_error(
+            "phase_scope.phase_1.exclusive_decided_baseline must be true"
+        )
+
+    def test_decided_policy_still_requires_exactly_one_decided_artifact(self) -> None:
+        self.policy["families"][0]["artifacts"][0].update(
+            {
+                "status": "DECIDED",
+                "decision_reference": "OWNER_RULING_20261201#2",
+                "signers": copy.deepcopy(SIGNERS),
+            }
+        )
+        self._write_policy()
+        self._assert_error("requires exactly one DECIDED artifact")
+
+    def test_decided_policy_still_requires_verified_signatures(self) -> None:
+        signers = copy.deepcopy(SIGNERS)
+        for signer in signers:
+            signer["signature_ref"] = "08-bmcp-protocol/decisions/absent.md"
+        self._find_artifact("1.2.10")["signers"] = signers
+        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(signers)
+        self._write_policy()
+        self._assert_error("does not exist in HEAD")
+
+    def test_decided_policy_still_requires_matching_canonical_signers(self) -> None:
+        self.policy["canonical_declaration"]["signers"] = [
+            copy.deepcopy(SIGNERS[0]),
+            {**copy.deepcopy(SIGNERS[1]), "identity": "Other Owner"},
+        ]
+        self._write_policy()
+        self._assert_error("canonical_declaration signers differ from artifact registration")
+
     def test_main_returns_failure_exit_code_for_invalid_policy(self) -> None:
         self.policy["phase_scope"]["phase_2_candidates"][0][
             "phase_1_blocking"
@@ -482,6 +544,171 @@ class VersionReleasePolicyTests(unittest.TestCase):
             exit_code = checker.main(["--root", str(self.root)])
         self.assertEqual(exit_code, 1)
         self.assertIn("FAIL", output.getvalue())
+
+
+class WithdrawnPolicyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.root = Path(self.temp_dir.name)
+        self.protocol_dir = self.root / "08-bmcp-protocol"
+        self.schemas_dir = self.protocol_dir / "schemas"
+        self.schemas_dir.mkdir(parents=True)
+        self.policy_path = self.protocol_dir / "version-release-policy.yaml"
+        self.policy = _make_withdrawn_policy()
+        self._write_all_schemas()
+        self._write_policy()
+
+    def _write_all_schemas(self) -> None:
+        for family_record in self.policy["families"]:
+            for artifact in family_record["artifacts"]:
+                schema = {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "$id": artifact["schema_id"],
+                    "type": "object",
+                }
+                path = self.schemas_dir / artifact["filename"]
+                path.write_text(
+                    json.dumps(schema, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
+
+    def _write_policy(self) -> None:
+        self.policy_path.write_text(
+            json.dumps(self.policy, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    def _audit(self, anchor_present: bool = True) -> dict[str, Any]:
+        with mock.patch.object(
+            checker, "_path_exists_in_head", return_value=anchor_present
+        ):
+            return checker.audit_repository(self.root)
+
+    def _assert_error(self, fragment: str) -> None:
+        errors = self._audit()["errors"]
+        self.assertTrue(
+            any(fragment in error for error in errors),
+            msg=f"expected error containing {fragment!r}; got: {errors!r}",
+        )
+
+    def test_withdrawn_policy_passes_with_repository_anchor(self) -> None:
+        result = self._audit()
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["warnings"], [])
+
+    def test_withdrawn_policy_reports_zero_decided(self) -> None:
+        result = self._audit()
+        self.assertEqual(result["decided"], 0)
+        self.assertEqual(result["canonical"], "<none>")
+
+    def test_withdrawn_policy_preserves_historical_decision_reference(self) -> None:
+        result = self._audit()
+        self.assertEqual(
+            self.policy["canonical_declaration"]["decision_reference"],
+            "OWNER_RULING_20261201#2",
+        )
+        self.assertEqual(result["errors"], [])
+
+    def test_withdrawn_policy_does_not_require_signers(self) -> None:
+        self.assertNotIn("signers", self.policy["families"][0]["artifacts"][-1])
+        self.assertEqual(self.policy["canonical_declaration"]["signers"], [])
+        self.assertEqual(self._audit()["errors"], [])
+
+    def test_withdrawn_policy_fails_when_decided_count_is_one(self) -> None:
+        self.policy["families"][0]["artifacts"][0].update(
+            {
+                "status": "DECIDED",
+                "decision_reference": "OWNER_RULING_20261201#2",
+                "signers": copy.deepcopy(SIGNERS),
+            }
+        )
+        self._write_policy()
+        self._assert_error("requires decided_count == 0")
+
+    def test_withdrawn_policy_fails_when_canonical_remains_decided(self) -> None:
+        self.policy["canonical_declaration"]["status"] = "DECIDED"
+        self._write_policy()
+        self._assert_error(
+            "canonical_declaration.status must be WITHDRAWN when decision_state is WITHDRAWN"
+        )
+
+    def test_withdrawn_policy_fails_when_artifact_remains_decided(self) -> None:
+        self.policy["families"][0]["artifacts"][-1]["status"] = "DECIDED"
+        self._write_policy()
+        self._assert_error("canonical_declaration.artifact status is not WITHDRAWN")
+
+    def test_withdrawn_policy_fails_without_withdrawal_record(self) -> None:
+        self.policy.pop("withdrawal_record")
+        self._write_policy()
+        self._assert_error("withdrawal_record must be an object")
+
+    def test_withdrawn_policy_fails_without_withdrawal_anchor(self) -> None:
+        self.policy["withdrawal_record"].pop("withdrawal_evidence_ref")
+        self._write_policy()
+        self._assert_error(
+            "withdrawal_record is missing required key: withdrawal_evidence_ref"
+        )
+
+    def test_withdrawn_policy_fails_when_anchor_missing_from_head(self) -> None:
+        errors = self._audit(anchor_present=False)["errors"]
+        self.assertTrue(
+            any("does not exist in HEAD" in error for error in errors), msg=errors
+        )
+
+    def test_withdrawn_policy_fails_when_anchor_is_absolute_path(self) -> None:
+        self.policy["withdrawal_record"]["withdrawal_evidence_ref"] = (
+            "C:/records/withdrawal.md"
+        )
+        self._write_policy()
+        self._assert_error("must be a repository-relative path")
+
+    def test_withdrawn_policy_fails_when_prior_reference_mismatches(self) -> None:
+        self.policy["withdrawal_record"]["prior_decision_reference"] = (
+            "OWNER_RULING_20261201#3"
+        )
+        self._write_policy()
+        self._assert_error(
+            "canonical_declaration.decision_reference differs from "
+            "withdrawal_record.prior_decision_reference"
+        )
+
+    def test_withdrawn_policy_fails_when_withdrawn_artifact_mismatches(self) -> None:
+        self.policy["withdrawal_record"]["artifact"] = "bmcp.sample-1.2.9"
+        self._write_policy()
+        self._assert_error(
+            "canonical_declaration.artifact differs from withdrawal_record.artifact"
+        )
+
+    def test_withdrawn_policy_fails_when_signers_are_retained(self) -> None:
+        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(SIGNERS)
+        self._write_policy()
+        self._assert_error(
+            "canonical_declaration.signers must be empty for a withdrawn decision"
+        )
+
+    def test_withdrawn_policy_fails_when_exclusive_baseline_is_true(self) -> None:
+        self.policy["phase_scope"]["phase_1"]["exclusive_decided_baseline"] = True
+        self._write_policy()
+        self._assert_error(
+            "phase_scope.phase_1.exclusive_decided_baseline must be false "
+            "when decision_state is WITHDRAWN"
+        )
+
+    def test_external_unverified_withdrawal_anchor_emits_warning(self) -> None:
+        self.policy["withdrawal_record"]["withdrawal_evidence_ref"] = (
+            "EXTERNAL_UNVERIFIED:WITHDRAWAL_20261202"
+        )
+        self._write_policy()
+        result = checker.audit_repository(self.root)
+        self.assertEqual(result["errors"], [])
+        self.assertTrue(
+            any(
+                "EXTERNAL_UNVERIFIED: WITHDRAWAL_20261202" in warning
+                for warning in result["warnings"]
+            ),
+            msg=result["warnings"],
+        )
 
 
 if __name__ == "__main__":
