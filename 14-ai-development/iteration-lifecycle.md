@@ -1,3 +1,21 @@
+---
+document_metadata:
+  domain: ai-development
+  role: guide
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+---
+
 # AI Development Iteration Lifecycle
 # AI 开发迭代生命周期
 
@@ -42,6 +60,8 @@ flowchart TD
 ### Stage 0 — Intake and registration
 
 Create a Work Item before assigning implementation. Record the user/system need, expected outcome, why now, constraints, priority, sponsor and candidate Owner.
+
+For work-item session evidence, start from `14-ai-development/templates/work-item-session-evidence.template.md`; do not hand-write front matter or put manifest fields in `document_metadata`. / work-item 会话证据必须从 `14-ai-development/templates/work-item-session-evidence.template.md` 开始；不要手写 front matter，也不要将 manifest 字段写入 `document_metadata`。
 
 Do not prematurely prescribe implementation details when the requirement is still unclear. Distinguish requirement, assumption, design proposal and decision.
 

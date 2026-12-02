@@ -1,7 +1,10 @@
+use crate::authoritative_fence::CanonicalFenceTargetKind;
+use crate::authority::{DAuthorityPort, SqliteDAuthority};
+use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use crate::SqliteMemoryStorage;
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
 use memory_storage::StorageError;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 const FTS_SCHEMA_VERSION: &str = "2";
@@ -109,180 +112,35 @@ impl SqliteMemoryStorage {
         content_text: &str,
         scope: &[ScopeRef],
     ) -> Result<(), StorageError> {
-        Self::validate_scope_set(scope)?;
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        if Self::is_fenced(&tx, "Memory", memory_id)?
-            || Self::is_fenced(&tx, "Version", version_id)?
-        {
-            return Err(StorageError::Forgotten);
-        }
-
-        let memory_json: String = tx
-            .query_row(
-                "SELECT memory_json FROM memories WHERE memory_id = ?1",
-                params![memory_id],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::NotFoundOrNotVisible)?;
-
-        let memory: Memory = Self::decode(&memory_json)?;
-
-        if memory.lifecycle_state == MemoryLifecycle::Forgotten {
-            return Err(StorageError::Forgotten);
-        }
-
-        Self::scope_allowed(&Self::encode(&memory.scope_refs)?, scope)?;
-
-        let old: Option<(i64, String)> = tx
-            .query_row(
-                "SELECT doc_id, content_text
-                 FROM fts5_documents
-                 WHERE memory_id = ?1 AND version_id = ?2",
-                params![memory_id, version_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        match old {
-            Some((doc_id, old_text)) => {
-                if old_text != content_text {
-                    tx.execute(
-                        "INSERT INTO memories_fts(memories_fts, rowid, content_text)
-                         VALUES ('delete', ?1, ?2)",
-                        params![doc_id, old_text],
-                    )
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-
-                    tx.execute(
-                        "UPDATE fts5_documents
-                         SET content_text = ?1
-                         WHERE doc_id = ?2",
-                        params![content_text, doc_id],
-                    )
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-
-                    tx.execute(
-                        "INSERT INTO memories_fts(rowid, content_text)
-                         VALUES (?1, ?2)",
-                        params![doc_id, content_text],
-                    )
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-                }
-            }
-            None => {
-                tx.execute(
-                    "INSERT INTO fts5_documents
-                     (memory_id, version_id, content_text)
-                     VALUES (?1, ?2, ?3)",
-                    params![memory_id, version_id, content_text],
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-                let doc_id = tx.last_insert_rowid();
-
-                tx.execute(
-                    "INSERT INTO memories_fts(rowid, content_text)
-                     VALUES (?1, ?2)",
-                    params![doc_id, content_text],
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            }
-        }
-
+        // Transitional shim: opens the unit of work, delegates the write, and
+        // owns the single commit. The adapter body below never commits.
+        let authority = SqliteDAuthority;
+        let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        upsert_fts5_entry_in_tx(
+            &mut tx,
+            &authority,
+            memory_id,
+            version_id,
+            content_text,
+            scope,
+        )?;
         tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     pub fn advance_fts5_watermark(
         &mut self,
         watermark: &IndexWatermark,
     ) -> Result<(), StorageError> {
-        if watermark.generation < 0
-            || watermark.applied_canonical_cursor < 0
-            || watermark.applied_lifecycle_cursor < 0
-            || watermark.schema_version != FTS_SCHEMA_VERSION
-        {
-            return Err(StorageError::InvalidSchema);
-        }
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let old: Option<(i64, i64, i64)> = tx
-            .query_row(
-                "SELECT generation, applied_canonical_cursor,
-                        applied_lifecycle_cursor
-                 FROM fts5_index_watermarks WHERE partition_id = ?1",
-                params![watermark.partition_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        if let Some((generation, canonical, lifecycle)) = old {
-            if watermark.generation < generation
-                || watermark.applied_canonical_cursor < canonical
-                || watermark.applied_lifecycle_cursor < lifecycle
-            {
-                return Err(StorageError::StaleVersion);
-            }
-        }
-
-        tx.execute(
-            "INSERT INTO fts5_index_watermarks
-             (partition_id, generation, applied_canonical_cursor,
-              applied_lifecycle_cursor, schema_version)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(partition_id) DO UPDATE SET
-               generation = excluded.generation,
-               applied_canonical_cursor = excluded.applied_canonical_cursor,
-               applied_lifecycle_cursor = excluded.applied_lifecycle_cursor,
-               schema_version = excluded.schema_version",
-            params![
-                watermark.partition_id,
-                watermark.generation,
-                watermark.applied_canonical_cursor,
-                watermark.applied_lifecycle_cursor,
-                watermark.schema_version
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
-
+        let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        advance_fts5_watermark_in_tx(&mut tx, watermark)?;
         tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     pub fn fts5_watermark(
         &self,
         partition_id: &str,
     ) -> Result<Option<IndexWatermark>, StorageError> {
-        self.connection
-            .query_row(
-                "SELECT partition_id, generation,
-                        applied_canonical_cursor, applied_lifecycle_cursor,
-                        schema_version
-                 FROM fts5_index_watermarks WHERE partition_id = ?1",
-                params![partition_id],
-                |row| {
-                    Ok(IndexWatermark {
-                        partition_id: row.get(0)?,
-                        generation: row.get(1)?,
-                        applied_canonical_cursor: row.get(2)?,
-                        applied_lifecycle_cursor: row.get(3)?,
-                        schema_version: row.get(4)?,
-                    })
-                },
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)
+        read_fts5_watermark(&self.connection, partition_id)
     }
 
     pub fn rebuild_fts5_index(
@@ -291,191 +149,26 @@ impl SqliteMemoryStorage {
         canonical_cursor: i64,
         lifecycle_cursor: i64,
     ) -> Result<(), StorageError> {
-        if canonical_cursor < 0 || lifecycle_cursor < 0 {
-            return Err(StorageError::InvalidSchema);
-        }
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        tx.execute("DELETE FROM fts5_documents", [])
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let mut stmt = tx
-            .prepare("SELECT memory_id, scope_json, memory_json FROM memories")
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let rows = stmt
-            .query_map([], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let mut entries = Vec::new();
-
-        for row in rows {
-            let (id, scope_json, memory_json) =
-                row.map_err(|_| StorageError::TransactionUnavailable)?;
-
-            let memory: Memory = Self::decode(&memory_json)?;
-
-            if memory.lifecycle_state == MemoryLifecycle::Forgotten
-                || Self::is_fenced(&tx, "Memory", &id)?
-            {
-                continue;
-            }
-
-            let version_id = match memory.current_version_id.as_ref() {
-                Some(id) => id.as_str().to_owned(),
-                None => continue,
-            };
-
-            if Self::is_fenced(&tx, "Version", &version_id)? {
-                continue;
-            }
-
-            let version_json: Option<String> = tx
-                .query_row(
-                    "SELECT version_json FROM versions
-                     WHERE memory_id = ?1 AND version_id = ?2",
-                    params![id, version_id],
-                    |row| row.get(0),
-                )
-                .optional()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            if let Some(json) = version_json {
-                let version: MemoryVersion = Self::decode(&json)?;
-                let content = serde_json::to_string(&version.claims)
-                    .map_err(|_| StorageError::InvalidSchema)?;
-
-                entries.push((id, version_id, content));
-            }
-
-            let _ = scope_json;
-        }
-
-        drop(stmt);
-
-        for (memory_id, version_id, content_text) in entries {
-            tx.execute(
-                "INSERT INTO fts5_documents
-                 (memory_id, version_id, content_text)
-                 VALUES (?1, ?2, ?3)",
-                params![memory_id, version_id, content_text],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        }
-
-        tx.execute(
-            "INSERT INTO memories_fts(memories_fts) VALUES ('rebuild')",
-            [],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
-
+        let authority = SqliteDAuthority;
+        let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        rebuild_fts5_index_in_tx(
+            &mut tx,
+            &authority,
+            partition_id,
+            canonical_cursor,
+            lifecycle_cursor,
+        )?;
         tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        let generation = self
-            .fts5_watermark(partition_id)?
-            .map(|watermark| watermark.generation.saturating_add(1))
-            .unwrap_or(1);
-
-        self.advance_fts5_watermark(&IndexWatermark {
-            partition_id: partition_id.to_owned(),
-            generation,
-            applied_canonical_cursor: canonical_cursor,
-            applied_lifecycle_cursor: lifecycle_cursor,
-            schema_version: FTS_SCHEMA_VERSION.to_owned(),
-        })
     }
 
     pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let authority = SqliteDAuthority;
+        let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        let erased = erase_and_reindex_in_tx(&mut tx, &authority, memory_ids)?;
+        tx.commit()?;
 
-        let mut erased = 0usize;
-
-        for memory_id in memory_ids {
-            let id = memory_id.as_str();
-
-            let memory_json: Option<String> = tx
-                .query_row(
-                    "SELECT memory_json FROM memories WHERE memory_id = ?1",
-                    params![id],
-                    |row| row.get(0),
-                )
-                .optional()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            let forgotten = match memory_json {
-                Some(json) => {
-                    let memory: Memory = Self::decode(&json)?;
-                    memory.lifecycle_state == MemoryLifecycle::Forgotten
-                }
-                None => false,
-            };
-
-            let fenced = Self::is_fenced(&tx, "Memory", id)?;
-
-            if !forgotten && !fenced {
-                continue;
-            }
-
-            let documents: Vec<(i64, String)> = {
-                let mut stmt = tx
-                    .prepare(
-                        "SELECT doc_id, content_text
-                         FROM fts5_documents
-                         WHERE memory_id = ?1",
-                    )
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-
-                let rows = stmt
-                    .query_map(params![id], |row| {
-                        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                    })
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-
-                rows.collect::<Result<Vec<_>, _>>()
-                    .map_err(|_| StorageError::TransactionUnavailable)?
-            };
-
-            for (doc_id, content_text) in &documents {
-                tx.execute(
-                    "INSERT INTO memories_fts(memories_fts, rowid, content_text)
-                     VALUES ('delete', ?1, ?2)",
-                    params![doc_id, content_text],
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            }
-
-            tx.execute(
-                "DELETE FROM fts5_documents WHERE memory_id = ?1",
-                params![id],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            erased = erased.saturating_add(documents.len());
-        }
-
-        tx.execute(
-            "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
-            [],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
+        // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
+        // T1 transaction.
         // Checkpoint busy results are SQLite status values, not SQL errors.
         // The checkpoint itself must still execute successfully.
         self.connection
@@ -523,6 +216,10 @@ impl SqliteMemoryStorage {
         scope: &[ScopeRef],
     ) -> Result<Fts5SearchResponse, StorageError> {
         Self::validate_scope_set(scope)?;
+
+        // D Authority, not the local Storage Fence projection, decides whether
+        // a candidate is still visible.
+        let authority = SqliteDAuthority;
 
         let watermark = self.fts5_watermark(&request.partition_id)?;
 
@@ -627,8 +324,16 @@ impl SqliteMemoryStorage {
             let memory: Memory = Self::decode(&memory_json)?;
 
             if memory.lifecycle_state == MemoryLifecycle::Forgotten
-                || Self::is_fenced(&self.connection, "Memory", &memory_id)?
-                || Self::is_fenced(&self.connection, "Version", &version_id)?
+                || authority.is_fenced(
+                    &self.connection,
+                    CanonicalFenceTargetKind::Memory,
+                    &memory_id,
+                )?
+                || authority.is_fenced(
+                    &self.connection,
+                    CanonicalFenceTargetKind::Version,
+                    &version_id,
+                )?
             {
                 continue;
             }
@@ -653,6 +358,415 @@ impl SqliteMemoryStorage {
             },
         })
     }
+}
+
+fn deny_if_d_fenced(
+    authority: &dyn DAuthorityPort,
+    connection: &Connection,
+    target_kind: CanonicalFenceTargetKind,
+    target_id: &str,
+) -> Result<(), StorageError> {
+    if authority.is_fenced(connection, target_kind, target_id)? {
+        return Err(StorageError::Forgotten);
+    }
+    Ok(())
+}
+
+fn validate_watermark(watermark: &IndexWatermark) -> Result<(), StorageError> {
+    if watermark.generation < 0
+        || watermark.applied_canonical_cursor < 0
+        || watermark.applied_lifecycle_cursor < 0
+        || watermark.schema_version != FTS_SCHEMA_VERSION
+    {
+        return Err(StorageError::InvalidSchema);
+    }
+    Ok(())
+}
+
+fn read_fts5_watermark(
+    connection: &Connection,
+    partition_id: &str,
+) -> Result<Option<IndexWatermark>, StorageError> {
+    connection
+        .query_row(
+            "SELECT partition_id, generation,
+                    applied_canonical_cursor, applied_lifecycle_cursor,
+                    schema_version
+             FROM fts5_index_watermarks WHERE partition_id = ?1",
+            params![partition_id],
+            |row| {
+                Ok(IndexWatermark {
+                    partition_id: row.get(0)?,
+                    generation: row.get(1)?,
+                    applied_canonical_cursor: row.get(2)?,
+                    applied_lifecycle_cursor: row.get(3)?,
+                    schema_version: row.get(4)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)
+}
+
+/// FTS5 upsert inside the caller's single `ActiveWriteTx`.
+///
+/// The D Authority verdict comes from `authority`, never from the local
+/// `canonical_forget_fences` projection.
+pub fn upsert_fts5_entry_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    authority: &dyn DAuthorityPort,
+    memory_id: &str,
+    version_id: &str,
+    content_text: &str,
+    scope: &[ScopeRef],
+) -> Result<(), StorageError> {
+    SqliteMemoryStorage::validate_scope_set(scope)?;
+
+    let connection = tx.connection();
+
+    deny_if_d_fenced(
+        authority,
+        connection,
+        CanonicalFenceTargetKind::Memory,
+        memory_id,
+    )?;
+    deny_if_d_fenced(
+        authority,
+        connection,
+        CanonicalFenceTargetKind::Version,
+        version_id,
+    )?;
+
+    let memory_json: String = connection
+        .query_row(
+            "SELECT memory_json FROM memories WHERE memory_id = ?1",
+            params![memory_id],
+            |row| row.get(0),
+        )
+        .map_err(|_| StorageError::NotFoundOrNotVisible)?;
+
+    let memory: Memory = SqliteMemoryStorage::decode(&memory_json)?;
+
+    if memory.lifecycle_state == MemoryLifecycle::Forgotten {
+        return Err(StorageError::Forgotten);
+    }
+
+    SqliteMemoryStorage::scope_allowed(&SqliteMemoryStorage::encode(&memory.scope_refs)?, scope)?;
+
+    let old: Option<(i64, String)> = connection
+        .query_row(
+            "SELECT doc_id, content_text
+             FROM fts5_documents
+             WHERE memory_id = ?1 AND version_id = ?2",
+            params![memory_id, version_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    match old {
+        Some((doc_id, old_text)) => {
+            if old_text != content_text {
+                connection
+                    .execute(
+                        "INSERT INTO memories_fts(memories_fts, rowid, content_text)
+                         VALUES ('delete', ?1, ?2)",
+                        params![doc_id, old_text],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                connection
+                    .execute(
+                        "UPDATE fts5_documents
+                         SET content_text = ?1
+                         WHERE doc_id = ?2",
+                        params![content_text, doc_id],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+
+                connection
+                    .execute(
+                        "INSERT INTO memories_fts(rowid, content_text)
+                         VALUES (?1, ?2)",
+                        params![doc_id, content_text],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+            }
+        }
+        None => {
+            connection
+                .execute(
+                    "INSERT INTO fts5_documents
+                     (memory_id, version_id, content_text)
+                     VALUES (?1, ?2, ?3)",
+                    params![memory_id, version_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let doc_id = connection.last_insert_rowid();
+
+            connection
+                .execute(
+                    "INSERT INTO memories_fts(rowid, content_text)
+                     VALUES (?1, ?2)",
+                    params![doc_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Watermark advance inside the caller's single `ActiveWriteTx`.
+pub fn advance_fts5_watermark_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    watermark: &IndexWatermark,
+) -> Result<(), StorageError> {
+    validate_watermark(watermark)?;
+
+    let connection = tx.connection();
+
+    let old: Option<(i64, i64, i64)> = connection
+        .query_row(
+            "SELECT generation, applied_canonical_cursor,
+                    applied_lifecycle_cursor
+             FROM fts5_index_watermarks WHERE partition_id = ?1",
+            params![watermark.partition_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    if let Some((generation, canonical, lifecycle)) = old {
+        if watermark.generation < generation
+            || watermark.applied_canonical_cursor < canonical
+            || watermark.applied_lifecycle_cursor < lifecycle
+        {
+            return Err(StorageError::StaleVersion);
+        }
+    }
+
+    connection
+        .execute(
+            "INSERT INTO fts5_index_watermarks
+             (partition_id, generation, applied_canonical_cursor,
+              applied_lifecycle_cursor, schema_version)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(partition_id) DO UPDATE SET
+               generation = excluded.generation,
+               applied_canonical_cursor = excluded.applied_canonical_cursor,
+               applied_lifecycle_cursor = excluded.applied_lifecycle_cursor,
+               schema_version = excluded.schema_version",
+            params![
+                watermark.partition_id,
+                watermark.generation,
+                watermark.applied_canonical_cursor,
+                watermark.applied_lifecycle_cursor,
+                watermark.schema_version
+            ],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    Ok(())
+}
+
+/// Full rebuild plus watermark advance inside the caller's single
+/// `ActiveWriteTx`.
+pub fn rebuild_fts5_index_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    authority: &dyn DAuthorityPort,
+    partition_id: &str,
+    canonical_cursor: i64,
+    lifecycle_cursor: i64,
+) -> Result<(), StorageError> {
+    if canonical_cursor < 0 || lifecycle_cursor < 0 {
+        return Err(StorageError::InvalidSchema);
+    }
+
+    let connection = tx.connection();
+
+    connection
+        .execute("DELETE FROM fts5_documents", [])
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let mut entries = Vec::new();
+
+    {
+        let mut stmt = connection
+            .prepare("SELECT memory_id, scope_json, memory_json FROM memories")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        for row in rows {
+            let (id, scope_json, memory_json) =
+                row.map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let memory: Memory = SqliteMemoryStorage::decode(&memory_json)?;
+
+            if memory.lifecycle_state == MemoryLifecycle::Forgotten
+                || authority.is_fenced(connection, CanonicalFenceTargetKind::Memory, &id)?
+            {
+                continue;
+            }
+
+            let version_id = match memory.current_version_id.as_ref() {
+                Some(id) => id.as_str().to_owned(),
+                None => continue,
+            };
+
+            if authority.is_fenced(connection, CanonicalFenceTargetKind::Version, &version_id)? {
+                continue;
+            }
+
+            let version_json: Option<String> = connection
+                .query_row(
+                    "SELECT version_json FROM versions
+                     WHERE memory_id = ?1 AND version_id = ?2",
+                    params![id, version_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            if let Some(json) = version_json {
+                let version: MemoryVersion = SqliteMemoryStorage::decode(&json)?;
+                let content = serde_json::to_string(&version.claims)
+                    .map_err(|_| StorageError::InvalidSchema)?;
+
+                entries.push((id, version_id, content));
+            }
+
+            let _ = scope_json;
+        }
+    }
+
+    for (memory_id, version_id, content_text) in entries {
+        connection
+            .execute(
+                "INSERT INTO fts5_documents
+                 (memory_id, version_id, content_text)
+                 VALUES (?1, ?2, ?3)",
+                params![memory_id, version_id, content_text],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+    }
+
+    connection
+        .execute(
+            "INSERT INTO memories_fts(memories_fts) VALUES ('rebuild')",
+            [],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let generation = read_fts5_watermark(connection, partition_id)?
+        .map(|watermark| watermark.generation.saturating_add(1))
+        .unwrap_or(1);
+
+    advance_fts5_watermark_in_tx(
+        tx,
+        &IndexWatermark {
+            partition_id: partition_id.to_owned(),
+            generation,
+            applied_canonical_cursor: canonical_cursor,
+            applied_lifecycle_cursor: lifecycle_cursor,
+            schema_version: FTS_SCHEMA_VERSION.to_owned(),
+        },
+    )
+}
+
+/// Erase the FTS documents of forgotten or fenced memories inside the
+/// caller's single `ActiveWriteTx`. Physical maintenance stays outside.
+pub fn erase_and_reindex_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    authority: &dyn DAuthorityPort,
+    memory_ids: &[OpaqueId],
+) -> Result<usize, StorageError> {
+    let connection = tx.connection();
+    let mut erased = 0usize;
+
+    for memory_id in memory_ids {
+        let id = memory_id.as_str();
+
+        let memory_json: Option<String> = connection
+            .query_row(
+                "SELECT memory_json FROM memories WHERE memory_id = ?1",
+                params![id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let forgotten = match memory_json {
+            Some(json) => {
+                let memory: Memory = SqliteMemoryStorage::decode(&json)?;
+                memory.lifecycle_state == MemoryLifecycle::Forgotten
+            }
+            None => false,
+        };
+
+        let fenced = authority.is_fenced(connection, CanonicalFenceTargetKind::Memory, id)?;
+
+        if !forgotten && !fenced {
+            continue;
+        }
+
+        let documents: Vec<(i64, String)> = {
+            let mut stmt = connection
+                .prepare(
+                    "SELECT doc_id, content_text
+                     FROM fts5_documents
+                     WHERE memory_id = ?1",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let rows = stmt
+                .query_map(params![id], |row| {
+                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+                })
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            rows.collect::<Result<Vec<_>, _>>()
+                .map_err(|_| StorageError::TransactionUnavailable)?
+        };
+
+        for (doc_id, content_text) in &documents {
+            connection
+                .execute(
+                    "INSERT INTO memories_fts(memories_fts, rowid, content_text)
+                     VALUES ('delete', ?1, ?2)",
+                    params![doc_id, content_text],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+
+        connection
+            .execute(
+                "DELETE FROM fts5_documents WHERE memory_id = ?1",
+                params![id],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        erased = erased.saturating_add(documents.len());
+    }
+
+    connection
+        .execute(
+            "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
+            [],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    Ok(erased)
 }
 
 #[cfg(test)]

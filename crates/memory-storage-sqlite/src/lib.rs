@@ -1,9 +1,11 @@
 //! SQLite implementation of the Phase 1 MemoryStorage port.
 //! 这是第一个具体持久化适配器；事务边界仍严格受 Storage Trait 约束。
 
+pub mod authority;
 pub mod conflict_store;
 pub mod context_version_store;
 pub mod fts5;
+pub mod uow;
 pub mod vector_index;
 
 use memory_domain::{
@@ -4391,3 +4393,6 @@ pub use gid_terminal_authority::GidAuthorityResolution;
 
 mod crash_recovery_profile;
 pub use crash_recovery_profile::{RecoveryProfile, RecoveryReport};
+
+mod unit_of_work;
+pub use unit_of_work::{ActiveWriteTx, SqliteUnitOfWork, UnitOfWorkConfig, UnitOfWorkError};

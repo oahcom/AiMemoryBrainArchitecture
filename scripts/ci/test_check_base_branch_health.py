@@ -163,7 +163,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output,
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "offline check runs contain non-completed statuses\n",
+            "CHECK_RUNS_NOT_COMPLETED offline_pending_status\n",
         )
         self.assertNotIn("UNHEALTHY_BASE", output)
         self.assertNotIn("BASE_BRANCH_HEALTH VIOLATION", output)
@@ -300,7 +300,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output,
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "GitHub API returned HTTP 401\n",
+            "HTTP_STATUS_INVALID 401\n",
         )
 
     def test_rate_limit_retries_with_expected_backoff(self) -> None:
@@ -326,7 +326,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output,
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "GitHub API rate limit exceeded after retries\n",
+            "RATE_LIMITED after_retries\n",
         )
 
     def test_check_runs_file_without_check_runs_is_incomplete(self) -> None:
@@ -344,6 +344,69 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("BASE_BRANCH_HEALTH INCOMPLETE", output)
         self.assertNotIn("BASE_BRANCH_HEALTH PASS", output)
+
+    def test_empty_observation_from_api_is_incomplete(self) -> None:
+        self.empty_allowlist()
+
+        def fetcher(url, headers, context, timeout):
+            return api_response([])
+
+        code, output = self.invoke(fetcher=fetcher)
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_EMPTY total_count=0\n",
+        )
+
+    def test_truncated_observation_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        path = self.payload_file({
+            "total_count": 3,
+            "check_runs": [make_run()],
+        })
+
+        code, output = self.invoke(
+            extra=["--check-runs-file", path, "--offline"],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_TRUNCATED total_count=3_returned=1\n",
+        )
+
+    def test_payload_without_total_count_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        path = self.payload_file({"check_runs": [make_run()]})
+
+        code, output = self.invoke(
+            extra=["--check-runs-file", path, "--offline"],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            output,
+            "BASE_BRANCH_HEALTH INCOMPLETE "
+            "CHECK_RUNS_INVALID total_count_missing_or_invalid\n",
+        )
+
+    def test_unparseable_payload_is_incomplete(self) -> None:
+        self.empty_allowlist()
+        path = os.path.join(self.tempdir.name, "broken.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write('{"check_runs": [')
+
+        code, output = self.invoke(
+            extra=["--check-runs-file", path, "--offline"],
+        )
+
+        self.assertEqual(code, 2)
+        self.assertTrue(output.startswith(
+            "BASE_BRANCH_HEALTH INCOMPLETE CHECK_RUNS_UNPARSEABLE "
+        ))
 
     def test_missing_base_sha_is_incomplete(self) -> None:
         self.empty_allowlist()
@@ -364,7 +427,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output.getvalue(),
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "base SHA could not be resolved\n",
+            "BASE_SHA_UNRESOLVED\n",
         )
 
     def test_own_run_is_excluded_by_exact_run_id(self) -> None:
@@ -537,7 +600,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output,
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "check runs did not complete within 30 seconds\n",
+            "CHECK_RUNS_NOT_COMPLETED wait_budget_exhausted_30s\n",
         )
         self.assertNotIn("UNHEALTHY_BASE", output)
         self.assertNotIn("VIOLATION", output)
@@ -596,7 +659,7 @@ class BaseBranchHealthTests(unittest.TestCase):
         self.assertEqual(
             output,
             "BASE_BRANCH_HEALTH INCOMPLETE "
-            "wait-seconds must not be negative\n",
+            "WAIT_SECONDS_INVALID negative\n",
         )
 
     def test_offline_pending_run_never_sleeps(self) -> None:

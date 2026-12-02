@@ -1,7 +1,7 @@
 use agent_integration::{
-    managed_region_digest, ApplyOutcome, AttestationError, BoundAppliedAttestation,
-    BoundDeliveryRecord, BoundDeliveryState, ContextDeliveryAdapter, DeliveryIdentity,
-    DeliveryPayload, FileContextDeliveryAdapter,
+    managed_region_digest, ApplyOutcome, AttestationAuthority, AttestationError,
+    BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState, ContextDeliveryAdapter,
+    DeliveryIdentity, DeliveryPayload, FileContextDeliveryAdapter,
 };
 use memory_context::{
     build_context, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
@@ -98,32 +98,32 @@ fn snapshot() -> memory_context::ContextSnapshot {
 }
 
 fn delivery_identity() -> DeliveryIdentity {
-    DeliveryIdentity {
-        delivery_id: "delivery-1871".into(),
-        context_id: "context-1".into(),
-        context_session_id: "session-1".into(),
-        target_context_version: 42,
-        adapter_id: "adapter-1".into(),
-        adapter_instance_id: "adapter-instance-1".into(),
-        agent_instance_id: "agent-instance-1".into(),
-        boundary_id: "boundary-1".into(),
-        applied_at: "2026-12-01T12:00:00Z".into(),
-    }
+    DeliveryIdentity::new(
+        "delivery-1871",
+        "context-1",
+        "session-1",
+        42,
+        "adapter-1",
+        "adapter-instance-1",
+        "agent-instance-1",
+        "boundary-1",
+        "2026-12-01T12:00:00Z",
+    )
+    .expect("valid delivery identity")
 }
 
-fn attestation(identity: &DeliveryIdentity, region: &[u8]) -> BoundAppliedAttestation {
-    BoundAppliedAttestation {
-        delivery_id: identity.delivery_id.clone(),
-        context_id: identity.context_id.clone(),
-        context_session_id: identity.context_session_id.clone(),
-        target_context_version: identity.target_context_version,
-        adapter_id: identity.adapter_id.clone(),
-        adapter_instance_id: identity.adapter_instance_id.clone(),
-        agent_instance_id: identity.agent_instance_id.clone(),
-        boundary_id: identity.boundary_id.clone(),
-        applied_at: identity.applied_at.clone(),
-        managed_region_digest: managed_region_digest(region),
-    }
+fn authority(key: u8) -> AttestationAuthority {
+    AttestationAuthority::new("authority-test", [key; 32]).expect("valid authority")
+}
+
+fn attestation(
+    identity: &DeliveryIdentity,
+    region: &[u8],
+    signer: &AttestationAuthority,
+) -> BoundAppliedAttestation {
+    signer
+        .issue_applied(identity, region)
+        .expect("authority signs valid delivery")
 }
 
 fn accepted_record(identity: DeliveryIdentity) -> BoundDeliveryRecord {
@@ -162,27 +162,45 @@ fn file_adapter_reports_local_materialization_and_idempotent_replay() {
 
 #[test]
 fn local_materialization_cannot_advance_attestation_to_applied() {
-    let identity = delivery_identity();
-    let mut record = BoundDeliveryRecord::new(identity.clone()).expect("valid identity");
+    let mut record = BoundDeliveryRecord::new(delivery_identity()).expect("valid identity");
     record
         .mark_materialized_locally()
         .expect("local materialization is a valid state");
     assert_eq!(record.state(), BoundDeliveryState::MaterializedLocally);
     assert_eq!(
-        record.verify_and_record_applied(attestation(&identity, REGION), REGION),
+        record.verify_and_record_applied(
+            attestation(&delivery_identity(), REGION, &authority(7)),
+            REGION,
+            &authority(7),
+        ),
         Err(AttestationError::InvalidState)
     );
     assert_eq!(record.state(), BoundDeliveryState::MaterializedLocally);
 }
 
 #[test]
-fn modified_managed_region_digest_is_rejected_without_advancing_state() {
-    let modified = b"managed region: tampered content";
+fn unauthorized_authority_signature_is_rejected_fail_closed() {
     let identity = delivery_identity();
-    let mut record = accepted_record(identity.clone());
-
+    let signer = authority(7);
+    let verifier = authority(8);
+    let proof = attestation(&identity, REGION, &signer);
+    let mut record = accepted_record(identity);
     assert_eq!(
-        record.verify_and_record_applied(attestation(&identity, REGION), modified),
+        record.verify_and_record_applied(proof, REGION, &verifier),
+        Err(AttestationError::InvalidAttestationSignature)
+    );
+    assert_eq!(record.state(), BoundDeliveryState::Accepted);
+    assert!(record.applied_attestation().is_none());
+}
+
+#[test]
+fn modified_managed_region_bytes_are_rejected_fail_closed() {
+    let identity = delivery_identity();
+    let signer = authority(7);
+    let proof = attestation(&identity, REGION, &signer);
+    let mut record = accepted_record(identity);
+    assert_eq!(
+        record.verify_and_record_applied(proof, b"tampered managed bytes", &signer),
         Err(AttestationError::DigestMismatch)
     );
     assert_eq!(record.state(), BoundDeliveryState::Accepted);
@@ -190,82 +208,25 @@ fn modified_managed_region_digest_is_rejected_without_advancing_state() {
 }
 
 #[test]
-fn missing_or_mismatched_required_identity_fields_fail_closed() {
+fn authority_signed_identity_and_region_are_applied() {
     let identity = delivery_identity();
-
-    let mut missing_delivery = attestation(&identity, REGION);
-    missing_delivery.delivery_id.clear();
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(missing_delivery, REGION),
-        Err(AttestationError::EmptyField("delivery_id"))
-    );
-
-    let mut mismatched_delivery = attestation(&identity, REGION);
-    mismatched_delivery.delivery_id = "other-delivery".into();
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(mismatched_delivery, REGION),
-        Err(AttestationError::IdentityMismatch("delivery_id"))
-    );
-
-    let mut missing_context = attestation(&identity, REGION);
-    missing_context.context_id.clear();
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(missing_context, REGION),
-        Err(AttestationError::EmptyField("context_id"))
-    );
-
-    let mut mismatched_context = attestation(&identity, REGION);
-    mismatched_context.context_id = "other-context".into();
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(mismatched_context, REGION),
-        Err(AttestationError::IdentityMismatch("context_id"))
-    );
-
-    let mut mismatched_version = attestation(&identity, REGION);
-    mismatched_version.target_context_version += 1;
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(mismatched_version, REGION),
-        Err(AttestationError::IdentityMismatch("target_context_version"))
-    );
-
-    let mut missing_boundary = attestation(&identity, REGION);
-    missing_boundary.boundary_id.clear();
-    let mut record = accepted_record(identity.clone());
-    assert_eq!(
-        record.verify_and_record_applied(missing_boundary, REGION),
-        Err(AttestationError::EmptyField("boundary_id"))
-    );
-
-    let mut mismatched_boundary = attestation(&identity, REGION);
-    mismatched_boundary.boundary_id = "other-boundary".into();
+    let signer = authority(7);
+    let proof = attestation(&identity, REGION, &signer);
+    assert_eq!(proof.authority_id(), "authority-test");
+    assert_eq!(proof.managed_region_digest(), managed_region_digest(REGION));
     let mut record = accepted_record(identity);
     assert_eq!(
-        record.verify_and_record_applied(mismatched_boundary, REGION),
-        Err(AttestationError::IdentityMismatch("boundary_id"))
-    );
-    assert_eq!(record.state(), BoundDeliveryState::Accepted);
-    assert!(record.applied_attestation().is_none());
-}
-
-#[test]
-fn complete_identity_and_exact_managed_region_digest_are_applied() {
-    let identity = delivery_identity();
-    let expected = attestation(&identity, REGION);
-    let mut record = accepted_record(identity.clone());
-
-    assert_eq!(
-        record.verify_and_record_applied(expected.clone(), REGION),
+        record.verify_and_record_applied(proof, REGION, &signer),
         Ok(())
     );
     assert_eq!(record.state(), BoundDeliveryState::Applied);
-    assert_eq!(record.applied_attestation(), Some(&expected));
+    assert!(record.applied_attestation().is_some());
+}
+
+#[test]
+fn all_zero_authority_secret_is_rejected() {
     assert_eq!(
-        expected.managed_region_digest,
-        managed_region_digest(REGION)
+        AttestationAuthority::new("authority-test", [0; 32]).err(),
+        Some(AttestationError::InvalidAuthority)
     );
 }
