@@ -120,7 +120,9 @@ Schema marker:
 
 - Both tables keep their DDL and gain a `NON-AUTHORITATIVE-MIRROR (phase 1,
   AID-2026-837)` comment inside the statement, so `sqlite_master.sql` returns
-  it. `sc_11` asserts the marker.
+  it. `sc_11` asserts the marker. No storage-side write path targets them; the
+  only sanctioned writer is `authority::DAuthorityPort::advance_fence`, which
+  only its own test calls today.
 
 ## 3. Tests
 

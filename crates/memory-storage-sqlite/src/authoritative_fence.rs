@@ -10,9 +10,10 @@
 //!   [`SqliteMemoryStorage::canonical_authority_watermarks`] refuse for the same
 //!   reason: all three could only be answered from the local mirror.
 //! * The `authoritative_canonical_fences` and `canonical_authority_watermarks`
-//!   tables stay as a **read-only migration source** for phase 2. They are
-//!   frozen: nothing in this crate writes them any more, and no read path is
-//!   allowed to decide anything from their contents.
+//!   tables stay as a **read-only migration source** for phase 2. No
+//!   storage-side write path targets them any more; the only sanctioned writer
+//!   is `authority::DAuthorityPort::advance_fence` (D's own surface), and no
+//!   read path here decides anything from their contents.
 //! * [`SqliteMemoryStorage::import_legacy_fence_projection_from_d`] is the
 //!   migration/test-only importer. It records a D-issued fence in the legacy
 //!   local projection (`canonical_forget_fences`), never in the mirror.
