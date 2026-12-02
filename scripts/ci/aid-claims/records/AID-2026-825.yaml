@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-825
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2176
+  source_branch: feat/2026-12-01-authz-decision-cache-twelve-rb
+  created_at: "2026-12-02T05:00:39Z"
+  expires_at: "2026-12-16T05:00:39Z"
+  nonce: "0ac6ec9fbc375ba6bd769f681c7b278c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-825/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-825
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
