@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-964
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2368
+  source_branch: lane-revert/bmcp-wire
+  created_at: "2026-12-02T16:09:04Z"
+  expires_at: "2026-12-16T16:09:04Z"
+  nonce: "c3fb026c8eaf18f3706be55c8658846f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-964/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-964
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
