@@ -398,6 +398,7 @@ jobs:
           for f in \
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
             scripts/ci/test_bind_session_evidence_input.py \
+            scripts/ci/test_red_required_merges_debt.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
             reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
             reviews/req06-evaluation-pilot/test_evaluate.py \
@@ -407,8 +408,7 @@ jobs:
             scripts/test_check_source_revision_pointers.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
-            tests/test_policy_inheritance.py \
-            scripts/ci/test_bind_session_evidence_input.py; do
+            tests/test_policy_inheritance.py; do
             echo "Running $f"
             python3 -m unittest "$f"
           done

@@ -49,6 +49,12 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           persist-credentials: false
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Self-test the trusted base validator
         run: |
           if [ -d tests/session_evidence ]; then
@@ -88,6 +94,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Self-test the PR head validator
         run: |
           if [ -d tests/session_evidence ]; then
@@ -125,6 +137,15 @@ jobs:
           # merge_group: the queue base (see self-test-trusted-base).
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           persist-credentials: false
+
+      # tests/session_evidence/test_aid_2026_345_carriers.py imports PyYAML.
+      # The runner image ships no YAML parser, so a missing install turns the
+      # self-test into ModuleNotFoundError -- a red gate, never a skip.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
 
       # Resolving PR context on an event that carries no pull_request object is
       # not a recovery case: push has no PR_NUMBER and no body to bind, so the

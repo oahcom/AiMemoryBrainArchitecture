@@ -45,3 +45,14 @@ implementation:
     - "14-ai-development/work-items/AID-2026-730/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests: ["cargo fmt --all -- --check: exit 0", "cargo test -p bmcp-protocol --test unified_1_2_17_conformance: exit 0; 24 passed / 0 failed", "cargo clippy -p bmcp-protocol --all-targets -- -D warnings: exit 0", "cargo test -p bmcp-protocol: exit 0; targets 86 / 9 / 9 / 16 / 1 / 4 / 24 / 0, all OK", "PASS: branch committed and pushed to origin/feat/bmcp-1-2-17-forget-fence-mirror", "NOT_RECORDED: no PR opened; no exact-Head CI; no independent review; no Owner acceptance"]
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
