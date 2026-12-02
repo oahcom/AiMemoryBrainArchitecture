@@ -1295,3 +1295,12 @@ mod tests {
         assert_eq!(ok, Ok(42));
     }
 }
+
+#[path = "verified_read/authority_factory.rs"]
+mod authority_factory;
+
+pub use authority_factory::{
+    AuthorityPortError, AuthorityPortResult, AuthorizationAuthority, AuthorizationSnapshot,
+    CanonicalCommitAuthority, ForgetFenceAuthority, IdentityResolver, VerifiedIndexAuthority,
+    VerifiedReadAuthorityFactory,
+};
