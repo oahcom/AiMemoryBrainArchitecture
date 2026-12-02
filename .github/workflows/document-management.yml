@@ -16,7 +16,13 @@ on:
     paths:
       - "14-ai-development/**"
       - "00-governance/**"
+      - "[0-1][0-9]-*/**"
+      - "docs/**"
       - "scripts/check_document_management.py"
+      - "scripts/check_bilingual_docs.py"
+      - "scripts/test_check_document_management.py"
+      - "scripts/supersession_index.py"
+      - "scripts/render_work_item_index.py"
       - "scripts/ci/**"
       - ".github/workflows/document-management.yml"
   merge_group:

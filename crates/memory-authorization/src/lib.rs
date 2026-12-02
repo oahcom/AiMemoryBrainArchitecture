@@ -22,7 +22,7 @@ pub mod audit;
 pub mod break_glass;
 pub mod decision_cache;
 pub mod delegation;
-pub mod delegation_validity;
+mod delegation_validity;
 pub mod epoch_registry;
 pub mod forget_fence;
 pub mod issuer_trust;
@@ -47,8 +47,8 @@ pub use delegation::{
     EffectiveDelegationV2, MAX_DELEGATION_DEPTH, MAX_DELEGATION_HARD_DEPTH,
 };
 pub use delegation_validity::{
-    validate_delegation_validity, validate_delegation_validity_v2, DelegationEpochCheck,
-    DelegationValidityError, DelegationValidityTarget,
+    validate_delegation_validity_v2, DelegationEpochCheck, DelegationValidityError,
+    DelegationValidityTarget,
 };
 pub use epoch_registry::{
     CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpochRegistry,
