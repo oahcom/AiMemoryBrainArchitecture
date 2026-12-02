@@ -93,8 +93,12 @@ implementation:
     - "python3 scripts/ci/test_pr_context.py"
 
 review:
-  status: APPROVED
-  reviewer_identity: "6b0fd9a0-9fbc-83ec-998a-102050317a43"
-  acceptance_authority: USER-PRINCIPAL-DELEGATED
-  independent_review_completed: true
-  approval_status: APPROVED
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
