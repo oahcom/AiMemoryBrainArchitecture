@@ -650,6 +650,35 @@ fn validate_scopes(scopes: &BTreeSet<String>) -> Result<(), VerifiedReadError> {
 }
 
 #[cfg(test)]
+pub(crate) fn test_authority_for(request: &VerifiedReadRequest) -> VerifiedReadAuthority {
+    struct TestProvider(VerifiedAuthorityStamp);
+
+    impl private::Sealed for TestProvider {}
+
+    impl AuthorityProvider for TestProvider {
+        fn issue_snapshot(
+            &self,
+            _request: &VerifiedReadRequest,
+        ) -> Result<VerifiedAuthorityStamp, AuthorityProviderError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    let provider = TestProvider(VerifiedAuthorityStamp {
+        knowledge: AuthorityKnowledge::Known,
+        principal: Some(request.principal.clone()),
+        scopes: Some(request.scopes.clone()),
+        permission_epoch: Some(request.permission_epoch),
+        fence_cursor: Some(request.fence_cursor),
+        commit_cursor: Some(request.commit_cursor),
+        index_generation: Some(request.index_generation),
+    });
+
+    VerifiedReadAuthority::from_provider(&provider, request)
+        .expect("test provider issues a complete authority snapshot")
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
