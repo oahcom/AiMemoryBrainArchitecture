@@ -31,14 +31,12 @@ again. The platform recorded no AI session identity, so the session identity is
 
 ## Actual AI input
 
-The prompt that produced the branch head is `NOT_AVAILABLE`: the implementation
-session's original assignment text was not retained, so no digest of it can be
-published. The registration assignment is: take
-`feat/2026-12-01-authz-delegation-epoch-cascade-v2`, merge `origin/main` into it
-without rebase or force push, verify the crate, register `AID-2026-827` with this
-manifest and evidence file, render its INDEX row, open one pull request against
-`main`, and claim it with a create-only claim record bound to that pull request.
-Do not merge the pull request.
+来源：实际下发给子代理的任务书。`prompt-v1.md` 是它的逐字副本，未润色、未摘要、未重排。
+ChatGPT 会话侧原始裁决请求：`NOT_AVAILABLE`（该侧请求文本未被保留）。
+
+任务书要求：取 `feat/2026-12-01-authz-delegation-epoch-cascade-v2`，在不 rebase、不 force
+push 的前提下合并 `origin/main`，验证该 crate，登记本工作项，渲染 INDEX 行，向 `main`
+开一个 PR，并用绑定该 PR 的 create-only claim record 完成认领；不得合并 PR。
 
 ## AI-visible output
 

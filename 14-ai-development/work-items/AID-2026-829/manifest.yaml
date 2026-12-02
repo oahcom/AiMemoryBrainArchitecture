@@ -1,4 +1,4 @@
-work_item_id: AID-2026-827
+work_item_id: AID-2026-829
 title: "feat(authz): cascade a delegation chain through one epoch check with an injected depth ceiling"
 class: CODE/ARCH
 risk: R2
@@ -54,15 +54,15 @@ evidence:
     merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
     merged_main_sha: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
   claim:
-    ref: "refs/heads/aid-claims/AID-2026-827"
+    ref: "refs/heads/aid-claims/AID-2026-829"
     record_commit: PENDING_AT_APPLY
-    record_commit_subject: "claim(AID-2026-827): create-only claim record"
-    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-827 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-delegation-epoch-cascade-v2 --repository oahcom/AiMemoryBrainArchitecture"
+    record_commit_subject: "claim(AID-2026-829): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-829 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-delegation-epoch-cascade-v2 --repository oahcom/AiMemoryBrainArchitecture"
     binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-829/prompt-v1.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-829/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -77,7 +77,7 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-829/session-evidence.md"
     executed_prompt_snapshot_file: null
     executed_prompt_provenance: NOT_AVAILABLE
 review:
@@ -98,16 +98,16 @@ implementation:
     - "crates/memory-authorization/src/delegation.rs"
     - "crates/memory-authorization/src/delegation_validity.rs"
     - "crates/memory-authorization/src/lib.rs"
-    - "14-ai-development/work-items/AID-2026-827/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-829/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-829/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-829/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "cargo test -p memory-authorization: 154 unit + 5 integration + 2 doc tests pass, 0 failed."
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
     - "cargo fmt -p memory-authorization -- --check: exit 0."
-prompt_file: "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
-prompt_sha256: 21c33054d549f5a78237389a01522bab0a64046d5e1070e0b878900a6b2400b4
-prompt_bytes: 4432
-prompt_file_blob_sha: 41241ba836321884f910fe18a7d317ae3dfb8391
+prompt_file: "14-ai-development/work-items/AID-2026-829/prompt-v1.md"
+prompt_sha256: 5d10b63dacf2c2b8c78bf206c53d5667da57a66e52588cb6c35b6ab7e44f71b1
+prompt_bytes: 6709
+prompt_file_blob_sha: 3d0143229196516fa2fcf5bd4b58d2fc26010f82
 prompt_commit_trace_initial_registration: true
