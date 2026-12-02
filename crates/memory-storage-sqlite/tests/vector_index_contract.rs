@@ -142,39 +142,53 @@ fn vector_index_forget_fence_suppresses_and_prevents_resurrection() {
 
 #[test]
 fn vector_index_enforces_watermark_requirements() {
-    let mut index = SqliteVectorIndex::in_memory().unwrap();
-
     let base_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 5);
+
+    let index = SqliteVectorIndex::in_memory().unwrap();
     assert_eq!(index.search(&base_query), Err(VectorIndexError::IndexGap));
 
+    let mut gap_index = SqliteVectorIndex::in_memory().unwrap();
     let mut gap = watermark();
     gap.has_gap = true;
-    index.set_watermark(gap).unwrap();
-    assert_eq!(index.search(&base_query), Err(VectorIndexError::IndexGap));
+    gap_index.set_watermark(gap).unwrap();
+    assert_eq!(
+        gap_index.search(&base_query),
+        Err(VectorIndexError::IndexGap)
+    );
 
+    let mut commit_index = SqliteVectorIndex::in_memory().unwrap();
     let mut commit_lag = watermark();
     commit_lag.applied_through = 99;
-    index.set_watermark(commit_lag).unwrap();
-    assert_eq!(index.search(&base_query), Err(VectorIndexError::CommitLag));
+    commit_index.set_watermark(commit_lag).unwrap();
+    assert_eq!(
+        commit_index.search(&base_query),
+        Err(VectorIndexError::CommitLag)
+    );
 
+    let mut fence_index = SqliteVectorIndex::in_memory().unwrap();
     let mut fence_lag = watermark();
     fence_lag.applied_fence_cursor = 99;
-    index.set_watermark(fence_lag).unwrap();
-    assert_eq!(index.search(&base_query), Err(VectorIndexError::FenceLag));
+    fence_index.set_watermark(fence_lag).unwrap();
+    assert_eq!(
+        fence_index.search(&base_query),
+        Err(VectorIndexError::FenceLag)
+    );
 
+    let mut epoch_index = SqliteVectorIndex::in_memory().unwrap();
     let mut epoch_mismatch = watermark();
     epoch_mismatch.permission_epoch = 8;
-    index.set_watermark(epoch_mismatch).unwrap();
+    epoch_index.set_watermark(epoch_mismatch).unwrap();
     assert_eq!(
-        index.search(&base_query),
+        epoch_index.search(&base_query),
         Err(VectorIndexError::PermissionEpochMismatch)
     );
 
+    let mut gen_index = SqliteVectorIndex::in_memory().unwrap();
     let mut generation_mismatch = watermark();
     generation_mismatch.verified_generation = 4;
-    index.set_watermark(generation_mismatch).unwrap();
+    gen_index.set_watermark(generation_mismatch).unwrap();
     assert_eq!(
-        index.search(&base_query),
+        gen_index.search(&base_query),
         Err(VectorIndexError::GenerationMismatch)
     );
 }
@@ -315,5 +329,113 @@ fn vector_index_corrupted_scope_json_fails_closed() {
         ));
     }
 
+    remove_db_files(&path);
+}
+
+#[test]
+fn vector_index_dimension_mismatch_fails_closed() {
+    let path = unique_db_path("dimension-mismatch");
+    let mut index = SqliteVectorIndex::open(&path).expect("open index");
+
+    index.set_watermark(watermark()).expect("set watermark");
+    index
+        .upsert_document(
+            "partition-a",
+            &document("memory-a", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+        )
+        .expect("insert document");
+
+    let search = query(vec![scope("tenant-a")], vec![1.0, 0.0, 0.0], 5);
+
+    assert!(matches!(
+        index.search(&search),
+        Err(VectorIndexError::InvalidQuery(_))
+    ));
+
+    drop(index);
+    remove_db_files(&path);
+}
+
+#[test]
+fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
+    let path = unique_db_path("watermark-monotonicity");
+    let mut index = SqliteVectorIndex::open(&path).expect("open index");
+
+    let initial = watermark();
+    index
+        .set_watermark(initial.clone())
+        .expect("set initial watermark");
+
+    let mut commit_rollback = initial.clone();
+    commit_rollback.applied_through -= 1;
+    assert_eq!(
+        index.set_watermark(commit_rollback),
+        Err(VectorIndexError::CommitLag)
+    );
+
+    let mut fence_rollback = initial.clone();
+    fence_rollback.applied_fence_cursor -= 1;
+    assert_eq!(
+        index.set_watermark(fence_rollback),
+        Err(VectorIndexError::FenceLag)
+    );
+
+    let mut permission_rollback = initial.clone();
+    permission_rollback.permission_epoch -= 1;
+    assert_eq!(
+        index.set_watermark(permission_rollback),
+        Err(VectorIndexError::PermissionEpochMismatch)
+    );
+
+    let mut generation_rollback = initial.clone();
+    generation_rollback.verified_generation -= 1;
+    assert_eq!(
+        index.set_watermark(generation_rollback),
+        Err(VectorIndexError::GenerationMismatch)
+    );
+
+    let mut gap_watermark = initial;
+    gap_watermark.has_gap = true;
+    index
+        .set_watermark(gap_watermark.clone())
+        .expect("record index gap");
+
+    let mut unverified_clear = gap_watermark;
+    unverified_clear.has_gap = false;
+    assert_eq!(
+        index.set_watermark(unverified_clear.clone()),
+        Err(VectorIndexError::IndexGap)
+    );
+
+    let mut verified_clear = unverified_clear;
+    verified_clear.verified_generation += 1;
+    index
+        .set_watermark(verified_clear)
+        .expect("clear gap with a newer verified generation");
+
+    drop(index);
+    remove_db_files(&path);
+}
+
+#[test]
+fn vector_index_stale_document_cannot_overwrite_newer_version() {
+    let path = unique_db_path("stale-document");
+    let mut index = SqliteVectorIndex::open(&path).expect("open index");
+
+    index.set_watermark(watermark()).expect("set watermark");
+
+    let newer = document("memory-a", vec![scope("tenant-a")], vec![1.0, 0.0], 50);
+    index
+        .upsert_document("partition-a", &newer)
+        .expect("insert newer document");
+
+    let stale = document("memory-a", vec![scope("tenant-a")], vec![0.0, 1.0], 49);
+
+    assert_eq!(
+        index.upsert_document("partition-a", &stale),
+        Err(VectorIndexError::CommitLag)
+    );
+
+    drop(index);
     remove_db_files(&path);
 }

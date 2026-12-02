@@ -44,6 +44,7 @@ fn version(
     ImmutableContextVersion {
         context_version_id: id(version_id),
         context_id: id(context_id),
+        canonical_commit_id: id("commit-1"),
         sequence,
         parent_version_id: parent_version_id.map(id),
         canonical_commit_cursor: sequence * 10,
@@ -316,4 +317,193 @@ fn invalid_forget_fence_kind_and_empty_reference_are_rejected() {
             memory_domain::DomainError::EmptyId
         ))
     );
+}
+
+#[test]
+fn tampered_sequence_column_fails_closed_on_load_and_latest_head() {
+    let path = database_path("tampered-sequence");
+    let first = version("context-tampered-sequence", "tampered-sequence-v1", 1, None);
+
+    {
+        let mut store = SqliteContextVersionStore::open(&path).unwrap();
+        store.commit_version(&first).unwrap();
+    }
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE context_versions SET sequence = ?1
+                 WHERE context_version_id = ?2",
+                params![2_i64, "tampered-sequence-v1"],
+            )
+            .unwrap();
+    }
+
+    {
+        let store = SqliteContextVersionStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.load_version(&first.context_version_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+        assert!(matches!(
+            store.load_latest_head(&first.context_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+    }
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn tampered_context_id_column_fails_closed_on_load_and_latest_head() {
+    let path = database_path("tampered-context-id");
+    let first = version("context-original", "tampered-context-id-v1", 1, None);
+    let tampered_context_id = id("context-tampered");
+
+    {
+        let mut store = SqliteContextVersionStore::open(&path).unwrap();
+        store.commit_version(&first).unwrap();
+    }
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE context_versions SET context_id = ?1
+                 WHERE context_version_id = ?2",
+                params![tampered_context_id.as_str(), "tampered-context-id-v1"],
+            )
+            .unwrap();
+    }
+
+    {
+        let store = SqliteContextVersionStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.load_version(&first.context_version_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+        assert!(matches!(
+            store.load_latest_head(&tampered_context_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+    }
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn tampered_parent_version_id_column_fails_closed_on_load_and_latest_head() {
+    let path = database_path("tampered-parent");
+    let first = version("context-tampered-parent", "tampered-parent-v1", 1, None);
+
+    {
+        let mut store = SqliteContextVersionStore::open(&path).unwrap();
+        store.commit_version(&first).unwrap();
+    }
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE context_versions SET parent_version_id = ?1
+                 WHERE context_version_id = ?2",
+                params!["unexpected-parent", "tampered-parent-v1"],
+            )
+            .unwrap();
+    }
+
+    {
+        let store = SqliteContextVersionStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.load_version(&first.context_version_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+        assert!(matches!(
+            store.load_latest_head(&first.context_id),
+            Err(ContextVersionStoreError::CorruptedVersion(_))
+        ));
+    }
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn conflict_set_pin_requires_exact_version_and_forbids_orphan_version() {
+    let mut store = SqliteContextVersionStore::in_memory().unwrap();
+
+    let mut missing_version = version(
+        "context-pin-missing-version",
+        "pin-missing-version-v1",
+        1,
+        None,
+    );
+    missing_version.pinned_truths[0].conflict_set_version = None;
+    assert!(matches!(
+        store.commit_version(&missing_version),
+        Err(ContextVersionStoreError::Domain(
+            memory_domain::DomainError::InvalidVersionNumber
+        ))
+    ));
+
+    let mut orphan_version = version(
+        "context-pin-orphan-version",
+        "pin-orphan-version-v1",
+        1,
+        None,
+    );
+    orphan_version.pinned_truths[0].conflict_set_id = None;
+    orphan_version.pinned_truths[0].conflict_set_version = Some(1);
+    assert!(matches!(
+        store.commit_version(&orphan_version),
+        Err(ContextVersionStoreError::Domain(
+            memory_domain::DomainError::EmptyId
+        ))
+    ));
+
+    let mut zero_version = version("context-pin-zero-version", "pin-zero-version-v1", 1, None);
+    zero_version.pinned_truths[0].conflict_set_version = Some(0);
+    assert!(matches!(
+        store.commit_version(&zero_version),
+        Err(ContextVersionStoreError::Domain(
+            memory_domain::DomainError::InvalidVersionNumber
+        ))
+    ));
+}
+
+#[test]
+fn permission_epoch_regression_across_parent_chain_is_rejected() {
+    let mut store = SqliteContextVersionStore::in_memory().unwrap();
+    let first = version("context-permission-epoch", "permission-epoch-v1", 1, None);
+    store.commit_version(&first).unwrap();
+
+    let mut successor = version(
+        "context-permission-epoch",
+        "permission-epoch-v2",
+        2,
+        Some("permission-epoch-v1"),
+    );
+    successor.permission_epoch = first.permission_epoch.saturating_sub(1);
+
+    assert_eq!(
+        store.commit_version(&successor),
+        Err(ContextVersionStoreError::SequenceConflict)
+    );
+}
+
+#[test]
+fn blank_canonical_commit_id_is_rejected() {
+    let mut store = SqliteContextVersionStore::in_memory().unwrap();
+    let mut candidate = version("context-blank-commit-id", "blank-commit-id-v1", 1, None);
+    candidate.canonical_commit_id = id("   ");
+
+    assert!(matches!(
+        store.commit_version(&candidate),
+        Err(ContextVersionStoreError::Domain(
+            memory_domain::DomainError::EmptyId
+        ))
+    ));
 }

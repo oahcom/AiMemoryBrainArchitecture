@@ -228,6 +228,53 @@ impl SqliteVectorIndex {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
+        let existing = transaction
+            .query_row(
+                "SELECT applied_through, applied_fence_cursor, permission_epoch,
+                        verified_generation, has_gap
+                 FROM vector_watermarks
+                 WHERE partition_id = ?1",
+                params![watermark.partition_id],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, i64>(4)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        if let Some((
+            existing_applied_through,
+            existing_applied_fence_cursor,
+            existing_permission_epoch,
+            existing_verified_generation,
+            existing_has_gap,
+        )) = existing
+        {
+            if applied_through < existing_applied_through {
+                return Err(VectorIndexError::CommitLag);
+            }
+            if applied_fence_cursor < existing_applied_fence_cursor {
+                return Err(VectorIndexError::FenceLag);
+            }
+            if permission_epoch < existing_permission_epoch {
+                return Err(VectorIndexError::PermissionEpochMismatch);
+            }
+            if verified_generation < existing_verified_generation {
+                return Err(VectorIndexError::GenerationMismatch);
+            }
+            if existing_has_gap == 1
+                && !watermark.has_gap
+                && verified_generation <= existing_verified_generation
+            {
+                return Err(VectorIndexError::IndexGap);
+            }
+        }
+
         transaction.execute(
             "INSERT INTO vector_watermarks (
                 partition_id, applied_through, applied_fence_cursor,
@@ -338,6 +385,20 @@ impl SqliteVectorIndex {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let existing_cursor: Option<i64> = transaction
+            .query_row(
+                "SELECT canonical_cursor
+                 FROM vector_documents
+                 WHERE partition_id = ?1 AND memory_id = ?2",
+                params![partition_id, doc.memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        if existing_cursor.is_some_and(|existing| existing > canonical_cursor) {
+            return Err(VectorIndexError::CommitLag);
+        }
 
         let forgotten: bool = transaction.query_row(
             "SELECT EXISTS(
@@ -505,6 +566,11 @@ impl SqliteVectorIndex {
                 ))
             })?;
             validate_embedding(&embedding).map_err(VectorIndexError::CorruptedEntry)?;
+            if embedding.len() != query.query_embedding.len() {
+                return Err(VectorIndexError::InvalidQuery(
+                    "embedding dimension mismatch".to_owned(),
+                ));
+            }
 
             let is_fenced: bool = self.connection.query_row(
                 "SELECT EXISTS(
