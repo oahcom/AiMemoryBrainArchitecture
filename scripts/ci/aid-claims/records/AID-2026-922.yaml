@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-922
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2161
+  source_branch: test/bmcp-1.2.17-wire-fixture-rejections
+  created_at: "2026-12-02T04:02:11Z"
+  expires_at: "2026-12-16T04:02:11Z"
+  nonce: "cca6cb9d4464103116b88bbcad1bc534"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-922/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-922
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
