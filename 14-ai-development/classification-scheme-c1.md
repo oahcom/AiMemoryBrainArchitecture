@@ -106,16 +106,16 @@ classified + categorized + unclassified = governed
 
 | 项 | 数量 |
 |---|---:|
-| governed | 1814 |
-| classified | 1402 |
-| categorized | 280 |
-| unclassified | 132 |
+| governed | 1820 |
+| classified | 1410 |
+| categorized | 281 |
+| unclassified | 129 |
 
-`1402 + 280 + 132 = 1814`。
+`1410 + 281 + 129 = 1820`。
 
-`categorized = 241 (historical-archive) + 16 (prompt-snapshot) + 23 (declared-backlog) = 280`。
+`categorized = 242 (historical-archive) + 16 (prompt-snapshot) + 23 (declared-backlog) = 281`。
 
-剩余 132 份由两类构成：89 份缺元数据的双语镜像，43 份真正需要补元数据的现行文档。
+剩余 129 份由两类构成：89 份缺元数据的双语镜像，40 份真正需要补元数据的现行文档。
 
 ## 5. 镜像为什么不在任何 scope 内
 

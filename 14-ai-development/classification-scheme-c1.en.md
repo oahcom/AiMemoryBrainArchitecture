@@ -106,16 +106,16 @@ After this change set, including this pair of documents (`python scripts/check_d
 
 | Item | Count |
 |---|---:|
-| governed | 1814 |
-| classified | 1402 |
-| categorized | 280 |
-| unclassified | 132 |
+| governed | 1820 |
+| classified | 1410 |
+| categorized | 281 |
+| unclassified | 129 |
 
-`1402 + 280 + 132 = 1814`.
+`1410 + 281 + 129 = 1820`.
 
-`categorized = 241 (historical-archive) + 16 (prompt-snapshot) + 23 (declared-backlog) = 280`.
+`categorized = 242 (historical-archive) + 16 (prompt-snapshot) + 23 (declared-backlog) = 281`.
 
-The remaining 132 are 89 bilingual mirror documents without metadata and 43 current documents that genuinely need metadata.
+The remaining 129 are 89 bilingual mirror documents without metadata and 40 current documents that genuinely need metadata.
 
 ## 5. Why the mirrors are in no scope
 
