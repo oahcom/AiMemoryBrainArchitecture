@@ -347,7 +347,7 @@ Activation Evaluation
 
 **[OPEN]** `activation-policy-engine.md` 定义的是认知策略边界；不能据此声称激活评分、时间衰减、自动归档和归纳状态机已在当前 Rust 代码中完整实现。
 
-**[NOT IMPLEMENTED]** 完整、可审计的 Activation Policy 执行引擎及其与 Forget Fence 的统一优先级门禁尚未得到代码证明。
+**[PARTIAL]** `crates/memory-runtime/src/activation_policy.rs` 已实现 `ActivationPolicyEngine`、`ActivationGateContext`、`ActivationDecision` 与 `ActivationAuditRecord`，并由 `crates/memory-runtime/tests/activation_policy_contract.rs` 的 12 项契约测试覆盖。`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` 已接入 FTS5 候选到 `build_context` 之前的推荐门禁，并对非 `RecommendNow` 结果 fail closed。**当前接线仍是部分实现**：`ContextCandidate` 尚不携带权威 Commit Cursor、Permission Epoch 与活动 Forget Fence；CLI 调用暂传空 fenced-ID 集及无 gap 状态，因此不能声称已完成 D/I 权威重验。`memory-context` / `bmcp-server` 多层生产调用链接线，以及权重、阈值的规范化校准仍为 `[OPEN]`。
 
 ### 3.5 不可破坏的不变量
 
@@ -703,5 +703,6 @@ DETECT DRIFT
 | Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；13 项 `e2e18_*` 测试 |
 | ContextVersion SQLite Persistence | `crates/memory-storage-sqlite/src/context_version_store.rs::SqliteContextVersionStore`, `ImmutableContextVersion`, `PinnedTruthRef`; `crates/memory-storage-sqlite/tests/context_version_persistence.rs`（16 项集成测试） |
 | TEC-007 Vector Index SQLite Backend | `crates/memory-storage-sqlite/src/vector_index.rs::SqliteVectorIndex`, `VectorWatermark`, `VectorDocument`, `VectorSearchQuery`; `crates/memory-storage-sqlite/tests/vector_index_contract.rs`（10 项集成测试） |
+| Wave 4 — Activation Policy Engine | `crates/memory-runtime/src/activation_policy.rs::ActivationPolicyEngine`, `ActivationGateContext`, `ActivationDecision`, `ActivationAuditRecord`; `crates/memory-runtime/tests/activation_policy_contract.rs`（12 项契约测试）；`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` （FTS5 候选进入 `build_context` 前的部分接线；权威 D/I 元数据、多层 `memory-context` / `bmcp-server` 接线及权重校准仍为 `[OPEN]`） |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。
