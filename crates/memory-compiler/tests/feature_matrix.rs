@@ -49,6 +49,14 @@ impl PublicationAuthority for StubAuthority {
     ) -> Result<PublicationProof, CompilerError> {
         Ok(proof(staged, lease))
     }
+
+    // Caller-provided authority: it holds no authority snapshot to re-read.
+    fn revalidate_commit(
+        &mut self,
+        _staged: &memory_compiler::StagedDerivative,
+    ) -> Result<(), CompilerError> {
+        Ok(())
+    }
 }
 
 fn accepted_event() -> AcceptedEvent {

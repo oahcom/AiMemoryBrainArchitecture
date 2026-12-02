@@ -139,6 +139,16 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
             protected_visibility_authorized: false,
         })
     }
+
+    /// Nothing to re-read: this adapter holds no authority snapshot.
+    ///
+    /// Every field of its proof is resolved from a durable row on each call, so
+    /// the commit-point answer cannot be older than the ledger it reports. The
+    /// fence itself is not this adapter's boundary; a caller that needs fence
+    /// revalidation at commit wraps this in the authoritative fence authority.
+    fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
+        Ok(())
+    }
 }
 
 #[cfg(test)]

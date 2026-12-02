@@ -602,6 +602,22 @@ pub trait PublicationAuthority {
         staged: &StagedDerivative,
         lease: &WorkerLease,
     ) -> Result<PublicationProof, CompilerError>;
+
+    /// Re-validate the authority at the commit point.
+    ///
+    /// `PublicationGate` asks for a proof while the derivative is still staged;
+    /// that answer cannot authorize a commit, because the authority can advance
+    /// after staging and before the write lands. `MemoryCompiler::compile` calls
+    /// this immediately before persisting the publication receipt and aborts the
+    /// commit when it returns an error.
+    ///
+    /// Implementations that hold an authority snapshot taken at observation time
+    /// MUST re-read the current authority here and reject when the staged
+    /// generation no longer covers it. Implementations that read durable rows on
+    /// every call have nothing newer to read and answer `Ok(())`. There is no
+    /// default body on purpose: a default `Ok(())` would be a silent
+    /// revalidation bypass for exactly the authorities that need the check.
+    fn revalidate_commit(&mut self, staged: &StagedDerivative) -> Result<(), CompilerError>;
 }
 
 pub struct PublicationGate;
@@ -784,6 +800,14 @@ impl<A: PublicationAuthority> MemoryCompiler<A> {
             // retryable Blocked outcomes.
             return Ok(gated);
         }
+
+        // Commit point. Everything above this line ran on a lease and an
+        // authority answer taken before the write was staged; a Forget fence
+        // installed since then must not let this publication land. The recheck
+        // sits before `observe_fence`, so a rejection here leaves the admission
+        // ledger untouched: no observation is consumed and no receipt is
+        // persisted.
+        self.authority.revalidate_commit(&gated.derivative)?;
 
         let observation = self
             .admission
@@ -1058,6 +1082,11 @@ mod tests {
                 protected_visibility_authorized: true,
             })
         }
+
+        // Test double: no authority snapshot to re-read.
+        fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
+            Ok(())
+        }
     }
 
     impl PublicationAuthority for TestAuthority {
@@ -1076,6 +1105,11 @@ mod tests {
                 publication_participant_admitted: self.publication_admitted,
                 protected_visibility_authorized: self.visibility_authorized,
             })
+        }
+
+        // Test double: no authority snapshot to re-read.
+        fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
+            Ok(())
         }
     }
 
@@ -1504,6 +1538,11 @@ mod state_tests {
                 publication_participant_admitted: true,
                 protected_visibility_authorized: true,
             })
+        }
+
+        // Test double: no authority snapshot to re-read.
+        fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
+            Ok(())
         }
     }
 

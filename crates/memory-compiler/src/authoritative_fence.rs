@@ -181,4 +181,35 @@ impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublica
             Err(_) => Err(CompilerError::AdmissionStoreFailure),
         }
     }
+
+    /// Monotonic recheck against the *current* D-issued projections.
+    ///
+    /// The observed watermark in this authority was captured when the caller
+    /// opened it, so it describes the fence as of staging. `evaluate_scopes`
+    /// re-reads the projection rows, which is what makes this a commit-point
+    /// check rather than a replay of the staging answer:
+    ///
+    /// * `Allowed` — no projection covers these scopes, or the staged watermark
+    ///   already covers it. Nothing advanced; the commit may proceed.
+    /// * `Suppressed` — a projection now covers a staged scope.
+    /// * `StaleObservedWatermark` — the projection generation moved past the
+    ///   staged one. This is the "staged before fence, committing after fence"
+    ///   race, and it is a fence refusal, not a store fault, so it must not be
+    ///   folded into `AdmissionStoreFailure`.
+    fn revalidate_commit(&mut self, _staged: &StagedDerivative) -> Result<(), CompilerError> {
+        match self.gate.evaluate_scopes(
+            &self.scope_refs,
+            self.observed_d_fence_generation,
+            self.observed_i_permission_epoch,
+        ) {
+            Ok(AuthoritativeCompilerFenceDecision::Allowed) => Ok(()),
+            Ok(AuthoritativeCompilerFenceDecision::Suppressed { .. }) => {
+                Err(CompilerError::PublicationSuppressed)
+            }
+            Err(AuthoritativeCompilerFenceError::StaleObservedWatermark { .. }) => {
+                Err(CompilerError::PublicationSuppressed)
+            }
+            Err(_) => Err(CompilerError::AdmissionStoreFailure),
+        }
+    }
 }
