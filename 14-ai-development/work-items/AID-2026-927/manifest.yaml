@@ -163,7 +163,8 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "Human-directed implementation with ChatGPT drafting assistance (AID-2026-927)"
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-927/session-evidence.md"
 implementation:
   status: IN_PROGRESS
