@@ -172,9 +172,26 @@ impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublica
             self.observed_d_fence_generation,
             self.observed_i_permission_epoch,
         ) {
-            Ok(AuthoritativeCompilerFenceDecision::Allowed) => {
-                self.inner.obtain_proof(staged, lease)
+            Ok(AuthoritativeCompilerFenceDecision::Suppressed { .. }) => {
+                return Err(CompilerError::PublicationSuppressed);
             }
+            Err(_) => {
+                return Err(CompilerError::AdmissionStoreFailure);
+            }
+            Ok(AuthoritativeCompilerFenceDecision::Allowed) => {}
+        }
+
+        let proof = self.inner.obtain_proof(staged, lease)?;
+
+        // Re-observe the authoritative D/I fence after proof acquisition.
+        // A fence installed while the inner authority is obtaining its proof
+        // must suppress this publication.
+        match self.gate.evaluate_scopes(
+            &self.scope_refs,
+            self.observed_d_fence_generation,
+            self.observed_i_permission_epoch,
+        ) {
+            Ok(AuthoritativeCompilerFenceDecision::Allowed) => Ok(proof),
             Ok(AuthoritativeCompilerFenceDecision::Suppressed { .. }) => {
                 Err(CompilerError::PublicationSuppressed)
             }
