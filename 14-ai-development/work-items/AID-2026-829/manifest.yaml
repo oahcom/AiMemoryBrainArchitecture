@@ -2,7 +2,7 @@ work_item_id: AID-2026-829
 title: "feat(authz): cascade a delegation chain through one epoch check with an injected depth ceiling"
 class: CODE/ARCH
 risk: R2
-risk_rationale: "The change adds a second delegation contract beside v1: DelegationGrantV2, DelegationChainV2, EffectiveDelegationV2, DelegationDepthConfig, DelegationEpochCheck and validate_delegation_validity_v2, and the crate root export list is extended (+8 / -5 lines) to publish them. The v1 entry point keeps its signature and semantics (Owner ruling O-6), so no v1 caller stops compiling. The risk is in the new path and it is a denial-side risk: a chain is validated against exactly one domain epoch read from the registry watermark rather than per grant, a v1 chain is refused rather than upgraded, a missing depth configuration is its own failure (Owner ruling O-7), and a configured depth of zero or above MAX_DELEGATION_HARD_DEPTH is rejected. The branch was merged up to origin/main at 5a7e9f969e before verification; the three touched files auto-merged with no textual conflict and the crate root export list keeps every main delegation export."
+risk_rationale: "The change adds a second delegation contract beside v1: DelegationGrantV2, DelegationChainV2, EffectiveDelegationV2, DelegationDepthConfig, DelegationEpochCheck and validate_delegation_validity_v2, and the crate root export list is extended (+8 / -5 lines) to publish them. The v1 entry point keeps its signature and semantics (Owner ruling O-6), so no v1 caller stops compiling. The risk is in the new path and it is a denial-side risk: a chain is validated against exactly one domain epoch read from the registry watermark rather than per grant, a v1 chain is refused rather than upgraded, a missing depth configuration is its own failure (Owner ruling O-7), and a configured depth of zero or above MAX_DELEGATION_HARD_DEPTH is rejected. The branch was merged up to origin/main at 5f773e3f1b before verification; the delegation files and the crate root export list keep every main delegation export."
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -36,7 +36,7 @@ scope:
     - "Do not merge the resulting pull request."
 evidence:
   test_command: "cargo test -p memory-authorization"
-  test_result: "PASS: 154 unit tests, 5 integration tests (tests/epoch_monotonic_authorization.rs) and 2 doc tests pass, 0 failed, 0 ignored. 159 #[test] functions are declared across src + tests, of which 24 are delegation tests (delegation.rs 8, delegation_validity.rs 16)."
+  test_result: "PASS: 163 unit tests, 5 integration tests (tests/epoch_monotonic_authorization.rs) and 2 doc tests pass, 0 failed, 0 ignored. 168 #[test] functions are declared across src + tests, of which 24 are delegation tests (delegation.rs 8, delegation_validity.rs 16)."
   clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
   clippy_result: "exit 0, no diagnostics."
   fmt_command: "cargo fmt -p memory-authorization -- --check"
@@ -47,12 +47,12 @@ evidence:
     - "crates/memory-authorization/src/lib.rs"
   branch:
     name: "feat/2026-12-01-authz-delegation-epoch-cascade-v2"
-    head_commit_sha: "a88d6e4e9a5433590a127fa424da819217c0ed51"
+    head_commit_sha: "9cd6c38fae5c1e5407703a2294c54fd4a1599b84"
     head_subject: "Merge remote-tracking branch 'origin/main' into feat/2026-12-01-authz-delegation-epoch-cascade-v2"
     pre_merge_head_commit_sha: "c9d17a7b43bc3a55f8c5f5f1ec4af8ffc497d476"
     registration_branch: "feat/2026-12-01-authz-delegation-epoch-cascade-v2"
     merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
-    merged_main_sha: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
+    merged_main_sha: "5f773e3f1baaa8f318f3a90d4a2227c02064a197"
   claim:
     ref: "refs/heads/aid-claims/AID-2026-829"
     record_commit: PENDING_AT_APPLY
@@ -93,7 +93,7 @@ review:
 
 implementation:
   status: IMPLEMENTED
-  summary: "The branch adds the v2 delegation contract on top of the PolicyDomain baseline: DelegationGrantV2 and DelegationChainV2 carry the epoch dimension, DelegationEpochCheck can only be read from the registry watermark, validate_delegation_validity_v2 performs one chain-level epoch comparison plus the shared v1 core under an injected DelegationDepthConfig, and the v1 entry point is unchanged. The crate root export list publishes the v2 names beside every main delegation export. origin/main (5a7e9f969e) was merged into the branch at a88d6e4e9a without rebase; code lives on the branch above and this work item registers it."
+  summary: "The branch adds the v2 delegation contract on top of the PolicyDomain baseline: DelegationGrantV2 and DelegationChainV2 carry the epoch dimension, DelegationEpochCheck can only be read from the registry watermark, validate_delegation_validity_v2 performs one chain-level epoch comparison plus the shared v1 core under an injected DelegationDepthConfig, and the v1 entry point is unchanged. The crate root export list publishes the v2 names beside every main delegation export. origin/main was merged into the branch twice without rebase (5a7e9f969e, then 5f773e3f1b at merge commit 9cd6c38fae); code lives on the branch above and this work item registers it."
   files_changed:
     - "crates/memory-authorization/src/delegation.rs"
     - "crates/memory-authorization/src/delegation_validity.rs"
@@ -103,7 +103,7 @@ implementation:
     - "14-ai-development/work-items/AID-2026-829/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "cargo test -p memory-authorization: 154 unit + 5 integration + 2 doc tests pass, 0 failed."
+    - "cargo test -p memory-authorization: 163 unit + 5 integration + 2 doc tests pass, 0 failed."
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
     - "cargo fmt -p memory-authorization -- --check: exit 0."
 prompt_file: "14-ai-development/work-items/AID-2026-829/prompt-v1.md"
