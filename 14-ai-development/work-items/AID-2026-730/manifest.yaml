@@ -1,0 +1,47 @@
+work_item_id: AID-2026-730
+title: "Reconstruct BMCP Unified 1.2.17 D-owner High-Water Rust Mirror"
+class: CODE/PROTOCOL
+risk: R1
+risk_rationale: "Pure mirror-structure and conformance-test changes. No schema, generator, or validation-semantics changes. forget_fence_generation_high_water remains distinct from barrier_generation."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d971e9396ae8e29259d83e5229b1252494e36cda
+scope:
+  objective: "Reconstruct the BMCP Unified 1.2.17 D-owner high-water structure in the Rust model and establish three-way schema/model/spec-table consistency."
+  in_scope: ["Add OwnerSpecificHighWatersD with eight required String fields.", "Add three-way schema/model/spec-table set equality conformance test.", "Add round-trip, missing-field, and unknown-field conformance test."]
+  out_of_scope: ["Schema modifications.", "Generator modifications.", "Generated artifacts.", "Changes to validation semantics."]
+  contract: "Match the eight fields in $defs.ownerSpecificHighWatersD exactly, preserve schema ordering, and reject missing or unknown fields; assert additionalProperties false in both schema and spec table."
+evidence: "14-ai-development/work-items/AID-2026-730/session-evidence.md"
+documentation:
+  - {path: "crates/bmcp-protocol/src/unified_1_2_17.rs", relationship: implementation}
+  - {path: "crates/bmcp-protocol/tests/unified_1_2_17_conformance.rs", relationship: evidence}
+  - {path: "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json", relationship: schema}
+  - {path: "14-ai-development/work-items/AID-2026-730/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: 6b0f25c8-ed10-83ee-9065-ce0d29d98903
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-730/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-730/prompt-v1.md"
+    executed_prompt_sha256: "0e0f0f57324d7c30a14c2d7f0f86fae57b1261af5cf059cceb77a55cb744ab85"
+    executed_prompt_bytes: 6320
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: "Reconstructed on origin/main d971e9396ae8e29259d83e5229b1252494e36cda after origin/main advanced five commits from de079d0a2c. Added the strict eight-field OwnerSpecificHighWatersD Rust model and two conformance tests establishing three-way equality across Rust serialization keys, schema-file properties/required, and specs::DEF_OWNERSPECIFICHIGHWATERSD properties/required, including both additionalProperties false declarations. Original working tree D:\\code\\_lcs\\bmcp-fence disappeared and its modifications were unrecoverable; reconstruction was performed in D:\\code\\_lcs\\bmcp-fence2."
+  files_changed:
+    - "crates/bmcp-protocol/src/unified_1_2_17.rs"
+    - "crates/bmcp-protocol/tests/unified_1_2_17_conformance.rs"
+    - "14-ai-development/work-items/AID-2026-730/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-730/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-730/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests: ["cargo fmt --all -- --check: exit 0", "cargo test -p bmcp-protocol --test unified_1_2_17_conformance: exit 0; 24 passed / 0 failed", "cargo clippy -p bmcp-protocol --all-targets -- -D warnings: exit 0", "cargo test -p bmcp-protocol: exit 0; targets 86 / 9 / 9 / 16 / 1 / 4 / 24 / 0, all OK", "PASS: branch committed and pushed to origin/feat/bmcp-1-2-17-forget-fence-mirror", "NOT_RECORDED: no PR opened; no exact-Head CI; no independent review; no Owner acceptance"]

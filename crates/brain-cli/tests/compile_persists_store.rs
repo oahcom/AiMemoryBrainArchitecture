@@ -207,56 +207,80 @@ fn compile_store_is_opened_by_a_separate_forget_process() {
 }
 
 /// The flag must not turn every run into a leak: without `--store`, the
-/// database keeps its process-scoped default and is removed on exit.
+/// database keeps its process-scoped default and is removed on exit -- even when
+/// the temp directory already holds the names a pid-only default would have
+/// selected.
 #[test]
 fn compile_without_store_leaves_no_database_behind() {
     let directory = TestDirectory::new();
+    let temp = directory.path.join("temp");
+    fs::create_dir_all(&temp).expect("create the child's private temp directory");
 
-    // `TemporaryDatabase::new("storage")` names its file after the *child's*
-    // pid, so the pid is captured before waiting and the path is checked for
-    // absence both before and after. A leftover from an earlier process that
-    // reused this pid would make the before-check fail rather than let the
-    // after-check pass for the wrong reason.
-    let child = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .arg("compile")
-        .arg("--input")
-        .arg(TestDirectory::fixture_path())
-        .arg("--out")
-        .arg(directory.output_path())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn brain compile");
-    let pid = child.id();
-    let base = std::env::temp_dir().join(format!("brain-cli-storage-{pid}.sqlite"));
-    assert!(
-        !base.exists(),
-        "the default database path {} must not pre-exist this run, else the \
-         cleanup assertion below could pass for the wrong reason",
-        base.display()
-    );
-    let output = child.wait_with_output().expect("wait for brain compile");
+    // Pollution first, so "nothing was left behind" is a statement about this
+    // run and not about a directory that happened to start empty: seed the
+    // exact names an earlier process with a reused pid would have left.
+    let leftovers = [
+        "brain-cli-storage-1.sqlite",
+        "brain-cli-storage-1.sqlite-wal",
+        "brain-cli-event-1.sqlite",
+    ];
+    let body = b"leftover from an earlier process";
+    for name in leftovers {
+        fs::write(temp.join(name), body).expect("seed a leftover database");
+    }
 
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "compile without --store must still succeed:\n{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    assert!(
-        !base.exists(),
-        "the default memory database must be removed when the process exits, but {} survived",
-        base.display()
-    );
-    for extension in ["sqlite-wal", "sqlite-shm"] {
-        let sidecar = base.with_extension(extension);
-        assert!(
-            !sidecar.exists(),
-            "the default run must not leave {} behind",
-            sidecar.display()
+    // Two unnamed runs against the same temp directory. They must not share a
+    // store: a shared one would make the second compile fail at create_memory
+    // because the first already wrote this memory into it.
+    for run in 1..=2 {
+        let output = Command::new(env!("CARGO_BIN_EXE_brain"))
+            .arg("compile")
+            .arg("--input")
+            .arg(TestDirectory::fixture_path())
+            .arg("--out")
+            .arg(directory.output_path())
+            .env("TEMP", &temp)
+            .env("TMP", &temp)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output()
+            .expect("execute brain compile");
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "unnamed run {run} must succeed against a dirty temp directory:\n{}",
+            String::from_utf8_lossy(&output.stderr)
         );
     }
+
+    // The leftovers are neither adopted nor deleted: an unnamed run only owns
+    // the database it created.
+    for name in leftovers {
+        assert_eq!(
+            fs::read(temp.join(name)).expect("leftover still readable"),
+            body,
+            "the default run must leave {name} alone"
+        );
+    }
+
+    // And its own database is gone, sidecars included.
+    let mut remaining: Vec<String> = fs::read_dir(&temp)
+        .expect("read the child's temp directory")
+        .map(|entry| {
+            entry
+                .expect("directory entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    remaining.sort();
+    let mut expected: Vec<String> = leftovers.iter().map(|name| (*name).to_owned()).collect();
+    expected.sort();
+    assert_eq!(
+        remaining, expected,
+        "the default database and its sidecars must be removed when the process exits"
+    );
 }
 
 /// A failed compile must not leave a store that a later process reads as a

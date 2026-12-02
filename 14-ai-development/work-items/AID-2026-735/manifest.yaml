@@ -1,0 +1,46 @@
+work_item_id: AID-2026-735
+title: "Make brain-cli usage document every dispatched verb"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Dispatch and usage-text change inside brain-cli, guarded by a test that reads the dispatch table out of the binary. No verb is added or removed, no argument semantics change, and no schema, migration, or CI file is touched."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+scope:
+  objective: "Make the single dispatch table the only authority for brain-cli dispatch and for the usage text, and prove parity with a test that reads the table from the binary."
+  in_scope: ["Replace the four-arm match in run() with COMMANDS: &[(&str, CommandHandler)] plus a lookup.", "Add brain --commands, which prints the table and exits 0.", "Document forget-authoritative and restore-authoritative in usage().", "Add usage_documents_every_dispatched_command, asserting `brain <name> ` with a trailing space."]
+  out_of_scope: ["Adding, removing or renaming verbs.", "Argument or exit-code semantics of existing verbs.", "Documenting --commands as a verb (it is a flag).", "CI configuration.", "Cargo.lock."]
+  contract: "A verb can only be added to COMMANDS, so the table is the sole entry point and the sole documentation authority; the parity test must not keep a second list, and must match with a trailing space so forget cannot be satisfied by forget-authoritative."
+evidence: "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+documentation:
+  - {path: "crates/brain-cli/src/main.rs", relationship: implementation}
+  - {path: "crates/brain-cli/tests/compiler_skip_is_visible.rs", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-735/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
+    executed_prompt_sha256: "bee6ccde8c81c02e89cacdfdd3db956b7aab6036665bb2a7f1b9faf7cf495e92"
+    executed_prompt_bytes: 2744
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: "run() is now a lookup in COMMANDS, so the table is the only entry point; brain --commands prints it and the parity test reads it back instead of keeping a second list. usage() gains forget-authoritative and restore-authoritative. Deleting the two restore-authoritative usage lines fails 1 test (1 failed / 0 passed, EXIT=101); restored tree is green at 38 passed / 0 failed. --commands is deliberately a flag, not a documented verb. origin/main 818b700c93 merged before the carrier was added."
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/compiler_skip_is_visible.rs"
+    - "14-ai-development/work-items/AID-2026-735/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests: ["cargo test -p brain-cli: exit 0; 38 passed / 0 failed", "cargo fmt --all -- --check: exit 0", "cargo clippy -p brain-cli --all-targets -- -D warnings: exit 0", "deliberate deletion of the two restore-authoritative usage lines: 1 failed / 0 passed, EXIT=101; restored tree green", "cargo metadata --locked --format-version 1: LOCKED_EXIT=101 — main's existing lock drift (818b700c93 #2132 added a bmcp-server dependency to brain-cli/Cargo.toml without regenerating Cargo.lock); Cargo.lock not edited, regenerated or committed; repair owned by fix/cargo-lock-brain-cli-bmcp-server", "PASS: branch committed and pushed to origin/fix/brain-cli-usage-parity", "NOT_RECORDED: no exact-Head CI; no independent review; no Owner acceptance"]

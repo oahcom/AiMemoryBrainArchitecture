@@ -181,6 +181,58 @@ fn missing_input_preserves_existing_usage_error_and_exit_code() {
     );
 }
 
+/// Run the binary's usage text: what a user sees when no verb is given.
+fn brain_usage() -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_brain"))
+        .output()
+        .expect("execute brain binary");
+
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "no verb must preserve exit code 1"
+    );
+
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+/// A verb `run` dispatches but `usage` never mentions is a verb no user can
+/// find. `--commands` prints the dispatch table itself, so this compares the
+/// CLI's real surface against the prose instead of a hand-kept list.
+#[test]
+fn usage_documents_every_dispatched_command() {
+    let listed = Command::new(env!("CARGO_BIN_EXE_brain"))
+        .arg("--commands")
+        .output()
+        .expect("execute brain binary");
+
+    assert_eq!(
+        listed.status.code(),
+        Some(0),
+        "--commands must exit 0:\n{}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+
+    let names: Vec<String> = String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .map(str::to_owned)
+        .collect();
+
+    assert!(
+        names.iter().any(|name| name == "restore-authoritative"),
+        "the dispatch table must list restore-authoritative, got {names:?}"
+    );
+
+    let usage = brain_usage();
+
+    for name in &names {
+        assert!(
+            usage.contains(&format!("brain {name} ")),
+            "usage() documents no `{name}` command, so the verb is runnable but undiscoverable:\n{usage}"
+        );
+    }
+}
+
 #[test]
 fn missing_output_preserves_existing_usage_error_and_exit_code() {
     let output = Command::new(env!("CARGO_BIN_EXE_brain"))

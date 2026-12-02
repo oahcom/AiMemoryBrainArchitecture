@@ -479,7 +479,36 @@ def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
     path = RECORD_PATH_TEMPLATE.format(work_item_id=work_item_id)
     result = try_git("show", f"{sha}:{path}")
     if result is None or result.returncode:
-        return None, f"claim ref {sha} carries no readable {path}"
+        # Read-only compatibility for pre-schema claim refs. These records
+        # predate records/<AID>.yaml and contain a root-level `branch`.
+        # Never update the ref or synthesize a new claim record.
+        legacy_path = "claim.yaml"
+        legacy = try_git("show", f"{sha}:{legacy_path}")
+        if legacy is None or legacy.returncode:
+            return None, f"claim ref {sha} carries no readable {path}"
+        try:
+            old = yaml.safe_load(legacy.stdout)
+        except yaml.YAMLError as exc:
+            return None, f"{legacy_path} at {sha} is not valid YAML: {exc}"
+        if not isinstance(old, dict):
+            return None, f"{legacy_path} at {sha} is not a mapping"
+        if old.get("work_item_id") != work_item_id:
+            return None, (
+                f"{legacy_path} at {sha} declares work_item_id "
+                f"{old.get('work_item_id')!r}, expected {work_item_id!r}"
+            )
+        branch = old.get("branch")
+        if not isinstance(branch, str) or not branch.strip():
+            return None, (
+                f"{legacy_path} at {sha} has no readable root-level branch"
+            )
+        return {
+            "work_item_id": work_item_id,
+            "status": old.get("status"),
+            "claim": {
+                "source_branch": branch.strip(),
+            },
+        }, ""
     try:
         data = yaml.safe_load(result.stdout)
     except yaml.YAMLError as exc:

@@ -2411,3 +2411,6 @@ mod tests {
         assert_eq!(MemoryRef::new(""), Err(DomainError::EmptyId));
     }
 }
+
+pub mod conflict_set;
+pub use conflict_set::*;
