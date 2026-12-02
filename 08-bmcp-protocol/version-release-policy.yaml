@@ -61,13 +61,13 @@
         "role": "H_OWNER",
         "identity": "H Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2"
+        "signature_ref": "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md#ruling-2-baseline"
       },
       {
         "role": "ARCHITECTURE_OWNER",
         "identity": "Architecture Owner",
         "signed_on": "2026-12-01",
-        "signature_ref": "OWNER_RULING_20261201#2"
+        "signature_ref": "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md#ruling-2-phase-2-demotion"
       }
     ]
   },
@@ -240,13 +240,13 @@
               "role": "H_OWNER",
               "identity": "H Owner",
               "signed_on": "2026-12-01",
-              "signature_ref": "OWNER_RULING_20261201#2"
+              "signature_ref": "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md#ruling-2-baseline"
             },
             {
               "role": "ARCHITECTURE_OWNER",
               "identity": "Architecture Owner",
               "signed_on": "2026-12-01",
-              "signature_ref": "OWNER_RULING_20261201#2"
+              "signature_ref": "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md#ruling-2-phase-2-demotion"
             }
           ]
         }
