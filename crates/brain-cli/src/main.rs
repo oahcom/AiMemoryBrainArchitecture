@@ -1956,7 +1956,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
         verified_index_has_gap,
         authority_verified: authority.authority_verified,
-        require_candidate_fence_proof: false,
+        require_candidate_fence_proof: true,
         now_unix_secs,
     };
 
@@ -2043,9 +2043,10 @@ fn gate_candidates_with_activation_policy_and_cursors(
                 canonical_cursor: CanonicalCommitCursor(
                     candidate_commit_cursors.map_or(0, |cursors| cursors[index]),
                 ),
-                // Forget exclusion is enforced through the authoritative
-                // dual-store fenced_memory_ids lookup, not a synthesized proof.
-                forget_fence_cursor: None,
+                // Fence proof is synthesized from the batch-wide authoritative
+                // fence cursor so that require_candidate_fence_proof can stay
+                // mandatory; per-candidate historical fence cursors remain OPEN.
+                forget_fence_cursor: Some(ForgetFenceCursor(authority.active_forget_fence_cursor)),
                 permission_epoch: PermissionEpoch::new(0),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
@@ -2225,7 +2226,7 @@ mod tests {
             version_id: candidate.memory_version_id.as_str().to_owned(),
             scope_id: scope_id.clone(),
             canonical_cursor: CanonicalCommitCursor(commit_cursor),
-            forget_fence_cursor: None,
+            forget_fence_cursor: Some(ForgetFenceCursor(20)),
             permission_epoch: PermissionEpoch::new(0),
             conflict_set_id: None,
             evaluated_at_unix_secs: now,
@@ -2280,7 +2281,7 @@ mod tests {
             fenced_memory_ids: BTreeSet::new(),
             verified_index_has_gap: false,
             authority_verified: true,
-            require_candidate_fence_proof: false,
+            require_candidate_fence_proof: true,
             now_unix_secs: now,
         };
         engine.evaluate_candidate(&activation, &gate)
@@ -2904,7 +2905,7 @@ mod tests {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
 
             assert_eq!(row["permission_epoch"], 0);
-            assert_eq!(row["forget_fence_cursor"], serde_json::Value::Null);
+            assert_eq!(row["forget_fence_cursor"], 20);
 
             assert!(
                 row["reason_codes"].is_array(),
