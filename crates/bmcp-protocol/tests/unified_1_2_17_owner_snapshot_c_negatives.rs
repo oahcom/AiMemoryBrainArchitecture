@@ -1,6 +1,4 @@
-use bmcp_protocol::unified_1_2_17::{
-    validate_unified_1_2_17_envelope_report, Unified1217Error,
-};
+use bmcp_protocol::unified_1_2_17::{validate_unified_1_2_17_envelope_report, Unified1217Error};
 use serde_json::Value;
 use std::{
     collections::BTreeSet,
@@ -27,11 +25,7 @@ fn read_fixture(directory: &str, name: &str) -> Value {
     read_json(&fixture_root().join(directory).join(name))
 }
 
-fn assert_schema_violation(
-    fixture: &str,
-    expected_path: &str,
-    expected_keyword: &'static str,
-) {
+fn assert_schema_violation(fixture: &str, expected_path: &str, expected_keyword: &'static str) {
     let value = read_fixture("invalid", fixture);
 
     let error = match validate_unified_1_2_17_envelope_report(&value) {
@@ -45,19 +39,17 @@ fn assert_schema_violation(
     match &error {
         Unified1217Error::SchemaViolation { path, keyword } => {
             assert_eq!(
-                path,
-                expected_path,
+                path, expected_path,
                 "unexpected validation path; actual error: {error}"
             );
             assert_eq!(
-                keyword,
-                &expected_keyword,
+                keyword, &expected_keyword,
                 "unexpected validation keyword; actual error: {error}"
             );
         }
-        other => panic!(
-            "fixture {fixture} produced an unexpected error: {other}; display: {error}"
-        ),
+        other => {
+            panic!("fixture {fixture} produced an unexpected error: {other}; display: {error}")
+        }
     }
 }
 
@@ -184,9 +176,8 @@ fn fixtures_report() {
             Err(error) => {
                 rejected += 1;
 
-                if let Some(message_contains) = contract
-                    .get("message_contains")
-                    .and_then(Value::as_str)
+                if let Some(message_contains) =
+                    contract.get("message_contains").and_then(Value::as_str)
                 {
                     let message_contains = message_contains.trim_matches('\'');
 
@@ -209,10 +200,7 @@ fn fixtures_report() {
                     let contains_pointer_field =
                         !pointer_last.is_empty() && display.contains(pointer_last);
 
-                    if !contains_expected
-                        && !contains_keyword
-                        && !contains_pointer_field
-                    {
+                    if !contains_expected && !contains_keyword && !contains_pointer_field {
                         mismatches += 1;
                     }
                 }
@@ -234,10 +222,7 @@ fn fixtures_report() {
         "valid fixtures must not be rejected: {valid_bad:?}"
     );
 
-    assert_eq!(
-        rejected, 19,
-        "all 19 invalid fixtures must be rejected"
-    );
+    assert_eq!(rejected, 19, "all 19 invalid fixtures must be rejected");
 
     // The G4 legacy inventory alias is also closed on current main;
     // no exemption is necessary.
