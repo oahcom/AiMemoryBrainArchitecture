@@ -11,6 +11,12 @@
 # scripts/governance/status_migration/check_status_gates.py
 #   Exits 2 bare: "the following arguments are required: paths". No
 #   status-migration path set is declared for it to receive.
+# scripts/check_crate_dag.py
+#   RT-20a crate DAG check, delivered by lane M20-W-RT-20A with `.github/` out of
+#   scope on purpose. It runs green-or-red on its own (exit 1 = divergence,
+#   exit 2 = unparseable manifests); wiring it into arch-gates.yml is a separate
+#   `.github/` lane. Remove this line once that step exists.
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
+scripts/check_crate_dag.py
