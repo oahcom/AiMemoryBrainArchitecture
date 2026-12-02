@@ -49,6 +49,10 @@ impl<S: MemoryStorage> MemoryStore<S> {
         self.storage
     }
 
+    pub fn storage_mut(&mut self) -> &mut S {
+        &mut self.storage
+    }
+
     pub fn create_memory(
         &mut self,
         memory: Memory,
@@ -196,7 +200,9 @@ impl<S: MemoryStorage> MemoryStore<S> {
     /// Permanently hide a Memory and all of its versions.
     ///
     /// `reason_digest` is an opaque digest, not free text. Repeating the call
-    /// with a different digest returns the original fence sequence (idempotent).
+    /// with a different digest returns the persisted D-issued
+    /// `d_fence_generation`; without a D authority record the call fails with
+    /// `StorageError::FenceAuthorityRequired` (idempotent).
     /// A forgotten Memory is unobservable through reads (`Ok(None)`) by design:
     /// a third "forgotten" response would leak its existence.
     pub fn forget_memory(
@@ -1239,8 +1245,20 @@ mod tests {
 
         let mut sqlite = SqliteMemoryStorage::in_memory().unwrap();
         sqlite.create_memory(memory(), &[scope()]).unwrap();
+        use memory_storage::MemoryStorage;
+        use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
+
+        let fence = AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            d_fence_generation: 1,
+            d_commit_cursor: 1,
+            i_permission_epoch: 1,
+            reason_digest: "forget-digest".into(),
+        };
         sqlite
-            .forget_memory(&id("m1"), "forget-digest", &[scope()])
+            .apply_authoritative_forget_fence(&fence, &[scope()])
             .unwrap();
 
         assert_eq!(sqlite.read_memory(&id("m1"), &[scope()]), Ok(None));

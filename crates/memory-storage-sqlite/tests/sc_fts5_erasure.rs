@@ -5,7 +5,9 @@ use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::fts5::{
     Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexWatermark,
 };
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use rusqlite::Connection;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -152,9 +154,24 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
         assert_eq!(before.hits[0].memory_id, "m1");
         assert_eq!(before.hits[0].version_id, "v1");
 
+        let fence = AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            d_fence_generation: 1,
+            d_commit_cursor: 1,
+            i_permission_epoch: 1,
+            reason_digest: "sha256:test-d".into(),
+        };
         store
-            .forget_memory(&id("m1"), "forget-reason", &[scope()])
-            .expect("forget memory");
+            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .unwrap();
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "forget-reason", &[scope()])
+                .expect("forget memory"),
+            1
+        );
 
         let after_forget = search(&store, &token).expect("strict search after Forget");
         assert_eq!(after_forget.hits.len(), 0);

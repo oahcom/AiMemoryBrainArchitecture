@@ -142,7 +142,7 @@ fn read_current(store_path: &Path, memory_id: &str, s: &ScopeRef) -> Option<Memo
 fn forget(directory: &TestDirectory, extra: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_brain"));
     command
-        .arg("forget")
+        .arg("forget-authoritative")
         .arg("--store")
         .arg(directory.store_path())
         .arg("--scope")
@@ -150,7 +150,16 @@ fn forget(directory: &TestDirectory, extra: &[&str]) -> Output {
     for argument in extra {
         command.arg(argument);
     }
-    command.output().expect("execute brain forget")
+    command
+        .arg("--d-fence-generation")
+        .arg("1")
+        .arg("--d-commit-cursor")
+        .arg("1")
+        .arg("--i-permission-epoch")
+        .arg("1");
+    command
+        .output()
+        .expect("execute brain forget-authoritative")
 }
 
 #[test]
@@ -185,8 +194,10 @@ fn forget_verb_hides_the_memory_from_the_read_gate() {
         "forget must exit 0:\n{stderr}"
     );
     assert!(
-        stdout.contains("forget applied: target=Memory memory=memory-cli-forget fence_sequence="),
-        "forget must confirm the affected target on stdout:\n{stdout}"
+        stdout.contains(
+            "authoritative forget applied: target=Memory max_d_fence_generation=1 max_i_permission_epoch=1"
+        ),
+        "authoritative forget must confirm the affected target on stdout:\n{stdout}"
     );
 
     assert_eq!(
@@ -223,8 +234,10 @@ fn forget_version_verb_hides_only_that_version() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(
-        String::from_utf8_lossy(&output.stdout).contains("forget applied: target=Version"),
-        "stdout must name the Version target:\n{}",
+        String::from_utf8_lossy(&output.stdout).contains(
+            "authoritative forget applied: target=Version max_d_fence_generation=1 max_i_permission_epoch=1"
+        ),
+        "stdout must name the authoritative Version target:\n{}",
         String::from_utf8_lossy(&output.stdout)
     );
 
@@ -268,8 +281,8 @@ fn forget_verb_fails_nonzero_for_an_unknown_memory() {
         "an unknown memory id must exit non-zero"
     );
     assert!(
-        String::from_utf8_lossy(&output.stderr).contains("forget_memory failed"),
-        "stderr must report the failure:\n{}",
+        String::from_utf8_lossy(&output.stderr).contains("authoritative forget failed"),
+        "stderr must report the authoritative forget failure:\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(

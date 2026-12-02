@@ -10,8 +10,7 @@ pub mod uow;
 pub mod vector_index;
 
 use memory_domain::{
-    scope_set_contains_all, scopes_intersect, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
-    ScopeRef,
+    scope_set_contains_all, scopes_intersect, Memory, MemoryVersion, OpaqueId, ScopeRef,
 };
 use memory_storage::{
     ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
@@ -224,23 +223,6 @@ impl SqliteMemoryStorage {
         }
 
         Ok(())
-    }
-
-    fn next_fence_sequence(connection: &Connection) -> Result<i64, StorageError> {
-        let sequence: i64 = connection
-            .query_row(
-                "SELECT COALESCE(MAX(fence_sequence), 0) + 1
-                 FROM canonical_forget_fences",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        if sequence <= 0 {
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        Ok(sequence)
     }
 
     fn recorded_at() -> String {
@@ -1085,11 +1067,11 @@ impl MemoryStorage for SqliteMemoryStorage {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let (scope_json, memory_json): (String, String) = tx
+        let scope_json: String = tx
             .query_row(
-                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
+                "SELECT scope_json FROM memories WHERE memory_id = ?1",
                 params![memory_id.as_str()],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| row.get(0),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?
@@ -1097,48 +1079,27 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         Self::scope_allowed(&scope_json, scope)?;
 
-        if let Some(sequence) = tx
+        let generation: Option<i64> = tx
             .query_row(
-                "SELECT fence_sequence FROM canonical_forget_fences
+                "SELECT d_fence_generation
+                 FROM authoritative_canonical_fences
                  WHERE target_kind = 'Memory' AND target_id = ?1",
                 params![memory_id.as_str()],
-                |row| row.get::<_, i64>(0),
+                |row| row.get(0),
             )
             .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?
-        {
-            tx.commit()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            return Ok(sequence);
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let generation = generation.ok_or(StorageError::FenceAuthorityRequired)?;
+
+        if generation <= 0 {
+            return Err(StorageError::InvalidSchema);
         }
-
-        let sequence = Self::next_fence_sequence(&tx)?;
-        let mut memory: Memory = Self::decode(&memory_json)?;
-        memory.lifecycle_state = MemoryLifecycle::Forgotten;
-        let updated_memory_json = Self::encode(&memory)?;
-
-        tx.execute(
-            "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
-            params![updated_memory_json, memory_id.as_str()],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        tx.execute(
-            "INSERT INTO canonical_forget_fences
-                (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-             VALUES ('Memory', ?1, ?2, ?3, ?4)",
-            params![
-                memory_id.as_str(),
-                sequence,
-                reason_digest,
-                Self::recorded_at()
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
-        Ok(sequence)
+
+        Ok(generation)
     }
 
     fn forget_version(
@@ -1171,9 +1132,9 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         Self::scope_allowed(&scope_json, scope)?;
 
-        // Order matters: confirm the version belongs to this memory, then honour
-        // an existing version fence before reporting the memory-level fence, so
-        // repeated forgets stay idempotent across a later memory-level forget.
+        // Confirm that the version belongs to this memory before checking
+        // either D-authoritative fence. A version-level fence remains
+        // idempotent even if a memory-level fence was applied later.
         let version_exists: bool = tx
             .query_row(
                 "SELECT EXISTS(
@@ -1189,43 +1150,44 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::NotFoundOrNotVisible);
         }
 
-        if let Some(sequence) = tx
+        let version_generation: Option<i64> = tx
             .query_row(
-                "SELECT fence_sequence FROM canonical_forget_fences
+                "SELECT d_fence_generation
+                 FROM authoritative_canonical_fences
                  WHERE target_kind = 'Version' AND target_id = ?1",
                 params![version_id.as_str()],
-                |row| row.get::<_, i64>(0),
+                |row| row.get(0),
             )
             .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?
-        {
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if let Some(generation) = version_generation {
+            if generation <= 0 {
+                return Err(StorageError::InvalidSchema);
+            }
+
             tx.commit()
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-            return Ok(sequence);
+
+            return Ok(generation);
         }
 
-        if Self::is_fenced(&tx, "Memory", memory_id.as_str())? {
+        let memory_generation: Option<i64> = tx
+            .query_row(
+                "SELECT d_fence_generation
+                 FROM authoritative_canonical_fences
+                 WHERE target_kind = 'Memory' AND target_id = ?1",
+                params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if memory_generation.is_some() {
             return Err(StorageError::Forgotten);
         }
 
-        let sequence = Self::next_fence_sequence(&tx)?;
-
-        tx.execute(
-            "INSERT INTO canonical_forget_fences
-                (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-             VALUES ('Version', ?1, ?2, ?3, ?4)",
-            params![
-                version_id.as_str(),
-                sequence,
-                reason_digest,
-                Self::recorded_at()
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        Ok(sequence)
+        Err(StorageError::FenceAuthorityRequired)
     }
 
     fn list_changes(
@@ -3462,6 +3424,41 @@ mod tests {
         );
     }
 
+    fn apply_memory_fence(store: &mut SqliteMemoryStorage, memory_id: &OpaqueId, generation: u64) {
+        let fence = super::authoritative_fence::AuthoritativeCanonicalFence {
+            target_kind: super::authoritative_fence::CanonicalFenceTargetKind::Memory,
+            target_id: memory_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation: generation,
+            d_commit_cursor: generation,
+            i_permission_epoch: 1,
+            reason_digest: "sha256:test-d".into(),
+        };
+        store
+            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .unwrap();
+    }
+
+    fn apply_version_fence(
+        store: &mut SqliteMemoryStorage,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        generation: u64,
+    ) {
+        let fence = super::authoritative_fence::AuthoritativeCanonicalFence {
+            target_kind: super::authoritative_fence::CanonicalFenceTargetKind::Version,
+            target_id: version_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation: generation,
+            d_commit_cursor: generation,
+            i_permission_epoch: 1,
+            reason_digest: "sha256:test-d".into(),
+        };
+        store
+            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .unwrap();
+    }
+
     #[test]
     fn sqlite_publication_state_honours_scope_and_forget_fences() {
         let mut store = SqliteMemoryStorage::in_memory().unwrap();
@@ -3492,9 +3489,13 @@ mod tests {
             "a non-intersecting scope must not reveal the publication at all"
         );
 
-        store
-            .forget_version(&id("m1"), &id("v9-hidden"), "forget-digest", &[scope()])
-            .unwrap();
+        apply_version_fence(&mut store, &id("m1"), &id("v9-hidden"), 1);
+        assert_eq!(
+            store
+                .forget_version(&id("m1"), &id("v9-hidden"), "forget-digest", &[scope()])
+                .unwrap(),
+            1
+        );
         assert_eq!(
             store
                 .publication_state("t9-publication", &[scope()])
@@ -4022,9 +4023,13 @@ mod tests {
             )
             .unwrap();
 
-        store
-            .forget_memory(&id("m1"), "reason-f1", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f1", &[scope()])
+                .unwrap(),
+            1
+        );
 
         assert!(store.read_current(&id("m1"), &[scope()]).unwrap().is_none());
         assert!(store
@@ -4064,9 +4069,13 @@ mod tests {
             1
         );
 
-        store
-            .forget_memory(&id("m1"), "reason-f2", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f2", &[scope()])
+                .unwrap(),
+            1
+        );
 
         let page = store.list_changes(None, &[scope()], 10).unwrap();
         assert!(page.records.is_empty());
@@ -4077,9 +4086,13 @@ mod tests {
     fn f3_forget_memory_rejects_new_commit() {
         let mut store = SqliteMemoryStorage::in_memory().unwrap();
         store.create_memory(memory(), &[scope()]).unwrap();
-        store
-            .forget_memory(&id("m1"), "reason-f3", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f3", &[scope()])
+                .unwrap(),
+            1
+        );
 
         let result = store.commit_version(
             CommitRequest {
@@ -4115,9 +4128,13 @@ mod tests {
             )
             .unwrap();
 
-        store
-            .forget_memory(&id("m1"), "reason-f4", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f4", &[scope()])
+                .unwrap(),
+            1
+        );
 
         let result = store.publish_prepared("f4-publication", None, &[scope()]);
         assert_eq!(result, Err(StorageError::Forgotten));
@@ -4158,9 +4175,13 @@ mod tests {
             Some(receipt)
         );
 
-        store
-            .forget_memory(&id("m1"), "reason-f5", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f5", &[scope()])
+                .unwrap(),
+            1
+        );
 
         assert_eq!(
             store
@@ -4180,6 +4201,7 @@ mod tests {
         let mut store = SqliteMemoryStorage::in_memory().unwrap();
         store.create_memory(memory(), &[scope()]).unwrap();
 
+        apply_memory_fence(&mut store, &id("m1"), 1);
         let first = store
             .forget_memory(&id("m1"), "reason-f6-a", &[scope()])
             .unwrap();
@@ -4188,11 +4210,12 @@ mod tests {
             .unwrap();
 
         assert_eq!(first, second);
+        assert_eq!(first, 1);
 
         let count: i64 = store
             .connection
             .query_row(
-                "SELECT COUNT(*) FROM canonical_forget_fences
+                "SELECT COUNT(*) FROM authoritative_canonical_fences
              WHERE target_kind = 'Memory' AND target_id = 'm1'",
                 [],
                 |row| row.get(0),
@@ -4233,9 +4256,13 @@ mod tests {
             )
             .unwrap();
 
-        store
-            .forget_version(&id("m1"), &id("v1"), "reason-f7", &[scope()])
-            .unwrap();
+        apply_version_fence(&mut store, &id("m1"), &id("v1"), 1);
+        assert_eq!(
+            store
+                .forget_version(&id("m1"), &id("v1"), "reason-f7", &[scope()])
+                .unwrap(),
+            1
+        );
 
         assert!(store
             .read_version(&id("m1"), &id("v1"), &[scope()])
@@ -4273,9 +4300,13 @@ mod tests {
             )
             .unwrap();
 
-        store
-            .forget_version(&id("m1"), &id("v1"), "reason-f8", &[scope()])
-            .unwrap();
+        apply_version_fence(&mut store, &id("m1"), &id("v1"), 1);
+        assert_eq!(
+            store
+                .forget_version(&id("m1"), &id("v1"), "reason-f8", &[scope()])
+                .unwrap(),
+            1
+        );
 
         let result = store.commit_version(
             CommitRequest {
@@ -4296,9 +4327,13 @@ mod tests {
         let mut store = SqliteMemoryStorage::in_memory().unwrap();
         store.create_memory(memory(), &[scope()]).unwrap();
 
-        store
-            .forget_memory(&id("m1"), "reason-f9", &[scope()])
-            .unwrap();
+        apply_memory_fence(&mut store, &id("m1"), 1);
+        assert_eq!(
+            store
+                .forget_memory(&id("m1"), "reason-f9", &[scope()])
+                .unwrap(),
+            1
+        );
 
         let memory_json: String = store
             .connection
@@ -4334,9 +4369,12 @@ mod tests {
                 )
                 .unwrap();
 
-            store
+            apply_memory_fence(&mut store, &id("m1"), 1);
+            let sequence = store
                 .forget_memory(&id("m1"), "reason-f10", &[scope()])
-                .unwrap()
+                .unwrap();
+            assert_eq!(sequence, 1);
+            sequence
         };
 
         let reopened = SqliteMemoryStorage::open(&path).unwrap();
@@ -4353,7 +4391,7 @@ mod tests {
         let stored_sequence: i64 = reopened
             .connection
             .query_row(
-                "SELECT fence_sequence FROM canonical_forget_fences
+                "SELECT d_fence_generation FROM authoritative_canonical_fences
              WHERE target_kind = 'Memory' AND target_id = 'm1'",
                 [],
                 |row| row.get(0),

@@ -67,29 +67,29 @@ impl SqliteMemoryStorage {
         .map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    /// T1: advance D authority, project the legacy storage fence, invalidate
-    /// indexes, and enqueue durable cleanup work in one write transaction.
+    /// T1: apply a D-issued fence, project, invalidate, and enqueue in one write transaction.
     ///
-    /// D authority values are derived exclusively from D authority state.
-    /// The legacy fence sequence is used only by legacy projection tables
-    /// and must never be promoted into a D authority value.
-    ///
-    /// Fails closed when canonical D authority watermarks are unavailable.
-    /// No changes become visible unless the entire transaction commits.
-    ///
-    /// Deliberately performs no physical reclaim work.
+    /// Deliberately performs no reclaim work: keeping T1 in the millisecond
+    /// range is the whole point of the split.
     pub fn forget_t1(
         &mut self,
-        memory_id: &OpaqueId,
-        reason_digest: &str,
+        fence: &AuthoritativeCanonicalFence,
         scope: &[ScopeRef],
     ) -> Result<i64, StorageError> {
         Self::validate_scope_set(scope)?;
 
-        if reason_digest.is_empty() {
+        if fence.reason_digest.is_empty()
+            || fence.target_kind != CanonicalFenceTargetKind::Memory
+            || fence.target_id != fence.memory_id
+            || fence.d_fence_generation == 0
+            || fence.d_commit_cursor == 0
+            || fence.i_permission_epoch == 0
+        {
             return Err(StorageError::InvalidSchema);
         }
 
+        let memory_id = &fence.memory_id;
+        let sequence = fence.d_fence_generation as i64;
         let mut tx = self.begin_write()?;
 
         let (scope_json, memory_json): (String, String) = tx
@@ -105,41 +105,6 @@ impl SqliteMemoryStorage {
 
         Self::scope_allowed(&scope_json, scope)?;
 
-        if let Some(sequence) = tx
-            .connection()
-            .query_row(
-                "SELECT fence_sequence FROM canonical_forget_fences
-                 WHERE target_kind = 'Memory' AND target_id = ?1",
-                params![memory_id.as_str()],
-                |row| row.get::<_, i64>(0),
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?
-        {
-            tx.commit()?;
-            return Ok(sequence);
-        }
-
-        // Legacy sequence: exclusively for legacy projection tables.
-        let sequence = Self::next_fence_sequence(tx.connection())?;
-
-        // Read D authority independently of the legacy fence sequence.
-        // Missing canonical watermarks are an error; never fall back to
-        // legacy storage values.
-        let current = Self::read_watermarks(tx.connection())?;
-
-        let d_commit_cursor = SqliteDAuthority
-            .read_canonical_commit_cursor(tx.connection())?
-            .checked_add(1)
-            .ok_or(StorageError::InvalidSchema)?;
-
-        let d_fence_generation = current
-            .max_d_fence_generation
-            .checked_add(1)
-            .ok_or(StorageError::InvalidSchema)?;
-
-        let i_permission_epoch = current.max_i_permission_epoch.max(1);
-
         let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
         memory.lifecycle_state = MemoryLifecycle::Forgotten;
         let updated_memory_json = Self::encode(&memory)?;
@@ -151,33 +116,7 @@ impl SqliteMemoryStorage {
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        tx.connection()
-            .execute(
-                "INSERT INTO canonical_forget_fences
-                    (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-                 VALUES ('Memory', ?1, ?2, ?3, ?4)",
-                params![
-                    memory_id.as_str(),
-                    sequence,
-                    reason_digest,
-                    Self::recorded_at()
-                ],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        // D authority values originate exclusively from D authority reads.
-        // The legacy sequence never enters this fence.
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: CanonicalFenceTargetKind::Memory,
-            target_id: memory_id.clone(),
-            memory_id: memory_id.clone(),
-            d_fence_generation,
-            d_commit_cursor,
-            i_permission_epoch,
-            reason_digest: reason_digest.to_owned(),
-        };
-
-        SqliteDAuthority.advance_fence(&mut tx, &fence)?;
+        SqliteDAuthority.advance_fence(&mut tx, fence)?;
 
         Self::invalidate_vector_index(tx.connection(), memory_id.as_str())?;
 
@@ -213,7 +152,7 @@ impl SqliteMemoryStorage {
             .connection
             .query_row(
                 "SELECT EXISTS(
-                     SELECT 1 FROM canonical_forget_fences
+                     SELECT 1 FROM authoritative_canonical_fences
                      WHERE target_kind = 'Memory' AND target_id = ?1
                  )",
                 params![memory_id.as_str()],

@@ -32,6 +32,8 @@ pub enum StorageError {
     WriteTransactionFailed {
         attempts: u32,
     },
+
+    FenceAuthorityRequired,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
@@ -160,7 +162,8 @@ pub trait MemoryStorage {
         scope: &[ScopeRef],
     ) -> Result<Option<PublicationState>, StorageError>;
     /// Permanently hide a memory and all of its versions.
-    /// Repeated calls return the original fence sequence.
+    /// Returns the D-issued `d_fence_generation`; without a D authority
+    /// record, returns `StorageError::FenceAuthorityRequired`.
     fn forget_memory(
         &mut self,
         memory_id: &OpaqueId,

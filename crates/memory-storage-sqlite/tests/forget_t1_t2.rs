@@ -4,7 +4,9 @@ use memory_domain::{
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::forget::{RetrievalMode, LEXICAL_FALLBACK_MAX_LIMIT};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 
 struct Fixture {
     store: SqliteMemoryStorage,
@@ -144,7 +146,18 @@ fn t1_fences_projects_and_enqueues_without_reclaiming() {
 
     let sequence = fx
         .store
-        .forget_t1(&memory_id, "reason-t1", &[scope()])
+        .forget_t1(
+            &AuthoritativeCanonicalFence {
+                target_kind: CanonicalFenceTargetKind::Memory,
+                target_id: memory_id.clone(),
+                memory_id: memory_id.clone(),
+                d_fence_generation: 1,
+                d_commit_cursor: 1,
+                i_permission_epoch: 1,
+                reason_digest: "reason-t1".into(),
+            },
+            &[scope()],
+        )
         .expect("forget_t1");
     assert!(sequence > 0);
 
@@ -183,8 +196,20 @@ fn t1_median_latency_is_millisecond_scale() {
         seed(&mut fx, &memory_id, &format!("CANARY-T1-LAT-{index}-aa11"));
 
         let started = std::time::Instant::now();
+        let memory_id = id(&memory_id);
         fx.store
-            .forget_t1(&id(&memory_id), "reason-lat", &[scope()])
+            .forget_t1(
+                &AuthoritativeCanonicalFence {
+                    target_kind: CanonicalFenceTargetKind::Memory,
+                    target_id: memory_id.clone(),
+                    memory_id,
+                    d_fence_generation: 1,
+                    d_commit_cursor: 1,
+                    i_permission_epoch: 1,
+                    reason_digest: "reason-lat".into(),
+                },
+                &[scope()],
+            )
             .expect("forget_t1");
         samples.push(started.elapsed().as_secs_f64() * 1000.0);
     }
@@ -208,7 +233,18 @@ fn t2_reclaims_canary_across_db_wal_and_shm() {
     let (memory_id, _) = seed(&mut fx, "t2-memory", canary);
 
     fx.store
-        .forget_t1(&memory_id, "reason-t2", &[scope()])
+        .forget_t1(
+            &AuthoritativeCanonicalFence {
+                target_kind: CanonicalFenceTargetKind::Memory,
+                target_id: memory_id.clone(),
+                memory_id: memory_id.clone(),
+                d_fence_generation: 1,
+                d_commit_cursor: 1,
+                i_permission_epoch: 1,
+                reason_digest: "reason-t2".into(),
+            },
+            &[scope()],
+        )
         .expect("forget_t1");
 
     let outcome = fx

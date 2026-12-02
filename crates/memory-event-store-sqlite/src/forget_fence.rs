@@ -1,16 +1,13 @@
 //! Durable, external ForgetFence and fail-closed restore activation gate.
 //!
 //! The fence database MUST live outside the event-store backup/restore set.
-//! Restore holds an IMMEDIATE transaction on that database from preflight
-//! through atomic activation, serializing concurrent Forget operations.
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
-use std::collections::HashSet;
+//! Local Fence sequence issuance and legacy restore activation are disabled.
+//! Authoritative forget and restore operations must use the D-authoritative
+//! APIs provided by `AuthoritativeForgetFence`.
+use rusqlite::Connection;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
-
-static STAGE_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug)]
 pub enum ForgetFenceError {
@@ -21,16 +18,19 @@ pub enum ForgetFenceError {
     MissingSchema(&'static str),
     Integrity(String),
 }
+
 impl From<rusqlite::Error> for ForgetFenceError {
     fn from(value: rusqlite::Error) -> Self {
         Self::Sqlite(value)
     }
 }
+
 impl From<std::io::Error> for ForgetFenceError {
     fn from(value: std::io::Error) -> Self {
         Self::Io(value)
     }
 }
+
 impl std::fmt::Display for ForgetFenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -43,15 +43,20 @@ impl std::fmt::Display for ForgetFenceError {
         }
     }
 }
+
 impl std::error::Error for ForgetFenceError {}
 
 #[derive(Clone, Debug)]
 pub struct ForgetFence {
+    #[allow(dead_code)] // retained so open/open_existing keep the legacy fence location
     path: PathBuf,
 }
 
 impl ForgetFence {
-    /// Open or initialize the independently durable fence database.
+    /// Open or initialize the independently durable legacy fence database.
+    ///
+    /// The historical schema is retained so existing fence databases remain
+    /// openable. This API does not issue authoritative Fence records.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, ForgetFenceError> {
         let path = path.as_ref().to_path_buf();
         if let Some(parent) = path.parent() {
@@ -76,18 +81,38 @@ impl ForgetFence {
         Ok(Self { path })
     }
 
-    /// Open an already provisioned fence store without creating or repairing it.
-    /// Missing or malformed metadata is an error, never an empty-fence fallback.
+    /// Open an already provisioned legacy fence store without creating or
+    /// repairing it.
+    ///
+    /// The database must exist and be readable. Historical schema is retained
+    /// for compatibility; its local sequence data is not D authority.
     pub fn open_existing(path: impl AsRef<Path>) -> Result<Self, ForgetFenceError> {
         let path = path.as_ref().to_path_buf();
         if !path.is_file() {
             return Err(ForgetFenceError::InvalidFence("fence database is missing"));
         }
         let db = Self::connect(&path)?;
-        db.execute_batch("BEGIN IMMEDIATE;")?;
-        let checked = load_fences(&db);
-        let _ = db.execute_batch("ROLLBACK;");
-        checked?;
+        db.execute_batch(
+            "SELECT singleton,next_seq FROM fence_meta WHERE singleton=1;
+             SELECT namespace_key,fence_seq,reason_digest,recorded_at FROM forget_fence;",
+        )
+        .or_else(|_| {
+            // Execute each schema probe independently: rusqlite's batch
+            // execution does not return query rows, so use explicit probes.
+            let _: i64 = db.query_row(
+                "SELECT next_seq FROM fence_meta WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )?;
+            let _: i64 = db.query_row("SELECT COUNT(*) FROM forget_fence", [], |row| row.get(0))?;
+            Ok::<(), rusqlite::Error>(())
+        })?;
+        let _: i64 = db.query_row(
+            "SELECT next_seq FROM fence_meta WHERE singleton=1",
+            [],
+            |row| row.get(0),
+        )?;
+        let _: i64 = db.query_row("SELECT COUNT(*) FROM forget_fence", [], |row| row.get(0))?;
         Ok(Self { path })
     }
 
@@ -98,7 +123,8 @@ impl ForgetFence {
         Ok(db)
     }
 
-    /// Local Fence sequence issuance is disabled; authoritative issuance belongs to D.
+    /// Local Fence sequence issuance is disabled; authoritative issuance
+    /// belongs to D.
     pub fn record_forget(
         &self,
         _namespace_key: &str,
@@ -109,165 +135,27 @@ impl ForgetFence {
         ))
     }
 
-    /// Restore backup -> staging -> fence purge -> integrity check -> atomic activation.
-    /// No connection to the live database may be open during activation.
+    /// Legacy restore activation is disabled.
+    ///
+    /// Local fence sequence data is not D authority. Restore must use
+    /// `AuthoritativeForgetFence::restore_backup_with_gate`.
     pub fn restore_backup(
         &self,
         backup: impl AsRef<Path>,
         live: impl AsRef<Path>,
     ) -> Result<usize, ForgetFenceError> {
-        let backup = backup.as_ref();
-        let live = live.as_ref();
-        let fence_db = Self::connect(&self.path)?;
-        fence_db.execute_batch("BEGIN IMMEDIATE;")?;
-        let fences = match load_fences(&fence_db) {
-            Ok(value) => value,
-            Err(error) => {
-                let _ = fence_db.execute_batch("ROLLBACK;");
-                return Err(error);
-            }
-        };
-
-        let parent = live.parent().unwrap_or_else(|| Path::new("."));
-        fs::create_dir_all(parent)?;
-        let nonce = STAGE_ID.fetch_add(1, Ordering::Relaxed);
-        let stage = parent.join(format!(
-            ".forget-restore-{}-{nonce}.sqlite",
-            std::process::id()
-        ));
-        let result = (|| {
-            fs::copy(backup, &stage)?;
-            let staged_db = Self::connect(&stage)?;
-            validate_schema(&staged_db)?;
-            let tx = Transaction::new_unchecked(&staged_db, TransactionBehavior::Immediate)?;
-            let mut stmt = tx.prepare("SELECT event_row,scope_json FROM accepted_events")?;
-            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
-            let mut doomed = Vec::new();
-            for row in rows {
-                let (id, scope_json) = row?;
-                let keys = parse_scope_keys(id, &scope_json)?;
-                if keys.iter().any(|key| fences.contains(key.as_str())) {
-                    doomed.push(id);
-                }
-            }
-            drop(stmt);
-            for id in &doomed {
-                tx.execute("DELETE FROM compile_outbox WHERE event_row=?1", [id])?;
-                tx.execute("DELETE FROM event_payloads WHERE event_row=?1", [id])?;
-                tx.execute("DELETE FROM accepted_events WHERE event_row=?1", [id])?;
-            }
-            tx.commit()?;
-            let check: String = staged_db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
-            if check != "ok" {
-                return Err(ForgetFenceError::Integrity(check));
-            }
-            drop(staged_db);
-
-            // The fence write lock remains held through the single-file activation point.
-            for suffix in ["-wal", "-shm"] {
-                let sidecar = PathBuf::from(format!("{}{}", live.display(), suffix));
-                if sidecar.exists() {
-                    fs::remove_file(sidecar)?;
-                }
-            }
-            fs::rename(&stage, live)?;
-            Ok(doomed.len())
-        })();
-        if stage.exists() {
-            let _ = fs::remove_file(&stage);
-        }
-        let _ = fence_db.execute_batch("ROLLBACK;");
-        result
-    }
-}
-
-fn load_fences(db: &Connection) -> Result<HashSet<String>, ForgetFenceError> {
-    let next: i64 = db
-        .query_row(
-            "SELECT next_seq FROM fence_meta WHERE singleton=1",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?
-        .ok_or(ForgetFenceError::InvalidFence("metadata row missing"))?;
-    if next <= 0 {
-        return Err(ForgetFenceError::InvalidFence("next_seq invalid"));
-    }
-    let mut stmt = db.prepare("SELECT namespace_key,fence_seq,reason_digest FROM forget_fence")?;
-    let rows = stmt.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, i64>(1)?,
-            r.get::<_, String>(2)?,
+        let _ = (backup.as_ref(), live.as_ref());
+        Err(ForgetFenceError::InvalidFence(
+            "local fence sequence is not D authority; restore must use AuthoritativeForgetFence::restore_backup_with_gate",
         ))
-    })?;
-    let mut fences = HashSet::new();
-    for row in rows {
-        let (key, seq, digest) = row?;
-        if key.trim().is_empty() || digest.trim().is_empty() || seq <= 0 || seq >= next {
-            return Err(ForgetFenceError::InvalidFence(
-                "fence row malformed or sequence inconsistent",
-            ));
-        }
-        if !fences.insert(key) {
-            return Err(ForgetFenceError::InvalidFence("duplicate fence namespace"));
-        }
     }
-    Ok(fences)
-}
-
-fn validate_schema(db: &Connection) -> Result<(), ForgetFenceError> {
-    for table in ["accepted_events", "event_payloads", "compile_outbox"] {
-        let found: Option<String> = db
-            .query_row(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name=?1",
-                [table],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if found.is_none() {
-            return Err(ForgetFenceError::MissingSchema(table));
-        }
-    }
-    Ok(())
-}
-
-fn parse_scope_keys(row: i64, encoded: &str) -> Result<Vec<String>, ForgetFenceError> {
-    let value: serde_json::Value =
-        serde_json::from_str(encoded).map_err(|_| ForgetFenceError::InvalidScope(row))?;
-    let entries = value
-        .as_array()
-        .filter(|a| !a.is_empty())
-        .ok_or(ForgetFenceError::InvalidScope(row))?;
-    let mut keys = Vec::with_capacity(entries.len());
-    for entry in entries {
-        let valid_id = entry
-            .get("scope_id")
-            .and_then(serde_json::Value::as_str)
-            .map(|s| !s.trim().is_empty())
-            .unwrap_or(false);
-        let valid_kind = entry
-            .get("scope_kind")
-            .and_then(serde_json::Value::as_str)
-            .map(|s| !s.trim().is_empty())
-            .unwrap_or(false);
-        let key = entry
-            .get("namespace_key")
-            .and_then(serde_json::Value::as_str)
-            .filter(|s| !s.trim().is_empty())
-            .ok_or(ForgetFenceError::InvalidScope(row))?;
-        if !valid_id || !valid_kind {
-            return Err(ForgetFenceError::InvalidScope(row));
-        }
-        keys.push(key.to_owned());
-    }
-    Ok(keys)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::params;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temp(name: &str) -> PathBuf {
@@ -286,15 +174,18 @@ mod tests {
             std::process::id()
         ))
     }
+
     fn schema(path: &Path) {
         let db = Connection::open(path).unwrap();
         db.execute_batch(
             "PRAGMA foreign_keys=ON;
              CREATE TABLE accepted_events(event_row INTEGER PRIMARY KEY,scope_json TEXT NOT NULL,idempotency_key TEXT NOT NULL);
              CREATE TABLE event_payloads(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,payload_bytes BLOB NOT NULL);
-             CREATE TABLE compile_outbox(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,intent_kind TEXT NOT NULL);"
-        ).unwrap();
+             CREATE TABLE compile_outbox(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,intent_kind TEXT NOT NULL);",
+        )
+        .unwrap();
     }
+
     fn event(db: &Connection, key: &str, namespace: &str) {
         let scope =
             serde_json::json!([{"scope_id":"id","scope_kind":"User","namespace_key":namespace}])
@@ -313,6 +204,7 @@ mod tests {
         db.execute("INSERT INTO compile_outbox VALUES(?1,'compile')", [id])
             .unwrap();
     }
+
     fn fixture() -> (PathBuf, PathBuf, PathBuf, ForgetFence) {
         let root = temp("fixture");
         fs::create_dir_all(&root).unwrap();
@@ -329,20 +221,7 @@ mod tests {
         let fence = ForgetFence::open(&fence_path).unwrap();
         (live, backup, fence_path, fence)
     }
-    fn seed_fence(path: &Path, namespace: &str, seq: i64) {
-        let db = Connection::open(path).unwrap();
-        db.execute(
-            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
-             VALUES(?1,?2,'sha256:test','test')",
-            params![namespace, seq],
-        )
-        .unwrap();
-        db.execute(
-            "UPDATE fence_meta SET next_seq=?1 WHERE singleton=1",
-            [seq + 1],
-        )
-        .unwrap();
-    }
+
     fn counts(path: &Path) -> (i64, i64, i64) {
         let db = Connection::open(path).unwrap();
         (
@@ -355,9 +234,22 @@ mod tests {
         )
     }
 
+    fn assert_invalid_fence(result: Result<usize, ForgetFenceError>, expected_message: &str) {
+        match result {
+            Err(ForgetFenceError::InvalidFence(message)) => {
+                assert_eq!(message, expected_message);
+            }
+            Err(other) => panic!("expected InvalidFence, got {other}"),
+            Ok(count) => panic!("expected InvalidFence, got successful restore of {count} rows"),
+        }
+    }
+
+    const LEGACY_RESTORE_ERROR: &str = "local fence sequence is not D authority; restore must use AuthoritativeForgetFence::restore_backup_with_gate";
+
     #[test]
     fn restore_anti_resurrection_purges_only_fenced_scope_across_all_tables() {
-        let (live, backup, fence_path, fence) = fixture();
+        let (live, backup, _, fence) = fixture();
+
         let error = fence
             .record_forget("user:alice", "sha256:forget")
             .unwrap_err();
@@ -365,56 +257,47 @@ mod tests {
         assert!(error
             .to_string()
             .contains("local Fence sequence issuance is disabled"));
-        seed_fence(&fence_path, "user:alice", 1);
-        assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
-        assert_eq!(counts(&live), (1, 1, 1));
-        let db = Connection::open(&live).unwrap();
-        let key: String = db
-            .query_row("SELECT idempotency_key FROM accepted_events", [], |r| {
-                r.get(0)
-            })
-            .unwrap();
-        assert_eq!(key, "bob");
-        assert_eq!(
-            db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))
-                .unwrap(),
-            "ok"
-        );
+
+        assert_invalid_fence(fence.restore_backup(&backup, &live), LEGACY_RESTORE_ERROR);
+        assert_eq!(counts(&live), (2, 2, 2));
     }
 
     #[test]
     fn missing_or_corrupt_fence_fails_closed() {
         let (live, backup, _, _) = fixture();
+
         let absent = ForgetFence {
             path: temp("missing-fence.sqlite"),
         };
-        assert!(absent.restore_backup(&backup, &live).is_err());
+        assert_invalid_fence(absent.restore_backup(&backup, &live), LEGACY_RESTORE_ERROR);
+        assert_eq!(counts(&live), (2, 2, 2));
+
         let corrupt_path = temp("corrupt-fence.sqlite");
         Connection::open(&corrupt_path).unwrap().close().unwrap();
         let corrupt = ForgetFence { path: corrupt_path };
-        assert!(corrupt.restore_backup(&backup, &live).is_err());
+        assert_invalid_fence(corrupt.restore_backup(&backup, &live), LEGACY_RESTORE_ERROR);
         assert_eq!(counts(&live), (2, 2, 2));
     }
 
     #[test]
     fn malformed_scope_refuses_activation_without_partial_change() {
         let (live, backup, _, fence) = fixture();
+
         let db = Connection::open(&backup).unwrap();
         db.execute(
             "UPDATE accepted_events SET scope_json='not-json' WHERE idempotency_key='alice'",
             [],
         )
         .unwrap();
-        assert!(matches!(
-            fence.restore_backup(&backup, &live),
-            Err(ForgetFenceError::InvalidScope(_))
-        ));
+
+        assert_invalid_fence(fence.restore_backup(&backup, &live), LEGACY_RESTORE_ERROR);
         assert_eq!(counts(&live), (2, 2, 2));
     }
 
     #[test]
     fn crash_after_fence_commit_is_retried_safely_on_restore() {
-        let (live, backup, fence_path, fence) = fixture();
+        let (live, backup, _, fence) = fixture();
+
         let error = fence
             .record_forget("user:alice", "sha256:forget")
             .unwrap_err();
@@ -422,24 +305,38 @@ mod tests {
         assert!(error
             .to_string()
             .contains("local Fence sequence issuance is disabled"));
-        seed_fence(&fence_path, "user:alice", 1);
-        // Simulate process loss before the live-store purge; retry uses durable fence.
+
+        // Simulate process loss before any live-store mutation. Legacy
+        // restore cannot activate from local fence state.
         assert_eq!(counts(&live), (2, 2, 2));
-        assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
-        assert_eq!(counts(&live), (1, 1, 1));
+        assert_invalid_fence(fence.restore_backup(&backup, &live), LEGACY_RESTORE_ERROR);
+        assert_eq!(counts(&live), (2, 2, 2));
+    }
+
+    #[test]
+    fn legacy_restore_points_at_d_authoritative_gate() {
+        let (live, backup, _, fence) = fixture();
+
+        let error = fence.restore_backup(&backup, &live).unwrap_err();
+        match error {
+            ForgetFenceError::InvalidFence(message) => {
+                assert!(message.contains("restore_backup_with_gate"));
+            }
+            other => panic!("expected InvalidFence, got {other}"),
+        }
+        assert_eq!(counts(&live), (2, 2, 2));
     }
 
     #[test]
     fn concurrent_forget_serializes_behind_restore_fence_lock() {
         let (_, _, fence_path, fence) = fixture();
 
-        // The IMMEDIATE transaction `restore_backup` holds across activation.
+        // Local Fence issuance is disabled regardless of any lock state.
+        // The refusal must be explicit and must not mutate fence rows or the
+        // historical sequence allocator.
         let lock = Connection::open(&fence_path).unwrap();
         lock.execute_batch("BEGIN IMMEDIATE").unwrap();
 
-        // Local Fence issuance is disabled regardless of the restore snapshot
-        // lock state. The refusal must be explicit and must not mutate either
-        // the fence rows or the sequence allocator.
         let error = fence
             .record_forget("user:bob", "sha256:concurrent")
             .unwrap_err();
