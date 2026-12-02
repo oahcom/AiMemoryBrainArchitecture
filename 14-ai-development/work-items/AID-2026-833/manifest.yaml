@@ -114,6 +114,10 @@ session_evidence:
     implementing_ai_session: "NOT_RECORDED"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    executed_prompt_sha256: "b56e898a9b52449f5d6ecf11fb03e5499e8f86ea4e0c6928c7e6ba963675bce9"
+    executed_prompt_bytes: 4423
+    executed_prompt_provenance: NOT_VERIFIED
 
 review:
   required: true
