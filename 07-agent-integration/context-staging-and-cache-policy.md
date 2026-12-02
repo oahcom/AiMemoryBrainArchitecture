@@ -1,0 +1,351 @@
+---
+document_metadata:
+  domain: agent-integration
+  role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Owner stage/degradation direction, 2026-12-01"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Owner direction recorded; no implementation or independent verification."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Agent integration context staging and cache policy"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - context-staging
+      - cache-policy
+      - degradation
+      - applied-evidence
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# Context Staging and Cache Policy
+
+**Status:** Draft / Informative / Unverified
+**Domain:** Agent Integration
+**Decision baseline:** Owner direction, 2026-12-01
+
+## 1. Purpose and governing principles
+
+[CANDIDATE] Context injection and context erasure are complementary operations. Memory representation and active-context presence may progressively degrade as task relevance, attention requirements, and cooling conditions change. This is a proposed lifecycle model, not an implementation claim.
+
+[CANDIDATE] Four conceptual stages describe an individual memory entry's representation and presence in active context: Stage 0 through Stage 3.
+
+[CANDIDATE] Cache layout should favor stable prefixes and place more frequently changing information later, subject to the actual context-construction ordering rules in Section 4.
+
+[CANDIDATE] Cache Policy Tiers provide three proposed operating profiles: High-Cache / Low-Cost, Balanced, and Low-Cache / High-Freedom.
+
+[UNVERIFIED] The conceptual state graph, stage transitions, cache policies, thresholds, and operational guarantees described here are not established runtime behavior. No Stage implementation is claimed.
+
+## 2. Four-stage context degradation
+
+Token estimates are relative to the same entry's Stage 0 rendered representation. They are planning targets, not measured guarantees.
+
+| Stage | Representation | Intended presence | Relative tokens |
+|---|---|---|---:|
+| S0 | Full content, applicable evidence and qualifiers | Active context | 100% |
+| S1 | Conclusion and essential qualifiers | Active context, reduced representation | 20–40% |
+| S2 | `[mem_id:title/tags]` pointer | Active context, pointer only | 5–15% |
+| S3 | No active-context entry; memory remains in storage | Absent from active context | 0% |
+
+[CANDIDATE] S0 preserves the full rendered representation, including applicable evidence references and epistemic qualifiers.
+
+[CANDIDATE] S1 preserves the conclusion and essential qualifiers. Omitted supporting detail remains in the authoritative memory record. Summarization must not create stronger certainty than the available evidence supports.
+
+[CANDIDATE] S2 retains a compact identifier, title, and tags. Expansion requires explicit retrieval and successful identity/provenance verification.
+
+[CANDIDATE] S3 removes the entry from active context but does not constitute Forget. The underlying memory remains subject to the authoritative memory and retrieval mechanisms.
+
+[OPEN] Attention thresholds, task-relevance scoring, cooling thresholds, and minimum semantic-preservation tests for each transition are unspecified.
+
+## 3. Conceptual lifecycle state machine and context_version
+
+[CANDIDATE] The following is a conceptual design graph only. It does not describe or assert the existence of an implemented state machine.
+
+```text
+S0 <-> S1 <-> S2 <-> S3
+```
+
+| Transition | Minimum proposed condition | Retrieval requirement |
+|---|---|---|
+| S0 → S1 | Reduced attention or task relevance; conclusion remains sufficient | No new retrieval |
+| S1 → S0 | Renewed relevance; authoritative full content available | Successful retrieval |
+| S1 → S2 | Detailed representation no longer justified | No new retrieval |
+| S2 → S1 | Explicit expansion request | Successful retrieval and identity verification |
+| S2 → S3 | Pointer no longer justified | No new retrieval |
+| S3 → S2 | Explicit retrieval discovers the memory | Successful retrieval and identity verification |
+| S3 → S0 | Explicit full restoration request | Successful retrieval and authoritative evidence verification |
+
+[ CANDIDATE ] S3 → S0 must not be authorized solely by a historical identifier, stale cache entry, or previously rendered snapshot. Current authoritative content and applicable evidence must be available and verified.
+
+[CANDIDATE] Every actual Stage transition should have an auditable `operation_records` entry containing entry identity, previous and next Stage, reason, triggering operation, evidence or retrieval reference, and resulting `context_version`.
+
+### 3.1 Unique context_version increment rule
+
+[CANDIDATE] `context_version` follows one rule: increment exactly once for each newly published active-context snapshot whose observable rendered content, entry membership, ordering, placement, or snapshot semantics differ from the currently published snapshot.
+
+| Event | Increment? | Rule |
+|---|---|---|
+| Stage-only metadata changes | No | Stage metadata changes without changing rendered entries, ordering, placement, or snapshot semantics |
+| Stage transition changes rendered representation | Yes | The resulting changed snapshot is published |
+| Snapshot publication with changed observable content or semantics | Yes | One increment per successfully published changed snapshot |
+| Snapshot publication identical to current snapshot | No | Re-publication alone is not a change |
+| Placement change | Yes | Actual entry placement or resulting order changes, even if rendered text is unchanged |
+| Placement request with no effective ordering change | No | The published snapshot remains equivalent |
+| Internal lifecycle observation only | No | No observable snapshot change |
+
+[CANDIDATE] The increment is assigned at successful publication, not merely when a transition is proposed or a snapshot is constructed. Multiple mutations incorporated into one publication produce one increment, not one increment per mutation.
+
+[OPEN] Atomic publication, concurrent publishers, version persistence, and the relationship with ForgetFence currentness require a separate implementation contract.
+
+## 4. Relationship to existing tier systems
+
+Stage is an additional conceptual dimension, orthogonal to existing tier systems.
+
+| Dimension | Status | Responsibility |
+|---|---|---|
+| `ContextTier P0..P3` | Existing | Context placement and ordering |
+| `CapabilityTier Tier1..3` | Existing | Adapter delivery, attestation, and reconciliation guarantees |
+| Stage 0..3 | Proposed | Memory representation and active-context presence |
+
+[CANDIDATE] Stage must not change, substitute for, or implicitly derive either `ContextTier` or `CapabilityTier`. A Stage transition alone cannot promote or demote an entry between ContextTier values or change adapter capability.
+
+Existing repository facts:
+
+- `crates/memory-context/src/lib.rs:63`: `ContextTier { P0, P1, P2, P3 }`.
+- `crates/memory-context/src/lib.rs:1560`: `build_context` sorts by tier ascending, priority descending, and entry ID ascending.
+- `crates/memory-context/src/lib.rs:71`: `ContextCandidate` has no explicit Stage or lifetime field.
+- `crates/memory-context/src/lib.rs:169-202`: Existing snapshot and reconciliation structures include `ContextSnapshot`, `ChangeSetDelta`, `EntryExpiry`, and `ContextAcknowledgements`.
+- The crate currently has no Compaction type.
+- `06-memory-context/context-edit-operations.md`: Compact differs from canonical consolidation; Remove differs from Forget; fidelity remains subject to validation.
+- `06-memory-context/context-budget-and-sufficiency.md`: Existing concepts include per-tier reserved capacity, protected entries, P0–P2 placement, P3 deferral, redundancy cleanup, and Insufficient reporting.
+- `07-agent-integration/adapter-capability-tiers.md`: Existing adapter capability guarantees, state machine, and unresolved wire-level issues.
+- `07-agent-integration/applied-evidence-contract.md`: Existing AppliedAttestation, verification rules, and candidate delivery-side ForgetFence currentness carrier.
+
+[CANDIDATE] Stage selects a proposed representation before context construction. It does not control final ordering.
+
+[CANDIDATE] All entries must remain subject to the actual `build_context` ordering rule: `tier` ascending → `priority` descending → `entry_id` ascending.
+
+[CANDIDATE] Cache-prefix optimization must operate on the result of that ordering rule. It must not pin, reorder, promote, demote, or otherwise move entries to manufacture a reusable prefix that contradicts `build_context`.
+
+[CANDIDATE] A cache boundary may identify an unchanged prefix of the correctly constructed snapshot. It cannot override placement, priority, or deterministic tie-breaking.
+
+[CANDIDATE] Adapter capability determines delivery and reconciliation guarantees, not Stage.
+
+## 5. Cache Policy Tiers
+
+| Policy | Objective | Prefix policy | Mutation freedom |
+|---|---|---|---|
+| High-Cache / Low-Cost | Maximize reusable prefix hits | Preserve established prefix | Tail-only mutation |
+| Balanced | Balance reuse and freshness | Preserve stable prefix where compatible | Controlled mutation |
+| Low-Cache / High-Freedom | Prioritize current correctness | Prefix hits may be sacrificed | Broad controlled mutation |
+
+### 5.1 Operation boundaries
+
+The following matrix is a proposed policy boundary, subordinate to Section 4 and Section 8.
+
+| Operation | High-Cache / Low-Cost | Balanced | Low-Cache / High-Freedom |
+|---|---|---|---|
+| Append to tail | Allowed | Allowed | Allowed |
+| Tail rotation | Tail only | Conditional | Allowed |
+| In-place replacement | Outside protected prefix only | Conditional | Versioned snapshot |
+| Cross-region movement | Outside protected prefix only | Conditional | Allowed subject to build_context |
+| Fine-grained reordering | No prefix mutation | Conditional; actual ordering rule still applies | No bypass of actual ordering rule |
+| Middle deletion | Forbidden inside protected prefix | Conditional | Allowed subject to budget rules |
+| Compaction / rewritten representation | Outside prefix or new boundary | Preserve essential evidence | Preserve provenance and version |
+| S3 exit | Tail-only | Versioned snapshot | Versioned snapshot |
+
+[CANDIDATE] High-Cache / Low-Cost prohibits position degradation and middle deletion inside the protected cache prefix.
+
+[CANDIDATE] An entry requiring degradation must not be silently moved across entries to preserve or manufacture a cache prefix. It may change position only through a layout operation permitted by the existing construction and placement rules.
+
+[CANDIDATE] Balanced permits prefix invalidation when a justified freshness or correctness benefit exceeds its expected cache cost. The resulting snapshot must be versioned.
+
+[CANDIDATE] Low-Cache / High-Freedom permits greater cache mutation but does not authorize bypassing `build_context`, protected-entry, or budget constraints.
+
+[OPEN] The provider-specific cache boundary, prefix identity, equality definition, and invalidation accounting are not specified.
+
+[UNVERIFIED] No runtime cache-boundary detection or prefix-protection mechanism is claimed to exist.
+
+## 6. Cache economics and invalidation cost
+
+Definitions:
+
+- `H`: Probability of successful reuse of the relevant cached prefix.
+- `r`: Cached-prefix read cost multiplier.
+- `w`: Uncached-prefix write cost multiplier.
+- `B`: Base input-token cost per token.
+- `P`: Rendered token count in the affected prefix.
+
+[CANDIDATE] Expected normalized prefix cost:
+
+```text
+C/B = H·r + (1-H)·w
+```
+
+For the specified Anthropic 5-minute cache pricing assumptions:
+
+```text
+r = 0.1
+w = 1.25
+
+C/B = 0.1H + 1.25(1-H)
+```
+
+[CANDIDATE] Approximate cost of one prefix mismatch:
+
+```text
+MismatchCost ≈ P × 1.25 × B
+```
+
+[TO_VALIDATE] These coefficients are pricing assumptions for a specified Anthropic 5-minute cache tier, not universal provider guarantees.
+
+[CANDIDATE] This model covers cached-prefix token cost only. It excludes tail tokens, output tokens, and unrelated provider charges.
+
+[CANDIDATE] Policy selection should consider both expected prefix reuse and the token-weighted cost of invalidation.
+
+[OPEN] The operational measurement window, estimation method for H, and decision thresholds for selecting a profile remain unspecified.
+
+## 7. Low-token retrieval after Stage 3
+
+[CANDIDATE] Stage 3 entries remain absent from active context and may be discovered through explicit retrieval.
+
+[CANDIDATE] A relevant discovery may produce one compact notification:
+
+```text
+Available memory: [mem_id:title/tags]
+```
+
+[CANDIDATE] A successful retrieval requires an authoritative record to be returned and its identity and provenance to be verified. A search hit or historical identifier alone is not successful expansion.
+
+[CANDIDATE] Retrieval notification is not automatic full-content injection and cannot independently authorize S3 → S0.
+
+### 7.1 Deduplication
+
+[CANDIDATE] Proposed notification key:
+
+```text
+context_version + scope + tag
+```
+
+[CANDIDATE] At most one notification may be emitted for the same key. A changed context version, scope, or tag creates a distinct key.
+
+[OPEN] Scope canonicalization, tag normalization, case sensitivity, empty-tag handling, and notification-key persistence remain unspecified.
+
+### 7.2 Cooling
+
+[CANDIDATE] A notification that produces neither successful expansion nor relevant use may create a cooling record for the corresponding candidate and retrieval scope.
+
+[CANDIDATE] The following outcomes must remain distinguishable:
+
+- No matching memory found.
+- A memory was found but authoritative retrieval failed.
+- Authoritative retrieval succeeded but expansion was not requested.
+- Expansion succeeded but no relevant use followed.
+- Expansion and relevant use succeeded.
+
+[CANDIDATE] Cooling must suppress repeated notifications only within its applicable scope and interval. It must not suppress explicit user-requested retrieval or override authoritative retrieval and ForgetFence rules.
+
+[OPEN] Cooling duration, start event, expiry behavior, reset conditions, and cross-version persistence require a separate specification.
+
+### 7.3 Token target
+
+[CANDIDATE] A Stage 2 pointer should target approximately 8–16 tokens per entry, including identifier and title/tag representation.
+
+[UNVERIFIED] Actual token counts depend on provider, tokenizer, serialization, and language. The target is not a runtime guarantee.
+
+[CANDIDATE] Stage 3 lookup remains demand-driven. Background retrieval must not silently reintroduce full Stage 0 content.
+
+## 8. Budget interaction and protected entries
+
+[CANDIDATE] Stage degradation is subordinate to existing context-budget and sufficiency rules. It does not replace or weaken:
+
+- Per-tier reserved capacity.
+- Protected-entry requirements.
+- P0–P2 placement and selection rules.
+- P3 deferral rules.
+- Redundancy cleanup constraints.
+- Insufficient reporting when required context cannot fit.
+
+[CANDIDATE] Budget pressure may propose S0 → S1 → S2 → S3 only when the transition is semantically valid and does not violate existing constraints.
+
+[CANDIDATE] Stage degradation must never be used to silently discard required P0–P2 placement, protected entries, or required evidence.
+
+[CANDIDATE] Stage-based reduction does not authorize moving a protected entry into P3, bypassing P3 deferral semantics, or suppressing an Insufficient result.
+
+[CANDIDATE] If the required context cannot be satisfied after all permitted operations, the existing Insufficient behavior takes precedence over forced degradation or silent omission.
+
+[OPEN] Stage-aware allocation, transition eligibility under budget pressure, and interaction with lifecycle cooling require explicit validation.
+
+## 9. Applied evidence and reconciliation
+
+[CANDIDATE] A staged snapshot remains subject to the existing AppliedAttestation and verification contract. A desired Stage or generated snapshot does not prove that an adapter applied it.
+
+[CANDIDATE] Applied evidence should identify the exact applied snapshot/version and resulting rendered representation.
+
+[CANDIDATE] Stage transitions must not weaken authoritative ForgetFence semantics. S3 removal is not proof of canonical erasure.
+
+[OPEN] Wire-level representation of Stage, cache-policy selection, transition operations, and reconciliation evidence remains unresolved.
+
+[OPEN] Delivery-side ForgetFence currentness and cache-prefix reuse require a separate contract decision. This document does not modify `applied-evidence-contract.md`.
+
+## 10. Metadata usage boundary
+
+The front matter retains `usage_status: Active`.
+
+[CANDIDATE] `usage_status: Active` means this document is available for ongoing design work, review, reference, and proposed changes. It is a document-usage lifecycle field only.
+
+[CANDIDATE] `usage_status: Active` does not mean that the document is Approved, normative, canonical, implemented, independently verified, or binding on runtime behavior.
+
+The approval status remains Draft, the verification status remains Unverified, the canonical status remains Non-Canonical, and the normative status remains Informative.
+
+## 11. Status summary and non-claims
+
+| Item | Status |
+|---|---|
+| Four-stage conceptual degradation model | CANDIDATE |
+| Injection and erasure as complementary operations | CANDIDATE |
+| Monotonic cache-layout principle | CANDIDATE |
+| Three Cache Policy Tiers | CANDIDATE |
+| Stage and context_version increment rules | CANDIDATE |
+| Stage independence from ContextTier and CapabilityTier | CANDIDATE |
+| build_context ordering precedence over cache optimization | CANDIDATE |
+| Retrieval notification and deduplication | CANDIDATE |
+| Stage 2 8–16 token target | CANDIDATE / UNVERIFIED |
+| Cache cost coefficients | CANDIDATE / TO_VALIDATE |
+| Cooling duration and thresholds | OPEN |
+| Cache boundary implementation | OPEN |
+| Stage-aware budget integration | OPEN |
+| Stage implementation and wire format | OPEN |
+| End-to-end adapter behavior | UNVERIFIED |
+
+This document records a proposed agent-integration design. It does not claim implementation, independent verification, approval, or canonical authority.
+
+The protocol index currently declares `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`). Nothing in this document changes that declaration or establishes BMCP 1.2.17 as canonical.
+```
+
+### 2. `07-agent-integration/context-staging-and-cache-policy.zh-CN.md` (中文)
