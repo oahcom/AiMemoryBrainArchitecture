@@ -1,9 +1,16 @@
 name: Owner governance traceability (advisory)
 
 on:
-  push:
-    branches: [main]
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
+
+# Advisory only. This workflow does not add a required context and does not
+# participate in the merge_group required-context set.
 permissions:
   contents: read
 
@@ -25,5 +32,36 @@ jobs:
       - name: Run focused unit tests
         run: python3 -m unittest -v tests/session_evidence/test_check_owner_governance_traceability.py
 
-      - name: Run owner governance traceability checks
-        run: python3 scripts/ci/check_owner_governance_traceability.py --baseline scripts/ci/baselines/owner-governance-traceability.txt
+      - name: Validate PR base SHA
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BASE_SHA" =~ ^[0-9a-fA-F]{40}$ ]] ||
+             [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            echo "::error::pull_request has no valid base SHA; governance verdict is INCOMPLETE"
+            exit 2
+          fi
+
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::PR base commit is unavailable; governance verdict is INCOMPLETE"
+            exit 2
+          fi
+
+      - name: Run incremental owner governance checks
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/check_owner_governance_traceability.py \
+            --baseline scripts/ci/baselines/owner-governance-traceability.txt \
+            --require-changed "$BASE_SHA"
+
+      - name: Run full-tree owner governance ratchet
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/check_owner_governance_traceability.py \
+            --baseline scripts/ci/baselines/owner-governance-traceability.txt
