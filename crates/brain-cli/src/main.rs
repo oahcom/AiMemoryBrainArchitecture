@@ -1743,7 +1743,7 @@ mod tests {
         let sqlite = SqliteMemoryStorage::in_memory().unwrap();
         let mut store = MemoryStore::new(sqlite);
 
-        let (memory_id, version_id) = write_test_memory(
+        let (memory_id, _version_id) = write_test_memory(
             &mut store,
             "duplicate-memory",
             "duplicate-claim",
@@ -1753,14 +1753,21 @@ mod tests {
 
         let mut store = rebuild_test_index(store);
 
-        // Simulate a duplicate index row after the normal full rebuild.
-        // This uses the real SQLite FTS writer and the real stored Memory.
+        // Simulate a stale duplicate index row after the normal full rebuild.
+        // The external-content FTS schema enforces one document per
+        // (memory_id, version_id), so the duplicate must represent an older
+        // version of the same genuine Memory rather than a repeated upsert
+        // of its current version.
+        //
+        // upsert_fts5_entry does not require version_id to exist in the
+        // versions table, allowing this test to construct the stale index row
+        // through the real SQLite FTS writer and the real stored Memory.
         let mut sqlite = store.into_storage();
 
         sqlite
             .upsert_fts5_entry(
                 &memory_id,
-                &version_id,
+                "version-duplicate-memory-stale",
                 "needle duplicate index entry",
                 std::slice::from_ref(&scope),
             )

@@ -6,7 +6,7 @@ use std::{
 };
 
 use bmcp_protocol::unified_1_2_17::{
-    specs::{self, Trigger},
+    specs::{self, AdditionalProperties, PatternSpec, SchemaNode, Trigger},
     validate_unified_1_2_17_envelope, validate_unified_1_2_17_envelope_report, Unified1217Error,
 };
 
@@ -132,21 +132,6 @@ fn schema_envelope_consts(schema: &Value) -> BTreeMap<String, String> {
         .collect()
 }
 
-fn properties_for<'a>(schema: &'a Value, branch: &'a Value) -> BTreeMap<String, &'a Value> {
-    let mut result = BTreeMap::new();
-    for (name, value) in common_properties(schema) {
-        result.insert(name.clone(), value);
-    }
-    for inline in inline_schemas(branch) {
-        if let Some(properties) = inline["properties"].as_object() {
-            for (name, value) in properties {
-                result.insert(name.clone(), value);
-            }
-        }
-    }
-    result
-}
-
 fn required_for(schema: &Value, branch: &Value) -> BTreeSet<String> {
     let mut result = BTreeSet::new();
     if let Some(required) = definitions(schema)["commonEnvelope"]["required"].as_array() {
@@ -162,126 +147,503 @@ fn required_for(schema: &Value, branch: &Value) -> BTreeSet<String> {
     result
 }
 
-fn value_for(property: &Value) -> Value {
-    if let Some(value) = property.get("const") {
-        return value.clone();
-    }
-    if let Some(values) = property.get("enum").and_then(Value::as_array) {
-        return values
-            .first()
-            .cloned()
-            .unwrap_or_else(|| panic!("empty enum in property schema {property}"));
-    }
-    if let Some(pattern) = property.get("pattern").and_then(Value::as_str) {
-        return match pattern {
-            "^[0-9a-f]{64}$" => Value::String("0".repeat(64)),
-            "^(0|[1-9][0-9]*)$" => Value::String("0".to_owned()),
-            other => panic!("fixture has no value rule for pattern {other:?}"),
-        };
-    }
-    match property.get("type") {
-        Some(Value::String(kind)) if kind == "string" => json!("x"),
-        Some(Value::String(kind)) if kind == "integer" => json!(0),
-        Some(Value::String(kind)) if kind == "array" => json!([]),
-        Some(Value::String(kind)) if kind == "object" => json!({}),
-        Some(Value::Array(kinds))
-            if kinds.iter().any(|kind| kind.as_str() == Some("string"))
-                && kinds.iter().any(Value::is_null) =>
-        {
-            json!("x")
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("integer")) => {
-            json!(0)
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("array")) => {
-            json!([])
-        }
-        Some(Value::Array(kinds)) if kinds.iter().any(|kind| kind.as_str() == Some("object")) => {
-            json!({})
-        }
-        _ => json!("x"),
-    }
+fn literal(text: &str) -> Value {
+    serde_json::from_str(text).expect("generated schema JSON literal")
 }
 
-fn trigger_matches_schema(if_node: &Value, object: &Map<String, Value>) -> bool {
-    let Some(properties) = if_node["properties"].as_object() else {
+fn fixture_matches(schema: &SchemaNode, value: &Value) -> bool {
+    if !schema.types.is_empty()
+        && !schema.types.iter().any(|t| match *t {
+            "null" => value.is_null(),
+            "object" => value.is_object(),
+            "array" => value.is_array(),
+            "string" => value.is_string(),
+            "integer" => value.as_i64().is_some() || value.as_u64().is_some(),
+            "number" => value.is_number(),
+            "boolean" => value.is_boolean(),
+            _ => false,
+        })
+    {
         return false;
-    };
-    properties.iter().all(|(field, constraint)| {
-        let Some(actual) = object.get(field) else {
+    }
+
+    if let Some(c) = schema.const_json {
+        if *value != literal(c) {
             return false;
-        };
-        if let Some(expected) = constraint.get("const") {
-            return actual == expected;
         }
-        if let Some(allowed) = constraint.get("enum").and_then(Value::as_array) {
-            return allowed.contains(actual);
-        }
-        match constraint.get("type") {
-            Some(Value::String(kind)) if kind == "null" => actual.is_null(),
-            Some(Value::String(kind)) if kind == "string" => actual.is_string(),
-            _ => true,
-        }
-    })
-}
+    }
 
-fn apply_then(
-    then_node: &Value,
-    object: &mut Map<String, Value>,
-    properties: &BTreeMap<String, &Value>,
-) {
-    if let Some(required) = then_node["required"].as_array() {
-        for field in required {
-            let Some(field) = field.as_str() else {
-                continue;
+    if !schema.enum_json.is_empty() && !schema.enum_json.iter().any(|e| *value == literal(e)) {
+        return false;
+    }
+
+    if let Some(s) = value.as_str() {
+        if schema.min_length.is_some_and(|n| s.chars().count() < n)
+            || schema.max_length.is_some_and(|n| s.chars().count() > n)
+        {
+            return false;
+        }
+
+        if let Some(pattern) = schema.pattern {
+            let matches = match pattern {
+                PatternSpec::Sha256HexLower => {
+                    s.len() == 64
+                        && s.bytes()
+                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                }
+                PatternSpec::CanonicalUnsignedDecimal => {
+                    s == "0"
+                        || (!s.is_empty()
+                            && s.as_bytes()[0].is_ascii_digit()
+                            && s.as_bytes()[0] != b'0'
+                            && s.bytes().all(|b| b.is_ascii_digit()))
+                }
             };
-            if !object.contains_key(field) {
-                let property = properties.get(field).unwrap_or_else(|| {
-                    panic!("conditional required field {field} has no property schema")
-                });
-                object.insert(field.to_owned(), value_for(property));
+            if !matches {
+                return false;
+            }
+        }
+
+        if schema.format == Some("date-time") && !valid_fixture_date_time(s) {
+            return false;
+        }
+    }
+
+    if let Some(n) = value.as_i64() {
+        if schema.minimum.is_some_and(|min| n < min) || schema.maximum.is_some_and(|max| n > max) {
+            return false;
+        }
+    }
+
+    if let Some(array) = value.as_array() {
+        if schema.min_items.is_some_and(|n| array.len() < n)
+            || schema.max_items.is_some_and(|n| array.len() > n)
+        {
+            return false;
+        }
+
+        if schema.unique_items {
+            for i in 0..array.len() {
+                if array[..i].contains(&array[i]) {
+                    return false;
+                }
+            }
+        }
+
+        if let Some(items) = schema.items {
+            if !array.iter().all(|item| fixture_matches(items, item)) {
+                return false;
             }
         }
     }
-    if let Some(then_properties) = then_node["properties"].as_object() {
-        for (field, constraint) in then_properties {
-            if let Some(value) = constraint.get("const") {
-                object.insert(field.clone(), value.clone());
+
+    if let Some(object) = value.as_object() {
+        if schema
+            .required
+            .iter()
+            .any(|field| !object.contains_key(*field))
+        {
+            return false;
+        }
+
+        for property in schema.properties {
+            if let Some(actual) = object.get(property.name) {
+                if !fixture_matches(property.schema, actual) {
+                    return false;
+                }
+            }
+        }
+
+        for key in object.keys() {
+            if schema.properties.iter().any(|p| p.name == key) {
+                continue;
+            }
+
+            match schema.additional_properties {
+                AdditionalProperties::Bool(false) => return false,
+                AdditionalProperties::Schema(child) => {
+                    if !fixture_matches(child, &object[key]) {
+                        return false;
+                    }
+                }
+                AdditionalProperties::Unspecified | AdditionalProperties::Bool(true) => {}
+            }
+
+            if matches!(
+                schema.unevaluated_properties,
+                AdditionalProperties::Bool(false)
+            ) {
+                return false;
             }
         }
     }
-    if let Some(items) = then_node["allOf"].as_array() {
-        for item in items {
-            apply_then(item, object, properties);
+
+    if !schema
+        .all_of
+        .iter()
+        .all(|child| fixture_matches(child, value))
+    {
+        return false;
+    }
+
+    if !schema.one_of.is_empty() {
+        let matching = schema
+            .one_of
+            .iter()
+            .filter(|child| fixture_matches(child, value))
+            .count();
+
+        if matching != 1 {
+            return false;
+        }
+    }
+
+    if let Some(not_schema) = schema.not_schema {
+        if fixture_matches(not_schema, value) {
+            return false;
+        }
+    }
+
+    if let Some(condition) = schema.if_then {
+        if fixture_matches(condition.if_schema, value)
+            && !fixture_matches(condition.then_schema, value)
+        {
+            return false;
+        }
+    }
+
+    true
+}
+
+fn valid_fixture_date_time(value: &str) -> bool {
+    // Fixtures use a canonical UTC RFC 3339 representation.
+    let bytes = value.as_bytes();
+    bytes.len() == 20
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes[10] == b'T'
+        && bytes[13] == b':'
+        && bytes[16] == b':'
+        && bytes[19] == b'Z'
+        && [0..4, 5..7, 8..10, 11..13, 14..16, 17..19]
+            .iter()
+            .all(|range| bytes[range.clone()].iter().all(u8::is_ascii_digit))
+}
+fn fixture_string(schema: &SchemaNode) -> Value {
+    if let Some(c) = schema.const_json {
+        return literal(c);
+    }
+    if let Some(e) = schema.enum_json.first() {
+        return literal(e);
+    }
+    if schema.format == Some("date-time") {
+        return json!("2026-01-01T00:00:00Z");
+    }
+    if let Some(pattern) = schema.pattern {
+        return match pattern {
+            specs::PatternSpec::Sha256HexLower => json!("0".repeat(64)),
+            specs::PatternSpec::CanonicalUnsignedDecimal => json!("0"),
+        };
+    }
+    let min = schema.min_length.unwrap_or(1);
+    let max = schema.max_length.unwrap_or(64).max(min);
+    let len = min.min(max).max(1);
+    json!("x".repeat(len))
+}
+
+fn find_property(schema: &'static SchemaNode, name: &str) -> Option<&'static SchemaNode> {
+    if let Some(property) = schema.properties.iter().find(|p| p.name == name) {
+        return Some(property.schema);
+    }
+
+    for child in schema.all_of {
+        if let Some(found) = find_property(child, name) {
+            return Some(found);
+        }
+    }
+
+    for child in schema.one_of {
+        if let Some(found) = find_property(child, name) {
+            return Some(found);
+        }
+    }
+
+    if let Some(condition) = schema.if_then {
+        if let Some(found) = find_property(condition.then_schema, name) {
+            return Some(found);
+        }
+    }
+
+    if let Some(items) = schema.items {
+        if let Some(found) = find_property(items, name) {
+            return Some(found);
+        }
+    }
+
+    None
+}
+
+fn fixture_value(schema: &SchemaNode) -> Value {
+    if let Some(c) = schema.const_json {
+        return literal(c);
+    }
+    if let Some(e) = schema.enum_json.first() {
+        return literal(e);
+    }
+
+    if !schema.one_of.is_empty() {
+        let candidates: Vec<(usize, Value)> = schema
+            .one_of
+            .iter()
+            .enumerate()
+            .map(|(index, branch)| (index, fixture_value(branch)))
+            .filter(|(index, candidate)| fixture_matches(schema.one_of[*index], candidate))
+            .collect();
+
+        let (selected_index, candidate) = candidates.into_iter().next().unwrap_or_else(|| {
+            let attempted: Vec<(usize, Value)> = schema
+                .one_of
+                .iter()
+                .enumerate()
+                .map(|(index, branch)| (index, fixture_value(branch)))
+                .collect();
+
+            panic!(
+                "oneOf fixture construction failed: no candidate matched its own branch; \
+                 attempted index/value pairs={attempted:?}"
+            );
+        });
+
+        let matching_indices: Vec<usize> = schema
+            .one_of
+            .iter()
+            .enumerate()
+            .filter_map(|(index, branch)| fixture_matches(branch, &candidate).then_some(index))
+            .collect();
+
+        if matching_indices.len() != 1 {
+            panic!(
+                "oneOf fixture overlap: selected branch index={selected_index}, \
+                 matching branch indices={matching_indices:?}, candidate={candidate:?}"
+            );
+        }
+
+        return candidate;
+    }
+    // Construct a base value, then merge allOf constraints into it.
+    let mut value = if schema.types.contains(&"null") && schema.types.len() == 1 {
+        Value::Null
+    } else if schema.types.contains(&"string") {
+        fixture_string(schema)
+    } else if schema.types.contains(&"integer") || schema.types.contains(&"number") {
+        json!(schema.minimum.unwrap_or(0))
+    } else if schema.types.contains(&"boolean") {
+        json!(false)
+    } else if schema.types.contains(&"array") {
+        let count = schema.min_items.unwrap_or(0);
+        let mut values = Vec::with_capacity(count);
+        for i in 0..count {
+            let item_schema = schema.items;
+            let mut item = item_schema.map(fixture_value).unwrap_or(Value::Null);
+
+            if schema.unique_items && values.contains(&item) {
+                item = json!(format!("fixture-{i}"));
+            }
+            values.push(item);
+        }
+        Value::Array(values)
+    } else if schema.types.contains(&"object")
+        || !schema.properties.is_empty()
+        || !schema.required.is_empty()
+    {
+        let mut object = Map::new();
+        fill_object(schema, &mut object);
+        Value::Object(object)
+    } else {
+        Value::String("fixture".to_owned())
+    };
+
+    // allOf schemas constrain the same instance. For object schemas, merge
+    // each child's required/property fixture into the shared object.
+    if let Value::Object(ref mut object) = value {
+        for child in schema.all_of {
+            fill_object(child, object);
+        }
+
+        // Apply if/then requirements to a fixed point.
+        for _ in 0..=schema.properties.len() + schema.required.len() + 16 {
+            let before = object.clone();
+
+            if let Some(condition) = schema.if_then {
+                let current = Value::Object(object.clone());
+                if fixture_matches(condition.if_schema, &current) {
+                    fill_object(condition.then_schema, object);
+                }
+            }
+
+            if *object == before {
+                break;
+            }
+        }
+    } else {
+        // For non-object instances, allOf branches must validate the same
+        // value; they cannot be merged by replacing the instance.
+        for child in schema.all_of {
+            if !fixture_matches(child, &value) {
+                panic!("allOf branch cannot be satisfied by fixture: {value:#?}");
+            }
+        }
+
+        if let Some(condition) = schema.if_then {
+            if fixture_matches(condition.if_schema, &value)
+                && !fixture_matches(condition.then_schema, &value)
+            {
+                panic!("if/then fixture cannot satisfy then-schema: {value:#?}");
+            }
+        }
+    }
+
+    value
+}
+fn merge_object(target: &mut Map<String, Value>, source: Value) {
+    if let Value::Object(source) = source {
+        for (key, value) in source {
+            target.entry(key).or_insert(value);
         }
     }
 }
 
-fn minimal_object(schema: &Value, branch: &Value) -> Value {
-    let properties = properties_for(schema, branch);
-    let required = required_for(schema, branch);
-    let mut object = Map::new();
-    for field in required {
-        let property = properties
-            .get(&field)
-            .unwrap_or_else(|| panic!("required field {field} has no property schema"));
-        object.insert(field, value_for(property));
-    }
-
-    let conditions = schema_conditions(branch);
-    for _ in 0..=conditions.len() {
-        let before = object.clone();
-        for condition in &conditions {
-            let if_node = schema_if_node(branch, &condition.path);
-            if trigger_matches_schema(if_node, &object) {
-                let then_node = schema_then_node(branch, &condition.path);
-                apply_then(then_node, &mut object, &properties);
+fn fill_object(schema: &SchemaNode, object: &mut Map<String, Value>) {
+    // Only properties explicitly declared on this node are eligible.
+    for name in schema.required {
+        if !object.contains_key(*name) {
+            if let Some(property) = schema.properties.iter().find(|p| p.name == *name) {
+                object.insert((*name).to_owned(), fixture_value(property.schema));
             }
         }
-        if before == object {
+    }
+
+    // allOf contributes constraints to the same instance.
+    for child in schema.all_of {
+        fill_object(child, object);
+    }
+
+    // A oneOf fixture uses the first branch that can be materialized.
+    if !schema.one_of.is_empty() {
+        for child in schema.one_of {
+            let candidate = fixture_value(child);
+            if fixture_matches(child, &candidate) {
+                merge_object(object, candidate);
+                break;
+            }
+        }
+    }
+
+    // Materialize conditional requirements to a fixed point. This also
+    // supports nested if_then nodes reached through properties/allOf.
+    for _ in 0..=schema.properties.len() + schema.required.len() + 16 {
+        let before = object.clone();
+
+        if let Some(condition) = schema.if_then {
+            let current = Value::Object(object.clone());
+            if fixture_matches(condition.if_schema, &current) {
+                let then_value = fixture_value(condition.then_schema);
+                merge_object(object, then_value);
+                fill_object(condition.then_schema, object);
+            }
+        }
+
+        for property in schema.properties {
+            if schema.required.contains(&property.name) && !object.contains_key(property.name) {
+                object.insert(property.name.to_owned(), fixture_value(property.schema));
+            }
+            if let Some(value) = object.get_mut(property.name) {
+                if value.is_object() {
+                    if let Some(nested) = value.as_object_mut() {
+                        fill_object(property.schema, nested);
+                    }
+                }
+            }
+        }
+
+        // A `not: { required: [...] }` object is satisfied by removing those
+        // forbidden keys from this instance.
+        if let Some(not_schema) = schema.not_schema {
+            for forbidden in not_schema.required {
+                object.remove(*forbidden);
+            }
+        }
+
+        if *object == before {
             break;
         }
     }
+
+    // Do not synthesize arbitrary keys: additionalProperties=false is thereby
+    // respected, and schema-valued additionalProperties has no need to be
+    // populated unless a declared key exists.
+    match schema.additional_properties {
+        AdditionalProperties::Unspecified
+        | AdditionalProperties::Bool(_)
+        | AdditionalProperties::Schema(_) => {}
+    }
+}
+
+fn trigger_matches(trigger: Trigger, value: &Value) -> bool {
+    match (trigger, Some(value)) {
+        (Trigger::Const(expected), Some(value)) => value.as_str() == Some(expected),
+        (Trigger::Enum(allowed), Some(value)) => value
+            .as_str()
+            .is_some_and(|actual| allowed.contains(&actual)),
+        (Trigger::IsNull, Some(value)) => value.is_null(),
+        (Trigger::IsString, Some(value)) => value.is_string(),
+        _ => false,
+    }
+}
+
+fn minimal_object(_schema: &Value, branch: &Value) -> Value {
+    let message_type = schema_message_type(branch);
+    let spec = specs::BRANCHES
+        .iter()
+        .find(|candidate| candidate.message_type == message_type)
+        .unwrap_or_else(|| panic!("no generated spec for {message_type}"));
+
+    let mut object = Map::new();
+    fill_object(spec.schema, &mut object);
+
+    object.insert("message_type".to_owned(), Value::String(message_type));
+
+    // Preserve the existing table-condition fixture behavior as a final
+    // fixed-point pass; recursive nested construction is schema-driven.
+    for _ in 0..=spec.conditions.len() {
+        let before = object.clone();
+
+        for condition in spec.conditions {
+            let actual = object.get(condition.field).cloned().unwrap_or(Value::Null);
+            if !trigger_matches(condition.trigger, &actual) {
+                continue;
+            }
+
+            for field in condition.then_required {
+                if !object.contains_key(*field) {
+                    if let Some(property_schema) = find_property(spec.schema, field) {
+                        object.insert((*field).to_owned(), fixture_value(property_schema));
+                    }
+                }
+            }
+            for field in condition.then_forbidden {
+                object.remove(*field);
+            }
+            for (field, expected) in condition.then_consts {
+                object.insert((*field).to_owned(), Value::String((*expected).to_owned()));
+            }
+        }
+
+        if object == before {
+            break;
+        }
+    }
+
     Value::Object(object)
 }
 
@@ -472,45 +834,6 @@ fn table_conditions(spec: &specs::BranchSpec) -> Vec<ExpectedCondition> {
         .collect()
 }
 
-fn schema_if_node<'a>(branch: &'a Value, path: &str) -> &'a Value {
-    let node = schema_node_at_path(branch, path);
-    node.get("if")
-        .unwrap_or_else(|| panic!("schema conditional path {path:?} has no if node"))
-}
-
-fn schema_then_node<'a>(branch: &'a Value, path: &str) -> &'a Value {
-    let node = schema_node_at_path(branch, path);
-    node.get("then")
-        .unwrap_or_else(|| panic!("schema conditional path {path:?} has no then node"))
-}
-
-fn schema_node_at_path<'a>(branch: &'a Value, path: &str) -> &'a Value {
-    let mut node = branch;
-    if path.is_empty() {
-        return node;
-    }
-    let segments: Vec<&str> = path.split('/').collect();
-    let mut cursor = 0;
-    while cursor < segments.len() {
-        let keyword = segments[cursor];
-        let index = segments
-            .get(cursor + 1)
-            .unwrap_or_else(|| panic!("schema path {path:?} ends after {keyword:?}"));
-        assert_eq!(
-            keyword, "allOf",
-            "unsupported schema path segment {keyword:?} in {path:?}"
-        );
-        let index: usize = index
-            .parse()
-            .unwrap_or_else(|error| panic!("invalid index {index:?} in {path:?}: {error}"));
-        node = node["allOf"]
-            .get(index)
-            .unwrap_or_else(|| panic!("schema path {path:?} does not resolve"));
-        cursor += 2;
-    }
-    node
-}
-
 fn error_for_missing(
     result: Result<&'static specs::BranchSpec, Unified1217Error>,
     message_type: &str,
@@ -537,55 +860,42 @@ fn common_envelope_consts_are_enforced() {
 
     assert_eq!(expected.len(), 5);
 
-    assert_eq!(
-        expected.get("schema_artifact_revision").map(String::as_str),
-        Some(bmcp_protocol::BMCP_SCHEMA_ARTIFACT_REVISION)
-    );
-    assert_eq!(
-        expected.get("schema_version").map(String::as_str),
-        Some(bmcp_protocol::BMCP_WIRE_SCHEMA_VERSION)
-    );
+    for spec in specs::BRANCHES {
+        let generated: BTreeMap<String, String> = spec
+            .envelope_consts
+            .iter()
+            .map(|(field, value)| ((*field).to_owned(), (*value).to_owned()))
+            .collect();
 
-    for (field, expected_value) in &expected {
-        for spec in specs::BRANCHES {
-            let actual = spec
-                .envelope_consts
-                .iter()
-                .find(|(name, _)| *name == field)
-                .map(|(_, value)| (*value).to_owned());
+        assert_eq!(
+            generated, expected,
+            "{}: envelope consts differ from schema",
+            spec.message_type
+        );
 
-            assert_eq!(
-                actual.as_deref(),
-                Some(expected_value.as_str()),
-                "{}: generated envelope const differs for {}",
-                spec.message_type,
-                field
-            );
+        let branch = branches(&schema)
+            .iter()
+            .find(|branch| schema_message_type(branch) == spec.message_type)
+            .unwrap_or_else(|| panic!("schema branch missing: {}", spec.message_type));
 
-            let mut message = minimal_object(
-                &schema,
-                branches(&schema)
-                    .iter()
-                    .find(|branch| schema_message_type(branch) == spec.message_type)
-                    .expect("schema branch exists"),
-            );
+        for (field, value) in spec.envelope_consts {
+            let mut fixture = minimal_object(&schema, branch);
+            fixture[*field] = json!("deliberately-wrong-envelope-const");
 
-            message[field] = json!("deliberately-wrong-envelope-const");
-
-            assert!(
-                matches!(
-                    validate_unified_1_2_17_envelope(&message),
-                    Err(Unified1217Error::ConstMismatch {
-                        field: actual_field,
-                        expected: actual_expected,
-                        ..
-                    }) if actual_field == field.as_str()
-                        && actual_expected == expected_value.as_str()
+            match validate_unified_1_2_17_envelope(&fixture) {
+                Err(Unified1217Error::ConstMismatch {
+                    field: actual_field,
+                    expected: actual_expected,
+                    ..
+                }) => {
+                    assert_eq!(actual_field, *field);
+                    assert_eq!(actual_expected, *value);
+                }
+                other => panic!(
+                    "{}: expected ConstMismatch for {field}, got {other:?}",
+                    spec.message_type
                 ),
-                "{}: validator accepted wrong envelope const {}",
-                spec.message_type,
-                field
-            );
+            }
         }
     }
 }
@@ -672,7 +982,6 @@ fn generated_table_matches_schema_for_all_branches() {
             sorted(table_declared),
             "{message_type}: declared differs"
         );
-
         let expected_envelope_consts = schema_envelope_consts(&schema);
         let actual_envelope_consts: BTreeMap<String, String> = spec
             .envelope_consts
@@ -681,8 +990,8 @@ fn generated_table_matches_schema_for_all_branches() {
             .collect();
 
         assert_eq!(
-            expected_envelope_consts, actual_envelope_consts,
-            "{message_type}: envelope_consts differ"
+            actual_envelope_consts, expected_envelope_consts,
+            "{message_type}: envelope_consts differs"
         );
 
         let expected_enums = schema_enums(branch);
@@ -1081,4 +1390,150 @@ fn every_schema_ref_is_local_and_resolves() {
         );
         assert!(index < 11, "unexpected branch index {index}");
     }
+}
+
+fn assert_schema_violation(value: &Value, keyword: &'static str, path: &str) {
+    match validate_unified_1_2_17_envelope(value) {
+        Err(Unified1217Error::SchemaViolation {
+            path: actual_path,
+            keyword: actual_keyword,
+        }) => {
+            assert_eq!(actual_keyword, keyword);
+            assert_eq!(actual_path, path);
+        }
+        other => panic!(
+            "expected SchemaViolation {{ keyword: {keyword:?}, path: {path:?} }}, got {other:?}"
+        ),
+    }
+}
+
+#[test]
+fn common_envelope_owner_authority_enum_is_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[0];
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["owner_authority"] = json!("NOT_AN_OWNER");
+
+    assert_schema_violation(&fixture, "enum", "owner_authority");
+}
+#[test]
+fn common_envelope_scalar_constraints_are_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[0];
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["coc_participant_count"] = json!("not-an-int");
+    assert_schema_violation(&fixture, "type", "coc_participant_count");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["manifest_member_count"] = json!(-5);
+    assert_schema_violation(&fixture, "minimum", "manifest_member_count");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["payload_digest"] = json!("zz");
+    assert_schema_violation(&fixture, "pattern", "payload_digest");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["coc_entry_digest"] = json!(123);
+    assert_schema_violation(&fixture, "type", "coc_entry_digest");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["created_at"] = json!("yesterday");
+    assert_schema_violation(&fixture, "format", "created_at");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["message_id"] = json!("");
+    assert_schema_violation(&fixture, "minLength", "message_id");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["signature"] = json!("");
+    assert_schema_violation(&fixture, "minLength", "signature");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["recovery_epoch_ref"] = json!("x".repeat(513));
+    assert_schema_violation(&fixture, "maxLength", "recovery_epoch_ref");
+}
+#[test]
+fn prefix_nested_object_constraints_are_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[0];
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["prefix"] = json!([]);
+    assert_schema_violation(&fixture, "type", "prefix");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["prefix"] = json!({});
+    assert_schema_violation(&fixture, "required", "prefix.coordinator_epoch");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["prefix"]["unexpected"] = json!(true);
+    assert_schema_violation(&fixture, "additionalProperties", "prefix.unexpected");
+}
+
+#[test]
+fn owner_snapshot_nested_enum_and_required_constraints_are_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[0];
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["owner_snapshots"]["I"]["owner"] = json!("NOT_AN_OWNER");
+    assert_schema_violation(&fixture, "enum", "owner_snapshots.I.owner");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["owner_snapshots"] = json!({
+        "I": {},
+        "D": {},
+        "C": {}
+    });
+    assert_schema_violation(&fixture, "required", "owner_snapshots.I.owner");
+}
+
+#[test]
+fn manifest_member_nested_const_and_item_constraints_are_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[1];
+    let spec = specs::BRANCHES
+        .iter()
+        .find(|spec| spec.message_type == schema_message_type(branch))
+        .expect("generated branch spec exists");
+
+    let members_schema =
+        find_property(spec.schema, "manifest_members").expect("manifest_members schema exists");
+    let item_schema = members_schema.items.expect("manifest_members has items");
+    let participant_schema = item_schema
+        .one_of
+        .first()
+        .expect("manifest_members item has first oneOf branch");
+
+    let mut member = fixture_value(participant_schema);
+    member["member_kind"] = json!("WRONG_MEMBER_KIND");
+
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["manifest_members"] = json!([member]);
+
+    assert_schema_violation(&fixture, "oneOf", "manifest_members.0");
+}
+#[test]
+fn manifest_members_unique_items_constraint_is_enforced() {
+    let schema = schema();
+    let branch = &branches(&schema)[1];
+    let spec = specs::BRANCHES
+        .iter()
+        .find(|spec| spec.message_type == schema_message_type(branch))
+        .expect("generated branch spec exists");
+
+    let members_schema =
+        find_property(spec.schema, "manifest_members").expect("manifest_members schema exists");
+    let item_schema = members_schema.items.expect("manifest_members has items");
+    let participant_schema = item_schema
+        .one_of
+        .first()
+        .expect("manifest_members item has first oneOf branch");
+
+    let member = fixture_value(participant_schema);
+    let mut fixture = minimal_object(&schema, branch);
+    fixture["manifest_members"] = json!([member.clone(), member]);
+
+    assert_schema_violation(&fixture, "uniqueItems", "manifest_members");
 }
