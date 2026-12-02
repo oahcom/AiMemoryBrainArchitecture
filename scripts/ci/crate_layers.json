@@ -140,7 +140,8 @@
       { "from": "memory-storage-sqlite", "to": "memory-storage" },
       { "from": "memory-store", "to": "memory-domain" },
       { "from": "memory-store", "to": "memory-event-store" },
-      { "from": "memory-store", "to": "memory-storage" }
+      { "from": "memory-store", "to": "memory-storage" },
+      { "from": "memory-store", "to": "memory-authorization" }
     ],
     "declared_optional_edges": [
       { "from": "memory-compiler", "to": "memory-event-store" },
@@ -153,6 +154,7 @@
       { "from": "brain-bench", "to": "memory-storage-sqlite" },
       { "from": "brain-bench", "to": "memory-store" },
       { "from": "brain-cli", "to": "bmcp-server" },
+      { "from": "memory-compiler", "to": "memory-compiler" },
       { "from": "memory-compiler", "to": "memory-storage-sqlite" },
       { "from": "memory-context", "to": "memory-event-store-sqlite" },
       { "from": "memory-context", "to": "memory-storage" },
@@ -169,10 +171,9 @@
         "to": "memory-event-store-sqlite",
         "rule_id": "DEP-ADAPTER-01",
         "feature_sets": [
-          "default",
           "all-features"
         ],
-        "reason": "Existing optional dependency retained as the sole ratcheted architecture violation."
+        "reason": "Existing optional dependency retained as the sole ratcheted architecture violation; the default feature set no longer activates this optional adapter."
       }
     ]
   }

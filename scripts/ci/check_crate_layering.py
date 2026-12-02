@@ -330,14 +330,14 @@ def self_test(config: dict[str, Any]) -> int:
         raise CheckError("self-test failed: cyclic graph was not detected")
 
     dev_baseline = baseline_pairs(config["baseline"]["dev_edges"])
-    if len(dev_baseline) != 15 or not any(source == "brain-bench" for source, _ in dev_baseline):
-        raise CheckError("self-test failed: DEV_AUDIT baseline must cover all 15 workspace dev edges")
+    if len(dev_baseline) != 16 or not any(source == "brain-bench" for source, _ in dev_baseline):
+        raise CheckError("self-test failed: DEV_AUDIT baseline must cover all 16 workspace dev edges")
 
     print(
         "SELF_TEST PASS (85 forbidden pairs; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-01; "
-        "cycle detection; 15-edge workspace DEV_AUDIT baseline)"
+        "cycle detection; 16-edge workspace DEV_AUDIT baseline)"
     )
     return 0
 
