@@ -1,3 +1,55 @@
+---
+document_metadata:
+  domain: memory-context
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: content-hash
+        value: "5e4f3a3934209a882681cd258a159c8a426f48ec0683d45f396aba9019c12cf7"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "G-owned Memory Context architecture, including Context identity, scope, lifecycle, versioning, persistence, visibility and cross-module contracts"
+    canonical_scope_id: "memory-context/context-architecture"
+    canonical_scope_keywords:
+      - memory-context
+      - context-architecture
+      - context-versioning
+      - applied-context
+      - persistence
+      - cross-module-contracts
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+  steward: "Architecture Governance"
+---
+
 # Memory Context Architecture
 
 **Status:** DECIDED boundaries; CANDIDATE internal model; OPEN cross-module wire details  
