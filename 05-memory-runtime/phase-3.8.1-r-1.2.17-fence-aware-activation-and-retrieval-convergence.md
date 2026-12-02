@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "This file is a normative amendment against BMCP 1.2.17, with no Owner approval and no verified implementation."
+      last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
     usage_status: "Active"
     modification_status: "Modified"
   authority:
