@@ -288,8 +288,8 @@ mod tests {
                     scopes: BTreeSet::from(["memory:read".to_owned()]),
                     permission_epoch: PermissionEpoch::new(7),
                 },
-                fence: ForgetFenceCursor(20),
-                commit: CanonicalCommitCursor(100),
+                fence: ForgetFenceCursor::new(20),
+                commit: CanonicalCommitCursor::new(100),
                 generation: VerifiedIndexGeneration(3),
             }
         }

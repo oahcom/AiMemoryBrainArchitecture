@@ -2202,7 +2202,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
     let gate = ActivationGateContext {
         required_scopes,
         required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
-        required_commit_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
+        required_commit_cursor: CanonicalCommitCursor::new(authority.required_commit_cursor),
         commit_cursor_authority: if authority.authority_verified
             && authority.commit_log_max_sequence == 0
             && authority.required_commit_cursor == 0
@@ -2212,12 +2212,12 @@ fn gate_candidates_with_activation_policy_and_cursors(
             CommitCursorAuthority::KnownEmptyInitialStore
         } else if candidate_commit_cursors.is_some() && authority.commit_log_max_sequence > 0 {
             CommitCursorAuthority::RequireCommittedWithinSnapshot {
-                snapshot_cursor: CanonicalCommitCursor(authority.commit_log_max_sequence),
+                snapshot_cursor: CanonicalCommitCursor::new(authority.commit_log_max_sequence),
             }
         } else {
             CommitCursorAuthority::RequirePositive
         },
-        active_forget_fence_cursor: ForgetFenceCursor(authority.active_forget_fence_cursor),
+        active_forget_fence_cursor: ForgetFenceCursor::new(authority.active_forget_fence_cursor),
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
         verified_index_has_gap,
         authority_verified: authority.authority_verified,
@@ -2305,13 +2305,15 @@ fn gate_candidates_with_activation_policy_and_cursors(
                 // Production collection supplies the exact commit-log sequence.
                 // Existing direct adapter tests omit it and exercise fail-closed
                 // behavior with an unknown zero cursor.
-                canonical_cursor: CanonicalCommitCursor(
+                canonical_cursor: CanonicalCommitCursor::new(
                     candidate_commit_cursors.map_or(0, |cursors| cursors[index]),
                 ),
                 // Fence proof is synthesized from the batch-wide authoritative
                 // fence cursor so that require_candidate_fence_proof can stay
                 // mandatory; per-candidate historical fence cursors remain OPEN.
-                forget_fence_cursor: Some(ForgetFenceCursor(authority.active_forget_fence_cursor)),
+                forget_fence_cursor: Some(ForgetFenceCursor::new(
+                    authority.active_forget_fence_cursor,
+                )),
                 permission_epoch: PermissionEpoch::new(0),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
@@ -2373,7 +2375,7 @@ fn persist_activation_audit(
             "conflict_warning": record.conflict_warning,
             "estimated_tokens": record.estimated_tokens,
             "permission_epoch": record.permission_epoch.value(),
-            "forget_fence_cursor": record.forget_fence_cursor.map(|cursor| cursor.0),
+            "forget_fence_cursor": record.forget_fence_cursor.map(|cursor| cursor.value()),
             "evaluated_at_unix_secs": record.evaluated_at_unix_secs,
         });
 
@@ -2490,8 +2492,8 @@ mod tests {
             memory_id: candidate.memory_id.as_str().to_owned(),
             version_id: candidate.memory_version_id.as_str().to_owned(),
             scope_id: scope_id.clone(),
-            canonical_cursor: CanonicalCommitCursor(commit_cursor),
-            forget_fence_cursor: Some(ForgetFenceCursor(20)),
+            canonical_cursor: CanonicalCommitCursor::new(commit_cursor),
+            forget_fence_cursor: Some(ForgetFenceCursor::new(20)),
             permission_epoch: PermissionEpoch::new(0),
             conflict_set_id: None,
             evaluated_at_unix_secs: now,
@@ -2540,9 +2542,9 @@ mod tests {
         let gate = ActivationGateContext {
             required_scopes: BTreeSet::from([scope_id]),
             required_permission_epoch: PermissionEpoch::new(0),
-            required_commit_cursor: CanonicalCommitCursor(commit_cursor),
+            required_commit_cursor: CanonicalCommitCursor::new(commit_cursor),
             commit_cursor_authority: CommitCursorAuthority::RequirePositive,
-            active_forget_fence_cursor: ForgetFenceCursor(20),
+            active_forget_fence_cursor: ForgetFenceCursor::new(20),
             fenced_memory_ids: BTreeSet::new(),
             verified_index_has_gap: false,
             authority_verified: true,

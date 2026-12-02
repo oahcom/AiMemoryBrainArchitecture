@@ -1,0 +1,222 @@
+work_item_id: AID-2026-831
+title: "Single L0 type identity, one IndexWatermark owner, and the single auditable watermark conversion (RT-05/RT-07)"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The five L0 value objects (PermissionEpoch, ForgetFenceCursor,
+  CanonicalCommitCursor, LifecycleEventCursor, CanonicalFenceTargetKind) existed
+  twice: once in memory-domain and once in the crate that historically owned
+  them. Two definitions of the same name are two distinct Rust types, so a value
+  minted on one side could never be compared, converted or substituted on the
+  other; the only re-export in the workspace pointed at the non-domain copy.
+  IndexWatermark had the same problem in a worse shape: zero definition in
+  memory-storage, two incompatible copies in memory-runtime and
+  memory-storage-sqlite, and no conversion to DerivedIndexWatermark at all.
+  Collapsing them is a compile-time identity change across four crates plus two
+  SQLite adapters, which is why the negative cases are executed compilations
+  rather than prose.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c7779b2a82e94862b0144b18fae1161ddb02fe95"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-831/prompt-v1.md"
+prompt_sha256: "1acde2f2f52ebe02dc88073c594d35dd0d83790db163ad9a37449ce52aa98e36"
+prompt_file_blob_sha: "420c1ca1ce21d30e99d5d4245a10b9e75961d932"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Give the four L0 cursor/epoch domains and CanonicalFenceTargetKind exactly one
+    definition (memory-domain), give IndexWatermark exactly one definition
+    (memory-storage), and give IndexWatermark -> DerivedIndexWatermark exactly one
+    pure conversion that preserves gaps and never fabricates a generation.
+  in_scope:
+    - "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/src/verified_read.rs"
+    - "crates/memory-runtime/src/evidence_verify.rs"
+    - "crates/memory-runtime/src/index_healing.rs"
+    - "crates/memory-runtime/src/activation_policy.rs"
+    - "crates/memory-runtime/tests/"
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-storage/src/watermark.rs"
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs"
+    - "crates/memory-storage-sqlite/tests/uow_atomicity.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/brain-cli/src/main.rs"
+    - "scripts/ci/rt_gates.json"
+    - "scripts/ci/crate_layers.json"
+    - "14-ai-development/work-items/AID-2026-831/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/memory-compiler/ (owned by a separate lane)"
+    - The other 18 RT gate registrations.
+    - Any merge, force push, or history rewrite of main.
+  contract:
+    l0_definition_count: "one per type, in memory-domain"
+    index_watermark_owner: "memory-storage"
+    conversion_count: "impl From<IndexWatermark> for DerivedIndexWatermark == 1"
+    gap_handling: "has_gap is carried over unchanged"
+    unknown_generation: "None, never VerifiedIndexGeneration(0)"
+    imbalanced_partition: "verified_generation becomes unknown; no max() merge"
+    memory_domain_dependencies: "unchanged (serde only)"
+    memory_runtime_storage_edge: >-
+      declared normal edge memory-runtime -> memory-storage (L4 -> L1), restored
+      in Cargo.toml and registered in crate_layers.json baseline because
+      memory-storage is the single IndexWatermark owner
+
+evidence:
+  - type: test
+    description: >-
+      cargo test -p memory-domain: 6 tests in rt_05_cursor_epoch_isolation pass.
+      Six unordered pairs of the four domains are each compiled by rustc and must
+      fail for equality, ordering, addition and From; four Default constructions
+      and six max/min syntheses must fail; two index-generation assignments must
+      fail. A positive control compiles a valid snippet and rejects a broken one,
+      so a green run cannot mean "rustc never ran".
+    path: crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      cargo test -p memory-runtime: 5 tests in rt_05_replay_rejection pass.
+      Tenant-B commit evidence against tenant-A authorization fails with
+      TenantMismatch, principal replay with PrincipalMismatch, scope replay with
+      ScopeMismatch, and identical fence/commit/epoch cursors with a different
+      scope still fail rather than short-circuiting on the cursor hit.
+    path: crates/memory-runtime/tests/rt_05_replay_rejection.rs
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      cargo test -p memory-runtime: 6 tests in rt_07_watermark_conversion pass.
+      The conversion is deterministic, preserves has_gap, leaves an unreported
+      fence/epoch and a zero generation unknown, refuses to max-merge an
+      imbalanced applied_through/applied_fence_cursor, and the workspace contains
+      exactly one definition of the impl.
+    path: crates/memory-runtime/tests/rt_07_watermark_conversion.rs
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      python -X utf8 scripts/ci/check_crate_layering.py: RESULT PASS,
+      BASELINE_DEV_EDGES 14 = CURRENT_DEV_EDGES 14, 0 unexpected, 0 removed, no
+      cycles. memory-domain declares no new dependency.
+    path: scripts/ci/check_crate_layering.py
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      python -X utf8 scripts/ci/check_rt_gates.py: PASS, 20 gates, RT-05 now
+      points at crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs and
+      RT-07 at crates/memory-runtime/tests/rt_07_watermark_conversion.rs.
+    path: scripts/ci/check_rt_gates.py
+    verification_status: VERIFIED
+  - type: bootstrap-claim
+    description: >-
+      claim_work_item.py --id AID-2026-831 --pull-request <PR> is deferred: the
+      GitHub REST core quota was 0/5000 at authoring time, so the create-only
+      claim ref is created after the quota reset.
+    verification_status: PENDING
+  - type: prompt-integrity
+    description: >-
+      prompt-v1.md SHA-256 and Git blob SHA recorded in the manifest above.
+    path: 14-ai-development/work-items/AID-2026-831/prompt-v1.md
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/memory-storage/src/watermark.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/src/verified_read.rs"
+    relationship: implementation
+  - path: "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs"
+    relationship: evidence
+  - path: "crates/memory-runtime/tests/rt_05_replay_rejection.rs"
+    relationship: evidence
+  - path: "crates/memory-runtime/tests/rt_07_watermark_conversion.rs"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-831/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-831/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-831/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-831/prompt-v1.md"
+    executed_prompt_sha256: "1acde2f2f52ebe02dc88073c594d35dd0d83790db163ad9a37449ce52aa98e36"
+    executed_prompt_bytes: 7886
+    executed_prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator mechanical application and local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The five L0 value objects now have one definition each, in memory-domain;
+    memory-authorization, memory-runtime and both SQLite adapters re-export or
+    import the domain types. IndexWatermark has one definition, in memory-storage,
+    with unreported dimensions modelled as None instead of a zero cursor. The
+    single From<IndexWatermark> for DerivedIndexWatermark conversion fails closed:
+    gaps survive, unknown generations stay unknown, and an imbalanced partition
+    does not get max-merged. DerivedIndexWatermark itself gained Option fields so
+    "unknown" is representable and verification rejects it with
+    PartitionFenceUnknown / PartitionGenerationMismatch instead of trusting a
+    fabricated zero.
+  files_changed:
+    - "crates/memory-storage/src/watermark.rs"
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/src/verified_read.rs"
+    - "crates/memory-runtime/src/evidence_verify.rs"
+    - "crates/memory-runtime/src/index_healing.rs"
+    - "crates/memory-runtime/src/activation_policy.rs"
+    - "crates/memory-runtime/tests/activation_policy_contract.rs"
+    - "crates/memory-runtime/tests/retrieval_suppression.rs"
+    - "crates/memory-runtime/tests/verified_read_context.rs"
+    - "crates/memory-runtime/tests/rt_05_replay_rejection.rs"
+    - "crates/memory-runtime/tests/rt_07_watermark_conversion.rs"
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs"
+    - "crates/memory-storage-sqlite/tests/uow_atomicity.rs"
+    - "crates/memory-event-store-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs"
+    - "crates/brain-cli/src/main.rs"
+    - "scripts/ci/rt_gates.json"
+    - "scripts/ci/crate_layers.json"
+    - "14-ai-development/work-items/AID-2026-831/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-831/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-831/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: cargo test -p memory-domain (incl. 6 rt_05_cursor_epoch_isolation tests)"
+    - "PASS: cargo test -p memory-runtime (incl. 5 rt_05_replay_rejection and 6 rt_07_watermark_conversion tests)"
+    - "PASS: cargo test -p memory-storage"
+    - "PASS: cargo test -p memory-storage-sqlite"
+    - "PASS: cargo build --workspace"
+    - "PASS: cargo clippy --workspace --all-targets -- -D warnings"
+    - "PASS: cargo fmt --all -- --check"
+    - "PASS: python -X utf8 scripts/ci/check_crate_layering.py"
+    - "PASS: python -X utf8 scripts/ci/check_rt_gates.py"
