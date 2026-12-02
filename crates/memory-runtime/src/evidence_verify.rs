@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use memory_authorization::forget_fence::{FenceOperation, ForgetFenceState};
 use memory_authorization::{AuthorizationEvidence, AuthorizationOperation};
-use memory_store::{CommitEvidence, ForgetFenceEvidence};
+use crate::store_evidence::{CommitEvidence, ForgetFenceEvidence};
 
 use crate::{CanonicalCommitCursor, ForgetFenceCursor, ResolvedPrincipal, VerifiedReadAuthority};
 
@@ -180,7 +180,7 @@ mod tests {
         issue_for_test as issue_authorization_for_test, AuthorizationOperation, PermissionEpoch,
     };
     use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-    use memory_store::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
+    use crate::store_evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
 
     use crate::{
         DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,

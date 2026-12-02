@@ -446,3 +446,13 @@ mod verified_suppression_pipeline_tests {
         assert_eq!(emitted, raw);
     }
 }
+pub mod store_evidence;
+
+pub use store_evidence::{
+    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
+};
+
+#[cfg(any(test, feature = "test-fixtures"))]
+pub use store_evidence::{
+    issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state,
+};
