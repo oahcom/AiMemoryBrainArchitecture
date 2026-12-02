@@ -302,3 +302,112 @@ fn e2e_14_duplicate_supersedes_id_and_endpoint_pair_are_rejected() {
         Err(ConflictStoreError::AlreadyExists)
     );
 }
+
+#[test]
+fn e2e_14_corrupted_supersedes_columns_fail_closed_during_cycle_check() {
+    let path = unique_db_path("e2e14-corrupted-columns");
+    let relation = supersedes("edge-a-b", "A", "B");
+
+    {
+        let mut store = SqliteConflictStore::open(&path).unwrap();
+        store.record_supersedes(&relation).unwrap();
+    }
+
+    // Tamper with the denormalized endpoint while preserving relation_json.
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE typed_supersedes
+                 SET successor_id = 'X'
+                 WHERE supersedes_id = ?1",
+                rusqlite::params![relation.supersedes_id().as_str()],
+            )
+            .unwrap();
+    }
+
+    {
+        let mut store = SqliteConflictStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.record_supersedes(&supersedes("edge-b-a", "B", "A")),
+            Err(ConflictStoreError::CorruptedAggregate(_))
+        ));
+
+        // The rejected B -> A edge was not inserted.
+        let count: i64 = Connection::open(&path)
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM typed_supersedes
+                 WHERE predecessor_id = 'B' AND successor_id = 'A'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(count, 0);
+    }
+
+    remove_db_files(&path);
+}
+
+#[test]
+fn e2e_13_two_connections_racing_same_version_allow_only_one_winner() {
+    use std::sync::{Arc, Barrier};
+    use std::thread;
+
+    let path = unique_db_path("e2e13-concurrent-writers");
+    let id = ConflictSetId::new("conflict-set-concurrent").unwrap();
+
+    {
+        let mut store = SqliteConflictStore::open(&path).unwrap();
+        store
+            .create_conflict_set(id.clone(), scope(), time("2026-12-01T09:00:00Z"))
+            .unwrap();
+        assert_eq!(store.conflict_set_version(&id).unwrap(), 1);
+    }
+
+    let barrier = Arc::new(Barrier::new(2));
+
+    let mut first_store = SqliteConflictStore::open(&path).unwrap();
+    let first_id = id.clone();
+    let first_barrier = Arc::clone(&barrier);
+    let first = thread::spawn(move || {
+        first_barrier.wait();
+        first_store.add_conflict_member(
+            &first_id,
+            1,
+            member("fact-rev-concurrent-a", "evidence-concurrent-a"),
+        )
+    });
+
+    let mut second_store = SqliteConflictStore::open(&path).unwrap();
+    let second_id = id.clone();
+    let second_barrier = Arc::clone(&barrier);
+    let second = thread::spawn(move || {
+        second_barrier.wait();
+        second_store.add_conflict_member(
+            &second_id,
+            1,
+            member("fact-rev-concurrent-b", "evidence-concurrent-b"),
+        )
+    });
+
+    let results = [first.join().unwrap(), second.join().unwrap()];
+
+    assert_eq!(results.iter().filter(|result| **result == Ok(2)).count(), 1);
+    assert_eq!(
+        results
+            .iter()
+            .filter(|result| **result == Err(ConflictStoreError::VersionConflict))
+            .count(),
+        1
+    );
+
+    let store = SqliteConflictStore::open(&path).unwrap();
+    assert_eq!(store.conflict_set_version(&id).unwrap(), 2);
+    assert_eq!(store.load_conflict_set(&id).unwrap().members().len(), 1);
+
+    remove_db_files(&path);
+}

@@ -368,16 +368,49 @@ impl SqliteConflictStore {
     fn read_supersession_graph(
         transaction: &Transaction<'_>,
     ) -> Result<HashMap<String, Vec<String>>, ConflictStoreError> {
-        let mut statement =
-            transaction.prepare("SELECT predecessor_id, successor_id FROM typed_supersedes")?;
+        let mut statement = transaction.prepare(
+            "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
+             FROM typed_supersedes",
+        )?;
 
         let mut rows = statement.query([])?;
         let mut adjacency: HashMap<String, Vec<String>> = HashMap::new();
 
         while let Some(row) = rows.next()? {
-            let predecessor: String = row.get(0)?;
-            let successor: String = row.get(1)?;
-            adjacency.entry(predecessor).or_default().push(successor);
+            let col_supersedes_id: String = row.get(0)?;
+            let col_predecessor_id: String = row.get(1)?;
+            let col_successor_id: String = row.get(2)?;
+            let scope_json: String = row.get(3)?;
+            let relation_json: String = row.get(4)?;
+
+            let relation = Self::decode_relation(&relation_json)?;
+
+            let col_scope: ScopeRef = serde_json::from_str(&scope_json).map_err(|error| {
+                ConflictStoreError::CorruptedAggregate(format!(
+                    "ScopeRef JSON deserialization failed: {error}"
+                ))
+            })?;
+
+            col_scope.validate().map_err(|error| {
+                ConflictStoreError::CorruptedAggregate(format!(
+                    "ScopeRef invariant validation failed: {error:?}"
+                ))
+            })?;
+
+            if col_supersedes_id != relation.supersedes_id().as_str()
+                || col_predecessor_id != relation.predecessor().as_str()
+                || col_successor_id != relation.successor().as_str()
+                || col_scope != *relation.scope()
+            {
+                return Err(ConflictStoreError::CorruptedAggregate(
+                    "typed_supersedes denormalized columns do not match relation_json".to_owned(),
+                ));
+            }
+
+            adjacency
+                .entry(relation.predecessor().as_str().to_owned())
+                .or_default()
+                .push(relation.successor().as_str().to_owned());
         }
 
         Ok(adjacency)

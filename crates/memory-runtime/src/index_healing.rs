@@ -42,6 +42,8 @@ pub enum IndexHealingError {
     NoReplicas,
     InvalidPartitionId,
     DuplicatePartition,
+    MissingRequiredPartition,
+    UnexpectedPartition,
     IndexGap,
     CommitLag,
     FenceLag,
@@ -63,24 +65,43 @@ pub enum IndexHealingError {
 /// to `Quarantined`; successful observations alone never clear quarantine.
 /// Recovery requires catch-up, shadow rebuild, verification, and an atomic
 /// generation-incrementing switch.
+///
+/// `expected_partitions` is the complete configured partition inventory.
+/// Every replica observation must contain exactly this set of partition IDs.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IndexHealingController {
     state: IndexHealthState,
     generation: VerifiedIndexGeneration,
+    expected_partitions: BTreeSet<String>,
     authority: Option<IndexAuthoritySnapshot>,
     shadow: Option<ShadowIndexSnapshot>,
     caught_up: bool,
 }
 
 impl IndexHealingController {
-    pub fn new(generation: VerifiedIndexGeneration) -> Self {
-        Self {
+    pub fn new(
+        generation: VerifiedIndexGeneration,
+        expected_partitions: BTreeSet<String>,
+    ) -> Result<Self, IndexHealingError> {
+        if expected_partitions.is_empty() {
+            return Err(IndexHealingError::NoReplicas);
+        }
+
+        if expected_partitions
+            .iter()
+            .any(|partition_id| partition_id.trim().is_empty())
+        {
+            return Err(IndexHealingError::InvalidPartitionId);
+        }
+
+        Ok(Self {
             state: IndexHealthState::Healthy,
             generation,
+            expected_partitions,
             authority: None,
             shadow: None,
             caught_up: false,
-        }
+        })
     }
 
     pub fn state(&self) -> IndexHealthState {
@@ -100,7 +121,8 @@ impl IndexHealingController {
         }
     }
 
-    /// Inspect live replicas against the authoritative commit/fence/epoch.
+    /// Inspect live replicas against the authoritative commit/fence/epoch
+    /// and the controller's complete expected partition inventory.
     ///
     /// Any drift quarantines immediately. A clean observation does not
     /// automatically restore service after quarantine.
@@ -109,7 +131,7 @@ impl IndexHealingController {
         authority: &IndexAuthoritySnapshot,
         replicas: &[IndexReplicaProgress],
     ) -> Result<(), IndexHealingError> {
-        if let Err(error) = validate_replicas(authority, replicas) {
+        if let Err(error) = validate_replicas(&self.expected_partitions, authority, replicas) {
             self.quarantine_with_authority(authority);
             return Err(error);
         }
@@ -147,7 +169,8 @@ impl IndexHealingController {
         Ok(())
     }
 
-    /// Mark catch-up complete only when every replica reaches the authority.
+    /// Mark catch-up complete only when every expected replica reaches the
+    /// authority and the observed inventory exactly matches the expected set.
     pub fn mark_caught_up(
         &mut self,
         replicas: &[IndexReplicaProgress],
@@ -161,7 +184,7 @@ impl IndexHealingController {
             .as_ref()
             .ok_or(IndexHealingError::NotCaughtUp)?;
 
-        if let Err(error) = validate_replicas(authority, replicas) {
+        if let Err(error) = validate_replicas(&self.expected_partitions, authority, replicas) {
             self.quarantine();
             return Err(error);
         }
@@ -186,7 +209,8 @@ impl IndexHealingController {
     /// Record a completed shadow build.
     ///
     /// A shadow containing any currently fenced memory ID is rejected
-    /// immediately and the controller is quarantined.
+    /// immediately and the controller is quarantined. Its replica inventory
+    /// must exactly match the controller's expected partition inventory.
     pub fn record_shadow_index(
         &mut self,
         snapshot: ShadowIndexSnapshot,
@@ -209,7 +233,9 @@ impl IndexHealingController {
             return Err(IndexHealingError::FencedMemoryResurrection);
         }
 
-        if let Err(error) = validate_replicas(authority, &snapshot.replicas) {
+        if let Err(error) =
+            validate_replicas(&self.expected_partitions, authority, &snapshot.replicas)
+        {
             self.quarantine();
             return Err(error);
         }
@@ -242,7 +268,9 @@ impl IndexHealingController {
             return Err(IndexHealingError::FencedMemoryResurrection);
         }
 
-        if let Err(error) = validate_replicas(authority, &shadow.replicas) {
+        if let Err(error) =
+            validate_replicas(&self.expected_partitions, authority, &shadow.replicas)
+        {
             self.quarantine();
             return Err(error);
         }
@@ -253,9 +281,10 @@ impl IndexHealingController {
 
     /// Atomically switch to the verified shadow index.
     ///
-    /// The latest authority is rechecked immediately before the switch.
-    /// Commit/fence lag, epoch mismatch, fenced IDs, or generation overflow
-    /// all prevent the switch. The generation can only increase.
+    /// The latest authority and the complete expected partition inventory are
+    /// rechecked immediately before the switch. Commit/fence lag, epoch
+    /// mismatch, inventory drift, fenced IDs, or generation overflow all
+    /// prevent the switch. The generation can only increase.
     pub fn atomic_switch(
         &mut self,
         latest_authority: &IndexAuthoritySnapshot,
@@ -278,7 +307,11 @@ impl IndexHealingController {
             return Err(IndexHealingError::FencedMemoryResurrection);
         }
 
-        if let Err(error) = validate_replicas(latest_authority, &shadow.replicas) {
+        if let Err(error) = validate_replicas(
+            &self.expected_partitions,
+            latest_authority,
+            &shadow.replicas,
+        ) {
             self.quarantine();
             return Err(error);
         }
@@ -301,6 +334,7 @@ impl IndexHealingController {
 }
 
 fn validate_replicas(
+    expected_partitions: &BTreeSet<String>,
     authority: &IndexAuthoritySnapshot,
     replicas: &[IndexReplicaProgress],
 ) -> Result<(), IndexHealingError> {
@@ -314,21 +348,37 @@ fn validate_replicas(
         if replica.partition_id.trim().is_empty() {
             return Err(IndexHealingError::InvalidPartitionId);
         }
+
         if !seen.insert(replica.partition_id.as_str()) {
             return Err(IndexHealingError::DuplicatePartition);
         }
+
+        if !expected_partitions.contains(&replica.partition_id) {
+            return Err(IndexHealingError::UnexpectedPartition);
+        }
+
         if replica.has_gap {
             return Err(IndexHealingError::IndexGap);
         }
+
         if replica.applied_through.0 < authority.commit_cursor.0 {
             return Err(IndexHealingError::CommitLag);
         }
+
         if replica.applied_fence_cursor.0 < authority.forget_fence_cursor.0 {
             return Err(IndexHealingError::FenceLag);
         }
+
         if replica.permission_epoch != authority.permission_epoch {
             return Err(IndexHealingError::PermissionEpochMismatch);
         }
+    }
+
+    if expected_partitions
+        .iter()
+        .any(|partition_id| !seen.contains(partition_id.as_str()))
+    {
+        return Err(IndexHealingError::MissingRequiredPartition);
     }
 
     Ok(())
@@ -337,6 +387,15 @@ fn validate_replicas(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn expected_partitions() -> BTreeSet<String> {
+        BTreeSet::from(["fts5-primary".to_owned(), "vector-primary".to_owned()])
+    }
+
+    fn controller(generation: u64) -> IndexHealingController {
+        IndexHealingController::new(VerifiedIndexGeneration(generation), expected_partitions())
+            .unwrap()
+    }
 
     fn authority() -> IndexAuthoritySnapshot {
         IndexAuthoritySnapshot {
@@ -380,7 +439,13 @@ mod tests {
     fn reach_shadow_rebuilding(controller: &mut IndexHealingController) {
         let authority = authority();
         controller
-            .detect_drift(&authority, &[replica("fts5-primary", 99, 20, 7, false)])
+            .detect_drift(
+                &authority,
+                &[
+                    replica("fts5-primary", 99, 20, 7, false),
+                    replica("vector-primary", 100, 20, 7, false),
+                ],
+            )
             .unwrap_err();
         assert_eq!(controller.state(), IndexHealthState::Quarantined);
 
@@ -391,9 +456,14 @@ mod tests {
 
     #[test]
     fn e2e18_gap_detection_quarantines_immediately() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(3));
-        let result =
-            controller.detect_drift(&authority(), &[replica("fts5-primary", 100, 20, 7, true)]);
+        let mut controller = controller(3);
+        let result = controller.detect_drift(
+            &authority(),
+            &[
+                replica("fts5-primary", 100, 20, 7, true),
+                replica("vector-primary", 100, 20, 7, false),
+            ],
+        );
 
         assert_eq!(result, Err(IndexHealingError::IndexGap));
         assert_eq!(controller.state(), IndexHealthState::Quarantined);
@@ -417,9 +487,11 @@ mod tests {
         ];
 
         for (bad_replica, expected) in cases {
-            let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+            let mut controller = controller(1);
+            let replicas = vec![bad_replica, replica("vector-primary", 100, 20, 7, false)];
+
             assert_eq!(
-                controller.detect_drift(&authority(), &[bad_replica]),
+                controller.detect_drift(&authority(), &replicas),
                 Err(expected)
             );
             assert_eq!(controller.state(), IndexHealthState::Quarantined);
@@ -428,9 +500,15 @@ mod tests {
 
     #[test]
     fn e2e18_quarantine_rejects_read_service() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+        let mut controller = controller(1);
         controller
-            .detect_drift(&authority(), &[replica("fts5-primary", 99, 20, 7, false)])
+            .detect_drift(
+                &authority(),
+                &[
+                    replica("fts5-primary", 99, 20, 7, false),
+                    replica("vector-primary", 100, 20, 7, false),
+                ],
+            )
             .unwrap_err();
 
         assert_eq!(
@@ -441,14 +519,23 @@ mod tests {
 
     #[test]
     fn e2e18_catch_up_requires_all_authoritative_watermarks() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+        let mut controller = controller(1);
         controller
-            .detect_drift(&authority(), &[replica("fts5-primary", 99, 20, 7, false)])
+            .detect_drift(
+                &authority(),
+                &[
+                    replica("fts5-primary", 99, 20, 7, false),
+                    replica("vector-primary", 100, 20, 7, false),
+                ],
+            )
             .unwrap_err();
         controller.begin_catching_up().unwrap();
 
         assert_eq!(
-            controller.mark_caught_up(&[replica("fts5-primary", 100, 19, 7, false)]),
+            controller.mark_caught_up(&[
+                replica("fts5-primary", 100, 19, 7, false),
+                replica("vector-primary", 100, 20, 7, false),
+            ]),
             Err(IndexHealingError::FenceLag)
         );
         assert_eq!(controller.state(), IndexHealthState::Quarantined);
@@ -456,9 +543,15 @@ mod tests {
 
     #[test]
     fn e2e18_shadow_rebuilding_requires_completed_catch_up() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+        let mut controller = controller(1);
         controller
-            .detect_drift(&authority(), &[replica("fts5-primary", 99, 20, 7, false)])
+            .detect_drift(
+                &authority(),
+                &[
+                    replica("fts5-primary", 99, 20, 7, false),
+                    replica("vector-primary", 100, 20, 7, false),
+                ],
+            )
             .unwrap_err();
         controller.begin_catching_up().unwrap();
 
@@ -474,7 +567,7 @@ mod tests {
 
     #[test]
     fn e2e18_shadow_index_cannot_reintroduce_fenced_memory() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+        let mut controller = controller(1);
         reach_shadow_rebuilding(&mut controller);
 
         let mut resurrecting = clean_shadow();
@@ -489,7 +582,7 @@ mod tests {
 
     #[test]
     fn e2e18_verification_rechecks_fences_and_watermarks() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(1));
+        let mut controller = controller(1);
         reach_shadow_rebuilding(&mut controller);
         controller.record_shadow_index(clean_shadow()).unwrap();
         controller.begin_verifying().unwrap();
@@ -506,7 +599,7 @@ mod tests {
 
     #[test]
     fn e2e18_verified_shadow_switches_atomically_and_generation_only_increases() {
-        let mut controller = IndexHealingController::new(VerifiedIndexGeneration(4));
+        let mut controller = controller(4);
         reach_shadow_rebuilding(&mut controller);
         controller.record_shadow_index(clean_shadow()).unwrap();
         controller.begin_verifying().unwrap();
@@ -518,7 +611,13 @@ mod tests {
         assert_eq!(controller.ensure_readable(), Ok(()));
 
         controller
-            .detect_drift(&authority(), &[replica("fts5-primary", 99, 20, 7, false)])
+            .detect_drift(
+                &authority(),
+                &[
+                    replica("fts5-primary", 99, 20, 7, false),
+                    replica("vector-primary", 100, 20, 7, false),
+                ],
+            )
             .unwrap_err();
         controller.begin_catching_up().unwrap();
         controller.mark_caught_up(&healthy_replicas()).unwrap();
@@ -529,5 +628,73 @@ mod tests {
         let second = controller.atomic_switch(&authority()).unwrap();
         assert_eq!(second, VerifiedIndexGeneration(6));
         assert!(second > first);
+    }
+
+    #[test]
+    fn e2e18_missing_required_partition_quarantines_at_detect_drift() {
+        let mut controller = controller(1);
+        let incomplete_inventory = vec![replica("fts5-primary", 100, 20, 7, false)];
+
+        assert_eq!(
+            controller.detect_drift(&authority(), &incomplete_inventory),
+            Err(IndexHealingError::MissingRequiredPartition)
+        );
+        assert_eq!(controller.state(), IndexHealthState::Quarantined);
+    }
+
+    #[test]
+    fn e2e18_missing_required_partition_rejects_atomic_switch() {
+        let mut controller = controller(1);
+        reach_shadow_rebuilding(&mut controller);
+        controller.record_shadow_index(clean_shadow()).unwrap();
+        controller.begin_verifying().unwrap();
+
+        // Simulate an incomplete shadow inventory discovered at the final
+        // switch boundary, after the earlier shadow validation.
+        controller.shadow = Some(ShadowIndexSnapshot {
+            replicas: vec![replica("fts5-primary", 100, 20, 7, false)],
+            memory_ids: BTreeSet::from(["memory-live".to_owned()]),
+        });
+
+        assert_eq!(
+            controller.atomic_switch(&authority()),
+            Err(IndexHealingError::MissingRequiredPartition)
+        );
+        assert_eq!(controller.state(), IndexHealthState::Quarantined);
+        assert_eq!(controller.generation(), VerifiedIndexGeneration(1));
+    }
+
+    #[test]
+    fn e2e18_unexpected_partition_is_rejected_and_quarantines() {
+        let mut controller = controller(1);
+        let replicas = vec![
+            replica("fts5-primary", 100, 20, 7, false),
+            replica("vector-primary", 100, 20, 7, false),
+            replica("unexpected-primary", 100, 20, 7, false),
+        ];
+
+        assert_eq!(
+            controller.detect_drift(&authority(), &replicas),
+            Err(IndexHealingError::UnexpectedPartition)
+        );
+        assert_eq!(controller.state(), IndexHealthState::Quarantined);
+    }
+
+    #[test]
+    fn e2e18_empty_expected_partition_inventory_is_rejected() {
+        assert_eq!(
+            IndexHealingController::new(VerifiedIndexGeneration(1), BTreeSet::new()),
+            Err(IndexHealingError::NoReplicas)
+        );
+    }
+
+    #[test]
+    fn e2e18_blank_expected_partition_id_is_rejected() {
+        let expected = BTreeSet::from(["fts5-primary".to_owned(), " ".to_owned()]);
+
+        assert_eq!(
+            IndexHealingController::new(VerifiedIndexGeneration(1), expected),
+            Err(IndexHealingError::InvalidPartitionId)
+        );
     }
 }
