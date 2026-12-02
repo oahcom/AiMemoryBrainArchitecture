@@ -6,6 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Draft
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-833/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
