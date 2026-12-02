@@ -347,7 +347,13 @@ Activation Evaluation
 
 **[OPEN]** `activation-policy-engine.md` 定义的是认知策略边界；不能据此声称激活评分、时间衰减、自动归档和归纳状态机已在当前 Rust 代码中完整实现。
 
-**[PARTIAL]** `crates/memory-runtime/src/activation_policy.rs` 已实现 `ActivationPolicyEngine`、`ActivationGateContext`、`ActivationDecision` 与 `ActivationAuditRecord`，并由 `crates/memory-runtime/tests/activation_policy_contract.rs` 的 12 项契约测试覆盖。`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` 已接入 FTS5 候选到 `build_context` 之前的推荐门禁，并对非 `RecommendNow` 结果 fail closed。**当前接线仍是部分实现**：`ContextCandidate` 尚不携带权威 Commit Cursor、Permission Epoch 与活动 Forget Fence；CLI 调用暂传空 fenced-ID 集及无 gap 状态，因此不能声称已完成 D/I 权威重验。`memory-context` / `bmcp-server` 多层生产调用链接线，以及权重、阈值的规范化校准仍为 `[OPEN]`。
+**[PARTIAL]** `crates/memory-runtime/src/activation_policy.rs` 已实现 `ActivationPolicyEngine`、`ActivationGateContext`、`ActivationDecision` 与 `ActivationAuditRecord`。硬门禁按候选身份、Authority verification、索引完整性、候选 Fence proof、Forget Fence、Permission Epoch、Scope、Commit Cursor、Lifecycle 和 Freshness 的顺序 fail closed。
+
+**[PARTIAL]** `crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` 已将 FTS5 候选接入 `build_context` 前的推荐门禁。`run_compile` 将 `Fts5SearchCompleteness != Fts5SearchCompleteness::Complete` 映射为 `verified_index_has_gap = true`，并将 `authority_verified = true` 显式传入本地 CLI 适配器。该布尔值仅表示当前适配器声明的 authority 状态，不构成 D/I 权威证明。`ContextCandidate` 尚不携带权威 Commit Cursor、Permission Epoch 或 `forget_fence_cursor`；因此仍使用 `PermissionEpoch::new(0)`、`CanonicalCommitCursor(0)` 和 `require_candidate_fence_proof: false` 作为明确披露的占位配置。
+
+**[PARTIAL]** CLI 从 `epistemic_qualifiers` 中的 `disputed` / `conflicting` 派生 unresolved-conflict 标记，并从空 `evidence_refs` 派生 explicit-recall 要求。冲突警告会保留到被推荐候选的 `epistemic_qualifiers`。每次 compile 还将激活决策 JSONL 持久化到 `<output>.activation-audit.jsonl`，记录 policy identity、candidate identity、outcome、reason codes、score、conflict warning、token estimate 和 evaluation timestamp。
+
+**[OPEN]** D/I 权威 Fence、Permission Epoch 与 Commit Cursor 的真实读取和验证，多层 `memory-context` / `bmcp-server` 生产调用链接线，以及权重、阈值和 optimistic feature defaults 的实测校准仍未完成。CLI 当前使用的 optimistic feature defaults（包括 1,000 分相关性/信任/置信度特征及 0 风险）是临时兼容性假设，不是已测量的事实，必须持续标记为 `[OPEN]`。
 
 ### 3.5 不可破坏的不变量
 
@@ -703,6 +709,6 @@ DETECT DRIFT
 | Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；13 项 `e2e18_*` 测试 |
 | ContextVersion SQLite Persistence | `crates/memory-storage-sqlite/src/context_version_store.rs::SqliteContextVersionStore`, `ImmutableContextVersion`, `PinnedTruthRef`; `crates/memory-storage-sqlite/tests/context_version_persistence.rs`（16 项集成测试） |
 | TEC-007 Vector Index SQLite Backend | `crates/memory-storage-sqlite/src/vector_index.rs::SqliteVectorIndex`, `VectorWatermark`, `VectorDocument`, `VectorSearchQuery`; `crates/memory-storage-sqlite/tests/vector_index_contract.rs`（10 项集成测试） |
-| Wave 4 — Activation Policy Engine | `crates/memory-runtime/src/activation_policy.rs::ActivationPolicyEngine`, `ActivationGateContext`, `ActivationDecision`, `ActivationAuditRecord`; `crates/memory-runtime/tests/activation_policy_contract.rs`（12 项契约测试）；`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` （FTS5 候选进入 `build_context` 前的部分接线；权威 D/I 元数据、多层 `memory-context` / `bmcp-server` 接线及权重校准仍为 `[OPEN]`） |
+| Wave 4 — Activation Policy Engine | `crates/memory-runtime/src/activation_policy.rs::ActivationPolicyEngine`, `ActivationGateContext`, `ActivationDecision`, `ActivationAuditRecord`; `crates/memory-runtime/tests/activation_policy_contract.rs`（新增 Authority、Fence proof、candidate identity、threshold boundary 与 zero-token budget 契约测试）；`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy`（FTS5 `Fts5SearchCompleteness` gap wiring、qualifier/evidence-derived conflict and explicit-recall flags、retained conflict-warning propagation）；`run_compile` 将审计 JSONL 持久化至 `<output>.activation-audit.jsonl`。D/I cursor placeholders `PermissionEpoch::new(0)` / `CanonicalCommitCursor(0)`、`require_candidate_fence_proof: false` 及 optimistic feature defaults 均明确为 `[OPEN]`，不代表权威证明或实测特征。`memory-context` / `bmcp-server` 多层生产接线及规范化权重校准仍为 `[OPEN]`） |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。

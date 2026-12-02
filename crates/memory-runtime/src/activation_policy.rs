@@ -15,6 +15,9 @@ pub enum ActivationOutcome {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ActivationReasonCode {
     AuthorizedAndRelevant,
+    AuthorityUnknown,
+    MissingFenceProof,
+    InvalidCandidateIdentity,
     ForgetFenced,
     PermissionEpochMismatch,
     ScopeDenied,
@@ -75,6 +78,8 @@ pub struct ActivationGateContext {
     pub active_forget_fence_cursor: ForgetFenceCursor,
     pub fenced_memory_ids: BTreeSet<String>,
     pub verified_index_has_gap: bool,
+    pub authority_verified: bool,
+    pub require_candidate_fence_proof: bool,
     pub now_unix_secs: u64,
 }
 
@@ -342,8 +347,23 @@ impl ActivationPolicyEngine {
         candidate: &ActivationCandidate,
         gate: &ActivationGateContext,
     ) -> Option<ActivationReasonCode> {
+        if candidate.memory_id.trim().is_empty()
+            || candidate.version_id.trim().is_empty()
+            || candidate.scope_id.trim().is_empty()
+        {
+            return Some(ActivationReasonCode::InvalidCandidateIdentity);
+        }
+
+        if !gate.authority_verified {
+            return Some(ActivationReasonCode::AuthorityUnknown);
+        }
+
         if gate.verified_index_has_gap {
             return Some(ActivationReasonCode::IndexGapOrUnverified);
+        }
+
+        if gate.require_candidate_fence_proof && candidate.forget_fence_cursor.is_none() {
+            return Some(ActivationReasonCode::MissingFenceProof);
         }
 
         if gate.fenced_memory_ids.contains(&candidate.memory_id)
