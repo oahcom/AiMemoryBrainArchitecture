@@ -1,16 +1,26 @@
 ---
 document_metadata:
-  document_id: AID-2026-927
-  title: Optional BMCP tools/list Catalog SHA-256 Integrity Enforcement
-  document_type: session-evidence
-  status: IN_PROGRESS
-  id_status: UNCLAIMED
-  date: "2026-12-02"
-  repository: oahcom/AiMemoryBrainArchitecture
-  base_branch: main
-  base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
-  related_prompt: "14-ai-development/work-items/AID-2026-927/prompt-v1.md"
-  related_manifest: "14-ai-development/work-items/AID-2026-927/manifest.yaml"
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-927/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-927/manifest.yaml"
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # AID-2026-927 — Session Evidence

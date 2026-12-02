@@ -9,8 +9,8 @@ document_metadata:
       verification_status: Unverified
       last_verified_date: "2026-12-02"
       last_verification_note: "Implementation behavior and local execution measurements are reported by the coordinating party and have not been independently verified."
-  usage_status: Active
-  modification_status: Modified
+    usage_status: Active
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
