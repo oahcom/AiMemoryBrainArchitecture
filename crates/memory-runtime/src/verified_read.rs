@@ -18,21 +18,6 @@ use std::collections::BTreeSet;
 /// let commit = CanonicalCommitCursor(7);
 /// assert_eq!(generation, commit);
 /// ```
-///
-/// Callers cannot construct an authority directly:
-///
-/// ```compile_fail
-/// use memory_runtime::{AuthorityKnowledge, VerifiedReadAuthority};
-/// let _ = VerifiedReadAuthority {
-///     knowledge: AuthorityKnowledge::Known,
-///     principal: None,
-///     scopes: None,
-///     permission_epoch: None,
-///     fence_cursor: None,
-///     commit_cursor: None,
-///     index_generation: None,
-/// };
-/// ```
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct VerifiedIndexGeneration(pub u64);
 
@@ -141,28 +126,72 @@ pub enum AuthorityProviderError {
     InvalidSnapshot,
 }
 
-/// A provider-issued snapshot.
+/// A provider-issued snapshot with private fields.
 ///
-/// A snapshot is not itself an admitted authority: it must pass
-/// `VerifiedReadAuthority::from_provider`.
+/// Downstream code cannot forge an authoritative snapshot by constructing this
+/// value. A snapshot must still pass `VerifiedReadAuthority::from_provider`.
+///
+/// ```compile_fail
+/// use memory_runtime::{
+///     AuthorityKnowledge, CanonicalCommitCursor, ForgetFenceCursor,
+///     PermissionEpoch, ResolvedPrincipal, VerifiedAuthorityStamp,
+///     VerifiedIndexGeneration,
+/// };
+/// use std::collections::BTreeSet;
+///
+/// let _stamp = VerifiedAuthorityStamp {
+///     knowledge: AuthorityKnowledge::Known,
+///     principal: Some(ResolvedPrincipal {
+///         principal_id: "alice".into(),
+///         tenant_id: "tenant-a".into(),
+///     }),
+///     scopes: Some(BTreeSet::from(["memory:read".to_owned()])),
+///     permission_epoch: Some(PermissionEpoch(1)),
+///     fence_cursor: Some(ForgetFenceCursor(1)),
+///     commit_cursor: Some(CanonicalCommitCursor(1)),
+///     index_generation: Some(VerifiedIndexGeneration(1)),
+/// };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerifiedAuthorityStamp {
-    pub knowledge: AuthorityKnowledge,
-    pub principal: Option<ResolvedPrincipal>,
-    pub scopes: Option<BTreeSet<String>>,
-    pub permission_epoch: Option<PermissionEpoch>,
-    pub fence_cursor: Option<ForgetFenceCursor>,
-    pub commit_cursor: Option<CanonicalCommitCursor>,
-    pub index_generation: Option<VerifiedIndexGeneration>,
+    knowledge: AuthorityKnowledge,
+    principal: Option<ResolvedPrincipal>,
+    scopes: Option<BTreeSet<String>>,
+    permission_epoch: Option<PermissionEpoch>,
+    fence_cursor: Option<ForgetFenceCursor>,
+    commit_cursor: Option<CanonicalCommitCursor>,
+    index_generation: Option<VerifiedIndexGeneration>,
+}
+
+mod private {
+    pub trait Sealed {}
 }
 
 /// Trusted authority source.
 ///
-/// Implementations must resolve these values from the authoritative identity,
-/// authorization, forget-fence and commit systems. They must not copy
-/// untrusted request claims into a stamp without independently validating
-/// them.
-pub trait AuthorityProvider {
+/// This trait is sealed so downstream crates cannot implement an authority
+/// issuer. Implementations must resolve values from authoritative identity,
+/// authorization, forget-fence and commit systems.
+///
+/// ```compile_fail
+/// use memory_runtime::{
+///     AuthorityProvider, AuthorityProviderError, VerifiedAuthorityStamp,
+///     VerifiedReadRequest,
+/// };
+///
+/// struct ForgedProvider;
+///
+/// impl AuthorityProvider for ForgedProvider {
+///     fn issue_snapshot(
+///         &self,
+///         _request: &VerifiedReadRequest,
+///     ) -> Result<VerifiedAuthorityStamp, AuthorityProviderError> {
+///         unreachable!()
+///     }
+/// }
+/// ```
+#[allow(private_bounds)]
+pub trait AuthorityProvider: private::Sealed {
     fn issue_snapshot(
         &self,
         request: &VerifiedReadRequest,
@@ -172,6 +201,20 @@ pub trait AuthorityProvider {
 /// An authority snapshot accepted by the verified-read gate.
 ///
 /// All fields are private. The only constructor is `from_provider`.
+///
+/// ```compile_fail
+/// use memory_runtime::{AuthorityKnowledge, VerifiedReadAuthority};
+///
+/// let _ = VerifiedReadAuthority {
+///     knowledge: AuthorityKnowledge::Known,
+///     principal: None,
+///     scopes: None,
+///     permission_epoch: None,
+///     fence_cursor: None,
+///     commit_cursor: None,
+///     index_generation: None,
+/// };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerifiedReadAuthority {
     knowledge: AuthorityKnowledge,
@@ -272,17 +315,16 @@ pub enum VerifiedReadError {
     CandidateScopeNotAuthorized,
     CandidatePermissionEpochMismatch,
     CandidateBeyondFenceCursor,
+    CandidateMissingFenceCursor,
 }
 
 /// A read context admitted by all six authority dimensions and both partitions.
 ///
-/// Its fields are private so external callers cannot construct a context
-/// using a struct literal and bypass `verify`.
+/// Its fields are private so external callers cannot construct a context using
+/// a struct literal and bypass verification.
 ///
 /// ```compile_fail
-/// use memory_runtime::{
-///     DerivedIndexWatermark, IsolationKey, VerifiedReadContext,
-/// };
+/// use memory_runtime::VerifiedReadContext;
 ///
 /// let _ = VerifiedReadContext {
 ///     isolation_key: todo!(),
@@ -310,57 +352,22 @@ pub struct VerifiedReadContext {
 }
 
 impl VerifiedReadContext {
-    /// Returns the admitted isolation key.
     pub fn isolation_key(&self) -> &IsolationKey {
         &self.isolation_key
     }
 
-    /// Returns the admitted FTS5 watermark.
     pub fn fts5_watermark(&self) -> &DerivedIndexWatermark {
         &self.fts5_watermark
     }
 
-    /// Returns the admitted vector-index watermark.
     pub fn vector_watermark(&self) -> &DerivedIndexWatermark {
         &self.vector_watermark
     }
-}
-
-fn validate_principal(principal: &ResolvedPrincipal) -> Result<(), VerifiedReadError> {
-    if principal.principal_id.trim().is_empty() {
-        return Err(VerifiedReadError::InvalidPrincipal);
-    }
-    if principal.tenant_id.trim().is_empty() {
-        return Err(VerifiedReadError::InvalidTenant);
-    }
-    Ok(())
-}
-
-fn validate_scopes(scopes: &BTreeSet<String>) -> Result<(), VerifiedReadError> {
-    if scopes.is_empty() {
-        return Err(VerifiedReadError::EmptyScopes);
-    }
-    if scopes.iter().any(|scope| scope.trim().is_empty()) {
-        return Err(VerifiedReadError::InvalidScope);
-    }
-    Ok(())
-}
-
-impl VerifiedReadContext {
-    /// Verifies authority and the two index partitions.
-    ///
-    /// This compatibility entry point enforces distinct partition IDs and
-    /// correct FTS5/Vector kinds. Use `verify_with_partitions` when the trusted
-    /// partition registry and expected IDs are available.
-    pub fn verify(
-        request: &VerifiedReadRequest,
-        authority: &VerifiedReadAuthority,
-        watermarks: &[DerivedIndexWatermark],
-    ) -> Result<Self, VerifiedReadError> {
-        Self::verify_inner(request, authority, watermarks, None)
-    }
 
     /// Verifies authority, expected partition IDs, and trusted registry kinds.
+    ///
+    /// This is the only public context-verification entry point. Both partition
+    /// IDs must be explicitly expected and independently registered.
     pub fn verify_with_partitions(
         request: &VerifiedReadRequest,
         authority: &VerifiedReadAuthority,
@@ -543,7 +550,8 @@ impl VerifiedReadContext {
 
     /// Admits only candidates inside this exact request snapshot.
     ///
-    /// Any out-of-bound candidate rejects the entire batch.
+    /// A candidate without a forget-fence cursor is rejected. Any invalid
+    /// candidate rejects the entire batch.
     pub fn admit_candidates(
         &self,
         candidates: &[CandidateRecord],
@@ -561,12 +569,14 @@ impl VerifiedReadContext {
             if candidate.permission_epoch != key.permission_epoch {
                 return Err(VerifiedReadError::CandidatePermissionEpochMismatch);
             }
-            if candidate
+
+            let candidate_fence = candidate
                 .forget_fence_cursor
-                .is_some_and(|fence| fence.0 > key.fence_cursor.0)
-            {
+                .ok_or(VerifiedReadError::CandidateMissingFenceCursor)?;
+            if candidate_fence.0 > key.fence_cursor.0 {
                 return Err(VerifiedReadError::CandidateBeyondFenceCursor);
             }
+
             admitted.push(candidate.clone());
         }
 
@@ -574,17 +584,25 @@ impl VerifiedReadContext {
     }
 }
 
-/// Executes an operation only after the verified-read gate succeeds.
+/// Executes an operation only after the complete verified-read gate succeeds.
 pub fn verified_read_pipeline<T, F>(
     request: &VerifiedReadRequest,
     authority: &VerifiedReadAuthority,
     watermarks: &[DerivedIndexWatermark],
+    expected_partitions: (&str, &str),
+    registry: &dyn TrustedPartitionRegistry,
     operation: F,
 ) -> Result<T, VerifiedReadError>
 where
     F: FnOnce(&VerifiedReadContext) -> Result<T, VerifiedReadError>,
 {
-    let context = VerifiedReadContext::verify(request, authority, watermarks)?;
+    let context = VerifiedReadContext::verify_with_partitions(
+        request,
+        authority,
+        watermarks,
+        expected_partitions,
+        registry,
+    )?;
     operation(&context)
 }
 
@@ -605,4 +623,614 @@ pub fn verified_read_candidates(
         registry,
     )?;
     context.admit_candidates(candidates)
+}
+
+fn validate_principal(principal: &ResolvedPrincipal) -> Result<(), VerifiedReadError> {
+    if principal.principal_id.trim().is_empty() {
+        return Err(VerifiedReadError::InvalidPrincipal);
+    }
+    if principal.tenant_id.trim().is_empty() {
+        return Err(VerifiedReadError::InvalidTenant);
+    }
+    Ok(())
+}
+
+fn validate_scopes(scopes: &BTreeSet<String>) -> Result<(), VerifiedReadError> {
+    if scopes.is_empty() {
+        return Err(VerifiedReadError::EmptyScopes);
+    }
+    if scopes.iter().any(|scope| scope.trim().is_empty()) {
+        return Err(VerifiedReadError::InvalidScope);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    const FTS5_ID: &str = "fts5-primary";
+    const VECTOR_ID: &str = "vector-primary";
+
+    struct MockAuthorityProvider {
+        result: Result<VerifiedAuthorityStamp, AuthorityProviderError>,
+    }
+
+    impl private::Sealed for MockAuthorityProvider {}
+
+    impl AuthorityProvider for MockAuthorityProvider {
+        fn issue_snapshot(
+            &self,
+            _request: &VerifiedReadRequest,
+        ) -> Result<VerifiedAuthorityStamp, AuthorityProviderError> {
+            self.result.clone()
+        }
+    }
+
+    #[derive(Default)]
+    struct MockPartitionRegistry {
+        partitions: BTreeMap<String, IndexPartitionKind>,
+    }
+
+    impl MockPartitionRegistry {
+        fn standard() -> Self {
+            let mut registry = Self::default();
+            registry
+                .partitions
+                .insert(FTS5_ID.to_owned(), IndexPartitionKind::Fts5);
+            registry
+                .partitions
+                .insert(VECTOR_ID.to_owned(), IndexPartitionKind::Vector);
+            registry
+        }
+    }
+
+    impl TrustedPartitionRegistry for MockPartitionRegistry {
+        fn kind_for(&self, partition_id: &str) -> Option<IndexPartitionKind> {
+            self.partitions.get(partition_id).copied()
+        }
+    }
+
+    fn principal(principal_id: &str, tenant_id: &str) -> ResolvedPrincipal {
+        ResolvedPrincipal::new(principal_id, tenant_id).expect("valid test principal")
+    }
+
+    fn scopes(values: &[&str]) -> BTreeSet<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    fn request(
+        principal: ResolvedPrincipal,
+        permission_epoch: u64,
+        fence_cursor: u64,
+        commit_cursor: u64,
+        generation: u64,
+    ) -> VerifiedReadRequest {
+        VerifiedReadRequest::new(
+            principal,
+            scopes(&["memory:read"]),
+            PermissionEpoch(permission_epoch),
+            ForgetFenceCursor(fence_cursor),
+            CanonicalCommitCursor(commit_cursor),
+            VerifiedIndexGeneration(generation),
+        )
+    }
+
+    fn stamp_for(request: &VerifiedReadRequest) -> VerifiedAuthorityStamp {
+        VerifiedAuthorityStamp {
+            knowledge: AuthorityKnowledge::Known,
+            principal: Some(request.principal.clone()),
+            scopes: Some(request.scopes.clone()),
+            permission_epoch: Some(request.permission_epoch),
+            fence_cursor: Some(request.fence_cursor),
+            commit_cursor: Some(request.commit_cursor),
+            index_generation: Some(request.index_generation),
+        }
+    }
+
+    fn authority(request: &VerifiedReadRequest) -> VerifiedReadAuthority {
+        let provider = MockAuthorityProvider {
+            result: Ok(stamp_for(request)),
+        };
+        VerifiedReadAuthority::from_provider(&provider, request)
+            .expect("valid internal test authority")
+    }
+
+    fn authority_from_stamp(
+        request: &VerifiedReadRequest,
+        stamp: VerifiedAuthorityStamp,
+    ) -> Result<VerifiedReadAuthority, VerifiedReadError> {
+        let provider = MockAuthorityProvider { result: Ok(stamp) };
+        VerifiedReadAuthority::from_provider(&provider, request)
+    }
+
+    fn watermark(
+        kind: IndexPartitionKind,
+        permission_epoch: u64,
+        fence_cursor: u64,
+        commit_cursor: u64,
+        generation: u64,
+        has_gap: bool,
+    ) -> DerivedIndexWatermark {
+        let partition_id = match kind {
+            IndexPartitionKind::Fts5 => FTS5_ID,
+            IndexPartitionKind::Vector => VECTOR_ID,
+        };
+
+        DerivedIndexWatermark {
+            partition_id: partition_id.to_owned(),
+            partition_kind: kind,
+            applied_through: CanonicalCommitCursor(commit_cursor),
+            applied_fence_cursor: ForgetFenceCursor(fence_cursor),
+            permission_epoch: PermissionEpoch(permission_epoch),
+            verified_generation: VerifiedIndexGeneration(generation),
+            has_gap,
+        }
+    }
+
+    fn watermarks(request: &VerifiedReadRequest) -> Vec<DerivedIndexWatermark> {
+        vec![
+            watermark(
+                IndexPartitionKind::Fts5,
+                request.permission_epoch.0,
+                request.fence_cursor.0,
+                request.commit_cursor.0,
+                request.index_generation.0,
+                false,
+            ),
+            watermark(
+                IndexPartitionKind::Vector,
+                request.permission_epoch.0,
+                request.fence_cursor.0,
+                request.commit_cursor.0,
+                request.index_generation.0,
+                false,
+            ),
+        ]
+    }
+
+    fn verify(
+        request: &VerifiedReadRequest,
+        authority: &VerifiedReadAuthority,
+        watermarks: &[DerivedIndexWatermark],
+    ) -> Result<VerifiedReadContext, VerifiedReadError> {
+        VerifiedReadContext::verify_with_partitions(
+            request,
+            authority,
+            watermarks,
+            (FTS5_ID, VECTOR_ID),
+            &MockPartitionRegistry::standard(),
+        )
+    }
+
+    fn candidate(
+        memory_id: &str,
+        version_id: &str,
+        scope_id: &str,
+        canonical_cursor: u64,
+        fence_cursor: Option<u64>,
+        permission_epoch: u64,
+    ) -> CandidateRecord {
+        CandidateRecord {
+            memory_id: memory_id.to_owned(),
+            version_id: version_id.to_owned(),
+            scope_id: scope_id.to_owned(),
+            canonical_cursor: CanonicalCommitCursor(canonical_cursor),
+            forget_fence_cursor: fence_cursor.map(ForgetFenceCursor),
+            permission_epoch: PermissionEpoch(permission_epoch),
+        }
+    }
+
+    #[test]
+    fn e2e_04_isolation_key_separates_principals_tenants_and_scopes() {
+        let alice_a = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let bob_a = request(principal("bob", "tenant-a"), 1, 10, 20, 3);
+        let alice_b = request(principal("alice", "tenant-b"), 1, 10, 20, 3);
+
+        let alice_a_context =
+            verify(&alice_a, &authority(&alice_a), &watermarks(&alice_a)).unwrap();
+        let bob_a_context = verify(&bob_a, &authority(&bob_a), &watermarks(&bob_a)).unwrap();
+        let alice_b_context =
+            verify(&alice_b, &authority(&alice_b), &watermarks(&alice_b)).unwrap();
+
+        assert_ne!(
+            alice_a_context.isolation_key(),
+            bob_a_context.isolation_key()
+        );
+        assert_ne!(
+            alice_a_context.isolation_key(),
+            alice_b_context.isolation_key()
+        );
+        assert_ne!(
+            bob_a_context.isolation_key(),
+            alice_b_context.isolation_key()
+        );
+
+        let mut expanded_scope_request = alice_a.clone();
+        expanded_scope_request.scopes = scopes(&["memory:read", "memory:private"]);
+        let expanded_scope_context = verify(
+            &expanded_scope_request,
+            &authority(&expanded_scope_request),
+            &watermarks(&expanded_scope_request),
+        )
+        .unwrap();
+
+        assert_ne!(
+            alice_a_context.isolation_key(),
+            expanded_scope_context.isolation_key()
+        );
+    }
+
+    #[test]
+    fn vr01_provider_issued_authority_and_incomplete_snapshots_fail_closed() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let context = verify(&current, &admitted, &watermarks(&current)).unwrap();
+
+        assert_eq!(context.isolation_key().principal, current.principal);
+        assert_eq!(context.fts5_watermark(), &watermarks(&current)[0]);
+        assert_eq!(context.vector_watermark(), &watermarks(&current)[1]);
+
+        let mut unknown = stamp_for(&current);
+        unknown.knowledge = AuthorityKnowledge::Unknown;
+        assert_eq!(
+            authority_from_stamp(&current, unknown),
+            Err(VerifiedReadError::UnknownAuthority)
+        );
+
+        let mut missing_principal = stamp_for(&current);
+        missing_principal.principal = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_principal),
+            Err(VerifiedReadError::MissingPrincipal)
+        );
+
+        let mut missing_scopes = stamp_for(&current);
+        missing_scopes.scopes = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_scopes),
+            Err(VerifiedReadError::MissingScopes)
+        );
+
+        let mut missing_epoch = stamp_for(&current);
+        missing_epoch.permission_epoch = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_epoch),
+            Err(VerifiedReadError::MissingPermissionEpoch)
+        );
+
+        let mut missing_fence = stamp_for(&current);
+        missing_fence.fence_cursor = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_fence),
+            Err(VerifiedReadError::MissingFenceCursor)
+        );
+
+        let mut missing_commit = stamp_for(&current);
+        missing_commit.commit_cursor = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_commit),
+            Err(VerifiedReadError::MissingCommitCursor)
+        );
+
+        let mut missing_generation = stamp_for(&current);
+        missing_generation.index_generation = None;
+        assert_eq!(
+            authority_from_stamp(&current, missing_generation),
+            Err(VerifiedReadError::MissingIndexGeneration)
+        );
+
+        let unavailable = MockAuthorityProvider {
+            result: Err(AuthorityProviderError::Unavailable),
+        };
+        assert_eq!(
+            VerifiedReadAuthority::from_provider(&unavailable, &current),
+            Err(VerifiedReadError::AuthorityProvider(
+                AuthorityProviderError::Unavailable
+            ))
+        );
+    }
+
+    #[test]
+    fn e2e_06_permission_epoch_changes_are_rejected() {
+        let current = request(principal("alice", "tenant-a"), 4, 10, 20, 3);
+
+        let mut changed_stamp = stamp_for(&current);
+        changed_stamp.permission_epoch = Some(PermissionEpoch(5));
+        let changed_authority = authority_from_stamp(&current, changed_stamp).unwrap();
+
+        assert_eq!(
+            verify(&current, &changed_authority, &watermarks(&current)),
+            Err(VerifiedReadError::PermissionEpochMismatch)
+        );
+
+        let next_epoch = request(principal("alice", "tenant-a"), 5, 10, 20, 3);
+        let mut stale_indexes = watermarks(&next_epoch);
+        for watermark in &mut stale_indexes {
+            watermark.permission_epoch = PermissionEpoch(4);
+        }
+
+        assert_eq!(
+            verify(&next_epoch, &authority(&next_epoch), &stale_indexes),
+            Err(VerifiedReadError::PartitionPermissionEpochMismatch)
+        );
+    }
+
+    #[test]
+    fn e2e_07_forget_fence_cursor_intercepts_stale_indexes() {
+        let current = request(principal("alice", "tenant-a"), 1, 12, 20, 3);
+        let mut stale = watermarks(&current);
+        for item in &mut stale {
+            item.applied_fence_cursor = ForgetFenceCursor(11);
+        }
+        assert_eq!(
+            verify(&current, &authority(&current), &stale),
+            Err(VerifiedReadError::PartitionFenceBehind)
+        );
+
+        let mut changed_stamp = stamp_for(&current);
+        changed_stamp.fence_cursor = Some(ForgetFenceCursor(13));
+        let changed_authority = authority_from_stamp(&current, changed_stamp).unwrap();
+        assert_eq!(
+            verify(&current, &changed_authority, &watermarks(&current)),
+            Err(VerifiedReadError::FenceCursorMismatch)
+        );
+    }
+
+    #[test]
+    fn e2e_08_canonical_commit_cursor_lag_and_rollback_are_rejected() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 30, 3);
+        let mut lagging = watermarks(&current);
+        for item in &mut lagging {
+            item.applied_through = CanonicalCommitCursor(29);
+        }
+        assert_eq!(
+            verify(&current, &authority(&current), &lagging),
+            Err(VerifiedReadError::PartitionCommitBehind)
+        );
+
+        let mut rolled_back = watermarks(&current);
+        rolled_back[1].applied_through = CanonicalCommitCursor(20);
+        assert_eq!(
+            verify(&current, &authority(&current), &rolled_back),
+            Err(VerifiedReadError::PartitionCommitBehind)
+        );
+    }
+
+    #[test]
+    fn e2e_09_six_dimension_gate_rejects_each_mismatch() {
+        let base = request(principal("alice", "tenant-a"), 2, 10, 20, 4);
+        let indexes = watermarks(&base);
+        assert!(verify(&base, &authority(&base), &indexes).is_ok());
+
+        let mut stamp = stamp_for(&base);
+        stamp.principal = Some(principal("bob", "tenant-a"));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::PrincipalMismatch)
+        );
+
+        let mut stamp = stamp_for(&base);
+        stamp.scopes = Some(scopes(&["memory:public"]));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::ScopeNotAuthorized)
+        );
+
+        let mut stamp = stamp_for(&base);
+        stamp.permission_epoch = Some(PermissionEpoch(3));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::PermissionEpochMismatch)
+        );
+
+        let mut stamp = stamp_for(&base);
+        stamp.fence_cursor = Some(ForgetFenceCursor(11));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::FenceCursorMismatch)
+        );
+
+        let mut stamp = stamp_for(&base);
+        stamp.commit_cursor = Some(CanonicalCommitCursor(21));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::CommitCursorMismatch)
+        );
+
+        let mut stamp = stamp_for(&base);
+        stamp.index_generation = Some(VerifiedIndexGeneration(5));
+        assert_eq!(
+            verify(
+                &base,
+                &authority_from_stamp(&base, stamp).unwrap(),
+                &indexes
+            ),
+            Err(VerifiedReadError::IndexGenerationMismatch)
+        );
+    }
+
+    #[test]
+    fn e2e_17_partition_watermarks_must_be_complete_and_consistent() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let indexes = watermarks(&current);
+
+        assert_eq!(
+            verify(&current, &admitted, &indexes[..1]),
+            Err(VerifiedReadError::MissingVectorPartition)
+        );
+        assert_eq!(
+            verify(&current, &admitted, &indexes[1..]),
+            Err(VerifiedReadError::MissingFts5Partition)
+        );
+
+        let mut gapped = indexes.clone();
+        gapped[0].has_gap = true;
+        assert_eq!(
+            verify(&current, &admitted, &gapped),
+            Err(VerifiedReadError::IndexGap)
+        );
+
+        let mut inconsistent = indexes;
+        inconsistent[1].applied_through = CanonicalCommitCursor(21);
+        assert_eq!(
+            verify(&current, &admitted, &inconsistent),
+            Err(VerifiedReadError::CrossPartitionInconsistency)
+        );
+    }
+
+    #[test]
+    fn vr02_registry_and_partition_ids_are_enforced() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let indexes = watermarks(&current);
+        let registry = MockPartitionRegistry::standard();
+
+        assert_eq!(
+            VerifiedReadContext::verify_with_partitions(
+                &current,
+                &admitted,
+                &indexes,
+                ("unregistered", VECTOR_ID),
+                &registry,
+            ),
+            Err(VerifiedReadError::UnregisteredPartition)
+        );
+        assert_eq!(
+            VerifiedReadContext::verify_with_partitions(
+                &current,
+                &admitted,
+                &indexes,
+                (VECTOR_ID, FTS5_ID),
+                &registry,
+            ),
+            Err(VerifiedReadError::PartitionKindMismatch)
+        );
+        assert_eq!(
+            VerifiedReadContext::verify_with_partitions(
+                &current,
+                &admitted,
+                &indexes,
+                (FTS5_ID, FTS5_ID),
+                &registry,
+            ),
+            Err(VerifiedReadError::SamePartitionId)
+        );
+    }
+
+    #[test]
+    fn vr03_candidate_admission_is_bounded_and_rejects_missing_fence() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let mut indexes = watermarks(&current);
+        for item in &mut indexes {
+            item.applied_through = CanonicalCommitCursor(30);
+        }
+        let context = verify(&current, &admitted, &indexes).unwrap();
+
+        let valid = candidate("m1", "v1", "memory:read", 20, Some(10), 1);
+        assert_eq!(
+            context.admit_candidates(std::slice::from_ref(&valid)),
+            Ok(vec![valid])
+        );
+
+        let future = candidate("m2", "v2", "memory:read", 21, Some(10), 1);
+        assert_eq!(
+            context.admit_candidates(&[future]),
+            Err(VerifiedReadError::CandidateBeyondCommitCursor)
+        );
+
+        let missing_fence = candidate("m3", "v3", "memory:read", 20, None, 1);
+        assert_eq!(
+            context.admit_candidates(&[missing_fence]),
+            Err(VerifiedReadError::CandidateMissingFenceCursor)
+        );
+
+        let future_fence = candidate("m4", "v4", "memory:read", 20, Some(11), 1);
+        assert_eq!(
+            context.admit_candidates(&[future_fence]),
+            Err(VerifiedReadError::CandidateBeyondFenceCursor)
+        );
+
+        let bad_scope = candidate("m5", "v5", "memory:private", 20, Some(10), 1);
+        assert_eq!(
+            context.admit_candidates(&[bad_scope]),
+            Err(VerifiedReadError::CandidateScopeNotAuthorized)
+        );
+
+        let bad_epoch = candidate("m6", "v6", "memory:read", 20, Some(10), 2);
+        assert_eq!(
+            context.admit_candidates(&[bad_epoch]),
+            Err(VerifiedReadError::CandidatePermissionEpochMismatch)
+        );
+    }
+
+    #[test]
+    fn verified_read_pipeline_and_candidates_enforce_registry_gate() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let indexes = watermarks(&current);
+        let registry = MockPartitionRegistry::standard();
+        let valid = candidate("m1", "v1", "memory:read", 19, Some(9), 1);
+
+        let out = verified_read_candidates(
+            &current,
+            &admitted,
+            &indexes,
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            std::slice::from_ref(&valid),
+        );
+        assert_eq!(out, Ok(vec![valid]));
+
+        let mut invoked = false;
+        let failed = verified_read_pipeline(
+            &current,
+            &admitted,
+            &indexes,
+            ("unregistered", VECTOR_ID),
+            &registry,
+            |_| {
+                invoked = true;
+                Ok(())
+            },
+        );
+        assert_eq!(failed, Err(VerifiedReadError::UnregisteredPartition));
+        assert!(!invoked);
+
+        let ok = verified_read_pipeline(
+            &current,
+            &admitted,
+            &indexes,
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            |ctx| {
+                assert_eq!(ctx.isolation_key().principal, current.principal);
+                Ok(42_u64)
+            },
+        );
+        assert_eq!(ok, Ok(42));
+    }
 }
