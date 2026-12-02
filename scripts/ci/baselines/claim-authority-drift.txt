@@ -53,3 +53,7 @@ B_ONLY_ACTIVE AID-2026-426
 A_ONLY AID-2026-425
 A_ONLY AID-2026-428
 A_ONLY AID-2026-452
+
+# legacy: claim ref created 2026-12-01T20:04+08:00, ledger predates B projection;
+# no record can be backfilled (create-only ledger)
+A_ONLY AID-2026-700

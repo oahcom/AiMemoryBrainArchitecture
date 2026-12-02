@@ -4389,6 +4389,3 @@ pub use gid_terminal_authority::GidAuthorityResolution;
 
 mod crash_recovery_profile;
 pub use crash_recovery_profile::{RecoveryProfile, RecoveryReport};
-
-mod unit_of_work;
-pub use unit_of_work::{ActiveWriteTx, SqliteUnitOfWork, UnitOfWorkConfig, UnitOfWorkError};
