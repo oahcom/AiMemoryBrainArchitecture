@@ -49,11 +49,11 @@ document_metadata:
 
 # ADR-RUN-004 — Typed Engineering Memory Contract
 
-- **Status:** DRAFT — decision recorded by a delegated operator; independent Owner approval is not recorded.
+- **Status:** APPROVED — bounded joint Owner B/D/H design-stage approval on 2026-12-02 (USER-PRINCIPAL-DELEGATED); contract design frozen; implementation remains unauthorized and Unverified.
 - **Date:** 2026-11-30
 - **Work Item:** AID-2026-555
 - **Risk:** R2 — normative data-contract design only; no implementation, storage migration, runtime integration, or CI modification is included.
-- **Decision authority:** No independent Owner approval is asserted. This record captures the decisions supplied in the authoring session and recorded by the delegated operator.
+- **Decision authority:** USER-PRINCIPAL-DELEGATED; records the bounded joint Owner B/D/H design-stage ADR approval dated 2026-12-02, authorizing only the freeze of the normative contract design. No implementation, storage migration, runtime integration, or CI modification is authorized; all implementation remains Unverified.
 - **Related:** AID-2026-517; PR #1854; adapter `docs/architecture/engineering-memory-model.md`; adapter contract change #121.
 
 ## 1. Context

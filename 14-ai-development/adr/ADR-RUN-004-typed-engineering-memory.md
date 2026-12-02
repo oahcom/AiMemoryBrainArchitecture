@@ -49,11 +49,11 @@ document_metadata:
 
 # ADR-RUN-004：新增 TypedEngineeringMemory 类型化工程记忆契约
 
-- **Status:** DRAFT — 由被委托的 operator 记录决策；未记录独立 Owner 批准。
+- **Status:** APPROVED — 2026-12-02，Owner B/D/H 联合设计阶段批准（USER-PRINCIPAL-DELEGATED）；仅冻结规范性契约设计，实现仍未获授权且状态为 Unverified。
 - **Date:** 2026-11-30
 - **Work Item:** AID-2026-555
 - **Risk:** R2 — 仅规范性数据契约设计；不含实现、存储迁移、运行时集成或 CI 变更。
-- **Decision authority:** 不主张独立 Owner 批准；本记录仅记录撰写会话给出的决策，并由被委托的 operator 落库。
+- **Decision authority:** USER-PRINCIPAL-DELEGATED；记录 Owner B/D/H 于 2026-12-02 给出的有界联合设计阶段 ADR 批准，仅授权冻结规范性契约设计；不授权任何实现、存储迁移、运行时集成或 CI 变更，所有实现仍为 Unverified。
 - **Target repository:** `oahcom/AiMemoryBrainArchitecture`
 - **Target crate:** `bmcp-protocol`
 - **Related:** AID-2026-517；PR #1854；adapter `docs/architecture/engineering-memory-model.md`；adapter 契约变更 #121。
