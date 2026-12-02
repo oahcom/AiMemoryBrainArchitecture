@@ -379,6 +379,47 @@ class PrContextTests(unittest.TestCase):
         # An empty body is valid only because an associated PR was found.
         self.assertEqual(len(self.fetch_calls), 1)
 
+    def test_pull_request_live_pr_fetches_live_body(self) -> None:
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 123,
+                    "body": "stale-body",
+                    "base": {"sha": BASE_SHA},
+                    "head": {"sha": HEAD_SHA},
+                }
+            }
+        )
+        self.responses = [
+            self.response(
+                200,
+                self.associated_pull(number=123, body="live-body"),
+            )
+        ]
+
+        result = pr_context.resolve_context(live_pr=True)
+
+        self.assertEqual(result["PR_BODY"], "live-body")
+        self.assertEqual(len(self.fetch_calls), 1)
+
+    def test_pull_request_live_pr_fails_closed_on_api_error(self) -> None:
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 123,
+                    "body": "stale-body",
+                    "base": {"sha": BASE_SHA},
+                    "head": {"sha": HEAD_SHA},
+                }
+            }
+        )
+        self.responses = [
+            self.response(404, {"message": "not found"})
+        ]
+
+        with self.assertRaises(pr_context.PrContextError):
+            pr_context.resolve_context(live_pr=True)
+
 
 if __name__ == "__main__":
     unittest.main()
