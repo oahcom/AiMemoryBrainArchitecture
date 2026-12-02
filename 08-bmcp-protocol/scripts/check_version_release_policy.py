@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -24,7 +25,8 @@ ROOT_KEYS = {
     "required_signatories",
     "signature_requirements",
     "decision_references",
-    "canonical_declaration",
+    "phase1_baseline_declaration",
+    "canonical_current_declaration",
     "supersession_records",
     "equivalence_required_families",
     "phase_scope",
@@ -60,6 +62,7 @@ DECISION_REFERENCE_KEYS = {
     "date",
     "applicable_scope",
     "basis",
+    "evidence_anchor",
 }
 FAMILY_KEYS = {"family", "artifacts"}
 ARTIFACT_KEYS = {
@@ -79,6 +82,13 @@ CANONICAL_KEYS = {
     "evidence_refs",
     "signers",
 }
+PHASE1_BASELINE_KEYS = CANONICAL_KEYS
+CANONICAL_CURRENT_KEYS = {
+    "status",
+    "artifact",
+    "decision_reference",
+}
+CANONICAL_CURRENT_NOT_DECLARED = "NOT_DECLARED"
 SUPERSESSION_KEYS = {
     "record_id",
     "artifact",
@@ -193,11 +203,101 @@ def _artifact_key(family: str, version: str) -> str:
     return f"{family}-{version}"
 
 
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+_EXPLICIT_ANCHOR_RE = re.compile(
+    r"""<a\s+[^>]*(?:id|name)\s*=\s*["']([^"']+)["']""", re.IGNORECASE
+)
+EXTERNAL_UNVERIFIED_PREFIX = "EXTERNAL_UNVERIFIED:"
+
+
+def _head_file_text(root: Path, relative: str) -> str | None:
+    """Content of a repository file at HEAD, or None when HEAD has no such blob."""
+    try:
+        result = subprocess.run(
+            ["git", "show", f"HEAD:{relative}"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def _heading_slug(title: str) -> str:
+    """GitHub heading slug: lowercase, punctuation dropped, spaces to hyphens."""
+    text = re.sub(r"<[^>]+>", "", title).strip().lower()
+    kept = "".join(ch for ch in text if ch.isalnum() or ch in "-_ ")
+    return kept.replace(" ", "-")
+
+
+def _resolve_anchor(markdown: str, fragment: str) -> bool:
+    for match in _EXPLICIT_ANCHOR_RE.finditer(markdown):
+        if match.group(1) == fragment:
+            return True
+    for line in markdown.splitlines():
+        heading = _HEADING_RE.match(line)
+        if heading and _heading_slug(heading.group(2)) == fragment:
+            return True
+    return False
+
+
+def _validate_repository_ref(
+    root: Path,
+    ref: Any,
+    where: str,
+    errors: list[str],
+    warnings: list[str],
+    *,
+    require_fragment: bool,
+) -> bool:
+    """A reference is either EXTERNAL_UNVERIFIED:<id> or path[#anchor] present in HEAD."""
+    if not isinstance(ref, str) or not ref.strip():
+        errors.append(f"{where} must be a non-empty evidence reference")
+        return False
+    ref = ref.strip()
+    if ref.startswith(EXTERNAL_UNVERIFIED_PREFIX):
+        external_id = ref[len(EXTERNAL_UNVERIFIED_PREFIX):].strip()
+        if not external_id:
+            errors.append(f"{where} has an empty external evidence identifier")
+            return False
+        warnings.append(f"{where} is EXTERNAL_UNVERIFIED: {external_id}")
+        return True
+
+    relative, _, fragment = ref.partition("#")
+    ref_path = Path(relative)
+    if not relative or ref_path.is_absolute() or ".." in ref_path.parts:
+        errors.append(
+            f"{where} must be a repository-relative path or EXTERNAL_UNVERIFIED:<id>"
+        )
+        return False
+    if require_fragment and not fragment:
+        errors.append(f"{where} must name a resolvable anchor (path#anchor)")
+        return False
+
+    markdown = _head_file_text(root, relative)
+    if markdown is None:
+        errors.append(f"{where} does not exist in HEAD: {relative}")
+        return False
+    if fragment and not _resolve_anchor(markdown, fragment):
+        errors.append(f"{where} anchor does not resolve in HEAD: {relative}#{fragment}")
+        return False
+    return True
+
+
 def _validate_signers(
     signers: Any,
     required_signatories: list[str],
     where: str,
     errors: list[str],
+    root: Path,
+    warnings: list[str],
 ) -> bool:
     if not isinstance(signers, list):
         errors.append(f"{where}.signers must be an array")
@@ -205,6 +305,7 @@ def _validate_signers(
 
     roles: list[str] = []
     identities: list[str] = []
+    signature_refs: list[tuple[str, str]] = []
     valid = True
 
     for index, signer in enumerate(signers):
@@ -241,6 +342,41 @@ def _validate_signers(
         if not isinstance(signature_ref, str) or not signature_ref.strip():
             errors.append(f"{location}.signature_ref must be a non-empty evidence reference")
             valid = False
+            continue
+
+        signature_ref = signature_ref.strip()
+
+        if not _validate_repository_ref(
+            root,
+            signature_ref,
+            f"{location}.signature_ref",
+            errors,
+            warnings,
+            require_fragment=False,
+        ):
+            valid = False
+
+        signature_refs.append(
+            (
+                signature_ref,
+                identity.strip() if isinstance(identity, str) else "",
+            )
+        )
+
+    ref_identities: dict[str, set[str]] = {}
+    for signature_ref, identity in signature_refs:
+        ref_identities.setdefault(signature_ref, set()).add(identity)
+
+    duplicated_refs = sorted(
+        ref for ref, ref_identity_set in ref_identities.items()
+        if len(ref_identity_set) > 1
+    )
+    for signature_ref in duplicated_refs:
+        errors.append(
+            f"{where}.signers reuses signature_ref across different identities: "
+            f"{signature_ref}"
+        )
+        valid = False
 
     if len(roles) != len(set(roles)):
         errors.append(f"{where}.signers contains duplicate signatory roles")
@@ -311,6 +447,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
     """Audit policy registrations against schemas/ without consulting the index."""
     root = Path(root)
     errors: list[str] = []
+    warnings: list[str] = []
     policy_path = root / POLICY_RELATIVE_PATH
     schemas_dir = root / SCHEMAS_RELATIVE_PATH
 
@@ -319,10 +456,13 @@ def audit_repository(root: Path) -> dict[str, Any]:
     if load_errors:
         return {
             "errors": errors,
+            "warnings": warnings,
             "families": 0,
             "artifacts": 0,
             "decided": 0,
-            "canonical": "<none>",
+            "phase1_baseline": "<none>",
+            "phase1_baseline_status": "<invalid>",
+            "canonical_current": "NOT DECLARED",
             "supersession_records": 0,
             "phase_2_candidates": 0,
         }
@@ -330,10 +470,13 @@ def audit_repository(root: Path) -> dict[str, Any]:
     if not _check_keys(policy, ROOT_KEYS, ROOT_KEYS, "policy", errors):
         return {
             "errors": errors,
+            "warnings": warnings,
             "families": 0,
             "artifacts": 0,
             "decided": 0,
-            "canonical": "<none>",
+            "phase1_baseline": "<none>",
+            "phase1_baseline_status": "<invalid>",
+            "canonical_current": "NOT DECLARED",
             "supersession_records": 0,
             "phase_2_candidates": 0,
         }
@@ -433,6 +576,14 @@ def audit_repository(root: Path) -> dict[str, Any]:
         for field in ("ruling_name", "applicable_scope", "basis"):
             if not isinstance(record.get(field), str) or not record[field].strip():
                 errors.append(f"{where}.{field} must be a non-empty string")
+        _validate_repository_ref(
+            root,
+            record.get("evidence_anchor"),
+            f"{where}.evidence_anchor",
+            errors,
+            warnings,
+            require_fragment=True,
+        )
         if isinstance(ref_id, str):
             if ref_id in decision_registry:
                 errors.append(f"duplicate decision reference registration: {ref_id}")
@@ -546,6 +697,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     required_signatories,
                     artifact_where,
                     errors,
+                    root,
+                    warnings,
                 ):
                     pass
             else:
@@ -555,7 +708,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
                         errors.append(f"{artifact_where}.decision_reference has invalid format")
                 if "signers" in artifact:
                     _validate_signers(
-                        artifact["signers"], required_signatories, artifact_where, errors
+                        artifact["signers"], required_signatories,
+                        artifact_where, errors, root, warnings
                     )
 
             logical_id = _artifact_key(family, version)
@@ -622,52 +776,94 @@ def audit_repository(root: Path) -> dict[str, Any]:
             errors.append(f"schema_id mismatch for {filename}: policy and on-disk $id differ")
 
     canonical = policy.get("canonical_declaration")
-    canonical_id = "<none>"
-    if not _is_object(canonical):
-        errors.append("canonical_declaration must be an object")
-    elif _check_keys(canonical, CANONICAL_KEYS, CANONICAL_KEYS, "canonical_declaration", errors):
-        canonical_id = canonical.get("artifact", "<none>")
-        if canonical.get("status") != "DECIDED":
-            errors.append("canonical_declaration.status must be DECIDED")
-        if not isinstance(canonical_id, str) or canonical_id not in registered:
-            errors.append("canonical_declaration.artifact is not registered in families")
+    baseline = policy.get("phase1_baseline_declaration")
+    baseline_id = "<none>"
+    if not _is_object(baseline):
+        errors.append("phase1_baseline_declaration must be an object")
+    elif _check_keys(
+        baseline, PHASE1_BASELINE_KEYS, PHASE1_BASELINE_KEYS,
+        "phase1_baseline_declaration", errors
+    ):
+        baseline_id = baseline.get("artifact", "<none>")
+        if baseline.get("status") != "DECIDED":
+            errors.append("phase1_baseline_declaration.status must be DECIDED")
+        if not isinstance(baseline_id, str) or baseline_id not in registered:
+            errors.append("phase1_baseline_declaration.artifact is not registered in families")
         else:
-            canonical_artifact = registered[canonical_id]
-            if canonical_artifact["status"] != "DECIDED":
-                errors.append("canonical_declaration.artifact status is not DECIDED")
+            baseline_artifact = registered[baseline_id]
+            if baseline_artifact["status"] != "DECIDED":
+                errors.append("phase1_baseline_declaration.artifact status is not DECIDED")
 
-        canonical_ref = canonical.get("decision_reference")
+        baseline_ref = baseline.get("decision_reference")
         if (
-            not isinstance(canonical_ref, str)
-            or not DECISION_REFERENCE_RE.fullmatch(canonical_ref)
-            or canonical_ref not in decision_registry
+            not isinstance(baseline_ref, str)
+            or not DECISION_REFERENCE_RE.fullmatch(baseline_ref)
+            or baseline_ref not in decision_registry
         ):
-            errors.append("canonical_declaration has missing, invalid, or unregistered decision_reference")
-        elif canonical_id in registered:
-            scope = decision_registry[canonical_ref].get("applicable_scope", "")
-            if canonical_id not in scope:
-                errors.append("canonical_declaration decision_reference scope does not cover its artifact")
+            errors.append(
+                "phase1_baseline_declaration has missing, invalid, or unregistered decision_reference"
+            )
+        elif baseline_id in registered:
+            scope = decision_registry[baseline_ref].get("applicable_scope", "")
+            if baseline_id not in scope:
+                errors.append(
+                    "phase1_baseline_declaration decision_reference scope does not cover its artifact"
+                )
 
-        if not _valid_date(canonical.get("signed_on")):
-            errors.append("canonical_declaration.signed_on must be a valid YYYY-MM-DD date")
+        if not _valid_date(baseline.get("signed_on")):
+            errors.append("phase1_baseline_declaration.signed_on must be a valid YYYY-MM-DD date")
         _validate_evidence_refs(
-            canonical.get("evidence_refs"),
-            "canonical_declaration.evidence_refs",
+            baseline.get("evidence_refs"),
+            "phase1_baseline_declaration.evidence_refs",
             errors,
         )
         _validate_signers(
-            canonical.get("signers"),
+            baseline.get("signers"),
             required_signatories,
-            "canonical_declaration",
+            "phase1_baseline_declaration",
             errors,
+            root,
+            warnings,
         )
 
-        if canonical_id in registered:
-            artifact_record = registered[canonical_id]["record"]
-            if artifact_record.get("decision_reference") != canonical_ref:
-                errors.append("canonical_declaration decision_reference differs from artifact registration")
-            if artifact_record.get("signers") != canonical.get("signers"):
-                errors.append("canonical_declaration signers differ from artifact registration")
+        if baseline_id in registered:
+            artifact_record = registered[baseline_id]["record"]
+            if artifact_record.get("decision_reference") != baseline_ref:
+                errors.append(
+                    "phase1_baseline_declaration decision_reference differs from artifact registration"
+                )
+            if artifact_record.get("signers") != baseline.get("signers"):
+                errors.append(
+                    "phase1_baseline_declaration signers differ from artifact registration"
+                )
+
+    # O-16 (#2186): the Phase 1 baseline is DECIDED, but the global
+    # canonical-current version remains NOT DECLARED. Folding both into one
+    # field is what let the policy promote a baseline into a canonical claim.
+    canonical_current = policy.get("canonical_current_declaration")
+    canonical_current_status = "NOT DECLARED"
+    if not _is_object(canonical_current):
+        errors.append("canonical_current_declaration must be an object")
+        canonical_current_status = "<invalid>"
+    elif _check_keys(
+        canonical_current, CANONICAL_CURRENT_KEYS, CANONICAL_CURRENT_KEYS,
+        "canonical_current_declaration", errors
+    ):
+        if canonical_current.get("status") != CANONICAL_CURRENT_NOT_DECLARED:
+            errors.append(
+                "canonical_current_declaration.status must be NOT_DECLARED: "
+                "no decision_reference in this policy declares a canonical-current version"
+            )
+            canonical_current_status = "<invalid>"
+        if canonical_current.get("artifact") is not None:
+            errors.append(
+                "canonical_current_declaration.artifact must be null while canonical-current is NOT DECLARED"
+            )
+        if canonical_current.get("decision_reference") is not None:
+            errors.append(
+                "canonical_current_declaration.decision_reference must be null while "
+                "canonical-current is NOT DECLARED"
+            )
 
     supersession_records = policy.get("supersession_records")
     if not isinstance(supersession_records, list):
@@ -757,7 +953,10 @@ def audit_repository(root: Path) -> dict[str, Any]:
                     except OSError as exc:
                         errors.append(f"{where} cannot hash {disk_path.name}: {exc}")
 
-        _validate_signers(record.get("signers"), required_signatories, where, errors)
+        _validate_signers(
+            record.get("signers"), required_signatories, where,
+            errors, root, warnings
+        )
 
         if old_artifact and old_artifact["family"] in protected_families:
             _validate_evidence_refs(
@@ -785,17 +984,17 @@ def audit_repository(root: Path) -> dict[str, Any]:
     if _check_keys(phase_scope, PHASE_SCOPE_KEYS, PHASE_SCOPE_KEYS, "phase_scope", errors):
         phase_1 = phase_scope.get("phase_1")
         if _check_keys(phase_1, PHASE_1_KEYS, PHASE_1_KEYS, "phase_scope.phase_1", errors):
-            baseline = phase_1.get("baseline_artifact")
+            phase1_artifact = phase_1.get("baseline_artifact")
             phase_ref = phase_1.get("decision_reference")
-            if baseline != canonical_id:
-                errors.append("phase_scope.phase_1.baseline_artifact differs from canonical_declaration.artifact")
+            if phase1_artifact != baseline_id:
+                errors.append("phase_scope.phase_1.baseline_artifact differs from phase1_baseline_declaration.artifact")
             if phase_ref != (
-                canonical.get("decision_reference") if isinstance(canonical, dict) else None
+                baseline.get("decision_reference") if isinstance(baseline, dict) else None
             ):
-                errors.append("phase_scope.phase_1.decision_reference differs from canonical_declaration")
+                errors.append("phase_scope.phase_1.decision_reference differs from phase1_baseline_declaration")
             if phase_1.get("exclusive_decided_baseline") is not True:
                 errors.append("phase_scope.phase_1.exclusive_decided_baseline must be true")
-            if baseline not in registered:
+            if phase1_artifact not in registered:
                 errors.append("phase_scope.phase_1.baseline_artifact is not registered")
 
         phase_2_candidates = phase_scope.get("phase_2_candidates")
@@ -843,15 +1042,22 @@ def audit_repository(root: Path) -> dict[str, Any]:
             errors.append(
                 "exclusive Phase-1 baseline requires exactly one DECIDED artifact"
             )
-        if canonical_id in registered and registered[canonical_id]["status"] != "DECIDED":
-            errors.append("canonical declaration does not identify a DECIDED artifact")
+        if baseline_id in registered and registered[baseline_id]["status"] != "DECIDED":
+            errors.append("phase1_baseline_declaration does not identify a DECIDED artifact")
 
     return {
         "errors": errors,
+        "warnings": warnings,
         "families": len(family_names),
         "artifacts": len(registered),
         "decided": decided_count,
-        "canonical": canonical_id if isinstance(canonical_id, str) else "<none>",
+        "phase1_baseline": baseline_id if isinstance(baseline_id, str) else "<none>",
+        "phase1_baseline_status": (
+            "DECIDED"
+            if isinstance(baseline, dict) and baseline.get("status") == "DECIDED"
+            else "<invalid>"
+        ),
+        "canonical_current": canonical_current_status,
         "supersession_records": len(supersession_records),
         "phase_2_candidates": len(phase_2_candidates),
     }
@@ -873,7 +1079,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"families={result['families']}")
     print(f"artifacts={result['artifacts']}")
     print(f"decided={result['decided']}")
-    print(f"canonical={result['canonical']}")
+    print(f"phase1_baseline={result['phase1_baseline']}")
+    print(f"phase1_baseline_status={result['phase1_baseline_status']}")
+    print(f"canonical_current={result['canonical_current']}")
     print(f"supersession_records={result['supersession_records']}")
     print(f"phase_2_candidates={result['phase_2_candidates']}")
 
@@ -882,6 +1090,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {error}")
         print("FAIL")
         return 1
+
+    if result["warnings"]:
+        for warning in result["warnings"]:
+            print(f"WARN: {warning}")
+        print("PASS_WITH_WARNINGS")
+        return 0
 
     print("PASS")
     return 0

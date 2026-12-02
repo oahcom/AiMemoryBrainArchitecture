@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
@@ -40,6 +41,23 @@ SIGNERS = [
         ),
     },
 ]
+
+ADR_PATH = (
+    "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
+)
+HEAD_DOCS = {
+    ADR_PATH: (
+        "## 裁决 2：BMCP 协议基线锁定为 1.2.17\n"
+        "\n"
+        '<a id="ruling-2-baseline"></a>\n'
+        "\n"
+        "BMCP 1.2.17 is the sole Phase 1 protocol baseline.\n"
+        "\n"
+        '<a id="ruling-2-phase-2-demotion"></a>\n'
+        "\n"
+        "### 超出 1.2.17 的特性降标\n"
+    ),
+}
 
 
 def _schema_id(family: str, version: str) -> str:
@@ -134,9 +152,10 @@ def _make_policy(
                     "associated work items #2062 and #1999"
                 ),
                 "basis": "Locks the Phase 1 baseline.",
+                "evidence_anchor": f"{ADR_PATH}#ruling-2-baseline",
             }
         ],
-        "canonical_declaration": {
+        "phase1_baseline_declaration": {
             "artifact": canonical_id,
             "status": "DECIDED",
             "decision_reference": "OWNER_RULING_20261201#2",
@@ -147,6 +166,11 @@ def _make_policy(
                 "OWNER_RULING_20261201#2",
             ],
             "signers": copy.deepcopy(SIGNERS),
+        },
+        "canonical_current_declaration": {
+            "status": "NOT_DECLARED",
+            "artifact": None,
+            "decision_reference": None,
         },
         "supersession_records": [],
         "equivalence_required_families": [
@@ -191,6 +215,13 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.schemas_dir.mkdir(parents=True)
         self.policy_path = self.protocol_dir / "version-release-policy.yaml"
         self.policy = _make_policy()
+        patcher = mock.patch.object(
+            checker,
+            "_head_file_text",
+            side_effect=lambda root, relative: HEAD_DOCS.get(relative),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self._write_all_schemas()
         self._write_policy()
 
@@ -246,7 +277,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.assertEqual(result["families"], 1)
         self.assertEqual(result["artifacts"], 2)
         self.assertEqual(result["decided"], 1)
-        self.assertEqual(result["canonical"], "bmcp.sample-1.2.10")
+        self.assertEqual(result["phase1_baseline"], "bmcp.sample-1.2.10")
+        self.assertEqual(result["phase1_baseline_status"], "DECIDED")
+        self.assertEqual(result["canonical_current"], "NOT DECLARED")
 
     def test_numeric_version_order_accepts_1_2_10_after_1_2_9(self) -> None:
         result = self._audit()
@@ -276,7 +309,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
 
     def test_decided_with_unregistered_decision_reference_fails(self) -> None:
         self._find_artifact("1.2.10")["decision_reference"] = "OWNER_RULING_20261201#9"
-        self.policy["canonical_declaration"]["decision_reference"] = (
+        self.policy["phase1_baseline_declaration"]["decision_reference"] = (
             "OWNER_RULING_20261201#9"
         )
         self.policy["phase_scope"]["phase_1"]["decision_reference"] = (
@@ -287,7 +320,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
 
     def test_decided_with_missing_signatory_fails(self) -> None:
         self._find_artifact("1.2.10")["signers"] = [copy.deepcopy(SIGNERS[0])]
-        self.policy["canonical_declaration"]["signers"] = [
+        self.policy["phase1_baseline_declaration"]["signers"] = [
             copy.deepcopy(SIGNERS[0])
         ]
         self._write_policy()
@@ -297,7 +330,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
         repeated = copy.deepcopy(SIGNERS)
         repeated[1]["identity"] = repeated[0]["identity"]
         self._find_artifact("1.2.10")["signers"] = repeated
-        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(repeated)
+        self.policy["phase1_baseline_declaration"]["signers"] = copy.deepcopy(repeated)
         self._write_policy()
         self._assert_error("reuses the same signer identity")
 
@@ -305,14 +338,14 @@ class VersionReleasePolicyTests(unittest.TestCase):
         signers = copy.deepcopy(SIGNERS)
         signers[0].pop("signed_on")
         self._find_artifact("1.2.10")["signers"] = signers
-        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(signers)
+        self.policy["phase1_baseline_declaration"]["signers"] = copy.deepcopy(signers)
         self._write_policy()
         self._assert_error("signed_on must be a valid")
 
     def test_distinct_signature_evidence_references_pass(self) -> None:
         signers = copy.deepcopy(SIGNERS)
         self._find_artifact("1.2.10")["signers"] = signers
-        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(
+        self.policy["phase1_baseline_declaration"]["signers"] = copy.deepcopy(
             signers
         )
         self._write_policy()
@@ -335,7 +368,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
         signers[1]["signature_ref"] = signers[0]["signature_ref"]
 
         self._find_artifact("1.2.10")["signers"] = signers
-        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(
+        self.policy["phase1_baseline_declaration"]["signers"] = copy.deepcopy(
             signers
         )
         self._write_policy()
@@ -348,7 +381,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
         signers = copy.deepcopy(SIGNERS)
         signers[0]["signature_ref"] = ""
         self._find_artifact("1.2.10")["signers"] = signers
-        self.policy["canonical_declaration"]["signers"] = copy.deepcopy(signers)
+        self.policy["phase1_baseline_declaration"]["signers"] = copy.deepcopy(signers)
         self._write_policy()
         self._assert_error("signature_ref must be a non-empty")
 
@@ -392,23 +425,23 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self._assert_error("schema_id mismatch")
 
     def test_canonical_artifact_not_registered_fails(self) -> None:
-        self.policy["canonical_declaration"]["artifact"] = "bmcp.missing-1.0.0"
+        self.policy["phase1_baseline_declaration"]["artifact"] = "bmcp.missing-1.0.0"
         self._write_policy()
-        self._assert_error("canonical_declaration.artifact is not registered")
+        self._assert_error("phase1_baseline_declaration.artifact is not registered")
 
     def test_canonical_artifact_not_decided_fails(self) -> None:
         self._find_artifact("1.2.10")["status"] = "CANDIDATE"
         self._find_artifact("1.2.10").pop("decision_reference")
         self._find_artifact("1.2.10").pop("signers")
         self._write_policy()
-        self._assert_error("canonical_declaration.artifact status is not DECIDED")
+        self._assert_error("phase1_baseline_declaration.artifact status is not DECIDED")
 
     def test_canonical_reference_not_registered_fails(self) -> None:
-        self.policy["canonical_declaration"]["decision_reference"] = (
+        self.policy["phase1_baseline_declaration"]["decision_reference"] = (
             "OWNER_RULING_20261201#77"
         )
         self._write_policy()
-        self._assert_error("canonical_declaration has missing, invalid, or unregistered")
+        self._assert_error("phase1_baseline_declaration has missing, invalid, or unregistered")
 
     def test_supersession_missing_signers_and_evidence_fails(self) -> None:
         self.policy["supersession_records"] = [
@@ -480,13 +513,13 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self._write_policy()
         self._assert_error("overlaps DECIDED artifact")
 
-    def test_phase_1_baseline_must_match_canonical_artifact(self) -> None:
+    def test_phase1_baseline_must_match_baseline_declaration_artifact(self) -> None:
         self.policy["phase_scope"]["phase_1"]["baseline_artifact"] = (
             "bmcp.sample-1.2.9"
         )
         self._write_policy()
         self._assert_error(
-            "phase_scope.phase_1.baseline_artifact differs from canonical_declaration.artifact"
+            "phase_scope.phase_1.baseline_artifact differs from phase1_baseline_declaration.artifact"
         )
 
     def test_duplicate_policy_key_fails_closed(self) -> None:
@@ -525,6 +558,130 @@ class VersionReleasePolicyTests(unittest.TestCase):
             exit_code = checker.main(["--root", str(self.root)])
         self.assertEqual(exit_code, 1)
         self.assertIn("FAIL", output.getvalue())
+
+
+class BaselineCanonicalSplitTests(unittest.TestCase):
+    """O-16 (#2186): Phase 1 baseline is DECIDED; canonical-current is NOT DECLARED."""
+
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.root = Path(self.temp_dir.name)
+        self.protocol_dir = self.root / "08-bmcp-protocol"
+        self.schemas_dir = self.protocol_dir / "schemas"
+        self.schemas_dir.mkdir(parents=True)
+        self.policy_path = self.protocol_dir / "version-release-policy.yaml"
+        self.policy = _make_policy()
+        patcher = mock.patch.object(
+            checker,
+            "_head_file_text",
+            side_effect=lambda root, relative: HEAD_DOCS.get(relative),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self._write_all_schemas()
+        self._write_policy()
+
+    def _write_all_schemas(self) -> None:
+        for family_record in self.policy["families"]:
+            for artifact in family_record["artifacts"]:
+                schema = {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "$id": artifact["schema_id"],
+                    "type": "object",
+                }
+                (self.schemas_dir / artifact["filename"]).write_text(
+                    json.dumps(schema, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
+
+    def _write_policy(self) -> None:
+        self.policy_path.write_text(
+            json.dumps(self.policy, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    def _audit(self) -> dict[str, Any]:
+        return checker.audit_repository(self.root)
+
+    def _assert_error(self, fragment: str) -> None:
+        errors = self._audit()["errors"]
+        self.assertTrue(
+            any(fragment in error for error in errors),
+            msg=f"expected error containing {fragment!r}; got: {errors!r}",
+        )
+
+    def test_baseline_decided_and_canonical_current_not_declared(self) -> None:
+        result = self._audit()
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["decided"], 1)
+        self.assertEqual(result["phase1_baseline_status"], "DECIDED")
+        self.assertEqual(result["canonical_current"], "NOT DECLARED")
+
+    def test_canonical_current_cannot_be_declared(self) -> None:
+        self.policy["canonical_current_declaration"]["status"] = "DECLARED"
+        self._write_policy()
+        self._assert_error("canonical_current_declaration.status must be NOT_DECLARED")
+
+    def test_canonical_current_cannot_name_an_artifact(self) -> None:
+        self.policy["canonical_current_declaration"]["artifact"] = "bmcp.sample-1.2.10"
+        self._write_policy()
+        self._assert_error("canonical_current_declaration.artifact must be null")
+
+    def test_canonical_current_cannot_name_a_decision_reference(self) -> None:
+        self.policy["canonical_current_declaration"]["decision_reference"] = (
+            "OWNER_RULING_20261201#2"
+        )
+        self._write_policy()
+        self._assert_error(
+            "canonical_current_declaration.decision_reference must be null"
+        )
+
+    def test_baseline_status_must_stay_decided(self) -> None:
+        self.policy["phase1_baseline_declaration"]["status"] = "CANDIDATE"
+        self._write_policy()
+        self._assert_error("phase1_baseline_declaration.status must be DECIDED")
+
+    def test_signature_ref_anchor_must_resolve(self) -> None:
+        self.policy["phase1_baseline_declaration"]["signers"][0]["signature_ref"] = (
+            f"{ADR_PATH}#ruling-does-not-exist"
+        )
+        self._write_policy()
+        self._assert_error("anchor does not resolve in HEAD")
+
+    def test_signature_ref_file_must_exist_in_head(self) -> None:
+        self.policy["phase1_baseline_declaration"]["signers"][0]["signature_ref"] = (
+            "14-ai-development/adr/absent-ruling.md#ruling-2-baseline"
+        )
+        self._write_policy()
+        self._assert_error("does not exist in HEAD")
+
+    def test_signature_ref_reused_across_identities_fails(self) -> None:
+        shared = f"{ADR_PATH}#ruling-2-baseline"
+        for signer in self.policy["phase1_baseline_declaration"]["signers"]:
+            signer["signature_ref"] = shared
+        self._write_policy()
+        self._assert_error("reuses signature_ref across different identities")
+
+    def test_heading_slug_anchor_resolves(self) -> None:
+        # GitHub's slug for "## 裁决 2：BMCP 协议基线锁定为 1.2.17".
+        slug_ref = f"{ADR_PATH}#裁决-2bmcp-协议基线锁定为-1217"
+        self.policy["phase1_baseline_declaration"]["signers"][1]["signature_ref"] = slug_ref
+        self.policy["families"][0]["artifacts"][-1]["signers"][1]["signature_ref"] = slug_ref
+        self._write_policy()
+        self.assertEqual(self._audit()["errors"], [])
+
+    def test_decision_reference_requires_a_resolvable_anchor(self) -> None:
+        self.policy["decision_references"][0].pop("evidence_anchor")
+        self._write_policy()
+        self._assert_error("decision_references[0] is missing required key: evidence_anchor")
+
+    def test_decision_reference_anchor_must_resolve(self) -> None:
+        self.policy["decision_references"][0]["evidence_anchor"] = (
+            f"{ADR_PATH}#no-such-ruling"
+        )
+        self._write_policy()
+        self._assert_error("decision_references[0].evidence_anchor anchor does not resolve")
 
 
 if __name__ == "__main__":
