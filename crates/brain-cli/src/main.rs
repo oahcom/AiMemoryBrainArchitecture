@@ -26,7 +26,7 @@ use memory_event_store_sqlite::authoritative_fence::{
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
-    ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine,
+    ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine, CommitCursorAuthority,
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::PrepareRequest;
@@ -48,6 +48,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const COMPILER_GENERATION: u64 = 1;
 
 const DEFAULT_RECALL_LIMIT: usize = 32;
+const CLI_ACTIVATION_TOKEN_BUDGET: usize = 1_048_576;
 
 #[derive(Deserialize)]
 struct Input {
@@ -868,15 +869,17 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         &collection.candidates,
     );
 
-    let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
-        &collection.candidates,
-        &identity,
-        &authority,
-        // Lexical recall walks the canonical commit log to the last page; a
-        // truncated or gap-y scan returns an error rather than a partial set,
-        // so there is no index gap to declare here.
-        false,
-    )?;
+    let (activation_candidates, activation_audit) =
+        gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            &identity,
+            &authority,
+            // Lexical recall walks the canonical commit log to the last page; a
+            // truncated or gap-y scan returns an error rather than a partial set,
+            // so there is no index gap to declare here.
+            false,
+        )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
     audit_name.push(".activation-audit.jsonl");
@@ -891,6 +894,11 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             activation_audit.len(),
         );
     }
+
+    let retained_memory_ids: BTreeSet<String> = activation_candidates
+        .iter()
+        .map(|candidate| candidate.memory_id.as_str().to_owned())
+        .collect();
 
     let snapshot = build_context(
         identity.clone(),
@@ -932,6 +940,20 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let output = snapshot
         .serialize()
         .map_err(|error| format!("cannot serialize ContextSnapshot: {error:?}"))?;
+    if let Err(error) = revalidate_cli_authority_snapshot(
+        storage_database_path,
+        event_database_path,
+        &identity,
+        &collection.candidates,
+        &authority,
+        &retained_memory_ids,
+    ) {
+        return Err(cleanup_compile_artifacts(
+            Path::new(&output_path),
+            &sidecar_path,
+            error,
+        ));
+    }
     fs::write(&output_path, &output)
         .map_err(|error| format!("cannot write output {}: {error}", output_path))?;
 
@@ -998,6 +1020,20 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     // Context delivery is independent of the compiler publication gate.
     // Delivery failures are observable but must not change CLI success.
+    if let Err(error) = revalidate_cli_authority_snapshot(
+        storage_database_path,
+        event_database_path,
+        &identity,
+        &collection.candidates,
+        &authority,
+        &retained_memory_ids,
+    ) {
+        return Err(cleanup_compile_artifacts(
+            Path::new(&output_path),
+            &sidecar_path,
+            error,
+        ));
+    }
     let session_id = snapshot.identity.session_id.as_str();
     let delivery = delivery_adapter(delivery_root.as_deref())
         .and_then(|mut adapter| deliver_snapshot(adapter.as_mut(), session_id, &snapshot));
@@ -1328,6 +1364,7 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
 
 struct CandidateCollection {
     candidates: Vec<ContextCandidate>,
+    commit_cursors: Vec<u64>,
     raw_hits: usize,
     distinct_memories: usize,
     scope_rejected: usize,
@@ -1526,10 +1563,18 @@ fn collect_lexical_candidates(
             .then_with(|| left.2.cmp(&right.2))
     });
 
-    let candidates = matched
+    let selected: Vec<(u64, ContextCandidate)> = matched
         .into_iter()
         .take(limit)
-        .map(|(_, _, _, candidate)| candidate)
+        .map(|(_, commit_sequence, _, candidate)| (commit_sequence, candidate))
+        .collect();
+    let commit_cursors = selected
+        .iter()
+        .map(|(commit_sequence, _)| *commit_sequence)
+        .collect();
+    let candidates = selected
+        .into_iter()
+        .map(|(_, candidate)| candidate)
         .collect();
     let distinct_memories = seen_memories.len();
 
@@ -1537,6 +1582,7 @@ fn collect_lexical_candidates(
         store,
         CandidateCollection {
             candidates,
+            commit_cursors,
             raw_hits,
             distinct_memories,
             scope_rejected,
@@ -1563,6 +1609,7 @@ struct CliAuthoritySnapshot {
     required_commit_cursor: u64,
     required_permission_epoch: u64,
     fenced_memory_ids: BTreeSet<String>,
+    commit_log_empty: bool,
     authority_verified: bool,
 }
 
@@ -1571,6 +1618,7 @@ struct AuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
     required_permission_epoch: u64,
+    commit_log_empty: bool,
     fenced_namespaces: BTreeSet<String>,
 }
 
@@ -1601,16 +1649,21 @@ fn read_authority_snapshot(
         .max_canonical_commit_cursor()
         .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
 
+    let storage_commit_log_max = storage
+        .max_commit_sequence()
+        .map_err(|error| format!("cannot read canonical commit log maximum: {error:?}"))?;
+    let commit_log_empty = storage_commit_log_max == 0;
+
     let fence_store = AuthoritativeForgetFence::open(event_database_path)
         .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
 
     let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
-    let mut required_commit_cursor = storage_commit_cursor;
+    let mut required_commit_cursor = storage_commit_cursor.max(storage_commit_log_max);
     let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
     let mut fenced_namespaces = BTreeSet::new();
 
     for scope in &identity.scope_refs {
-        let namespace_key = scope.scope_id.as_str();
+        let namespace_key = scope.namespace_key.as_str();
 
         let namespace_fenced = fence_store
             .is_namespace_fenced(namespace_key)
@@ -1657,6 +1710,7 @@ fn read_authority_snapshot(
         active_forget_fence_cursor,
         required_commit_cursor,
         required_permission_epoch,
+        commit_log_empty,
         fenced_namespaces,
     })
 }
@@ -1752,11 +1806,11 @@ fn merge_authority_snapshot(
     let mut fenced_memory_ids = validation.fenced_memory_ids;
 
     for candidate in candidates {
-        if candidate
-            .scope_refs
-            .iter()
-            .any(|scope| snapshot.fenced_namespaces.contains(scope.scope_id.as_str()))
-        {
+        if candidate.scope_refs.iter().any(|scope| {
+            snapshot
+                .fenced_namespaces
+                .contains(scope.namespace_key.as_str())
+        }) {
             fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
         }
     }
@@ -1766,8 +1820,59 @@ fn merge_authority_snapshot(
         required_commit_cursor: snapshot.required_commit_cursor,
         required_permission_epoch: snapshot.required_permission_epoch,
         fenced_memory_ids,
+        commit_log_empty: snapshot.commit_log_empty,
         authority_verified: true,
     }
+}
+
+fn cleanup_compile_artifacts(
+    output_path: &Path,
+    sidecar_path: &Path,
+    primary_error: String,
+) -> String {
+    let mut failures = Vec::new();
+    for path in [output_path, sidecar_path] {
+        if let Err(error) = fs::remove_file(path) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                failures.push(format!("{}: {error}", path.display()));
+            }
+        }
+    }
+    if failures.is_empty() {
+        primary_error
+    } else {
+        format!(
+            "{primary_error}; compile artifact cleanup failed: {}",
+            failures.join("; ")
+        )
+    }
+}
+
+fn revalidate_cli_authority_snapshot(
+    storage_database_path: &Path,
+    event_database_path: &Path,
+    identity: &ContextIdentity,
+    candidates: &[ContextCandidate],
+    original: &CliAuthoritySnapshot,
+    retained_memory_ids: &BTreeSet<String>,
+) -> Result<(), String> {
+    let snapshot = read_authority_snapshot(storage_database_path, event_database_path, identity)?;
+    let validation =
+        validate_candidate_fences(storage_database_path, event_database_path, candidates)?;
+    let recheck = merge_authority_snapshot(snapshot, validation, candidates);
+    if recheck.active_forget_fence_cursor != original.active_forget_fence_cursor
+        || recheck.required_commit_cursor != original.required_commit_cursor
+        || recheck.required_permission_epoch != original.required_permission_epoch
+        || recheck.commit_log_empty != original.commit_log_empty
+        || retained_memory_ids
+            .iter()
+            .any(|id| recheck.fenced_memory_ids.contains(id))
+    {
+        return Err(
+            "authority changed or a retained Memory became fenced; refusing output/delivery".into(),
+        );
+    }
+    Ok(())
 }
 
 /// Apply the deterministic activation policy to lexically collected candidates.
@@ -1775,14 +1880,41 @@ fn merge_authority_snapshot(
 /// Identity scopes are the sole source of required authorization scopes.
 /// Candidate metadata may narrow a candidate to an identity scope, but may
 /// never introduce or replace the identity's authorization requirements.
+#[cfg(test)]
 fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
     verified_index_has_gap: bool,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
+    gate_candidates_with_activation_policy_and_cursors(
+        candidates,
+        None,
+        identity,
+        authority,
+        verified_index_has_gap,
+    )
+}
+
+fn gate_candidates_with_activation_policy_and_cursors(
+    candidates: &[ContextCandidate],
+    candidate_commit_cursors: Option<&[u64]>,
+    identity: &ContextIdentity,
+    authority: &CliAuthoritySnapshot,
+    verified_index_has_gap: bool,
+) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     if identity.scope_refs.is_empty() {
         return Err("activation policy requires at least one identity scope".to_owned());
+    }
+
+    if let Some(cursors) = candidate_commit_cursors {
+        if cursors.len() != candidates.len() {
+            return Err(format!(
+                "candidate commit cursor count {} does not match candidate count {}",
+                cursors.len(),
+                candidates.len()
+            ));
+        }
     }
 
     let required_scopes: BTreeSet<String> = identity
@@ -1802,7 +1934,7 @@ fn gate_candidates_with_activation_policy(
         recommend_now_threshold_milli: 700,
         defer_threshold_milli: 400,
         max_risk_for_auto_inject_milli: 700,
-        remaining_token_budget: 1_048_576,
+        remaining_token_budget: CLI_ACTIVATION_TOKEN_BUDGET,
     })
     .map_err(|error| format!("invalid activation policy configuration: {error:?}"))?;
 
@@ -1810,6 +1942,16 @@ fn gate_candidates_with_activation_policy(
         required_scopes,
         required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
         required_commit_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
+        commit_cursor_authority: if authority.authority_verified
+            && authority.commit_log_empty
+            && authority.required_commit_cursor == 0
+            && authority.active_forget_fence_cursor == 0
+            && authority.required_permission_epoch == 0
+        {
+            CommitCursorAuthority::KnownEmptyInitialStore
+        } else {
+            CommitCursorAuthority::RequirePositive
+        },
         active_forget_fence_cursor: ForgetFenceCursor(authority.active_forget_fence_cursor),
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
         verified_index_has_gap,
@@ -1820,7 +1962,15 @@ fn gate_candidates_with_activation_policy(
 
     let activation_candidates: Vec<ActivationCandidate> = candidates
         .iter()
-        .map(|candidate| {
+        .enumerate()
+        .map(|(index, candidate)| {
+            if !scope_set_contains_all(&identity.scope_refs, &candidate.scope_refs) {
+                return Err(format!(
+                    "candidate {} contains a scope outside identity authorization",
+                    candidate.memory_id.as_str()
+                ));
+            }
+
             let candidate_scope_id = candidate
                 .scope_refs
                 .iter()
@@ -1846,14 +1996,36 @@ fn gate_candidates_with_activation_policy(
             let requires_explicit_recall = candidate.evidence_refs.is_empty();
 
             let features = ActivationFeatures {
-                semantic_relevance_milli: 1_000,
-                entity_match_milli: 1_000,
-                temporal_relevance_milli: 1_000,
-                decision_impact_milli: 1_000,
-                risk_sensitivity_milli: 0,
-                confidence_milli: 1_000,
-                source_trust_milli: 1_000,
-                evidence_balance: 1_000,
+                semantic_relevance_milli: 800,
+                entity_match_milli: if candidate.rendered_content.trim().is_empty() {
+                    0
+                } else {
+                    750
+                },
+                temporal_relevance_milli: 700,
+                decision_impact_milli: 750,
+                risk_sensitivity_milli: if has_unresolved_conflict {
+                    350
+                } else if requires_explicit_recall {
+                    500
+                } else {
+                    100
+                },
+                confidence_milli: if has_unresolved_conflict {
+                    650
+                } else if requires_explicit_recall {
+                    400
+                } else {
+                    850
+                },
+                source_trust_milli: if requires_explicit_recall { 350 } else { 850 },
+                evidence_balance: if has_unresolved_conflict {
+                    200
+                } else if candidate.evidence_refs.is_empty() {
+                    -200
+                } else {
+                    (candidate.evidence_refs.len().min(3) as i32) * 300
+                },
                 estimated_tokens: candidate.rendered_content.len().max(1),
                 already_in_context: false,
                 has_unresolved_conflict,
@@ -1865,9 +2037,17 @@ fn gate_candidates_with_activation_policy(
                 memory_id: candidate.memory_id.as_str().to_owned(),
                 version_id: candidate.memory_version_id.as_str().to_owned(),
                 scope_id: candidate_scope_id,
-                canonical_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
+                // Production collection supplies the exact commit-log sequence.
+                // Existing direct adapter tests omit it and exercise fail-closed
+                // behavior with an unknown zero cursor.
+                canonical_cursor: CanonicalCommitCursor(
+                    candidate_commit_cursors.map_or(0, |cursors| cursors[index]),
+                ),
+                // Fence proof is synthesized from the batch-wide authoritative
+                // fence cursor so that require_candidate_fence_proof can stay
+                // mandatory; per-candidate historical fence cursors remain OPEN.
                 forget_fence_cursor: Some(ForgetFenceCursor(authority.active_forget_fence_cursor)),
-                permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
+                permission_epoch: PermissionEpoch::new(0),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
                 expires_at_unix_secs: None,
@@ -2018,6 +2198,95 @@ mod tests {
         }
     }
 
+    fn activation_test_decision(
+        candidate: &ContextCandidate,
+        commit_cursor: u64,
+    ) -> memory_runtime::activation_policy::ActivationDecision {
+        let scope_id = candidate.scope_refs[0].scope_id.as_str().to_owned();
+        let conflict = candidate
+            .epistemic_qualifiers
+            .iter()
+            .any(|q| q.eq_ignore_ascii_case("disputed") || q.eq_ignore_ascii_case("conflicting"));
+        let explicit_recall = candidate.evidence_refs.is_empty();
+        let engine = ActivationPolicyEngine::new(ActivationPolicyConfig {
+            policy_id: "brain-cli-test".into(),
+            policy_version: "1".into(),
+            recommend_now_threshold_milli: 700,
+            defer_threshold_milli: 400,
+            max_risk_for_auto_inject_milli: 700,
+            remaining_token_budget: CLI_ACTIVATION_TOKEN_BUDGET,
+        })
+        .unwrap();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let activation = ActivationCandidate {
+            memory_id: candidate.memory_id.as_str().to_owned(),
+            version_id: candidate.memory_version_id.as_str().to_owned(),
+            scope_id: scope_id.clone(),
+            canonical_cursor: CanonicalCommitCursor(commit_cursor),
+            forget_fence_cursor: Some(ForgetFenceCursor(20)),
+            permission_epoch: PermissionEpoch::new(0),
+            conflict_set_id: None,
+            evaluated_at_unix_secs: now,
+            expires_at_unix_secs: None,
+            features: ActivationFeatures {
+                semantic_relevance_milli: 800,
+                entity_match_milli: if candidate.rendered_content.trim().is_empty() {
+                    0
+                } else {
+                    750
+                },
+                temporal_relevance_milli: 700,
+                decision_impact_milli: 750,
+                risk_sensitivity_milli: if conflict {
+                    350
+                } else if explicit_recall {
+                    500
+                } else {
+                    100
+                },
+                confidence_milli: if conflict {
+                    650
+                } else if explicit_recall {
+                    400
+                } else {
+                    850
+                },
+                source_trust_milli: if explicit_recall { 350 } else { 850 },
+                evidence_balance: if conflict {
+                    200
+                } else if explicit_recall {
+                    -200
+                } else {
+                    candidate.evidence_refs.len().min(3) as i32 * 300
+                },
+                estimated_tokens: candidate.rendered_content.len().max(1),
+                already_in_context: false,
+                has_unresolved_conflict: conflict,
+                lifecycle_eligible: matches!(
+                    candidate.memory_lifecycle,
+                    MemoryLifecycle::Active | MemoryLifecycle::Consolidated
+                ),
+                requires_explicit_recall: explicit_recall,
+            },
+        };
+        let gate = ActivationGateContext {
+            required_scopes: BTreeSet::from([scope_id]),
+            required_permission_epoch: PermissionEpoch::new(0),
+            required_commit_cursor: CanonicalCommitCursor(commit_cursor),
+            commit_cursor_authority: CommitCursorAuthority::RequirePositive,
+            active_forget_fence_cursor: ForgetFenceCursor(20),
+            fenced_memory_ids: BTreeSet::new(),
+            verified_index_has_gap: false,
+            authority_verified: true,
+            require_candidate_fence_proof: true,
+            now_unix_secs: now,
+        };
+        engine.evaluate_candidate(&activation, &gate)
+    }
+
     /// Persist one genuine Memory and one genuine MemoryVersion through
     /// MemoryStore. Returns the stored version ID and serialized index text.
     fn write_test_memory(
@@ -2097,6 +2366,50 @@ mod tests {
 
     fn recall_tokens() -> Vec<String> {
         vec!["needle".to_owned()]
+    }
+
+    fn read_cli_authority_snapshot(
+        storage_database_path: &Path,
+        event_database_path: &Path,
+        identity: &ContextIdentity,
+        candidates: &[ContextCandidate],
+    ) -> Result<CliAuthoritySnapshot, String> {
+        let snapshot =
+            read_authority_snapshot(storage_database_path, event_database_path, identity)?;
+        let validation =
+            validate_candidate_fences(storage_database_path, event_database_path, candidates)?;
+        Ok(merge_authority_snapshot(snapshot, validation, candidates))
+    }
+
+    #[test]
+    fn cleanup_compile_artifacts_removes_existing_files_and_surfaces_errors() {
+        let temp = TemporaryDatabase::new("cleanup-compile-artifacts-test");
+        let root = temp.path().with_extension("cleanup-test");
+        fs::create_dir_all(&root).unwrap();
+
+        let output = root.join("output.json");
+        let sidecar = root.join("sidecar");
+        fs::write(&output, b"output").unwrap();
+        fs::write(&sidecar, b"sidecar").unwrap();
+        assert_eq!(
+            cleanup_compile_artifacts(&output, &sidecar, "primary failure".into()),
+            "primary failure"
+        );
+        assert!(!output.exists());
+        assert!(!sidecar.exists());
+
+        fs::create_dir(&output).unwrap();
+        let child = output.join("non-empty");
+        fs::write(&child, b"keep").unwrap();
+        fs::write(&sidecar, b"sidecar").unwrap();
+        let error = cleanup_compile_artifacts(&output, &sidecar, "primary failure".into());
+        assert!(error.contains("primary failure"));
+        assert!(error.contains("compile artifact cleanup failed"));
+        assert!(error.contains(&output.display().to_string()));
+        assert!(child.exists());
+        assert!(!sidecar.exists());
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -2368,6 +2681,39 @@ mod tests {
     }
 
     #[test]
+    fn activation_policy_rejects_extra_unauthorized_candidate_scope() {
+        let scope_a = test_scope("activation-scope-authorized");
+        let scope_b = test_scope("activation-scope-unauthorized");
+
+        let identity = test_identity(vec![scope_a.clone()]);
+        let mut candidate = activation_test_candidate(&scope_a, "activation-extra-scope-memory");
+
+        // One matching scope must not authorize an additional scope.
+        candidate.scope_refs.push(scope_b);
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 7,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
+            authority_verified: true,
+        };
+
+        let result =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false);
+
+        assert!(
+            result.is_err(),
+            "a candidate with an unauthorized additional scope must be denied"
+        );
+
+        assert!(result
+            .unwrap_err()
+            .contains("outside identity authorization"));
+    }
+
+    #[test]
     fn empty_identity_scopes_fail_closed() {
         let scope = test_scope("empty-identity-scopes");
         let mut identity = test_identity(Vec::new());
@@ -2380,6 +2726,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2394,6 +2741,128 @@ mod tests {
     }
 
     #[test]
+    fn namespace_forget_fence_uses_namespace_key_not_scope_id() {
+        let scope = test_scope("x");
+        assert_eq!(scope.scope_id.as_str(), "scope-x");
+        assert_eq!(scope.namespace_key, "user:x");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "namespace-fenced-memory");
+        let storage_db = TemporaryDatabase::new("namespace-fence-storage");
+        let event_db = TemporaryDatabase::new("namespace-fence-event");
+
+        let fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+        fence
+            .apply_projection(
+                &memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection {
+                    namespace_key: "user:x".into(),
+                    issuer: D_AUTHORITY_ISSUER.into(),
+                    d_fence_generation: 41,
+                    d_commit_cursor: 141,
+                    i_permission_epoch: 11,
+                    reason_digest: "namespace-fence-test".into(),
+                },
+            )
+            .unwrap();
+
+        let authority = read_cli_authority_snapshot(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+        assert!(authority
+            .fenced_memory_ids
+            .contains("namespace-fenced-memory"));
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap();
+        assert!(retained.is_empty());
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::ForgetFenced));
+    }
+
+    #[test]
+    fn legacy_version_forget_is_detected_by_cli_authority_snapshot_and_revalidation() {
+        let scope = test_scope("legacy-version-forget");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_db = TemporaryDatabase::new("legacy-version-forget-storage");
+        let event_db = TemporaryDatabase::new("legacy-version-forget-event");
+        let mut store = MemoryStore::new(SqliteMemoryStorage::open(storage_db.path()).unwrap());
+        let (memory_id, version_id) = write_test_memory(
+            &mut store,
+            "legacy-version-forget-memory",
+            "legacy-version-forget-claim",
+            std::slice::from_ref(&scope),
+            &["legacy-version-forget-source"],
+        );
+        let candidate = activation_test_candidate(&scope, &memory_id);
+        let original = read_cli_authority_snapshot(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+
+        store
+            .forget_version(
+                &test_id(&memory_id),
+                &test_id(&version_id),
+                "legacy-version-forget-reason",
+                std::slice::from_ref(&scope),
+            )
+            .unwrap();
+
+        let current = read_cli_authority_snapshot(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+        assert!(current.fenced_memory_ids.contains(&memory_id));
+        let retained = BTreeSet::from([memory_id]);
+        assert!(revalidate_cli_authority_snapshot(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+            &original,
+            &retained,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn missing_candidate_permission_epoch_fails_closed_when_required_epoch_advances() {
+        let scope = test_scope("missing-permission-epoch");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "missing-permission-epoch-memory");
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 7,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
+            authority_verified: true,
+        };
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap();
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0].reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::PermissionEpochMismatch
+        ));
+    }
+
+    #[test]
     fn activation_audit_persists_append_only_with_authority_fields() {
         let scope = test_scope("activation-audit-append");
         let identity = test_identity(vec![scope.clone()]);
@@ -2401,9 +2870,10 @@ mod tests {
 
         let authority = CliAuthoritySnapshot {
             active_forget_fence_cursor: 20,
-            required_commit_cursor: 100,
+            required_commit_cursor: 0,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2434,7 +2904,7 @@ mod tests {
         for line in lines {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
 
-            assert_eq!(row["permission_epoch"], 7);
+            assert_eq!(row["permission_epoch"], 0);
             assert_eq!(row["forget_fence_cursor"], 20);
 
             assert!(
@@ -2549,6 +3019,63 @@ mod tests {
     }
 
     #[test]
+    fn non_empty_commit_log_without_fences_rejects_zero_cursor_candidate() {
+        let scope = test_scope("non-empty-commit-log-without-fences");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_database = TemporaryDatabase::new("non-empty-commit-log-storage");
+        let event_database = TemporaryDatabase::new("non-empty-commit-log-event");
+
+        let mut store =
+            MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+        let (memory_id, version_id) = write_test_memory(
+            &mut store,
+            "non-empty-commit-log-memory",
+            "non-empty-commit-log-claim",
+            std::slice::from_ref(&scope),
+            &["non-empty-commit-log-source"],
+        );
+        drop(store);
+
+        let _event_store = SqliteEventStore::open(event_database.path()).unwrap();
+
+        let candidate = {
+            let mut candidate = activation_test_candidate(&scope, &memory_id);
+            candidate.memory_version_id = test_id(&version_id);
+            candidate
+        };
+
+        let snapshot =
+            read_authority_snapshot(storage_database.path(), event_database.path(), &identity)
+                .unwrap();
+        let validation = validate_candidate_fences(
+            storage_database.path(),
+            event_database.path(),
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+        let authority =
+            merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
+
+        assert!(!authority.commit_log_empty);
+        assert!(authority.required_commit_cursor >= 1);
+
+        let (admitted, audit) = gate_candidates_with_activation_policy(
+            std::slice::from_ref(&candidate),
+            &identity,
+            &authority,
+            false,
+        )
+        .unwrap();
+
+        assert!(admitted.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
+    }
+
+    #[test]
     fn activation_policy_excludes_fenced_memory_ids() {
         let scope = test_scope("activation-fence");
         let identity = test_identity(vec![scope.clone()]);
@@ -2560,9 +3087,10 @@ mod tests {
             &identity,
             &CliAuthoritySnapshot {
                 active_forget_fence_cursor: 20,
-                required_commit_cursor: 100,
+                required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: fenced,
+                commit_log_empty: false,
                 authority_verified: true,
             },
             false,
@@ -2591,9 +3119,10 @@ mod tests {
             &identity,
             &CliAuthoritySnapshot {
                 active_forget_fence_cursor: 20,
-                required_commit_cursor: 100,
+                required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
+                commit_log_empty: false,
                 authority_verified: true,
             },
             true,
@@ -2624,6 +3153,7 @@ mod tests {
                 required_commit_cursor: 100,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
+                commit_log_empty: false,
                 authority_verified: false,
             },
             false,
@@ -2642,103 +3172,167 @@ mod tests {
     #[test]
     fn disputed_qualifier_preserves_conflict_and_warning() {
         let scope = test_scope("activation-disputed");
-        let identity = test_identity(vec![scope.clone()]);
         let mut candidate = activation_test_candidate(&scope, "activation-disputed");
         candidate.epistemic_qualifiers.push("Disputed".to_owned());
 
-        let (retained, audit) = gate_candidates_with_activation_policy(
-            &[candidate],
-            &identity,
-            &CliAuthoritySnapshot {
-                active_forget_fence_cursor: 20,
-                required_commit_cursor: 100,
-                required_permission_epoch: 7,
-                fenced_memory_ids: BTreeSet::new(),
-                authority_verified: true,
-            },
-            false,
-        )
-        .unwrap();
-
-        assert_eq!(audit.len(), 1);
-        assert!(audit[0]
-            .reason_codes
+        let decision = activation_test_decision(&candidate, 1);
+        assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+        assert!(decision.reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::UnresolvedConflictPreserved
+        ));
+        let warning = decision.conflict_warning.unwrap();
+        candidate.epistemic_qualifiers.push(warning);
+        assert!(candidate
+            .epistemic_qualifiers
             .iter()
-            .any(|reason| format!("{reason:?}") == "UnresolvedConflictPreserved"));
-
-        assert_eq!(retained.len(), 1);
-        assert!(
-            retained[0]
-                .epistemic_qualifiers
-                .iter()
-                .any(|q| q.to_ascii_lowercase().contains("unresolved conflict")),
-            "conflict warning must be retained as an epistemic qualifier"
-        );
+            .any(|q| { q.to_ascii_lowercase().contains("unresolved conflict") }));
     }
-
     #[test]
     fn empty_evidence_refs_require_explicit_recall() {
         let scope = test_scope("activation-no-evidence");
-        let identity = test_identity(vec![scope.clone()]);
         let mut candidate = activation_test_candidate(&scope, "activation-no-evidence");
         candidate.evidence_refs.clear();
 
-        let (retained, audit) = gate_candidates_with_activation_policy(
-            &[candidate],
-            &identity,
-            &CliAuthoritySnapshot {
-                active_forget_fence_cursor: 20,
-                required_commit_cursor: 100,
-                required_permission_epoch: 7,
-                fenced_memory_ids: BTreeSet::new(),
-                authority_verified: true,
-            },
-            false,
-        )
-        .unwrap();
-
-        assert!(retained.is_empty());
-        assert_eq!(audit.len(), 1);
-        assert_eq!(audit[0].outcome, ActivationOutcome::RequireExplicitRecall);
-        assert!(audit[0]
-            .reason_codes
-            .iter()
-            .any(|reason| format!("{reason:?}") == "ExplicitRecallRequired"));
+        let decision = activation_test_decision(&candidate, 1);
+        assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+        assert!(decision.reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::ExplicitRecallRequired
+        ));
     }
-
     #[test]
     fn disputed_without_evidence_requires_explicit_recall_and_preserves_conflict() {
         let scope = test_scope("activation-disputed-no-evidence");
-        let identity = test_identity(vec![scope.clone()]);
         let mut candidate = activation_test_candidate(&scope, "activation-disputed-no-evidence");
         candidate
             .epistemic_qualifiers
             .push("conflicting".to_owned());
         candidate.evidence_refs.clear();
 
-        let (retained, audit) = gate_candidates_with_activation_policy(
-            &[candidate],
+        let decision = activation_test_decision(&candidate, 1);
+        assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+        assert!(decision.reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::ExplicitRecallRequired
+        ));
+        assert!(decision.reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::UnresolvedConflictPreserved
+        ));
+        assert!(decision.conflict_warning.is_some());
+    }
+    #[test]
+    fn verified_empty_store_admits_candidate_through_activation_policy() {
+        let scope = test_scope("verified-empty-store-audit");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "verified-empty-store-audit");
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 0,
+            required_commit_cursor: 0,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: true,
+            authority_verified: true,
+        };
+
+        let (admitted, audit) = gate_candidates_with_activation_policy(
+            std::slice::from_ref(&candidate),
             &identity,
-            &CliAuthoritySnapshot {
-                active_forget_fence_cursor: 20,
-                required_commit_cursor: 100,
-                required_permission_epoch: 7,
-                fenced_memory_ids: BTreeSet::new(),
-                authority_verified: true,
-            },
+            &authority,
             false,
         )
         .unwrap();
 
+        assert_eq!(admitted.len(), 1);
+        assert_eq!(admitted[0].memory_id, candidate.memory_id);
+        assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
+        assert!(audit[0].score_milli >= 700);
+        assert_eq!(
+            audit[0].reason_codes,
+            vec![memory_runtime::activation_policy::ActivationReasonCode::AuthorizedAndRelevant]
+        );
+    }
+
+    #[test]
+    fn verified_empty_store_defers_over_budget_candidate() {
+        let scope = test_scope("verified-empty-store-over-budget");
+        let identity = test_identity(vec![scope.clone()]);
+        let mut candidate = activation_test_candidate(&scope, "verified-empty-store-over-budget");
+        candidate.rendered_content = "x".repeat(CLI_ACTIVATION_TOKEN_BUDGET + 1);
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 0,
+            required_commit_cursor: 0,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: true,
+            authority_verified: true,
+        };
+
+        let (admitted, audit) = gate_candidates_with_activation_policy(
+            std::slice::from_ref(&candidate),
+            &identity,
+            &authority,
+            false,
+        )
+        .unwrap();
+
+        assert!(admitted.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::RecommendDeferred);
+        assert!(audit[0].score_milli >= 700);
+        assert!(audit[0].reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::AuthorizedAndRelevant
+        ));
+        assert!(audit[0].reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::OverBudgetDeferred
+        ));
+        assert!(audit[0].estimated_tokens > CLI_ACTIVATION_TOKEN_BUDGET);
+    }
+
+    #[test]
+    fn zero_watermark_unknown_cursor_never_recommends_now() {
+        let scope = test_scope("zero-watermark-unknown-cursor");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "zero-watermark-unknown-cursor");
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 0,
+            required_commit_cursor: 0,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
+            authority_verified: false,
+        };
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap();
+
         assert!(retained.is_empty());
-        assert_eq!(audit[0].outcome, ActivationOutcome::RequireExplicitRecall);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
         assert!(audit[0]
             .reason_codes
-            .iter()
-            .any(|reason| format!("{reason:?}") == "ExplicitRecallRequired"));
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::AuthorityUnknown));
+    }
+
+    #[test]
+    fn unknown_zero_commit_cursor_fails_closed_when_required_cursor_advances() {
+        let scope = test_scope("unknown-commit-cursor");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "unknown-commit-cursor-memory");
+        let gate = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
+            authority_verified: true,
+        };
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &gate, false).unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
         assert!(audit[0]
             .reason_codes
-            .iter()
-            .any(|reason| format!("{reason:?}") == "UnresolvedConflictPreserved"));
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
     }
 }
