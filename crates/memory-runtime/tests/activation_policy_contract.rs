@@ -30,6 +30,8 @@ fn gate() -> ActivationGateContext {
         active_forget_fence_cursor: ForgetFenceCursor(20),
         fenced_memory_ids: BTreeSet::new(),
         verified_index_has_gap: false,
+        authority_verified: true,
+        require_candidate_fence_proof: true,
         now_unix_secs: 1_000,
     }
 }
@@ -272,4 +274,103 @@ fn invalid_threshold_order_is_rejected() {
     policy.recommend_now_threshold_milli = 700;
 
     assert!(ActivationPolicyEngine::new(policy).is_err());
+}
+
+#[test]
+fn unknown_authority_fails_closed_before_index_and_scoring() {
+    let engine = engine();
+    let candidate = candidate("memory-unknown-authority");
+    let mut gate = gate();
+    gate.authority_verified = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::AuthorityUnknown);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
+fn required_candidate_fence_proof_cannot_be_missing() {
+    let engine = engine();
+    let mut candidate = candidate("memory-no-fence-proof");
+    candidate.forget_fence_cursor = None;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::MissingFenceProof);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
+fn blank_candidate_identity_fields_fail_closed() {
+    let engine = engine();
+
+    for field in ["memory_id", "version_id", "scope_id"] {
+        let mut candidate = candidate("memory-invalid-identity");
+
+        match field {
+            "memory_id" => candidate.memory_id = "  ".to_owned(),
+            "version_id" => candidate.version_id = "\t".to_owned(),
+            "scope_id" => candidate.scope_id = "".to_owned(),
+            _ => unreachable!(),
+        }
+
+        let decision = engine.evaluate_candidate(&candidate, &gate());
+
+        assert_eq!(
+            decision.outcome,
+            ActivationOutcome::Exclude,
+            "field {field}"
+        );
+        assert_reason(&decision, ActivationReasonCode::InvalidCandidateIdentity);
+        assert_eq!(decision.score_milli, 0);
+    }
+}
+
+#[test]
+fn exact_recommendation_and_risk_threshold_boundaries_are_inclusive() {
+    let mut policy = config();
+    policy.recommend_now_threshold_milli = 700;
+    policy.max_risk_for_auto_inject_milli = 700;
+    let engine = ActivationPolicyEngine::new(policy).unwrap();
+
+    let mut candidate = candidate("memory-exact-threshold");
+    candidate.features.semantic_relevance_milli = 800;
+    candidate.features.entity_match_milli = 700;
+    candidate.features.temporal_relevance_milli = 700;
+    candidate.features.decision_impact_milli = 800;
+    candidate.features.confidence_milli = 700;
+    candidate.features.source_trust_milli = 700;
+    candidate.features.evidence_balance = 400;
+    candidate.features.risk_sensitivity_milli = 700;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.score_milli, 700);
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::HighRiskRequiresRecall));
+}
+
+#[test]
+fn zero_token_candidate_fits_zero_token_budget() {
+    let mut policy = config();
+    policy.remaining_token_budget = 0;
+    let engine = ActivationPolicyEngine::new(policy).unwrap();
+
+    let mut candidate = candidate("memory-zero-token");
+    candidate.features.estimated_tokens = 0;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert_eq!(decision.estimated_tokens, 0);
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::OverBudgetDeferred));
 }

@@ -865,8 +865,47 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         &collection.candidates,
         &identity,
         &BTreeSet::new(),
-        false,
+        true,
+        collection.completeness != Fts5SearchCompleteness::Complete,
     )?;
+
+    let mut audit_name = std::ffi::OsString::from(&output_path);
+    audit_name.push(".activation-audit.jsonl");
+    let audit_path = PathBuf::from(audit_name);
+    let mut audit_file = fs::File::create(&audit_path).map_err(|error| {
+        format!(
+            "cannot create activation audit {}: {error}",
+            audit_path.display()
+        )
+    })?;
+
+    for record in &activation_audit {
+        let row = serde_json::json!({
+            "policy_id": record.policy_id,
+            "policy_version": record.policy_version,
+            "memory_id": record.memory_id,
+            "version_id": record.version_id,
+            "outcome": format!("{:?}", record.outcome),
+            "reason_codes": format!("{:?}", record.reason_codes),
+            "score_milli": record.score_milli,
+            "conflict_warning": record.conflict_warning,
+            "estimated_tokens": record.estimated_tokens,
+            "evaluated_at_unix_secs": record.evaluated_at_unix_secs,
+        });
+
+        writeln!(
+            audit_file,
+            "{}",
+            serde_json::to_string(&row)
+                .map_err(|error| format!("cannot serialize activation audit: {error}"))?
+        )
+        .map_err(|error| {
+            format!(
+                "cannot write activation audit {}: {error}",
+                audit_path.display()
+            )
+        })?;
+    }
 
     if verbose {
         eprintln!(
@@ -1509,12 +1548,15 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// ContextCandidate currently does not carry the authoritative commit cursor,
 /// permission epoch, or active Forget Fence cursor. The zero-valued typed
 /// cursors below are adapter placeholders, not authoritative proofs. The
-/// caller must supply real fence IDs and index-gap state when those sources
-/// are wired; G must still perform its own authorization checks before commit.
+/// The caller supplies the authority-verification and verified-index gap
+/// states. D/I cursors remain explicit zero-valued placeholders until their
+/// authoritative sources are connected; G must still perform its own
+/// authorization checks before commit.
 fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
     fenced_memory_ids: &BTreeSet<String>,
+    authority_verified: bool,
     verified_index_has_gap: bool,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     let primary_identity_scope = identity.scope_refs.first();
@@ -1556,6 +1598,9 @@ fn gate_candidates_with_activation_policy(
         active_forget_fence_cursor: ForgetFenceCursor(0),
         fenced_memory_ids: fenced_memory_ids.clone(),
         verified_index_has_gap,
+        authority_verified,
+        // ContextCandidate has no forget_fence_cursor field.
+        require_candidate_fence_proof: false,
         now_unix_secs,
     };
 
@@ -1583,6 +1628,11 @@ fn gate_candidates_with_activation_policy(
             // temporal, impact, confidence, trust, or evidence signals.
             // These optimistic values are a temporary compatibility bridge
             // to the configured 700 threshold, not measured feature claims.
+            let has_unresolved_conflict = candidate.epistemic_qualifiers.iter().any(|q| {
+                q.eq_ignore_ascii_case("disputed") || q.eq_ignore_ascii_case("conflicting")
+            });
+            let requires_explicit_recall = candidate.evidence_refs.is_empty();
+
             let features = ActivationFeatures {
                 semantic_relevance_milli: 1_000,
                 entity_match_milli: 1_000,
@@ -1594,9 +1644,9 @@ fn gate_candidates_with_activation_policy(
                 evidence_balance: 1_000,
                 estimated_tokens: candidate.rendered_content.len().max(1),
                 already_in_context: false,
-                has_unresolved_conflict: false,
+                has_unresolved_conflict,
                 lifecycle_eligible,
-                requires_explicit_recall: false,
+                requires_explicit_recall,
             };
 
             Ok(ActivationCandidate {
@@ -1624,7 +1674,13 @@ fn gate_candidates_with_activation_policy(
         audit_records.push(decision.to_audit_record());
 
         if decision.outcome == ActivationOutcome::RecommendNow {
-            retained_candidates.push(candidate.clone());
+            let mut retained = candidate.clone();
+            if let Some(warning) = decision.conflict_warning {
+                if !retained.epistemic_qualifiers.contains(&warning) {
+                    retained.epistemic_qualifiers.push(warning);
+                }
+            }
+            retained_candidates.push(retained);
         }
     }
 
@@ -2052,7 +2108,7 @@ mod tests {
         let fenced = BTreeSet::from(["activation-fenced-memory".to_owned()]);
 
         let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &fenced, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &fenced, true, false)
                 .unwrap();
 
         assert!(retained.is_empty());
@@ -2072,9 +2128,14 @@ mod tests {
             activation_test_candidate(&scope, "activation-gap-memory-b"),
         ];
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&candidates, &identity, &BTreeSet::new(), true)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &candidates,
+            &identity,
+            &BTreeSet::new(),
+            true,
+            true,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 2);
@@ -2084,5 +2145,117 @@ mod tests {
                     &memory_runtime::activation_policy::ActivationReasonCode::IndexGapOrUnverified,
                 )
         }));
+    }
+
+    #[test]
+    fn activation_adapter_rejects_unverified_authority() {
+        let scope = test_scope("activation-authority");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "activation-authority");
+
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &BTreeSet::new(),
+            false,
+            false,
+        )
+        .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0]
+            .reason_codes
+            .iter()
+            .any(|reason| format!("{reason:?}") == "AuthorityUnknown"));
+    }
+
+    #[test]
+    fn disputed_qualifier_preserves_conflict_and_warning() {
+        let scope = test_scope("activation-disputed");
+        let identity = test_identity(vec![scope.clone()]);
+        let mut candidate = activation_test_candidate(&scope, "activation-disputed");
+        candidate.epistemic_qualifiers.push("Disputed".to_owned());
+
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &BTreeSet::new(),
+            true,
+            false,
+        )
+        .unwrap();
+
+        assert_eq!(audit.len(), 1);
+        assert!(audit[0]
+            .reason_codes
+            .iter()
+            .any(|reason| format!("{reason:?}") == "UnresolvedConflictPreserved"));
+
+        assert_eq!(retained.len(), 1);
+        assert!(
+            retained[0]
+                .epistemic_qualifiers
+                .iter()
+                .any(|q| q.to_ascii_lowercase().contains("unresolved conflict")),
+            "conflict warning must be retained as an epistemic qualifier"
+        );
+    }
+
+    #[test]
+    fn empty_evidence_refs_require_explicit_recall() {
+        let scope = test_scope("activation-no-evidence");
+        let identity = test_identity(vec![scope.clone()]);
+        let mut candidate = activation_test_candidate(&scope, "activation-no-evidence");
+        candidate.evidence_refs.clear();
+
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &BTreeSet::new(),
+            true,
+            false,
+        )
+        .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::RequireExplicitRecall);
+        assert!(audit[0]
+            .reason_codes
+            .iter()
+            .any(|reason| format!("{reason:?}") == "ExplicitRecallRequired"));
+    }
+
+    #[test]
+    fn disputed_without_evidence_requires_explicit_recall_and_preserves_conflict() {
+        let scope = test_scope("activation-disputed-no-evidence");
+        let identity = test_identity(vec![scope.clone()]);
+        let mut candidate = activation_test_candidate(&scope, "activation-disputed-no-evidence");
+        candidate
+            .epistemic_qualifiers
+            .push("conflicting".to_owned());
+        candidate.evidence_refs.clear();
+
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &BTreeSet::new(),
+            true,
+            false,
+        )
+        .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit[0].outcome, ActivationOutcome::RequireExplicitRecall);
+        assert!(audit[0]
+            .reason_codes
+            .iter()
+            .any(|reason| format!("{reason:?}") == "ExplicitRecallRequired"));
+        assert!(audit[0]
+            .reason_codes
+            .iter()
+            .any(|reason| format!("{reason:?}") == "UnresolvedConflictPreserved"));
     }
 }
