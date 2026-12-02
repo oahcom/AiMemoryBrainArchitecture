@@ -401,7 +401,7 @@ mod tests {
         IndexAuthoritySnapshot {
             commit_cursor: CanonicalCommitCursor(100),
             forget_fence_cursor: ForgetFenceCursor(20),
-            permission_epoch: PermissionEpoch(7),
+            permission_epoch: PermissionEpoch::new(7),
             fenced_memory_ids: BTreeSet::from(["memory-deleted".to_owned()]),
         }
     }
@@ -417,7 +417,7 @@ mod tests {
             partition_id: id.to_owned(),
             applied_through: CanonicalCommitCursor(commit),
             applied_fence_cursor: ForgetFenceCursor(fence),
-            permission_epoch: PermissionEpoch(epoch),
+            permission_epoch: PermissionEpoch::new(epoch),
             has_gap,
         }
     }

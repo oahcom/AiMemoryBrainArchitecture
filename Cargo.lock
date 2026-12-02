@@ -506,6 +506,9 @@ dependencies = [
 [[package]]
 name = "memory-runtime"
 version = "0.1.0"
+dependencies = [
+ "memory-authorization",
+]
 
 [[package]]
 name = "memory-storage"

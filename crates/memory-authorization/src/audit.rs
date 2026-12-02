@@ -91,8 +91,8 @@ impl From<&AuthorizationError> for ReasonCode {
             AuthorizationError::AudienceMismatch => Self::AudienceMismatch,
             AuthorizationError::EpochStale => Self::PermissionEpochStale,
             AuthorizationError::DecisionExpired => Self::AuthorizationIndeterminate,
-            AuthorizationError::DecisionRevoked => Self::ForgetFenceActive,
-            AuthorizationError::ReplayDetected => Self::DelegationInvalid,
+            AuthorizationError::DecisionRevoked => Self::PermissionDenied,
+            AuthorizationError::ReplayDetected => Self::PermissionDenied,
             AuthorizationError::AuthorityUnavailable => Self::PolicyUnavailable,
         }
     }
@@ -261,5 +261,13 @@ mod tests {
             ReasonCode::BreakGlassExpired.as_str(),
             "BREAK_GLASS_EXPIRED"
         );
+    }
+
+    #[test]
+    fn audit_revocation_never_maps_to_forget_fence_active() {
+        let reason = ReasonCode::from(&AuthorizationError::DecisionRevoked);
+
+        assert_ne!(reason, ReasonCode::ForgetFenceActive);
+        assert_eq!(reason, ReasonCode::PermissionDenied);
     }
 }

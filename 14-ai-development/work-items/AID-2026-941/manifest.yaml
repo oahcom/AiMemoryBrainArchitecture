@@ -1,0 +1,117 @@
+work_item_id: AID-2026-941
+title: "fix(authz,runtime,ci): remediate P0/P1 post-convergence audit defects (#1992, #2003, #1968, #2093, #1783)"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  Fixes audit reason-code separation (#1992), closes partition-gap fail-closed
+  paths including authorize_at_current_epoch (#2003), adds direct
+  AuthorizationDecision fractional-expiry test (#1968), deduplicates
+  PermissionEpoch across memory-authorization and memory-runtime (#2093), and
+  adds the #1783 open-claim manifest modification regression test.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "3eee2fb8a8f407073fa0a868206cd4ef704f96ed"
+working_branch: fix/audit-p0-remediation-941
+tracking_issue: 2003
+
+prompt_file: "14-ai-development/work-items/AID-2026-941/prompt-v1.md"
+prompt_sha256: "a870d83cf290d45726ec7f3607f25db40d60883a5fe36799ee6d2749b7849ccc"
+prompt_file_blob_sha: "eb9114a570f01e69a257ebace9fbb466c2840dc5"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remediate all verified P0/P1 defects identified during the post-convergence
+    closed-issue audit (#1992, #2003, #1968, #2093, #1783) with independent
+    exact-Head code review.
+  in_scope:
+    - Fix DecisionRevoked and ReplayDetected reason-code mappings in crates/memory-authorization/src/audit.rs (#1992).
+    - Enforce partition_gapped fail-closed checks across current_epoch, authorize_at_current_epoch, and recheck_linearization in crates/memory-authorization/src/epoch_registry.rs (#2003).
+    - Add direct AuthorizationDecision::new fractional-expiry regression test in crates/memory-authorization/src/lib.rs (#1968).
+    - Re-export memory_authorization::PermissionEpoch in crates/memory-runtime and migrate runtime call sites (#2093).
+    - Add open-claim manifest modification regression test in scripts/ci/test_claim_work_item_id.py (#1783).
+  out_of_scope:
+    - Unrelated crate features or protocol changes.
+    - Branch protection mutations.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      cargo fmt --check, cargo test --workspace (all 14 crates + doc-tests),
+      cargo clippy -p memory-authorization -p memory-runtime --all-targets -- -D warnings,
+      and python3 -m unittest scripts.ci.test_claim_work_item_id all passed.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      Independent ChatGPT session 6b0efa61-e570-83ec-a590-6cfad2780053 (acct2)
+      flagged a P1 partition-gap bypass in authorize_at_current_epoch on Round 1,
+      verified the remediation on Round 2 (cgj_7b393a55-dd71-4da3-afd8-77a0df4c1b12),
+      and issued APPROVE on the rebased delta onto 3eee2fb8a (cgj_04fa11a9-199f-424c-b53d-85bfcec700df).
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-941/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-941/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-941/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [1992, 2003, 1968, 2093, 1783]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-941/prompt-v1.md"
+    executed_prompt_sha256: "a870d83cf290d45726ec7f3607f25db40d60883a5fe36799ee6d2749b7849ccc"
+    executed_prompt_bytes: 1837
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-941/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Remediated #1992, #2003, #1968, #2093, and #1783 with 100% ChatGPT-authored
+    code and independent exact-Head ChatGPT review approval.
+  files_changed:
+    - "Cargo.lock"
+    - "crates/memory-authorization/src/audit.rs"
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-runtime/src/index_healing.rs"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/src/verified_read.rs"
+    - "crates/memory-runtime/tests/retrieval_suppression.rs"
+    - "crates/memory-runtime/tests/verified_read_context.rs"
+    - "scripts/ci/test_claim_work_item_id.py"
+  tests:
+    - "cargo test --workspace"
+    - "cargo clippy -p memory-authorization -p memory-runtime --all-targets -- -D warnings"
+    - "cargo fmt --check"
+    - "python3 -m unittest -v scripts.ci.test_claim_work_item_id -k test_modifying_existing_manifest_without_index_edit_checks_open_claim"
+
+review:
+  status: APPROVED
+  reviewer_identity: "6b0efa61-e570-83ec-a590-6cfad2780053"
+  acceptance_authority: USER-PRINCIPAL-DELEGATED
+  independent_review_completed: true
+  approval_status: APPROVED

@@ -1830,6 +1830,29 @@ mod tests {
             Err(AuthorizationError::EpochStale)
         );
     }
+
+    #[test]
+    fn authorization_decision_accepts_same_second_fractional_expiry() {
+        let issued_at = Timestamp::new("2026-11-27T12:00:00.10Z").unwrap();
+        let expires_at = Timestamp::new("2026-11-27T12:00:00.9Z").unwrap();
+
+        let decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("mem-1"),
+            scopes(&["scope-a"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("dec-1"),
+            PolicyRef::new("test-policy").unwrap(),
+            audience(),
+            issued_at,
+            expires_at,
+            true,
+        );
+
+        assert!(decision.is_ok());
+    }
 }
 
 #[cfg(test)]
