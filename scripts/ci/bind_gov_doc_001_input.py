@@ -12,7 +12,6 @@ import subprocess
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -20,10 +19,18 @@ from typing import Any
 MARKER = "AI-GATE-INPUT-SHA256:"
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
+
 # The summary PATCH above is read-after-write lagging: an immediate GET can
 # still return the pre-PATCH summary. Poll instead of failing on the first read.
 VERIFY_ATTEMPTS = 6
 VERIFY_DELAY_SECONDS = 2.0
+
+# Retry transient GitHub API authorization/rate-limit responses.
+# Three retries means at most four requests, with delays of 1, 2, and 4 seconds.
+HTTP_RETRY_STATUSES = frozenset({403, 429})
+HTTP_MAX_RETRIES = 3
+HTTP_RETRY_BASE_SECONDS = 1.0
+HTTP_DIAGNOSTIC_BODY_BYTES = 512
 
 
 class BindingError(Exception):
@@ -209,6 +216,48 @@ class GitHubAPI:
         self.repository = repository
         self.api_url = api_url.rstrip("/")
 
+    @staticmethod
+    def _header(headers: Any, name: str) -> str:
+        """Read an HTTP header without depending on header-name casing."""
+        if headers is None:
+            return ""
+        for key, value in headers.items():
+            if str(key).lower() == name.lower():
+                return str(value)
+        return ""
+
+    @classmethod
+    def _http_error_diagnostic(cls, exc: urllib.error.HTTPError) -> str:
+        """Return bounded response diagnostics without hiding the HTTP failure."""
+        try:
+            raw_body = exc.read(HTTP_DIAGNOSTIC_BODY_BYTES)
+        except OSError:
+            raw_body = b""
+
+        body = raw_body.decode("utf-8", errors="replace")
+        if not body:
+            body = "<empty>"
+        body = body.replace("\r", "\\r").replace("\n", "\\n")
+
+        headers = exc.headers
+        rate_headers = {
+            name: cls._header(headers, name) or "<absent>"
+            for name in (
+                "X-RateLimit-Limit",
+                "X-RateLimit-Remaining",
+                "X-RateLimit-Reset",
+                "X-RateLimit-Resource",
+                "Retry-After",
+            )
+        }
+
+        return (
+            f"HTTP {exc.code}; "
+            f"body[0:{HTTP_DIAGNOSTIC_BODY_BYTES}]={body!r}; "
+            "rate_headers="
+            + json.dumps(rate_headers, sort_keys=True)
+        )
+
     def request(
         self,
         method: str,
@@ -228,17 +277,52 @@ class GitHubAPI:
                 **({"Content-Type": "application/json"} if data is not None else {}),
             },
         )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                raw = response.read()
-                result = json.loads(raw.decode("utf-8")) if raw else {}
-                if not isinstance(result, dict):
-                    raise BindingError("GitHub API returned a non-object response")
-                return result, dict(response.headers.items())
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as exc:
-            raise BindingError(f"GitHub API {method} {path} failed: {exc}") from exc
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise BindingError(f"GitHub API {method} {path} returned invalid JSON") from exc
+
+        for attempt in range(HTTP_MAX_RETRIES + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    raw = response.read()
+                    result = json.loads(raw.decode("utf-8")) if raw else {}
+                    if not isinstance(result, dict):
+                        raise BindingError("GitHub API returned a non-object response")
+                    return result, dict(response.headers.items())
+
+            except urllib.error.HTTPError as exc:
+                diagnostic = self._http_error_diagnostic(exc)
+                if exc.code in HTTP_RETRY_STATUSES and attempt < HTTP_MAX_RETRIES:
+                    delay = HTTP_RETRY_BASE_SECONDS * (2 ** attempt)
+                    print(
+                        "::warning::GitHub API "
+                        f"{method} {path} returned HTTP {exc.code}; "
+                        f"retry {attempt + 1}/{HTTP_MAX_RETRIES} "
+                        f"after {delay:g}s; {diagnostic}",
+                        file=sys.stderr,
+                    )
+                    time.sleep(delay)
+                    continue
+
+                raise BindingError(
+                    f"GitHub API {method} {path} failed: {diagnostic}"
+                    + (
+                        f"; exhausted {HTTP_MAX_RETRIES} retries"
+                        if exc.code in HTTP_RETRY_STATUSES
+                        else ""
+                    )
+                ) from exc
+
+            except (urllib.error.URLError, TimeoutError) as exc:
+                raise BindingError(
+                    f"GitHub API {method} {path} failed: {exc}"
+                ) from exc
+
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise BindingError(
+                    f"GitHub API {method} {path} returned invalid JSON"
+                ) from exc
+
+        raise BindingError(
+            f"GitHub API {method} {path} failed after retry loop"
+        )
 
     def find_current_check_run(
         self,
@@ -247,30 +331,42 @@ class GitHubAPI:
         run_attempt: str,
         check_name: str,
     ) -> tuple[int, str]:
-        encoded_name = urllib.parse.quote(check_name, safe="")
+        # Do not use the server-side check_name filter. Some GitHub token
+        # types/permission configurations return 403 for that query parameter.
+        # Fetch every page for this commit and apply the identity filter locally.
         path = (
             f"/repos/{self.repository}/commits/{head_sha}/check-runs"
-            f"?check_name={encoded_name}&per_page=100"
+            "?per_page=100"
         )
         check_runs: list[dict[str, Any]] = []
+        seen_paths: set[str] = set()
+
         while path:
+            if path in seen_paths:
+                raise BindingError("Check Runs pagination returned a repeated URL")
+            seen_paths.add(path)
+
             result, headers = self.request("GET", path)
             items = result.get("check_runs")
             if not isinstance(items, list):
                 raise BindingError("Check Runs response has no check_runs array")
-            check_runs.extend(item for item in items if isinstance(item, dict))
+            check_runs.extend(
+                item for item in items if isinstance(item, dict)
+            )
+
             next_path = None
             link = headers.get("Link") or headers.get("link") or ""
             for part in link.split(","):
-                if 'rel="next"' in part:
-                    match = re.search(r"<([^>]+)>", part)
-                    if match is None:
-                        raise BindingError("malformed Check Runs pagination Link")
-                    next_url = match.group(1)
-                    if not next_url.startswith(self.api_url + "/"):
-                        raise BindingError("Check Runs pagination Link left the API origin")
-                    next_path = next_url[len(self.api_url):]
-                    break
+                if re.search(r';\s*rel="next"\s*$', part.strip()) is None:
+                    continue
+                match = re.search(r"<([^>]+)>", part)
+                if match is None:
+                    raise BindingError("malformed Check Runs pagination Link")
+                next_url = match.group(1)
+                if not next_url.startswith(self.api_url + "/"):
+                    raise BindingError("Check Runs pagination Link left the API origin")
+                next_path = next_url[len(self.api_url):]
+                break
             path = next_path
 
         matching = [
@@ -278,7 +374,9 @@ class GitHubAPI:
             if item.get("head_sha") == head_sha and item.get("name") == check_name
         ]
         if not matching:
-            raise BindingError("current GOV-DOC-001 Check Run was not found for head_sha and name")
+            raise BindingError(
+                "current GOV-DOC-001 Check Run was not found for head_sha and name"
+            )
 
         jobs_path = (
             f"/repos/{self.repository}/actions/runs/{run_id}"
@@ -312,7 +410,10 @@ class GitHubAPI:
                 "current workflow job Check Run does not uniquely match head_sha and check name"
             )
 
-        summary = exact[0].get("output", {}).get("summary")
+        output = exact[0].get("output")
+        if not isinstance(output, dict):
+            output = {}
+        summary = output.get("summary")
         if summary is None:
             summary = ""
         if not isinstance(summary, str):
