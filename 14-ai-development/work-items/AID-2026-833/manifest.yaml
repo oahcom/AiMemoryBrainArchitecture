@@ -97,3 +97,52 @@ evidence:
       prompt-v1.md SHA-256 and Git blob SHA recorded in the manifest above.
     path: 14-ai-development/work-items/AID-2026-833/prompt-v1.md
     verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator mechanical application and local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The claim preflight falls back to git ls-tree -r on the base commit when the
+    REST recursive tree read fails, and treats a missing local object as an
+    explicit error instead of an empty tree. The transport layer converts a
+    mid-read body into an error, and the blob read refuses a body that is not a
+    complete base64 blob. Claim semantics, record format, ref naming and
+    render_record output are unchanged.
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-833/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: TreeFallbackTests (4 tests): ok"
+    - "PASS: python -X utf8 scripts/ci/check_test_reachability.py: 127 of 127 reachable, exit 0"
+    - "PASS: python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-833 --pull-request 2189: CLAIMED, exit 0"
