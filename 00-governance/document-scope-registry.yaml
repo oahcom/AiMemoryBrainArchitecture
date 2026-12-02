@@ -36,7 +36,20 @@
 # 完全等同。文档属于架构的目录应进入 `backlog:` 并给出计数，绝不进入
 # `excluded:` 给一个理由。
 
-registry_version: "2"
+registry_version: "3"
+
+# `evidence_exemptions` (below) is the fourth category, and the only metadata
+# exemption this registry grants. It is NOT a fourth scope state: those files
+# stay governed, stay scanned and stay counted. An entry waives exactly DM-01,
+# DM-02 and DM-15 for one exact path whose sibling manifest pins its bytes, and
+# nothing else. Version 3 is deliberate: a reader that does not know this
+# category must refuse the registry rather than read it as v2 and keep demanding
+# metadata from an evidence snapshot.
+# `evidence_exemptions`（见下）是第四类登记，也是本表唯一授予的元数据豁免。它不
+# 是第四种范围状态：这些文件仍受治理、仍被扫描、仍被计数。条目只对一条精确路径
+# 豁免 DM-01、DM-02、DM-15，并要求同目录 manifest 钉死其字节，其余规则一律照旧。
+# 版本升到 3 是刻意的：不认识该分类的读取器必须拒绝本表，而不是当作 v2 继续要求
+# 证据快照提供文档元数据。
 
 # Governed roots are also declared in scripts/check_bilingual_docs.py
 # (NORMATIVE_ROOTS). The gate fails if the two disagree, so the declared scope
@@ -69,6 +82,48 @@ governed:
 # 使例外的范围与其理由一样小。
 governed_files:
   - docs/governance/documentation-gaps.md
+
+# Immutable execution-prompt evidence. An Owner adjudication, not a gate
+# convenience: `prompt-v*.md` under a work item IS the bytes that were executed,
+# and the sibling manifest pins them. Requiring `document_metadata` of it would
+# ask the evidence to be rewritten into a document. Each entry names one exact
+# path -- no prefix, no glob, no directory -- and the gate grants nothing unless
+# that path's manifest declares `prompt_file`, `prompt_sha256`, `prompt_bytes`
+# and `prompt_file_blob_sha`. Byte integrity is checked by
+# `scripts/ci/check_manifest_blob_pins.py`, which this exemption does not touch.
+# 不可变执行提示词证据。这是 Owner 裁决，不是门禁的便利：work item 下的
+# `prompt-v*.md` 就是被执行的那份字节，同目录 manifest 钉死它。要求它提供
+# `document_metadata`，等于要求证据改写成文档。每条只写一条精确路径——不允许前缀、
+# 通配符或目录——且只有当该路径的 manifest 声明了 `prompt_file`、`prompt_sha256`、
+# `prompt_bytes`、`prompt_file_blob_sha` 时才授予；字节完整性仍由
+# `scripts/ci/check_manifest_blob_pins.py` 独立判定，本豁免不触碰它。
+evidence_exemptions:
+
+  "14-ai-development/work-items/AID-2026-707/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the bytes that were run are pinned by the sibling manifest (prompt_sha256, prompt_bytes, prompt_file_blob_sha). Document metadata would have to be prepended to satisfy DM-01, and the file would then no longer be the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变执行提示词快照：被执行的就是这份字节，由同目录 manifest 的 prompt_sha256、prompt_bytes、prompt_file_blob_sha 钉死。要满足 DM-01 就必须在前面补上文档元数据，而那样它就不再是被执行的提示词。豁免逐条登记在本表中，因此该文件仍留在受治理扫描集合内，其字节仍受独立 blob-pin 门禁约束。"
+
+  "14-ai-development/work-items/AID-2026-822/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the bytes that were run are pinned by the sibling manifest (prompt_sha256, prompt_bytes, prompt_file_blob_sha). Document metadata would have to be prepended to satisfy DM-01, and the file would then no longer be the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变执行提示词快照：被执行的就是这份字节，由同目录 manifest 的 prompt_sha256、prompt_bytes、prompt_file_blob_sha 钉死。要满足 DM-01 就必须在前面补上文档元数据，而那样它就不再是被执行的提示词。豁免逐条登记在本表中，因此该文件仍留在受治理扫描集合内，其字节仍受独立 blob-pin 门禁约束。"
 
 # Backlog: architecture documents that ARE scanned and ARE counted, and simply
 # have not been classified yet. This is not a third kind of exclusion -- it is

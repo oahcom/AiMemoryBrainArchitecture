@@ -70,6 +70,35 @@ GOVERNED_FILES = ("docs/governance/documentation-gaps.md",)
 # exists to prevent. Such directories now go in `backlog:`, are scanned, and
 # count as unclassified, so the number is real and can go down.
 EXCLUSION_KINDS = {"not-documentation"}
+# Immutable execution-prompt evidence (Owner adjudication, GAP-27 section 5-6).
+#
+# A `work-items/*/prompt-v*.md` snapshot IS the bytes that were executed; its
+# manifest pins those bytes (`prompt_sha256`, `prompt_bytes`,
+# `prompt_file_blob_sha`) in a separate gate. Demanding `document_metadata` of it
+# asks the evidence to be rewritten into a document, which is the one thing a
+# snapshot may not be. The exemption is therefore metadata-shaped and narrow:
+#
+#   * it is a *registry* entry, not a path test in this file -- the data says
+#     which files, the gate only honours what the registry names;
+#   * it waives exactly DM-01, DM-02 and DM-15 and nothing else;
+#   * it is not a scope exclusion. The file stays in the governed scan set, in
+#     `total`, and in the accounting identity; it is counted and printed as
+#     exempt rather than dropped, because a silently smaller scan set is the
+#     GAP-24 failure this gate exists to prevent;
+#   * it requires a sibling manifest that pins this exact path. No pin, no
+#     exemption -- otherwise a prompt file nobody vouched for would escape.
+#
+# Byte integrity is NOT waived: `scripts/ci/check_manifest_blob_pins.py` reads
+# manifests, never `document_metadata`, and does not import this module.
+EVIDENCE_PREFIX = "14-ai-development/work-items/"
+EVIDENCE_FILE_RE = re.compile(r"^prompt-v[0-9][^/]*\.md$")
+EVIDENCE_EXEMPTION_KINDS = {"immutable-prompt-evidence"}
+EVIDENCE_EXEMPT_RULES = frozenset({"DM-01", "DM-02", "DM-15"})
+EVIDENCE_PIN_FIELDS = ("prompt_sha256", "prompt_bytes", "prompt_file_blob_sha")
+EVIDENCE_ENTRY_KEYS = {
+    "exemption_kind", "exempt_rule_codes", "pinned_by",
+    "reason", "reason_zh",
+}
 # No path exemptions. A bilingual *pairing* exemption is not a *governance*
 # exemption: `PAIR_EXEMPT_PREFIXES` in check_bilingual_docs.py means "this file
 # need not have a translated twin", which says nothing about whether it is a
@@ -82,7 +111,11 @@ SCHEMA_VERSION = "3"
 # The scope registry publishes a version; publishing one and never reading
 # it is the defect this gate keeps finding. A registry written for a
 # different shape must not be interpreted as if it were current.
-REGISTRY_VERSION = "2"
+#
+# 3 adds `evidence_exemptions:` (see EVIDENCE_* below). Bumping the version is
+# deliberate: a reader that does not know the category must refuse the registry
+# rather than read a v3 file as if it were v2 and keep demanding metadata.
+REGISTRY_VERSION = "3"
 # Build and VCS state: present in some working copies, absent in others.
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}
@@ -2180,6 +2213,172 @@ def prose_only_status(paths: list[Path]) -> tuple[int, dict[str, int]]:
             values[value] = values.get(value, 0) + 1
     return files, values
 
+def _hex(value, length: int) -> bool:
+    """A lowercase hex digest of exactly `length` characters."""
+    return isinstance(value, str) and re.fullmatch(rf"[0-9a-f]{{{length}}}", value) is not None
+
+def _rule_code(error: str) -> str:
+    """The rule id an error message is tagged with, or ''.
+
+    Anchored and two digits wide, so a rule id *mentioned* inside a message
+    ("DM-15b ... DM-01") is never mistaken for the message's own rule.
+    """
+    match = re.match(r"^(DM-\d{2})\b", error)
+    return match.group(1) if match else ""
+
+def _manifest_pin(text: str, field: str, *, any_indent: bool = False) -> str | None:
+    """One `field: value` line from a work-item manifest.
+
+    Deliberately not a YAML parse. Manifests use block scalars, which the
+    registry's subset parser refuses, and this gate is not the manifest's
+    reader: `scripts/ci/check_manifest_blob_pins.py` parses them, compares the
+    bytes, and is where a malformed manifest is already a failure. Here the only
+    question is whether the pin this exemption leans on is *declared*, so a
+    scalar on its own line is the whole contract. `any_indent` exists for the
+    byte count, which some work items declare only inside the `session_evidence`
+    record (`executed_prompt_bytes`) and never at the top level.
+    """
+    prefix = r"^[ \t]*" if any_indent else r"^"
+    match = re.search(
+        rf"{prefix}{re.escape(field)}:[ \t]*(\S.*?)[ \t]*$", text, re.MULTILINE
+    )
+    if not match:
+        return None
+    value = match.group(1).strip()
+    if len(value) > 1 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1]
+    return value
+
+def evidence_exemptions(root: Path) -> tuple[dict[str, dict], list[str]]:
+    """Registered immutable-prompt-evidence exemptions, and every problem.
+
+    Fail-closed in four directions, because each one is a way an exemption list
+    turns into a hiding place: an entry the gate cannot validate is an error; an
+    entry that names no file is an error; an entry whose sibling manifest does
+    not pin that exact path is an error; an unreadable registry is an error, not
+    an empty exemption list.
+
+    Returns the granted set only. Nothing is granted by a prefix, a glob or a
+    directory -- GAP-27 section 3 measured what a prefix exemption costs.
+    """
+    path = root / SCOPE_REGISTRY
+    try:
+        registry = parse_yaml_subset(path.read_text(encoding="utf-8"))
+    except (OSError, ParseError) as exc:
+        return {}, [f"DM-14 cannot read scope registry {SCOPE_REGISTRY}: {exc}"]
+
+    declared = registry.get("evidence_exemptions")
+    if declared is None:
+        return {}, []
+    if not isinstance(declared, dict):
+        return {}, ["DM-14 evidence_exemptions must be a mapping keyed by exact path"]
+
+    granted: dict[str, dict] = {}
+    errors: list[str] = []
+    for rel, entry in declared.items():
+        where = f"evidence_exemptions {rel!r}"
+        if not isinstance(entry, dict):
+            errors.append(f"DM-14 {where} must be a mapping")
+            continue
+        unknown = sorted(set(entry) - EVIDENCE_ENTRY_KEYS)
+        if unknown:
+            # Not ignored: an unknown key is a claim this gate cannot read, and
+            # `all_rules: true` must not pass because nobody implemented it.
+            errors.append(f"DM-14 {where} declares unknown key(s) {unknown}")
+            continue
+
+        rel = str(rel).strip()
+        if "\\" in rel or rel.startswith("/") or ".." in rel.split("/"):
+            errors.append(
+                f"DM-14 {where} must be a normalised repository-relative path"
+            )
+            continue
+        if not rel.startswith(EVIDENCE_PREFIX):
+            errors.append(f"DM-14 {where} must sit under {EVIDENCE_PREFIX}")
+            continue
+        if not EVIDENCE_FILE_RE.match(rel.rsplit("/", 1)[-1]):
+            errors.append(
+                f"DM-14 {where} must name a prompt-v<N>.md snapshot, not a prefix "
+                f"or a glob: one entry, one exact file"
+            )
+            continue
+
+        kind = entry.get("exemption_kind")
+        if kind not in EVIDENCE_EXEMPTION_KINDS:
+            errors.append(
+                f"DM-14 {where}.exemption_kind must be one of "
+                f"{sorted(EVIDENCE_EXEMPTION_KINDS)}, got {kind!r}"
+            )
+            continue
+        codes = entry.get("exempt_rule_codes")
+        if not isinstance(codes, list) or set(map(str, codes)) != EVIDENCE_EXEMPT_RULES:
+            errors.append(
+                f"DM-14 {where}.exempt_rule_codes must be exactly "
+                f"{sorted(EVIDENCE_EXEMPT_RULES)}, got {codes!r}"
+            )
+            continue
+        pinned = entry.get("pinned_by")
+        if not isinstance(pinned, list) or set(map(str, pinned)) != set(EVIDENCE_PIN_FIELDS):
+            errors.append(
+                f"DM-14 {where}.pinned_by must be exactly "
+                f"{list(EVIDENCE_PIN_FIELDS)}, got {pinned!r}"
+            )
+            continue
+        missing_reason = [
+            field for field in ("reason", "reason_zh")
+            if not str(entry.get(field) or "").strip()
+        ]
+        if missing_reason:
+            errors.append(
+                f"DM-14 {where} has no {missing_reason[0]} (GOV-DOC-001)"
+            )
+            continue
+
+        target = root / rel
+        if not inside_repo(root, rel) or not target.is_file():
+            errors.append(
+                f"DM-14 {where}.path {rel!r} is not a regular file inside the "
+                f"repository (missing, a symlink, or reached through one)"
+            )
+            continue
+
+        manifest = target.parent / "manifest.yaml"
+        try:
+            pin_text = manifest.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(
+                f"DM-14 {where} has no readable sibling manifest.yaml: {exc}"
+            )
+            continue
+        if _manifest_pin(pin_text, "prompt_file") != rel:
+            errors.append(
+                f"DM-14 {where} sibling manifest does not declare "
+                f"prompt_file: {rel!r}; an unpinned snapshot is not evidence"
+            )
+            continue
+        if not _hex(_manifest_pin(pin_text, "prompt_sha256"), 64):
+            errors.append(
+                f"DM-14 {where} sibling manifest has no valid prompt_sha256"
+            )
+            continue
+        size = _manifest_pin(pin_text, "prompt_bytes")
+        if size is None:
+            size = _manifest_pin(pin_text, "executed_prompt_bytes", any_indent=True)
+        if size is None or not size.isdigit():
+            errors.append(
+                f"DM-14 {where} sibling manifest has no integer prompt byte count"
+            )
+            continue
+        if not _hex(_manifest_pin(pin_text, "prompt_file_blob_sha"), 40):
+            errors.append(
+                f"DM-14 {where} sibling manifest has no valid prompt_file_blob_sha"
+            )
+            continue
+
+        granted[rel] = entry
+
+    return granted, errors
+
 def check_scope_registry(root: Path) -> list[str]:
     """Prove the scan set is the declared set, and that nothing was left out.
 
@@ -2744,10 +2943,15 @@ def main() -> int:
         print(f"::error::{exc}", file=sys.stderr)
         return 2
 
+    # Registered immutable-prompt-evidence exemptions. Computed once, so the
+    # scan and the report cannot disagree about which files are exempt.
+    evidence_paths, evidence_errors = evidence_exemptions(root)
+    evidence_unclassified = 0
+
     # Problems the walk itself found -- symlinks, unreadable roots -- are
     # errors of the run, not warnings. They arrive with the file list so that
     # no path can produce a shorter list without a diagnostic.
-    errors: list[str] = list(walk_problems)
+    errors: list[str] = list(walk_problems) + evidence_errors
     notes: list[str] = []
     unanswerable: list[str] = []
     docs: dict[str, dict] = {}
@@ -2770,8 +2974,16 @@ def main() -> int:
             errors.append(f"DM-01 not valid UTF-8: {rel}")
             continue
         file_errors, meta = check_document(path, text, root)
+        # An exempt snapshot keeps every rule except the three the registry
+        # names. Filtering by parsed rule code, not by skipping the file: the
+        # file is still read, still UTF-8 checked, still in the scan set.
+        exempt = rel in evidence_paths
+        if exempt:
+            file_errors = [
+                err for err in file_errors if _rule_code(err) not in EVIDENCE_EXEMPT_RULES
+            ]
         errors.extend(f"{rel}: {err}" for err in file_errors)
-        if (rel in required and meta is not None
+        if (rel in required and meta is not None and not exempt
                 and not str(meta.get("steward") or "").strip()):
             errors.append(
                 f"{rel}: DM-15 changed or new governed document must declare a non-empty steward"
@@ -2780,6 +2992,13 @@ def main() -> int:
         bucket = per_root.setdefault(rel.split("/")[0] if "/" in rel else rel, [0, 0])
         bucket[1] += 1
         if meta is None:
+            if exempt:
+                # Not backlog: this file is not "not yet classified", it is
+                # evidence that will never carry metadata. It keeps its own
+                # count so the identity below still balances, and so --strict is
+                # not held red by a file the registry deliberately exempted.
+                evidence_unclassified += 1
+                continue
             unclassified.append(rel)
             if rel in required or args.strict:
                 errors.append(f"DM-01 missing {GOVERNED_ENTRY} block: {rel}")
@@ -2836,7 +3055,11 @@ def main() -> int:
     total = len(targets)
     steward_missing = sorted(
         rel for rel, meta in docs.items()
-        if not str(meta.get("steward") or "").strip()
+        # DM-15b is a census of *documents*. An exempt snapshot that happens to
+        # carry a metadata block must not enter the document census, or the
+        # committed baseline (which is refreshed from this list) would have to
+        # lie about a file the gate does not require to be a document at all.
+        if not str(meta.get("steward") or "").strip() and rel not in evidence_paths
     )
     errors.extend(steward_baseline_errors(root, steward_missing))
     present = len(docs) - len(steward_missing)
@@ -2865,6 +3088,18 @@ def main() -> int:
         f"DM-15 steward adoption baseline: {len(steward_missing)} classified "
         f"document(s) missing steward"
     )
+    # Printed unconditionally, with paths. A count alone would be the GAP-24
+    # failure in a new costume: the reviewer must be able to see which files
+    # stopped owing metadata without reading the registry by hand. `active`
+    # counts validated entries only -- an entry that fails validation is a
+    # DM-14 error above, so it can never silently shrink this number.
+    print(
+        f"EVIDENCE-METADATA-EXEMPTIONS: active={len(evidence_paths)} "
+        f"unclassified={evidence_unclassified} "
+        f"(DM-01/DM-02/DM-15 waived; manifest blob pins still enforced)"
+    )
+    for rel in sorted(evidence_paths):
+        print(f"  evidence-exempt: {rel}")
     print(
         f"GOV-DOC-002: {total} governed documents, {len(docs)} classified, "
         f"{len(categorized_paths)} categorized, {len(unclassified)} unclassified"
@@ -2903,17 +3138,15 @@ def main() -> int:
                 f"::notice::advisory (non-blocking):   "
                 f"(+{hidden} more distinct value(s) not shown)"
             )
-    # Accounting identity: every governed file is either classified or listed
-    # as backlog. Printed so "403 unclassified" is a number you can check
-    # against the file system, not a claim. If this ever fails to balance, the
-    # classification loop dropped a file silently.
-    if len(docs) + len(categorized_paths) + len(unclassified) != total:
-        middle = (
-            f"{len(categorized_paths)} categorized + " if categorized_paths else ""
-        )
+    # Accounting identity: every governed file is classified, backlog, or
+    # registered evidence. Printed so "403 unclassified" is a number you can
+    # check against the file system, not a claim. If this ever fails to balance,
+    # the classification loop dropped a file silently.
+    if len(docs) + len(categorized_paths) + len(unclassified) + evidence_unclassified != total:
         errors.append(
-            f"DM-01 accounting: {len(docs)} classified + {middle}"
-            f"{len(unclassified)} unclassified != {total} governed files"
+            f"DM-01 accounting: {len(docs)} classified + {len(categorized_paths)} categorized + "
+            f"{len(unclassified)} unclassified + {evidence_unclassified} evidence-exempt != "
+            f"{total} governed files"
         )
     for name in sorted(per_root):
         done, seen = per_root[name]
