@@ -141,6 +141,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
 ];
 
+// TAB-G1..G5 are documentation-freeze and accountable-owner sign-off items, undecidable in crates; no panic stubs are retained here, as TAB_GATES owns their disposition.
 const TAB_GATES: [Entry; 5] = [
     Entry {
         id: "TAB-G1",
@@ -402,34 +403,4 @@ fn no_unimplemented_checkpoint_is_counted_as_evidence() {
     assert!(!FTS5_GATE[2]
         .evidence
         .contains(&"fts5_forget_erasure_is_logical_only_not_physical"));
-}
-
-#[test]
-#[ignore = "TAB-G1: documentation and accountable-owner contract freeze cannot be triggered by crates"]
-fn tab_g1_contract_freeze_is_not_a_crates_level_gate() {
-    panic!("TAB-G1 requires documented and accepted owner decisions");
-}
-
-#[test]
-#[ignore = "TAB-G2: canonical data and persistence ownership freeze requires documentation and accountable-owner acceptance"]
-fn tab_g2_data_and_persistence_freeze_is_not_a_crates_level_gate() {
-    panic!("TAB-G2 requires documented and accepted owner decisions");
-}
-
-#[test]
-#[ignore = "TAB-G3: API and protocol freeze requires documented contracts and accountable-owner acceptance"]
-fn tab_g3_api_and_protocol_freeze_is_not_a_crates_level_gate() {
-    panic!("TAB-G3 requires documented and accepted owner decisions");
-}
-
-#[test]
-#[ignore = "TAB-G4: security and governance freeze requires documented controls and accountable-owner acceptance"]
-fn tab_g4_security_and_governance_freeze_is_not_a_crates_level_gate() {
-    panic!("TAB-G4 requires documented and accepted owner decisions");
-}
-
-#[test]
-#[ignore = "TAB-G5: evidence and release freeze requires operational evidence and accountable-owner sign-offs"]
-fn tab_g5_evidence_and_release_freeze_is_not_a_crates_level_gate() {
-    panic!("TAB-G5 requires documented release evidence and owner sign-offs");
 }
