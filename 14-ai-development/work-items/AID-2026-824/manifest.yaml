@@ -1,0 +1,101 @@
+work_item_id: AID-2026-824
+title: "feat(authz): keep the forget-fence snapshot triple side by side and refuse an unattributed restore"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change widens the persisted forget-fence snapshot from a two-part (resource, state) row to a policy-scope row that also carries the three-dimensional PolicyDomain, keeps writing the legacy row as a shadow during the migration window, and turns the read path into a fail-closed restore: any legacy row whose domain cannot be determined makes the whole scope indeterminable and every protected operation is refused rather than evaluated against a partially known fence. The legacy two-part type and its reader are retained, so no existing caller stops compiling; the risk is behavioural and it is deliberately on the denial side. The file is the only one touched (+693 / -2)."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+scope:
+  objective: >
+    Register the forget-fence triple snapshot branch
+    (feat/2026-12-01-authz-forget-fence-triple-rb, head 8809596fcf after the
+    main merge) as one integration unit on top of the PolicyDomain baseline.
+    The branch makes the fence snapshot attribution explicit: a policy-scope
+    row carries its domain, a legacy two-part row never acquires one by
+    inference, and a restore that cannot attribute every legacy row refuses
+    protected operations. main is merged in, never rebased.
+  contract:
+    - "ForgetFenceSnapshotV3 carries the authoritative PolicyDomain plus the original resource and state; there is no separate issuer column to keep consistent with the domain."
+    - "ForgetFenceSnapshot stays the pre-migration two-part row and remains readable for migration accounting only."
+    - "SnapshotAttribution distinguishes Determined(v3) from Unknown(legacy); a legacy row is never attributed to a PolicyDomain by inference."
+    - "The store dual-writes a policy-scope row and a legacy shadow row during the migration window."
+    - "A second write of the same resource with a different state makes the legacy row ambiguous, so it is never treated as an attributed shadow."
+    - "load_scope fails when any unattributed legacy row could belong to the requested scope."
+    - "restore_scope fails on unattributed legacy rows and marks the fence indeterminate, so protected operations are refused until an attributed restore succeeds."
+    - "Dictionary mode (encode/decode) keeps legacy rows legacy; the legacy read path is retired only via legacy_read_retirement_gate, which requires zero legacy stock, the recovery compatibility suite, and a separate Owner approval."
+    - "origin/main is merged into the branch as a merge commit; the branch is not rebased and not force-pushed."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "158 tests pass, 0 failed at head 8809596fcf: 151 unit (src/lib.rs), 5 integration (tests/epoch_monotonic_authorization.rs), 2 doc."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt -p memory-authorization -- --check"
+  fmt_result: "exit 0, no diff."
+  merge:
+    merged_main_sha: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
+    merge_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
+    conflicts: "None. The merge of origin/main into 66d39ae972 was textually clean, and the diff against origin/main contains crates/memory-authorization/src/forget_fence.rs only."
+  change_surface:
+    - "crates/memory-authorization/src/forget_fence.rs"
+  branch:
+    name: "feat/2026-12-01-authz-forget-fence-triple-rb"
+    head_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
+    head_subject: "Merge remote-tracking branch 'origin/main' into feat/2026-12-01-authz-forget-fence-triple-rb"
+    previous_head_commit_sha: "66d39ae9721fd9f9ee4d5437c7d6252ab6c5ea70"
+    registration_branch: "feat/2026-12-01-authz-forget-fence-triple-rb"
+    merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-824"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-824): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-824 --pull-request <PR_NUMBER>"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-824/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/forget_fence.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-824/session-evidence.md"
+    executed_prompt_snapshot_file: NOT_AVAILABLE
+    executed_prompt_provenance: NOT_AVAILABLE
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch rewrites crates/memory-authorization/src/forget_fence.rs so the fence snapshot holds resource, state and the three-dimensional PolicyDomain side by side, keeps the legacy two-part row as a written shadow, and makes every unattributable legacy row a denial: load_scope reports the scope indeterminable, restore_scope marks the fence indeterminate, and the retirement of the legacy read path is gated on an explicit decision rather than performed here. The branch carries a merge of origin/main 5a7e9f969e; it is not rebased."
+  files_changed:
+    - "crates/memory-authorization/src/forget_fence.rs"
+    - "14-ai-development/work-items/AID-2026-824/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-824/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 158 passed, 0 failed (151 unit, 5 integration, 2 doc)."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0, no diagnostics."
+    - "cargo fmt -p memory-authorization -- --check: exit 0, no diff."
+prompt_status: NOT_AVAILABLE
+prompt_provenance: "NOT_AVAILABLE. The executed prompt for the implementing branch is not held by the registration step and no snapshot file exists, so no prompt pin is declared."

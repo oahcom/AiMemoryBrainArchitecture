@@ -1,0 +1,110 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
+# Session role / use case
+
+Registration record for the forget-fence unit of the five-way split ruled by the
+Owner (`reply-6b0ce1c9-112443.md`, Q1 = B). This unit is registered on the
+delivery branch `feat/2026-12-01-authz-forget-fence-triple-rb` itself, after
+merging `origin/main` into it. The platform recorded no AI session identity, so
+the session identity is `NOT_RECORDED`.
+
+## Actual AI input
+
+The executed assignment for the branch itself is `NOT_AVAILABLE` to this step.
+The registration assignment is: take
+`feat/2026-12-01-authz-forget-fence-triple-rb`, merge `origin/main` into it
+(merge, never rebase, never force-push), confirm `AID-2026-824` is free, write
+the manifest and this evidence file, render the INDEX row, open the pull request
+and claim it with a create-only claim record bound to that pull request. Do not
+merge the pull request.
+
+## AI-visible output
+
+One file changes (+693 / -2, one commit): `crates/memory-authorization/src/forget_fence.rs`.
+It stops treating a fence snapshot as an anonymously scoped `(resource, state)`
+pair and makes attribution explicit:
+
+- `ForgetFenceSnapshot` remains the pre-migration two-part row. It carries no
+  domain, so nothing about its owning scope is knowable from the row, and it is
+  readable only for migration accounting.
+- `ForgetFenceSnapshotV3` carries the policy-scope row: `resource`, `state` and
+  the authoritative `PolicyDomain`. There is no separate issuer column, because
+  the issuer is already a dimension of `PolicyDomain`; there is therefore no
+  second column that could drift out of agreement with the domain.
+- `SnapshotAttribution` states the outcome of a read instead of hiding it:
+  `Determined(ForgetFenceSnapshotV3)` when the domain is known,
+  `Unknown(ForgetFenceSnapshot)` when a legacy row was read back. The `Unknown`
+  arm is not an invitation to guess.
+- `ForgetFenceSnapshotStore::write` dual-writes: the policy-scope row plus a
+  legacy shadow row for readers that have not migrated. A second write of the
+  same resource with a different state makes the legacy row ambiguous, and an
+  ambiguous row is never counted as an attributed shadow.
+- `read` prefers the policy-scope row and falls back to the legacy row only as
+  `Unknown`. `legacy_snapshot_count` and `unattributed_legacy_count` make the
+  migration stock countable rather than inferred.
+- `load_scope` refuses to answer when a single unattributed legacy row could
+  belong to the requested domain, because that row could belong to any domain.
+- `restore_scope` fails on unattributed legacy rows and marks the fence
+  `snapshot_attribution_indeterminate`; while that mark is set, protected
+  operations are refused rather than allowed against a partially known fence. A
+  later attributed restore clears it.
+- `encode`/`decode` keep legacy rows legacy on a round trip, and
+  `clear_legacy_snapshots` exists for an offline backfill. The legacy read path
+  is retired only through `legacy_read_retirement_gate`, which requires no legacy
+  stock left, a passing recovery compatibility suite, and a separate Owner
+  approval — the gate is a decision input, not an action this branch takes.
+
+## Verification
+
+Executed against the registration head `8809596fcf` (the branch after
+`origin/main` `5a7e9f969e` was merged in, no rebase):
+
+- `cargo test -p memory-authorization`: 158 passed, 0 failed — 151 unit
+  (`src/lib.rs`), 5 integration (`tests/epoch_monotonic_authorization.rs`),
+  2 doc.
+- `cargo clippy -p memory-authorization --all-targets -- -D warnings`: exit 0,
+  no diagnostics.
+- `cargo fmt -p memory-authorization -- --check`: exit 0, no diff.
+- `git diff --name-only origin/main HEAD`: `crates/memory-authorization/src/forget_fence.rs` only.
+- `git grep -n "EpochDomain\|IssuerRef" -- crates/memory-authorization`: no hits.
+
+The merge of `origin/main` into `66d39ae972` was textually clean; no conflict
+resolution was needed.
+
+## Executed prompt
+
+`NOT_AVAILABLE`. The prompt that produced the implementing branch is not held by
+this registration step and no snapshot file exists, so the manifest declares no
+prompt pin and records `prompt_status: NOT_AVAILABLE`.
+
+## Known uncovered items
+
+- No storage-adapter change: the dual-write and the indeterminate mark live in
+  the in-memory `ForgetFenceSnapshotStore`. Nothing in this branch exercises a
+  real database, a restart, or a torn write.
+- `clear_legacy_snapshots` is provided but never called; the backfill that would
+  use it is out of scope, so legacy stock cannot go to zero inside this branch
+  and `legacy_read_retirement_gate` cannot yet pass.
+- No migration of existing persisted rows and no downgrade path: a legacy row is
+  never attributed, so an existing deployment keeps carrying `Unknown` rows
+  until an out-of-band backfill runs.
