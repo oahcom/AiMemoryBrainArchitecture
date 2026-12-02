@@ -20,11 +20,11 @@ document_metadata:
     status: null
 ---
 
-# AID-2026-961 Session Evidence
+# AID-2026-963 Session Evidence
 
 ## 1. Session identity and purpose
 
-- Work item: `AID-2026-961`
+- Work item: `AID-2026-963`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Implementing AI session: `6b101036-eb9c-83ea-9acc-86d8abcbb633`
 - AI system: ChatGPT
@@ -37,7 +37,7 @@ The session covered three rounds: primary remediation design, implementation cor
 
 The actual task prompt for this work item is recorded in:
 
-`14-ai-development/work-items/AID-2026-961/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-963/prompt-v1.md`
 
 The three-round interaction supplied the following inputs:
 
