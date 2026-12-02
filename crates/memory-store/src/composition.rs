@@ -2,9 +2,7 @@
 
 use crate::MemoryRevision;
 use memory_domain::{MemoryVersion, OpaqueId, ScopeRef};
-use memory_event_store::{
-    AcceptedReceipt, EventEnvelope, EventStore, EventStoreError,
-};
+use memory_event_store::{AcceptedReceipt, EventEnvelope, EventStore, EventStoreError};
 use memory_storage::{CommitReceipt, CommitSequence, MemoryStorage, PrepareRequest, StorageError};
 use std::fmt;
 
@@ -167,11 +165,9 @@ impl<S: MemoryStorage, E: EventStore> ComposedMemoryStore<S, E> {
 
         let event = self.events.accept(envelope, scope)?;
 
-        let receipt = self.storage.publish_prepared(
-            &publication_id,
-            expected_current_version,
-            scope,
-        )?;
+        let receipt =
+            self.storage
+                .publish_prepared(&publication_id, expected_current_version, scope)?;
 
         Ok(self.make_receipt(receipt, event))
     }
@@ -216,28 +212,23 @@ impl<S: MemoryStorage, E: EventStore> ComposedMemoryStore<S, E> {
         }))
     }
 
-    fn make_receipt(
-        &mut self,
-        receipt: CommitReceipt,
-        event: AcceptedReceipt,
-    ) -> ComposedReceipt {
+    fn make_receipt(&mut self, receipt: CommitReceipt, event: AcceptedReceipt) -> ComposedReceipt {
         let memory_id = receipt.memory_id;
         let version_id = receipt.resulting_version_id;
         let commit_sequence = receipt.commit_sequence;
         let idempotency_key = receipt.idempotency_key;
 
-        if !self.event_index.iter().any(
-            |(indexed_memory_id, indexed_sequence, indexed_event)| {
+        if !self
+            .event_index
+            .iter()
+            .any(|(indexed_memory_id, indexed_sequence, indexed_event)| {
                 indexed_memory_id == &memory_id
                     && *indexed_sequence == commit_sequence
                     && indexed_event.event_id == event.event_id
-            },
-        ) {
-            self.event_index.push((
-                memory_id.clone(),
-                commit_sequence,
-                event.clone(),
-            ));
+            })
+        {
+            self.event_index
+                .push((memory_id.clone(), commit_sequence, event.clone()));
         }
 
         ComposedReceipt {

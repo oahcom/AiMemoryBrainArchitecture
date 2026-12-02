@@ -1,18 +1,14 @@
-use memory_domain::{
-    Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
-};
+use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventClassification, EventEnvelope, EventStore, EventStoreError,
 };
 use memory_event_store_sqlite::SqliteEventStore;
 use memory_storage::{
-    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
-    PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
+    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
+    PreparedCommitReceipt, PublicationState, StorageError,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
-use memory_store::{
-    ComposedCommit, ComposedMemoryStore, CompositionError,
-};
+use memory_store::{ComposedCommit, ComposedMemoryStore, CompositionError};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -66,11 +62,7 @@ fn revision(
     }
 }
 
-fn envelope(
-    key: &str,
-    payload_digest: &str,
-    scope_ref: &ScopeRef,
-) -> EventEnvelope {
+fn envelope(key: &str, payload_digest: &str, scope_ref: &ScopeRef) -> EventEnvelope {
     EventEnvelope {
         event_kind: "memory.revision.committed".into(),
         source_type: "integration-test".into(),
@@ -99,12 +91,7 @@ fn composed_commit(
     ComposedCommit {
         memory_id: id(memory_id),
         expected_current_version: parent_version_id.map(id),
-        revision: revision(
-            memory_id,
-            version_id,
-            version_number,
-            parent_version_id,
-        ),
+        revision: revision(memory_id, version_id, version_number, parent_version_id),
         publication_id: format!("publication-{key}"),
         generation: version_number,
         idempotency_key: key.into(),
@@ -131,11 +118,7 @@ impl TestStorage {
 }
 
 impl MemoryStorage for TestStorage {
-    fn create_memory(
-        &mut self,
-        memory: Memory,
-        scope: &[ScopeRef],
-    ) -> Result<(), StorageError> {
+    fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError> {
         self.inner.borrow_mut().create_memory(memory, scope)
     }
 
@@ -161,7 +144,9 @@ impl MemoryStorage for TestStorage {
         version_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<MemoryVersion>, StorageError> {
-        self.inner.borrow().read_version(memory_id, version_id, scope)
+        self.inner
+            .borrow()
+            .read_version(memory_id, version_id, scope)
     }
 
     fn commit_version(
@@ -192,11 +177,9 @@ impl MemoryStorage for TestStorage {
         if self.fail_publish.get() {
             return Err(StorageError::TransactionUnavailable);
         }
-        self.inner.borrow_mut().publish_prepared(
-            publication_id,
-            expected_current_version,
-            scope,
-        )
+        self.inner
+            .borrow_mut()
+            .publish_prepared(publication_id, expected_current_version, scope)
     }
 
     fn publication_state(
@@ -204,9 +187,7 @@ impl MemoryStorage for TestStorage {
         publication_id: &str,
         scope: &[ScopeRef],
     ) -> Result<Option<PublicationState>, StorageError> {
-        self.inner
-            .borrow()
-            .publication_state(publication_id, scope)
+        self.inner.borrow().publication_state(publication_id, scope)
     }
 
     fn forget_memory(
@@ -227,12 +208,9 @@ impl MemoryStorage for TestStorage {
         reason_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<i64, StorageError> {
-        self.inner.borrow_mut().forget_version(
-            memory_id,
-            version_id,
-            reason_digest,
-            scope,
-        )
+        self.inner
+            .borrow_mut()
+            .forget_version(memory_id, version_id, reason_digest, scope)
     }
 
     fn list_changes(
@@ -250,11 +228,9 @@ impl MemoryStorage for TestStorage {
         request_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<Option<CommitReceipt>, StorageError> {
-        self.inner.borrow().resolve_idempotency(
-            idempotency_key,
-            request_digest,
-            scope,
-        )
+        self.inner
+            .borrow()
+            .resolve_idempotency(idempotency_key, request_digest, scope)
     }
 }
 
@@ -374,10 +350,7 @@ fn normal_composed_commit_aligns_storage_event_and_read_receipts() {
 
     let view = fixture
         .store
-        .read_composed(
-            &id("memory-normal"),
-            std::slice::from_ref(&fixture.scope),
-        )
+        .read_composed(&id("memory-normal"), std::slice::from_ref(&fixture.scope))
         .unwrap()
         .unwrap();
 
@@ -533,10 +506,7 @@ fn publish_failure_leaves_event_unclaimed_and_retry_reuses_event() {
             .events
             .inner
             .borrow()
-            .status(
-                &first_event_id,
-                std::slice::from_ref(&fixture.scope),
-            )
+            .status(&first_event_id, std::slice::from_ref(&fixture.scope),)
             .unwrap()
             .unwrap()
             .processing_state,
@@ -622,9 +592,7 @@ fn duplicate_key_is_idempotent_and_digest_conflict_changes_nothing() {
         fixture
             .store
             .commit(conflict, std::slice::from_ref(&fixture.scope)),
-        Err(CompositionError::Storage(
-            StorageError::IdempotencyConflict
-        ))
+        Err(CompositionError::Storage(StorageError::IdempotencyConflict))
     );
 
     assert_eq!(changes(&fixture.storage, &fixture.scope).len(), 1);
@@ -690,10 +658,7 @@ fn successive_commits_read_only_the_events_for_the_current_sequence() {
         .unwrap();
 
     assert_eq!(view.commit_sequence, second.commit_sequence);
-    assert_eq!(
-        view.version.memory_version_id,
-        id("version-successive-2")
-    );
+    assert_eq!(view.version.memory_version_id, id("version-successive-2"));
     assert_eq!(view.events.len(), 1);
     assert_eq!(view.events[0].event_id, second.event.event_id);
 }
@@ -744,10 +709,7 @@ fn reconstructed_facade_recovers_publish_failure_using_the_same_receipts() {
     assert_eq!(receipt.version_id, id("version-recovery"));
 
     let view = recovered
-        .read_composed(
-            &id("memory-recovery"),
-            std::slice::from_ref(&fixture.scope),
-        )
+        .read_composed(&id("memory-recovery"), std::slice::from_ref(&fixture.scope))
         .unwrap()
         .unwrap();
 
