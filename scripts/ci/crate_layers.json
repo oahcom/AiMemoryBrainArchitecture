@@ -212,10 +212,6 @@
         "to": "memory-domain"
       },
       {
-        "from": "memory-runtime",
-        "to": "memory-storage"
-      },
-      {
         "from": "memory-storage",
         "to": "memory-domain"
       },
