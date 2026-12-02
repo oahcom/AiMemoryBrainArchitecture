@@ -169,7 +169,15 @@ fn unified_envelope_tool_accepts_valid_message() {
         .find(|spec| spec.message_type == "COC_RECOVERY_CUTOFF_BATCH")
         .expect("COC_RECOVERY_CUTOFF_BATCH branch must exist");
 
-    let envelope = minimal_valid_message(spec);
+    // The canonical valid COC_RECOVERY_CUTOFF_BATCH envelope lives in the
+    // conformance fixtures and is the one the schema suite already accepts.
+    // A synthesized field-by-field copy cannot stay format-valid as the
+    // schema tightens, and this test is about ingress, not about synthesis.
+    let envelope: Value = serde_json::from_str(include_str!(
+        "../../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
+    ))
+    .expect("canonical valid fixture must parse");
+    assert_eq!(envelope["message_type"], spec.message_type);
     let body = responded(&envelope_tool_call(2, &envelope));
     let response = tool_result_json(&body);
     let payload = tool_payload(&response);
