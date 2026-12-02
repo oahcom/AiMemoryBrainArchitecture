@@ -7,7 +7,8 @@ document_metadata:
     approval:
       decision_status: Draft
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
+      last_verification_note: "Downgraded 2026-12-02: 'Verified' implied the SC-04..SC-18 mapping was evidence-complete. It covered at most the FTS5 external-content index layer (crates/memory-storage-sqlite/src/fts5.rs) and did not cover WAL plaintext, backup copies or connection-level PRAGMA state. SC ID attribution for the fts5.rs-backed blocks is itself under review, so those blocks stay EVIDENCE_REQUIRED and their evidence scope awaits SC re-attribution."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -47,6 +48,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-05"],
+      "evidence_scope_note": "crates/memory-storage-sqlite/src/fts5.rs is cited as an implementation reference only. It is not evidence that WAL plaintext removal, checkpoint truncation or replay consistency has been measured. This block stays EVIDENCE_REQUIRED; the exact evidence scope awaits SC re-attribution.",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
@@ -151,6 +153,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-13"],
+      "evidence_scope_note": "crates/memory-storage-sqlite/src/fts5.rs is cited as an implementation reference only. It is not evidence that restore anti-rollback was measured, and it does not cover residual plaintext in backup copies. Code-file citation and verification result are tracked separately; this block stays EVIDENCE_REQUIRED and its evidence scope awaits SC re-attribution.",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
@@ -216,6 +219,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-18"],
+      "evidence_scope_note": "crates/memory-storage-sqlite/src/fts5.rs is not sufficient evidence for backup and copy physical erasure or for RPO/RTO. Measured backup copies still retain recoverable forgotten tokens, so SC-18 remains unsatisfied rather than evidenced.",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"

@@ -1,0 +1,113 @@
+work_item_id: AID-2026-947
+title: "Validate the BMCP OWNER_ADMISSION_ENTRY contract in bmcp-protocol"
+class: PROTOCOL-CONTRACT
+risk: R2
+risk_rationale: >-
+  The module decides whether a peer-supplied Owner Admission Entry is structurally admissible. A
+  permissive decision would admit an entry whose schema identifier, participant triple, or
+  not-registered reason contradicts its own status. The change is a new validating module plus one
+  module declaration; it adds no trust decision, no signature check and no wire-format change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "137dc8ea0cc489c053c4117ca1e14eb1bb2ec0f7"
+tracking_issue: "#2230"
+prompt_file: "14-ai-development/work-items/AID-2026-947/prompt-v1.md"
+prompt_sha256: "ceb78402186e343a7a3caa4dd414190b70440ec830ab93c26b4ce721145f6d54"
+prompt_file_blob_sha: "9bf9af4564224265291e8efdfbd29789cdc9b27c"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Give the BMCP protocol crate a single structural validator for the OWNER_ADMISSION_ENTRY payload
+    defined by the recovery-cutoff 1.0.5 schema, so that unknown fields, missing required fields,
+    non-canonical identifier forms and status/field contradictions are rejected before any consumer
+    treats an entry as admissible.
+  in_scope:
+    - "crates/bmcp-protocol/src/owner_admission_entry.rs"
+    - "crates/bmcp-protocol/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-947/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the BMCP wire format, the 1.0.5 schema file, or any existing public signature."
+    - "Asserting signature validity, authority, or Owner approval; this is structural validation only."
+    - "Adding a dependency, a clock, I/O, or async."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "Unknown root fields MUST be rejected rather than ignored."
+    - "Missing required fields MUST be reported as missing, not defaulted."
+    - "A REGISTERED entry MUST carry the participant triple and MUST NOT carry a not-registered reason."
+    - "A NOT_REGISTERED entry MUST carry a not-registered reason and MUST NOT carry the participant triple."
+    - "The validator MUST be pure: no clock, no I/O, no storage, no new dependency."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p bmcp-protocol: lib 93 passed (7 new), suites 9/9/16/1/4/24/2/2 passed, 0 failed."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p bmcp-protocol --all-targets -- -D warnings: success, no warnings. cargo fmt --all: clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-947/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-947/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-947/session-evidence.md"
+    relationship: evidence
+  - path: "08-bmcp-protocol/schemas/bmcp.recovery-cutoff-1.0.5.schema.json"
+    relationship: reference
+  - path: "crates/bmcp-protocol/src/owner_admission_entry.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2230"
+    implementing_ai_session: "6b0edaaa-39c0-83e8-a91f-f59b6444fbe5"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-947/prompt-v1.md"
+    executed_prompt_sha256: "ceb78402186e343a7a3caa4dd414190b70440ec830ab93c26b4ce721145f6d54"
+    executed_prompt_bytes: 1245
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-947/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    New module `owner_admission_entry` with `OwnerAdmissionEntryError` and a single validating entry
+    point, covering root-field allowlisting, required-field presence, schema identifier form,
+    reference and digest shapes, and the REGISTERED / NOT_REGISTERED conditional-field exclusion.
+    Seven unit tests cover the accepted paths and the fail-closed branches. Local
+    `cargo test -p bmcp-protocol` reports ninety-three lib tests passing with every other suite green;
+    clippy and fmt are clean. The file is 338 lines, above the 250-line guidance, because the tests
+    are carried inside it. Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/bmcp-protocol/src/owner_admission_entry.rs"
+    - "crates/bmcp-protocol/src/lib.rs"
+  tests:
+    - "PASS: a well-formed REGISTERED entry is accepted."
+    - "PASS: a well-formed NOT_REGISTERED entry is accepted."
+    - "PASS: an unknown root field is rejected."
+    - "PASS: a missing required field is rejected."
+    - "PASS: REGISTERED without the participant triple is rejected."
+    - "PASS: NOT_REGISTERED carrying the participant triple is rejected."
+    - "PASS: a malformed schema identifier or digest is rejected."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
