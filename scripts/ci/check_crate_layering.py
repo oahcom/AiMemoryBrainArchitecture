@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 from collections import defaultdict, deque
@@ -210,6 +211,19 @@ def baseline_pairs(items: list[dict[str, str]]) -> set[tuple[str, str]]:
         raise CheckError(f"invalid edge entry in baseline: {exc}") from exc
 
 
+def dev_baseline_drift(
+    config: dict[str, Any],
+    workspace_dev: set[tuple[str, str]],
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Return (missing, unexpected) dev edges between baseline and the workspace."""
+    baseline = baseline_pairs(config["baseline"]["dev_edges"])
+    return sorted(workspace_dev - baseline), sorted(baseline - workspace_dev)
+
+
+def format_edge_names(edges: list[tuple[str, str]]) -> str:
+    return ", ".join(f"{source}->{target}" for source, target in edges) or "none"
+
+
 def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
     layers = config["layers"]
     pairs: list[tuple[str, str, str]] = []
@@ -329,12 +343,45 @@ def self_test(config: dict[str, Any]) -> int:
     if not topological_cycle_nodes(fixture_nodes, cyclic):
         raise CheckError("self-test failed: cyclic graph was not detected")
 
-    dev_baseline = baseline_pairs(config["baseline"]["dev_edges"])
-    if len(dev_baseline) != 13 or not any(
-        source == "brain-bench" for source, _ in dev_baseline
-    ):
+    metadata = run_metadata()
+    packages, _ = package_maps(metadata, config)
+    workspace_dev = edge_pairs(dependency_edges(packages, kind="dev"))
+
+    missing_dev, unexpected_dev = dev_baseline_drift(config, workspace_dev)
+    if missing_dev or unexpected_dev:
         raise CheckError(
-            "self-test failed: DEV_AUDIT baseline must cover all 13 workspace dev edges"
+            "self-test failed: DEV_AUDIT baseline must mirror the workspace dev "
+            f"edges; missing={format_edge_names(missing_dev)}; "
+            f"unexpected={format_edge_names(unexpected_dev)}"
+        )
+
+    dropped_edge = sorted(workspace_dev)[0]
+    dropped = copy.deepcopy(config)
+    dropped["baseline"]["dev_edges"] = [
+        item
+        for item in dropped["baseline"]["dev_edges"]
+        if (item["from"], item["to"]) != dropped_edge
+    ]
+    missing_dev, unexpected_dev = dev_baseline_drift(dropped, workspace_dev)
+    if missing_dev != [dropped_edge] or unexpected_dev:
+        raise CheckError(
+            "self-test failed: a dev baseline missing "
+            f"{dropped_edge[0]}->{dropped_edge[1]} must be reported as "
+            f"missing={format_edge_names(missing_dev)}, "
+            f"unexpected={format_edge_names(unexpected_dev)}"
+        )
+
+    synthetic_edge = ("self-test-synthetic", "self-test-synthetic")
+    padded = copy.deepcopy(config)
+    padded["baseline"]["dev_edges"].append(
+        {"from": synthetic_edge[0], "to": synthetic_edge[1]}
+    )
+    missing_dev, unexpected_dev = dev_baseline_drift(padded, workspace_dev)
+    if unexpected_dev != [synthetic_edge] or missing_dev:
+        raise CheckError(
+            "self-test failed: a dev baseline with an extra edge must be reported "
+            f"as unexpected={format_edge_names(unexpected_dev)}, "
+            f"missing={format_edge_names(missing_dev)}"
         )
 
     known = known_violation_map(config)
@@ -353,7 +400,8 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "RT-19 all-features ratchet; "
-        "cycle detection; 13-edge workspace DEV_AUDIT baseline)"
+        "cycle detection; "
+        f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata)"
     )
     return 0
 
