@@ -325,10 +325,17 @@ impl Hash for Timestamp {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum AuthorizationOperation {
+    MemoryCreate,
+    MemoryWriteVersion,
     MemoryReadVersion,
-    PublicationReadState,
+    MemoryReadAggregate,
     MemoryListChanges,
+    MemoryPrepareVersion,
+    MemoryPublishPrepared,
     MemoryResolveIdempotency,
+    MemoryForget,
+    MemoryForgetVersion,
+    PublicationReadState,
     EventReadStatus,
     EventReplay,
 }
@@ -1860,6 +1867,9 @@ mod tests {
 #[cfg(test)]
 mod timestamp_instant_tests {
     use super::*;
+    use memory_domain::{
+        AuthorizationDecisionData, AuthorizationDecisionKind, IssuerId, I_DEV_BASELINE_ISSUER,
+    };
 
     fn ts(value: &str) -> Timestamp {
         Timestamp::new(value).expect("valid RFC3339 UTC timestamp")
@@ -1932,7 +1942,37 @@ mod timestamp_instant_tests {
     fn timestamp_authorization_decision_issued_before_expiry() {
         let issued_at = ts("2026-11-27T12:00:00.10Z");
         let expires_at = ts("2026-11-27T12:00:00.9Z");
-
-        assert!(issued_at < expires_at);
+        let make = |issued_at: Timestamp, expires_at: Timestamp| {
+            AuthorizationDecision::new(
+                AuthorizationEffect::Allow,
+                PrincipalRef::new("timestamp-principal").unwrap(),
+                AuthorizationOperation::MemoryReadVersion,
+                AuthorizationResourceRef::new("timestamp-resource").unwrap(),
+                ScopeSet::new(vec![]).unwrap(),
+                PermissionEpoch::new(1),
+                AuthorizationDecisionRef::from_issued_data(AuthorizationDecisionData {
+                    decision_id: OpaqueId::new("timestamp-decision").unwrap(),
+                    issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+                    subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
+                    issued_at: issued_at.as_str().to_owned(),
+                    decision_kind: AuthorizationDecisionKind::Approved,
+                })
+                .unwrap(),
+                PolicyRef::new("timestamp-policy").unwrap(),
+                AuthorizationAudience::new("timestamp-audience").unwrap(),
+                issued_at,
+                expires_at,
+                true,
+            )
+        };
+        assert!(make(issued_at.clone(), expires_at.clone()).is_ok());
+        assert_eq!(
+            make(ts("2026-11-27T12:00:00.1Z"), ts("2026-11-27T12:00:00.10Z")),
+            Err(AuthorizationError::DecisionExpired)
+        );
+        assert_eq!(
+            make(expires_at, issued_at),
+            Err(AuthorizationError::DecisionExpired)
+        );
     }
 }
