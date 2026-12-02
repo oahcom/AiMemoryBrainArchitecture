@@ -1,0 +1,149 @@
+work_item_id: AID-2026-964
+title: "Clear the manifest schema AC4 regressions and the manifest blob-pin mismatches on main"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change edits work-item records only: three dangling documentation declarations are repointed
+  at files that already exist in the committed tree, eleven prompt pins are recomputed from
+  committed bytes, four rejected NOT_AVAILABLE declarations become NOT_VERIFIED, and the evidence
+  entries that #2306 dropped from two manifests are restored from their own history. No checker,
+  workflow, baseline, crate or prompt body is modified.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d970cf3ba2843eacbe89bd58e9e43c097991b6c1"
+tracking_issue: "subagent lane lane-gov/manifests; no issue"
+prompt_file: "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
+prompt_sha256: "2d82743b4452b7dabba26fc3dff464de8a7f9020f7bb891c2a8c547cc1e4e6a5"
+prompt_bytes: 2487
+prompt_file_blob_sha: "4454c831d66da21018508d86e4f90eaba80e2a37"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Restore both manifest gates to green on main: zero AC4 violations whose declared path is absent
+    from the committed tree, and zero blob-pin mismatches or invalid declarations, measured against
+    the committed bytes rather than a working tree.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-388/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-600/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-707/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-828/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-920/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-964/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/**, including any test file the repointed declarations name."
+    - "scripts/ci/check_work_item_manifest_schema.py and scripts/ci/check_manifest_blob_pins.py."
+    - "scripts/ci/baselines/claim-authority-drift.txt, which belongs to the lane-gov/claims lane."
+    - "scripts/ci/crate_layers.json."
+    - "Refreshing 14-ai-development/reports/work-item-manifest-ac4-baseline.json."
+    - "Asserting review, acceptance or CI results that this session has not observed."
+  contract:
+    - "A documentation path MUST exist in the committed tree at the declared revision."
+    - "A prompt pin MUST equal the digest of the committed blob bytes, never the working tree."
+    - "A pin whose prompt bytes were revised MUST record the revising commit as prompt_revised_by."
+    - "No evidence array may be emptied or filled with a placeholder."
+
+evidence:
+  - type: local_test
+    description: "check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 0, AC4 violations 0, regressions 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_manifest_blob_pins.py --commit HEAD: mismatch 0, invalid 0, path_missing 0, incomplete 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_repository_hygiene.py --base 718122d8066b8fbb2d1a066ae851291c60ca1759 --head <head>: exit 0, review_contract_violation_count 0, index membership 363/363, manifest violations 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-964/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-964/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-964/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-044/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-600/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-707/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-920/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-828/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
+    executed_prompt_sha256: "2d82743b4452b7dabba26fc3dff464de8a7f9020f7bb891c2a8c547cc1e4e6a5"
+    executed_prompt_bytes: 2487
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-964/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Repoints AID-2026-044's documentation declaration, whose target was deleted by #2326, at the
+    file that now carries the same parity tests; recomputes eleven prompt pins from committed blob
+    bytes (recording prompt_revised_by for the three prompts whose bytes were genuinely revised);
+    replaces four rejected NOT_AVAILABLE declarations in AID-2026-828 with NOT_VERIFIED (and drops
+    its dangling snapshot-path declaration, because a work item with no snapshot must not name one);
+    and restores the nested evidence entries that #2306 dropped from AID-2026-823 and AID-2026-946.
+    The AID-2026-388 and AID-2026-802 declarations this lane also repaired were resolved upstream by
+    #2353 (c65b7b71b8) before this branch rebased, so this branch no longer carries those two edits.
+    Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-600/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-707/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-828/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-920/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-964/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-964/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-964/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_work_item_manifest_schema.py: AC4 violations 0, regressions 0, exit 0."
+    - "PASS: check_manifest_blob_pins.py --commit HEAD: mismatch 0, invalid 0."
+    - "PASS: check_repository_hygiene.py: exit 0, review_contract_violation_count 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -39,15 +39,66 @@ scope:
     - Introducing new governance schemas or representing candidate material as approved or normative.
 
 evidence:
+  - type: documentation
+    description: >-
+      Added the English and Chinese context-staging and cache-policy
+      documentation.
+    path: "07-agent-integration/context-staging-and-cache-policy.md"
+    verification_status: VERIFIED
+  - type: documentation
+    description: >-
+      Added the English and Chinese delivery-replay and currentness
+      documentation.
+    path: "07-agent-integration/delivery-replay-and-currentness.md"
+    verification_status: VERIFIED
+  - type: documentation
+    description: >-
+      Updated the English and Chinese adapter-capability-tier documents,
+      retaining their CANDIDATE status.
+    path: "07-agent-integration/adapter-capability-tiers.md"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_document_management.py --require-changed origin/main
+      completed with PASS, exit code 0, and 0 findings.
+    path: "07-agent-integration/context-staging-and-cache-policy.md"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_work_item_uniqueness.py completed with PASS and
+      duplicate_declarations=0 in the measurement made before the
+      work-item renumbering from AID-2026-827 to AID-2026-946.
+    path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_bilingual_docs.py reported 76 frozen and 0 new gaps.
+      The only reported issue was the missing PR-body
+      BILINGUAL-MANIFEST: COMPLETE declaration.
+    path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    verification_status: VERIFIED
+  - type: baseline
+    description: >-
+      Refreshed steward-adoption-baseline.json as part of the
+      documentation branch changes.
+    path: "14-ai-development/reports/steward-adoption-baseline.json"
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      The manifest records prompt-v1.md SHA-256
+      7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577
+      and Git blob SHA 382bc46acbafeeabf6424b500f1b8e7ed968eaee.
+    path: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    verification_status: VERIFIED
   - type: operator_reported_local_validation
     description: >-
-      Operator-reported local validation: check_document_management.py
-      --require-changed origin/main reported two remaining DM-02 errors in
-      AID-2026-822/prompt-v1.md and zero violations in this work item's files;
-      check_bilingual_docs.py reported 76 frozen and 0 new gaps, with a
-      separate PR-body manifest-declaration diagnostic. These results are
-      recorded from session-evidence.md and have not been independently
-      reproduced.
+      Operator-reported local validation recorded after the entries above:
+      check_document_management.py --require-changed origin/main reported two
+      remaining DM-02 errors in AID-2026-822/prompt-v1.md and zero violations
+      in this work item's files; check_bilingual_docs.py reported 76 frozen
+      and 0 new gaps, with a separate PR-body manifest-declaration diagnostic.
+      These results are recorded from session-evidence.md and have not been
+      independently reproduced.
     verification_status: NOT_VERIFIED
 
 documentation:

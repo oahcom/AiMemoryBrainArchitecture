@@ -35,13 +35,67 @@ scope:
     - Negotiation replay rework and unrelated work on the same branch.
 
 evidence:
+  - type: test
+    description: >-
+      cargo test -p agent-integration completed with 142 passed and
+      0 failed across the reported test groups:
+      60+3+12+2+11+19+6+29.
+    path: "crates/agent-integration/tests/negotiation.rs"
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      cargo test --workspace completed with all reported test results
+      equal to test result: ok and no failed tests.
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      cargo clippy -p agent-integration --all-targets -- -D warnings
+      completed with 0 warnings.
+    path: "crates/agent-integration/src/lib.rs"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      cargo fmt -p agent-integration -- --check completed with
+      0 differences.
+    path: "crates/agent-integration/src/lib.rs"
+    verification_status: VERIFIED
+  - type: implementation
+    description: >-
+      Delivered five-dimensional IdempotencyNamespace and
+      SubmitOutcome { message_id, replayed }, together with
+      FenceGeneration, FenceRef, CurrentnessWitness, CurrentnessVerdict,
+      and require_current. Currentness uses three-valued fail-closed
+      evaluation. Fields are private with entry-point revalidation,
+      and checked_next() -> Option<Self> replaces silent saturation.
+    path: "crates/agent-integration/src/negotiation.rs"
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      Seven additional tests were delivered as part of the
+      agent-integration implementation.
+    path: "crates/agent-integration/tests/currentness.rs"
+    verification_status: VERIFIED
+  - type: merge
+    description: >-
+      Implementation branch feat/agent-integration-h-replay-alignment
+      at a23d2ee938831ec6ca5feec4baadd9fc208b3888 was merged into main
+      with merge commit 7d06637fcf2b20b4c759761f9ff4a0ee6be42ccf.
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      The manifest records prompt-v1.md SHA-256
+      bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869
+      and Git blob SHA 86ca29254653d01a11b0992c46caf0f16ead7889.
+    path: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    verification_status: VERIFIED
   - type: operator_reported_local_validation
     description: >-
-      Operator-reported local validation: cargo test -p agent-integration
-      passed 116 tests with 0 failures; cargo clippy -p agent-integration
-      --all-targets -- -D warnings exited 0; cargo fmt -p agent-integration
-      -- --check exited 0. These results are recorded from session-evidence.md
-      and have not been independently reproduced.
+      Operator-reported local validation recorded after the entries above:
+      cargo test -p agent-integration passed 116 tests with 0 failures;
+      cargo clippy -p agent-integration --all-targets -- -D warnings exited 0;
+      cargo fmt -p agent-integration -- --check exited 0. These results are
+      recorded from session-evidence.md and have not been independently
+      reproduced.
     verification_status: NOT_VERIFIED
 
 documentation:
