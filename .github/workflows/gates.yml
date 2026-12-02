@@ -53,7 +53,9 @@ concurrency:
 on:
   pull_request:
     branches: [main]
-  # Seven required contexts live in this file. The queue only reports checks
+  # Which contexts are required on `main` is recorded in
+  # scripts/ci/config/main-required-contexts.json, not in this file; do not
+  # infer the set from the job names below. The queue only reports checks
   # produced by `merge_group`, so every job here must also run for it.
   merge_group:
     types: [checks_requested]

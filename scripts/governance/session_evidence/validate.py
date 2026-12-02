@@ -148,6 +148,34 @@ def _api_retry_delay(retry_index: int) -> float:
     return base + jitter
 
 
+def _is_rate_limit(status: int, body: str) -> bool:
+    """Identify quota rejections so they cannot become content verdicts."""
+    if status == 429:
+        return True
+    if status != 403:
+        return False
+    return "rate limit" in (body or "").lower()
+
+
+def _retry_delay(exc: BaseException, retry_index: int) -> float:
+    """Honor GitHub's retry instruction before using exponential backoff."""
+    headers = getattr(exc, "headers", None)
+    retry_after = None
+    if headers is not None:
+        try:
+            retry_after = headers.get("Retry-After")
+        except Exception:
+            retry_after = None
+
+    if retry_after:
+        try:
+            return max(0.0, min(float(retry_after), 60.0))
+        except (TypeError, ValueError):
+            pass
+
+    return _api_retry_delay(retry_index)
+
+
 def _request_json(path: str) -> Any:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
@@ -190,7 +218,10 @@ def _request_json(path: str) -> Any:
                 RuntimeError(body or str(exc))
             )
 
-            if status != 429 and not 500 <= status <= 599:
+            if (
+                not _is_rate_limit(status, body)
+                and not 500 <= status <= 599
+            ):
                 raise IncompleteValidationError(
                     f"GitHub API request failed: endpoint={endpoint}; "
                     f"HTTP {status}; attempt {attempt}/"
@@ -199,6 +230,13 @@ def _request_json(path: str) -> Any:
 
             last_error = exc
             if attempt == API_MAX_ATTEMPTS:
+                if _is_rate_limit(status, body):
+                    raise IncompleteValidationError(
+                        f"GitHub API rate limit: endpoint={endpoint}; "
+                        f"HTTP {status}; attempt {attempt}/"
+                        f"{API_MAX_ATTEMPTS}; retryable; {summary}"
+                    ) from exc
+
                 raise IncompleteValidationError(
                     f"GitHub API retries exhausted: "
                     f"endpoint={endpoint}; HTTP {status}; "
@@ -238,7 +276,10 @@ def _request_json(path: str) -> Any:
                     f"{_api_error_summary(exc)}"
                 ) from exc
 
-        delay = _api_retry_delay(attempt - 1)
+        delay = _retry_delay(
+            last_error or RuntimeError("unknown error"),
+            attempt - 1,
+        )
         status_text = (
             f" HTTP {last_error.code}"
             if isinstance(last_error, urllib.error.HTTPError)
@@ -302,8 +343,16 @@ def gh_api(path: str) -> dict:
 
             except urllib.error.HTTPError as exc:
                 last_error = exc
+                try:
+                    exc_body = exc.read().decode(
+                        "utf-8",
+                        errors="replace",
+                    )
+                except Exception:
+                    exc_body = ""
+
                 if (
-                    exc.code != 429
+                    not _is_rate_limit(exc.code, exc_body)
                     and not 500 <= exc.code <= 599
                 ):
                     raise IncompleteValidationError(
@@ -311,6 +360,17 @@ def gh_api(path: str) -> dict:
                         f"{_api_endpoint(url)}; HTTP {exc.code}; "
                         f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
                         f"{_api_error_summary(exc)}"
+                    ) from exc
+
+                if (
+                    _is_rate_limit(exc.code, exc_body)
+                    and attempt == API_MAX_ATTEMPTS
+                ):
+                    raise IncompleteValidationError(
+                        f"GitHub pagination rate limit: endpoint="
+                        f"{_api_endpoint(url)}; HTTP {exc.code}; "
+                        f"attempt {attempt}/{API_MAX_ATTEMPTS}; "
+                        f"retryable; {_api_error_summary(exc)}"
                     ) from exc
 
             except (
@@ -338,7 +398,10 @@ def gh_api(path: str) -> dict:
                     f"{_api_error_summary(last_error or RuntimeError('unknown error'))}"
                 ) from last_error
 
-            delay = _api_retry_delay(attempt - 1)
+            delay = _retry_delay(
+                last_error or RuntimeError("unknown error"),
+                attempt - 1,
+            )
             print(
                 f"NOTICE GitHub pagination transient failure: "
                 f"endpoint={_api_endpoint(url)}; "
@@ -4093,6 +4156,12 @@ def main(argv: list[str] | None = None) -> int:
         _write_summary(verdict)
         return 0
 
+    except IncompleteValidationError as exc:
+        message = str(exc)
+        print(f"INCOMPLETE: {message}")
+        _write_summary("AI-SESSION-EVIDENCE: INCOMPLETE")
+        return 2
+
     except ValidationError as exc:
         message = str(exc)
         print(f"MISSING: {message}")
@@ -4104,9 +4173,9 @@ def main(argv: list[str] | None = None) -> int:
             f"unexpected validation error: "
             f"{type(exc).__name__}: {exc}"
         )
-        print(f"MISSING: {message}")
-        _write_summary("AI-SESSION-EVIDENCE: MISSING")
-        return 1
+        print(f"INCOMPLETE: {message}")
+        _write_summary("AI-SESSION-EVIDENCE: INCOMPLETE")
+        return 2
 
 
 if __name__ == "__main__":

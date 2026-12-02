@@ -55,12 +55,7 @@ INDEX_PATH = WORK_ITEMS_DIR / "INDEX.md"
 
 ROW_ID_RE = re.compile(r"^\|\s*\[\s*(AID-[0-9]{4}-[0-9]{3})\s*\]")
 
-# An unresolved merge conflict marker owns its whole line: indentation, then
-# seven marker characters, then only the optional label git writes after them.
-# `<<<<<<<` and `>>>>>>>` may carry that label ("HEAD", a commit id and its
-# subject); `=======` is a pure run of equals with optional trailing spaces.
-# Anything else -- the same characters inside a cell, a fence or a sentence --
-# is not a marker and must not be reported.
+# Match standalone Git conflict marker lines, not marker-like text in cells.
 CONFLICT_MARKER_RE = re.compile(
     r"^[ \t]*(?:<{7}(?:[ \t].*)?|={7}[ \t]*|>{7}(?:[ \t].*)?)$"
 )
@@ -174,20 +169,17 @@ def _scan(lines: list[str]) -> tuple[dict[str, int], int]:
 
 
 def conflict_markers(text: str) -> list[tuple[int, str]]:
-    """Return (1-based line number, stripped line) for each marker line.
+    """Find unresolved merge markers that rendering would otherwise preserve.
 
-    A conflict that was resolved by hand can leave `<<<<<<<`, `=======` or
-    `>>>>>>>` lines in INDEX.md. `render()` copies non-row lines verbatim, so
-    `--check` compared the file with itself and returned 0 on a file that had
-    already shipped broken twice (#2177, cleared by #2239). Only a line the
-    marker owns matches; the same characters inside a table cell or prose do
-    not, which is the difference between a gate and a `grep`.
+    Non-table lines are editorial content and must remain untouched by the
+    renderer, so --check needs an independent integrity check for these lines.
     """
     return [
         (number, line.strip())
         for number, line in enumerate(text.splitlines(), 1)
         if CONFLICT_MARKER_RE.match(line)
     ]
+
 
 def render(root: Path, prune: bool = False) -> str:
     """Return INDEX.md content with one row per AID directory.
@@ -263,15 +255,22 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     current = _read(index_path)
+
     if options.check:
         markers = conflict_markers(current)
         if markers:
             for number, content in markers:
-                print("%s:%d: unresolved conflict marker: %s"
-                      % (INDEX_PATH, number, content[:160]))
-            print("INDEX.md has %d unresolved conflict marker line(s); "
-                  "resolve them before --check can pass." % len(markers))
+                print(
+                    "%s:%d: unresolved conflict marker: %s"
+                    % (INDEX_PATH, number, content[:160])
+                )
+            print(
+                "INDEX.md has %d unresolved conflict marker line(s); "
+                "resolve them before --check can pass."
+                % len(markers)
+            )
             return 4
+
     try:
         rendered = render(root, prune=options.prune)
     except PruneRefused as exc:

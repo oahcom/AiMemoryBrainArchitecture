@@ -5,8 +5,10 @@ name: Work item ID claim
 # git refs (refs/heads/aid-claims/<AID>), never a file that a pull request can
 # edit (p76 sections 1-4).
 #
-# The job name is the required status context. It must be exactly
-# "Work item ID claim". It is not added to branch protection by this change.
+# The job name is the status context name. It must be exactly
+# "Work item ID claim". It is not in the required set recorded in
+# scripts/ci/config/main-required-contexts.json, and this change does not add
+# it to branch protection.
 #
 # A ledger that cannot be read is INCOMPLETE and fails this job; it is never
 # skipped and never reported as success.

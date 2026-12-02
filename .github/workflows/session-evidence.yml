@@ -11,10 +11,12 @@ on:
     # (opened, synchronize, reopened) omits `edited`; list all four explicitly
     # so the behaviour is stated rather than inherited.
     types: [opened, synchronize, reopened, edited]
-  # All three jobs in this workflow are required contexts. The queue only
-  # reports checks produced by `merge_group`; a context that only listens to
-  # `pull_request` never appears there and blocks every merge. There is no
-  # `edited` activity in a merge group: its checks are requested once.
+  # Whether these jobs are in the required set is recorded in
+  # scripts/ci/config/main-required-contexts.json, not asserted here. They are
+  # wired to `merge_group` anyway: the queue only reports checks produced by
+  # `merge_group`, and a context that only listened to `pull_request` would
+  # block every merge the day it is required. There is no `edited` activity in
+  # a merge group: its checks are requested once.
   merge_group:
     types: [checks_requested]
   # A push to main has no pull_request object and no PR body to bind. The
@@ -213,8 +215,9 @@ jobs:
       # Bind the verdict to the text it judged (#1074). The validator reads
       # `pr.body` live at run time, so a body edited after a run leaves the
       # recorded verdict describing text that no longer exists -- and
-      # `Session Evidence` is a required context, so that stale green tick is
-      # what authorises the merge. This writes a digest of the exact body
+      # `Session Evidence` is not in the current required set, but its verdict
+      # is still read at merge time, so a stale green tick would vouch for
+      # text that no longer exists. This writes a digest of the exact body
       # string the validator saw next to the verdict, so a later edit is
       # detectable instead of invisible. It runs on `always()` because a
       # MISSING verdict must be bound to its text too -- arguably more than a
