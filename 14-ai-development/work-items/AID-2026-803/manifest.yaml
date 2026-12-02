@@ -1,0 +1,149 @@
+work_item_id: AID-2026-803
+title: "Make RT-19 and RT-20 (graph half) genuinely evaluable"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Adds two assertion-only test modules that read crate_layers.json and
+  cargo metadata --no-deps, rewrites two planned_test_path values, and wires
+  the new modules into the existing arch-gates crate-layering job. No crate
+  source changes, no layering rule, baseline or exemption is changed.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c423ba1821e923c707a7309668cb7c899a6eee18"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-803/prompt-v1.md"
+prompt_sha256: "9ccfc9ed84f2177036a0af6d5cffd4057e1965874fe9a0449c069e4cdef5d2c9"
+prompt_file_blob_sha: "4b274c847511adc5002bc172186b7237393f5366"
+
+scope:
+  objective: >-
+    Turn RT-19 and the graph half of RT-20 from a missing path into real,
+    executable assertions over the committed layering matrix, without claiming
+    either gate has passed.
+  in_scope:
+    - "scripts/ci/test_rt_19_crate_layering.py"
+    - "scripts/ci/test_rt_20_crate_graph.py"
+    - "scripts/ci/rt19_pending_removal.json"
+    - "scripts/ci/rt_gates.json"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-803/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any crates/ implementation or test change"
+    - "Any change to crate_layers.json rules, baseline or known_violations"
+    - "The 18 RT gates other than RT-19 and RT-20"
+    - "The non-graph (stress) half of RT-20"
+  contract:
+    - >-
+      The live banned edge set equals the registered removal baseline in both
+      directions; no unregistered edge and no stale registration.
+    - >-
+      The head baseline is a subset of the base branch baseline, so expanding
+      the baseline cannot hide a newly introduced edge.
+    - >-
+      Every RT-19 graph check resolves --all-features, never default features.
+    - >-
+      An empty baseline turns any banned edge into an immediate hard failure.
+    - >-
+      No test in this change asserts or implies that RT-19 or RT-20 passed
+      gate acceptance.
+
+evidence:
+  - type: test
+    description: >-
+      pytest -k "rt19 or rt20 or layering": 9 passed.
+    path: scripts/ci/test_rt_19_crate_layering.py
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      Both modules also run under unittest discover from scripts/ci, which is
+      how the arch-gates workflow executes them.
+    path: scripts/ci/test_rt_20_crate_graph.py
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_rt_gates.py reports RT-19 and RT-20 as Pending with the new
+      planned_test_path values; registry validation PASS.
+    path: scripts/ci/rt_gates.json
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_crate_layering.py still fails on origin/main baseline drift
+      (memory-runtime -> memory-store), which this change neither fixes nor
+      masks.
+    path: scripts/ci/check_crate_layering.py
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: "prompt-v1.md SHA-256 and Git blob SHA recorded above."
+    path: 14-ai-development/work-items/AID-2026-803/prompt-v1.md
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/ci/test_rt_19_crate_layering.py"
+    relationship: implementation
+  - path: "scripts/ci/test_rt_20_crate_graph.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-803/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-803/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-803/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-803/prompt-v1.md"
+    executed_prompt_sha256: "9ccfc9ed84f2177036a0af6d5cffd4057e1965874fe9a0449c069e4cdef5d2c9"
+    executed_prompt_bytes: 7217
+    executed_prompt_provenance: NOT_VERIFIED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds RT-19 and RT-20 (graph half) assertion modules over crate_layers.json,
+    cargo metadata --no-deps, the compiler manifest and cargo tree
+    --all-features, repoints the two planned_test_path values, and wires the
+    modules into the crate-layering job with the PR base SHA. RT-19 is a strict
+    ratchet: the two live V3 bans are registered as a finite removal baseline
+    (scripts/ci/rt19_pending_removal.json), the live set must equal it in both
+    directions, head must be a subset of base, and an empty baseline hard-fails
+    any reappearing edge. RT-20's graph half checks membership, layer
+    ownership, reverse edges and acyclicity. Nothing here claims either gate
+    passed acceptance.
+  files_changed:
+    - "scripts/ci/test_rt_19_crate_layering.py"
+    - "scripts/ci/test_rt_20_crate_graph.py"
+    - "scripts/ci/rt19_pending_removal.json"
+    - "scripts/ci/rt_gates.json"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-803/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-803/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-803/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: RT-19 (7 tests): baseline equality, head subset of base, all-features resolution, empty-baseline and expansion fixtures."
+    - "PASS: RT-19 layering matrix, exemption-still-reproduces and no-unlisted-reverse-edge tests."
+    - "PASS: RT-20 graph half (5 tests): membership, crate mapping, layer order, reverse edges, acyclicity."
+    - "PASS: check_rt_gates.py: RT-19/RT-20 Pending with new paths, registry PASS."
+    - "FAIL (pre-existing): check_test_reachability.py: test_red_required_merges_debt.py and test_roadmap_crate_topology.py were already unreachable on origin/main."
+    - "FAIL (pre-existing): check_crate_layering.py: baseline drift memory-runtime -> memory-store."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation (delegated subagent)"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

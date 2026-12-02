@@ -170,7 +170,7 @@
       "primary_issues": ["#2180"],
       "status": "Pending",
       "verification_kind": "ci_parity",
-      "planned_test_path": "scripts/ci/tests/test_rt_19_compiler_dependency_parity.py",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -179,7 +179,7 @@
       "primary_issues": ["#2180", "#2184", "#2186"],
       "status": "Pending",
       "verification_kind": "benchmark",
-      "planned_test_path": "scripts/ci/tests/test_rt_20_dependency_graph_stress.py",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
     }
   ]

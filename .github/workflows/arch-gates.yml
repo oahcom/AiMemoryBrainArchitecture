@@ -46,6 +46,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -57,6 +59,13 @@ jobs:
 
       - name: Run checker self-tests
         run: python3 scripts/ci/check_crate_layering.py --self-test
+
+      - name: Run RT-19 and RT-20 graph tests
+        env:
+          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v
+          python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v
 
       - name: Check crate layering ratchet
         run: |
