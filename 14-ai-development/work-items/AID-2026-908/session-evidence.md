@@ -387,3 +387,13 @@ Review responsibility:
   CLAIM_TREE_MISMATCH remains consistent with the claim protocol.
 
 Disposition: KNOWN_RED_ACCEPTED_WITHOUT_EXEMPTION
+
+## Session Identity Declaration
+
+The following identity declaration records the existing
+implementing_ai_session value already declared by the AID-2026-908
+manifest. This is a retrospective evidence-file attestation, not
+a claim that a new session was created or that the historical
+session was re-executed.
+
+implementing_ai_session: 6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979
