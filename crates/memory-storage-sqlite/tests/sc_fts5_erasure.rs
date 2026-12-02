@@ -134,14 +134,15 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
             .expect("insert token into FTS index");
 
         // FTS_SCHEMA_VERSION is private in the adapter. The verified schema
-        // version is "1", so the test supplies that literal explicitly.
+        // version is "2" (external-content), so the test supplies that
+        // literal explicitly.
         store
             .advance_fts5_watermark(&IndexWatermark {
                 partition_id: "p".into(),
                 generation: 1,
                 applied_canonical_cursor: 1,
                 applied_lifecycle_cursor: 1,
-                schema_version: "1".into(),
+                schema_version: "2".into(),
             })
             .expect("advance index watermark");
 
@@ -186,9 +187,10 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
     let bytes = fs::read(&path).expect("read compacted database");
     let database_text = String::from_utf8_lossy(&bytes);
 
-    // This assertion deliberately pins the current gap. It must be flipped
-    // to assert absence when physical Forget purge of canonical version rows
-    // lands. Logical hiding and FTS rebuild are not physical erasure.
+    // This assertion pins the remaining gap: the index is external-content and
+    // Forget-plus-erase purges it, but the canonical version payload is still
+    // not physically purged. It must be flipped to assert absence when
+    // physical Forget purge of canonical version rows lands.
     assert!(
         database_text.contains(&token),
         "the canonical version payload still physically contains the forgotten token"
@@ -198,7 +200,7 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
 }
 
 #[test]
-fn fts5_index_is_not_external_content() {
+fn fts5_index_is_external_content() {
     let store = SqliteMemoryStorage::in_memory().expect("open store");
 
     let connection = Connection::open_in_memory().expect("open independent SQLite connection");
@@ -227,12 +229,13 @@ fn fts5_index_is_not_external_content() {
     println!("memories_fts DDL: {ddl}");
 
     assert!(
-        !ddl.to_lowercase().contains("content="),
-        "verified current FTS5 DDL is content-bearing, not external-content"
+        ddl.to_lowercase().contains("content='fts5_documents'"),
+        "FTS5 admission requires an external-content index over fts5_documents"
     );
 
     // The owner ruling admits FTS5 only as an external-content index.
-    // This is an unresolved admission gap, not a successful admission test.
+    // External-content DDL is asserted above; erasure consistency is proven
+    // separately in tests/fts5_erasure_consistency.rs.
 
     drop(connection);
     remove_db_files(&path);

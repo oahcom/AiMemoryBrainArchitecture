@@ -49,7 +49,8 @@ pub use delegation_validity::{
     validate_delegation_validity, DelegationValidityError, DelegationValidityTarget,
 };
 pub use epoch_registry::{
-    CurrencyAssessment, EpochError, InvalidationEvent, PermissionEpochRegistry, PolicyDomain,
+    CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpochRegistry,
+    PolicyDomain,
 };
 pub use forget_fence::{
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
@@ -682,10 +683,13 @@ pub trait AuthorizationAuthority: Send + Sync {
         target: &AuthorizationTarget,
     ) -> Result<(), AuthorizationError>;
 
+    /// Returns the authoritative `(epoch, sequence)` watermark for the
+    /// explicitly supplied policy domain. Implementations must fail closed for
+    /// unknown domains rather than guessing a partition.
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &PolicyDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -726,8 +730,8 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &PolicyDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -750,6 +754,7 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 pub fn validate_capability(
     capability: &AuthorizationCapability,
     target: &AuthorizationTarget,
+    domain: &PolicyDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
@@ -800,8 +805,10 @@ pub fn validate_capability(
         return Err(AuthorizationError::ScopeNotGranted);
     }
 
-    // 8. Check the authoritative epoch high-watermark.
-    let high_watermark = authority.permission_epoch_high_watermark(&capability.principal)?;
+    // 8. Check the authoritative epoch high-watermark for the explicitly
+    // supplied policy domain. The domain is never inferred from the
+    // capability, the principal, or global state.
+    let (high_watermark, _sequence) = authority.permission_epoch_high_watermark(domain)?;
 
     if capability.permission_epoch < high_watermark {
         return Err(AuthorizationError::EpochStale);
@@ -844,12 +851,13 @@ pub fn validate_capability(
 pub fn validate_optional_capability(
     capability: Option<&AuthorizationCapability>,
     target: &AuthorizationTarget,
+    domain: &PolicyDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
     let capability = capability.ok_or(AuthorizationError::MissingDecision)?;
 
-    validate_capability(capability, target, authority, replay_guard)
+    validate_capability(capability, target, domain, authority, replay_guard)
 }
 
 // ---------------------------------------------------------------------------
@@ -880,6 +888,7 @@ mod tests {
 
     struct TestAuthority {
         high_watermark: PermissionEpoch,
+        other_domain_high_watermark: Option<PermissionEpoch>,
         revoked: BTreeSet<String>,
         mode: AuthorityMode,
         now: Timestamp,
@@ -891,6 +900,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 high_watermark: PermissionEpoch::new(1),
+                other_domain_high_watermark: None,
                 revoked: BTreeSet::new(),
                 mode: AuthorityMode::Normal,
                 now: Timestamp::new(NOW).unwrap(),
@@ -917,6 +927,10 @@ mod tests {
 
         fn set_high_watermark(&mut self, epoch: u64) {
             self.high_watermark = PermissionEpoch::new(epoch);
+        }
+
+        fn set_other_domain_high_watermark(&mut self, epoch: u64) {
+            self.other_domain_high_watermark = Some(PermissionEpoch::new(epoch));
         }
 
         fn decision_is_revoked(&self, decision_ref: &AuthorizationDecisionRef) -> bool {
@@ -980,9 +994,19 @@ mod tests {
 
         fn permission_epoch_high_watermark(
             &self,
-            _principal: &PrincipalRef,
-        ) -> Result<PermissionEpoch, AuthorizationError> {
-            Ok(self.high_watermark)
+            domain: &PolicyDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            if domain == &policy_domain() {
+                return Ok((self.high_watermark, InvalidationSeq::new(0)));
+            }
+
+            if domain == &other_policy_domain() {
+                if let Some(epoch) = self.other_domain_high_watermark {
+                    return Ok((epoch, InvalidationSeq::new(0)));
+                }
+            }
+
+            Err(AuthorizationError::AuthorityUnavailable)
         }
 
         fn is_decision_revoked(
@@ -1018,6 +1042,28 @@ mod tests {
 
     fn principal() -> PrincipalRef {
         PrincipalRef::new("principal-test").unwrap()
+    }
+
+    // Explicit test partitions. Every dimension is a named constant; no
+    // domain is derived from a capability or a principal.
+    const POLICY_TENANT: &str = "tenant-authz-test";
+    const POLICY_GRANT_DOMAIN: &str = "grant-domain-authz-test";
+    const POLICY_ISSUER: &str = I_DEV_BASELINE_ISSUER;
+
+    fn policy_domain() -> PolicyDomain {
+        PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new(POLICY_ISSUER).unwrap(),
+        )
+    }
+
+    fn other_policy_domain() -> PolicyDomain {
+        PolicyDomain::new(
+            OpaqueId::new("tenant-authz-other").unwrap(),
+            OpaqueId::new("grant-domain-authz-other").unwrap(),
+            IssuerId::new(POLICY_ISSUER).unwrap(),
+        )
     }
 
     fn audience() -> AuthorizationAudience {
@@ -1085,7 +1131,7 @@ mod tests {
         authority: &dyn AuthorizationAuthority,
         guard: &CapabilityReplayGuard,
     ) -> Result<(), AuthorizationError> {
-        validate_capability(capability, target, authority, guard)
+        validate_capability(capability, target, &policy_domain(), authority, guard)
     }
 
     // 1. Requested scope B is not present in the granted set A.
@@ -1252,6 +1298,7 @@ mod tests {
             validate_optional_capability(
                 None,
                 &target("memory-1", &["scope-A"]),
+                &policy_domain(),
                 &authority,
                 &guard,
             ),
@@ -1632,10 +1679,154 @@ mod tests {
             validate_capability(
                 &cap,
                 &target("memory-1", &["scope-A"]),
+                &policy_domain(),
                 &unavailable,
                 &CapabilityReplayGuard::new(),
             ),
             Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    // Criterion 5: the authority watermark query, capability validation, and
+    // optional capability validation all use one explicit PolicyDomain, and a
+    // cross-domain input fails closed.
+    #[test]
+    fn authority_watermark_is_partitioned_by_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&policy_domain()),
+            Ok((PermissionEpoch::new(1), InvalidationSeq::new(0)))
+        );
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&other_policy_domain()),
+            Ok((PermissionEpoch::new(5), InvalidationSeq::new(0)))
+        );
+
+        let unknown = PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new("issuer-unknown").unwrap(),
+        );
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&unknown),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    #[test]
+    fn validate_capability_forwards_the_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let in_domain = capability(
+            "domain-forward-allow",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_capability(
+                &in_domain,
+                &target("memory-domain-forward", &["scope-A"]),
+                &policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Ok(())
+        );
+
+        // Same capability, different partition: the higher watermark there
+        // makes the epoch stale. A caller that inferred the domain could not
+        // observe this.
+        let cross_domain = capability(
+            "domain-forward-cross",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_capability(
+                &cross_domain,
+                &target("memory-domain-forward", &["scope-A"]),
+                &other_policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::EpochStale)
+        );
+
+        // Unknown domain: fail closed at the watermark query.
+        let unregistered = capability(
+            "domain-forward-unknown",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        let unknown = PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new("issuer-unknown").unwrap(),
+        );
+        assert_eq!(
+            validate_capability(
+                &unregistered,
+                &target("memory-domain-forward", &["scope-A"]),
+                &unknown,
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    #[test]
+    fn validate_optional_capability_forwards_the_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let cap = capability(
+            "domain-optional-allow",
+            "memory-domain-optional",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_optional_capability(
+                Some(&cap),
+                &target("memory-domain-optional", &["scope-A"]),
+                &policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Ok(())
+        );
+
+        let cross = capability(
+            "domain-optional-cross",
+            "memory-domain-optional",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_optional_capability(
+                Some(&cross),
+                &target("memory-domain-optional", &["scope-A"]),
+                &other_policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::EpochStale)
         );
     }
 }
