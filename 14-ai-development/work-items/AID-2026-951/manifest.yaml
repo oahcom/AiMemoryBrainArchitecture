@@ -1,0 +1,113 @@
+work_item_id: AID-2026-951
+title: "fix(authz): enforce delegation epoch freshness and fail-closed partition checks"
+class: CORRECTNESS/FIX
+risk: R1
+risk_rationale: >-
+  Fixes stale DelegationEpochCheck reuse that could accept a superseded
+  delegation chain, and prevents gapped policy-domain partitions from
+  supplying an unprovable current epoch. Changes are confined to the
+  memory-authorization crate and do not alter the existing v1 or
+  RevocationSnapshot production paths.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: "6b0fe9f0-d41c-83ec-a5a3-708cdd84f23e"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c94cc83c6fe3854809e34fa95a57972af515b19c"
+working_branch: fix/delegation-epoch-check-staleness
+
+prompt_file: "14-ai-development/work-items/AID-2026-951/prompt-v1.md"
+prompt_sha256: "d3b71aa1076e7b950939bd0810985bd98cc7aa6d33e184dbe557233d510bff5c"
+prompt_file_blob_sha: "cbc6d06a01800e835803bca209f5075769e5779f"
+executed_prompt_sha256: "d3b71aa1076e7b950939bd0810985bd98cc7aa6d33e184dbe557233d510bff5c"
+executed_prompt_bytes: 1604
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make delegation epoch validation fail closed against stale epoch-check
+    reuse and policy-domain partition gaps, with a final registry
+    linearization recheck before successful v2 authorization.
+  in_scope:
+    - Retain the PermissionEpochRegistry reference in DelegationEpochCheck.
+    - Fetch the current epoch through current_epoch(), preserving gap errors.
+    - Recheck registry linearization after chain, depth, expiry and target validation.
+    - Map stale linearization and registry errors to the specified fail-closed outcomes.
+    - Add integration tests for stale-check reuse and gapped partitions.
+    - Replace source-text self-inspection with behavioral regression coverage.
+  out_of_scope:
+    - Changes outside crates/memory-authorization/**.
+    - Changes to RevocationSnapshot or existing production revocation paths.
+    - Changes to registry implementation or its public contract semantics.
+    - New dependencies.
+    - Changes to the v1 delegation validity semantics.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      cargo test -p memory-authorization, cargo test --workspace --no-fail-fast,
+      cargo clippy -p memory-authorization --all-targets -- -D warnings,
+      and cargo fmt --all --check all exited 0.
+    verification_status: VERIFIED
+  - type: local_verification
+    description: >-
+      Before-fix regression reproduction on unmodified main produced two
+      failures: stale epoch-check reuse incorrectly returned Ok and a gapped
+      partition incorrectly returned Ok. After the fix both regression tests
+      passed. The crate test run reported 213 library tests passed, the new
+      freshness integration suite reported 2 passed, and all remaining
+      reported integration and documentation test suites passed. Workspace
+      verification reported 122 successful test binaries.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-951/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-951/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-951/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0fe9f0-d41c-83ec-a5a3-708cdd84f23e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-951/prompt-v1.md"
+    executed_prompt_sha256: "d3b71aa1076e7b950939bd0810985bd98cc7aa6d33e184dbe557233d510bff5c"
+    executed_prompt_bytes: 1604
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-951/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Updated DelegationEpochCheck to retain its registry reference and fetch
+    current epochs through the fail-closed current_epoch API. Added final
+    linearization rechecking to the v2 validity path, including stale-epoch
+    classification and fail-closed error mapping. Added regression coverage
+    for reused epoch checks and gapped partitions, and strengthened behavioral
+    assertions in the existing delegation validity tests.
+  files_changed:
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/tests/delegation_epoch_check_freshness.rs"
+  tests:
+    - "cargo test -p memory-authorization"
+    - "cargo test --workspace --no-fail-fast"
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+    - "cargo fmt --all --check"
