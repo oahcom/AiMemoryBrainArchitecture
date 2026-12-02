@@ -393,3 +393,53 @@ FTS5 is admitted for merge only as an external-content index with concurrent tes
 All three promotion conditions are mandatory. Until all three pass, FTS5 retains `TO_VALIDATE` status. Implementation claims or partial evidence do not independently authorize promotion.
 
 The logical Fence/Cursor authority ruling is `DECIDED` immediately and does not depend on FTS5 validation or promotion.
+
+## Implementation mapping
+
+The mapping identifies verified storage, authority, commit, and admission entry points without asserting unverified backend conformance.
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Physical commit and durable receipt | memory-storage | crates/memory-storage/src/lib.rs: MemoryStorage, CommitRequest, CommitReceipt | IMPLEMENTED |
+| SQLite authoritative canonical Fence projection | memory-storage-sqlite | crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence, apply_authoritative_forget_fence | IMPLEMENTED |
+| Event-store Fence and restore projection | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/authoritative_fence.rs: AuthoritativeFenceProjection, AuthorityRestoreGate, restore_backup_with_gate | IMPLEMENTED |
+| Forget Fence persistence | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/forget_fence.rs: ForgetFence, record_forget | IMPLEMENTED |
+| Canonical commit identity | memory-domain | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData, CanonicalCommitRef | IMPLEMENTED |
+| Producer admission and publication gate | memory-compiler | crates/memory-compiler/src/admission.rs: install_fence, final_publication_gate, issue_canonical_commit | IMPLEMENTED |
+| Memory publication and idempotency | memory-store | crates/memory-store/src/lib.rs: prepare_version, publish_prepared, resolve_idempotency | IMPLEMENTED |
+
+## Deviations
+
+D is the sole logical Fence/Cursor issuer (DECIDED). FTS5 is TO_VALIDATE, not DECIDED.
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| D is the sole logical Fence/Cursor issuer; Storage only projects D-issued authority | DECIDED; Storage holds only a projection of D-issued authority | NONE | Owner Ruling 2026-12-01; crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence |
+| Physical commit and receipt require atomic persistence | Storage exposes commit and receipt abstractions; backend durability conformance is unverified | PARTIAL | crates/memory-storage/src/lib.rs: CommitRequest, CommitReceipt |
+| Forget Fence projection must prevent rollback and unauthorized visibility | Event-store exposes projection, namespace fencing, and restore gate | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs: is_namespace_fenced, restore_backup_with_gate |
+| FTS5 search backend remains TO_VALIDATE pending full checkpoint closure | TO_VALIDATE; no conformance evidence for SC-04..SC-18, TAB-G1..G5 or Forget erasure consistency | PARTIAL | NOT VERIFIED |
+| Canonical commit and admission participate in publication control | Canonical commit validation and publication gates are exposed | PARTIAL | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData; crates/memory-compiler/src/admission.rs: final_publication_gate |
+
+## Unimplemented items
+
+FTS5 remains unaccepted until every specified checkpoint and Forget erasure consistency condition is validated.
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| FTS5 conformance validation across SC-04..SC-18 | No verified test or acceptance evidence supplied | Architecture Owner | MO-4 |
+| FTS5 conformance validation across TAB-G1..G5 | No verified test or acceptance evidence supplied | Architecture Owner | MO-4 |
+| FTS5 Forget erasure consistency validation | No verified evidence of complete erasure across indexed and persisted representations | D | MO-4 |
+| Backend crash-recovery, power-loss, restore, and production durability acceptance | Document explicitly remains Candidate; backend conformance is not established | CRATES/Pillar A | MO-4 |
+
+## Responsible Owner
+
+Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies verified entry points, not independent authority transfers.
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Logical Fence and Cursor issuance | D | Owner Ruling 2026-12-01 |
+| Storage physical transaction and SQLite projection | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| Canonical commit identity and lifecycle | D | Owner Ruling 2026-12-01 |
+| Producer admission and publication gate | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| FTS5 validation and acceptance | Architecture Owner | Owner Ruling 2026-12-01 |
+| Contract text and candidate status | ARCH_DOC | Owner Ruling 2026-12-01 |

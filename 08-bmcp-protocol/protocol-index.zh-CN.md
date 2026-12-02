@@ -346,3 +346,52 @@ Unified schema 包含两条不同的版本轴：
 本次批准不自动批准前序版本的废止、不自动批准归档 `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`，也不代表 Schema 等价性、生产环境一致性或任何未解决结构问题已经获得批准。已记录的三项分歧、尚未解决的审计基准锚点核对及其他明确标记为 OPEN 的事项均维持原有状态。收敛台账仍然是证据记录，不代表所有拟议生命周期转换均已完成。
 
 本批准记录是 Phase 1 基线决策的权威证据。不意味着存在其他批准、测试结果或实现变更。
+
+## 实现映射
+
+本节将协议清单及验证控制映射到已核验的 Crate 和仓库入口。
+
+| 规格关注点 | Crate | 入口 | 状态 |
+|---|---|---|---|
+| Unified Schema 版本 1.2.0–1.2.17 及信封验证 | bmcp-protocol | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | PARTIAL |
+| 协议消息类型及信封字段定义 | bmcp-protocol | crates/bmcp-protocol/src/lib.rs: message_type | IMPLEMENTED |
+| 1.2.17 候选版本验证报告 | bmcp-protocol | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidationReport | IMPLEMENTED |
+| 索引一致性门禁及 Schema 清单 | UNMAPPED | 08-bmcp-protocol/scripts/check_protocol_index.py: check_protocol_index.py | IMPLEMENTED |
+| 索引一致性回归测试 | UNMAPPED | 08-bmcp-protocol/tests/test_protocol_index_consistency.py: test_protocol_index_consistency.py | IMPLEMENTED |
+| 服务端请求处理 | bmcp-server | crates/bmcp-server/src/lib.rs: handle_request_body | PARTIAL |
+
+## 偏差
+
+本节记录有证据支持的差异，不依据清单证据推断语义符合性。
+
+| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| 索引仅清点消息类型和 Schema 制品，不认证语义正确性。 | bmcp-protocol 暴露了协议信封字段和消息类型标识符。 | NONE | crates/bmcp-protocol/src/lib.rs: message_type |
+| Unified 1.2.17 保持 CANDIDATE 状态，等待 H Owner 和 Architecture Owner 批准。 | 存在专用的 1.2.17 信封验证器和验证报告。 | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
+| Unified Schema 的 canonical current 仍为 NOT DECLARED。 | 实现证据能够证明验证能力，但不能证明 canonical-current 权限决策。 | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidatedMessage |
+| CSubmitOutcome 符合性边界需要独立验证。 | 所提供的证据未能确认存在对应的实现符号。 | PARTIAL | NOT VERIFIED |
+| RecoveryJoin 1.0.2 符合性边界需要独立验证。 | 所提供的证据未能确认存在对应的实现符号。 | PARTIAL | NOT VERIFIED |
+| 索引一致性通过专用检查器和回归测试进行验证。 | 检查器和测试制品确实存在，但尚未证实其已集成到 CI 执行流程。 | PARTIAL | NOT VERIFIED |
+
+## 未实现项
+
+本节列出尚未解决的实现或验证缺口及其阻塞里程碑。
+
+| 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| 正式声明 1.2.17 为 canonical current | 候选版本批准仍等待 H Owner 和 Architecture Owner 作出决策。 | H Owner | MO-4 |
+| CSubmitOutcome 语义符合性验证 | 所提供的 Crate 证据未能证明所需的符合性实现已经存在。 | CRATES/A | MO-4 |
+| RecoveryJoin 1.0.2 语义符合性验证 | 所提供的 Crate 证据未能证明所需的符合性实现已经存在。 | CRATES/A | MO-4 |
+| 索引一致性门禁的 CI 强制执行 | 检查器和测试存在，并不能证明已经集成到 CI。 | ARCH_DOC | MO-5 |
+
+## 责任 Owner
+
+本节依据已记录的 Owner Ruling 分配责任。
+
+| 领域 | 责任 Owner | 归属证据 |
+|---|---|---|
+| BMCP 协议版本管理与发布批准 | H Owner | Owner Ruling 2026-12-01 |
+| Canonical Schema 基线与架构兼容性 | Architecture Owner | Owner Ruling 2026-12-01 |
+| BMCP 协议 Crate 实现 | CRATES/A | Owner Ruling 2026-12-01 |
+| 协议索引与制品清单文档 | ARCH_DOC | Owner Ruling 2026-12-01 |
+| 跨支柱治理与里程碑控制 | META_GOV | Owner Ruling 2026-12-01 |

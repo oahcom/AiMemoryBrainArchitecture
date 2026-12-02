@@ -13,7 +13,7 @@ document_metadata:
         value: "5eec7a10934214805c4b701a80e6153abefbcea7926cdb9e28e25740493e3808"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 26a990e44709d8604ae515a2a63b510400fd8471 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -201,3 +201,48 @@ The authoritative Phase 3.5 I-owned mapping and its decision approval status hav
 - H ACKs are target/action/capability/session/Scope/managed-region bounded; UNKNOWN and UNSUPPORTED are not success.
 - Global Forget completion is a typed evidence vector spanning D/E/F/G/H, external recipients, backup/restore and physical erasure.
 - All Phase 3.5 policy decisions remain Proposed/OPEN pending their named approvers. This documentation does not certify implementation or deletion.
+
+## 实现映射
+
+以下将已 DECIDED 的安全契约映射到经过验证的 Crate 符号，不将未经验证的运行时强制执行能力视为已完成。
+
+| 规格关注点 | Crate | 入口 | 状态 |
+|---|---|---|---|
+| DECIDED：ActorRef 和 ScopeRef 与单调 Epoch 共同作为授权判定输入 | memory-domain, memory-authorization | crates/memory-domain/src/lib.rs: ActorRef, ScopeRef; crates/memory-authorization/src/lib.rs: PermissionEpoch | PARTIAL |
+| 授权决策、受众与资源绑定，以及能力签发 | memory-authorization | crates/memory-authorization/src/lib.rs: AuthorizationRequest, AuthorizationDecision, VerifiedAuthorization, into_capability | IMPLEMENTED |
+| DECIDED：禁止静默 reinstatement；每次 reinstatement 必须追加新的 provenance，且不得复用旧记录 | memory-domain, memory-store | crates/memory-domain/src/lib.rs: Provenance; crates/memory-store/src/lib.rs: forget_memory | PARTIAL |
+| Provenance 派生与证据独立性验证 | memory-domain | crates/memory-domain/src/provenance_graph.rs: ProvenanceGraph, validate_independent | IMPLEMENTED |
+| Forget 生命周期及版本级抑制操作 | memory-store | crates/memory-store/src/lib.rs: forget_memory, forget_version | IMPLEMENTED |
+
+## 偏差
+
+已观测到的 Crate 符号能够证明结构性能力，但不能证明所有安全不变量均已完整符合要求。
+
+| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| ActorRef / ScopeRef 与单调 Epoch 共同决定授权 | ActorRef 和 ScopeRef 已存在；PermissionEpoch 独立存在；尚无证据证明单调性得到强制执行 | PARTIAL | crates/memory-domain/src/lib.rs: ActorRef, ScopeRef; crates/memory-authorization/src/lib.rs: PermissionEpoch |
+| reinstatement 必须追加新的 provenance，且不得静默复用历史记录 | Provenance 和 forget 操作已存在；尚无证据证明 reinstatement 得到强制约束 | PARTIAL | crates/memory-domain/src/lib.rs: Provenance; crates/memory-store/src/lib.rs: forget_memory |
+| Provenance 图支持派生关系和独立证据验证 | ProvenanceGraph 和 validate_independent 已存在 | NONE | crates/memory-domain/src/provenance_graph.rs: ProvenanceGraph, validate_independent |
+| 外部联邦与密钥轮换属于 CANDIDATE (Phase-2)，尚未批准为已决事项 | 未提供对应的实现证据；不代表已作出生产环境承诺 | NONE | NOT VERIFIED |
+
+## 未实现项
+
+以下缺口仍需单独跟踪，不得将已批准的策略决策表述为实现认证。
+
+| 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| 在授权过程中联合强制校验 ActorRef / ScopeRef 与单调 Epoch | 现有符号无法证明已集成运行时校验 | CRATES/memory-authorization | MO-2 |
+| 对每次 reinstatement 强制追加新的 provenance，并禁止复用历史记录 | 尚无经过验证的 reinstatement 强制执行入口 | CRATES/memory-domain | MO-2 |
+| 外部联邦与密钥轮换 | 属于 CANDIDATE (Phase-2)，有意不纳入当前实现承诺 | Architecture Owner | MO-5 |
+
+## 责任 Owner
+
+责任归属遵循 Owner Ruling 2026-12-01；Crate 归属本身不代表已完成符合性验证。
+
+| 领域 | 责任 Owner | 归属证据 |
+|---|---|---|
+| 安全与身份策略；DECIDED 不变量 | Architecture Owner | Owner Ruling 2026-12-01 |
+| 授权、ActorRef / ScopeRef 与 Epoch 强制执行 | CRATES/memory-authorization | Owner Ruling 2026-12-01 |
+| Provenance、Claim Identity 与 reinstatement 不变量 | CRATES/memory-domain | Owner Ruling 2026-12-01 |
+| Forget 与生命周期强制执行 | CRATES/memory-store | Owner Ruling 2026-12-01 |
+| 外部联邦与密钥轮换 Phase-2 决策 | Architecture Owner | Owner Ruling 2026-12-01 |

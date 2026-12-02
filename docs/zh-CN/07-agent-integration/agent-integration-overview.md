@@ -492,3 +492,53 @@ PR #453 已关闭并合并到专用快照分支 `bmcp-validation-base-c588`，Me
 | `docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md` | `306046a2d47f54219bb2963c232c27767cad372a` |
 
 恢复状态：RECOVERED / CURRENTLY RETRIEVABLE。PR #430 comment 7061563540 设定的“精确 commit 与三个 Blob 均可读取”条件现已满足；原 commit 未签名，不声称有签名验证。恢复的材料仅是输入，不是新的规范文档。它与 PR #430 中的三份工作副本不同：两者 Blob ID 不同；PR #430 的三份副本继续保持 Non-Canonical / Informative。已将恢复材料的架构级内容与本文及 PR #430 工作副本对照；被当前决议接受的边界与工作流内容已体现在 §§1–4、6–8、16–20 及决议/来源登记中。恢复材料的未来 Runtime 生命周期和验收计划（§§5、9）明确不作为实现或验收声明，仍为 `PLANNED_NOT_RUN / NOT AUTHORIZED`。较早的 Owner 决策请求（§10）不覆盖当前 Owner 决议。没有将整份材料提升或合并为第二个权威来源。
+
+## 实现映射
+
+当前实现提供 Adapter 基础能力与交付生命周期证据，但尚未建立获授权的 Runtime PASS。
+
+| 规格关注点 | Crate | 入口 | 状态 |
+|---|---|---|---|
+| MCP northbound 边界与 BMCP 请求处理 | bmcp-server | crates/bmcp-server/src/lib.rs: handle_request_body | PARTIAL |
+| Agent Adapter 操作与能力等级 | agent-integration | crates/agent-integration/src/lib.rs: CapabilityTier, AdapterOperation | IMPLEMENTED |
+| Context 组装、托管区域物化与隔离 | agent-integration | crates/agent-integration/src/lib.rs: RequestAssembler, materialize_managed_region, assert_region_isolation | IMPLEMENTED |
+| Delivery、ACK、重试与 supersession 生命周期 | memory-context | crates/memory-context/src/delivery_lifecycle.rs: DeliveryLifecycle | IMPLEMENTED |
+| Delivery 尝试、ACK 分类与证据账本 | memory-context | crates/memory-context/src/delivery_ledger.rs: DeliveryLedger, classify_ack | IMPLEMENTED |
+| Reconnect 顺序与 Runtime 验收 | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+
+## 偏差
+
+观测到的实现证据支持 Adapter 和 Delivery 基础能力，但协议完整性与 Runtime 授权仍未得到验证。
+
+| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| MCP 是 Agent Host ↔ C 的 northbound 接口；BMCP 连接 C Agent Adapter ↔ Brain | 已存在请求处理入口，但现有证据无法确认完整的 family 路由 | PARTIAL | crates/bmcp-server/src/lib.rs: handle_request_body |
+| Agent Adapter 负责推理边界映射与应用 | 存在 Adapter 操作、请求组装及边界验证符号 | PARTIAL | crates/agent-integration/src/lib.rs: RequestAssembler, validate_full_boundary_apply |
+| Capability Tier 1 要求可在最终请求中观测的推理边界证据 | 存在能力等级和证据阶段，但尚未建立 Runtime 可观测性证明 | PARTIAL | crates/agent-integration/src/lib.rs: CapabilityTier, EvidenceStage |
+| Applied 不等于模型理解的证明 | 存在 Delivery 记录与应用证明，但尚未建立模型理解证据 | NONE | crates/agent-integration/src/lib.rs: AppliedAttestation, DeliveryRecord |
+| Reconnect 必须先处理授权与撤销控制，再处理缓存内容 | 所提供证据中未识别出 Reconnect 顺序实现 | NOT VERIFIED | NOT VERIFIED |
+
+## 未实现项
+
+以下缺口仍未满足文档所定义的架构验收标准。
+
+| 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| 冻结的 C-H 操作注册表及完整 BMCP family 路由 | 精确操作 ID、字段契约及各 family 的 Schema 仍处于 dependency-not-frozen 状态 | H Owner | MO-4 |
+| Reconnect 授权与撤销顺序 | 未提供实现入口或可验证的执行顺序证据 | CRATES/C | MO-1 |
+| Tier 1 最终请求可观测的 Runtime 证据 | 现有能力与证据基础设施尚不能证明 Runtime PASS | CRATES/C | MO-3 |
+| 具有 Runtime PASS 的端到端验收矩阵 | 文档明确记录尚无 Runtime PASS；Runtime 尚未获得授权 | Architecture Owner | MO-3 |
+| 离线保留与 Adapter 缓存重放策略 | Session I 的保留与重放行为仍处于开放状态 | CRATES/C | MO-1 |
+
+## 责任 Owner
+
+责任归属遵循 Owner Ruling；实现证据与架构决策仍是相互独立的验收义务。
+
+| 领域 | 责任 Owner | 归属证据 |
+|---|---|---|
+| H 负责的协议关联标识与 BMCP 契约 | H Owner | Owner Ruling 2026-12-01 |
+| 系统边界、跨支柱决策与 Runtime 授权 | Architecture Owner | Owner Ruling 2026-12-01 |
+| Agent Adapter 集成与能力执行 | CRATES/C | Owner Ruling 2026-12-01 |
+| Delivery 生命周期与 Context Delivery 实现 | CRATES/C | Owner Ruling 2026-12-01 |
+| 入口文档一致性与架构可追溯性 | ARCH_DOC | Owner Ruling 2026-12-01 |
+| 治理范围与 META_GOV 变更精简 | META_GOV | Owner Ruling 2026-12-01 |
