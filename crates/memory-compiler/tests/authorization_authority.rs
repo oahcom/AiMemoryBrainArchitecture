@@ -1,9 +1,10 @@
 #![cfg(feature = "sqlite")]
 
-use memory_compiler::admission::{AdmissionStore, AuthorizationDecisionValidationError};
+use memory_compiler::admission::{AdmissionLedger, AuthorizationDecisionValidationError};
 use memory_domain::{
     AuthorizationDecisionKind, AuthorizationDecisionRef, IssuerId, OpaqueId, I_DEV_BASELINE_ISSUER,
 };
+use memory_event_store_sqlite::SqliteAdmissionLedger;
 
 fn id(value: &str) -> OpaqueId {
     OpaqueId::new(value).unwrap()
@@ -11,8 +12,12 @@ fn id(value: &str) -> OpaqueId {
 
 fn issued_authorization_store(
     kind: AuthorizationDecisionKind,
-) -> (AdmissionStore, AuthorizationDecisionRef, OpaqueId) {
-    let mut db = AdmissionStore::in_memory().unwrap();
+) -> (
+    AdmissionLedger<SqliteAdmissionLedger>,
+    AuthorizationDecisionRef,
+    OpaqueId,
+) {
+    let mut db = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
 
     let decision_id = id("authorization-decision-integration");
     let issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
@@ -33,7 +38,7 @@ fn issued_authorization_store(
 
 #[test]
 fn pending_reference_propagates_authority_validation_error() {
-    let db = AdmissionStore::in_memory().unwrap();
+    let db = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
     let pending = AuthorizationDecisionRef::pending_i();
     let subject = OpaqueId::new("a".repeat(64)).unwrap();
 
@@ -45,7 +50,7 @@ fn pending_reference_propagates_authority_validation_error() {
 
 #[test]
 fn unbound_reference_without_issued_data_is_rejected_as_pending() {
-    let db = AdmissionStore::in_memory().unwrap();
+    let db = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
     let unbound = AuthorizationDecisionRef::issued(id("authorization-never-issued"));
     let subject = OpaqueId::new("a".repeat(64)).unwrap();
 
