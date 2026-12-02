@@ -262,6 +262,8 @@ jobs:
         env:
           DOC_LINK_BASELINE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.sha }}
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
+      - name: Test Work Item manifest schema gate wiring
+        run: python3 scripts/ci/test_work_item_manifest_schema_gate.py
       - name: Report Work Item documentation links for the whole tree
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
       - name: Report all four historical cohort migration batches

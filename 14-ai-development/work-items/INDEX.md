@@ -545,5 +545,6 @@ Registration boundary: this row records design content, review evidence and a me
 >>>>>>> e37634d15 (docs(work-item): register AID-2026-940 manifest, prompt snapshot and session evidence)
 =======
 | [AID-2026-826](AID-2026-826/manifest.yaml) | feat(authz): extend payload binding with policy_domain and issuer under Owner ruling O-5 | USER-PRINCIPAL-DELEGATED | CODE/ARCH / R2 | DISPATCHED | NOT_AVAILABLE — SHA-256 `NOT_AVAILABLE` — blob pin `NOT_AVAILABLE` — provenance NOT_AVAILABLE | NOT_RECORDED | PENDING — NOT_ASSIGNED | NOT_ASSIGNED |
+| [AID-2026-943](AID-2026-943/manifest.yaml) | test(ci): harden Work Item manifest schema gate wiring and fail-closed doc-link check (#1949) | USER-PRINCIPAL-DELEGATED | GATE/CI/TEST / R1 | DISPATCHED | prompt-v1.md — SHA-256 `f034b5f25bef3dee8fcab0870b7688b5732b7e75cfcbd6cfd317c6534c87f1fc` — 844 bytes — blob pin `bf21f751870937d51d9779c609993bb6595d3660` — provenance RECORDED_SNAPSHOT | NOT_RECORDED | APPROVED — 6b0efa61-e570-83ec-a590-6cfad2780053 | USER-PRINCIPAL-DELEGATED |
 >>>>>>> b982c0a82 (docs(work-items): register AID-2026-826 for the O-5 payload binding unit)
 >>>>>>> 18bda0c0c (docs(work-items): register AID-2026-826 for the O-5 payload binding unit)
