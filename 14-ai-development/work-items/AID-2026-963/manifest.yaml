@@ -1,0 +1,97 @@
+work_item_id: AID-2026-963
+title: 'test(authz): assert concrete delegation validity values and drop source-text self-checks'
+class: CODE/ARCH
+risk: R2
+risk_rationale: The change is limited to test code in one existing source file. It strengthens successful-path
+  assertions and removes source-text self-checks without changing production behavior or public contracts.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+date: '2026-12-03'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d122334b3ebee0319bc41357080269b0d2e45684
+working_branch: fix/delegation-v2-staleness
+tracking_issue: 2187
+prompt_file: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
+prompt_sha256: e306af481051fbe422e8b09be4373feea05a34d4e0033ad4694747c8d8e28672
+prompt_file_blob_sha: 58911f7e0d92ebfddc143fc2f48e55795b8da19e
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: Strengthen delegation-v2 successful-path tests with concrete returned-value assertions and
+    remove include_str!-based source-text self-checks, while keeping all production logic unchanged.
+  in_scope:
+  - Replace six successful-path is_ok() assertions with concrete assertions.
+  - Assert effective.chain_epoch, effective.domain, and effective.effective.delegate.
+  - Add a one-line minimal-mutation comment above each strengthened assertion group.
+  - Remove the two include_str! source-text self-checks in epoch_cascade_takes_no_per_grant_revocation_channel.
+  - Retain structural validation in that test.
+  - Record mutation evidence and verification results.
+  - Register the three out-of-scope blocking-surface items without implementing them.
+  out_of_scope:
+  - Any production-code fix for delegation-v2 staleness.
+  - Any change to AuthorizationAuthority, DelegationEpochCheck, or watermark acquisition.
+  - A second watermark read before successful return.
+  - Use of the returned watermark sequence value.
+  - Cleanup of similar assertions or source-text checks in other files.
+  - Any production behavior, public API, or dependency change.
+evidence:
+- type: gate_execution
+  description: 'Four local gates exit 0 on the exact head: `cargo test -p memory-authorization` (220 +
+    5 + 2 + 1 + 8 passed), `cargo test --workspace --no-fail-fast` (130 test binaries, 0 FAILED), `cargo
+    clippy -p memory-authorization --all-targets -- -D warnings`, `cargo fmt --all --check`. Six successful-path
+    assertion groups were each mutated once and each corresponding test failed before being restored.'
+  verification_status: VERIFIED
+- type: independent_review
+  description: 'NOT_ASSIGNED: the PR body and this evidence package are authored by the coordinating ChatGPT
+    session; no independent review has been completed at PR-open time.'
+  verification_status: NOT_VERIFIED
+documentation:
+- path: 14-ai-development/work-items/AID-2026-963/manifest.yaml
+  relationship: reference
+- path: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
+  relationship: reference
+- path: 14-ai-development/work-items/AID-2026-963/session-evidence.md
+  relationship: evidence
+- path: 14-ai-development/work-items/INDEX.md
+  relationship: reference
+- path: crates/memory-authorization/src/delegation_validity.rs
+  relationship: code
+session_evidence:
+- role: implementation_authoring
+  issue_refs:
+  - 2187
+  implementing_ai_session: NOT_RECORDED
+  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
+  executed_prompt_sha256: e306af481051fbe422e8b09be4373feea05a34d4e0033ad4694747c8d8e28672
+  executed_prompt_bytes: 1295
+  executed_prompt_provenance: RECORDED_SNAPSHOT
+  session_reference_status: NOT_RECORDED
+  session_evidence_ref: 14-ai-development/work-items/AID-2026-963/session-evidence.md
+implementation:
+  status: IMPLEMENTED
+  summary: Strengthened six delegation-v2 successful-path tests with concrete assertions for chain_epoch,
+    domain, and effective.delegate; removed two include_str!-based source-text self-checks while retaining
+    structural validation. All changes are confined to the test module.
+  files_changed:
+  - crates/memory-authorization/src/delegation_validity.rs
+  tests:
+  - authority_epoch_advance_rejects_old_delegation_chain
+  - delegation_epoch_advance_supersedes_the_whole_chain_including_descendants
+  - delegation_policy_domain_issuer_dimension_makes_the_epoch_not_applicable
+  - delegation_injected_depth_limit_is_enforced
+  - epoch_cascade_takes_no_per_grant_revocation_channel
+  - delegation_validity_valid_chain_succeeds
+review:
+  status: PENDING
+  reviewer_identity: NOT_ASSIGNED
+  acceptance_authority: USER-PRINCIPAL-DELEGATED
+  independent_review_completed: false
+  approval_status: PENDING
