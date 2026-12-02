@@ -4,7 +4,7 @@
 - Work Item ID:
 - Related issue(s):
 - AI-assisted work: YES | NO
-- Session evidence reference(s): path list, or N/A when the answer above is NO
+- Session evidence reference(s): repository path(s) and/or typed identifiers (`conversation:<uuid>`, `commit:<7-40 hex sha>`, `ci-run:<digits>`), or N/A when the answer above is NO
 - If there are no related Issues, enter the exact value `NONE` in `Related issue(s)`.
 - For `NONE`, retain the per-Issue mapping table header and separator, with no data rows. Do not use `NONE` together with Issue references.
 - Related PR(s):
