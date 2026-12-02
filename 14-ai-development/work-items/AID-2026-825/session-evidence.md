@@ -95,10 +95,10 @@ be §14:
 
 ## Verification recorded here
 
-Run at the merged head `90335acc19` in a dedicated worktree, not statically:
+Run at the merged head `e15cf23427` in a dedicated worktree, not statically:
 
-- `cargo test -p memory-authorization`: 168 tests passed, 0 failed, 0 ignored —
-  lib 161, `tests/epoch_monotonic_authorization.rs` 5,
+- `cargo test -p memory-authorization`: 177 tests passed, 0 failed, 0 ignored —
+  lib 170, `tests/epoch_monotonic_authorization.rs` 5,
   `tests/export_surface.rs` 2 — plus 4 doc tests passed, two of which are the
   `compile_fail` pins (`decision_cache::PolicyDecisionCacheKey`, lines 99 and
   107 of `decision_cache.rs`) that reject feeding either key type to the other.
