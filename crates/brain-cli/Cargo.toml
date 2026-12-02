@@ -15,6 +15,7 @@ bmcp-server = { path = "../bmcp-server" }
 [dependencies]
 agent-integration = { path = "../agent-integration" }
 memory-domain = { path = "../memory-domain" }
+memory-runtime = { path = "../memory-runtime" }
 memory-storage = { path = "../memory-storage" }
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
 memory-store = { path = "../memory-store" }

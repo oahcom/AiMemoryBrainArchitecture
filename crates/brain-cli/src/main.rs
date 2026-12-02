@@ -21,13 +21,18 @@ use memory_domain::{
 };
 use memory_event_store::{EventClassification, EventEnvelope};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
+use memory_runtime::activation_policy::{
+    ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
+    ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine,
+};
+use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::{MemoryStorage, PrepareRequest};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -856,6 +861,21 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     // Keep the storage alive until candidate collection has completed.
     drop(store);
 
+    let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
+        &collection.candidates,
+        &identity,
+        &BTreeSet::new(),
+        false,
+    )?;
+
+    if verbose {
+        eprintln!(
+            "activation_policy: retained={} audited={}",
+            activation_candidates.len(),
+            activation_audit.len(),
+        );
+    }
+
     let snapshot = build_context(
         identity.clone(),
         1,
@@ -863,7 +883,7 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             max_entries: 64,
             max_rendered_bytes: 1_048_576,
         },
-        collection.candidates.clone(),
+        activation_candidates,
     )
     .map_err(|error| format!("build_context failed: {error:?}"))?;
 
@@ -1484,6 +1504,133 @@ fn sha256_hex(bytes: &[u8]) -> String {
     output
 }
 
+/// Apply the deterministic activation policy to candidates admitted by FTS5.
+///
+/// ContextCandidate currently does not carry the authoritative commit cursor,
+/// permission epoch, or active Forget Fence cursor. The zero-valued typed
+/// cursors below are adapter placeholders, not authoritative proofs. The
+/// caller must supply real fence IDs and index-gap state when those sources
+/// are wired; G must still perform its own authorization checks before commit.
+fn gate_candidates_with_activation_policy(
+    candidates: &[ContextCandidate],
+    identity: &ContextIdentity,
+    fenced_memory_ids: &BTreeSet<String>,
+    verified_index_has_gap: bool,
+) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
+    let primary_identity_scope = identity.scope_refs.first();
+
+    let required_scope_id = primary_identity_scope
+        .map(|scope| scope.scope_id.as_str().to_owned())
+        .or_else(|| {
+            candidates
+                .first()
+                .and_then(|candidate| candidate.scope_refs.first())
+                .map(|scope| scope.scope_id.as_str().to_owned())
+        })
+        .ok_or_else(|| {
+            "activation policy requires at least one identity or candidate scope".to_owned()
+        })?;
+
+    let now_unix_secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| format!("system clock is before Unix epoch: {error}"))?
+        .as_secs();
+
+    let engine = ActivationPolicyEngine::new(ActivationPolicyConfig {
+        policy_id: "brain-cli-activation-gate".to_owned(),
+        policy_version: "1".to_owned(),
+        recommend_now_threshold_milli: 700,
+        defer_threshold_milli: 400,
+        max_risk_for_auto_inject_milli: 700,
+        remaining_token_budget: 1_048_576,
+    })
+    .map_err(|error| format!("invalid activation policy configuration: {error:?}"))?;
+
+    let gate = ActivationGateContext {
+        required_scopes: BTreeSet::from([required_scope_id.clone()]),
+        // Placeholder until the CLI receives the current I authorization epoch.
+        required_permission_epoch: PermissionEpoch(0),
+        // Placeholder until the CLI receives the authoritative D commit cursor.
+        required_commit_cursor: CanonicalCommitCursor(0),
+        // Placeholder until the CLI receives the authoritative active D fence.
+        active_forget_fence_cursor: ForgetFenceCursor(0),
+        fenced_memory_ids: fenced_memory_ids.clone(),
+        verified_index_has_gap,
+        now_unix_secs,
+    };
+
+    let activation_candidates: Vec<ActivationCandidate> = candidates
+        .iter()
+        .map(|candidate| {
+            let candidate_scope_id = candidate
+                .scope_refs
+                .iter()
+                .find(|scope| scope.scope_id.as_str() == required_scope_id)
+                .or_else(|| candidate.scope_refs.first())
+                .map(|scope| scope.scope_id.as_str().to_owned())
+                .ok_or_else(|| {
+                    format!(
+                        "candidate {} has no scope reference",
+                        candidate.memory_id.as_str()
+                    )
+                })?;
+
+            let lifecycle_eligible = candidate.memory_lifecycle == MemoryLifecycle::Active
+                || candidate.memory_lifecycle == MemoryLifecycle::Consolidated;
+
+            // FTS5 has admitted this candidate as a recall hit. The current
+            // adapter has no independent feature providers for entity,
+            // temporal, impact, confidence, trust, or evidence signals.
+            // These optimistic values are a temporary compatibility bridge
+            // to the configured 700 threshold, not measured feature claims.
+            let features = ActivationFeatures {
+                semantic_relevance_milli: 1_000,
+                entity_match_milli: 1_000,
+                temporal_relevance_milli: 1_000,
+                decision_impact_milli: 1_000,
+                risk_sensitivity_milli: 0,
+                confidence_milli: 1_000,
+                source_trust_milli: 1_000,
+                evidence_balance: 1_000,
+                estimated_tokens: candidate.rendered_content.len().max(1),
+                already_in_context: false,
+                has_unresolved_conflict: false,
+                lifecycle_eligible,
+                requires_explicit_recall: false,
+            };
+
+            Ok(ActivationCandidate {
+                memory_id: candidate.memory_id.as_str().to_owned(),
+                version_id: candidate.memory_version_id.as_str().to_owned(),
+                scope_id: candidate_scope_id,
+                // ContextCandidate does not currently expose this cursor.
+                canonical_cursor: CanonicalCommitCursor(0),
+                forget_fence_cursor: None,
+                // ContextCandidate does not currently expose this epoch.
+                permission_epoch: PermissionEpoch(0),
+                conflict_set_id: None,
+                evaluated_at_unix_secs: now_unix_secs,
+                expires_at_unix_secs: None,
+                features,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let decisions = engine.evaluate_batch(&activation_candidates, &gate);
+    let mut retained_candidates = Vec::new();
+    let mut audit_records = Vec::with_capacity(decisions.len());
+
+    for (candidate, decision) in candidates.iter().zip(decisions) {
+        audit_records.push(decision.to_audit_record());
+
+        if decision.outcome == ActivationOutcome::RecommendNow {
+            retained_candidates.push(candidate.clone());
+        }
+    }
+
+    Ok((retained_candidates, audit_records))
+}
+
 fn usage() -> String {
     concat!(
         "usage: brain compile --input <event.json> --out <context.json> [--verbose]\n",
@@ -1535,6 +1682,24 @@ mod tests {
             environment_id: None,
             purpose: "candidate-collection-test".into(),
             schema_version: "1".into(),
+        }
+    }
+
+    fn activation_test_candidate(scope: &ScopeRef, memory_name: &str) -> ContextCandidate {
+        ContextCandidate {
+            entry_id: test_id(&format!("entry-{memory_name}")),
+            memory_id: test_id(memory_name),
+            memory_version_id: test_id(&format!("version-{memory_name}")),
+            memory_lifecycle: MemoryLifecycle::Active,
+            scope_refs: vec![scope.clone()],
+            tier: ContextTier::P0,
+            priority: 0,
+            activation_reason: "FTS5 test recall".to_owned(),
+            rendered_content: "activation policy test content".to_owned(),
+            source_refs: vec![test_id(&format!("source-{memory_name}"))],
+            evidence_refs: vec![test_id(&format!("evidence-{memory_name}"))],
+            epistemic_qualifiers: vec!["observed".to_owned()],
+            content_hash: "test-content-hash".to_owned(),
         }
     }
 
@@ -1877,5 +2042,47 @@ mod tests {
         assert_eq!(collection.candidates[0].memory_id.as_str(), memory_id);
 
         drop(store);
+    }
+
+    #[test]
+    fn activation_policy_excludes_fenced_memory_ids() {
+        let scope = test_scope("activation-fence");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "activation-fenced-memory");
+        let fenced = BTreeSet::from(["activation-fenced-memory".to_owned()]);
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &fenced, false)
+                .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::ForgetFenced));
+    }
+
+    #[test]
+    fn activation_policy_fails_closed_when_verified_index_has_gap() {
+        let scope = test_scope("activation-index-gap");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidates = vec![
+            activation_test_candidate(&scope, "activation-gap-memory-a"),
+            activation_test_candidate(&scope, "activation-gap-memory-b"),
+        ];
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&candidates, &identity, &BTreeSet::new(), true)
+                .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 2);
+        assert!(audit.iter().all(|record| {
+            record.outcome == ActivationOutcome::Exclude
+                && record.reason_codes.contains(
+                    &memory_runtime::activation_policy::ActivationReasonCode::IndexGapOrUnverified,
+                )
+        }));
     }
 }
