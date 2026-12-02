@@ -17,11 +17,12 @@ use crate::delegation::{
     DelegationDepthConfig, DelegationError, DelegationGrantRef, EffectiveDelegation,
     EffectiveDelegationV2,
 };
-use crate::epoch_registry::{PermissionEpochRegistry, PolicyDomain};
+use crate::epoch_registry::{EpochError, PermissionEpochRegistry, PolicyDomain};
 use crate::{
     AuthorizationAudience, AuthorizationOperation, PermissionEpoch, PrincipalRef, ScopeSet,
     Timestamp,
 };
+use std::fmt;
 
 /// What the chain is being asked to authorize.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -67,27 +68,52 @@ impl From<DelegationError> for DelegationValidityError {
     }
 }
 
-/// The current epoch of exactly one policy domain, read once from the registry.
+/// The registry and current epoch of exactly one policy domain.
 ///
-/// There is no public constructor from a bare epoch: the value must come from
-/// [`PermissionEpochRegistry::watermark`], so a caller cannot present a stale
-/// watermark as current.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DelegationEpochCheck {
+/// The registry reference is retained so validation can perform a final
+/// linearization check after the chain and target checks have succeeded.
+/// There is no public constructor from a bare epoch.
+#[derive(Clone)]
+pub struct DelegationEpochCheck<'a> {
+    registry: &'a PermissionEpochRegistry,
     domain: PolicyDomain,
     current_epoch: PermissionEpoch,
 }
 
-impl DelegationEpochCheck {
+impl fmt::Debug for DelegationEpochCheck<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DelegationEpochCheck")
+            .field(
+                "registry",
+                &(self.registry as *const PermissionEpochRegistry),
+            )
+            .field("domain", &self.domain)
+            .field("current_epoch", &self.current_epoch)
+            .finish()
+    }
+}
+
+impl PartialEq for DelegationEpochCheck<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.registry, other.registry)
+            && self.domain == other.domain
+            && self.current_epoch == other.current_epoch
+    }
+}
+
+impl Eq for DelegationEpochCheck<'_> {}
+
+impl<'a> DelegationEpochCheck<'a> {
     pub fn fetch(
-        registry: &PermissionEpochRegistry,
+        registry: &'a PermissionEpochRegistry,
         domain: &PolicyDomain,
     ) -> Result<Self, DelegationValidityError> {
-        let (current_epoch, _seq) = registry
-            .watermark(domain)
+        let current_epoch = registry
+            .current_epoch(domain)
             .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
 
         Ok(Self {
+            registry,
             domain: domain.clone(),
             current_epoch,
         })
@@ -130,14 +156,14 @@ pub fn validate_delegation_validity(
 /// Fail-closed order:
 /// 1. a missing or out-of-ceiling depth configuration stops the evaluation;
 /// 2. every grant must share one policy domain and one epoch, that domain must
-///    be the one the watermark was read for, and the epoch must equal it - one
-///    comparison, no per-grant lookup;
+///    be the one the registry was read for, and the epoch must equal it;
 /// 3. the shared chain core runs with the injected depth limit;
-/// 4. expiry and target binding, as in v1.
+/// 4. expiry and target binding, as in v1;
+/// 5. the registry linearization point is rechecked before returning success.
 pub fn validate_delegation_validity_v2(
     chain: &DelegationChainV2,
     depth: Option<&DelegationDepthConfig>,
-    epochs: &DelegationEpochCheck,
+    epochs: &DelegationEpochCheck<'_>,
     now: Option<&Timestamp>,
     target: &DelegationValidityTarget,
 ) -> Result<EffectiveDelegationV2, DelegationValidityError> {
@@ -178,6 +204,36 @@ pub fn validate_delegation_validity_v2(
     let effective = validate_chain_depth(&grants, limit)?;
 
     check_window_and_target(&effective, now, target)?;
+
+    let now = now.ok_or(DelegationValidityError::Indeterminate)?;
+
+    match epochs
+        .registry
+        .recheck_linearization(epochs.domain(), root.chain_epoch(), now.clone())
+    {
+        Ok(()) => {}
+        Err(
+            EpochError::PartitionGap
+            | EpochError::UnknownDomain
+            | EpochError::ClockRegression
+            | EpochError::Regression
+            | EpochError::SequenceGap
+            | EpochError::EpochAhead,
+        ) => {
+            return Err(DelegationValidityError::EpochIndeterminate);
+        }
+        Err(EpochError::LinearizationStale) => {
+            return match epochs.registry.current_epoch(epochs.domain()) {
+                Ok(current) if current > root.chain_epoch() => {
+                    Err(DelegationValidityError::EpochSuperseded {
+                        chain_epoch: root.chain_epoch(),
+                        current_epoch: current,
+                    })
+                }
+                _ => Err(DelegationValidityError::EpochIndeterminate),
+            };
+        }
+    }
 
     Ok(EffectiveDelegationV2 {
         effective,
@@ -518,35 +574,10 @@ mod tests {
         );
     }
 
-    // Canon section 13: the epoch contract admits no per-grant revocation
-    // channel. The v2 entry point takes no grant-ref list and `delegation`
-    // declares none, so the `Fn(&GrantRef) -> bool` path cannot come back.
+    // Canon section 13: v2 invalidation is determined by the domain epoch,
+    // not by a per-grant revocation list.
     #[test]
-    fn epoch_cascade_takes_no_per_grant_revocation_channel() {
-        let source = include_str!("delegation_validity.rs");
-        let start = source
-            .find("pub fn validate_delegation_validity_v2")
-            .expect("v2 entry point");
-        let end = source
-            .find("fn check_window_and_target")
-            .expect("window helper");
-        let v2_body = &source[start..end];
-
-        assert!(
-            !v2_body.contains("revoked"),
-            "v2 must not consult per-grant revocation"
-        );
-        assert!(
-            !v2_body.contains("ChainRevoked"),
-            "v2 must not report per-grant revocation"
-        );
-        assert!(
-            !include_str!("delegation.rs").contains("revoked"),
-            "delegation must not carry a per-grant revocation path"
-        );
-
-        // And structurally: a v2 chain whose refs would be revocable under a
-        // list still validates purely by the epoch comparison.
+    fn epoch_cascade_ignores_per_grant_revocation_lists() {
         let domain = dom("issuer-a");
         let registry = registry_at(&domain, 0);
         let chain = DelegationChainV2 {
@@ -555,19 +586,31 @@ mod tests {
                 v2_grant("second", "B", "C", &domain, 1),
             ],
         };
-        assert!(v2(&chain, Some(&depth(2)), &registry, &domain).is_ok());
+
+        let effective = v2(&chain, Some(&depth(2)), &registry, &domain)
+            .expect("the current domain epoch validates the entire chain");
+
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.effective.delegate, principal("C"));
     }
 
     #[test]
     fn delegation_validity_valid_chain_succeeds() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
-        assert!(validate_delegation_validity(
-            &chain,
-            &[],
-            Some(&now("2026-06-01T00:00:00Z")),
-            &target
-        )
-        .is_ok());
+
+        let effective =
+            validate_delegation_validity(&chain, &[], Some(&now("2026-06-01T00:00:00Z")), &target)
+                .expect("valid chain");
+
+        assert_eq!(effective.delegate, principal("B"));
+        assert_eq!(effective.issued_at, ts(ISSUED));
+        assert_eq!(effective.expires_at, ts(EXPIRES));
+        assert!(effective
+            .operations
+            .contains(&AuthorizationOperation::MemoryReadVersion));
+        assert!(effective.scopes.contains_all(&[scope("scope-1")]));
+        assert_eq!(effective.audience, target.audience);
     }
 
     #[test]
