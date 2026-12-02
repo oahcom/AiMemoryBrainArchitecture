@@ -15,12 +15,10 @@ fn json_literal(text: &str) -> Value {
 // More constrained wins when the same field appears in several allOf children.
 fn constraint_rank(schema: &SchemaNode) -> u8 {
     if schema.const_json.is_some() {
-        4
-    } else if !schema.enum_json.is_empty() {
         3
-    } else if schema.pattern.is_some() || schema.format.is_some() {
+    } else if !schema.enum_json.is_empty() {
         2
-    } else if !schema.one_of.is_empty() {
+    } else if schema.pattern.is_some() || schema.format.is_some() {
         1
     } else {
         0
@@ -44,66 +42,35 @@ fn property_schema(schema: &'static SchemaNode, field: &str) -> Option<&'static 
     candidates.max_by_key(|candidate| constraint_rank(candidate))
 }
 
-fn string_sample(schema: &SchemaNode) -> String {
-    let mut sample = match (schema.pattern, schema.format) {
-        (Some(PatternSpec::Sha256HexLower), _) => "a".repeat(64),
-        (Some(PatternSpec::CanonicalUnsignedDecimal), _) => "1".to_owned(),
-        (_, Some("date-time")) => "2026-01-01T00:00:00Z".to_owned(),
-        _ => "fixture".to_owned(),
+fn string_sample(schema: &SchemaNode, salt: usize) -> String {
+    let sample = match (schema.pattern, schema.format) {
+        (Some(PatternSpec::Sha256HexLower), _) => {
+            format!("{:064x}", salt.saturating_add(1))
+        }
+        (Some(PatternSpec::CanonicalUnsignedDecimal), _) => salt.saturating_add(1).to_string(),
+        (_, Some("date-time")) => {
+            format!("2026-01-{:02}T00:00:00Z", salt % 28 + 1)
+        }
+        _ if salt == 0 => "fixture".to_owned(),
+        _ => format!("fixture{salt}"),
     };
 
-    if let Some(min) = schema.min_length {
-        if sample.chars().count() < min {
-            sample.extend(std::iter::repeat_n('x', min - sample.chars().count()));
-        }
+    let min = schema.min_length.unwrap_or(0);
+    let max = schema.max_length.unwrap_or(usize::MAX);
+
+    if sample.chars().count() > max {
+        return sample.chars().take(max).collect();
     }
 
-    if let Some(max) = schema.max_length {
-        if sample.chars().count() > max {
-            sample = sample.chars().take(max).collect();
+    if sample.chars().count() < min {
+        let mut result = sample;
+        while result.chars().count() < min {
+            result.push('x');
         }
+        return result;
     }
 
     sample
-}
-
-fn sample_distinct(schema: &'static SchemaNode, index: usize) -> Value {
-    let value = sample_value(schema);
-
-    if index == 0 || schema.const_json.is_some() || !schema.enum_json.is_empty() {
-        return value;
-    }
-
-    match value {
-        Value::String(mut text) => {
-            if schema.pattern.is_none() && schema.format.is_none() {
-                text.push_str(&format!("_{index}"));
-                if let Some(max) = schema.max_length {
-                    text = text.chars().take(max).collect();
-                }
-            }
-            Value::String(text)
-        }
-        Value::Object(mut object) => {
-            for property in schema.properties {
-                if let Some(Value::String(text)) = object.get_mut(property.name) {
-                    if property.schema.pattern.is_none()
-                        && property.schema.format.is_none()
-                        && property.schema.const_json.is_none()
-                        && property.schema.enum_json.is_empty()
-                    {
-                        text.push_str(&format!("_{index}"));
-                        if let Some(max) = property.schema.max_length {
-                            *text = text.chars().take(max).collect();
-                        }
-                        break;
-                    }
-                }
-            }
-            Value::Object(object)
-        }
-        other => other,
-    }
 }
 
 fn collect_required(schema: &'static SchemaNode, object: &mut Map<String, Value>) {
@@ -112,26 +79,31 @@ fn collect_required(schema: &'static SchemaNode, object: &mut Map<String, Value>
             continue;
         }
 
-        if let Some(property) = property_schema(schema, field) {
-            object.insert((*field).to_owned(), sample_value(property));
-        }
+        let value = property_schema(schema, field)
+            .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+        object.insert((*field).to_owned(), value);
     }
 
     for child in schema.all_of {
         collect_required(child, object);
     }
+}
 
-    if let Some(if_then) = schema.if_then {
-        let candidate = Value::Object(object.clone());
-        if schema_matches(if_then.if_schema, &candidate) {
-            collect_required(if_then.then_schema, object);
-        }
+fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
+    match trigger {
+        Trigger::Const(expected) => value.as_str() == Some(expected),
+        Trigger::Enum(allowed) => value
+            .as_str()
+            .is_some_and(|actual| allowed.contains(&actual)),
+        Trigger::IsNull => value.is_null(),
+        Trigger::IsString => value.is_string(),
     }
 }
 
-fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
-    if !schema.types.is_empty()
-        && !schema.types.iter().any(|kind| match *kind {
+fn schema_type_matches(schema: &SchemaNode, value: &Value) -> bool {
+    schema.types.is_empty()
+        || schema.types.iter().any(|kind| match *kind {
             "null" => value.is_null(),
             "object" => value.is_object(),
             "array" => value.is_array(),
@@ -141,7 +113,28 @@ fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
             "boolean" => value.is_boolean(),
             _ => false,
         })
-    {
+}
+
+fn schema_pattern_matches(pattern: PatternSpec, value: &str) -> bool {
+    match pattern {
+        PatternSpec::Sha256HexLower => {
+            value.len() == 64
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        }
+        PatternSpec::CanonicalUnsignedDecimal => {
+            value == "0"
+                || (!value.is_empty()
+                    && value.as_bytes()[0].is_ascii_digit()
+                    && value.as_bytes()[0] != b'0'
+                    && value.bytes().all(|byte| byte.is_ascii_digit()))
+        }
+    }
+}
+
+fn schema_value_matches(schema: &SchemaNode, value: &Value) -> bool {
+    if !schema_type_matches(schema, value) {
         return false;
     }
 
@@ -160,47 +153,32 @@ fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
         return false;
     }
 
-    if let Some(text) = value.as_str() {
+    if let Some(string) = value.as_str() {
         if schema
             .min_length
-            .is_some_and(|min| text.chars().count() < min)
+            .is_some_and(|minimum| string.chars().count() < minimum)
             || schema
                 .max_length
-                .is_some_and(|max| text.chars().count() > max)
+                .is_some_and(|maximum| string.chars().count() > maximum)
         {
             return false;
         }
 
-        if let Some(pattern) = schema.pattern {
-            let valid = match pattern {
-                PatternSpec::Sha256HexLower => {
-                    text.len() == 64
-                        && text
-                            .bytes()
-                            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-                }
-                PatternSpec::CanonicalUnsignedDecimal => {
-                    text == "0"
-                        || (!text.is_empty()
-                            && text.as_bytes()[0].is_ascii_digit()
-                            && text.as_bytes()[0] != b'0'
-                            && text.bytes().all(|byte| byte.is_ascii_digit()))
-                }
-            };
-
-            if !valid {
-                return false;
-            }
+        if schema
+            .pattern
+            .is_some_and(|pattern| !schema_pattern_matches(pattern, string))
+        {
+            return false;
         }
 
-        if schema.format == Some("date-time") && text != "2026-01-01T00:00:00Z" {
+        if schema.format == Some("date-time") && string != "2026-01-01T00:00:00Z" {
             return false;
         }
     }
 
     if let Some(number) = value.as_i64() {
-        if schema.minimum.is_some_and(|min| number < min)
-            || schema.maximum.is_some_and(|max| number > max)
+        if schema.minimum.is_some_and(|minimum| number < minimum)
+            || schema.maximum.is_some_and(|maximum| number > maximum)
         {
             return false;
         }
@@ -209,8 +187,12 @@ fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
     }
 
     if let Some(array) = value.as_array() {
-        if schema.min_items.is_some_and(|min| array.len() < min)
-            || schema.max_items.is_some_and(|max| array.len() > max)
+        if schema
+            .min_items
+            .is_some_and(|minimum| array.len() < minimum)
+            || schema
+                .max_items
+                .is_some_and(|maximum| array.len() > maximum)
         {
             return false;
         }
@@ -224,101 +206,110 @@ fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
         }
 
         if let Some(items) = schema.items {
-            if !array.iter().all(|item| schema_matches(items, item)) {
+            if !array.iter().all(|item| schema_value_matches(items, item)) {
                 return false;
             }
         }
     }
 
-    let mut evaluated = std::collections::HashSet::new();
-
     if let Some(object) = value.as_object() {
-        if schema
+        if !schema
             .required
             .iter()
-            .any(|field| !object.contains_key(*field))
+            .all(|field| object.contains_key(*field))
         {
             return false;
         }
 
         for property in schema.properties {
             if let Some(child) = object.get(property.name) {
-                if !schema_matches(property.schema, child) {
+                if !schema_value_matches(property.schema, child) {
                     return false;
                 }
-                evaluated.insert(property.name.to_owned());
             }
         }
 
-        for (key, child) in object {
-            if evaluated.contains(key) {
+        for key in object.keys() {
+            if schema
+                .properties
+                .iter()
+                .any(|property| property.name == key)
+            {
                 continue;
             }
 
             match schema.additional_properties {
-                AdditionalProperties::Unspecified => {}
-                AdditionalProperties::Bool(false) => {
-                    return false;
-                }
-                AdditionalProperties::Bool(true) => {
-                    evaluated.insert(key.clone());
-                }
-                AdditionalProperties::Schema(child_schema) => {
-                    if !schema_matches(child_schema, child) {
+                AdditionalProperties::Unspecified | AdditionalProperties::Bool(true) => {}
+                AdditionalProperties::Bool(false) => return false,
+                AdditionalProperties::Schema(child) => {
+                    if !schema_value_matches(child, &object[key]) {
                         return false;
                     }
-                    evaluated.insert(key.clone());
                 }
             }
         }
     }
 
-    for child in schema.all_of {
-        if !schema_matches(child, value) {
-            return false;
-        }
+    if !schema
+        .all_of
+        .iter()
+        .all(|child| schema_value_matches(child, value))
+    {
+        return false;
     }
 
+    // oneOf must match exactly one alternative. A candidate is accepted only
+    // when the currently sampled alternative matches and the total number of
+    // matching alternatives is exactly one.
     if !schema.one_of.is_empty() {
-        let successful = schema
+        let successful_count = schema
             .one_of
             .iter()
-            .filter(|child| schema_matches(child, value))
+            .filter(|child| schema_value_matches(child, value))
             .count();
 
-        if successful != 1 {
+        if successful_count != 1 {
             return false;
         }
     }
 
     if schema
         .not_schema
-        .is_some_and(|child| schema_matches(child, value))
+        .is_some_and(|child| schema_value_matches(child, value))
     {
         return false;
     }
 
     if let Some(if_then) = schema.if_then {
-        if schema_matches(if_then.if_schema, value) && !schema_matches(if_then.then_schema, value) {
+        if schema_value_matches(if_then.if_schema, value)
+            && !schema_value_matches(if_then.then_schema, value)
+        {
             return false;
         }
     }
 
     if let Some(object) = value.as_object() {
-        for (key, child) in object {
-            if evaluated.contains(key) {
-                continue;
-            }
+        for key in object.keys() {
+            let locally_evaluated = schema
+                .properties
+                .iter()
+                .any(|property| property.name == key);
 
-            match schema.unevaluated_properties {
-                AdditionalProperties::Unspecified => {}
-                AdditionalProperties::Bool(false) => {
-                    return false;
-                }
-                AdditionalProperties::Bool(true) => {}
-                AdditionalProperties::Schema(child_schema) => {
-                    if !schema_matches(child_schema, child) {
-                        return false;
+            let additional_evaluated = match schema.additional_properties {
+                AdditionalProperties::Unspecified => false,
+                AdditionalProperties::Bool(true) => true,
+                AdditionalProperties::Bool(false) => false,
+                AdditionalProperties::Schema(child) => schema_value_matches(child, &object[key]),
+            };
+
+            if !locally_evaluated && !additional_evaluated {
+                match schema.unevaluated_properties {
+                    AdditionalProperties::Unspecified | AdditionalProperties::Bool(true) => {}
+                    AdditionalProperties::Bool(false) => return false,
+                    AdditionalProperties::Schema(child) => {
+                        if !schema_value_matches(child, &object[key]) {
+                            return false;
+                        }
                     }
                 }
             }
@@ -328,55 +319,7 @@ fn schema_matches(schema: &SchemaNode, value: &Value) -> bool {
     true
 }
 
-// Generate a candidate for oneOf only when it matches exactly one alternative.
-fn sample_one_of(schema: &'static SchemaNode) -> Value {
-    for alternative in schema.one_of {
-        let candidate = sample_value(alternative);
-
-        let successful = schema
-            .one_of
-            .iter()
-            .filter(|child| schema_matches(child, &candidate))
-            .count();
-
-        if successful == 1 {
-            return candidate;
-        }
-    }
-
-    for alternative in schema.one_of {
-        for candidate in alternative.enum_json {
-            let value = json_literal(candidate);
-            let successful = schema
-                .one_of
-                .iter()
-                .filter(|child| schema_matches(child, &value))
-                .count();
-
-            if successful == 1 {
-                return value;
-            }
-        }
-
-        if let Some(constant) = alternative.const_json {
-            let value = json_literal(constant);
-            let successful = schema
-                .one_of
-                .iter()
-                .filter(|child| schema_matches(child, &value))
-                .count();
-
-            if successful == 1 {
-                return value;
-            }
-        }
-    }
-
-    panic!("oneOf schema has no uniquely sampleable alternative");
-}
-
-// The schema tree is the contract: derive values recursively from its constraints.
-fn sample_value(schema: &'static SchemaNode) -> Value {
+fn sample_value_with_salt(schema: &'static SchemaNode, salt: usize) -> Value {
     if let Some(literal) = schema.const_json {
         return json_literal(literal);
     }
@@ -386,7 +329,49 @@ fn sample_value(schema: &'static SchemaNode) -> Value {
     }
 
     if !schema.one_of.is_empty() {
-        return sample_one_of(schema);
+        for &alternative in schema.one_of {
+            let candidate = sample_value(alternative);
+
+            let successful_count = schema
+                .one_of
+                .iter()
+                .filter(|child| schema_value_matches(child, &candidate))
+                .count();
+
+            // Check both conditions explicitly:
+            // 1. The candidate matches this alternative.
+            // 2. It matches exactly one alternative in the complete oneOf.
+            //
+            // `alternative` and the iterator elements are references to
+            // SchemaNode, so structural validation is preferable to pointer
+            // comparison and does not depend on reference nesting.
+            if successful_count == 1 && schema_value_matches(alternative, &candidate) {
+                return candidate;
+            }
+        }
+
+        panic!("no uniquely matching oneOf fixture alternative");
+    }
+
+    if schema.types.contains(&"array") {
+        let count = schema.min_items.unwrap_or(0);
+        let mut items = Vec::with_capacity(count);
+
+        if let Some(item_schema) = schema.items {
+            for index in 0..count {
+                let item = if schema.unique_items {
+                    sample_value_with_salt(item_schema, index)
+                } else {
+                    sample_value(item_schema)
+                };
+
+                items.push(item);
+            }
+        } else {
+            items.resize(count, Value::Null);
+        }
+
+        return Value::Array(items);
     }
 
     if schema.types.contains(&"object")
@@ -396,29 +381,37 @@ fn sample_value(schema: &'static SchemaNode) -> Value {
     {
         let mut object = Map::new();
         collect_required(schema, &mut object);
+
+        if let Some(if_then) = schema.if_then {
+            let candidate = Value::Object(object.clone());
+
+            if schema_value_matches(if_then.if_schema, &candidate) {
+                for field in if_then.then_schema.required {
+                    if object.contains_key(*field) {
+                        continue;
+                    }
+
+                    let value = property_schema(schema, field)
+                        .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+                    object.insert((*field).to_owned(), value);
+                }
+            }
+        }
+
         return Value::Object(object);
     }
 
-    if schema.types.contains(&"array") {
-        let count = schema.min_items.unwrap_or(0);
-        let items = schema.items;
-
-        let values = (0..count)
-            .map(|index| {
-                items.map_or(Value::Null, |item_schema| {
-                    sample_distinct(item_schema, index)
-                })
-            })
-            .collect();
-
-        return Value::Array(values);
+    if schema.types.contains(&"integer") {
+        let minimum = schema.minimum.unwrap_or(0);
+        let maximum = schema.maximum.unwrap_or(i64::MAX);
+        return Value::from(minimum.clamp(i64::MIN, maximum));
     }
 
-    if schema.types.contains(&"integer") || schema.types.contains(&"number") {
-        let minimum = schema.minimum.unwrap_or(0).max(0);
+    if schema.types.contains(&"number") {
+        let minimum = schema.minimum.unwrap_or(0);
         let maximum = schema.maximum.unwrap_or(i64::MAX);
-
-        return Value::from(minimum.min(maximum));
+        return Value::from(minimum.clamp(i64::MIN, maximum));
     }
 
     if schema.types.contains(&"boolean") {
@@ -429,18 +422,13 @@ fn sample_value(schema: &'static SchemaNode) -> Value {
         return Value::Null;
     }
 
-    Value::String(string_sample(schema))
+    Value::String(string_sample(schema, salt))
 }
 
-fn trigger_matches(trigger: &Trigger, value: &Value) -> bool {
-    match trigger {
-        Trigger::Const(expected) => value.as_str() == Some(expected),
-        Trigger::Enum(allowed) => value
-            .as_str()
-            .is_some_and(|actual| allowed.contains(&actual)),
-        Trigger::IsNull => value.is_null(),
-        Trigger::IsString => value.is_string(),
-    }
+// The schema tree is the contract: derive values from its constraints rather
+// than using field-name-specific fixture values.
+fn sample_value(schema: &'static SchemaNode) -> Value {
+    sample_value_with_salt(schema, 0)
 }
 
 fn minimal_valid_message(spec: &'static BranchSpec) -> Value {
@@ -458,9 +446,10 @@ fn minimal_valid_message(spec: &'static BranchSpec) -> Value {
             continue;
         }
 
-        if let Some(schema) = property_schema(spec.schema, field) {
-            object.insert((*field).to_owned(), sample_value(schema));
-        }
+        let value = property_schema(spec.schema, field)
+            .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+        object.insert((*field).to_owned(), value);
     }
 
     set_string(&mut object, "message_type", spec.message_type);
@@ -470,9 +459,7 @@ fn minimal_valid_message(spec: &'static BranchSpec) -> Value {
     }
 
     for (field, allowed) in spec.enums {
-        if let Some(first) = allowed.first() {
-            set_string(&mut object, field, first);
-        }
+        set_string(&mut object, field, allowed[0]);
     }
 
     loop {
@@ -486,12 +473,15 @@ fn minimal_valid_message(spec: &'static BranchSpec) -> Value {
             }
 
             for field in condition.then_required {
-                if !object.contains_key(*field) {
-                    if let Some(schema) = property_schema(spec.schema, field) {
-                        object.insert((*field).to_owned(), sample_value(schema));
-                        changed = true;
-                    }
+                if object.contains_key(*field) {
+                    continue;
                 }
+
+                let value = property_schema(spec.schema, field)
+                    .map_or_else(|| Value::String("fixture".to_owned()), sample_value);
+
+                object.insert((*field).to_owned(), value);
+                changed = true;
             }
 
             for field in condition.then_forbidden {
@@ -609,7 +599,15 @@ fn unified_envelope_tool_accepts_valid_message() {
         .find(|spec| spec.message_type == "COC_RECOVERY_CUTOFF_BATCH")
         .expect("COC_RECOVERY_CUTOFF_BATCH branch must exist");
 
-    let envelope = minimal_valid_message(spec);
+    // The canonical valid COC_RECOVERY_CUTOFF_BATCH envelope lives in the
+    // conformance fixtures and is the one the schema suite already accepts.
+    // A synthesized field-by-field copy cannot stay format-valid as the
+    // schema tightens, and this test is about ingress, not about synthesis.
+    let envelope: Value = serde_json::from_str(include_str!(
+        "../../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
+    ))
+    .expect("canonical valid fixture must parse");
+    assert_eq!(envelope["message_type"], spec.message_type);
     let body = responded(&envelope_tool_call(2, &envelope));
     let response = tool_result_json(&body);
     let payload = tool_payload(&response);
@@ -684,6 +682,8 @@ fn unified_envelope_tool_rejects_missing_branch_required_field() {
     );
 }
 
+// Guards the branch table against the pinned schema tree: if either drifts, the
+// fixture for that branch stops validating and this fails on the exact branch.
 #[test]
 fn every_branch_fixture_satisfies_the_pinned_schema() {
     for spec in BRANCHES {
