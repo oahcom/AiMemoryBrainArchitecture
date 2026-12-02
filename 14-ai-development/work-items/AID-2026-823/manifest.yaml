@@ -1,0 +1,104 @@
+work_item_id: AID-2026-823
+title: "feat(authz): bind revocation handles to the full PolicyDomain identity (v2)"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change adds a second revocation contract beside the v1 one: RevocationHandleV2 (kind, id, three-dimensional PolicyDomain, PermissionEpoch, RevocationEventSeq), RevocationBinding as the untrusted-to-authenticated projection, RevocationSnapshotV2 as a per-domain+issuer watermark, and evaluate_revocation_v2 as a fail-closed decision path. The v1 `RevocationHandle`, `RevocationSnapshot` and `evaluate_revocation` are retained unchanged, so every v1 caller keeps compiling; the crate root export list grows by five names (`evaluate_revocation_v2`, `RevocationBinding`, `RevocationEventSeq`, `RevocationHandleV2`, `RevocationSnapshotV2`) and removes nothing. The behavioural risk is in the new path only: an unknown partition, a sequence gap, an offline snapshot, a handle from another issuer or domain, a sequence beyond the applied watermark, and a missing or `Unknown` state all deny rather than answer permissively."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+scope:
+  objective: >
+    Register the revocation-handle-v2 branch
+    (feat/2026-12-01-authz-revocation-handle-v2-rb) as one integration unit on
+    top of the PolicyDomain baseline, with current main merged in. The branch
+    replaces the scalar-epoch revocation identity with a handle that carries the
+    whole canon §11 identity and evaluates only inside the policy domain+issuer
+    partition it was issued in.
+  contract:
+    - "RevocationHandleV2 carries kind, target id, PolicyDomain, PermissionEpoch and RevocationEventSeq; the issuer is read off the PolicyDomain, so a second disagreeing issuer cannot be expressed."
+    - "RevocationBinding::bind rejects the record when any canon §11 identity dimension is absent, instead of defaulting it."
+    - "RevocationSnapshotV2 keys watermarks by policy domain+issuer, never by a single scalar epoch."
+    - "A watermark that moves backwards is rejected and leaves the previously applied mark in place."
+    - "evaluate_revocation_v2 denies on an unknown partition, an epoch or sequence gap, an offline snapshot, a mismatched issuer or domain, a sequence beyond the applied watermark, and a missing or Unknown state."
+    - "RevocationHandleV2::as_v1_handle is an explicit lossy projection and is never used by v2 evaluation."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "162 tests pass, 0 failed: 154 unit tests in src/lib.rs, 6 integration tests (5 in tests/epoch_monotonic_authorization.rs, 1 in tests/revocation_v2_export.rs), and 2 doc tests."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt -p memory-authorization -- --check"
+  fmt_result: "exit 0, no diff."
+  change_surface:
+    - "crates/memory-authorization/src/revocation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-authorization/tests/revocation_v2_export.rs"
+  branch:
+    name: "feat/2026-12-01-authz-revocation-handle-v2-rb"
+    head_commit_sha: "8863c4d9e894147d8d487148b10a8dbbe145a99b"
+    head_subject: "docs(authz): drop the retired epoch type name from the v2 export test header"
+    registration_branch: "feat/2026-12-01-authz-baseline-rebuild"
+    merge_base_with_main: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
+    main_integration: "main was merged into the branch (no rebase, no force push) at 5a7e9f969e; the merge produced no conflicts and added nothing outside the three files in change_surface."
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-823"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-823): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-823 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-revocation-handle-v2-rb --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/revocation.rs"
+    relationship: code
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    executed_prompt_snapshot_file: NOT_AVAILABLE
+    executed_prompt_sha256: NOT_AVAILABLE
+    executed_prompt_bytes: NOT_AVAILABLE
+    executed_prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch adds the v2 revocation identity and evaluation path on top of the PolicyDomain baseline: RevocationHandleV2 and RevocationEventSeq, RevocationBinding::bind as the fail-closed untrusted-to-authenticated step, RevocationSnapshotV2 with per-domain+issuer watermarks that refuse a backward move, and evaluate_revocation_v2 which denies on every unprovable input. The v1 handle, snapshot and evaluator are retained; the crate root export list grows by five names and removes nothing. Main was merged into the branch at 5a7e9f969e without a rebase; this work item registers the result."
+  files_changed:
+    - "crates/memory-authorization/src/revocation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-authorization/tests/revocation_v2_export.rs"
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 154 unit tests, 6 integration tests and 2 doc tests pass; 0 failed."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
+    - "cargo fmt -p memory-authorization -- --check: exit 0."
+prompt_file: NOT_AVAILABLE
+prompt_sha256: NOT_AVAILABLE
+prompt_bytes: NOT_AVAILABLE
+prompt_file_blob_sha: NOT_AVAILABLE
+prompt_commit_trace_initial_registration: false
