@@ -20,11 +20,11 @@ document_metadata:
     zh-CN: null
 ---
 
-# AID-2026-953 Session Evidence
+# AID-2026-955 Session Evidence
 
 ## 1. Work item identity
 
-- Work item: `AID-2026-953`
+- Work item: `AID-2026-955`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Branch: `lane-gov/batch`
 - Base branch: `main`
@@ -37,7 +37,7 @@ document_metadata:
 
 The session input snapshot is maintained at:
 
-`14-ai-development/work-items/AID-2026-953/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-955/prompt-v1.md`
 
 The snapshot describes the complete governance batch and the following work:
 
@@ -49,7 +49,7 @@ The snapshot describes the complete governance batch and the following work:
 6. Add positive and negative tests for distinct and duplicated signature references.
 7. Repair the review contracts of AID-2026-919 and AID-2026-941 through AID-2026-945.
 8. Include the three existing workflow repairs and work-item INDEX deduplication.
-9. Register the complete batch as AID-2026-953.
+9. Register the complete batch as AID-2026-955.
 
 The prompt snapshot is a reconstructed, self-contained record of the task requirements. Its byte-for-byte identity with the original session input has not been independently verified.
 
@@ -98,7 +98,7 @@ All six remain `PENDING`, with no invented reviewer identity, evidence reference
 
 ### 3.5 Work-item registration
 
-The AID-2026-953 manifest, this session-evidence record, the prompt snapshot, and the work-items INDEX entry form the work-item documentation set.
+The AID-2026-955 manifest, this session-evidence record, the prompt snapshot, and the work-items INDEX entry form the work-item documentation set.
 
 ## 4. Coordinator verification results
 

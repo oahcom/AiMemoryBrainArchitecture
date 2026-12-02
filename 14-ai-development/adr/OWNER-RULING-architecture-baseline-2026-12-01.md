@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active

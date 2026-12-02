@@ -1,4 +1,4 @@
-work_item_id: AID-2026-953
+work_item_id: AID-2026-955
 title: "fix(ci): repair the work-item registry, manifest schema, governance baseline and session-evidence dependency"
 class: GATE/CI/GOVERNANCE
 risk: R1
@@ -19,9 +19,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "dae64771843548bada77024dbfbee50e9d515445"
 tracking_issue: NOT_ASSIGNED
-prompt_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
-prompt_sha256: "904d2b68b8103ef78017b1bd263017f7fd67d2e47cf7a407c078c5422d74dccd"
-prompt_file_blob_sha: "f827da677397a3062e050f6d3d4ca8b61b9ee65b"
+prompt_file: "14-ai-development/work-items/AID-2026-955/prompt-v1.md"
+prompt_sha256: "06d45aaa641ca3f5fcda0e606fd64e0603c8156dc8039cf9aeaafe981e6d9f02"
+prompt_file_blob_sha: "4c193d426e0e2d0f59f9e9f277c021ed3b557019"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -30,7 +30,7 @@ scope:
     Materialize OWNER_RULING_20261201 as a repository decision record, eliminate duplicated
     BMCP signer evidence references, reject repeated signature evidence references in the
     release-policy checker, repair six work-item review contracts, repair the existing
-    workflow and work-item registry changes, and record the complete batch in AID-2026-953.
+    workflow and work-item registry changes, and record the complete batch in AID-2026-955.
   in_scope:
     - "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
     - "08-bmcp-protocol/version-release-policy.yaml"
@@ -42,7 +42,7 @@ scope:
     - "14-ai-development/work-items/AID-2026-943/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-944/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-945/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-953/"
+    - "14-ai-development/work-items/AID-2026-955/"
     - "14-ai-development/work-items/INDEX.md"
     - "scripts/ci/baselines/review-contract.txt"
     - "scripts/ci/check_repository_hygiene.py"
@@ -128,11 +128,11 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-953/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-955/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-955/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-955/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
     relationship: implementation
@@ -160,19 +160,17 @@ documentation:
     relationship: reference
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: reference
-  - path: ".github/workflows/"
-    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
-    executed_prompt_sha256: "904d2b68b8103ef78017b1bd263017f7fd67d2e47cf7a407c078c5422d74dccd"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-955/prompt-v1.md"
+    executed_prompt_sha256: "06d45aaa641ca3f5fcda0e606fd64e0603c8156dc8039cf9aeaafe981e6d9f02"
     executed_prompt_bytes: 11542
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-955/session-evidence.md"
 
 implementation:
   status: IN_PROGRESS
@@ -196,9 +194,9 @@ implementation:
     - "14-ai-development/work-items/AID-2026-943/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-944/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-945/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-953/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-953/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-955/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-955/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-955/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
     - ".github/workflows/"
   tests:

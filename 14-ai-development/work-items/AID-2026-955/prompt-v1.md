@@ -1,4 +1,4 @@
-# AID-2026-953 — Execution Prompt v1
+# AID-2026-955 — Execution Prompt v1
 
 ## 1. Assignment
 
@@ -14,7 +14,7 @@ Base commit:
 
 Work item:
 
-`AID-2026-953`
+`AID-2026-955`
 
 Task title:
 
@@ -28,7 +28,7 @@ Produce the complete governance and CI repair batch consisting of:
 - Six work-item review-contract repairs.
 - Existing three workflow repairs.
 - Work-item INDEX deduplication.
-- AID-2026-953 work-item documentation.
+- AID-2026-955 work-item documentation.
 
 ## 2. Background and established facts
 
@@ -260,21 +260,21 @@ Update:
 
 `14-ai-development/work-items/INDEX.md`
 
-Remove duplicate entries where required and add exactly one AID-2026-953 entry.
+Remove duplicate entries where required and add exactly one AID-2026-955 entry.
 
 The row must follow the existing nine-column table format.
 
 Use coordinator placeholders for prompt SHA, blob SHA, and byte count.
 
-### 3.7 Register AID-2026-953
+### 3.7 Register AID-2026-955
 
 Create:
 
-`14-ai-development/work-items/AID-2026-953/manifest.yaml`
+`14-ai-development/work-items/AID-2026-955/manifest.yaml`
 
 Use:
 
-- `work_item_id: AID-2026-953`
+- `work_item_id: AID-2026-955`
 - `class: GATE/CI/GOVERNANCE`
 - `status: DISPATCHED`
 - `id_status: PROVISIONAL`
@@ -292,7 +292,7 @@ The manifest must include:
 
 The prompt snapshot must be referenced using:
 
-`14-ai-development/work-items/AID-2026-953/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-955/prompt-v1.md`
 
 Use `<SHA256>` and `<BLOB_SHA>` for coordinator backfill.
 
@@ -300,7 +300,7 @@ Use `<SHA256>` and `<BLOB_SHA>` for coordinator backfill.
 
 Create:
 
-`14-ai-development/work-items/AID-2026-953/session-evidence.md`
+`14-ai-development/work-items/AID-2026-955/session-evidence.md`
 
 Include:
 
@@ -331,7 +331,7 @@ Do not invent a session UUID, original transcript, or prompt provenance.
 ### Governance
 
 - The Owner decision record exists.
-- `OWNER_RULING_20261201` is grep-visible in the decision record and AID-2026-953 manifest.
+- `OWNER_RULING_20261201` is grep-visible in the decision record and AID-2026-955 manifest.
 - The existing consumption register remains the only consumption register.
 - The decision record retains its Non-Canonical status.
 
@@ -352,7 +352,7 @@ Do not invent a session UUID, original transcript, or prompt provenance.
 ### CI and documentation
 
 - Existing workflow repairs are retained.
-- INDEX has one AID-2026-953 entry.
+- INDEX has one AID-2026-955 entry.
 - The new manifest passes the manifest schema checker.
 - Owner governance traceability passes.
 - Work-item claims pass.
@@ -399,7 +399,7 @@ Record actual exit codes and outputs. Do not replace unexecuted checks with PASS
 
 ## 7. Delivery
 
-Deliver the complete A/B/C repair batch, six review-block replacements, AID-2026-953 four-piece work-item documentation, and INDEX row.
+Deliver the complete A/B/C repair batch, six review-block replacements, AID-2026-955 four-piece work-item documentation, and INDEX row.
 
 Preserve the supplied measured verification results accurately.
 
