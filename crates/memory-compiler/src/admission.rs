@@ -423,68 +423,10 @@ impl AdmissionStore {
     }
 
     fn initialize(&self) -> Result<(), AdmissionError> {
-        self.connection.execute_batch(
-            "CREATE TABLE IF NOT EXISTS admission_meta (
-                singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-                fence_generation INTEGER NOT NULL CHECK(fence_generation>=0),
-                protocol_sequence INTEGER NOT NULL CHECK(protocol_sequence>=0)
-             );
-             INSERT OR IGNORE INTO admission_meta(singleton,fence_generation,protocol_sequence) VALUES(1,0,0);
-             CREATE TABLE IF NOT EXISTS producer_registry (
-                producer_id TEXT PRIMARY KEY,
-                registered_at TEXT NOT NULL,
-                registry_digest TEXT NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS producer_work (
-                ledger_sequence INTEGER PRIMARY KEY AUTOINCREMENT,
-                work_item_id TEXT NOT NULL UNIQUE,
-                request_digest TEXT NOT NULL,
-                request_json TEXT NOT NULL,
-                receipt_json TEXT NOT NULL,
-                state_json TEXT NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS dependency_edges (
-                ledger_sequence INTEGER PRIMARY KEY AUTOINCREMENT,
-                dependency_id TEXT NOT NULL UNIQUE,
-                artifact_ref TEXT NOT NULL,
-                artifact_version TEXT NOT NULL,
-                work_item_id TEXT NOT NULL,
-                request_digest TEXT NOT NULL,
-                request_json TEXT NOT NULL,
-                receipt_json TEXT NOT NULL
-             );
-             CREATE INDEX IF NOT EXISTS dependency_artifact_idx
-                ON dependency_edges(artifact_ref,artifact_version);
-             CREATE TABLE IF NOT EXISTS publication_receipts (
-                publication_id TEXT PRIMARY KEY,
-                artifact_ref TEXT NOT NULL,
-                artifact_version TEXT NOT NULL,
-                request_digest TEXT NOT NULL,
-                receipt_json TEXT NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS canonical_commits (
-                commit_id       TEXT PRIMARY KEY NOT NULL,
-                issuer_id       TEXT NOT NULL,
-                subject_digest  TEXT NOT NULL,
-                issued_at       TEXT NOT NULL,
-                signature       TEXT NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS authorization_decisions (
-                decision_id      TEXT PRIMARY KEY NOT NULL,
-                issuer_id        TEXT NOT NULL,
-                subject_digest   TEXT NOT NULL,
-                issued_at        TEXT NOT NULL,
-                decision_kind    TEXT NOT NULL,
-                signature        TEXT NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS i_attestations (
-                attestation_id   TEXT PRIMARY KEY NOT NULL,
-                issuer_id        TEXT NOT NULL,
-                subject_digest   TEXT NOT NULL,
-                issued_at        TEXT NOT NULL,
-                signature        TEXT NOT NULL
-             );"
-        )?;
+        // The eight tables, their index and the `admission_meta` seed row are
+        // created by the SQLite adapter crate; the ledger keeps only the
+        // business gate. Behaviour (SQL text, order, error type) is unchanged.
+        memory_event_store_sqlite::initialize_admission_schema(&self.connection)?;
         Ok(())
     }
 
