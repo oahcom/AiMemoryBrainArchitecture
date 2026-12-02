@@ -32,8 +32,6 @@ working_branch: fix/delegation-epoch-check-staleness
 prompt_file: "14-ai-development/work-items/AID-2026-951/prompt-v1.md"
 prompt_sha256: "d3b71aa1076e7b950939bd0810985bd98cc7aa6d33e184dbe557233d510bff5c"
 prompt_file_blob_sha: "cbc6d06a01800e835803bca209f5075769e5779f"
-executed_prompt_sha256: "d3b71aa1076e7b950939bd0810985bd98cc7aa6d33e184dbe557233d510bff5c"
-executed_prompt_bytes: 1604
 prompt_commit_trace_initial_registration: true
 
 scope:
