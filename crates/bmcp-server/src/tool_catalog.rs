@@ -231,6 +231,22 @@ impl AuthenticatedCaller {
             capabilities: identity.capabilities.into_iter().collect(),
         }
     }
+
+    /// Returns the principal identity established by transport authentication.
+    ///
+    /// This value must not be replaced by a principal identifier supplied in
+    /// JSON-RPC tool arguments.
+    pub(crate) fn principal_id(&self) -> &str {
+        &self.principal_id
+    }
+
+    /// Returns the tenant identity established by transport authentication.
+    ///
+    /// This value must not be replaced by a tenant identifier supplied in
+    /// JSON-RPC tool arguments.
+    pub(crate) fn tenant_id(&self) -> &str {
+        &self.tenant_id
+    }
 }
 
 #[cfg(test)]
@@ -298,10 +314,26 @@ pub(crate) struct ToolTextResult {
     pub is_error: bool,
 }
 
+#[cfg(test)]
 pub(crate) fn dispatch(
     name: &str,
     arguments: Option<&[u8]>,
     caller: Option<&AuthenticatedCaller>,
+) -> Result<ToolTextResult, ToolError> {
+    dispatch_with_memory_port(name, arguments, caller, None)
+}
+
+/// Production dispatch with a request-scoped memory-read port.
+///
+/// The dispatch order is intentionally fixed:
+/// lookup -> phase gate -> authorization -> argument validation -> handler.
+/// The memory port is injected by the trusted caller and is never obtained
+/// from tool arguments.
+pub(crate) fn dispatch_with_memory_port(
+    name: &str,
+    arguments: Option<&[u8]>,
+    caller: Option<&AuthenticatedCaller>,
+    memory_port: Option<&dyn crate::memory_read::MemoryReadPort>,
 ) -> Result<ToolTextResult, ToolError> {
     let descriptor = lookup(name).ok_or(ToolError::UnknownTool)?;
 
@@ -316,7 +348,7 @@ pub(crate) fn dispatch(
 
     validate_arguments(descriptor, arguments)?;
 
-    dispatch_descriptor(descriptor, caller, Some(arguments))
+    dispatch_descriptor_with_memory_port(descriptor, caller, Some(arguments), memory_port)
 }
 
 /// Validates one `tools/call` arguments object against the descriptor's
@@ -457,10 +489,20 @@ fn validate_arguments(descriptor: &ToolDescriptor, arguments: &[u8]) -> Result<(
 /// For Phase 1 production calls, `payload` contains the original arguments
 /// bytes after successful schema validation. For the test-only Phase 2 path,
 /// `payload` retains its original meaning: raw evidence or envelope bytes.
+#[cfg(test)]
 fn dispatch_descriptor(
     descriptor: &ToolDescriptor,
     caller: Option<&AuthenticatedCaller>,
     payload: Option<&[u8]>,
+) -> Result<ToolTextResult, ToolError> {
+    dispatch_descriptor_with_memory_port(descriptor, caller, payload, None)
+}
+
+fn dispatch_descriptor_with_memory_port(
+    descriptor: &ToolDescriptor,
+    caller: Option<&AuthenticatedCaller>,
+    payload: Option<&[u8]>,
+    memory_port: Option<&dyn crate::memory_read::MemoryReadPort>,
 ) -> Result<ToolTextResult, ToolError> {
     match descriptor.handler {
         ToolHandler::ProtocolDiagnostics => {
@@ -487,10 +529,87 @@ fn dispatch_descriptor(
                 is_error: false,
             })
         }
-        ToolHandler::MemorySearchCandidates | ToolHandler::MemoryReadVerified => {
-            // Authorization is deliberately checked before reporting wiring state.
-            authorize(descriptor, caller)?;
-            Err(ToolError::NotWired)
+        ToolHandler::MemorySearchCandidates => {
+            // The caller has already passed authorization and the original
+            // arguments have already passed strict schema validation.
+            let caller = caller.ok_or(ToolError::Unauthenticated)?;
+            let payload = payload.ok_or(ToolError::NotWired)?;
+            let port = memory_port.ok_or(ToolError::NotWired)?;
+
+            let arguments = bmcp_protocol::strict_json::parse_strict(payload).map_err(|error| {
+                ToolError::InvalidArguments {
+                    detail: format!("arguments are not valid strict JSON: {error:?}"),
+                }
+            })?;
+
+            let query = arguments
+                .get("query")
+                .and_then(|value| value.as_str())
+                .ok_or_else(|| ToolError::InvalidArguments {
+                    detail: "missing required argument: query".to_owned(),
+                })?;
+
+            let limit = arguments
+                .get("limit")
+                .and_then(|value| value.as_u64())
+                .unwrap_or(20);
+
+            let limit = u32::try_from(limit).map_err(|_| ToolError::InvalidArguments {
+                detail: "argument limit is outside the supported range".to_owned(),
+            })?;
+
+            let request = crate::memory_read::SearchCandidatesRequest {
+                principal_id: caller.principal_id().to_owned(),
+                tenant_id: caller.tenant_id().to_owned(),
+                query: query.to_owned(),
+                limit,
+            };
+
+            match port.search_candidates(request) {
+                Ok(response) => Ok(ToolTextResult {
+                    text: response.to_json(),
+                    is_error: false,
+                }),
+                Err(error) => Ok(ToolTextResult {
+                    text: error.tool_error_text(),
+                    is_error: true,
+                }),
+            }
+        }
+        ToolHandler::MemoryReadVerified => {
+            let caller = caller.ok_or(ToolError::Unauthenticated)?;
+            let payload = payload.ok_or(ToolError::NotWired)?;
+            let port = memory_port.ok_or(ToolError::NotWired)?;
+
+            let arguments = bmcp_protocol::strict_json::parse_strict(payload).map_err(|error| {
+                ToolError::InvalidArguments {
+                    detail: format!("arguments are not valid strict JSON: {error:?}"),
+                }
+            })?;
+
+            let candidate_id = arguments
+                .get("candidate_id")
+                .and_then(|value| value.as_str())
+                .ok_or_else(|| ToolError::InvalidArguments {
+                    detail: "missing required argument: candidate_id".to_owned(),
+                })?;
+
+            let request = crate::memory_read::ReadVerifiedRequest {
+                principal_id: caller.principal_id().to_owned(),
+                tenant_id: caller.tenant_id().to_owned(),
+                candidate_id: candidate_id.to_owned(),
+            };
+
+            match port.read_verified(request) {
+                Ok(response) => Ok(ToolTextResult {
+                    text: response.to_json(),
+                    is_error: false,
+                }),
+                Err(error) => Ok(ToolTextResult {
+                    text: error.tool_error_text(),
+                    is_error: true,
+                }),
+            }
         }
         ToolHandler::ValidateAppliedDeliveryEvidence => {
             let evidence = payload.ok_or(ToolError::NotWired)?;
@@ -600,7 +719,7 @@ pub(crate) fn dispatch_phase2_for_test(
         return Err(ToolError::UnavailableInPhase);
     }
 
-    dispatch_descriptor(descriptor, None, Some(payload))
+    dispatch_descriptor_with_memory_port(descriptor, None, Some(payload), None)
 }
 
 /// Test-only descriptor for observing that validated argument bytes reach the
