@@ -80,6 +80,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
     issue_refs: []
     session_evidence_ref: "14-ai-development/work-items/AID-2026-830/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
