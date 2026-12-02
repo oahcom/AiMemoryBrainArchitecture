@@ -59,21 +59,65 @@ pub enum EventStoreError {
     PayloadIntegrityMismatch,
     NotFoundOrNotVisible,
     TransactionUnavailable,
+    /// Accepted events are durable. Any attempt to overwrite or delete an
+    /// accepted event must fail closed.
+    EventImmutable,
 }
 
 pub trait EventStore {
+    /// Accepts an event as a durable, append-only operation.
+    ///
+    /// The implementation must validate the acceptance scope and envelope
+    /// before writing. An invalid or mismatched scope must be rejected.
+    ///
+    /// Events are appended in a strictly increasing, contiguous sequence
+    /// beginning at 1. Accepted events must never be overwritten or deleted.
+    ///
+    /// The idempotency identity is the pair
+    /// `(producer_actor_ref, idempotency_key)`. Repeating that identity with
+    /// the same payload digest must return the original receipt, preserving
+    /// its event ID, receipt ID, acceptance time, and processing state.
+    /// Repeating it with a different digest must return
+    /// `EventStoreError::IdempotencyConflict` without modifying the original.
+    ///
+    /// The event classification and all other envelope fields must be
+    /// persisted unchanged.
+    ///
+    /// A failed acceptance must have no partial side effects: it must not
+    /// append an event, consume a sequence number, or modify existing events.
     fn accept(
         &mut self,
         envelope: EventEnvelope,
         scope: &[ScopeRef],
     ) -> Result<AcceptedReceipt, EventStoreError>;
 
+    /// Returns the original acceptance receipt when the event exists and is
+    /// visible within the supplied scope.
+    ///
+    /// Repeated identical queries must return identical results. An event
+    /// that does not exist or is outside the requested scope must return
+    /// `Ok(None)` without disclosing its existence.
+    ///
+    /// Reading an event must not modify its envelope, classification,
+    /// receipt, sequence number, or processing state.
     fn status(
         &self,
         event_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<AcceptedReceipt>, EventStoreError>;
 
+    /// Returns the original acceptance receipt for an existing event visible
+    /// within the supplied scope.
+    ///
+    /// Replay is an idempotent read of the original acceptance, not a new
+    /// acceptance or a request to execute processing again. It must preserve
+    /// the original event ID, receipt ID, acceptance time, and processing
+    /// state.
+    ///
+    /// Repeated replay requests must return the same receipt without
+    /// appending events, changing sequence numbers, or modifying persisted
+    /// envelope fields. An event that does not exist or is not visible must
+    /// return `EventStoreError::NotFoundOrNotVisible`.
     fn replay(
         &mut self,
         event_id: &OpaqueId,

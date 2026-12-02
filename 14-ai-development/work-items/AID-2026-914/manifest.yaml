@@ -1,0 +1,114 @@
+work_item_id: AID-2026-914
+title: "Implement the BMCP 1.2.17 ordered producer admission decision"
+class: COMPILER
+risk: R2
+risk_rationale: >-
+  The decision gates whether producer work may enter the compiler queue. An ordering defect could admit
+  a work item whose D producer-registration evidence conflicts, or could mask a definite conflict as
+  undetermined. The change is a new self-contained module plus one re-export; it does not alter existing
+  signatures, storage behaviour, or the memory-domain contracts it consumes.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c"
+tracking_issue: "#2113"
+prompt_file: "14-ai-development/work-items/AID-2026-914/prompt-v1.md"
+prompt_sha256: "a887dfd2febf14794e3d7421d258ea982ff89a2fd6dcc1fbb9efde7b5524b99d"
+prompt_file_blob_sha: "086e80087fef7f8069f3408a0289e7e025b56e90"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Implement the compiler-side producer-admission judgment that BMCP 1.2.17 §4.1 states as a nine-level
+    order, with §4.3 write ordering and §4.4 fail-closed state, so a later successful check can never
+    erase an earlier definite conflict.
+  in_scope:
+    - "crates/memory-compiler/src/producer_admission.rs"
+    - "crates/memory-compiler/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-914/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing public signature, including admission, evidence and fence APIs."
+    - "Changing memory-domain types or the D-owned registration ledger semantics."
+    - "Introducing a clock, I/O, transport binding, or cryptographic verifier implementation."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "The judgment MUST apply checks 1..9 in the specified order."
+    - "A later successful check MUST NOT erase an earlier `INVALID`; the overall verdict stays `INVALID`."
+    - "`UNKNOWN` MUST be reserved for checks that remain undetermined without a definite conflict."
+    - "A malformed or non-canonical decimal counter MUST be `INVALID`, never `UNKNOWN`."
+    - "A sequence above the producer-registration high-water MUST be rejected before signature success is considered."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-compiler: lib 134 passed (11 new), integration suites 5/5/1/35/4 passed, 0 failed."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-compiler --all-targets -- -D warnings: success, no warnings. cargo fmt -p memory-compiler -- --check: clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-914/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-914/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-914/session-evidence.md"
+    relationship: evidence
+  - path: "04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/producer_admission.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2113"
+    implementing_ai_session: "6b0edaaa-39c0-83e8-a91f-f59b6444fbe5"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-914/prompt-v1.md"
+    executed_prompt_sha256: "a887dfd2febf14794e3d7421d258ea982ff89a2fd6dcc1fbb9efde7b5524b99d"
+    executed_prompt_bytes: 3508
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-914/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    New module `producer_admission` with `ProducerRegistrationHighWater`, `ProducerAdmissionInput`,
+    `AdmissionVerdict`, `SignatureStatus` and `decide_producer_admission`, applying the nine checks in
+    order with short-circuit accumulation so an earlier definite conflict survives a later success.
+    Eleven unit tests cover owner conflict, missing snapshot material, namespace conflict, non-canonical
+    counters, inequality, cutoff violation, signature rejection, and signature success after conflict.
+    Local `cargo test -p memory-compiler` reports 134 lib tests passed plus five green integration
+    suites; clippy and fmt are clean. Exact-Head CI, independent review and Owner acceptance are not
+    asserted.
+  files_changed:
+    - "crates/memory-compiler/src/producer_admission.rs"
+    - "crates/memory-compiler/src/lib.rs"
+  tests:
+    - "PASS: owner conflict is INVALID and survives a later accepted signature."
+    - "PASS: missing snapshot material is UNKNOWN."
+    - "PASS: namespace conflict is INVALID."
+    - "PASS: non-canonical counters are INVALID."
+    - "PASS: non-unique high-water equality is INVALID."
+    - "PASS: sequence above the cutoff is INVALID."
+    - "PASS: explicit signature rejection is INVALID."
+    - "PASS: accepted signature does not repair an earlier conflict."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
