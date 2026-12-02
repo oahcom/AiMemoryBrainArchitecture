@@ -340,7 +340,7 @@ This section records evidence-bounded differences without asserting semantic con
 | Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
 |---|---|---|---|
 | The index inventories message types and schema artifacts without certifying semantic correctness. | Protocol envelope fields and message-type identifiers are exposed in bmcp-protocol. | NONE | crates/bmcp-protocol/src/lib.rs: message_type |
-| Unified 1.2.17 remains CANDIDATE pending H Owner and Architecture Owner ratification. | A dedicated 1.2.17 envelope validator and validation report exist. | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
+| Unified 1.2.17 is the DECIDED Phase 1 protocol baseline; canonical current version remains NOT DECLARED; 1.2.17 I-branch and version-release implementation obligations remain tracked on the implementation side. | A dedicated 1.2.17 envelope validator and validation report exist. | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
 | Canonical current unified schema remains NOT DECLARED. | Implementation evidence establishes validation capability, not canonical-current authority. | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidatedMessage |
 | CSubmitOutcome conformance boundary requires independent verification. | No corresponding implementation symbol is established by the supplied evidence. | PARTIAL | NOT VERIFIED |
 | RecoveryJoin 1.0.2 conformance boundary requires independent verification. | No corresponding implementation symbol is established by the supplied evidence. | PARTIAL | NOT VERIFIED |
