@@ -88,11 +88,18 @@ detached worktree of `c7779b2a82`:
 `python -X utf8 scripts/ci/claim_work_item.py --help`: exits 0 and prints the
 unchanged CLI (no argument was added or removed).
 
-Real claim against this pull request:
+Real claim against this pull request (#2366):
 
 ```
-REAL_CLAIM_OUTPUT
+$env:GITHUB_TOKEN=(Get-Content D:\code\_aimb\.ghtok -Raw).Trim()
+python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-804 --pull-request 2366 --source-branch fix/2026-12-02-claim-local-blob-fallback --repository oahcom/AiMemoryBrainArchitecture
+CLAIMED AID-2026-804; A authority; B projection updated
 ```
+
+No `IncompleteRead`, no `RemoteDisconnected`, no 403. `api.call` counted on the same
+base (`e8ab01deac9ae0ffeb7abd8ddfc6799aa0872042`): 353 manifests + `INDEX.md` = 354
+blob reads before this change, **0** blob GETs after it; 5 HTTP calls for the whole
+preflight (`resolve_base_commit` plus the two tree reads).
 
 ## Known uncovered items
 

@@ -52,10 +52,10 @@ evidence:
     merge_base_with_main: "c7779b2a82e94862b0144b18fae1161ddb02fe95"
   claim:
     ref: "refs/heads/aid-claims/AID-2026-804"
-    record_commit: PENDING_AT_APPLY
+    record_commit: 4d0153cf96d6eb751638191d06ac827d649629fc
     record_commit_subject: "claim(AID-2026-804): create-only claim record"
-    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-804 --pull-request <PR_NUMBER> --source-branch fix/2026-12-02-claim-local-blob-fallback --repository oahcom/AiMemoryBrainArchitecture"
-    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-804 --pull-request 2366 --source-branch fix/2026-12-02-claim-local-blob-fallback --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "CLAIMED via the A authority and projected to the B ledger; the record binds pull request 2366."
 documentation:
   - path: "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
     relationship: evidence
