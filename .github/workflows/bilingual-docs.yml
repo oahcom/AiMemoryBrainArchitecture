@@ -78,12 +78,72 @@ jobs:
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
+      # Resolve the actual PR context before the body gate. The helper supports
+      # pull_request and merge_group; push must skip it because it is unsupported.
       - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: python3 scripts/ci/pr_context.py --github-env
+
+      # A main push has no PR context. Bind the push's actual before/after
+      # commits and use the squash commit message as the merged PR body.
+      # Validate both commits before exporting the checker inputs. Never
+      # silently fall back when the push base is missing or unavailable.
+      - name: Resolve push documentation context
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_HEAD_SHA: ${{ github.sha }}
+          EVENT_HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -eu
+
+          if [[ ! "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::INCOMPLETE: push.before unavailable or invalid"
+            exit 2
+          fi
+
+          if [[ ! "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::INCOMPLETE: push head SHA unavailable or invalid"
+            exit 2
+          fi
+
+          if ! git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null; then
+            echo "::error::INCOMPLETE: push base commit is unavailable: $EVENT_BEFORE"
+            exit 2
+          fi
+
+          if ! git cat-file -e "${EVENT_HEAD_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::INCOMPLETE: push head commit is unavailable: $EVENT_HEAD_SHA"
+            exit 2
+          fi
+
+          python3 - <<'PY'
+          import os
+          import sys
+          import uuid
+
+          base = os.environ["EVENT_BEFORE"]
+          head = os.environ["EVENT_HEAD_SHA"]
+          message = os.environ.get("EVENT_HEAD_MESSAGE", "")
+
+          delimiter = "GOV_DOC_001_" + uuid.uuid4().hex
+          if delimiter in message:
+              print("::error::INCOMPLETE: unsafe push commit message delimiter")
+              sys.exit(2)
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"BASE_SHA={base}\n")
+              env.write(f"HEAD_SHA={head}\n")
+              env.write(f"PR_BODY<<{delimiter}\n")
+              env.write(message)
+              env.write("\n")
+              env.write(f"{delimiter}\n")
+          PY
 
       - name: Capture GOV-DOC-001 input identity
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
