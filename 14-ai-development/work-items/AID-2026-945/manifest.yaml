@@ -1,0 +1,104 @@
+work_item_id: AID-2026-945
+title: "fix(ci): fetch live PR body on pull_request events and subscribe repository-hygiene to edited (#1878)"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  Eliminates stale event-payload PR body evaluation on rerun-failed-jobs and
+  concurrent PR body edits by fetching the live PR body via --live-pr in
+  pr_context.py and subscribing repository-hygiene.yml to edited events.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: "6b0fd17d-1ab4-83ec-a0f0-b36563ba5f2a"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "137dc8ea0cc489c053c4117ca1e14eb1bb2ec0f7"
+working_branch: fix/audit-1878
+tracking_issue: 1878
+
+prompt_file: "14-ai-development/work-items/AID-2026-945/prompt-v1.md"
+prompt_sha256: "5c7a1e0dbd0b711385d740b6cc6d850f30e5ab5c3f69a9f1ec25fd950316986b"
+prompt_file_blob_sha: "43e3c7b0ba124c6940fd59346553dff959728c6b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Resolve Issue #1878 so required-context workflows evaluate the live PR body
+    via GitHub API and re-trigger on PR body edits.
+  in_scope:
+    - Subscribe repository-hygiene.yml pull_request trigger to edited events and pass --live-pr.
+    - Pass --live-pr in bilingual-docs.yml.
+    - Implement _fetch_pull_request and --live-pr in scripts/ci/pr_context.py.
+    - Add live-pr and fail-closed API error unit tests in scripts/ci/test_pr_context.py.
+  out_of_scope:
+    - Unrelated workflows or Rust crates.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      python3 scripts/ci/test_pr_context.py -v passed 9/9 tests and workflow
+      YAML files validated cleanly.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      Independent ChatGPT session 6b0fd9a0-9fbc-83ec-998a-102050317a43 (acct8)
+      reviewed cgj_4aeb7318-4169-4224-a3b5-5a74a940f429.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-945/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-945/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-945/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [1878]
+    implementing_ai_session: "6b0fd17d-1ab4-83ec-a0f0-b36563ba5f2a"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-945/prompt-v1.md"
+    executed_prompt_sha256: "5c7a1e0dbd0b711385d740b6cc6d850f30e5ab5c3f69a9f1ec25fd950316986b"
+    executed_prompt_bytes: 853
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-945/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added --live-pr live GitHub API PR body resolution in pr_context.py, wired
+    it into repository-hygiene.yml and bilingual-docs.yml, and subscribed
+    repository-hygiene.yml to edited events.
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/bilingual-docs.yml"
+    - "scripts/ci/pr_context.py"
+    - "scripts/ci/test_pr_context.py"
+  tests:
+    - "python3 scripts/ci/test_pr_context.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

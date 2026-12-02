@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import hashlib
+import http.client
 import io
 import os
 import subprocess
@@ -1427,6 +1428,44 @@ class HistoricalClaimTests(unittest.TestCase):
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn("pull request #41 still holds it", output)
 
+    def test_modifying_existing_manifest_without_index_edit_checks_open_claim(self):
+        self.fixture.write(
+            f"{self.ITEM}/{self.AID}/manifest.yaml",
+            manifest(self.AID),
+        )
+        self.fixture.write(f"{self.ITEM}/INDEX.md", self.row())
+        self.base = self.fixture.commit("base owns the id")
+        self.fixture.claim(
+            self.AID,
+            record_for(
+                self.AID,
+                claim={"pull_request_number": 41},
+            ),
+        )
+
+        self.fixture.write(
+            f"{self.ITEM}/{self.AID}/manifest.yaml",
+            manifest(self.AID) + "note: updated\n",
+        )
+        head = self.fixture.commit("modify existing manifest without INDEX edit")
+
+        code, output = self.check(
+            head,
+            pull_request=42,
+            pr_states={41: "OPEN"},
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("CLAIM_TREE_MISMATCH", output)
+        self.assertIn("pull request #41 still holds it", output)
+
+        code, output = self.check(
+            head,
+            pull_request=42,
+            pr_states={41: "MERGED"},
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("HISTORICAL_CLAIM 1", output)
+
     def test_this_pull_request_cannot_reclaim_a_base_owned_id(self):
         head = self.base_owns_the_id({"pull_request_number": 42})
         code, output = self.check(head, pull_request=42, pr_states={42: "OPEN"})
@@ -1484,10 +1523,12 @@ class BindingTransferTests(unittest.TestCase):
     def tearDown(self):
         self.fixture.close()
 
-    def make_event(self, event_id: str, related_pr: int) -> dict:
+    def make_event(
+        self, event_id: str, related_pr: int, event_type: str = "PR_BOUND"
+    ) -> dict:
         return {
             "schema_version": 1,
-            "event_type": "PR_BOUND",
+            "event_type": event_type,
             "event_id": event_id,
             "work_item_id": self.AID,
             "actor": "oahcom",
@@ -1611,6 +1652,295 @@ class BindingTransferTests(unittest.TestCase):
 
         self.assertEqual(code, 1, output)
         self.assertIn("violates the event contract", output)
+
+    def test_claim_released_on_closed_unmerged_pr_allows_unrelated_pr(self):
+        head = self.head(self.OLD)
+        event = self.make_event(
+            "20261201T080000Z-444444444444",
+            self.OLD,
+            event_type="CLAIM_RELEASED",
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(
+            head, self.NEW, pr_states={self.OLD: "CLOSED"}
+        )
+
+        self.assertEqual(code, 0, output)
+
+    def test_claim_released_on_open_or_merged_pr_fails_closed(self):
+        head = self.head(self.OLD)
+        event = self.make_event(
+            "20261201T080000Z-555555555555",
+            self.OLD,
+            event_type="CLAIM_RELEASED",
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        for state in ("OPEN", "MERGED"):
+            with self.subTest(state=state):
+                code, output = self.check(
+                    head, self.NEW, pr_states={self.OLD: state}
+                )
+                self.assertEqual(code, 1, output)
+                self.assertIn("CLAIM_RELEASED", output)
+
+    def test_pr_bound_after_claim_released_still_binds_new_pr(self):
+        head = self.head(self.OLD)
+        released = self.make_event(
+            "20261201T080000Z-666666666666",
+            self.OLD,
+            event_type="CLAIM_RELEASED",
+        )
+        self.fixture.write_event(
+            self.AID, released["event_id"], released
+        )
+        bound = self.make_event(
+            "20261201T080000Z-777777777777", self.NEW
+        )
+        self.fixture.write_event(self.AID, bound["event_id"], bound)
+
+        code, output = self.check(
+            head, self.NEW, pr_states={self.OLD: "CLOSED"}
+        )
+
+        self.assertEqual(code, 0, output)
+
+
+class TreeFallbackTests(unittest.TestCase):
+    """The REST tree read truncates at ~1MB in practice; local git finishes it.
+
+    Live failure (2026-12-02): ``GET /git/trees/{sha}?recursive=1`` raised
+    ``http.client.IncompleteRead: IncompleteRead(981463 bytes read, 28940 more
+    expected)`` 6/6 times with quota to spare. A truncated listing must never
+    become a partial tree, so the read falls back to the local object database.
+    """
+
+    manifest_path = "14-ai-development/work-items/AID-2026-833/manifest.yaml"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.fixture.write(self.manifest_path, "work_item_id: AID-2026-833\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def entries(self, api):
+        return claim_tool.base_tree_entries(
+            api, self.base, repo_root=self.fixture.path
+        )
+
+    def test_unreadable_rest_tree_falls_back_to_a_complete_local_tree(self):
+        class UnreadableCommitApi(FakeApi):
+            def call(self, method, path, body=None):
+                if "/git/commits/" in path:
+                    return 502, {"message": "Bad Gateway"}
+                return super().call(method, path, body)
+
+        for api in (
+            FakeApi({"refs/heads/main": "base"}, truncated=True),
+            UnreadableCommitApi({"refs/heads/main": "base"}),
+        ):
+            with self.subTest(api=type(api).__name__):
+                entries = self.entries(api)
+                self.assertEqual(
+                    sorted(entries), sorted(["README.md", self.manifest_path])
+                )
+                self.assertEqual(
+                    entries[self.manifest_path],
+                    self.fixture.git(
+                        "rev-parse", f"{self.base}:{self.manifest_path}"
+                    ),
+                )
+
+    def test_a_body_that_stops_mid_read_is_an_error_not_a_tree(self):
+        class TruncatedResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                raise http.client.IncompleteRead(b"x" * 100, 28940)
+
+        original = claim_tool.urllib.request.urlopen
+        claim_tool.urllib.request.urlopen = lambda *a, **k: TruncatedResponse()
+        try:
+            with self.assertRaises(claim_tool.ApiError) as caught:
+                claim_tool.GitHub("https://api.invalid", "o/r", "t").call(
+                    "GET", "/repos/o/r/git/trees/tree-base?recursive=1"
+                )
+        finally:
+            claim_tool.urllib.request.urlopen = original
+
+        self.assertIn("IncompleteRead", str(caught.exception))
+
+    def test_missing_local_object_fails_instead_of_returning_an_empty_tree(self):
+        absent = "0" * 40
+        api = FakeApi({"refs/heads/main": "base"}, truncated=True)
+
+        with self.assertRaises(claim_tool.ApiError) as caught:
+            claim_tool.base_tree_entries(api, absent, repo_root=self.fixture.path)
+
+        self.assertIn("not present in the local repository", str(caught.exception))
+
+    def test_blob_content_is_never_accepted_as_a_partial_body(self):
+        class UnencodedBlobApi:
+            def repo_path(self, suffix):
+                return "/repos/o/r" + suffix
+
+            def call(self, method, path, body=None):
+                if path.endswith("/deadbeef"):
+                    return 200, {
+                        "sha": "deadbeef",
+                        "encoding": "none",
+                        "content": "",
+                    }
+                return 200, {
+                    "sha": "cafe",
+                    "encoding": "base64",
+                    "content": "@@@@",
+                }
+
+        with self.assertRaises(claim_tool.ApiError):
+            claim_tool._blob_text(UnencodedBlobApi(), "deadbeef")
+        with self.assertRaises(claim_tool.ApiError):
+            claim_tool._blob_text(UnencodedBlobApi(), "cafe")
+
+
+class CountingApi(FakeApi):
+    """FakeApi that records how many HTTP calls actually reached it."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.calls = 0
+
+    def call(self, method, path, body=None):
+        self.calls += 1
+        return super().call(method, path, body)
+
+
+class LocalBlobTests(unittest.TestCase):
+    """Blob reads come from the local object database; REST is the fallback.
+
+    Live failure (2026-12-02): a claim reads every matching manifest plus
+    INDEX.md at the base commit, ~350-400 blobs per claim, 8 at a time. Those
+    reads raised ``http.client.IncompleteRead(510885 bytes read, 5297 more
+    expected)`` and ``RemoteDisconnected``, and burned the 5000/hour REST core.
+    Git blobs are content-addressed, so the local object is the same bytes.
+    """
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-833/manifest.yaml",
+            "work_item_id: AID-2026-833\n",
+        )
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def blob_sha(self, relative: str) -> str:
+        return self.fixture.git("rev-parse", f"{self.base}:{relative}")
+
+    def test_present_local_blob_is_read_without_any_http_call(self):
+        sha = self.blob_sha("README.md")
+        api = CountingApi({"refs/heads/main": self.base})
+
+        text = claim_tool._blob_text(api, sha, repo_root=self.fixture.path)
+
+        self.assertEqual(text, "base\n")
+        self.assertEqual(
+            text, self.fixture.git("cat-file", "blob", sha) + "\n"
+        )
+        self.assertEqual(api.calls, 0)
+
+    def test_absent_local_blob_falls_back_to_the_remote_exactly_once(self):
+        api = CountingApi({"refs/heads/main": self.base})
+        text = "remote only\n"
+        sha = api._blob_sha(text)
+
+        self.assertEqual(
+            claim_tool._blob_text(api, sha, repo_root=self.fixture.path), text
+        )
+        self.assertEqual(api.calls, 1)
+
+    def test_remote_blob_must_still_be_base64(self):
+        class UnencodedBlobApi:
+            def repo_path(self, suffix):
+                return "/repos/o/r" + suffix
+
+            def call(self, method, path, body=None):
+                return 200, {"sha": "cafe", "encoding": "none", "content": ""}
+
+        with self.assertRaises(claim_tool.ApiError) as caught:
+            claim_tool._blob_text(
+                UnencodedBlobApi(), "c" * 40, repo_root=self.fixture.path
+            )
+
+        self.assertIn("base64", str(caught.exception))
+
+    def test_non_ascii_local_blob_decodes_as_utf8(self):
+        text = "标题：本地对象 🚀\n第二行：中文\n"
+        self.fixture.write("notes/zh.md", text)
+        base = self.fixture.commit("zh")
+        sha = self.fixture.git("rev-parse", f"{base}:notes/zh.md")
+        api = CountingApi({"refs/heads/main": base})
+
+        self.assertEqual(
+            claim_tool._blob_text(api, sha, repo_root=self.fixture.path), text
+        )
+        self.assertEqual(api.calls, 0)
+
+    def test_occupancy_verdict_survives_with_zero_http_blob_reads(self):
+        self.fixture.write(
+            "14-ai-development/work-items/AID-2026-834/manifest.yaml",
+            "work_item_id: AID-2026-899\n",
+        )
+        self.fixture.write(
+            "14-ai-development/work-items/INDEX.md",
+            "# Index\n\n- [AID-2026-898](AID-2026-898/manifest.yaml)\n",
+        )
+        base = self.fixture.commit("occupancy fixtures")
+
+        class OfflineApi:
+            """Every REST read fails; only the local object database answers."""
+
+            def __init__(self):
+                self.calls = 0
+
+            def repo_path(self, suffix):
+                return "/repos/o/r" + suffix
+
+            def call(self, method, path, body=None):
+                self.calls += 1
+                raise claim_tool.ApiError("offline")
+
+        cases = {
+            "AID-2026-833": "canonical manifest",
+            "AID-2026-899": "declared by",
+            "AID-2026-898": "registered in",
+        }
+        for work_item_id, reason in cases.items():
+            with self.subTest(work_item_id=work_item_id):
+                api = OfflineApi()
+                with self.assertRaises(claim_tool.IdAlreadyPresentInTree) as caught:
+                    claim_tool.check_id_absent_from_tree(
+                        api,
+                        base_sha=base,
+                        work_item_id=work_item_id,
+                        repo_root=self.fixture.path,
+                    )
+                self.assertIn(reason, str(caught.exception))
+                # Only the tree listing tried REST; every blob was local.
+                self.assertEqual(api.calls, 1)
 
 
 class WorkflowTests(unittest.TestCase):

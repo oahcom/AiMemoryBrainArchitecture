@@ -13,13 +13,13 @@ document_metadata:
         value: "6f37bda295b319308ad48e2b44eb998c13233fa788f876e648304dd205b165ed"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 6cbd73f33293041bf50d61995a4617f7064885f9. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "System architecture overview guide"
@@ -197,3 +197,99 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 5. What is the minimum safe and useful local model-assisted compilation pipeline on 12–16 GB VRAM?
 6. Which storage/index candidates win under representative mixed retrieval workloads?
 7. What are the retention and physical-erasure guarantees for derived memories, caches, and backups?
+
+## 13. Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `01-system-architecture/` | Architecture source documents exist; this does not establish implementation conformance. | ASSET PRESENT |
+| `02-domain-model/` | Domain specifications provide the intended memory and lifecycle model. | DOCUMENTED |
+| `03-memory-brain/` | Canonical source index and reading companions exist. | ASSET PRESENT |
+| `crates/` | Repository implementation requires component-level and commit-pinned verification. | UNKNOWN |
+
+## 14. Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| A-DEV-01 | Architecture responsibilities must map to actual implementation ownership and observable evidence. | Existing architecture documents establish intended boundaries; a complete implementation crosswalk is not established. | NOT ESTABLISHED |
+| A-DEV-02 | Quantitative architecture targets must be supported by representative workloads and hardware baselines. | The existing specification explicitly leaves quantitative targets OPEN. | OPEN BY DESIGN |
+
+## 15. Unimplemented and Unverified Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| A-OPEN-01 | End-to-end mapping from architecture components to implementation artifacts. | Identify exact source paths, symbols, tests and commit-pinned evidence for every component. |
+| A-OPEN-02 | Cross-component consistency and runtime guarantees. | Obtain independently reviewed integration evidence covering event log, canonical store, indexes and dependent services. |
+| A-OPEN-03 | Quantitative performance and hardware targets. | Define representative workloads, hardware baselines, measurement procedures and Owner acceptance. |
+| A-OPEN-04 | Retention, derived-memory deletion and physical-erasure guarantees. | Obtain evidence from responsible subsystem Owners and Security Governance. |
+
+## 16. Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Overall architecture and cross-component boundaries | A — Architecture | NEEDS-HUMAN |
+| Domain model and canonical memory semantics | B — Domain Model | NEEDS-HUMAN |
+| Agent integration | C — Agent Integration | NEEDS-HUMAN |
+| Memory Brain and lifecycle | D — Memory Brain | NEEDS-HUMAN |
+| Compilation pipeline | E — Compiler | NEEDS-HUMAN |
+| Context construction and sufficiency | G — Context | NEEDS-HUMAN |
+| BMCP protocol integration | H — BMCP | NEEDS-HUMAN |
+| Security and governance boundaries | I — Security Governance | NEEDS-HUMAN |
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Canonical memory identity, entities, relations, evidence and temporal semantics | memory-domain | memory-domain src/lib.rs: Memory | IMPLEMENTED |
+| Event ingress, compilation stages, provenance and publication admission | memory-compiler | memory-compiler src/lib.rs: accepted_event_from | IMPLEMENTED |
+| Durable event acceptance and processing state | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| Canonical memory persistence and commit lifecycle | memory-store, memory-storage, memory-storage-sqlite | memory-store src/lib.rs: MemoryStore | PARTIAL |
+| Event persistence, payload recovery and authoritative Forget fences | memory-event-store-sqlite | memory-event-store-sqlite src/lib.rs: SqliteEventStore | PARTIAL |
+| Scoped, versioned context, budgets and sufficiency reporting | memory-context | memory-context src/lib.rs: ContextSnapshot | IMPLEMENTED |
+| Context package assembly, isolation and Adapter application | agent-integration | agent-integration src/lib.rs: RequestAssembler | IMPLEMENTED |
+| BMCP protocol validation, dispatch and unified 1.2.17 envelope | bmcp-protocol, bmcp-server | bmcp-protocol src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | IMPLEMENTED |
+| Authorization, scope and permission decisions | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| CLI integration and end-to-end vertical-slice execution | brain-cli | brain-cli src/main.rs | IMPLEMENTED |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| Canonical memory owns identity, lifecycle, epistemic and temporal qualification | Domain types, claim identity classification, revision registry and provenance graph are present | NONE | crates/memory-domain/tests/phase2_acceptance.rs |
+| Ingestion acknowledgement is separate from synchronous semantic consolidation | Accepted events and staged compiler execution are represented; end-to-end timing guarantees are not established | PARTIAL | crates/memory-compiler/tests/authorization_authority.rs |
+| Canonical memory is durable and authoritative | Store facade and SQLite storage implementations exist; complete storage conformance is not established | PARTIAL | crates/memory-store/tests/sqlite_integration.rs |
+| Forget operations reconcile canonical data, derived data and authoritative fences | Event-store SQLite fences and context exclusion tests exist; global completion evidence across every execution Owner is not established | PARTIAL | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
+| Brain owns activation policy and Adapters translate Agent-native telemetry | Context delivery and Adapter assembly are implemented; activation-policy completeness is not demonstrated | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
+| Context changes apply at the next inference boundary without overwriting protected regions | Managed-region isolation and write validation exist; complete external Agent inference-boundary behavior is not established | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Post-Forget delivery revocation in agent-integration | Delivery revocation after Forget is an explicit first-crates-PR requirement; completion is not established by the supplied evidence | CRATES/C | MO-1 |
+| CORE_CODE(crates) coverage threshold of at least 60% | No coverage measurement or qualifying result is supplied | Architecture Owner | MO-2 |
+| Pillar B E2E-VS-01 vertical slice | A dedicated test exists, but complete milestone acceptance is not established | CRATES/B | MO-3 |
+| BMCP 1.2.17 final schema, crate and conformance | Unified envelope validation and conformance tests exist; final milestone acceptance is not established | CRATES/BMCP | MO-4 |
+| Four-section implementation documentation across ten entry documents | Completion across all ten documents is not evidenced | ARCH_DOC | MO-5 |
+| Governance reduction to at most one META_GOV PR | No PR-count or governance-reduction evidence is supplied | META_GOV | MO-6 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Overall architecture decisions and cross-pillar consistency | Architecture Owner | 01-system-architecture/responsibility-matrix.md |
+| Canonical memory domain, identity and lifecycle | CRATES/B | 01-system-architecture/responsibility-matrix.md |
+| Canonical memory authority, versions and Forget Fence | D | 01-system-architecture/responsibility-matrix.md |
+| Context package assembly and Adapter application | CRATES/C | 01-system-architecture/responsibility-matrix.md |
+| Memory compiler, ingestion and publication lifecycle | CRATES/E | 01-system-architecture/responsibility-matrix.md |
+| Memory runtime retrieval and activation | CRATES/F | 01-system-architecture/responsibility-matrix.md |
+| Context management, delivery and budget | CRATES/G | 01-system-architecture/responsibility-matrix.md |
+| BMCP protocol schema, envelope validation and conformance | H Owner | 08-bmcp-protocol/protocol-index.md |
+| Security, authorization and governance | META_GOV | 01-system-architecture/responsibility-matrix.md |
+| CLI integration and vertical-slice verification | CRATES/CLI | e2e_vs_01_vertical_slice.rs |
+| Documentation synchronization and entry-document completeness | ARCH_DOC | 01-system-architecture/system-overview.md |
+| Governance metadata and PR reduction | META_GOV | 01-system-architecture/responsibility-matrix.md |

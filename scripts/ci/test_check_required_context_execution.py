@@ -700,7 +700,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         self.assertEqual(kwargs["require_test_merge"], True)
         self.assertEqual(evaluated_prs, [1469])
 
-    def test_cli_all_open_reports_every_pull_request_without_failing(self):
+    def test_cli_all_open_exits_with_worst_verdict(self):
         # The repository-wide audit reports per-pull-request verdicts; it does
         # not turn one unhealthy pull request into a repository failure. Only
         # unavailable global evidence (the listing itself) exits non-zero.
@@ -732,7 +732,7 @@ class RequiredContextExecutionTests(unittest.TestCase):
         ):
             exit_code = checker.main(["--all-open", "--json"])
 
-        self.assertEqual(exit_code, 0)
+        self.assertEqual(exit_code, 2)
         list_open.assert_called_once_with(
             repo=checker.DEFAULT_REPO,
             token="test-token",
@@ -820,6 +820,129 @@ class ApiTransportRetryTests(unittest.TestCase):
         self.assertIn(
             f"attempts={checker.API_TRANSPORT_ATTEMPTS}", message
         )
+
+
+class AllOpenAggregationTests(unittest.TestCase):
+    def run_all_open(self, verdicts):
+        def evaluate_pr(pr, **kwargs):
+            return checker._result(
+                verdicts[pr],
+                head_sha=(str(pr) * 40)[:40],
+                mergeable_state="clean",
+            )
+
+        with (
+            patch.dict(os.environ, {"GH_TOKEN": "test-token"}),
+            patch.object(
+                checker,
+                "open_pull_requests",
+                return_value=list(verdicts),
+            ),
+            patch.object(
+                checker,
+                "evaluate_pr",
+                side_effect=evaluate_pr,
+            ),
+        ):
+            return checker.main(["--all-open", "--json"])
+
+    def test_all_executed_returns_zero(self):
+        self.assertEqual(
+            self.run_all_open({10: "EXECUTED", 11: "EXECUTED"}),
+            0,
+        )
+
+    def test_executed_and_absent_returns_one(self):
+        self.assertEqual(
+            self.run_all_open({10: "EXECUTED", 11: "ABSENT"}),
+            1,
+        )
+
+    def test_executed_absent_and_incomplete_returns_two(self):
+        self.assertEqual(
+            self.run_all_open(
+                {
+                    10: "EXECUTED",
+                    11: "ABSENT",
+                    12: "INCOMPLETE",
+                }
+            ),
+            2,
+        )
+
+    def test_require_app_id_loads_config_and_passes_it_to_evaluate_pr(self):
+        with (
+            patch.dict(os.environ, {"GH_TOKEN": "test-token"}),
+            patch.object(
+                checker,
+                "evaluate_pr",
+                return_value=checker._result(
+                    "EXECUTED",
+                    head_sha="a" * 40,
+                    mergeable_state="clean",
+                ),
+            ) as evaluate,
+        ):
+            exit_code = checker.main(
+                ["--pr", "10", "--require-app-id", "--json"]
+            )
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(
+            evaluate.call_args.kwargs["expected_app_id"],
+            15368,
+        )
+
+    def test_require_app_id_fails_when_config_has_no_expected_app_id(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            config_path = checker.Path(directory) / "config.json"
+            config_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1",
+                        "inventories": [
+                            {
+                                "effective_until": None,
+                                "contexts": [],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with (
+                patch.object(
+                    checker,
+                    "REQUIRED_CONTEXTS_CONFIG_PATH",
+                    config_path,
+                ),
+                patch.object(checker, "evaluate_pr") as evaluate,
+            ):
+                exit_code = checker.main(
+                    ["--pr", "10", "--require-app-id", "--json"]
+                )
+
+        self.assertEqual(exit_code, 2)
+        evaluate.assert_not_called()
+
+    def test_require_app_id_fails_when_cli_value_contradicts_config(self):
+        with patch.object(checker, "evaluate_pr") as evaluate:
+            exit_code = checker.main(
+                [
+                    "--pr",
+                    "10",
+                    "--require-app-id",
+                    "--expected-app-id",
+                    "99999",
+                    "--json",
+                ]
+            )
+
+        self.assertEqual(exit_code, 2)
+        evaluate.assert_not_called()
 
 
 if __name__ == "__main__":

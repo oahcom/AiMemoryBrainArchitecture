@@ -320,6 +320,49 @@ class LegacyCompatibilityTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Manifest schema v2:", result.stdout)
 
+    def test_manifest_absent_from_baseline_tree_is_noncompliance_not_regression(self):
+        """A new manifest cannot regress a baseline it never appeared in."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            init_repo(root)
+            (root / "evidence.md").write_text("evidence\n", encoding="utf-8")
+            (root / "session-evidence.md").write_text("session\n", encoding="utf-8")
+            baseline_sha = commit_all(root, "baseline without any manifest")
+            manifest_path = (
+                root / "14-ai-development/work-items/AID-TEST/manifest.yaml"
+            )
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            manifest_path.write_text(
+                REQUIRED.replace(
+                    "relationship: evidence", "relationship: invalid"
+                ),
+                encoding="utf-8",
+            )
+            commit_all(root, "add noncompliant manifest")
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(
+                json.dumps(
+                    {"baseline_tree": baseline_sha, "cohort_tree": baseline_sha}
+                ),
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [
+                    sys.executable, str(CHECKER), "--root", str(root),
+                    "--tree", "HEAD", "--baseline", str(baseline_path),
+                ],
+                cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                errors="strict", check=False,
+            )
+            lines = result.stdout.splitlines()
+            self.assertIn(
+                "new_manifest_noncompliance: 1 across 1 manifests "
+                "(1 not present in baseline tree)",
+                lines,
+            )
+            self.assertIn("regressions: 0", lines)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
     def test_batch_report_remains_available_for_83_manifest_cohort(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

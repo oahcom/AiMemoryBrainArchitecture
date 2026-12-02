@@ -24,6 +24,7 @@ GATE = HERE / "check_claim_authority_drift.py"
 
 LEDGER_PATH = "ledger/work-item-claims.yaml"
 RECORDS_DIR = "records"
+ATTESTATIONS_DIR = "attestations"
 
 RESULTS: list[tuple[str, bool, str]] = []
 
@@ -171,6 +172,7 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
         git(self.repo, self.env, "config", "commit.gpgsign", "false")
 
         (self.repo / RECORDS_DIR).mkdir()
+        (self.repo / ATTESTATIONS_DIR).mkdir()
         (self.repo / "ledger").mkdir()
         (self.repo / "baseline.txt").write_text("", encoding="utf-8")
         (self.repo / LEDGER_PATH).write_text(
@@ -247,6 +249,42 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             commit,
         )
 
+    def add_quarantine(
+        self,
+        work_item_id: str,
+        *,
+        authorization_established: str = "false",
+        original_tip_sha: str | None = None,
+    ) -> None:
+        parent = git(self.repo, self.env, "rev-parse", "HEAD")
+        original_tip_sha = original_tip_sha or parent
+        path = self.repo / ATTESTATIONS_DIR / f"{work_item_id}.yaml"
+        path.write_text(
+            "\n".join(
+                [
+                    "schema_version: 1",
+                    f"work_item_id: {work_item_id}",
+                    "status: QUARANTINED",
+                    f"authorization_established: {authorization_established}",
+                    "approved_issue: oahcom/AiMemoryBrainArchitecture#2204",
+                    "attestation:",
+                    f"  original_tip_sha: {original_tip_sha}",
+                    "  reason: HISTORICAL_RECORD_MISSING",
+                    '  quarantined_at: "2026-12-02T08:00:00Z"',
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        commit = self.commit(f"quarantine {work_item_id}")
+        git(
+            self.repo,
+            self.env,
+            "update-ref",
+            f"refs/heads/aid-claims/{work_item_id}",
+            commit,
+        )
+
     def baseline(self, *entries: str) -> None:
         (self.repo / "baseline.txt").write_text(
             "\n".join(entries) + "\n", encoding="utf-8"
@@ -264,6 +302,8 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             LEDGER_PATH,
             "--records-dir",
             RECORDS_DIR,
+            "--attestations-dir",
+            ATTESTATIONS_DIR,
             "--baseline",
             "baseline.txt",
             "--now",
@@ -304,6 +344,55 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             f"{name}\n{output}",
         )
         self.assertIn(expected_text, output, name)
+
+    def test_00_valid_quarantine_is_excluded_from_authority(self) -> None:
+        item = "AID-2026-030"
+        self.add_quarantine(item)
+
+        code, output = self.run_gate("--format", "schema")
+        self.assertEqual(code, 0, output)
+        self.assertIn("CLAIM-AUTHORITY-DRIFT: PASS", output)
+        self.assertNotIn(f"A_ONLY {item}", output)
+        self.assertNotIn(f"STATUS_MISMATCH {item}", output)
+
+        schema_lines = [
+            line
+            for line in output.splitlines()
+            if line.startswith("{") and '"verdict"' in line
+        ]
+        self.assertEqual(len(schema_lines), 1, output)
+        schema = json.loads(schema_lines[0])
+        self.assertEqual(schema["a_count"], 0)
+        self.assertEqual(schema["violations"], [])
+        self.assertEqual(schema["counts_by_kind"], {})
+
+    def test_00_quarantine_string_false_is_rejected(self) -> None:
+        item = "AID-2026-031"
+        self.add_quarantine(item, authorization_established='"false"')
+        self.check_case(
+            "quarantine string false rejected",
+            2,
+            "INCOMPLETE",
+        )
+
+    def test_00_quarantine_parent_mismatch_is_rejected(self) -> None:
+        item = "AID-2026-032"
+        self.add_quarantine(item, original_tip_sha="0" * 40)
+        self.check_case(
+            "quarantine parent mismatch rejected",
+            2,
+            "INCOMPLETE",
+        )
+
+    def test_00_record_and_quarantine_attestation_are_rejected(self) -> None:
+        item = "AID-2026-033"
+        self.add_a(item)
+        self.add_quarantine(item)
+        self.check_case(
+            "record and quarantine both present",
+            2,
+            "must have exactly one of",
+        )
 
     def test_01_matching_authorities_pass(self) -> None:
         item = "AID-2026-001"
@@ -350,6 +439,28 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
         self.add_a(item, pr=1770)
         self.write_ledger([ledger_row(item, pr=1771)])
         self.check_case("PR binding mismatch", 1, "BINDING_MISMATCH AID-2026-007 pr")
+
+    def test_07b_terminal_projection_skips_pr_binding(self) -> None:
+        item = "AID-2026-701"
+        self.add_a(item, pr=1960)
+        self.write_ledger([ledger_row(item, status="ABANDONED", pr=None)])
+        code, output = self.run_gate()
+        self.assertEqual(code, 0, output)
+        self.assertIn(
+            f"PROJECTED_TERMINAL {item} claim=CLAIMED ledger=ABANDONED",
+            output,
+        )
+        self.assertNotIn(f"BINDING_MISMATCH {item} pr", output)
+
+    def test_07c_active_binding_mismatch_still_fails(self) -> None:
+        item = "AID-2026-702"
+        self.add_a(item, pr=1960)
+        self.write_ledger([ledger_row(item, status="CLAIMED", pr=None)])
+        self.check_case(
+            "active PR binding mismatch",
+            1,
+            f"BINDING_MISMATCH {item} pr claim=1960 ledger=null",
+        )
 
     def test_08_work_item_path_mismatch_fails(self) -> None:
         item = "AID-2026-008"

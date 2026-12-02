@@ -11,6 +11,9 @@ pub use claim_revision_registry::*;
 mod canonical_commit;
 pub use canonical_commit::*;
 
+mod domain_value_objects;
+pub use domain_value_objects::*;
+
 mod authorization;
 pub use authorization::*;
 
@@ -2411,3 +2414,6 @@ mod tests {
         assert_eq!(MemoryRef::new(""), Err(DomainError::EmptyId));
     }
 }
+
+pub mod conflict_set;
+pub use conflict_set::*;

@@ -1,0 +1,57 @@
+work_item_id: AID-2026-733
+title: "Make the forget-fence concurrency assertion non-vacuous"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Test-only delta. No production behavior, schema, or validation-semantics change; the pair of concurrency tests now asserts the SQLITE_BUSY refusal cause, the absence of a blocked row, and exactly one sequence advance."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+scope:
+  objective: "Replace the timeout-based 'no message arrived' assertion in both restore-snapshot-lock concurrency tests with a three-leg assertion that names the refusal reason."
+  in_scope: ["Add the unlocked positive control returning seq=1.", "Assert DatabaseBusy for BEGIN IMMEDIATE while the lock is held, plus exactly one durable pre-lock row.", "Assert the queued write takes the next sequence and advances fence_meta.next_seq exactly once."]
+  out_of_scope: ["Production behavior.", "Schema, migration, or validation semantics.", "CI configuration.", "Cargo.lock."]
+  contract: "The refusal is asserted as rusqlite::ErrorCode::DatabaseBusy, never as elapsed time; the blocked writer must leave no row; the allocator must advance exactly once."
+evidence: "14-ai-development/work-items/AID-2026-733/session-evidence.md"
+documentation:
+  - {path: "crates/memory-event-store-sqlite/src/forget_fence.rs", relationship: implementation}
+  - {path: "crates/memory-event-store-sqlite/tests/forget_fence.rs", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-733/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-733/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-733/prompt-v1.md"
+    executed_prompt_sha256: "67ce4d79c92e04a1d0ec6c71dc99702167b4620df39ec6aede1e9f7fdea8a12d"
+    executed_prompt_bytes: 3080
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: "Both concurrency tests now assert the SQLITE_BUSY refusal cause and exactly one durable advance instead of a 150 ms timeout. Deliberate mutation (INSERT/UPDATE commented out) fails with 'only the pre-lock fence may be durable: left 0 right 1'; restored tree is green. origin/main 818b700c93 merged into the branch before the carrier was added."
+  files_changed:
+    - "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    - "crates/memory-event-store-sqlite/tests/forget_fence.rs"
+    - "14-ai-development/work-items/AID-2026-733/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-733/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-733/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests: ["cargo test --test forget_fence: exit 0; 5 passed / 0 failed", "cargo test --lib forget_fence: exit 0; 5 passed / 0 failed", "cargo fmt --all -- --check: exit 0", "cargo clippy --all-targets -- -D warnings: exit 0", "cargo metadata --locked --format-version 1: LOCKED_EXIT=101 — main's existing lock drift (818b700c93 #2132 added a bmcp-server dependency to brain-cli/Cargo.toml without regenerating Cargo.lock); Cargo.lock not edited, regenerated or committed; repair owned by fix/cargo-lock-brain-cli-bmcp-server", "PASS: branch committed and pushed to origin/fix/forget-fence-non-vacuous-assertion", "NOT_RECORDED: no exact-Head CI; no independent review; no Owner acceptance"]
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

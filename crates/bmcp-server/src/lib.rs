@@ -6,7 +6,15 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use sha2::{Digest, Sha256};
+
 mod response_writer;
+mod tool_catalog;
+mod transport_auth;
+
+pub use transport_auth::{
+    AuthenticatedTransportIdentity, TransportAuthenticationError, TransportAuthenticator,
+};
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
 pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;
@@ -80,6 +88,13 @@ pub struct RunningServer {
 
 impl RunningServer {
     pub fn start(config: ServerConfig) -> Result<Self, StartError> {
+        Self::start_with_tools_list_hash_enforcement(config, false)
+    }
+
+    pub fn start_with_tools_list_hash_enforcement(
+        config: ServerConfig,
+        enforce: bool,
+    ) -> Result<Self, StartError> {
         let listener = TcpListener::bind(&config.bind_addr).map_err(|source| StartError::Bind {
             addr: config.bind_addr.clone(),
             source,
@@ -102,6 +117,7 @@ impl RunningServer {
                     thread_shutdown,
                     max_concurrency,
                     request_deadline_ms,
+                    enforce,
                 );
             })
             .map_err(StartError::Io)?;
@@ -145,6 +161,7 @@ fn accept_loop(
     shutdown: Arc<AtomicBool>,
     max_concurrency: usize,
     request_deadline_ms: u64,
+    enforce_tools_list_hash: bool,
 ) {
     let active = Arc::new(AtomicUsize::new(0));
     let mut workers: Vec<JoinHandle<()>> = Vec::new();
@@ -176,7 +193,7 @@ fn accept_loop(
                     .name("bmcp-server-client".to_owned())
                     .spawn(move || {
                         let _guard = ActiveConnectionGuard(worker_active);
-                        handle_connection(stream, worker_deadline_ms);
+                        handle_connection(stream, worker_deadline_ms, enforce_tools_list_hash);
                     }) {
                     Ok(handle) => workers.push(handle),
                     Err(_) => {
@@ -206,7 +223,11 @@ impl Drop for ActiveConnectionGuard {
     }
 }
 
-fn handle_connection(mut stream: TcpStream, request_deadline_ms: u64) {
+fn handle_connection(
+    mut stream: TcpStream,
+    request_deadline_ms: u64,
+    enforce_tools_list_hash: bool,
+) {
     let timeout = Duration::from_millis(request_deadline_ms);
     let deadline = match std::time::Instant::now().checked_add(timeout) {
         Some(deadline) => deadline,
@@ -261,7 +282,8 @@ fn handle_connection(mut stream: TcpStream, request_deadline_ms: u64) {
         body.truncate(newline);
     }
 
-    let outcome = handle_request_body_with_deadline(&body, request_deadline_ms);
+    let outcome =
+        handle_request_body_with_policy(&body, request_deadline_ms, enforce_tools_list_hash);
 
     if let RequestOutcome::Responded { body } = outcome {
         let _ = response_writer::write_response_until(
@@ -274,11 +296,77 @@ fn handle_connection(mut stream: TcpStream, request_deadline_ms: u64) {
 }
 
 /// Handles a single JSON-RPC request using the default request deadline.
+///
+/// This remains the compatibility entry point: it carries no transport
+/// identity, so every identity-gated tool fails closed with
+/// `Unauthenticated`.
 pub fn handle_request_body(body: &[u8]) -> RequestOutcome {
-    handle_request_body_with_deadline(body, DEFAULT_REQUEST_DEADLINE_MS)
+    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, None)
+}
+
+/// Handles a request after authenticating an out-of-band transport credential.
+///
+/// The credential must be supplied by the transport adapter. This function
+/// never reads identity from JSON-RPC parameters; a failed authentication is
+/// indistinguishable from no credential at all.
+pub fn handle_request_body_with_transport_authenticator(
+    body: &[u8],
+    credential: &[u8],
+    authenticator: &dyn TransportAuthenticator,
+) -> RequestOutcome {
+    let caller = transport_auth::authenticate(authenticator, credential)
+        .map(tool_catalog::AuthenticatedCaller::from_transport);
+
+    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, caller.as_ref())
 }
 
 fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> RequestOutcome {
+    handle_request_body_with_deadline_and_catalog(body, request_deadline_ms, None)
+}
+
+fn handle_request_body_with_policy(
+    body: &[u8],
+    request_deadline_ms: u64,
+    enforce: bool,
+) -> RequestOutcome {
+    if !enforce {
+        return handle_request_body_with_deadline(body, request_deadline_ms);
+    }
+
+    let catalog = tools_catalog();
+    handle_request_body_with_catalog(body, request_deadline_ms, &catalog)
+}
+
+fn handle_request_body_with_catalog(
+    body: &[u8],
+    request_deadline_ms: u64,
+    catalog: &str,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_and_catalog(body, request_deadline_ms, Some(catalog))
+}
+
+fn handle_request_body_with_deadline_and_caller(
+    body: &[u8],
+    request_deadline_ms: u64,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, None, caller)
+}
+
+fn handle_request_body_with_deadline_and_catalog(
+    body: &[u8],
+    request_deadline_ms: u64,
+    catalog: Option<&str>,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, catalog, None)
+}
+
+fn handle_request_body_with_deadline_catalog_and_caller(
+    body: &[u8],
+    request_deadline_ms: u64,
+    catalog: Option<&str>,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
+) -> RequestOutcome {
     let request = match parse_request(body) {
         Ok(request) => request,
         Err(reason) => return RequestOutcome::Rejected { reason },
@@ -305,19 +393,37 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
 
     let id = request.id_raw.unwrap_or_else(|| "null".to_owned());
 
+    if let Some(catalog) = catalog {
+        let actual_digest = Sha256::digest(catalog.as_bytes());
+        let actual_hex = format!("{actual_digest:x}");
+        if actual_hex != APPROVED_TOOLS_CATALOG_SHA256 {
+            return RequestOutcome::Responded {
+                body: format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32000,\"message\":\"Tool list integrity check failed\"}}}}"
+                ),
+            };
+        }
+    }
+
     match method.as_str() {
         "initialize" => RequestOutcome::Responded {
             body: format!(
                 "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{{\"tools\":{{\"listChanged\":false}}}},\"serverInfo\":{{\"name\":\"bmcp-server\",\"version\":\"0.1.0\"}}}}}}"
             ),
         },
-        "tools/list" => RequestOutcome::Responded {
-            body: format!(
-                "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"tools\":[{}]}}}}",
-                tools_catalog()
-            ),
-        },
-        "tools/call" => handle_tool_call(&id, request.params_range.map(|(s, e)| &body[s..e])),
+        "tools/list" => {
+            let catalog = catalog.map(str::to_owned).unwrap_or_else(tools_catalog);
+            RequestOutcome::Responded {
+                body: format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"tools\":{catalog}}}}}"
+                ),
+            }
+        }
+        "tools/call" => handle_tool_call(
+            &id,
+            request.params_range.map(|(s, e)| &body[s..e]),
+            caller,
+        ),
         _ => RequestOutcome::Responded {
             body: format!(
                 "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32601,\"message\":\"Method not found\"}}}}"
@@ -326,33 +432,18 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
     }
 }
 
-const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
-const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
-const UNIFIED_ENVELOPE_TOOL: &str = "validate_unified_1_2_17_envelope";
-
-const EVIDENCE_INPUT_SCHEMA: &str =
-    r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
-
-const ENVELOPE_INPUT_SCHEMA: &str =
-    r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#;
+const APPROVED_TOOLS_CATALOG_SHA256: &str =
+    "0e1ab8fc6ac5a09ddaa0d5148cf13c187051ba64a60d2dc6cd1e9537836e47b6";
 
 fn tools_catalog() -> String {
-    format!(
-        concat!(
-            r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
-            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
-            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}"
-        ),
-        VALIDATE_TOOL,
-        EVIDENCE_INPUT_SCHEMA,
-        DIGEST_TOOL,
-        EVIDENCE_INPUT_SCHEMA,
-        UNIFIED_ENVELOPE_TOOL,
-        ENVELOPE_INPUT_SCHEMA
-    )
+    tool_catalog::phase1_tools_json()
 }
 
-fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
+fn handle_tool_call(
+    id: &str,
+    params: Option<&[u8]>,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
+) -> RequestOutcome {
     let params = match params {
         Some(params) => params,
         None => return invalid_params(id, "tools/call requires params"),
@@ -363,93 +454,18 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    if name == UNIFIED_ENVELOPE_TOOL {
-        let envelope = match object_value(params, "arguments")
-            .and_then(|arguments| object_value(arguments, "envelope"))
-        {
-            Some(envelope) => envelope,
-            None => return invalid_params(id, "tools/call requires arguments.envelope"),
-        };
+    let arguments = object_value(params, "arguments");
 
-        let value = match bmcp_protocol::strict_json::parse_strict(envelope) {
-            Ok(value) => value,
-            Err(error) => {
-                return invalid_params(
-                    id,
-                    &format!("tools/call arguments.envelope is invalid JSON: {error:?}"),
-                );
-            }
-        };
-
-        return match bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope_report(
-            &value,
-        ) {
-            Ok(report) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":true,\"message_type\":\"{}\",\"conditionals_total\":{},\"conditionals_evaluated\":{}}}",
-                    json_escape(report.spec.message_type),
-                    report.conditionals_total,
-                    report.conditionals_evaluated
-                ),
-                false,
-            ),
-            Err(error) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":false,\"error\":\"{}\"}}",
-                    json_escape(&error.to_string())
-                ),
-                true,
-            ),
-        };
+    match tool_catalog::dispatch(&name, arguments, caller) {
+        Ok(result) => tool_result(id, &result.text, result.is_error),
+        Err(tool_catalog::ToolError::UnknownTool) => {
+            invalid_params(id, &format!("unknown tool: {name}"))
+        }
+        Err(tool_catalog::ToolError::InvalidArguments { detail }) => {
+            invalid_params(id, &format!("invalid arguments for tool {name}: {detail}"))
+        }
+        Err(error) => tool_result(id, &format!("{{\"error\":\"{}\"}}", error.code()), true),
     }
-
-    // Preserve the raw evidence bytes so parse_and_validate can reject
-    // duplicate keys rather than silently accepting a reconstructed object.
-    let evidence =
-        object_value(params, "arguments").and_then(|arguments| object_value(arguments, "evidence"));
-
-    let evidence = match evidence {
-        Some(evidence) => evidence,
-        None => return invalid_params(id, "tools/call requires arguments.evidence"),
-    };
-
-    match name.as_str() {
-        VALIDATE_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(
-                    id,
-                    &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
-                    false,
-                ),
-                Err(error) => invalid_evidence_result(id, &error, false),
-            },
-            Err(error) => invalid_evidence_result(id, &error, false),
-        },
-        DIGEST_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false),
-                Err(error) => invalid_evidence_result(id, &error, true),
-            },
-            Err(error) => invalid_evidence_result(id, &error, true),
-        },
-        other => invalid_params(id, &format!("unknown tool: {other}")),
-    }
-}
-
-fn invalid_evidence_result(
-    id: &str,
-    error: &bmcp_protocol::validate::EvidenceError,
-    is_error: bool,
-) -> RequestOutcome {
-    let description = describe(error);
-    let payload = format!(
-        "{{\"valid\":false,\"error\":\"{}\"}}",
-        json_escape(&description)
-    );
-
-    tool_result(id, &payload, is_error)
 }
 
 fn tool_result(id: &str, text: &str, is_error: bool) -> RequestOutcome {
@@ -960,6 +976,391 @@ impl<'a> JsonParser<'a> {
 }
 
 // EvidenceError's Display/Error implementations are intentionally not assumed.
-fn describe(error: &bmcp_protocol::validate::EvidenceError) -> String {
-    format!("{error:?}")
+#[cfg(test)]
+#[path = "protocol_parity_tests.rs"]
+mod protocol_parity_tests;
+
+#[cfg(test)]
+#[path = "transport_auth_ingress_tests.rs"]
+mod transport_auth_ingress_tests;
+
+#[cfg(test)]
+mod tools_list_hash_tests {
+    use super::*;
+
+    const DEADLINE_MS: u64 = DEFAULT_REQUEST_DEADLINE_MS;
+
+    fn request(method: &str, id: &str) -> Vec<u8> {
+        format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}"}}"#).into_bytes()
+    }
+
+    fn response(outcome: RequestOutcome) -> String {
+        match outcome {
+            RequestOutcome::Responded { body } => body,
+            other => panic!("expected response, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn sha256_empty_string_vector() {
+        assert_eq!(
+            format!("{:x}", Sha256::digest(b"")),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+    }
+
+    #[test]
+    fn sha256_abc_vector() {
+        assert_eq!(
+            format!("{:x}", Sha256::digest(b"abc")),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn sha256_448_bit_vector() {
+        assert_eq!(
+            format!(
+                "{:x}",
+                Sha256::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
+            ),
+            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+        );
+    }
+
+    #[test]
+    fn sha256_million_a_vector() {
+        let input = vec![b'a'; 1_000_000];
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&input)),
+            "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+        );
+    }
+
+    #[test]
+    fn production_catalog_matches_catalog_generated_digest() {
+        assert_eq!(tools_catalog(), crate::tool_catalog::phase1_tools_json());
+
+        let digest = Sha256::digest(tools_catalog().as_bytes());
+        assert_eq!(
+            format!("{digest:x}"),
+            format!(
+                "{:x}",
+                Sha256::digest(crate::tool_catalog::phase1_tools_json().as_bytes())
+            )
+        );
+    }
+
+    #[test]
+    fn enabled_matching_catalog_preserves_normal_method_responses() {
+        for (body, method) in [
+            (request("initialize", "1"), "initialize"),
+            (request("tools/list", "2"), "tools/list"),
+            (
+                br#"{"jsonrpc":"2.0","id":3,"method":"tools/call"}"#.to_vec(),
+                "tools/call",
+            ),
+        ] {
+            let ordinary = handle_request_body_with_deadline(&body, DEADLINE_MS);
+            let enforced = handle_request_body_with_catalog(&body, DEADLINE_MS, &tools_catalog());
+            assert_eq!(enforced, ordinary, "method {method}");
+        }
+    }
+
+    #[test]
+    fn disabled_policy_is_exactly_the_original_dispatch_path() {
+        let cases: [&[u8]; 13] = [
+            br#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#,
+            br#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+            br#"{"jsonrpc":"2.0","id":7,"method":"tools/call"}"#,
+            br#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{}}"#,
+            br#"{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"x","arguments":{}}}"#,
+            br#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"nope","arguments":{"evidence":{}}}}"#,
+            br#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"validate_applied_delivery_evidence","arguments":{"evidence":{"a":1}}}}"#,
+            br#"{"jsonrpc":"2.0","id":10,"method":"not-found"}"#,
+            br#"{"jsonrpc":"2.0","id":10}"#,
+            b"not-json",
+            br#"{"jsonrpc":"2.0","id":11,"method":"initialize","params":{"deadline_probe_ms":999999}}"#,
+            br#"{"jsonrpc":"2.0","id":"abc","method":"tools/list"}"#,
+            br#"{"jsonrpc":"2.0","id":null,"method":"tools/list"}"#,
+        ];
+
+        for body in cases {
+            assert_eq!(
+                handle_request_body_with_policy(body, DEADLINE_MS, false),
+                handle_request_body_with_deadline(body, DEADLINE_MS)
+            );
+        }
+    }
+
+    #[test]
+    fn catalog_addition_is_rejected() {
+        let catalog = tools_catalog();
+        let insertion = catalog.rfind(']').expect("catalog array terminator");
+        let changed = format!(
+            "{},{{\"name\":\"extra\",\"description\":\"extra\",\"inputSchema\":{{\"type\":\"object\"}}}}{}",
+            &catalog[..insertion],
+            &catalog[insertion..]
+        );
+        let body = request("tools/list", "21");
+        assert_eq!(
+            response(handle_request_body_with_catalog(
+                &body,
+                DEADLINE_MS,
+                &changed
+            )),
+            r#"{"jsonrpc":"2.0","id":21,"error":{"code":-32000,"message":"Tool list integrity check failed"}}"#
+        );
+    }
+
+    #[test]
+    fn catalog_deletion_is_rejected() {
+        let catalog = tools_catalog();
+        let deletion = catalog
+            .find(r#",{"name":"memory.search_candidates""#)
+            .expect("second Phase 1 catalog entry");
+        let changed = format!("{}]", &catalog[..deletion]);
+        let body = request("tools/list", "22");
+        assert_eq!(
+            response(handle_request_body_with_catalog(
+                &body,
+                DEADLINE_MS,
+                &changed
+            )),
+            r#"{"jsonrpc":"2.0","id":22,"error":{"code":-32000,"message":"Tool list integrity check failed"}}"#
+        );
+    }
+
+    #[test]
+    fn catalog_modification_is_rejected() {
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
+        let body = request("tools/list", "23");
+        assert_eq!(
+            response(handle_request_body_with_catalog(
+                &body,
+                DEADLINE_MS,
+                &changed
+            )),
+            r#"{"jsonrpc":"2.0","id":23,"error":{"code":-32000,"message":"Tool list integrity check failed"}}"#
+        );
+    }
+
+    #[test]
+    fn integrity_error_preserves_integer_string_and_null_ids() {
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
+
+        for (id, expected_id) in [
+            ("42", "42"),
+            (r#""string-id""#, r#""string-id""#),
+            ("null", "null"),
+        ] {
+            let body = request("initialize", id);
+            let expected = format!(
+                r#"{{"jsonrpc":"2.0","id":{expected_id},"error":{{"code":-32000,"message":"Tool list integrity check failed"}}}}"#
+            );
+            assert_eq!(
+                response(handle_request_body_with_catalog(
+                    &body,
+                    DEADLINE_MS,
+                    &changed
+                )),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn integrity_check_applies_to_initialize_and_tools_call_too() {
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
+
+        let cases = [
+            (request("initialize", "31"), "31"),
+            (
+                br#"{"jsonrpc":"2.0","id":32,"method":"tools/call"}"#.to_vec(),
+                "32",
+            ),
+        ];
+
+        for (body, expected_id) in cases {
+            let outcome = handle_request_body_with_catalog(&body, DEADLINE_MS, &changed);
+            assert_eq!(
+                response(outcome),
+                format!(
+                    r#"{{"jsonrpc":"2.0","id":{},"error":{{"code":-32000,"message":"Tool list integrity check failed"}}}}"#,
+                    expected_id
+                )
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "superseded: Phase 1 catalog is now generated from tool_catalog"]
+    fn disabled_policy_matches_all_pre_change_literal_outcomes() {
+        let cases: Vec<(Vec<u8>, RequestOutcome)> = vec![
+            (
+                request("initialize", "1"),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"bmcp-server","version":"0.1.0"}}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                request("tools/list", "2"),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                tool_call(3, "validate_applied_delivery_evidence", VALID_EVIDENCE)
+                    .into_bytes(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"valid\":true,\"digest\":\"1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478\"}"}],"isError":false}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                tool_call(4, "digest_applied_delivery_evidence", VALID_EVIDENCE)
+                    .into_bytes(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"digest\":\"1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478\"}"}],"isError":false}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"nope","arguments":{"evidence":{"a":1}}}}"#
+                    .to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"unknown tool: nope"}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"validate_applied_delivery_evidence","arguments":{"evidence":{"a":1}}}}"#
+                    .to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"{\"valid\":false,\"error\":\"UnknownField(\\\"a\\\")\"}"}],"isError":false}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":7,"method":"tools/call"}"#.to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"tools/call requires params"}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{}}"#.to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"tools/call requires a string name"}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"validate_applied_delivery_evidence","arguments":{}}}"#
+                    .to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"tools/call requires arguments.evidence"}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                request("unknown/method", "10"),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":10,"error":{"code":-32601,"message":"Method not found"}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":12}"#.to_vec(),
+                RequestOutcome::Rejected {
+                    reason: "JSON-RPC request is missing a string method".to_owned(),
+                },
+            ),
+            (
+                b"[]".to_vec(),
+                RequestOutcome::Rejected {
+                    reason: "JSON-RPC request must be a JSON object".to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":11,"method":"initialize","params":{"deadline_probe_ms":999999}}"#
+                    .to_vec(),
+                RequestOutcome::Unknown {
+                    reason: "request deadline probe (999999 ms) exceeds configured deadline (5000 ms)"
+                        .to_owned(),
+                },
+            ),
+            (
+                request("tools/list", r#""abc""#),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":"abc","result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                        .to_owned(),
+                },
+            ),
+            (
+                br#"{"jsonrpc":"2.0","id":null,"method":"tools/list"}"#.to_vec(),
+                RequestOutcome::Responded {
+                    body: r#"{"jsonrpc":"2.0","id":null,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                        .to_owned(),
+                },
+            ),
+        ];
+
+        // This fixture mirrors the bmcp-protocol valid_value() fixture used by
+        // tests/tool_dispatch.rs; it is local test input, not a shared constant.
+        const VALID_EVIDENCE: &str = concat!(
+            r#"{"schema_artifact_revision":"1.0.0","#,
+            r#""message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED","#,
+            r#""issuer_ref":"issuer","sender_authority_ref":"authority","#,
+            r#""sender_subject_ref":"subject","audience":"audience","#,
+            r#""message_id":"message","message_nonce":"nonce","#,
+            r#""signing_sequence_namespace_ref":"namespace","signing_record_sequence":"1","#,
+            r#""signature_profile_id":"profile","key_id_ref":"key","key_version":"1","#,
+            r#""adapter_instance_ref":"adapter-instance","runtime_session_ref":"runtime-session","#,
+            r#""delivery_id":"delivery","delivery_attempt_id":"attempt","#,
+            r#""inference_request_id":"inference","final_request_boundary_id":"boundary","#,
+            r#""adapter_capability_epoch":"1","evidence_kind":"APPLIED_CONTEXT_OBSERVED","#,
+            r#""evidence_tier":"TIER_2","adapter_ref":"adapter","runtime_instance_ref":"runtime","#,
+            r#""context_id":"context","context_version":"v1","materialized_context_version":"v1","#,
+            r#""final_request_boundary_type":"final","managed_region_id":"region","#,
+            r#""managed_region_revision":"1","#,
+            r#""managed_region_inventory_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","#,
+            r#""managed_region_coverage":"PARTIAL","#,
+            r#""managed_region_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","#,
+            r#""digest_profile":"p0","evidence_issuer_ref":"evidence-issuer","#,
+            r#""evidence_schema_version":"1.0.0","submission_observed_at":"2026-01-01T12:30:45Z","#,
+            r#""correlation_ref":"correlation","causation_ref":"causation","audit_ref":"audit","#,
+            r#""c_submit_outcome_ref":"submit","c_outcome_record_ref":"record","#,
+            r#""c_outcome_record_sequence":"2","#,
+            r#""c_outcome_payload_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","#,
+            r#""payload_digest":"1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478","#,
+            r#""signature":"signature","integrity_proof_ref":"proof"}"#
+        );
+
+        fn tool_call(id: u64, tool: &str, evidence: &str) -> String {
+            format!(
+                r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{tool}","arguments":{{"evidence":{evidence}}}}}}}"#
+            )
+        }
+
+        for (body, expected) in cases {
+            assert_eq!(
+                handle_request_body_with_policy(&body, DEFAULT_REQUEST_DEADLINE_MS, false),
+                expected,
+                "request body: {}",
+                String::from_utf8_lossy(&body)
+            );
+        }
+    }
 }

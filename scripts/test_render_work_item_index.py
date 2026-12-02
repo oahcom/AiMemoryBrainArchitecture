@@ -9,6 +9,7 @@ proves the fixture would catch a checker that stopped refusing.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,18 @@ class IndexFixture(unittest.TestCase):
             text=True,
         )
 
+    def run_main(self, *argv: str) -> int:
+        """Drive the CLI from the fixture root; `main()` reads `Path.cwd()`."""
+        previous = os.getcwd()
+        os.chdir(self.root)
+        try:
+            return renderer.main(list(argv))
+        finally:
+            os.chdir(previous)
+
+    def row(self, aid: str) -> str:
+        return ROW.format(aid=aid, title="Phantom", digest="c" * 64)
+
 
 class RenderTest(IndexFixture):
     def test_unchanged_tree_renders_byte_identical(self) -> None:
@@ -157,6 +170,75 @@ class GateTest(IndexFixture):
             masked.returncode, 0,
             "mutation did not take effect: the test would pass on a lazy check",
         )
+
+
+class PruneTest(IndexFixture):
+    """`--prune` drops phantom rows only, and only below its ceiling.
+
+    A phantom row is a registration whose `AID-*` directory is gone. Before
+    `--prune` the renderer only ever appended, so such a row was invisible to
+    `--check`: both sides of the comparison came from the same append-only
+    render.
+    """
+
+    def add_phantom(self, aid: str) -> None:
+        self.write_index(self.read_index() + self.row(aid))
+
+    def test_phantom_row_survives_the_default_render(self) -> None:
+        self.add_phantom("AID-2026-999")
+        text = self.read_index()
+        self.assertEqual(renderer.render(self.root), text)
+
+    def test_prune_drops_a_row_without_a_directory(self) -> None:
+        self.add_phantom("AID-2026-999")
+        pruned = renderer.render(self.root, prune=True)
+        self.assertNotIn("AID-2026-999", pruned)
+        self.assertIn("AID-2026-001", pruned)
+        self.assertEqual(pruned, HEADER + ROW.format(
+            aid="AID-2026-001", title="First item", digest="a" * 64))
+
+    def test_prune_keeps_every_row_that_has_a_directory(self) -> None:
+        self.add_item("AID-2026-002", "Second item", "b" * 64)
+        self.add_phantom("AID-2026-999")
+        pruned = renderer.render(self.root, prune=True)
+        for aid in ("AID-2026-001", "AID-2026-002"):
+            self.assertIn("[%s](%s/manifest.yaml)" % (aid, aid), pruned)
+        self.assertNotIn("AID-2026-999", pruned)
+
+    def test_prune_refuses_above_the_ceiling(self) -> None:
+        for index in range(renderer.MAX_PRUNE_ROWS + 1):
+            self.add_phantom("AID-2026-9%02d" % index)
+        before = self.read_index()
+        with self.assertRaises(renderer.PruneRefused):
+            renderer.render(self.root, prune=True)
+        self.assertEqual(self.run_main("--write", "--prune"), 3)
+        self.assertEqual(self.read_index(), before)
+
+    def test_prune_at_the_ceiling_is_allowed(self) -> None:
+        phantoms = ["AID-2026-9%02d" % index
+                    for index in range(renderer.MAX_PRUNE_ROWS)]
+        for aid in phantoms:
+            self.add_phantom(aid)
+        pruned = renderer.render(self.root, prune=True)
+        for aid in phantoms:
+            self.assertNotIn(aid, pruned)
+
+    def test_check_never_prunes(self) -> None:
+        self.add_phantom("AID-2026-999")
+        with self.assertRaises(SystemExit) as caught:
+            self.run_main("--check", "--prune")
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_prune_without_write_is_a_dry_run(self) -> None:
+        self.add_phantom("AID-2026-999")
+        before = self.read_index()
+        self.assertEqual(self.run_main("--prune"), 1)
+        self.assertEqual(self.read_index(), before)
+
+    def test_write_prune_removes_the_row_on_disk(self) -> None:
+        self.add_phantom("AID-2026-999")
+        self.assertEqual(self.run_main("--write", "--prune"), 0)
+        self.assertNotIn("AID-2026-999", self.read_index())
 
 
 if __name__ == "__main__":

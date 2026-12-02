@@ -80,6 +80,7 @@ struct DomainState {
     epoch: PermissionEpoch,
     sequence: InvalidationSeq,
     last_timestamp: Option<Timestamp>,
+    partition_gapped: bool,
 }
 
 #[derive(Debug, Default)]
@@ -117,8 +118,24 @@ impl PermissionEpochRegistry {
                 epoch: initial_epoch,
                 sequence: InvalidationSeq::new(0),
                 last_timestamp: None,
+                partition_gapped: false,
             },
         );
+        Ok(())
+    }
+
+    pub fn set_partition_gap(&self, domain: &PolicyDomain, gapped: bool) -> Result<(), EpochError> {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+        let entry = state
+            .domains
+            .get_mut(domain)
+            .ok_or(EpochError::UnknownDomain)?;
+
+        entry.partition_gapped = gapped;
         Ok(())
     }
 
@@ -127,21 +144,40 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (current_epoch, current_sequence) = {
+            let current = state
+                .domains
+                .get(&event.domain)
+                .ok_or(EpochError::UnknownDomain)?;
+            (current.epoch, current.sequence)
+        };
+
+        if event.epoch.value() <= current_epoch.value() {
+            return Err(EpochError::Regression);
+        }
+        if event.sequence <= current_sequence {
+            return Err(EpochError::Regression);
+        }
+        let high = state
+            .domains
+            .values()
+            .map(|entry| entry.sequence.get())
+            .max()
+            .unwrap_or(0);
+        if high > 0 && event.sequence.get() > high.saturating_add(1) {
+            if let Some(entry) = state.domains.get_mut(&event.domain) {
+                entry.partition_gapped = true;
+            }
+            return Err(EpochError::PartitionGap);
+        }
+        if event.sequence.get() != current_sequence.get().saturating_add(1) {
+            return Err(EpochError::SequenceGap);
+        }
+
         let current = state
             .domains
             .get_mut(&event.domain)
             .ok_or(EpochError::UnknownDomain)?;
-
-        if event.epoch.value() <= current.epoch.value() {
-            return Err(EpochError::Regression);
-        }
-        if event.sequence <= current.sequence {
-            return Err(EpochError::Regression);
-        }
-        if event.sequence.get() != current.sequence.get().saturating_add(1) {
-            return Err(EpochError::SequenceGap);
-        }
-
         current.epoch = event.epoch;
         current.sequence = event.sequence;
         Ok(())
@@ -152,11 +188,13 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        state
-            .domains
-            .get(domain)
-            .map(|entry| entry.epoch)
-            .ok_or(EpochError::UnknownDomain)
+        let entry = state.domains.get(domain).ok_or(EpochError::UnknownDomain)?;
+
+        if entry.partition_gapped {
+            return Err(EpochError::PartitionGap);
+        }
+
+        Ok(entry.epoch)
     }
 
     /// Returns the authoritative `(epoch, sequence)` pair for one partition.
@@ -193,11 +231,12 @@ impl PermissionEpochRegistry {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
 
-        let current = state
-            .domains
-            .get(domain)
-            .map(|entry| entry.epoch)
-            .ok_or(EpochError::UnknownDomain)?;
+        let entry = state.domains.get(domain).ok_or(EpochError::UnknownDomain)?;
+        if entry.partition_gapped {
+            return Err(EpochError::PartitionGap);
+        }
+
+        let current = entry.epoch;
 
         if decision_epoch < current {
             return Err(EpochError::Regression);
@@ -254,6 +293,10 @@ impl PermissionEpochRegistry {
             .domains
             .get_mut(domain)
             .ok_or(EpochError::UnknownDomain)?;
+
+        if current.partition_gapped {
+            return Err(EpochError::PartitionGap);
+        }
 
         if current
             .last_timestamp
@@ -374,11 +417,33 @@ mod tests {
     }
 
     #[test]
-    fn epoch_partition_gap_is_indeterminate_for_unknown_domain() {
-        let registry = PermissionEpochRegistry::new();
+    fn epoch_partition_gap_is_detected_after_global_sequence_advances() {
+        let (registry, first) = registry_with_domain();
+        let second = domain(TEST_TENANT, "grant-domain-second", TEST_ISSUER);
+        registry
+            .register_domain(second.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: first,
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
         assert_eq!(
-            registry.assess_currency(&test_domain(), PermissionEpoch::new(1)),
+            registry.assess_currency(
+                &domain("tenant-unknown", TEST_GRANT_DOMAIN, TEST_ISSUER),
+                PermissionEpoch::new(1)
+            ),
             CurrencyAssessment::Indeterminate(EpochError::UnknownDomain)
+        );
+        assert_eq!(
+            registry.advance_epoch(InvalidationEvent {
+                domain: second,
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(3),
+            }),
+            Err(EpochError::PartitionGap)
         );
     }
 
@@ -571,15 +636,15 @@ mod tests {
                 .unwrap();
         }
 
-        // A gap in one domain is refused without touching the other domain,
-        // whose independent stream still starts at one.
+        // A cross-partition gap is refused; the other domain's stream remains
+        // independently usable from sequence one.
         assert_eq!(
             registry.advance_epoch(InvalidationEvent {
                 domain: first.clone(),
                 epoch: PermissionEpoch::new(4),
                 sequence: InvalidationSeq::new(4),
             }),
-            Err(EpochError::SequenceGap)
+            Err(EpochError::PartitionGap)
         );
         registry
             .advance_epoch(InvalidationEvent {
@@ -724,5 +789,44 @@ mod tests {
         };
         assert_eq!(event.sequence.get(), 1);
         assert_eq!(event.domain, test_domain());
+    }
+
+    #[test]
+    fn epoch_partition_gap_fails_closed_with_partition_gap() {
+        let registry = PermissionEpochRegistry::default();
+        let domain = test_domain();
+        let observed_epoch = PermissionEpoch::new(1);
+        let timestamp = Timestamp::new("2026-01-01T00:00:00Z").unwrap();
+
+        registry
+            .register_domain(domain.clone(), observed_epoch)
+            .unwrap();
+
+        registry.set_partition_gap(&domain, true).unwrap();
+
+        assert_eq!(
+            registry.current_epoch(&domain),
+            Err(EpochError::PartitionGap)
+        );
+        assert_eq!(
+            registry.authorize_at_current_epoch(&domain, observed_epoch),
+            Err(EpochError::PartitionGap)
+        );
+        assert_eq!(
+            registry.recheck_linearization(&domain, observed_epoch, timestamp.clone()),
+            Err(EpochError::PartitionGap)
+        );
+
+        registry.set_partition_gap(&domain, false).unwrap();
+
+        assert_eq!(registry.current_epoch(&domain), Ok(observed_epoch));
+        assert_eq!(
+            registry.authorize_at_current_epoch(&domain, observed_epoch),
+            Ok(observed_epoch)
+        );
+        assert_eq!(
+            registry.recheck_linearization(&domain, observed_epoch, timestamp),
+            Ok(())
+        );
     }
 }

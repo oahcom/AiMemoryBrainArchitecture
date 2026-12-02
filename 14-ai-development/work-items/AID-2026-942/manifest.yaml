@@ -1,0 +1,106 @@
+work_item_id: AID-2026-942
+title: "fix(ci): fail closed on Required Context Audit INCOMPLETE, --all-open aggregation, and --require-app-id (#1890)"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  Removes the false-green INCOMPLETE -> exit 0 conversion in Required Context
+  Audit, restores worst-verdict exit propagation in --all-open, and adds
+  repository-controlled --require-app-id validation.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "698054068d9c8cc55d4facdc7af8477b598e8ec8"
+working_branch: fix/audit-1890
+tracking_issue: 1890
+
+prompt_file: "14-ai-development/work-items/AID-2026-942/prompt-v1.md"
+prompt_sha256: "b4bc0f1f295d4997550c6c846259821198947d07996566019f532ac8c67789be"
+prompt_file_blob_sha: "4666713caf8af6d26a606433826b09ff11fffc42"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remediate Issue #1890 so Required Context Audit never reports success on
+    INCOMPLETE or unhealthy --all-open runs and verifies expected_app_id from
+    repository-controlled config.
+  in_scope:
+    - Add expected_app_id (15368) to scripts/ci/config/main-required-contexts.json.
+    - Add load_expected_app_id and --require-app-id in scripts/ci/check_required_context_execution.py and return worst in --all-open.
+    - Update .github/workflows/required-context-audit.yml with bounded retry on transient INCOMPLETE reasons and fail-closed exit 2 plus --require-app-id.
+    - Restore AllOpenAggregationTests and add --require-app-id fail-closed tests in scripts/ci/test_check_required_context_execution.py.
+  out_of_scope:
+    - Branch protection mutations or unrelated CI workflows.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      python3 scripts/ci/test_check_required_context_execution.py (41/41),
+      python3 scripts/ci/test_check_required_context_drift.py (41/41), and
+      required-context-audit.yml YAML validation all passed.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      Independent ChatGPT session 6b0efa61-e570-83ec-a590-6cfad2780053 (acct2)
+      reviewed and issued APPROVE (cgj_214f0b22-377b-4033-b4b7-3cbeeab42b0f).
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-942/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-942/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-942/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [1890]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-942/prompt-v1.md"
+    executed_prompt_sha256: "b4bc0f1f295d4997550c6c846259821198947d07996566019f532ac8c67789be"
+    executed_prompt_bytes: 1430
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-942/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Remediated #1890 with 100% ChatGPT-authored code and independent ChatGPT
+    review approval.
+  files_changed:
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/check_required_context_execution.py"
+    - ".github/workflows/required-context-audit.yml"
+    - "scripts/ci/test_check_required_context_execution.py"
+  tests:
+    - "python3 scripts/ci/test_check_required_context_execution.py"
+    - "python3 scripts/ci/test_check_required_context_drift.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

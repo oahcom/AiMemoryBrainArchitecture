@@ -2,11 +2,11 @@
 document_metadata:
   domain: system-architecture
   role: architecture-roadmap
-  steward: "account owner (OWNER DECIDED)"
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Decided
-      approver: "account owner (OWNER DECIDED)"
+      approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-01"
       approved_version: "2026-12-01"
       approval_scope:
@@ -112,31 +112,21 @@ The physical crate count MUST remain thirteen; merging logical pillars MUST NOT 
 
 **Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
 
-## 2.1 Crate Topology (Owner Ruling 2026-12-01)
+## 3. Logical Pillars → Physical Crates (DECIDED)
 
-The owner-approved topology distinguishes four logical pillars from the thirteen physical Cargo crates. The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
+| Logical Pillar | Physical Crates | Status | Source |
+|---|---|---|---|
+| `brain-ingress` | `crates/bmcp-protocol` + `crates/bmcp-server` + `crates/memory-authorization` | DECIDED | Owner Ruling 2026-12-01 §1 |
+| `brain-storage` | `crates/memory-storage` + `crates/memory-storage-sqlite` + `crates/memory-event-store` + `crates/memory-event-store-sqlite` + `crates/memory-store` | DECIDED | Owner Ruling 2026-12-01 §1 |
+| `brain-context` | `crates/memory-domain` + `crates/memory-compiler` + `crates/memory-context` + `crates/memory-runtime` | DECIDED | Owner Ruling 2026-12-01 §1; Owner Ruling O-6 |
+| `brain-adapter-sdk` | `crates/agent-integration` | DECIDED | Owner Ruling 2026-12-01 §1 |
+| Vertical Slice Assembly Entry | `crates/brain-cli` (`E2E-VS-01`) | DECIDED | Owner Ruling 2026-12-01 §1 |
 
-| Logical pillar | Physical crate | Notes |
-|---|---|---|
-| `brain-ingress` | `crates/bmcp-protocol` | Protocol ingress and contract types |
-| `brain-ingress` | `crates/bmcp-server` | BMCP server ingress |
-| `brain-ingress` | `crates/memory-authorization` | Authorization boundary |
-| `brain-storage` | `crates/memory-storage` | Storage abstraction |
-| `brain-storage` | `crates/memory-storage-sqlite` | SQLite storage implementation |
-| `brain-storage` | `crates/memory-event-store` | Event-store abstraction |
-| `brain-storage` | `crates/memory-event-store-sqlite` | SQLite event-store implementation |
-| `brain-storage` | `crates/memory-store` | Memory-store boundary |
-| `brain-context` | `crates/memory-domain` | Domain types and identity |
-| `brain-context` | `crates/memory-compiler` | Memory compilation |
-| `brain-context` | `crates/memory-context` | Context lifecycle and operations |
-| `brain-adapter-sdk` | `crates/agent-integration` | Agent integration SDK |
-| Vertical-slice assembly entry | `crates/brain-cli` | End-to-end assembly entry point; carries `E2E-VS-01` |
+All 14 physical Crates defined in the existing `Cargo.toml` are retained without destructive merging. This decision requires zero code rework and preserves the existing physical crate boundaries. `crates/brain-cli` serves as the vertical slice assembly entry point and carries the `E2E-VS-01` end-to-end executable closure.
 
-The physical crate count MUST remain thirteen; merging logical pillars MUST NOT reduce the number of physical crates. Logical pillars are documentation and architecture-vocabulary units; physical crates are compilation and dependency units.
+DDL ownership is strictly restricted to `crates/memory-storage-sqlite` and `crates/memory-event-store-sqlite`; `crates/memory-runtime` owns runtime retrieval contracts only and holds no DDL.
 
-**Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
-
-## 3. Normalized Specification Queue
+## 4. Normalized Specification Queue
 
 Maintain one indexed queue covering `#1865`–`#1875`, organized into four buckets:
 
@@ -147,7 +137,7 @@ Maintain one indexed queue covering `#1865`–`#1875`, organized into four bucke
 
 Every item must have a stable identifier, owner, status, dependencies, and evidence reference.
 
-## 4. Status Vocabulary
+## 5. Status Vocabulary
 
 - `DECIDED`: explicitly accepted and authoritative.
 - `CANDIDATE`: proposed; not yet accepted as normative.
@@ -158,6 +148,6 @@ Phase-2 evolution items are identified as `CANDIDATE (Phase-2)` and are not Phas
 
 No status may be upgraded by implementation claims alone. The FTS5 status is `TO_VALIDATE` until all owner-defined promotion conditions pass.
 
-## 5. Change Control
+## 6. Change Control
 
 Architecture changes require explicit ownership, traceable decisions, impact analysis, and corresponding implementation and evidence updates. This roadmap is the authoritative index of strategic direction; detailed contracts remain authoritative for their respective technical requirements.

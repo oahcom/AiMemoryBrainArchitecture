@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -67,9 +68,11 @@ DEFAULT_CLAIMS_REF_PREFIX = "refs/remotes/origin/aid-claims"
 DEFAULT_LEDGER_REF = "refs/remotes/origin/work-item-claims"
 DEFAULT_LEDGER_PATH = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_RECORDS_DIR = "scripts/ci/aid-claims/records"
+DEFAULT_ATTESTATIONS_DIR = "scripts/ci/aid-claims/attestations"
 DEFAULT_BASELINE = "scripts/ci/baselines/claim-authority-drift.txt"
 DEFAULT_GRACE_HOURS = 24.0
 
+QUARANTINED = "QUARANTINED"
 TOMBSTONE_STATUSES = {"MERGED", "ABANDONED", "EXPIRED"}
 BASELINE_KINDS = {
     "A_ONLY",
@@ -77,6 +80,16 @@ BASELINE_KINDS = {
     "STATUS_MISMATCH",
     "BINDING_MISMATCH",
 }
+
+ATTESTATION_TEMPLATE = (
+    "work_item_id",
+    "status",
+    "authorization_established",
+    "approved_issue",
+    "original_tip_sha",
+    "reason",
+    "quarantined_at",
+)
 
 A_REQUIRED_FIELDS = (
     "work_item_id",
@@ -233,26 +246,158 @@ def load_a_record(raw: str, expected_id: str, description: str) -> dict[str, Any
     return record
 
 
+def load_a_quarantine_attestation(
+    raw: str,
+    expected_id: str,
+    description: str,
+    ref: str,
+) -> None:
+    """Validate a quarantine attestation without granting A-side authority."""
+    record = parse_yaml(raw, description)
+    if not isinstance(record, dict):
+        raise IncompleteError(f"{description} is not a YAML mapping")
+
+    if type(record.get("schema_version")) is not int or record["schema_version"] != 1:
+        raise IncompleteError(
+            f"{description} schema_version must be integer 1"
+        )
+
+    if record.get("work_item_id") != expected_id:
+        raise IncompleteError(
+            f"{description} work_item_id does not match ref id {expected_id!r}"
+        )
+
+    if record.get("status") != QUARANTINED:
+        raise IncompleteError(
+            f"{description} status must be {QUARANTINED}"
+        )
+
+    if record.get("authorization_established") is not False:
+        raise IncompleteError(
+            f"{description} authorization_established must be false"
+        )
+
+    approved_issue = record.get("approved_issue")
+    if (
+        not isinstance(approved_issue, str)
+        or re.fullmatch(
+            r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*",
+            approved_issue,
+        ) is None
+    ):
+        raise IncompleteError(
+            f"{description} approved_issue is invalid"
+        )
+
+    attestation = record.get("attestation")
+    if not isinstance(attestation, dict):
+        raise IncompleteError(
+            f"{description} attestation is not a mapping"
+        )
+
+    original_tip_sha = attestation.get("original_tip_sha")
+    if (
+        not isinstance(original_tip_sha, str)
+        or re.fullmatch(r"[0-9a-f]{40}", original_tip_sha) is None
+    ):
+        raise IncompleteError(
+            f"{description} original_tip_sha must be 40 lowercase hex characters"
+        )
+
+    parent_result = git("rev-list", "--parents", "-n", "1", ref)
+    if parent_result.returncode != 0:
+        raise IncompleteError(
+            f"{description} cannot read claim ref parent: "
+            f"{parent_result.stderr.strip()[:300]}"
+        )
+
+    commit_and_parents = parent_result.stdout.split()
+    if len(commit_and_parents) != 2:
+        raise IncompleteError(
+            f"{description} claim ref must have exactly one parent"
+        )
+
+    if original_tip_sha != commit_and_parents[1]:
+        raise IncompleteError(
+            f"{description} original_tip_sha does not match the sole parent"
+        )
+
+    reason = attestation.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise IncompleteError(
+            f"{description} attestation.reason must be a non-empty string"
+        )
+
+    quarantined_at = attestation.get("quarantined_at")
+    if (
+        not isinstance(quarantined_at, str)
+        or re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z",
+            quarantined_at,
+        ) is None
+    ):
+        raise IncompleteError(
+            f"{description} attestation.quarantined_at has invalid format"
+        )
+
+    parse_timestamp(
+        quarantined_at,
+        f"{description} attestation.quarantined_at",
+    )
+
+
 def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
     records: dict[str, dict[str, Any]] = {}
 
     if args.offline:
-        directory = REPO_ROOT / args.records_dir
-        if not directory.exists():
-            return records
-        if not directory.is_dir():
-            raise IncompleteError(
-                f"offline records path is not a directory: {args.records_dir}"
-            )
+        records_directory = REPO_ROOT / args.records_dir
+        attestations_directory = REPO_ROOT / args.attestations_dir
 
-        for path in sorted(directory.glob("*.yaml")):
-            work_item_id = path.stem
+        for directory, label in (
+            (records_directory, "offline records"),
+            (attestations_directory, "offline attestations"),
+        ):
+            if directory.exists() and not directory.is_dir():
+                raise IncompleteError(
+                    f"{label} path is not a directory: {directory}"
+                )
+
+        record_paths = (
+            {
+                path.stem: path
+                for path in sorted(records_directory.glob("*.yaml"))
+            }
+            if records_directory.is_dir()
+            else {}
+        )
+        attestation_paths = (
+            {
+                path.stem: path
+                for path in sorted(attestations_directory.glob("*.yaml"))
+            }
+            if attestations_directory.is_dir()
+            else {}
+        )
+
+        for work_item_id in sorted(set(record_paths) | set(attestation_paths)):
+            if work_item_id in record_paths and work_item_id in attestation_paths:
+                raise IncompleteError(
+                    f"AID {work_item_id} has both a record and an attestation"
+                )
+            if work_item_id in attestation_paths:
+                raise IncompleteError(
+                    "offline quarantine attestation cannot certify authority "
+                    "without its remote claim ref tip"
+                )
+
+            path = record_paths[work_item_id]
             try:
                 raw = path.read_text(encoding="utf-8")
             except OSError as exc:
                 raise IncompleteError(
                     f"cannot read offline A record {path}: {exc}"
                 ) from exc
+
             records[work_item_id] = load_a_record(
                 raw, work_item_id, f"A record {path}"
             )
@@ -271,11 +416,46 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         work_item_id = ref.rsplit("/", 1)[-1]
         if not work_item_id:
             raise IncompleteError(f"invalid empty A claim ref: {ref}")
-        path = f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
-        raw = read_git_file(ref, path, "A claim record")
-        records[work_item_id] = load_a_record(
-            raw, work_item_id, f"A record {ref}:{path}"
+
+        record_path = (
+            f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
         )
+        attestation_path = (
+            f"{args.attestations_dir.rstrip('/')}/{work_item_id}.yaml"
+        )
+
+        record_probe = git("cat-file", "-t", f"{ref}:{record_path}")
+        attestation_probe = git("cat-file", "-t", f"{ref}:{attestation_path}")
+
+        has_record = (
+            record_probe.returncode == 0 and record_probe.stdout.strip() == "blob"
+        )
+        has_attestation = (
+            attestation_probe.returncode == 0
+            and attestation_probe.stdout.strip() == "blob"
+        )
+
+        if has_record == has_attestation:
+            raise IncompleteError(
+                f"AID {work_item_id} must have exactly one of "
+                f"{record_path} or {attestation_path} in {ref}"
+            )
+
+        if has_record:
+            raw = read_git_file(ref, record_path, "A claim record")
+            records[work_item_id] = load_a_record(
+                raw, work_item_id, f"A record {ref}:{record_path}"
+            )
+        else:
+            raw = read_git_file(ref, attestation_path, "A quarantine attestation")
+            load_a_quarantine_attestation(
+                raw,
+                work_item_id,
+                f"A quarantine attestation {ref}:{attestation_path}",
+                ref,
+            )
+            # QUARANTINED reserves the AID but establishes no A-side authority.
+            continue
 
     return records
 
@@ -429,7 +609,11 @@ def compare_authorities(
 
         a_pr = a_record["claim"].get("pull_request_number")
         b_pr = b_record["pull_request"]
-        if a_pr is not None and a_pr != b_pr:
+        if (
+            b_status not in TOMBSTONE_STATUSES
+            and a_pr is not None
+            and a_pr != b_pr
+        ):
             lines.append(
                 f"BINDING_MISMATCH {work_item_id} pr "
                 f"claim={a_pr if a_pr is not None else 'null'} "
@@ -470,6 +654,10 @@ def main() -> int:
     parser.add_argument("--ledger-ref", default=DEFAULT_LEDGER_REF)
     parser.add_argument("--ledger-path", default=DEFAULT_LEDGER_PATH)
     parser.add_argument("--records-dir", default=DEFAULT_RECORDS_DIR)
+    parser.add_argument(
+        "--attestations-dir",
+        default=DEFAULT_ATTESTATIONS_DIR,
+    )
     parser.add_argument("--baseline", default=DEFAULT_BASELINE)
     parser.add_argument("--grace-hours", type=float, default=DEFAULT_GRACE_HOURS)
     parser.add_argument("--now", default=None)

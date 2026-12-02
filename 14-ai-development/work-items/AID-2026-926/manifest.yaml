@@ -1,0 +1,121 @@
+work_item_id: AID-2026-926
+title: "Historical Red Required Merges debt ledger"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change does not alter any baseline value, does not delete any existing
+  failure record, and does not change the audit window or the summary contract.
+  It only registers failures that already occurred inside the window as debt in
+  a separate Owner-maintained file, so the shrink-only baseline
+  (scripts/ci/baselines/red-required-merges.txt) keeps its exact content and the
+  historical failures stay recorded rather than being erased. The residual R2
+  exposure is that the gate's exit status now depends on a second governance
+  input; a malformed or drifted ledger is fail-closed with exit 2, and CI never
+  writes to the ledger.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 1a271c6e1ba8e23e55c02186e3825ae315fde7aa
+
+scope:
+  objective: >-
+    Give RED_REQUIRED_MERGE an independent, Owner-maintained historical failure
+    ledger so that already-confirmed historical failures stop blocking the audit
+    permanently, without editing the shrink-only baseline, the audit window or
+    the summary contract.
+  in_scope:
+    - "scripts/ci/baselines/red-required-merges-debt.json"
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2026-926/"
+  out_of_scope:
+    - "scripts/ci/baselines/red-required-merges.txt (values, ordering and record count stay unchanged)."
+    - "The audit window (--since 2026-11-29T10:57:57Z) and its default behaviour."
+    - "The summary field names, field order and exit-code contract."
+    - "Any runtime crate, protocol crate, workflow, required context, branch protection or ruleset."
+    - "Automatic registration or retirement of debt entries by CI."
+  contract:
+    - >-
+      Debt events are keyed exactly by (merge_sha, check_name, failure_timestamp);
+      conclusion is not part of the key and MISSING is never a debt event.
+    - >-
+      active and retired both participate in exact event-key subtraction; a
+      retired entry stays as a tombstone for its original key only.
+    - >-
+      A missing ledger is an empty ledger; a present but invalid ledger
+      (JSON, schema, field or value) fails closed with exit 2.
+    - >-
+      CI only reads the ledger and never appends, rewrites or retires entries.
+
+evidence: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_red_required_merges.py"
+    relationship: implementation
+  - path: "scripts/ci/baselines/red-required-merges-debt.json"
+    relationship: evidence
+  - path: "scripts/ci/test_red_required_merges_debt.py"
+    relationship: evidence
+  - path: "scripts/ci/baselines/red-required-merges.txt"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added scripts/ci/baselines/red-required-merges-debt.json holding the 62
+    failure events observed inside the current window, all with
+    debt_status: active, and taught scripts/ci/check_red_required_merges.py to
+    subtract those exact event keys from the new-failure set. The shrink-only
+    baseline file, the window, the summary field order and the exit codes are
+    unchanged. 26 new unit tests cover event-key uniqueness, retired tombstones,
+    MISSING exclusion, cross-merge and cross-check non-inheritance and
+    fail-closed handling of a malformed ledger. A real-token run of the checker
+    before the change reported new=62 (exit 1) and after the change reports
+    new=0 (exit 0).
+  files_changed:
+    - "scripts/ci/baselines/red-required-merges-debt.json"
+    - "scripts/ci/check_red_required_merges.py"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2026-926/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-926/manifest.yaml"
+  tests:
+    - >-
+      PASS (local): python -X utf8 -m unittest test_check_red_required_merges.py
+      test_red_required_merges_debt.py test_failure_set_diff.py
+      test_bind_gov_doc_001_input.py in scripts/ci — 146 tests, OK, exit 0.
+    - >-
+      PASS (local): python -X utf8 -m unittest -v test_red_required_merges_debt.py
+      — 26 tests, OK, exit 0.
+    - >-
+      PASS (local, real token): check_red_required_merges.py before the change
+      reported total=71 red=62 missing=9 baselined=0 new=62, exit 1; after the
+      change it reports baselined=62 new=0, exit 0.
+    - >-
+      NOT_RECORDED: exact-Head GitHub Actions results, independent review and
+      Owner acceptance.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -30,6 +30,72 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-801/session-evidence.md"
 
+scope:
+  objective: >-
+    Enforce D/I authoritative forget-fence suppression at the memory-compiler
+    publication gate, so a suppressed memory cannot be published even when the
+    caller supplies it, and fail closed on an unusable fence watermark.
+  in_scope:
+    - "crates/memory-compiler/src/authoritative_fence.rs"
+    - "crates/memory-compiler/src/lib.rs"
+    - "crates/memory-compiler/tests/authoritative_fence_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-801/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing memory-domain forget-fence semantics or the event-store fence schema"
+    - "Changing the storage layer or its backup/restore gate"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      A publication whose memory is covered by an authoritative D/I fence MUST
+      be suppressed and MUST NOT reach the published output.
+    - >-
+      The gate MUST fail closed when the fence watermark cannot be read.
+    - >-
+      The module MUST stay behind the SQLite feature gate so a build without
+      the feature keeps its current behaviour.
+    - >-
+      Every executable test in the new integration suite MUST exercise the
+      gate through its public surface.
+
+evidence: "14-ai-development/work-items/AID-2026-801/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-801/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-801/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/tests/authoritative_fence_suppression.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds the SQLite-feature-gated `memory-compiler::authoritative_fence` module
+    (`AuthoritativeCompilerFenceGate` and
+    `AuthoritativeFencePublicationAuthority`) backed by
+    `memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence`,
+    with fail-closed suppression and watermark checks, plus five executable
+    integration tests.
+  files_changed:
+    - "crates/memory-compiler/src/authoritative_fence.rs"
+    - "crates/memory-compiler/src/lib.rs"
+    - "crates/memory-compiler/tests/authoritative_fence_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-801/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-801/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-801/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-compiler --test authoritative_fence_suppression: 5/5 PASS."
+    - "PASS: cargo test -p memory-compiler --no-default-features --lib: 40/40 PASS."
+    - "PASS: cargo clippy -p memory-compiler --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
 review:
   required: true
   status: PENDING

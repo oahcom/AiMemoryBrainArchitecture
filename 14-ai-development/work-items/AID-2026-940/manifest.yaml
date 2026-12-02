@@ -1,0 +1,109 @@
+work_item_id: AID-2026-940
+title: "Extract the event-store acceptance preflight into a reusable pure decision"
+class: EVENT-STORE
+risk: R2
+risk_rationale: >-
+  The acceptance preflight decides whether an event is appended, replayed idempotently, or rejected as a
+  conflict. A permissive decision would admit an event whose scope or digest does not match the recorded
+  receipt. The change is a new pure module plus two re-exports; it does not alter the `EventStore` trait,
+  persistence, or any authorization decision.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "0f35b21a51d5503e9a2bfc0d3bcb4c90cc55c601"
+tracking_issue: "#2208"
+prompt_file: "14-ai-development/work-items/AID-2026-940/prompt-v1.md"
+prompt_sha256: "de5c3e6c7d7a7422bada9f88ca1b51f2ce01d8f9f1ec3ba7def64537fe695457"
+prompt_file_blob_sha: "f8e6e47dafff80eaa13e53c71dd6e4ee00d33add"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Move the acceptance judgment that currently lives only inside conformance test implementations into a
+    reusable pure function: authorized scope structure and intersection are checked before idempotent
+    replay, an identical actor/key/digest replays the recorded receipt, and the same actor/key with a
+    different digest is a conflict.
+  in_scope:
+    - "crates/memory-event-store/src/acceptance.rs"
+    - "crates/memory-event-store/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-940/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the EventStore trait, its persistence, or any backend implementation."
+    - "Making an authorization decision or performing an atomic write."
+    - "Adding a dependency, a clock, I/O, or async."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "An unauthorized or empty scope set MUST be rejected before any idempotent replay is considered."
+    - "An identical actor, idempotency key and digest MUST replay the recorded receipt."
+    - "The same actor and key with a different digest MUST be reported as a conflict."
+    - "The decision MUST be pure: no clock, no I/O, no storage, no new dependency."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-event-store: lib 9 passed (7 new), trait_guarantees 12 passed, 0 failed."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-event-store --all-targets -- -D warnings: success, no warnings. cargo fmt --all: clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-940/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-940/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-940/session-evidence.md"
+    relationship: evidence
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: reference
+  - path: "crates/memory-event-store/src/acceptance.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2208"
+    implementing_ai_session: "6b0edaaa-39c0-83e8-a91f-f59b6444fbe5"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-940/prompt-v1.md"
+    executed_prompt_sha256: "de5c3e6c7d7a7422bada9f88ca1b51f2ce01d8f9f1ec3ba7def64537fe695457"
+    executed_prompt_bytes: 1127
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-940/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    New module `acceptance` with `AcceptanceDecision`, `ExistingAcceptance` and `decide_acceptance`,
+    ordering scope authorization before idempotent replay and distinguishing replay from conflict. Seven
+    unit tests cover the authorized normal path, empty scope, unauthorized scope, identical replay,
+    digest conflict and the fail-closed branches. Local `cargo test -p memory-event-store` reports nine
+    lib tests and twelve trait-guarantee tests passing; clippy and fmt are clean. Exact-Head CI,
+    independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-event-store/src/acceptance.rs"
+    - "crates/memory-event-store/src/lib.rs"
+  tests:
+    - "PASS: authorized scope with no prior receipt is accepted."
+    - "PASS: empty scope fails closed."
+    - "PASS: unauthorized scope is rejected before replay."
+    - "PASS: identical actor, key and digest replays the receipt."
+    - "PASS: same actor and key with a different digest is a conflict."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

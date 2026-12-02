@@ -85,10 +85,12 @@ fn initialize_returns_fixed_mcp_version_and_ignores_bmcp_version_params() {
 }
 
 #[test]
-fn unified_envelope_dispatches_in_protocol_but_tools_call_uses_evidence_validator() {
+fn unified_envelope_dispatches_in_protocol_but_tool_call_is_unavailable_in_phase1() {
     let envelope = unified_envelope();
     let raw = serde_json::to_vec(&envelope).unwrap();
 
+    // Protocol parsing remains available independently of the server's
+    // Phase 1 tools/call allowlist.
     let dispatched = parse_dispatch(&raw).expect("unified 1.2.17 envelope must dispatch");
     assert_eq!(
         dispatched.message_type(),
@@ -99,6 +101,8 @@ fn unified_envelope_dispatches_in_protocol_but_tools_call_uses_evidence_validato
         DispatchValidationState::SemanticallyValidated
     );
 
+    // The Phase 2 validator must not be callable through the production
+    // Phase 1 JSON-RPC dispatch path.
     let request = json!({
         "jsonrpc": "2.0",
         "id": 9,
@@ -108,27 +112,24 @@ fn unified_envelope_dispatches_in_protocol_but_tools_call_uses_evidence_validato
             "arguments": {"evidence": envelope}
         }
     });
+
     let result = response(&serde_json::to_vec(&request).unwrap());
+
     assert_eq!(result["id"], 9);
-    assert_eq!(result["result"]["isError"], false);
+    assert!(result.get("error").is_none());
+    assert_eq!(result["result"]["isError"], true);
 
     let text = result["result"]["content"][0]["text"]
         .as_str()
         .expect("tool result must contain text");
-    let evidence_result: Value = serde_json::from_str(text).expect("tool text must contain JSON");
-    assert_eq!(evidence_result["valid"], false);
-    assert!(
-        evidence_result["error"]
-            .as_str()
-            .is_some_and(|error| !error.is_empty()),
-        "AppliedDeliveryEvidence validator must report its validation error"
-    );
+    let tool_error: Value = serde_json::from_str(text).expect("tool text must contain JSON");
+
+    assert_eq!(tool_error["error"], "UnavailableInPhase");
 }
 
 #[test]
-fn tools_list_exposes_the_evidence_tools_and_the_unified_envelope_validator() {
-    let request = br#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
-    let result = response(request);
+fn tools_list_exposes_only_the_phase1_tools() {
+    let result = response(br#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#);
     let tools = result["result"]["tools"]
         .as_array()
         .expect("tools/list result must contain a tools array");
@@ -137,14 +138,26 @@ fn tools_list_exposes_the_evidence_tools_and_the_unified_envelope_validator() {
         .iter()
         .map(|tool| tool["name"].as_str().expect("tool name must be a string"))
         .collect();
+
     assert_eq!(
         names,
         [
-            "validate_applied_delivery_evidence",
-            "digest_applied_delivery_evidence",
-            "validate_unified_1_2_17_envelope"
+            "protocol.diagnostics",
+            "memory.search_candidates",
+            "memory.read_verified"
         ]
     );
+
+    for phase2_name in [
+        "validate_applied_delivery_evidence",
+        "digest_applied_delivery_evidence",
+        "validate_unified_1_2_17_envelope",
+    ] {
+        assert!(
+            !names.contains(&phase2_name),
+            "Phase 2 tool must not be advertised in Phase 1: {phase2_name}"
+        );
+    }
 }
 
 #[test]
@@ -171,4 +184,5 @@ fn unknown_method_and_unknown_tool_keep_their_existing_json_rpc_error_codes() {
         unknown_tool["error"]["message"],
         "unknown tool: unsupported"
     );
+    assert!(unknown_tool.get("result").is_none());
 }

@@ -13,13 +13,13 @@ document_metadata:
         value: "09d6e1d39f0ea98efa50066f01dabaf472a2f50ac6de68f6ff11bb543a24d7db"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler design specification: compiler-overview"
@@ -493,3 +493,60 @@ Therefore the current `resume` code demonstrates only a bounded in-process conti
 The pinned Compiler Stage Contract §6.3 remains the normative target: a completed stage must have a durable result and recoverable next-stage intent; recovery must identify the last durable stage result and resume from that result without repeating an externally visible effect. The #459 in-memory marker and bounded `resume` implementation do not satisfy or prove those durability requirements. Production conformance requires separately authorized persistent execution records, durable stage results/intents, lease-provider semantics, authoritative permission/Forget checks, publication-outcome resolution and D/Storage cross-service integration. None is authorized or claimed by this architecture-only PR.
 
 PR #459's merged verification reported 31 compiler tests and 141 workspace tests passing. That is evidence attached to #459's merge, not a new #429 exact-head result and not proof of durable recovery or production integration. This PR separately reports its own exact-head test commands and outputs.
+
+## Implementation mapping
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Five-stage compilation pipeline (§7) | memory-compiler | `crates/memory-compiler/src/lib.rs` — `MemoryCompiler::compile()` | IMPLEMENTED (reference pipeline) |
+| Admission ledger and work-state transitions (§7, §28) | memory-compiler | `crates/memory-compiler/src/admission.rs` — `AdmissionStore` | PARTIAL (local SQLite admission ledger) |
+| Evidence and provenance attachment (§19, §20) | memory-compiler | `crates/memory-compiler/src/evidence.rs` — `EvidenceRegistry` | PARTIAL |
+| Publication authorization and visibility (§12, §28) | memory-compiler | `crates/memory-compiler/src/publication_authority.rs` — `AdmissionPublicationAuthority` | PARTIAL |
+| Durable authorization decisions (§12) | memory-compiler, memory-authorization | `crates/memory-compiler/tests/authorization_authority.rs`; `crates/memory-authorization/src/lib.rs` | PARTIAL |
+| Event receipt digest compatibility (§17, §28) | memory-compiler, memory-event-store, memory-event-store-sqlite | `crates/memory-compiler/tests/event_store_digest_compat.rs` | IMPLEMENTED (tested receipt compatibility) |
+| Canonical commit boundary (§21, §28) | memory-domain, memory-compiler | `crates/memory-domain/src/canonical_commit.rs`; `crates/memory-compiler/src/admission.rs` | PARTIAL |
+| Storage abstraction and commit receipts (§21) | memory-storage, memory-storage-sqlite, memory-store | `crates/memory-storage/src/lib.rs` — `MemoryStorage`; `crates/memory-store/src/lib.rs` — `MemoryStore` | PARTIAL |
+| Compiler command and Forget operations | brain-cli | `crates/brain-cli/src/main.rs` — `compile`, `forget`, `forget-authoritative` | IMPLEMENTED |
+| Runtime integration and execution prerequisites (§26) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Protocol-facing ingress and authorization interfaces | bmcp-protocol | `crates/bmcp-protocol/src/` | PARTIAL |
+| Context publication and consumer mapping (§25) | memory-context | UNMAPPED | UNMAPPED |
+
+## Deviations
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| §7 defines five stages, with Provenance as a cross-cutting concern rather than a sixth stage. | The reference compiler exposes IngestionStage, ExtractionStage, NormalizationStage, StagingStage and PublicationGate, with a separate EvidenceRegistry. | PARTIAL | `crates/memory-compiler/src/lib.rs`; `crates/memory-compiler/src/evidence.rs` |
+| §7 requires each stage to commit its idempotent result before advancing the durable cursor. | The implementation exposes stage execution and admission work-state transitions, but does not establish the complete durable stage-result/cursor protocol. | PARTIAL | `crates/memory-compiler/src/lib.rs`; `crates/memory-compiler/src/admission.rs` |
+| §9 requires stage identity keys to bind work identity, stage name and version, input digest and scope; same-key different-input reuse is an integrity conflict. | Full conformance to the specified key composition and conflict behavior is not established by the supplied implementation evidence. | PARTIAL | NOT VERIFIED |
+| §10 requires atomic ingress commitment of event log and compile-intent/outbox, and recoverable stage-result publication. | The supplied implementation establishes an admission ledger and event-receipt digest compatibility, but not the complete cross-store atomicity contract. | PARTIAL | `crates/memory-compiler/src/admission.rs`; `crates/memory-compiler/tests/event_store_digest_compat.rs` |
+| §11 requires restart recovery from the last committed stage receipt, DLQ handling and Forget-fence invalidation of queued or leased work. | Fence suppression and admission state transitions exist; arbitrary-stage durable recovery is not established. | PARTIAL | `crates/memory-compiler/tests/authoritative_fence_suppression.rs`; `crates/memory-compiler/src/admission.rs` |
+| §12 requires authorization at ingress, every lease, source dereference, canonical write and replay; cache keys must bind scope, epoch and source version. | Authorization decision validation and publication-fence suppression have tests, but the complete boundary-by-boundary authorization contract is not demonstrated. | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`; `crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
+| §14 requires the complete operational metric family and prohibits raw content in metric labels. | The supplied implementation evidence does not establish the required metrics or label-safety behavior. | PARTIAL | NOT VERIFIED |
+| §20.2 requires nine candidate IR validity conditions, including digest/span binding, explicit unknowns and source-linked provenance. | Evidence attachment and normalization interfaces exist; conformance to all nine conditions is not established. | PARTIAL | `crates/memory-compiler/src/evidence.rs`; `crates/memory-compiler/src/lib.rs` |
+| §25 requires consumer acceptance evidence; MC-AT-19 and MC-AT-20 remain PLANNED_NOT_RUN. | The acceptance matrix does not establish completed execution of these two consumer-mapping-blocked rows. | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+
+## Unimplemented items
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| D-authoritative producer registration and ForgetFence | Authoritative producer registration and ForgetFence integration are not established as production services; local admission mechanisms do not establish the D-authoritative boundary. | D | MO-3 |
+| I PermissionEpoch authorization service | A production I-authoritative PermissionEpoch service and its complete authorization boundary integration are not established. | Architecture Owner | MO-3 |
+| Durable stage result and next-stage intent | The implementation does not establish atomic durable commitment of stage results and subsequent-stage intents or an equivalent recoverable journal. | CRATES/Compiler | MO-2 |
+| Arbitrary-stage recovery | `resume` accepts an already supplied `NormalizedIR` and runs only Staging through PublicationGate; it does not reconstruct NormalizedIR or persist a publication receipt. | CRATES/Compiler | MO-2 |
+| Durable lease provider | Production durable lease acquisition, ownership and recovery are not established by the local admission ledger. | CRATES/Compiler | MO-3 |
+| Cross-service publication atomicity | Atomic publication across the required services and durable canonical visibility boundary remains unimplemented. | Architecture Owner | MO-3 |
+| MC-AT-19 and MC-AT-20 consumer acceptance | Both acceptance rows remain PLANNED_NOT_RUN because consumer mapping is blocked. | CRATES/Context | MO-3 |
+| Seven production Runtime integration prerequisites | §26 identifies the reference compiler as non-production Runtime integration; Issue #7 is CLOSED (not_planned) and DEFERRED_TO_ENGINEERING_PHASE, with the seven production prerequisites not authorized. | Architecture Owner | MO-3 |
+| §13 queue partitioning and quantitative budgets | Required queue separation, backpressure policy and numerical performance budgets are not established by the supplied implementation evidence. | CRATES/Runtime | MO-2 |
+| §14 complete observability metric family | Backlog, per-stage latency, DLQ rate, commit lag, watermark lag and Forget-fence cancellation metrics are not established as a complete implementation. | CRATES/Runtime | MO-2 |
+
+## Responsible Owner
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Overall architecture authority and production integration authorization | H Owner | Owner Ruling 2026-12-01 |
+| Architecture decisions, cross-pillar boundaries and integration prerequisites | Architecture Owner | Owner Ruling 2026-12-01 |
+| D-authoritative producer registration and ForgetFence | D | Owner Ruling 2026-12-01 |
+| Compiler implementation, admission ledger and pipeline execution | CRATES/Compiler | Owner Ruling 2026-12-01; `crates/memory-compiler/` |
+| Architecture documentation and bilingual document consistency | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
+| Document lifecycle, governance policy and metadata enforcement | META_GOV | Owner Ruling 2026-12-01; `00-governance/architecture-document-management-policy.md` |

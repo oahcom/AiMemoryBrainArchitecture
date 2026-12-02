@@ -18,12 +18,17 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
+mod sealed {
+    pub trait Sealed {}
+}
+
 pub mod audit;
 pub mod break_glass;
 pub mod decision_cache;
 pub mod delegation;
-pub mod delegation_validity;
+mod delegation_validity;
 pub mod epoch_registry;
+pub mod evidence;
 pub mod forget_fence;
 pub mod issuer_trust;
 mod obligation;
@@ -42,15 +47,22 @@ pub use decision_cache::{
     DecisionCacheKey,
 };
 pub use delegation::{
-    validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
-    DelegationGrantRef, EffectiveDelegation, MAX_DELEGATION_DEPTH,
+    validate_delegation_chain, DelegationChain, DelegationChainV2, DelegationDepthConfig,
+    DelegationError, DelegationGrant, DelegationGrantRef, DelegationGrantV2, EffectiveDelegation,
+    EffectiveDelegationV2, MAX_DELEGATION_DEPTH, MAX_DELEGATION_HARD_DEPTH,
 };
 pub use delegation_validity::{
-    validate_delegation_validity, DelegationValidityError, DelegationValidityTarget,
+    validate_delegation_validity_v2, DelegationEpochCheck, DelegationValidityError,
+    DelegationValidityTarget,
 };
 pub use epoch_registry::{
     CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpochRegistry,
     PolicyDomain,
+};
+#[cfg(any(test, feature = "test-fixtures"))]
+pub use evidence::issue_for_test;
+pub use evidence::{
+    issue_authorization_evidence, AuthorizationEvidence, AuthorizationEvidenceError, TenantRef,
 };
 pub use forget_fence::{
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
@@ -64,11 +76,13 @@ pub use obligation::{
     ObligationError, ObligationReceipt, ObligationSet,
 };
 pub use payload_binding::{
-    verify_payload_binding, AuthenticatedContext, PayloadBindingMismatch, PayloadClaims,
+    verify_payload_binding, AuthenticatedContext, AuthenticatedContextData, PayloadBindingMismatch,
+    PayloadClaims,
 };
 pub use revocation::{
-    evaluate_revocation, RevocationError, RevocationHandle, RevocationKind, RevocationSnapshot,
-    RevocationState, RevocationVerdict,
+    evaluate_revocation, evaluate_revocation_v2, RevocationBinding, RevocationError,
+    RevocationEventSeq, RevocationHandle, RevocationHandleV2, RevocationKind, RevocationSnapshot,
+    RevocationSnapshotV2, RevocationState, RevocationVerdict,
 };
 pub use scope_binding::{
     validate_scope_binding, RequiredDimensions, ScopeBinding, ScopeBindingError, ScopeDimension,
@@ -322,10 +336,17 @@ impl Hash for Timestamp {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum AuthorizationOperation {
+    MemoryCreate,
+    MemoryWriteVersion,
     MemoryReadVersion,
-    PublicationReadState,
+    MemoryReadAggregate,
     MemoryListChanges,
+    MemoryPrepareVersion,
+    MemoryPublishPrepared,
     MemoryResolveIdempotency,
+    MemoryForget,
+    MemoryForgetVersion,
+    PublicationReadState,
     EventReadStatus,
     EventReplay,
 }
@@ -651,7 +672,32 @@ impl CapabilityReplayGuard {
 ///     );
 /// }
 /// ```
-pub trait AuthorizationAuthority: Send + Sync {
+///
+/// Downstream crates cannot implement this sealed authority boundary:
+///
+/// ```compile_fail
+/// struct ExternalAuthority;
+/// impl memory_authorization::AuthorizationAuthority for ExternalAuthority {
+///     fn decide(
+///         &self,
+///         _: &memory_authorization::AuthorizationRequest,
+///     ) -> Result<
+///         memory_authorization::AuthorizationDecision,
+///         memory_authorization::AuthorizationError,
+///     > {
+///         todo!()
+///     }
+///     fn revalidate(
+///         &self,
+///         _: &memory_authorization::AuthorizationCapability,
+///         _: &memory_authorization::AuthorizationTarget,
+///     ) -> Result<(), memory_authorization::AuthorizationError> {
+///         todo!()
+///     }
+/// }
+/// ```
+#[allow(private_bounds)]
+pub trait AuthorizationAuthority: sealed::Sealed + Send + Sync {
     /// Produces the raw decision for a request.
     ///
     /// Implementations must bind the authenticated transport principal to
@@ -711,6 +757,8 @@ pub trait AuthorizationAuthority: Send + Sync {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UnavailableAuthorizationAuthority;
+
+impl sealed::Sealed for UnavailableAuthorizationAuthority {}
 
 impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
     fn decide(
@@ -939,6 +987,8 @@ mod tests {
                 .is_some_and(|data| self.revoked.contains(data.decision_id.as_str()))
         }
     }
+
+    impl sealed::Sealed for TestAuthority {}
 
     impl AuthorizationAuthority for TestAuthority {
         fn decide(
@@ -1829,11 +1879,37 @@ mod tests {
             Err(AuthorizationError::EpochStale)
         );
     }
+
+    #[test]
+    fn authorization_decision_accepts_same_second_fractional_expiry() {
+        let issued_at = Timestamp::new("2026-11-27T12:00:00.10Z").unwrap();
+        let expires_at = Timestamp::new("2026-11-27T12:00:00.9Z").unwrap();
+
+        let decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("mem-1"),
+            scopes(&["scope-a"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("dec-1"),
+            PolicyRef::new("test-policy").unwrap(),
+            audience(),
+            issued_at,
+            expires_at,
+            true,
+        );
+
+        assert!(decision.is_ok());
+    }
 }
 
 #[cfg(test)]
 mod timestamp_instant_tests {
     use super::*;
+    use memory_domain::{
+        AuthorizationDecisionData, AuthorizationDecisionKind, IssuerId, I_DEV_BASELINE_ISSUER,
+    };
 
     fn ts(value: &str) -> Timestamp {
         Timestamp::new(value).expect("valid RFC3339 UTC timestamp")
@@ -1906,7 +1982,37 @@ mod timestamp_instant_tests {
     fn timestamp_authorization_decision_issued_before_expiry() {
         let issued_at = ts("2026-11-27T12:00:00.10Z");
         let expires_at = ts("2026-11-27T12:00:00.9Z");
-
-        assert!(issued_at < expires_at);
+        let make = |issued_at: Timestamp, expires_at: Timestamp| {
+            AuthorizationDecision::new(
+                AuthorizationEffect::Allow,
+                PrincipalRef::new("timestamp-principal").unwrap(),
+                AuthorizationOperation::MemoryReadVersion,
+                AuthorizationResourceRef::new("timestamp-resource").unwrap(),
+                ScopeSet::new(vec![]).unwrap(),
+                PermissionEpoch::new(1),
+                AuthorizationDecisionRef::from_issued_data(AuthorizationDecisionData {
+                    decision_id: OpaqueId::new("timestamp-decision").unwrap(),
+                    issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+                    subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
+                    issued_at: issued_at.as_str().to_owned(),
+                    decision_kind: AuthorizationDecisionKind::Approved,
+                })
+                .unwrap(),
+                PolicyRef::new("timestamp-policy").unwrap(),
+                AuthorizationAudience::new("timestamp-audience").unwrap(),
+                issued_at,
+                expires_at,
+                true,
+            )
+        };
+        assert!(make(issued_at.clone(), expires_at.clone()).is_ok());
+        assert_eq!(
+            make(ts("2026-11-27T12:00:00.1Z"), ts("2026-11-27T12:00:00.10Z")),
+            Err(AuthorizationError::DecisionExpired)
+        );
+        assert_eq!(
+            make(expires_at, issued_at),
+            Err(AuthorizationError::DecisionExpired)
+        );
     }
 }

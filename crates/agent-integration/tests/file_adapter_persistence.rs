@@ -97,7 +97,7 @@ fn applied_snapshot_is_visible_to_a_second_adapter_instance() {
     let mut adapter = FileContextDeliveryAdapter::open(root.path()).unwrap();
     assert_eq!(
         adapter.apply("sess", first.clone()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
     assert_eq!(adapter.applied_snapshot("sess"), Some(&first));
     drop(adapter);
@@ -116,7 +116,7 @@ fn applied_snapshot_is_visible_to_a_second_adapter_instance() {
     let mut reopened = reopened;
     assert_eq!(
         reopened.apply("sess", payload(2, "second delivery")),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 }
 
@@ -128,14 +128,14 @@ fn already_applied_is_reported_across_instances() {
     let mut adapter = FileContextDeliveryAdapter::open(root.path()).unwrap();
     assert_eq!(
         adapter.apply("sess", first.clone()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
     drop(adapter);
 
     let mut reopened = FileContextDeliveryAdapter::open(root.path()).unwrap();
     assert_eq!(
         reopened.apply("sess", first),
-        Ok(ApplyOutcome::AlreadyApplied)
+        Ok(ApplyOutcome::AlreadyMaterializedLocally)
     );
 }
 
@@ -157,7 +157,7 @@ fn clear_removes_the_applied_snapshot_durably() {
     let mut reopened = reopened;
     assert_eq!(
         reopened.apply("sess", payload(1, "after clear")),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 }
 
@@ -190,7 +190,7 @@ fn disconnect_and_reconnect_state_survives_reopening() {
     assert_eq!(reopened.applied_snapshot("sess"), Some(&first));
     assert_eq!(
         reopened.apply("sess", payload(2, "second delivery")),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 }
 

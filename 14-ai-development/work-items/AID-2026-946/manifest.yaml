@@ -1,0 +1,117 @@
+work_item_id: AID-2026-946
+title: "Align Agent Integration Pillar A documentation for staged context degradation, cache policy, delivery replay, and currentness"
+class: DOC/ARCH
+risk: R2
+risk_rationale: "The work changes architecture documentation and candidate operational guidance concerning capability classification, context projection, caching, delivery replay, and currentness. Incorrect normative interpretation could affect downstream implementation decisions. Existing approved contract bodies are explicitly excluded from modification."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d2113aa785a5a121e8dee06001e54b598d9c343c"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577"
+prompt_file_blob_sha: "382bc46acbafeeabf6424b500f1b8e7ed968eaee"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Align Agent Integration Pillar A documentation with the owner's staged
+    context degradation, capability projection, cache policy, delivery replay,
+    and currentness directions without upgrading candidate material into
+    approved normative contracts.
+  in_scope:
+    - "07-agent-integration/adapter-capability-tiers.md"
+    - "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  out_of_scope:
+    - Modifying the body of any approved applied-evidence-contract.md copy.
+    - Creating docs/en or docs/zh-CN Markdown files.
+    - Introducing new governance schemas or representing candidate material as approved or normative.
+
+evidence:
+  - type: operator_reported_local_validation
+    description: >-
+      Operator-reported local validation: check_document_management.py
+      --require-changed origin/main reported two remaining DM-02 errors in
+      AID-2026-822/prompt-v1.md and zero violations in this work item's files;
+      check_bilingual_docs.py reported 76 frozen and 0 new gaps, with a
+      separate PR-body manifest-declaration diagnostic. These results are
+      recorded from session-evidence.md and have not been independently
+      reproduced.
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "07-agent-integration/adapter-capability-tiers.md"
+    relationship: design
+  - path: "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    relationship: design
+  - path: "07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: design
+  - path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.md"
+    relationship: design
+  - path: "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    relationship: design
+  - path: "14-ai-development/reports/steward-adoption-baseline.json"
+    relationship: evidence
+
+session_evidence:
+  - role: documentation_authoring
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    executed_prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577"
+    executed_prompt_bytes: 4305
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Delivered the seven documentation items specified by the prompt:
+    bilingual capability-tier alignment, staged context and cache policy,
+    delivery replay and currentness guidance, and the steward adoption baseline.
+    Approved applied-evidence-contract.md bodies were not modified.
+  files_changed:
+    - "07-agent-integration/adapter-capability-tiers.md"
+    - "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  tests:
+    - "python scripts/check_document_management.py --require-changed origin/main"
+    - "python scripts/check_bilingual_docs.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side documentation work"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

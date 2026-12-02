@@ -5,6 +5,24 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  pull_request:
+    # The validator reads the PR body live, so an `edited` event must schedule a
+    # run or a green verdict outlives the text it judged. The default set
+    # (opened, synchronize, reopened) omits `edited`; list all four explicitly
+    # so the behaviour is stated rather than inherited.
+    types: [opened, synchronize, reopened, edited]
+  # Whether these jobs are in the required set is recorded in
+  # scripts/ci/config/main-required-contexts.json, not asserted here. They are
+  # wired to `merge_group` anyway: the queue only reports checks produced by
+  # `merge_group`, and a context that only listened to `pull_request` would
+  # block every merge the day it is required. There is no `edited` activity in
+  # a merge group: its checks are requested once.
+  merge_group:
+    types: [checks_requested]
+  # A push to main has no pull_request object and no PR body to bind. The
+  # validate job declares that explicitly instead of borrowing PR context it
+  # does not have; the two self-test jobs still run, because the trusted tree
+  # and the head tree must be self-tested after every merge.
   push:
     branches: [main]
   workflow_dispatch:
@@ -28,8 +46,14 @@ jobs:
         with:
           # merge_group: the queue base. pull_request: the PR base. The base is
           # the trusted tree in both cases; a candidate head must never be it.
-          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
 
       - name: Self-test the trusted base validator
         run: |
@@ -70,6 +94,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
       - name: Self-test the PR head validator
         run: |
           if [ -d tests/session_evidence ]; then
@@ -105,13 +135,28 @@ jobs:
         uses: actions/checkout@v4
         with:
           # merge_group: the queue base (see self-test-trusted-base).
-          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           persist-credentials: false
 
+      # tests/session_evidence/test_aid_2026_345_carriers.py imports PyYAML.
+      # The runner image ships no YAML parser, so a missing install turns the
+      # self-test into ModuleNotFoundError -- a red gate, never a skip.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned YAML parser
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
+      # Resolving PR context on an event that carries no pull_request object is
+      # not a recovery case: push has no PR_NUMBER and no body to bind, so the
+      # resolver must not be asked. The validate job states that event's verdict
+      # itself (NOT_APPLICABLE) below.
       - name: Self-check PR context resolution
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: python3 scripts/ci/test_pr_context.py
 
       - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -130,6 +175,17 @@ jobs:
           MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
         run: |
           set +e
+          # push and workflow_dispatch carry no pull_request object: there is no
+          # PR_NUMBER, no PR_BODY and no body to bind a verdict to. Fail-closed
+          # for everything else, explicit NOT_APPLICABLE here -- never a silent
+          # pass that could be mistaken for a judged PR.
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && \
+             [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE ($GITHUB_EVENT_NAME)" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "validation_result=success" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # A merge_group payload carries no pull_request object and its queue
           # ref names only the last entry, never the PR set. The shared
           # resolver reads the whole queue, fixes the tail prefix and writes
@@ -180,8 +236,9 @@ jobs:
       # Bind the verdict to the text it judged (#1074). The validator reads
       # `pr.body` live at run time, so a body edited after a run leaves the
       # recorded verdict describing text that no longer exists -- and
-      # `Session Evidence` is a required context, so that stale green tick is
-      # what authorises the merge. This writes a digest of the exact body
+      # `Session Evidence` is not in the current required set, but its verdict
+      # is still read at merge time, so a stale green tick would vouch for
+      # text that no longer exists. This writes a digest of the exact body
       # string the validator saw next to the verdict, so a later edit is
       # detectable instead of invisible. It runs on `always()` because a
       # MISSING verdict must be bound to its text too -- arguably more than a
@@ -209,6 +266,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          # push and workflow_dispatch carry no pull_request object, so there is
+          # no PR number to resolve and no body to digest. Skipping inside the
+          # step (not via `if:`) keeps the `if: always()` contract that the
+          # workflow-shape checker enforces: a failed verdict must still be
+          # bound to its text on the events that have text.
+          if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ] && \
+             [ "${GITHUB_EVENT_NAME:-}" != "merge_group" ]; then
+            echo "PR body binding: NOT_APPLICABLE (${GITHUB_EVENT_NAME:-unknown})"
+            exit 0
+          fi
 
           # Preserve the existing single-PR body binding.
           # On merge_group this resolves to the tail PR, retaining the
@@ -458,4 +526,10 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           RUNNER_TEMP: ${{ runner.temp }}
-        run: python3 scripts/ci/bind_session_evidence_input.py finalize
+        run: |
+          if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ] && \
+             [ "${GITHUB_EVENT_NAME:-}" != "merge_group" ]; then
+            echo "Session Evidence input binding: NOT_APPLICABLE (${GITHUB_EVENT_NAME:-unknown})"
+            exit 0
+          fi
+          python3 scripts/ci/bind_session_evidence_input.py finalize

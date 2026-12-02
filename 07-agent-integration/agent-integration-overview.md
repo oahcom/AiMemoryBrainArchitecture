@@ -13,7 +13,7 @@ document_metadata:
         value: "6dd88dca299b8adf7e55520bdedc8f7d1c74ba858cfbbae4316886bd8749c634"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "PR #430 comments 7061007191, 7061333647 and 7061563540"
         - "Issue #449 comment 7061011800"
@@ -28,7 +28,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "The separate 13-section handoff source is now independently retrievable on a recovery branch; only architecture-level content consistent with current Owner decisions is reflected here. PR #487 adds only bounded in-memory reference delivery; exact C-H operation mapping remains open and Runtime is not authorized."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -470,7 +470,7 @@ The four root documents remain the normative C-owned source baseline. The guide 
 |---|---|---|
 | H `08-bmcp-protocol/protocol-index.md` | `a5b64941cdc783b385348de1b22e0eaace2c003d` | Index now records RecoveryJoin 1.0.2 artifacts; artifact presence is not D proof adoption, production conformance, or a complete C-H operation registry |
 | H `08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json` | `bbac8742401249230c629e858d033a09cd8f3acb` | RecoveryJoin 1.0.2 schema/validator/fixtures exist; this does not establish D proof adoption, production conformance, or a frozen C-H operation registry |
-| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE |
+| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `331567bca23756a19e4266102855ff796083b3a2` | BMCP 1.2.17 Phase 1 DECIDED baseline; 1.3.0 CANDIDATE (Phase-2) |
 | H `08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | `afa294bc42a8488e4569e6a8bdf5437c7a90e247` | Candidate remediation; exact CI and H/I/D acceptance pending |
 | H `08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | `7b73491c765091728af6f5306b9efd502cf7f30a` | Resolver reference/tests added; real C ledger resolver and C/G acceptance open |
 | H `08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json` | `2ce8776ca5ee5e014b234dc3eb34a7cb7961e608` | One versioned evidence schema; not a complete family operation registry |
@@ -494,3 +494,53 @@ The separately reported 13-section source was recovered from the local Git objec
 | `docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md` | `306046a2d47f54219bb2963c232c27767cad372a` |
 
 Recovery status: RECOVERED / CURRENTLY RETRIEVABLE. The condition in PR #430 comment 7061563540 (exact commit and all three Blobs independently readable) is now satisfied; the original commit is unsigned, so no signature verification is claimed. This recovered artifact is an input, not a new canonical document. It is distinct from the three working-copy files in PR #430; those files have different Blob IDs and remain Non-Canonical / Informative. The recovered source's architecture-level content was compared with this overview and the PR #430 working copies. Its accepted boundary and workflow content is represented in §§1–4, 6–8, 16–20 and the decision/source registers. Its future Runtime lifecycle and acceptance-plan sections (§§5 and 9) are explicitly excluded from implementation claims and remain `PLANNED_NOT_RUN / NOT AUTHORIZED`. Its older Owner decision requests (§10) do not override the current Owner rulings. No whole-document copy was promoted or merged as a second authority.
+
+## Implementation mapping
+
+The current implementation provides adapter primitives and delivery lifecycle evidence, but does not establish an authorized Runtime PASS.
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| MCP northbound boundary and BMCP request handling | bmcp-server | crates/bmcp-server/src/lib.rs: handle_request_body | PARTIAL |
+| Agent Adapter operations and capability tiers | agent-integration | crates/agent-integration/src/lib.rs: CapabilityTier, AdapterOperation | IMPLEMENTED |
+| Context assembly, managed-region materialization and isolation | agent-integration | crates/agent-integration/src/lib.rs: RequestAssembler, materialize_managed_region, assert_region_isolation | IMPLEMENTED |
+| Delivery, ACK, retry and supersession lifecycle | memory-context | crates/memory-context/src/delivery_lifecycle.rs: DeliveryLifecycle | IMPLEMENTED |
+| Delivery attempts, ACK classification and evidence ledger | memory-context | crates/memory-context/src/delivery_ledger.rs: DeliveryLedger, classify_ack | IMPLEMENTED |
+| Reconnect ordering and Runtime acceptance | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+
+## Deviations
+
+Observed implementation evidence supports adapter and delivery primitives; protocol completeness and Runtime authorization remain unverified.
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| MCP is the Agent Host ↔ C northbound interface; BMCP connects C Agent Adapter ↔ Brain | Request handling exists, but exact family routing is not established by the supplied evidence | PARTIAL | crates/bmcp-server/src/lib.rs: handle_request_body |
+| Agent Adapter owns inference-boundary mapping and application | Adapter operations, request assembly and boundary validation symbols exist | PARTIAL | crates/agent-integration/src/lib.rs: RequestAssembler, validate_full_boundary_apply |
+| Capability Tier 1 requires final-request-observable inference-boundary evidence | Capability tiers and evidence stages exist; Runtime-observable proof is not established | PARTIAL | crates/agent-integration/src/lib.rs: CapabilityTier, EvidenceStage |
+| Applied is not proof of model comprehension | Delivery records and applied attestations exist; comprehension evidence is not established | NONE | crates/agent-integration/src/lib.rs: AppliedAttestation, DeliveryRecord |
+| Reconnect must process authorization and revocation controls before cached content | No reconnect-ordering implementation is identified in the supplied evidence | NOT VERIFIED | NOT VERIFIED |
+
+## Unimplemented items
+
+The following gaps remain open against the documented architecture acceptance criteria.
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Frozen C-H operation registry and complete BMCP family routing | Exact operation IDs, field contracts and per-family schemas remain dependency-not-frozen | H Owner | MO-4 |
+| Reconnect authorization and revocation ordering | No implementation entry point or verified ordering evidence supplied | CRATES/C | MO-1 |
+| Tier 1 final-request-observable Runtime evidence | Existing capability and evidence primitives do not establish Runtime PASS | CRATES/C | MO-3 |
+| End-to-end acceptance matrix with Runtime PASS | Document explicitly records no Runtime PASS; Runtime is not authorized | Architecture Owner | MO-3 |
+| Offline retention and Adapter cache replay policy | Session I retention and replay behavior remain open | CRATES/C | MO-1 |
+
+## Responsible Owner
+
+Ownership follows the Owner Ruling; implementation evidence and architecture decisions remain separate acceptance obligations.
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| H-owned protocol correlation identities and BMCP contract | H Owner | Owner Ruling 2026-12-01 |
+| System boundary, cross-pillar decisions and Runtime authorization | Architecture Owner | Owner Ruling 2026-12-01 |
+| Agent Adapter integration and capability enforcement | CRATES/C | Owner Ruling 2026-12-01 |
+| Delivery lifecycle and context-delivery implementation | CRATES/C | Owner Ruling 2026-12-01 |
+| Entry-document consistency and architecture traceability | ARCH_DOC | Owner Ruling 2026-12-01 |
+| Governance scope and reduction of META_GOV changes | META_GOV | Owner Ruling 2026-12-01 |

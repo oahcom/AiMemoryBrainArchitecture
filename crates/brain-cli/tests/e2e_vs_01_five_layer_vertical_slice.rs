@@ -291,7 +291,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     assert_eq!(
         adapter.apply("sess-e2e", DeliveryPayload::from_snapshot(&v1).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(adapter.applied_snapshot("sess-e2e").unwrap().version(), 1);
@@ -366,7 +366,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     assert_eq!(
         adapter.apply("sess-e2e", DeliveryPayload::from_snapshot(&v2).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(adapter.applied_snapshot("sess-e2e").unwrap().version(), 2);
@@ -387,7 +387,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     // Stage 5: Reject insufficient restore authority, then restore and
     // re-project the authoritative fence to prevent resurrection.
-    assert!(fence
+    let error = fence
         .restore_backup_with_gate(
             &backup_path,
             &restored_path,
@@ -403,7 +403,17 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
                 }],
             },
         )
-        .is_err());
+        .expect_err("restore must reject insufficient authority");
+
+    assert!(
+        matches!(
+            error,
+            memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::StaleProjection(
+                "namespace projection does not cover required D snapshot"
+            )
+        ),
+        "expected insufficient-authority StaleProjection, got: {error:?}"
+    );
 
     assert!(!restored_path.exists());
 
@@ -457,4 +467,46 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
     );
 
     assert_fence_excludes_secret(&restored_context);
+}
+
+#[test]
+fn e2e_vs_01_without_d_authority_or_with_non_d_issuer_fails_closed() {
+    let workspace = TempWorkspace::new();
+    let fence_path = workspace.path("non-d-authority.sqlite");
+
+    let fence =
+        AuthoritativeForgetFence::open(&fence_path).expect("open empty authoritative fence");
+
+    let non_d_projection = AuthoritativeFenceProjection {
+        namespace_key: "user:non-d-authority".into(),
+        issuer: "I".into(),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:non-d-authority-attempt".into(),
+    };
+
+    assert!(matches!(
+        fence.apply_projection(&non_d_projection),
+        Err(
+            memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::NonAuthoritativeIssuer(
+                "projection was not issued by D"
+            )
+        )
+    ));
+
+    assert_eq!(
+        fence
+            .projection_for("user:non-d-authority")
+            .expect("read namespace projection"),
+        None,
+        "a non-D projection must not be persisted"
+    );
+
+    assert!(
+        !fence
+            .is_namespace_fenced("user:non-d-authority")
+            .expect("check namespace fence"),
+        "a rejected non-D projection must not establish a namespace fence"
+    );
 }

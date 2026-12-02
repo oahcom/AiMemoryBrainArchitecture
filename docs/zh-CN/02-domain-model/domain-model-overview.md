@@ -13,7 +13,7 @@ document_metadata:
         value: "80984e2aa6a454f88e989904a65a16b5f6570fce5b9575786f5f0767e8ce7db2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: DECIDED for the Phase 1 implementation contract）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：8d3318b5831582717f93028fbf1f50d8cf28333e。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -643,6 +643,44 @@ Implementation Conformance：NOT ESTABLISHED。
 
 R1–R5 全部经过独立复审确认闭合之前，不得派发测试执行。
 
+## 14. 实现映射
+
+| 实现位置 | 证据 | 状态 |
+|---|---|---|
+| `02-domain-model/` | 规范源描述了身份、版本和生命周期语义。 | DOCUMENTED |
+| `03-memory-brain/` | D 规范源索引和阅读伴随文档提供领域来源引用。 | ASSET PRESENT |
+| `crates/` | 尚未独立确立所有领域不变量与实际实现的完整对应关系。 | UNKNOWN |
+| `08-bmcp-protocol/` | 协议规范描述外部契约边界，不证明生产实现符合性。 | DOCUMENTED |
+
+## 15. 偏差登记
+
+| ID | 要求 | 证据 | 状态 |
+|---|---|---|---|
+| B-DEV-01 | Canonical Identity、Version 和 Lifecycle 语义必须对应实际实现行为。 | 领域规范已经存在，但完整实现证据尚未确立。 | NOT ESTABLISHED |
+| B-DEV-02 | Schema 和契约决策不得被解释为生产实现已经接受。 | 现有治理边界区分文档决策与实现符合性。 | DOCUMENTED |
+
+## 16. 未实现与未验证事项
+
+| ID | 事项 | 关闭条件 |
+|---|---|---|
+| B-OPEN-01 | Canonical Identity 和 Version 的完整实现映射。 | 确认准确实现符号、持久化路径和独立复审的测试。 |
+| B-OPEN-02 | Lifecycle 转换与保留策略符合性。 | 以 Commit 固定的实现及测试证据证明每项规定转换。 |
+| B-OPEN-03 | 跨模块领域语义一致性。 | 取得依赖模块 Owner 的明确接受和集成证据。 |
+| B-OPEN-04 | Schema 与 Runtime 符合性。 | 独立核验准确 Schema、运行时实现和适用测试。 |
+
+## 17. 责任与所有权
+
+| 责任 | 角色 | 人员指派 |
+|---|---|---|
+| 领域身份、版本和不变量 | B — 领域模型 | NEEDS-HUMAN |
+| 架构边界 | A — 架构 | NEEDS-HUMAN |
+| Agent 集成 | C — Agent 集成 | NEEDS-HUMAN |
+| Canonical Memory 与 Lifecycle | D — 记忆脑 | NEEDS-HUMAN |
+| 编译 | E — 编译器 | NEEDS-HUMAN |
+| 上下文 | G — 上下文 | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| 安全治理 | I — 安全治理 | NEEDS-HUMAN |
+
 ## 变更历史
 
 ### AID-2026-014 R3 规范修正同步
@@ -670,3 +708,58 @@ Strictest-wins = REQUEST CHANGES。
 本次修正保留两个 Owner 决策为 DECIDED FOR CONVERGENCE。
 
 本记录不构成 Formal Acceptance、Schema Freeze 或实现符合性证明。
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| 规范领域对象：Event、Memory、Claim、Entity、Relation、Evidence 与作用域引用 | memory-domain | memory-domain src/lib.rs: Memory | IMPLEMENTED |
+| 稳定的规范身份与提交主题表示 | memory-domain | memory-domain src/canonical_commit.rs: CanonicalCommitSubjectV1 | IMPLEMENTED |
+| Claim 身份分类与修订管理 | memory-domain | memory-domain src/claim_identity.rs: classify | IMPLEMENTED |
+| 规范记忆修订与乐观并发修订写入 | memory-store | memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| 溯源链路与派生关系 | memory-domain | memory-domain src/provenance_graph.rs: ProvenanceGraph | IMPLEMENTED |
+| 作用域与权限决策表示 | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| 事件接收与处理状态表示 | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| 持久化事件负载与权威 Forget Fence | memory-event-store-sqlite | memory-event-store-sqlite src/authoritative_fence.rs: AuthoritativeForgetFence | PARTIAL |
+| 证据注册与编译器发布准入 | memory-compiler | memory-compiler src/evidence.rs: EvidenceRegistry | IMPLEMENTED |
+| 规范 SQLite 存储与权威规范 Fence | memory-storage-sqlite | memory-storage-sqlite src/authoritative_fence.rs: AuthoritativeCanonicalFence | PARTIAL |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| 规范对象使用稳定的强类型不透明标识符 | 领域对象和不透明标识符已在领域 Crate 中表示 | NONE | crates/memory-domain/tests/phase2_acceptance.rs |
+| Claim 的认知状态与其他生命周期和时间维度相互独立 | Claim 和认知状态领域类型已经存在；尚未证明跨维度的完整持久化行为 | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| 冲突的 Claim 通过身份和修订区分予以保留 | Claim 身份分类和修订注册表已经实现；尚未证明完整的冲突解决行为 | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| Evidence 与 Provenance 保持相互独立 | Evidence 注册与 Provenance 图具有独立的领域表示 | NONE | crates/memory-compiler/tests/evidence.rs |
+| 派生资产保留来源和派生链路 | 已存在 Provenance 与派生边表示；尚未证明依赖治理的完整链路保证 | PARTIAL | crates/memory-domain/tests/phase2_acceptance.rs |
+| 每个读写边界均执行作用域检查 | 已存在授权请求和决策类型；尚未证明所有边界均得到完整执行 | PARTIAL | 02-domain-model/scope-and-permission-model.md |
+| 规范 Memory 更新使用乐观并发控制 | 已存在修订写入和存储提交接口；尚未证明完整的并发保证 | PARTIAL | crates/memory-store/tests/cross_crate_contract.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| 在每个读写边界完整执行作用域与权限检查 | 授权类型已经存在，但未提供授权 Crate 的专用测试 | CRATES/B | MO-2 |
+| 事件存储接收一致性测试 | EventStore 接口和事件状态类型已经存在，但该 Crate 未提供测试 | CRATES/E | MO-2 |
+| 存储 Trait 一致性测试 | MemoryStorage 提交与准备接口已经存在，但该 Crate 未提供测试 | CRATES/Storage | MO-2 |
+| SQLite 规范存储一致性测试 | SqliteMemoryStorage 和权威规范 Fence 模块已经存在，但该 Crate 未提供测试 | CRATES/Storage | MO-2 |
+| 完整的 Fact/Claim 物理存储 Schema 与 SQL 布局 | 规范明确将物理存储 Schema 与 SQL 布局留待后续决定 | Architecture Owner | MO-2 |
+| 完整的治理相关链路与冲突解决保证 | 已存在领域表示，但现有证据未能证明所有治理和解决保证 | CRATES/B | MO-2 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| 领域对象、规范身份与 Claim 语义 | CRATES/B | 02-domain-model/core-entities.md |
+| 规范记忆权威性、版本、生命周期与 Forget Fence | D | 02-domain-model/lifecycle-model.md |
+| 溯源、证据与派生语义 | CRATES/B | 02-domain-model/relationships-and-provenance.md |
+| 作用域与权限模型 | CRATES/B | 02-domain-model/scope-and-permission-model.md |
+| 规范记忆修订门面与持久化契约 | CRATES/Storage | 02-domain-model/phase-1-memory-store.md |
+| SQLite 规范存储与 Fence 实现 | CRATES/Storage | 02-domain-model/phase-1-sqlite-adapter-contract.md |
+| 事件摄取与编译生命周期 | CRATES/E | 02-domain-model/lifecycle-model.md |
+| 文档治理与审批边界 | META_GOV | 02-domain-model/domain-model-overview.md |

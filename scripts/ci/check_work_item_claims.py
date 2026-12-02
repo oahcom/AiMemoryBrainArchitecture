@@ -73,7 +73,8 @@ RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH_TEMPLATE = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 PR_BOUND = "PR_BOUND"
-EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, "ABANDONED", "EXPIRED"})
+CLAIM_RELEASED = "CLAIM_RELEASED"
+EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, CLAIM_RELEASED, "ABANDONED", "EXPIRED"})
 EVENT_REQUIRED_FIELDS = (
     "work_item_id",
     "event_type",
@@ -364,6 +365,28 @@ def resolve_binding(
     claim = record.get("claim")
     recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
 
+    released = [
+        event
+        for event in events
+        if event.get("event_type") == CLAIM_RELEASED
+        and event.get("work_item_id") == work_item_id
+        and event.get("claim_ref_sha") == claim_ref_sha
+    ]
+    for event in released:
+        released_pr = event.get("related_pr")
+        if recorded is not None and released_pr != recorded:
+            problems.append(
+                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
+                f"but the recorded claim is bound to PR {recorded}; refusing release"
+            )
+            return None, problems
+        state = pr_state(released_pr, repository)
+        if state != "CLOSED":
+            problems.append(
+                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; only closed-unmerged PRs may be released"
+            )
+            return None, problems
+
     matching = [
         event
         for event in events
@@ -372,6 +395,8 @@ def resolve_binding(
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
     if not matching:
+        if released:
+            return -1, problems
         return recorded, problems
     if len(matching) > 1:
         identifiers = ", ".join(
@@ -479,7 +504,36 @@ def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
     path = RECORD_PATH_TEMPLATE.format(work_item_id=work_item_id)
     result = try_git("show", f"{sha}:{path}")
     if result is None or result.returncode:
-        return None, f"claim ref {sha} carries no readable {path}"
+        # Read-only compatibility for pre-schema claim refs. These records
+        # predate records/<AID>.yaml and contain a root-level `branch`.
+        # Never update the ref or synthesize a new claim record.
+        legacy_path = "claim.yaml"
+        legacy = try_git("show", f"{sha}:{legacy_path}")
+        if legacy is None or legacy.returncode:
+            return None, f"claim ref {sha} carries no readable {path}"
+        try:
+            old = yaml.safe_load(legacy.stdout)
+        except yaml.YAMLError as exc:
+            return None, f"{legacy_path} at {sha} is not valid YAML: {exc}"
+        if not isinstance(old, dict):
+            return None, f"{legacy_path} at {sha} is not a mapping"
+        if old.get("work_item_id") != work_item_id:
+            return None, (
+                f"{legacy_path} at {sha} declares work_item_id "
+                f"{old.get('work_item_id')!r}, expected {work_item_id!r}"
+            )
+        branch = old.get("branch")
+        if not isinstance(branch, str) or not branch.strip():
+            return None, (
+                f"{legacy_path} at {sha} has no readable root-level branch"
+            )
+        return {
+            "work_item_id": work_item_id,
+            "status": old.get("status"),
+            "claim": {
+                "source_branch": branch.strip(),
+            },
+        }, ""
     try:
         data = yaml.safe_load(result.stdout)
     except yaml.YAMLError as exc:
@@ -552,7 +606,7 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound is not None and pull_request is not None and bound != pull_request:
+    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )

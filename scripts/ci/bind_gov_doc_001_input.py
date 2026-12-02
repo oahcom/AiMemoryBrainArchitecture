@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Bind GOV-DOC-001's PR-body input to this job's Check Run output.summary."""
+"""Bind GOV-DOC-001's PR-body input to this job's Check Run output.summary.
+
+`capture` calls no API at all: it reads the values the workflow resolved from
+the event payload (PR_NUMBER, PR_BODY, HEAD_SHA) or the trusted local
+merge-group resolver. Only `finalize` talks to GitHub, and those calls are the
+binding itself (Check Runs, workflow jobs, the summary PATCH): quota exhaustion
+there is reported as a retryable transport failure, distinctly from a real
+binding defect.
+"""
 
 from __future__ import annotations
 
@@ -12,22 +20,46 @@ import subprocess
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
+import github_api
+
 MARKER = "AI-GATE-INPUT-SHA256:"
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
+
 # The summary PATCH above is read-after-write lagging: an immediate GET can
 # still return the pre-PATCH summary. Poll instead of failing on the first read.
 VERIFY_ATTEMPTS = 6
 VERIFY_DELAY_SECONDS = 2.0
 
+# Retry transient GitHub API authorization/rate-limit responses through the
+# shared transport in github_api, so this gate and the required-context drift
+# checker cannot drift apart: three retries with 1s/4s/16s backoff, then a
+# failure that names quota exhaustion instead of looking like a real defect.
+HTTP_RETRY_STATUSES = frozenset({403, 429})
+HTTP_MAX_RETRIES = len(github_api.BACKOFF_SECONDS)
+HTTP_DIAGNOSTIC_BODY_BYTES = 512
+
+PR_BODY_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      body
+    }
+  }
+}
+"""
+
 
 class BindingError(Exception):
     """Raised when the gate input cannot be bound to its Check Run."""
+
+
+class RateLimitExhausted(BindingError):
+    """Raised when quota exhaustion, not a real binding defect, stopped the bind."""
 
 
 class BodyChanged(BindingError):
@@ -209,16 +241,124 @@ class GitHubAPI:
         self.repository = repository
         self.api_url = api_url.rstrip("/")
 
+    @staticmethod
+    def _header(headers: Any, name: str) -> str:
+        """Read an HTTP header without depending on header-name casing."""
+        if headers is None:
+            return ""
+        for key, value in headers.items():
+            if str(key).lower() == name.lower():
+                return str(value)
+        return ""
+
+    @classmethod
+    def _http_error_diagnostic(cls, exc: urllib.error.HTTPError) -> str:
+        """Return bounded response diagnostics without hiding the HTTP failure."""
+        try:
+            raw_body = exc.read(HTTP_DIAGNOSTIC_BODY_BYTES)
+        except OSError:
+            raw_body = b""
+
+        body = raw_body.decode("utf-8", errors="replace")
+        if not body:
+            body = "<empty>"
+        body = body.replace("\r", "\\r").replace("\n", "\\n")
+
+        headers = exc.headers
+        rate_headers = {
+            name: cls._header(headers, name) or "<absent>"
+            for name in (
+                "X-RateLimit-Limit",
+                "X-RateLimit-Remaining",
+                "X-RateLimit-Reset",
+                "X-RateLimit-Resource",
+                "Retry-After",
+            )
+        }
+
+        return (
+            f"HTTP {exc.code}; "
+            f"body[0:{HTTP_DIAGNOSTIC_BODY_BYTES}]={body!r}; "
+            "rate_headers="
+            + json.dumps(rate_headers, sort_keys=True)
+        )
+
+    def _send(
+        self,
+        request: urllib.request.Request,
+        method: str,
+        path: str,
+    ) -> tuple[dict[str, Any], dict[str, str]]:
+        """Send one request under the shared retry policy."""
+
+        def attempt() -> tuple[dict[str, Any], dict[str, str]]:
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    raw = response.read()
+                    result = json.loads(raw.decode("utf-8")) if raw else {}
+                    if not isinstance(result, dict):
+                        raise BindingError(
+                            "GitHub API returned a non-object response"
+                        )
+                    return result, dict(response.headers.items())
+
+            except urllib.error.HTTPError as exc:
+                # The diagnostic keeps the status, the bounded body and the
+                # rate-limit headers, so a quota failure is never mistaken for
+                # a real binding defect.
+                raise github_api.ApiError(
+                    self._http_error_diagnostic(exc),
+                    status=exc.code,
+                ) from exc
+
+            except (urllib.error.URLError, TimeoutError) as exc:
+                raise github_api.TransportError(
+                    f"GitHub API {method} {path} failed: {exc}"
+                ) from exc
+
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise github_api.TransportError(
+                    f"GitHub API {method} {path} returned invalid JSON"
+                ) from exc
+
+        def retryable(exc: BaseException) -> bool:
+            return getattr(exc, "status", None) in HTTP_RETRY_STATUSES
+
+        def log_retry(exc: Exception, delay: float) -> None:
+            print(
+                "::warning::GitHub API "
+                f"{method} {path} returned HTTP {getattr(exc, 'status', '?')}; "
+                f"retry after {delay:g}s; {exc}",
+                file=sys.stderr,
+            )
+
+        try:
+            return github_api.with_retries(
+                attempt,
+                sleep=time.sleep,
+                retryable=retryable,
+                on_retry=log_retry,
+            )
+        except github_api.RateLimitError as exc:
+            raise RateLimitExhausted(
+                f"quota exhausted, not a binding defect: {exc}"
+            ) from exc
+        except github_api.ApiError as exc:
+            raise BindingError(
+                f"GitHub API {method} {path} failed: {exc}"
+            ) from exc
+        except github_api.TransportError as exc:
+            raise BindingError(str(exc)) from exc
+
     def request(
         self,
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
     ) -> tuple[dict[str, Any], dict[str, str]]:
-        url = self.api_url + path
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
-            url,
+            self.api_url + path,
             data=data,
             method=method,
             headers={
@@ -228,17 +368,7 @@ class GitHubAPI:
                 **({"Content-Type": "application/json"} if data is not None else {}),
             },
         )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                raw = response.read()
-                result = json.loads(raw.decode("utf-8")) if raw else {}
-                if not isinstance(result, dict):
-                    raise BindingError("GitHub API returned a non-object response")
-                return result, dict(response.headers.items())
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as exc:
-            raise BindingError(f"GitHub API {method} {path} failed: {exc}") from exc
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise BindingError(f"GitHub API {method} {path} returned invalid JSON") from exc
+        return self._send(request, method, path)
 
     def find_current_check_run(
         self,
@@ -247,30 +377,42 @@ class GitHubAPI:
         run_attempt: str,
         check_name: str,
     ) -> tuple[int, str]:
-        encoded_name = urllib.parse.quote(check_name, safe="")
+        # Do not use the server-side check_name filter. Some GitHub token
+        # types/permission configurations return 403 for that query parameter.
+        # Fetch every page for this commit and apply the identity filter locally.
         path = (
             f"/repos/{self.repository}/commits/{head_sha}/check-runs"
-            f"?check_name={encoded_name}&per_page=100"
+            "?per_page=100"
         )
         check_runs: list[dict[str, Any]] = []
+        seen_paths: set[str] = set()
+
         while path:
+            if path in seen_paths:
+                raise BindingError("Check Runs pagination returned a repeated URL")
+            seen_paths.add(path)
+
             result, headers = self.request("GET", path)
             items = result.get("check_runs")
             if not isinstance(items, list):
                 raise BindingError("Check Runs response has no check_runs array")
-            check_runs.extend(item for item in items if isinstance(item, dict))
+            check_runs.extend(
+                item for item in items if isinstance(item, dict)
+            )
+
             next_path = None
             link = headers.get("Link") or headers.get("link") or ""
             for part in link.split(","):
-                if 'rel="next"' in part:
-                    match = re.search(r"<([^>]+)>", part)
-                    if match is None:
-                        raise BindingError("malformed Check Runs pagination Link")
-                    next_url = match.group(1)
-                    if not next_url.startswith(self.api_url + "/"):
-                        raise BindingError("Check Runs pagination Link left the API origin")
-                    next_path = next_url[len(self.api_url):]
-                    break
+                if re.search(r';\s*rel="next"\s*$', part.strip()) is None:
+                    continue
+                match = re.search(r"<([^>]+)>", part)
+                if match is None:
+                    raise BindingError("malformed Check Runs pagination Link")
+                next_url = match.group(1)
+                if not next_url.startswith(self.api_url + "/"):
+                    raise BindingError("Check Runs pagination Link left the API origin")
+                next_path = next_url[len(self.api_url):]
+                break
             path = next_path
 
         matching = [
@@ -278,7 +420,9 @@ class GitHubAPI:
             if item.get("head_sha") == head_sha and item.get("name") == check_name
         ]
         if not matching:
-            raise BindingError("current GOV-DOC-001 Check Run was not found for head_sha and name")
+            raise BindingError(
+                "current GOV-DOC-001 Check Run was not found for head_sha and name"
+            )
 
         jobs_path = (
             f"/repos/{self.repository}/actions/runs/{run_id}"
@@ -312,7 +456,10 @@ class GitHubAPI:
                 "current workflow job Check Run does not uniquely match head_sha and check name"
             )
 
-        summary = exact[0].get("output", {}).get("summary")
+        output = exact[0].get("output")
+        if not isinstance(output, dict):
+            output = {}
+        summary = output.get("summary")
         if summary is None:
             summary = ""
         if not isinstance(summary, str):
@@ -331,7 +478,60 @@ class GitHubAPI:
             },
         )
 
+    def _pull_body_graphql(self, pull_number: int) -> str:
+        owner, _, name = self.repository.partition("/")
+        request = urllib.request.Request(
+            self.api_url + github_api.GRAPHQL_PATH,
+            data=json.dumps(
+                {
+                    "query": PR_BODY_QUERY,
+                    "variables": {
+                        "owner": owner,
+                        "name": name,
+                        "number": pull_number,
+                    },
+                }
+            ).encode("utf-8"),
+            method="POST",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + self.token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+            },
+        )
+        result, _ = self._send(request, "POST", github_api.GRAPHQL_PATH)
+        if result.get("errors"):
+            raise BindingError(f"GraphQL returned errors: {result['errors']}")
+        data = result.get("data")
+        repository = data.get("repository") if isinstance(data, dict) else None
+        pull = (
+            repository.get("pullRequest")
+            if isinstance(repository, dict)
+            else None
+        )
+        if not isinstance(pull, dict):
+            raise BindingError("GraphQL response carries no pullRequest")
+        body = pull.get("body")
+        if body is None:
+            return ""
+        if not isinstance(body, str):
+            raise BindingError("GraphQL pullRequest.body is not a string")
+        return body
+
     def get_pull_body(self, pull_number: int) -> str:
+        """Read the live PR body: GraphQL first, REST only as the fallback."""
+        try:
+            return self._pull_body_graphql(pull_number)
+        except RateLimitExhausted:
+            raise
+        except BindingError as graphql_error:
+            print(
+                "::warning::GraphQL PR body read failed; falling back to REST: "
+                f"{graphql_error}",
+                file=sys.stderr,
+            )
+
         result, _ = self.request(
             "GET",
             f"/repos/{self.repository}/pulls/{pull_number}",
@@ -552,6 +752,13 @@ def main() -> int:
     except BodyChanged as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 3
+    except RateLimitExhausted as exc:
+        print(
+            "::error::GOV-DOC-001 input binding failed: QUOTA EXHAUSTED "
+            f"(retryable transport failure, not a binding defect): {exc}",
+            file=sys.stderr,
+        )
+        return 2
     except Exception as exc:
         print(f"::error::GOV-DOC-001 input binding failed: {exc}", file=sys.stderr)
         return 2

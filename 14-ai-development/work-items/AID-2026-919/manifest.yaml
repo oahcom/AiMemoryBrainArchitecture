@@ -1,0 +1,79 @@
+work_item_id: AID-2026-919
+title: "test(memory-domain): add relation registry contract tests"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  Test-only delta in the domain crate: the re-land adds relation-registry
+  contract tests plus the registry surface they exercise. No production
+  behaviour, schema, migration, CI configuration or Cargo.lock change.
+status: IN_PROGRESS
+id_status: UNCLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner); re-land of the closed PR #1975"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b4cfccc9a80dd675a6328700e020c944f3cfca5d"
+tracking_issue: null
+owner: USER-PRINCIPAL-DELEGATED
+created_at: "2026-12-02"
+related_issues: []
+scope:
+  objective: >-
+    Re-land the closed PR #1975 as relation-registry contract tests: reject a
+    zero version and an empty relation type, refuse a duplicate without
+    overwriting the first registration or leaving partial state, and refuse an
+    unregistered type even when both endpoints are valid.
+  in_scope:
+    - "crates/memory-domain/src/relation_registry.rs"
+  out_of_scope:
+    - "Production behaviour outside the registry surface."
+    - "Schema, migration or validation semantics."
+    - "CI configuration and Cargo.lock."
+  contract: >-
+    A rejected registration leaves no partial state; a duplicate registration
+    never overwrites the first one; endpoint-kind validation is gated on a
+    registered relation type rather than on endpoint validity alone.
+evidence: "14-ai-development/work-items/AID-2026-919/session-evidence.md"
+documentation:
+  - path: "crates/memory-domain/src/relation_registry.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-919/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-919/prompt-v1.md"
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-919/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-919/prompt-v1.md"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Re-land of the closed PR #1975 (original head 11e0272fb, 377 code lines) as
+    seven relation-registry contract tests covering zero-version and empty-type
+    rejection, duplicate rejection without overwriting or partial state, query
+    consistency, unregistered-type refusal with valid endpoints, and disallowed
+    endpoint kinds.
+  files_changed:
+    - "crates/memory-domain/src/relation_registry.rs"
+  tests:
+    - "cargo test -p memory-domain: 147 passed / 0 failed (verified 2026-12-02 against origin/main, per session-evidence.md)."
+    - "cargo clippy -D warnings: exit 0 (per session-evidence.md)."
+    - "cargo fmt --all -- --check: exit 0 (per session-evidence.md)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

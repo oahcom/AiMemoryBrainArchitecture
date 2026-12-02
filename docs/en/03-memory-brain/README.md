@@ -13,7 +13,7 @@ document_metadata:
         value: "8b4588c74312420a9f50a97c67e21db8c6da58c85b406d9b596857fe7c387c2d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/README.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -73,3 +73,39 @@ DECIDED statements in these guides are limited to D's domain authority. Cross-mo
 ## Source revision discipline
 
 Each document records the exact Owner branch and source blob SHA. Re-query the D branch before using these companions as an implementation baseline. A translated document does not merge or approve the source branch.
+
+## Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `03-memory-brain/` | The canonical source index identifies source assets and pinned Blob SHAs. | ASSET PRESENT |
+| `crates/` | This reading guide does not establish implementation of indexed requirements. | UNKNOWN |
+| D-owned lifecycle and Forget behavior | The guide identifies D's authority boundary but does not provide complete runtime conformance evidence. | DOCUMENTED |
+
+## Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| D-DEV-01 | Reading-guide authority statements must remain traceable to canonical source requirements and implementation evidence. | Source references exist; a complete implementation crosswalk is not established. | NOT ESTABLISHED |
+| D-DEV-02 | A reading companion must not imply canonical approval or implementation acceptance. | The existing source revision discipline explicitly rejects that implication. | DOCUMENTED |
+
+## Unimplemented Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| D-OPEN-01 | Mapping from indexed D source requirements to implementation. | Identify exact implementation artifacts and independently reviewed evidence. |
+| D-OPEN-02 | Lifecycle and cursor conformance. | Supply commit-pinned implementation and test evidence. |
+| D-OPEN-03 | Forget operation and fence conformance. | Demonstrate required behavior and dependency/barrier evidence under independent review. |
+| D-OPEN-04 | Cross-module runtime boundaries. | Obtain separate acceptance from dependency Owners and Governance. |
+
+## Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Canonical memory and lifecycle | D — Memory Brain | NEEDS-HUMAN |
+| Domain model | B — Domain Model | NEEDS-HUMAN |
+| Architecture | A — Architecture | NEEDS-HUMAN |
+| Compiler | E — Compiler | NEEDS-HUMAN |
+| Context | G — Context | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| Security Governance | I — Security Governance | NEEDS-HUMAN |

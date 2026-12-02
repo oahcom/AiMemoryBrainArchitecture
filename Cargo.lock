@@ -9,6 +9,7 @@ dependencies = [
  "memory-context",
  "memory-domain",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -68,6 +69,7 @@ version = "0.1.0"
 dependencies = [
  "bmcp-protocol",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -87,11 +89,13 @@ name = "brain-cli"
 version = "0.1.0"
 dependencies = [
  "agent-integration",
+ "bmcp-server",
  "memory-compiler",
  "memory-context",
  "memory-domain",
  "memory-event-store",
  "memory-event-store-sqlite",
+ "memory-runtime",
  "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
@@ -446,6 +450,7 @@ dependencies = [
 name = "memory-compiler"
 version = "0.1.0"
 dependencies = [
+ "memory-compiler",
  "memory-context",
  "memory-domain",
  "memory-event-store",
@@ -463,10 +468,6 @@ name = "memory-context"
 version = "0.1.0"
 dependencies = [
  "memory-domain",
- "memory-event-store-sqlite",
- "memory-storage",
- "memory-storage-sqlite",
- "memory-store",
  "serde",
  "serde_json",
 ]
@@ -504,6 +505,10 @@ dependencies = [
 [[package]]
 name = "memory-runtime"
 version = "0.1.0"
+dependencies = [
+ "memory-authorization",
+ "memory-domain",
+]
 
 [[package]]
 name = "memory-storage"
@@ -529,6 +534,8 @@ name = "memory-store"
 version = "0.1.0"
 dependencies = [
  "memory-domain",
+ "memory-event-store",
+ "memory-event-store-sqlite",
  "memory-storage",
  "memory-storage-sqlite",
 ]

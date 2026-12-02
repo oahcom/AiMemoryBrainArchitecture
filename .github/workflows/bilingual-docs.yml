@@ -5,6 +5,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   # Merge queue: the queue only reports checks produced by `merge_group`, so a
@@ -16,6 +18,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: write
+  actions: read
 
 jobs:
   bilingual-docs:
@@ -35,6 +38,11 @@ jobs:
         run: |
           cd scripts
           python3 -m unittest test_check_bilingual_docs_outside_root
+
+      # A docs/{en,zh-CN} mirror is only an outside-root addition when its
+      # normative source is missing; this fixture owns that verdict.
+      - name: Self-check the normative mirror exception
+        run: python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
 
       # Builds fixture repositories under a temporary ROOT, so it must run
       # before the real gate below and does not read this checkout's index.

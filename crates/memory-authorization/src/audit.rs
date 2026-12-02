@@ -4,6 +4,7 @@ use crate::{AuthorizationError, AuthorizationOperation, PermissionEpoch};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ReasonCode {
+    Authorized,
     Unauthenticated,
     IdentityMismatch,
     IssuerUntrusted,
@@ -13,6 +14,7 @@ pub enum ReasonCode {
     PermissionDenied,
     PolicyUnavailable,
     PermissionEpochStale,
+    DecisionRevoked,
     ForgetFenceActive,
     RetentionBlocked,
     AudienceMismatch,
@@ -28,6 +30,7 @@ pub enum ReasonCode {
 impl ReasonCode {
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Authorized => "AUTHORIZED",
             Self::Unauthenticated => "UNAUTHENTICATED",
             Self::IdentityMismatch => "IDENTITY_MISMATCH",
             Self::IssuerUntrusted => "ISSUER_UNTRUSTED",
@@ -37,6 +40,7 @@ impl ReasonCode {
             Self::PermissionDenied => "PERMISSION_DENIED",
             Self::PolicyUnavailable => "POLICY_UNAVAILABLE",
             Self::PermissionEpochStale => "PERMISSION_EPOCH_STALE",
+            Self::DecisionRevoked => "DECISION_REVOKED",
             Self::ForgetFenceActive => "FORGET_FENCE_ACTIVE",
             Self::RetentionBlocked => "RETENTION_BLOCKED",
             Self::AudienceMismatch => "AUDIENCE_MISMATCH",
@@ -91,7 +95,7 @@ impl From<&AuthorizationError> for ReasonCode {
             AuthorizationError::AudienceMismatch => Self::AudienceMismatch,
             AuthorizationError::EpochStale => Self::PermissionEpochStale,
             AuthorizationError::DecisionExpired => Self::AuthorizationIndeterminate,
-            AuthorizationError::DecisionRevoked => Self::ForgetFenceActive,
+            AuthorizationError::DecisionRevoked => Self::DecisionRevoked,
             AuthorizationError::ReplayDetected => Self::DelegationInvalid,
             AuthorizationError::AuthorityUnavailable => Self::PolicyUnavailable,
         }
@@ -261,5 +265,13 @@ mod tests {
             ReasonCode::BreakGlassExpired.as_str(),
             "BREAK_GLASS_EXPIRED"
         );
+    }
+
+    #[test]
+    fn audit_revocation_never_maps_to_forget_fence_active() {
+        let reason = ReasonCode::from(&AuthorizationError::DecisionRevoked);
+        assert_ne!(reason, ReasonCode::ForgetFenceActive);
+        assert_eq!(reason, ReasonCode::DecisionRevoked);
+        assert_eq!(reason.as_str(), "DECISION_REVOKED");
     }
 }

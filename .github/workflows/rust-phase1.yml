@@ -17,8 +17,11 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
+      - "benchmarks/**"
       - "scripts/check_fmt.py"
       - "scripts/test_check_fmt.py"
+      - "scripts/ci/**"
+      - "tests/**"
       - ".github/workflows/rust-phase1.yml"
 
 permissions:
@@ -57,12 +60,15 @@ jobs:
       # workspace, same cache key, same toolchain: it runs here, under the one
       # code-and-regression context, instead of as a second context.
       - name: Clippy all workspace targets, warnings denied
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
           if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
           cargo clippy --workspace --all-targets -- -D warnings
       - name: Test all workspace targets
+        if: always()
         run: cargo test --workspace --all-targets --no-fail-fast
       - name: Test workspace doctests
+        if: always()
         run: cargo test --workspace --doc --no-fail-fast

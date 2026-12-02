@@ -53,7 +53,9 @@ concurrency:
 on:
   pull_request:
     branches: [main]
-  # Seven required contexts live in this file. The queue only reports checks
+  # Which contexts are required on `main` is recorded in
+  # scripts/ci/config/main-required-contexts.json, not in this file; do not
+  # infer the set from the job names below. The queue only reports checks
   # produced by `merge_group`, so every job here must also run for it.
   merge_group:
     types: [checks_requested]
@@ -66,6 +68,25 @@ permissions:
   issues: read
 
 jobs:
+  module-doc-map:
+    name: Module documentation map (hard gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run module documentation map self-tests
+        run: python3 scripts/ci/check_module_doc_map.py --self-test
+
+      - name: Validate module documentation map
+        run: python3 scripts/ci/check_module_doc_map.py
+
   conformance:
     name: BMCP conformance suite (hard gate)
     runs-on: ubuntu-latest
@@ -119,10 +140,19 @@ jobs:
           python3 --version
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
+      - name: Check version release policy and self-tests
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
+          python3 08-bmcp-protocol/tests/test_version_release_policy.py
+
       # With both dependency sets installed this suite is fully green on main
       # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
       # gate; if it were not green it would have been a ratchet instead.
       - name: Run the full conformance suite
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -255,6 +285,8 @@ jobs:
         env:
           DOC_LINK_BASELINE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.sha }}
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
+      - name: Test Work Item manifest schema gate wiring
+        run: python3 scripts/ci/test_work_item_manifest_schema_gate.py
       - name: Report Work Item documentation links for the whole tree
         run: python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all
       - name: Report all four historical cohort migration batches

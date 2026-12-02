@@ -1,6 +1,7 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts.
+# Read-only drift alarm for the required contexts recorded in
+# scripts/ci/config/main-required-contexts.json.
 #
 # Pull requests are audited individually. Scheduled and manually dispatched
 # runs retain the repository-wide open-PR audit.
@@ -42,19 +43,56 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
-          set +e
-          python3 scripts/ci/check_required_context_execution.py \
-            --pr "$PR_NUMBER" \
-            --require-test-merge
-          audit_status=$?
-          set -e
+          set -u
+          audit_json="$(mktemp)"
+          trap 'rm -f "$audit_json"' EXIT
 
-          if [ "$audit_status" -eq 2 ]; then
-            echo "::notice::Required Context Audit is INCOMPLETE for PR #${PR_NUMBER}; evidence is not yet sufficient to declare missing execution."
-            exit 0
-          fi
+          for attempt in 1 2 3; do
+            set +e
+            python3 scripts/ci/check_required_context_execution.py \
+              --pr "$PR_NUMBER" \
+              --require-test-merge \
+              --require-app-id \
+              --json >"$audit_json"
+            audit_status=$?
+            set -e
 
-          exit "$audit_status"
+            cat "$audit_json"
+
+            if [ "$audit_status" -ne 2 ]; then
+              exit "$audit_status"
+            fi
+
+            reason="$(
+              python3 -c '
+          import json
+          import sys
+          try:
+              with open(sys.argv[1], encoding="utf-8") as stream:
+                  result = json.load(stream)
+              print(result.get("reason", "") if isinstance(result, dict) else "")
+          except (OSError, ValueError):
+              print("")
+          ' "$audit_json"
+            )"
+
+            case "$reason" in
+              not-yet-scheduled|pending|unknown-state)
+                if [ "$attempt" -lt 3 ]; then
+                  echo "::notice::Required Context Audit is INCOMPLETE (${reason}) for PR #${PR_NUMBER}; retrying in 30 seconds (attempt ${attempt}/3)."
+                  sleep 30
+                  continue
+                fi
+                ;;
+              *)
+                echo "::error::Required Context Audit is INCOMPLETE for PR #${PR_NUMBER} (reason=${reason:-unavailable}); failing closed."
+                exit 2
+                ;;
+            esac
+          done
+
+          echo "::error::Required Context Audit remains INCOMPLETE for PR #${PR_NUMBER} after 3 attempts."
+          exit 2
 
       - name: Audit every open pull request
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -64,4 +102,5 @@ jobs:
         run: |
           python3 scripts/ci/check_required_context_execution.py \
             --all-open \
+            --require-app-id \
             --require-test-merge

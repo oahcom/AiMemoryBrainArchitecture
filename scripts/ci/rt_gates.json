@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "source": "research_reports/ARCH_FREEZE_2180_2186_V3.md",
+  "exclusions": [
+    {
+      "path": "crates/bmcp-server/tests/rt_scenarios.rs",
+      "reason": "This file's rt_01..rt_17 are bmcp-server readiness scenario tests in a different namespace. They are not V3 Red-Team acceptance evidence for RT-01..RT-17, even when their names match: matching names must not be read as gate evidence by the RT checker, an audit report or an acceptance record.",
+      "not_evidence_for": [
+        "RT-01", "RT-02", "RT-03", "RT-04", "RT-05", "RT-06",
+        "RT-07", "RT-08", "RT-09", "RT-10", "RT-11", "RT-12",
+        "RT-13", "RT-14", "RT-15", "RT-16", "RT-17"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "RT-01",
+      "title": "D Fence + Storage Projection + 7 Ports in single UoW; no 2nd conn / nested tx / full rollback proof",
+      "primary_issues": ["#2180", "#2181", "#2182"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-02",
+      "title": "FTS writes gated by current D Authority; no local projection self-decision",
+      "primary_issues": ["#2181", "#2182"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-03",
+      "title": "Concurrent Forget/Read/Index fails closed with zero split-brain",
+      "primary_issues": ["#2181", "#2182", "#2185"],
+      "status": "Pending",
+      "verification_kind": "fault_injection",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-04",
+      "title": "Evidence structs reject `serde` deserialization & unchecked construction",
+      "primary_issues": ["#2181"],
+      "status": "Pending",
+      "verification_kind": "unit_test",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-05",
+      "title": "Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected",
+      "primary_issues": ["#2181", "#2185"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_05_cursor_epoch_isolation.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-06",
+      "title": "PermissionEpoch advance invalidates stale Evidence",
+      "primary_issues": ["#2181", "#2185"],
+      "status": "Pending",
+      "verification_kind": "unit_test",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-07",
+      "title": "`IndexWatermark -> DerivedIndexWatermark` single auditable conversion preserving gaps/unknowns",
+      "primary_issues": ["#2181"],
+      "status": "Pending",
+      "verification_kind": "unit_test",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_07_watermark_conversion.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-08",
+      "title": "Multi-turn User/Assistant history ordering intact across Region Stage changes",
+      "primary_issues": ["#2183", "#2184"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-09",
+      "title": "Host Thinking Read-Back isolated from historical Assistant text; digest invalidation sound",
+      "primary_issues": ["#2183"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-10",
+      "title": "`High-Cache` / `Balanced` / `Low-Cache` satisfy 5 semantic-equivalence invariants",
+      "primary_issues": ["#2183", "#2184"],
+      "status": "Pending",
+      "verification_kind": "benchmark",
+      "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-11",
+      "title": "`High-Cache` tail rotation rotates whole `ConversationTurn`s preserving `ToolCall`/`ToolResult`",
+      "primary_issues": ["#2183", "#2184"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-12",
+      "title": "T1 online Forget completes without waiting for `VACUUM` or global connection close",
+      "primary_issues": ["#2182", "#2184"],
+      "status": "Pending",
+      "verification_kind": "fault_injection",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-13",
+      "title": "T2 maintenance retries cleanly when blocked by long-running readers",
+      "primary_issues": ["#2182"],
+      "status": "Pending",
+      "verification_kind": "fault_injection",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-14",
+      "title": "WAL / SHM / Journal / Backup purge state independently auditable",
+      "primary_issues": ["#2182"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-15",
+      "title": "BMCP rejects/ignores untrusted `params.principal_id`; uses `TransportContext` identity",
+      "primary_issues": ["#2186"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-16",
+      "title": "Unauthorized principal blocked from cross-tenant search/read (fail-closed)",
+      "primary_issues": ["#2186"],
+      "status": "Pending",
+      "verification_kind": "fault_injection",
+      "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-17",
+      "title": "`Untrusted` Taint persists across Search, Read, Compression, Projection",
+      "primary_issues": ["#2184", "#2186"],
+      "status": "Pending",
+      "verification_kind": "integration_test",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-18",
+      "title": "BMCP `Schema<->Dispatch<->Authz`, `OutputSchema<->Return`, and unknown-tool deny CI parity",
+      "primary_issues": ["#2186"],
+      "status": "Pending",
+      "verification_kind": "ci_parity",
+      "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-19",
+      "title": "`memory-compiler` removes `rusqlite` & `default = [\"sqlite\"]`",
+      "primary_issues": ["#2180"],
+      "status": "Pending",
+      "verification_kind": "ci_parity",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    },
+    {
+      "id": "RT-20",
+      "title": "Full 14-crate (+ `brain-bench`) dependency graph & concurrent stress checks pass CI",
+      "primary_issues": ["#2180", "#2184", "#2186"],
+      "status": "Pending",
+      "verification_kind": "benchmark",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
+      "must_not_claim": "Do not claim PASS without a recorded run"
+    }
+  ]
+}

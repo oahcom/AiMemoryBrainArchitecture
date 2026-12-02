@@ -1,0 +1,236 @@
+//! Single SQLite write coordinator (`#2180` `BR-01` / `NT-06`).
+//!
+//! One successful `SqliteUnitOfWork::begin` creates exactly one
+//! `BEGIN IMMEDIATE` transaction on the caller's connection.
+//!
+//! Lock contention is handled using bounded application-level retries.
+//! Only SQLITE_BUSY and SQLITE_LOCKED are retryable. Other SQLite errors
+//! fail immediately.
+//!
+//! The connection's original busy timeout is restored before returning,
+//! whether transaction acquisition succeeds or fails.
+//!
+//! Adapters receive `&mut ActiveWriteTx` and must never start a nested
+//! transaction, open a second connection, or commit on their own:
+//! only the owner of the `ActiveWriteTx` may commit.
+
+use crate::SqliteMemoryStorage;
+use memory_storage::StorageError;
+use rusqlite::{Connection, Error as SqliteError, ErrorCode};
+use std::thread;
+use std::time::Duration;
+
+/// Default maximum number of BEGIN IMMEDIATE attempts.
+///
+/// [待实测校准]
+pub const DEFAULT_UOW_MAX_ATTEMPTS: u32 = 3;
+
+/// Default SQLite busy timeout for each individual attempt.
+///
+/// This is deliberately smaller than SqliteMemoryStorage's normal
+/// five-second connection timeout.
+///
+/// [待实测校准]
+pub const DEFAULT_UOW_BUSY_TIMEOUT: Duration = Duration::from_millis(10);
+
+/// Default delay between retryable attempts.
+///
+/// [待实测校准]
+pub const DEFAULT_UOW_RETRY_BACKOFF: Duration = Duration::from_millis(10);
+
+/// Bounded retry policy for acquiring a SQLite write transaction.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct UowRetryConfig {
+    /// Maximum total attempts, including the first attempt.
+    pub max_attempts: u32,
+
+    /// SQLite's busy-handler timeout for each individual attempt.
+    pub per_attempt_busy_timeout: Duration,
+
+    /// Delay between retryable attempts.
+    pub retry_backoff: Duration,
+}
+
+impl Default for UowRetryConfig {
+    fn default() -> Self {
+        Self {
+            max_attempts: DEFAULT_UOW_MAX_ATTEMPTS,
+            per_attempt_busy_timeout: DEFAULT_UOW_BUSY_TIMEOUT,
+            retry_backoff: DEFAULT_UOW_RETRY_BACKOFF,
+        }
+    }
+}
+
+impl UowRetryConfig {
+    /// Calculates the maximum configured lock-wait budget.
+    ///
+    /// The budget includes each attempt's SQLite busy timeout and the
+    /// backoff intervals between attempts.
+    fn timeout_ms(self, attempts: u32) -> u64 {
+        let attempt_wait = self.per_attempt_busy_timeout.saturating_mul(attempts);
+
+        let backoff_wait = self
+            .retry_backoff
+            .saturating_mul(attempts.saturating_sub(1));
+
+        attempt_wait
+            .saturating_add(backoff_wait)
+            .as_millis()
+            .min(u128::from(u64::MAX)) as u64
+    }
+}
+
+/// Namespace for opening the single write transaction of a unit of work.
+pub struct SqliteUnitOfWork;
+
+impl SqliteUnitOfWork {
+    /// Opens the one and only BEGIN IMMEDIATE using the default bounded
+    /// retry policy.
+    pub fn begin(connection: &mut Connection) -> Result<ActiveWriteTx<'_>, StorageError> {
+        Self::begin_with_config(connection, UowRetryConfig::default())
+    }
+
+    /// Opens the one and only BEGIN IMMEDIATE using an explicit retry policy.
+    ///
+    /// Only SQLITE_BUSY and SQLITE_LOCKED trigger another attempt.
+    ///
+    /// The connection's existing busy timeout is restored before returning.
+    pub fn begin_with_config(
+        connection: &mut Connection,
+        config: UowRetryConfig,
+    ) -> Result<ActiveWriteTx<'_>, StorageError> {
+        let max_attempts = config.max_attempts.max(1);
+
+        // rusqlite does not implement FromSql for u64.
+        let original_busy_timeout_ms: u64 = connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get::<_, i64>(0))
+            .ok()
+            .and_then(|ms| u64::try_from(ms).ok())
+            .ok_or(StorageError::TransactionUnavailable)?;
+
+        // Temporarily install the smaller per-attempt timeout.
+        if connection
+            .busy_timeout(config.per_attempt_busy_timeout)
+            .is_err()
+        {
+            let _ = restore_busy_timeout(connection, original_busy_timeout_ms);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        for attempt in 1..=max_attempts {
+            // execute_batch returns Result<(), SqliteError>, so no
+            // Transaction<'_> borrow survives across the loop iteration.
+            match connection.execute_batch("BEGIN IMMEDIATE") {
+                Ok(()) => {
+                    // Restore the caller's timeout while the transaction
+                    // is active. busy_timeout is connection-scoped.
+                    if connection
+                        .busy_timeout(Duration::from_millis(original_busy_timeout_ms))
+                        .is_err()
+                    {
+                        // No guard has been returned yet; explicitly roll
+                        // back before returning the error.
+                        let _ = connection.execute_batch("ROLLBACK");
+                        let _ = restore_busy_timeout(connection, original_busy_timeout_ms);
+
+                        return Err(StorageError::TransactionUnavailable);
+                    }
+
+                    return Ok(ActiveWriteTx {
+                        connection,
+                        committed: false,
+                    });
+                }
+
+                Err(error) if is_retryable_lock_error(&error) => {
+                    if attempt == max_attempts {
+                        restore_busy_timeout(connection, original_busy_timeout_ms)?;
+
+                        return Err(StorageError::WriteLockBusy {
+                            attempts: attempt,
+                            timeout_ms: config.timeout_ms(max_attempts),
+                        });
+                    }
+
+                    thread::sleep(config.retry_backoff);
+                }
+
+                Err(_) => {
+                    restore_busy_timeout(connection, original_busy_timeout_ms)?;
+
+                    return Err(StorageError::WriteTransactionFailed { attempts: attempt });
+                }
+            }
+        }
+
+        unreachable!("max_attempts is normalized to at least one")
+    }
+}
+
+/// Returns whether an SQLite error represents retryable lock contention.
+fn is_retryable_lock_error(error: &SqliteError) -> bool {
+    matches!(
+        error,
+        SqliteError::SqliteFailure(code, _)
+            if matches!(
+                code.code,
+                ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked
+            )
+    )
+}
+
+/// Restores the connection's original busy timeout.
+fn restore_busy_timeout(connection: &Connection, timeout_ms: u64) -> Result<(), StorageError> {
+    connection
+        .busy_timeout(Duration::from_millis(timeout_ms))
+        .map_err(|_| StorageError::TransactionUnavailable)
+}
+
+impl SqliteMemoryStorage {
+    /// Opens the single write transaction for this storage handle.
+    pub fn begin_write(&mut self) -> Result<ActiveWriteTx<'_>, StorageError> {
+        SqliteUnitOfWork::begin(&mut self.connection)
+    }
+}
+
+/// Exclusive write handle produced by the single BEGIN IMMEDIATE.
+///
+/// The guard owns no SQLite connection. It borrows the connection whose
+/// transaction it manages. Dropping an uncommitted guard rolls back.
+pub struct ActiveWriteTx<'conn> {
+    connection: &'conn Connection,
+    committed: bool,
+}
+
+impl ActiveWriteTx<'_> {
+    /// The connection bound to this transaction. Statements executed here
+    /// run inside it; there is no second connection to reach.
+    pub fn connection(&self) -> &Connection {
+        self.connection
+    }
+
+    /// Adapters must never nest. SQLite rejects BEGIN inside an open
+    /// transaction, and this method always fails closed.
+    pub fn begin_nested(&self) -> Result<(), StorageError> {
+        let _ = self.connection.execute_batch("BEGIN IMMEDIATE");
+        Err(StorageError::TransactionUnavailable)
+    }
+
+    /// The single commit point of the unit of work.
+    pub fn commit(mut self) -> Result<(), StorageError> {
+        self.connection
+            .execute_batch("COMMIT")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        self.committed = true;
+        Ok(())
+    }
+}
+
+impl Drop for ActiveWriteTx<'_> {
+    fn drop(&mut self) {
+        if !self.committed {
+            let _ = self.connection.execute_batch("ROLLBACK");
+        }
+    }
+}

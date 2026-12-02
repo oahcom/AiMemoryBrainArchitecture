@@ -3,12 +3,12 @@
 //! The fence database MUST live outside the event-store backup/restore set.
 //! Restore holds an IMMEDIATE transaction on that database from preflight
 //! through atomic activation, serializing concurrent Forget operations.
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 static STAGE_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -98,56 +98,15 @@ impl ForgetFence {
         Ok(db)
     }
 
-    /// Persist a monotonic fence before any live-data purge. Repeated Forget is idempotent.
+    /// Local Fence sequence issuance is disabled; authoritative issuance belongs to D.
     pub fn record_forget(
         &self,
-        namespace_key: &str,
-        reason_digest: &str,
+        _namespace_key: &str,
+        _reason_digest: &str,
     ) -> Result<i64, ForgetFenceError> {
-        if namespace_key.trim().is_empty() || reason_digest.trim().is_empty() {
-            return Err(ForgetFenceError::InvalidFence(
-                "namespace and reason digest are required",
-            ));
-        }
-        let db = Self::connect(&self.path)?;
-        let tx = Transaction::new_unchecked(&db, TransactionBehavior::Immediate)?;
-        let existing: Option<i64> = tx
-            .query_row(
-                "SELECT fence_seq FROM forget_fence WHERE namespace_key=?1",
-                [namespace_key],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if let Some(seq) = existing {
-            tx.commit()?;
-            return Ok(seq);
-        }
-        let next: i64 = tx
-            .query_row(
-                "SELECT next_seq FROM fence_meta WHERE singleton=1",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?
-            .ok_or(ForgetFenceError::InvalidFence("fence_meta row missing"))?;
-        if next <= 0 {
-            return Err(ForgetFenceError::InvalidFence("next_seq is not positive"));
-        }
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-            .to_string();
-        tx.execute(
-            "INSERT INTO forget_fence VALUES(?1,?2,?3,?4)",
-            params![namespace_key, next, reason_digest, now],
-        )?;
-        tx.execute(
-            "UPDATE fence_meta SET next_seq=?1 WHERE singleton=1",
-            [next + 1],
-        )?;
-        tx.commit()?;
-        Ok(next)
+        Err(ForgetFenceError::InvalidFence(
+            "local Fence sequence issuance is disabled",
+        ))
     }
 
     /// Restore backup -> staging -> fence purge -> integrity check -> atomic activation.
@@ -309,8 +268,7 @@ fn parse_scope_keys(row: i64, encoded: &str) -> Result<Vec<String>, ForgetFenceE
 mod tests {
     use super::*;
     use rusqlite::params;
-    use std::sync::{mpsc, Arc, Barrier};
-    use std::thread;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temp(name: &str) -> PathBuf {
         // The counter, not the clock, is what makes the name unique: the
@@ -371,6 +329,20 @@ mod tests {
         let fence = ForgetFence::open(&fence_path).unwrap();
         (live, backup, fence_path, fence)
     }
+    fn seed_fence(path: &Path, namespace: &str, seq: i64) {
+        let db = Connection::open(path).unwrap();
+        db.execute(
+            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
+             VALUES(?1,?2,'sha256:test','test')",
+            params![namespace, seq],
+        )
+        .unwrap();
+        db.execute(
+            "UPDATE fence_meta SET next_seq=?1 WHERE singleton=1",
+            [seq + 1],
+        )
+        .unwrap();
+    }
     fn counts(path: &Path) -> (i64, i64, i64) {
         let db = Connection::open(path).unwrap();
         (
@@ -385,8 +357,15 @@ mod tests {
 
     #[test]
     fn restore_anti_resurrection_purges_only_fenced_scope_across_all_tables() {
-        let (live, backup, _, fence) = fixture();
-        fence.record_forget("user:alice", "sha256:forget").unwrap();
+        let (live, backup, fence_path, fence) = fixture();
+        let error = fence
+            .record_forget("user:alice", "sha256:forget")
+            .unwrap_err();
+        assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+        assert!(error
+            .to_string()
+            .contains("local Fence sequence issuance is disabled"));
+        seed_fence(&fence_path, "user:alice", 1);
         assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
         assert_eq!(counts(&live), (1, 1, 1));
         let db = Connection::open(&live).unwrap();
@@ -435,8 +414,15 @@ mod tests {
 
     #[test]
     fn crash_after_fence_commit_is_retried_safely_on_restore() {
-        let (live, backup, _, fence) = fixture();
-        fence.record_forget("user:alice", "sha256:forget").unwrap();
+        let (live, backup, fence_path, fence) = fixture();
+        let error = fence
+            .record_forget("user:alice", "sha256:forget")
+            .unwrap_err();
+        assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+        assert!(error
+            .to_string()
+            .contains("local Fence sequence issuance is disabled"));
+        seed_fence(&fence_path, "user:alice", 1);
         // Simulate process loss before the live-store purge; retry uses durable fence.
         assert_eq!(counts(&live), (2, 2, 2));
         assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
@@ -446,21 +432,36 @@ mod tests {
     #[test]
     fn concurrent_forget_serializes_behind_restore_fence_lock() {
         let (_, _, fence_path, fence) = fixture();
+
+        // The IMMEDIATE transaction `restore_backup` holds across activation.
         let lock = Connection::open(&fence_path).unwrap();
         lock.execute_batch("BEGIN IMMEDIATE").unwrap();
-        let worker_fence = fence.clone();
-        let (tx, rx) = mpsc::channel();
-        let barrier = Arc::new(Barrier::new(2));
-        let worker_barrier = barrier.clone();
-        let worker = thread::spawn(move || {
-            worker_barrier.wait();
-            let result = worker_fence.record_forget("user:bob", "sha256:concurrent");
-            tx.send(result).unwrap();
-        });
-        barrier.wait();
-        assert!(rx.recv_timeout(Duration::from_millis(150)).is_err());
+
+        // Local Fence issuance is disabled regardless of the restore snapshot
+        // lock state. The refusal must be explicit and must not mutate either
+        // the fence rows or the sequence allocator.
+        let error = fence
+            .record_forget("user:bob", "sha256:concurrent")
+            .unwrap_err();
+        assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+        assert!(error
+            .to_string()
+            .contains("local Fence sequence issuance is disabled"));
+
+        let count: i64 = lock
+            .query_row("SELECT COUNT(*) FROM forget_fence", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 0, "disabled issuance must not insert a fence row");
+
+        let next: i64 = lock
+            .query_row(
+                "SELECT next_seq FROM fence_meta WHERE singleton=1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(next, 1, "disabled issuance must not advance the allocator");
+
         lock.execute_batch("ROLLBACK").unwrap();
-        assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap(), 1);
-        worker.join().unwrap();
     }
 }

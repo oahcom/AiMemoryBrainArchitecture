@@ -1,0 +1,103 @@
+work_item_id: AID-2026-826
+title: "feat(authz): extend payload binding with policy_domain and issuer under Owner ruling O-5"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change rewrites crates/memory-authorization/src/payload_binding.rs (+779 / -63) and widens the mandatory comparison set for every caller of the binding path: ClaimField gains PolicyDomain and Issuer, so DIMENSIONS grows from 6 to 8 and ClaimField::ALL, VerifiedTransport::attest and VerifiedTransport::bind now require those dimensions instead of ignoring them. That is a behavioural break for any payload that carries neither, and it is deliberate: a claim that names a dimension the authenticated context does not carry is rejected, an unknown claim field is rejected, and a blank or wildcard value is never counted as compared. Nothing is removed from the public surface, the crate root is untouched, and a successful comparison still yields () rather than a minted context. The branch was merged with origin/main (no rebase); the crate's 163 tests and 2 doc tests pass, clippy -D warnings and cargo fmt --check are clean."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+scope:
+  objective: >
+    Register the O-5 payload-binding unit as one integration unit on top of the
+    PolicyDomain baseline. The branch extends transport attestation with the
+    policy-domain and issuer dimensions and folds them into payload_binding, so
+    a claim that was authorized under one domain cannot be replayed at a
+    boundary bound to another.
+  contract:
+    - "ClaimField gains PolicyDomain and Issuer; DIMENSIONS grows 6 -> 8 and ClaimField::ALL enumerates all eight."
+    - "Issue: the issuer dimension reuses the v1 issuer_id dimension rather than duplicating it."
+    - "AuthenticatedContext carries the O-5 policy domain when the transport attested one; it has no public constructor, so only a verifying transport can assert it."
+    - "VerifiedTransport::attest refuses a missing policy domain or issuer, and refuses a domain that contradicts the authenticated tenant or issuer; nothing is defaulted."
+    - "VerifiedTransport::bind compares every dimension: an absent, blank or wildcard claim, an unknown claim field, or a blank correlation id all fail closed."
+    - "bind_policy_domain proves the transport belongs to the epoch partition before any epoch or sequence is trusted, comparing tenant, grant domain and issuer against the authenticated ones."
+    - "A rejection is always paired with a SecurityAuditEvent carrying the decision, field name and correlation id only; never a claim or an authenticated value."
+    - "A match proves agreement only and yields (), or mints no context; no comparison result produces an AuthenticatedContext."
+    - "The branch is merged with origin/main, never rebased, and never force-pushed."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "163 tests pass (158 unit tests in src/lib.rs, 5 integration tests in tests/epoch_monotonic_authorization.rs) plus 2 doc tests; 0 failed, 0 ignored. Static inventory at the merged head counts 163 #[test]/#[tokio::test] functions under crates/memory-authorization (src + tests), of which 22 are inline in src/payload_binding.rs."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt -p memory-authorization -- --check"
+  fmt_result: "exit 0, no diff."
+  change_surface:
+    - "crates/memory-authorization/src/payload_binding.rs"
+  branch:
+    name: "feat/2026-12-01-authz-payload-binding-o5-merge"
+    head_commit_sha: "8e002e0b0fcb1928f66daa1c1497329d2a6938b9"
+    head_subject: "Merge remote-tracking branch 'origin/main' into feat/2026-12-01-authz-payload-binding-o5-merge"
+    source_branch: "feat/2026-12-01-authz-payload-binding-o5"
+    source_head_commit_sha: "c3fc7ecb336a86c434d8a06200ef1714f36a9c9e"
+    merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-826"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-826): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-826 --pull-request <PR_NUMBER>"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-826/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-826/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/payload_binding.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-826/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-826/prompt-v1.md"
+    executed_prompt_sha256: d31fd0f89020bbc114229d6f9c938a0870e1dd3a2ba36d08d9d8623ef5b92a7d
+    executed_prompt_bytes: 5492
+    executed_prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch extends crates/memory-authorization/src/payload_binding.rs under Owner ruling O-5: ClaimField and ClaimField::ALL grow from six to eight dimensions with PolicyDomain and Issuer, AuthenticatedContext carries the attested policy domain, VerifiedTransport::attest refuses a missing or contradicting domain, bind compares every dimension and fails closed on absent, blank, wildcard or unknown fields, bind_policy_domain proves the transport belongs to the epoch partition, and every rejection carries a correlation-id-only audit event. The branch was merged with origin/main (never rebased); only payload_binding.rs differs from main, and src/lib.rs is byte-identical to main."
+  files_changed:
+    - "crates/memory-authorization/src/payload_binding.rs"
+    - "14-ai-development/work-items/AID-2026-826/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-826/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-826/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 163 tests pass (158 unit + 5 integration) and 2 doc tests pass; 0 failed."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
+    - "cargo fmt -p memory-authorization -- --check: exit 0."
+prompt_file: "14-ai-development/work-items/AID-2026-826/prompt-v1.md"
+prompt_sha256: d31fd0f89020bbc114229d6f9c938a0870e1dd3a2ba36d08d9d8623ef5b92a7d
+prompt_bytes: 5492
+prompt_file_blob_sha: 7b6df490b056fd1be25f1242d9a26b922ac9181e
+prompt_commit_trace_initial_registration: true

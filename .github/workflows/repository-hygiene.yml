@@ -7,11 +7,7 @@ concurrency:
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "14-ai-development/**"
-      - "scripts/**"
-      - ".github/workflows/**"
-      - ".gitattributes"
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   merge_group:
     types: [checks_requested]
   push:
@@ -82,7 +78,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/ci/pr_context.py --github-env
+        run: python3 scripts/ci/pr_context.py --github-env --live-pr
 
       - name: Check PR body path claims
         env:
@@ -128,8 +124,8 @@ jobs:
       # Every committed manifest, not the one AID-2026-001 names. The other
       # strict-parse job hard-codes a single path in both its `paths:` filter
       # and its body, so the rest were parsed by nothing. This step carries no
-      # `paths:` filter of its own: the job around it runs on every pull
-      # request, which is the point (AID-2026-078 AC4). The gate's self-check
+      # `paths:` filter of its own, and neither does the workflow, so it
+      # runs every pull request: the point (AID-2026-078 AC4). The gate's self-check
       # runs first, for the same reason the other gates in this file do.
       - name: Check every work-item manifest parses
         shell: bash
@@ -401,6 +397,9 @@ jobs:
           set -euo pipefail
           for f in \
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
+            scripts/ci/test_bind_session_evidence_input.py \
+            scripts/ci/test_red_required_merges_debt.py \
+            scripts/ci/test_roadmap_crate_topology.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
             reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
             reviews/req06-evaluation-pilot/test_evaluate.py \
@@ -410,8 +409,7 @@ jobs:
             scripts/test_check_source_revision_pointers.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
-            tests/test_policy_inheritance.py \
-            scripts/ci/test_bind_session_evidence_input.py; do
+            tests/test_policy_inheritance.py; do
             echo "Running $f"
             python3 -m unittest "$f"
           done
@@ -455,8 +453,8 @@ jobs:
       # missing `00-governance/requirements-registry.yaml` took the whole run
       # with it (#1071). This step runs that half alone.
       #
-      # It is not `|| true` and it is not a new workflow: it is a step in the
-      # job that is already a required context. `merge=union` on
+      # It is not `|| true` and it is not a new workflow: it is a step in this
+      # existing hygiene job. `merge=union` on
       # `14-ai-development/work-items/INDEX.md` is only safe because this
       # runs — union turns a visible conflict into a silent duplicate row,
       # and this is what refuses the duplicate (#1064, #1069).

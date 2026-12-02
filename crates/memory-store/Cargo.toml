@@ -13,3 +13,8 @@ memory-event-store = { path = "../memory-event-store" }
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
 memory-event-store-sqlite = { path = "../memory-event-store-sqlite" }
+
+[features]
+default = []
+test-fixtures = []
+

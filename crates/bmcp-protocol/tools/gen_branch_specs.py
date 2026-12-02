@@ -698,6 +698,18 @@ def emit_file(schema):
         spec["_root"] = BRANCH_ROOTS[index]
         branch_specs.append(spec)
 
+    schema_json = json.dumps(
+        schema,
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
+    if '"###' in schema_json:
+        fail('schema JSON contains the raw-string terminator for r###"..."###')
+
+    lines.append(
+        'pub const SCHEMA_JSON: &str = r###"%s"###;\n\n' % schema_json
+    )
+
     lines.append("pub static BRANCHES: &[BranchSpec] = &[\n")
     for spec in branch_specs:
         lines.append(emit_branch(spec))

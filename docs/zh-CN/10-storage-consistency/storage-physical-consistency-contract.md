@@ -63,7 +63,7 @@ document_metadata:
 
 ## 1. 目的、状态与术语
 
-本候选规范补齐 AID-2026-095 所识别 F8 Storage Atomicity 缺口的**文档合同形状**，并不关闭 F8。其目的在于把物理事务、持久性、可见性、恢复与防回滚义务写成可证伪的检查条件。
+本候选规范补齐 AID-2026-095 所识别 F8 Storage Atomicity 缺口的**文档合同形状**，并不关闭 F8。其目的在于把物理事务、持久性、可见性、恢复与防回滚义务写成可证伪的检查条件。D 逻辑 Fence/Cursor 单一签发者决定记录于 §6.4；实现符合性与物理证据仍为独立事项。
 
 术语：
 
@@ -196,7 +196,7 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 - Storage 本地 Fence 行是派生、可重建的投影。不得分配独立 sequence/generation/cursor，不得定义 target/lineage coverage，不得授权读取/发布，也不得声明 Forget 完成。
 - I 独占 authorization、global policy 和 Global Forget Completion。物理擦除与逻辑抑制仍是不同事实。
 
-本候选规范不创建第二个 Fence 权威。Storage 投影存储 D 签发的精确 generation/cursor 及执行所需的 typed target/Scope/lineage 数据；不得自行推进逻辑 generation。
+本候选规范不创建第二个 Fence 权威。Storage 投影存储 D 签发的精确 generation/cursor 及执行所需的 typed target/Scope/lineage 数据；不得自行推进逻辑 generation。单一签发者问题现为 `DECIDED`，见 §6.4 条目 1；实现符合性与迁移仍为独立事项。
 
 ### 6.2 投影新鲜度与服务门控
 
@@ -215,6 +215,30 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
 独立防回滚锚点、信任根、密钥生命周期及多节点 quorum 的精确定义尚未由本候选规范冻结。它们的缺失是阻塞项，不能成为依赖备份自身单调计数器的理由。
+
+### 6.4 决策登记——Owner 裁决 2026-12-01
+
+以下条目是 Owner 裁决授予的决策级状态，不改变本文档 frontmatter 状态（`Draft` / `Unverified`），也不改变任何检查点的证据裁定。
+
+**条目 1——逻辑 Fence / Cursor 单一签发者**
+
+| **字段** | **值** |
+|---|---|
+| 决定 | D 是唯一逻辑 Fence/Cursor 签发者。Storage 持久化并执行 D 签发的 Fence/Cursor 值；绝不签发、递增、重建、替代或重新编号。任何本地 SQLite `AUTOINCREMENT` 序列、隐式 `rowid` 或其他存储侧单调计数器，都不得作为对外可见 Fence 或 Cursor 的来源。这类本地值只能作为不透明、非权威的物理记账（行标识、页/记录寻址）存在；不得出现在 wire/幂等/回执契约中，也不得被任何消费方、副本、重建或恢复路径解释为逻辑权威。 |
+| 状态 | `DECIDED` |
+| 来源 | Source: Owner Ruling 2026-12-01 §4 |
+| 决定范围 | 确立 §2.1、§2.2（D canonical commit）、§6.1、SC-11、SC-14 以及补充条款中的 D/I 权威验证与 Storage 原子协调协议所适用的逻辑 Fence/Cursor 单一签发者权威。只有 D 可以签发逻辑 Fence/Cursor 值；Storage 只能持久化并执行所提供的权威值。 |
+| 仍然开放的事项 | 现有 Storage 本地 `canonical_forget_fences` 表与 event-store `forget_fence` / `next_seq` 路径的物理迁移属于实现事项，本裁决不予决定。裁决决定权威，不决定迁移机制。 |
+
+**条目 2——FTS5 词法索引准入**
+
+| **字段** | **值** |
+|---|---|
+| 决定 | 允许 FTS5 以外部内容索引形式（SQLite FTS5 `content=` 表，指向 canonical storage，而非第二事实源）随并发测一并合入。它始终是派生、可重建的；不得成为事实源，不得提供 Fence/Cursor/F watermark 值；索引陈旧或落后于 Fence 时必须 fail closed。 |
+| 状态 | `TO_VALIDATE` |
+| 来源 | Source: Owner Ruling 2026-12-01 §4 |
+| 决定范围 | 仅允许外部内容 FTS5 集成及并发测试。升格条件：只有以下三个条件组全部通过后，FTS5 才自动升格为 `DECIDED`：(1) `SC-04..SC-18`；(2) `TAB-G1..G5`；(3) Forget 擦除一致性。这是三个相互独立且都必须通过的条件组。`TAB-G1..G5` 是裁决规定的 Gate 集合，本文不定义也不重新解释它。本决定不使任何检查点通过，也不构成任何证据结论。 |
+| 仍然开放的事项 | 检索/索引的其他所有议题均不在本文范围内，包括超出受限本地词法通道的引擎选择、排序、Tantivy 和 PostgreSQL FTS。 |
 
 ## 7. Owner 边界与跨域关联
 
@@ -246,16 +270,26 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-08 | PASS：相同 GID/participant/digest 重放返回相同回执，摘要变化时冲突；若重试产生重复或冲突终态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS：后端隔离配置明确，冲突操作串行化或确定性冲突；若声明不变量仍允许 write skew/竞态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS：读己之写及提交后权威路径可见性成立，副本在服务前证明 applied position/Fence 最新；若旧数据被报告为当前则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少副本/可见性证明 |
-| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-11 |
+| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威条款已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。当前实现差异及证据归属仍未解决。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
-| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化所提供的值；若 Storage 创造 D 事实则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-14 |
-| SC-15 | PASS：E Accepted/compiler state/compile intent 仍由 E 拥有，并仅在 E 声明的事务边界内物理原子化；若 E acceptance 与 D commit 混淆则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-15 |
-| SC-16 | PASS：G ContextVersion/delivery/Applied 仍由 G 拥有，Storage receipt 不被当作 Delivered/Accepted/Applied；若物理提交推进 G 状态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-16 |
+| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。D/Storage 精确版本接受状态仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
+| SC-15 | PASS：E Accepted state、compiler state 和 compile intent 由 E 拥有，且物理原子性仅在 E 声明的边界内得到保证；若 Storage 独立声明或推进 E 拥有的接受状态或编译状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示所有权与原子性边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。E 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
+| SC-16 | PASS：G 拥有 ContextVersion、delivery 和 Applied 语义；若没有 G 的权威决定，任何 Storage receipt 均不得被解释为 Delivered、Accepted 或 Applied。 | DOCUMENTED_ONLY | PASS — 仅表示所有权边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。G 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
-**计数：** 18 个检查点；10 个 `DOCUMENTED_ONLY`；8 个 `EVIDENCE_REQUIRED`。本候选基线有意将 8 个证据必需项标为 FAIL。没有任何一项构成 Gate A PASS。
+**数量：**18 个检查点；7 个 `DOCUMENTED_ONLY`；3 个 `EVIDENCE_CLOSED`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
+
+**证据归属澄清——SC-11/14/15/16**
+
+SC-11、SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。
+
+在相应实现证据被独立归因到适用检查点并完成验证之前，对应的 TAB-001 证据块仍保持 `EVIDENCE_REQUIRED`。文件映射、历史证据引用、实现方声明或 Owner 权威裁决，均不能单独闭合检查点。
+
+任何仍处于归因审查中的证据块，不得仅因其存在于 manifest 中而被视为已闭合。
+
+对于 FTS5 升格，`SC-04..SC-18` 中的每个检查点、所有要求的 `TAB-G1..G5` 条件，以及 Forget-erasure consistency，均必须独立满足其适用的证据与接受标准。`DOCUMENTED_ONLY` 不得替代证据闭合，也不得被视为通过条件。
 
 ## 9. 明确不主张的事项与关闭证据
 
@@ -265,12 +299,12 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 ### 当前源代码差异，必须显式处置
 
-当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施。
+当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施；裁决决定权威，不决定迁移机制。
 
 ### 审查处置
 
 - 候选源文档完整性：提交审查。
-- D / Storage / A 语义接受：PENDING。
+- D / Storage / A 语义接受：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
 - E / G 消费方接受：其事务和可见性边界受影响时 PENDING。
 - Normative approval：NOT CLAIMED。
 - Runtime/validator 变更：NONE。
@@ -278,9 +312,9 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 ## 原子生产者准入、Fence 与发布补充条款——候选契约（2026-11-30）
 
-**状态：候选补充条款——待 D/E/I/Storage 接受。**
+**状态：候选补充条款——D 签发者子集已按 §6.4 条目 1 记为 DECIDED；其余接受仍待定。**
 
-本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。
+本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、E/I/Storage 接受、整改与证据仍为候选。
 
 ### 核心原子性要求
 
@@ -295,7 +329,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 
 ### D/I 权威验证与 Storage 原子协调协议
 
-D 是逻辑 Fence 和 Cursor 的唯一签发者。I 是 PermissionEpoch 的唯一签发者。Storage 仅负责物理原子持久化及参与线性化协调，不具备权威签发权限。
+D 是逻辑 Fence 和 Cursor 的唯一签发者。I 是 PermissionEpoch 的唯一签发者。Storage 仅负责物理原子持久化及参与线性化协调，不具备权威签发权限。D 逻辑 Fence/Cursor 单一签发者规则已按 §6.4 条目 1 记为 DECIDED；其余协议接受与实现证据不由该裁决决定。
 
 协议必须执行以下顺序：
 
@@ -351,23 +385,65 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
-**验收边界：** 本补充条款仅在 D、E、I 和 Storage 明确接受后成为规范性契约。在此之前，它始终属于候选契约；实现声明和全部八项证据门禁均保持现有验证状态。
+**验收边界：** 本补充条款仅在 D、E、I 与 Storage 对其**剩余范围**明确接受后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
 
-## 10. 业主裁决——逻辑 Fence/Cursor 权威性与 FTS5 准入（2026-12-01）
+## 10. Owner 裁决引用——逻辑 Fence/Cursor 权威与 FTS5 准入（2026-12-01）
 
-本节记录自 2026-12-01 起立即生效的 OWNER DECIDED 裁决，并对逻辑 Fence/Cursor 签发权威性及 FTS5 准入具有规范效力。
+逻辑 Fence/Cursor 签发权威与 FTS5 准入的唯一权威决策记录维护于 §6.4：
 
-| 决策领域 | 权威裁决 | 状态 |
-| --- | --- | --- |
-| 逻辑 Fence/Cursor 权威性 | D 是唯一的逻辑 Fence/Cursor 签发者。禁止本地 SQLite 自增序列产生分歧。 | `DECIDED` |
-| FTS5 | FTS5 保持为外部内容索引候选项，并允许在具备并发测试的条件下合并。 | `TO_VALIDATE` |
+- 逻辑 Fence/Cursor 单一签发者：§6.4 Entry 1。
+- FTS5 external-content index 准入及升格条件：§6.4 Entry 2。
 
-FTS5 仅允许以外部内容索引形式合并，并且必须具备并发测试。满足以下全部条件后，其状态将自动从 `TO_VALIDATE` 升级为 `DECIDED`：
+本节仅作为导航指针，不构成独立裁决，不改变任何 checkpoint 的证据裁定，也不授权超出 §6.4 决策记录的实现声明。
 
-1. `SC-04..18` 全部通过。
-2. `TAB-G1..G5` 全部通过。
-3. Forget-erasure consistency（遗忘擦除一致性）通过。
+任何实现、迁移、证据闭合或升格声明，仍必须独立满足相应 checkpoint 和证据要求。
 
-以上三个升级条件均为强制条件。在全部三个条件通过之前，FTS5 始终保持 `TO_VALIDATE` 状态。实现声明或部分证据均不能单独授权状态升级。
+## 实现映射
 
-逻辑 Fence/Cursor 权威性裁决立即为 `DECIDED`，不依赖 FTS5 验证或状态升级。
+该映射标识已验证的存储、权威性、提交和准入入口，不对未经验证的后端一致性作出确认。
+
+| 规格关注点 | Crate | 入口 | 状态 |
+|---|---|---|---|
+| 物理提交与持久化回执 | memory-storage | crates/memory-storage/src/lib.rs: MemoryStorage, CommitRequest, CommitReceipt | IMPLEMENTED |
+| SQLite 权威 Canonical Fence 投影 | memory-storage-sqlite | crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence, apply_authoritative_forget_fence | IMPLEMENTED |
+| Event Store Fence 与恢复投影 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/authoritative_fence.rs: AuthoritativeFenceProjection, AuthorityRestoreGate, restore_backup_with_gate | IMPLEMENTED |
+| Forget Fence 持久化 | memory-event-store-sqlite | crates/memory-event-store-sqlite/src/forget_fence.rs: ForgetFence, record_forget | IMPLEMENTED |
+| Canonical Commit 身份 | memory-domain | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData, CanonicalCommitRef | IMPLEMENTED |
+| Producer 准入与发布门控 | memory-compiler | crates/memory-compiler/src/admission.rs: install_fence, final_publication_gate, issue_canonical_commit | IMPLEMENTED |
+| Memory 发布与幂等性 | memory-store | crates/memory-store/src/lib.rs: prepare_version, publish_prepared, resolve_idempotency | IMPLEMENTED |
+
+## 偏差
+
+D 是逻辑 Fence/Cursor 的唯一签发者（DECIDED）。FTS5 状态为 TO_VALIDATE，而非 DECIDED。
+
+| 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
+|---|---|---|---|
+| D 是逻辑 Fence/Cursor 的唯一签发者；Storage 仅投影 D 签发的权威状态 | DECIDED；Storage 仅保存 D 签发权威状态的投影 | NONE | Owner Ruling 2026-12-01; crates/memory-storage-sqlite/src/authoritative_fence.rs: AuthoritativeCanonicalFence |
+| 物理提交与回执必须具备原子持久化能力 | Storage 提供提交与回执抽象；后端持久化能力尚未得到验证 | PARTIAL | crates/memory-storage/src/lib.rs: CommitRequest, CommitReceipt |
+| Forget Fence 投影必须防止回滚和未授权可见性 | Event Store 提供投影、命名空间 Fence 检查及恢复门控 | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs: is_namespace_fenced, restore_backup_with_gate |
+| FTS5 搜索后端在全部检查点闭环前保持 TO_VALIDATE | TO_VALIDATE；尚无 SC-04..SC-18、TAB-G1..G5 或 Forget 擦除一致性的符合性证据 | PARTIAL | NOT VERIFIED |
+| Canonical Commit 与准入机制参与发布控制 | 已提供 Canonical Commit 验证与发布门控 | PARTIAL | crates/memory-domain/src/canonical_commit.rs: CanonicalCommitData; crates/memory-compiler/src/admission.rs: final_publication_gate |
+
+## 未实现项
+
+FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前，均不得视为已验收。
+
+| 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
+|---|---|---|---|
+| SC-04..SC-18 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
+| TAB-G1..G5 范围内的 FTS5 符合性验证 | 尚无经过验证的测试或验收证据 | Architecture Owner | MO-4 |
+| FTS5 Forget 擦除一致性验证 | 尚无证据证明索引及持久化表示中的数据均已完整擦除 | D | MO-4 |
+| 后端崩溃恢复、断电恢复、备份恢复及生产级持久性验收 | 文档明确仍处于 Candidate 状态；后端符合性尚未确立 | CRATES/Pillar A | MO-4 |
+
+## 责任 Owner
+
+责任归属遵循 Owner Ruling 2026-12-01；实现证据用于标识已验证入口，不代表权威签发职责发生转移。
+
+| 领域 | 责任 Owner | 归属证据 |
+|---|---|---|
+| 逻辑 Fence 和 Cursor 签发 | D | Owner Ruling 2026-12-01 |
+| Storage 物理事务与 SQLite 投影 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| Canonical Commit 身份与生命周期 | D | Owner Ruling 2026-12-01 |
+| Producer 准入与发布门控 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
+| FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
+| 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |

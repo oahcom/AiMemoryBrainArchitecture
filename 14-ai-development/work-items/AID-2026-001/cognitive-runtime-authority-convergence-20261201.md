@@ -195,12 +195,12 @@ L3 的每次读取、写入、Context 发布和检索结果交付，都必须能
 
 | 维度 | 权威或来源 | 安全含义 | 当前状态 |
 |---|---|---|---|
-| 1. Resolved Principal | 已验证身份上下文 | 明确当前调用主体，不接受仅凭字符串自报身份 | `[OPEN]` |
-| 2. Resolved Scope | `ScopeRef` 与授权范围 | 操作对象必须处于主体获准访问的 Scope 内 | `[已实现]` 基础强类型及部分校验 |
-| 3. I PermissionEpoch | I | 权限或策略更新后旧授权不得继续生效 | `[已实现]` 投影字段；全路径复核 `[OPEN]` |
-| 4. D ForgetFenceGeneration | D | 撤销后旧工作集、索引、缓存和派生数据不得继续服务 | `[已实现]` 部分投影与 Gate；完整闭环 `[OPEN]` |
-| 5. D CommitCursor | D | 证明所读数据处于可接受的 Canonical Commit 位置 | `[已实现]` 部分投影；统一消费者门禁 `[OPEN]` |
-| 6. VerifiedIndexGeneration | F/索引验证流程 | 只有经验证且未失效的索引代次才可提供候选结果 | `[NOT IMPLEMENTED]` 统一强类型及完整验证契约 |
+| 1. Resolved Principal | 已验证身份上下文 | 明确当前调用主体，不接受仅凭字符串自报身份 | `[PARTIAL]` 运行时读取上下文类型；可信身份解析及生产全路径接入 `[OPEN]` |
+| 2. Resolved Scope | `ScopeRef` 与授权范围 | 操作对象必须处于主体获准访问的 Scope 内 | `[已实现]` 运行时上下文建模及测试；生产全路径授权门禁 `[OPEN]` |
+| 3. I PermissionEpoch | I | 权限或策略更新后旧授权不得继续生效 | `[PARTIAL]` 运行时上下文建模及测试；持久化权威存储与全路径复核 `[OPEN]` |
+| 4. D ForgetFenceGeneration | D | 撤销后旧工作集、索引、缓存和派生数据不得继续服务 | `[PARTIAL]` 运行时上下文建模及测试；持久化撤销权威与完整生产闭环 `[OPEN]` |
+| 5. D CommitCursor | D | 证明所读数据处于可接受的 Canonical Commit 位置 | `[PARTIAL]` 运行时上下文建模及测试；统一生产消费者门禁 `[OPEN]` |
+| 6. VerifiedIndexGeneration | F/索引验证流程 | 只有经验证且未失效的索引代次才可提供候选结果 | `[PARTIAL]` 运行时读取上下文建模及测试；完整索引代次证明、发布验证及 TEC-007 向量后端接入 `[OPEN]` |
 
 六维安全判断可以表示为：
 
@@ -230,9 +230,9 @@ L3 多实例隔离的建议边界：
 
 **[已实现]** `ScopeRef`、`ActorRef` 和单调 `Epoch` 是 Phase 1 强类型基线，已在 Owner Ruling 中确认。
 
-**[OPEN]** `IsolationKey(Principal/Tenant, Scope, FenceEpoch)`、完整的工作集代次绑定、双重原子读取检查及 Reader Drain 屏障，不能因 PR #2087 的研究文本而被认定为现有生产实现。
+**[PARTIAL]** `memory-runtime` 已有 `VerifiedReadContext` 运行时上下文实现，并通过 `verified_read_context.rs` 的 15 个集成测试及 3 个 doctest；这证明了运行时类型与相应测试范围，不等于生产全路径已接入。
 
-**[NOT IMPLEMENTED]** 统一的六维 `VerifiedReadContext` 或等价运行时强类型门禁尚未得到指定基线的完整实现证据。
+**[OPEN]** 多实例生产隔离、完整工作集代次绑定、生产读取路径的原子检查及 Reader Drain 屏障仍须分别取得实现证据；持久化权威存储也尚未闭环。不得将研究文本或局部测试结果表述为生产全路径完成。
 
 ### 2.4 Fail-Closed 与 anti-rollback
 
@@ -347,8 +347,15 @@ Activation Evaluation
 
 **[OPEN]** `activation-policy-engine.md` 定义的是认知策略边界；不能据此声称激活评分、时间衰减、自动归档和归纳状态机已在当前 Rust 代码中完整实现。
 
-**[NOT IMPLEMENTED]** 完整、可审计的 Activation Policy 执行引擎及其与 Forget Fence 的统一优先级门禁尚未得到代码证明。
+**[PARTIAL]** `crates/memory-runtime/src/activation_policy.rs` 已实现 `ActivationPolicyEngine`、`ActivationGateContext`、`ActivationDecision` 与 `ActivationAuditRecord`。硬门禁按候选身份、Authority verification、索引完整性、候选 Fence proof、Forget Fence、Permission Epoch、Scope、Commit Cursor、Lifecycle 和 Freshness 的顺序 fail closed。
 
+**[PARTIAL]** `crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy` 已将 FTS5 候选接入 `build_context` 前的推荐门禁。`run_compile` 通过 `read_cli_authority_snapshot` 读取两个持久化来源：`SqliteMemoryStorage::open(storage_database_path)` 提供 `canonical_authority_watermarks`、`max_canonical_commit_cursor` 及 `authoritative_canonical_fences` 中的 Memory/Version target 状态；`AuthoritativeForgetFence::open(event_database_path)` 提供 EventStore namespace projection、namespace fence 状态及 Memory/Version target 状态。`read_cli_authority_snapshot` 按 `ScopeRef.namespace_key` 查询 namespace projection/fence，并以同一 namespace key 匹配候选 Scope。两侧读取的 Fence generation、Commit Cursor 和 Permission Epoch 取最大值，target-fenced Memory ID 取并集。只有两侧存储均成功打开且全部请求读取成功后，CLI 才传递 `authority_verified = true`。候选 Memory/Version 命中任一存储的 target fence，或命中 EventStore namespace fence，都会进入 `fenced_memory_ids`。候选级配置明确为 `require_candidate_fence_proof: true`、`forget_fence_cursor: Some(active_forget_fence_cursor)`；CLI 继续强制候选级 Fence 证明，并从批次级 active Fence Cursor 合成该证明。候选 `permission_epoch` 使用 `PermissionEpoch::new(0)` 表示尚无持久化历史；当 `required_permission_epoch > 0` 时按 `PermissionEpochMismatch` fail closed，直至逐候选 epoch 持久化接线完成。Forget 排除依赖双存储查询形成的候选级 `fenced_memory_ids`。适配器要求非空 `identity.scope_refs`，并使用 `scope_set_contains_all(&identity.scope_refs, &candidate.scope_refs)` 拒绝包含未授权额外 Scope 的候选。两个 SQLite 数据库分别读取，不构成原子跨存储快照；读取之间及读取完成后仍存在并发写入导致的残余竞态。`run_compile` 在写出 Context 文件前、以及调用 delivery adapter 前重新读取双存储 authority snapshot，并比较 Fence generation、Commit Cursor、Permission Epoch，且拒绝已被 fence 的 retained Memory；这缩小 TOCTOU 窗口，但双库读取仍非原子，检查与后续动作之间仍有残余竞态。
+
+**[PARTIAL]** CLI 从 `epistemic_qualifiers` 中的 `disputed` / `conflicting` 派生 unresolved-conflict 标记，并从空 `evidence_refs` 派生 explicit-recall 要求。冲突警告会保留到被推荐候选的 `epistemic_qualifiers`。每次 compile 将激活决策 JSONL 追加到 `<output>.activation-audit.jsonl`。`persist_activation_audit` 使用 `OpenOptions::new().create(true).append(true)` 写入，并不截断既有记录；字段包括 policy identity、candidate identity、outcome、JSON 数组 `reason_codes`、score、conflict warning、token estimate、`permission_epoch`、`forget_fence_cursor` 和 evaluation timestamp。**该实现只是 append-only JSONL 写入，不是防篡改审计存储，不保证 fsync 持久化，也没有多进程记录帧原子性或不可变存储保证。**
+
+**[OPEN]** Storage-side `apply_authoritative_forget_fence` 的 D issuance authentication，以及 `scope_allowed` 与 `scope_set_contains_all` 的 Scope 语义 harmonization，尚未完成；每个候选独立持久化的历史 Forget Fence Cursor 与 Canonical Commit Cursor 尚未接入；不得将批次级 Authority Cursor、占位值或双存储当前最大值表述为候选自己的历史证明。`brain-cli` 当前通过批次级 active Fence Cursor 合成候选 Fence proof（逐候选历史 Fence proof 仍未实现），并通过 `RequireCommittedWithinSnapshot` 在已验证 `commit_log` 快照内校验候选提交序号。双存储 authority read 不是原子跨库快照，存在残余并发竞态。多层 `memory-context` / `bmcp-server` 生产调用链接线及规范化权重校准仍为 `[OPEN]`；候选派生的 provisional `ActivationFeatures` 不是实测校准结果。
+
+**[PARTIAL]** `apply_uninitialized_store_compat_for_compile` 已从 `brain-cli` 完全移除。`read_authority_snapshot` 除读取 `canonical_authority_watermarks` 与 `max_canonical_commit_cursor` 外，还调用 `SqliteMemoryStorage::max_commit_sequence()` 直接读取 `commit_log`，并独立记录 `commit_log_max_sequence`；该值只作为已验证 commit-log snapshot 的上界，不再合并进 `required_commit_cursor`。`required_commit_cursor` 保持来自 `max_canonical_commit_cursor`（以及适用 namespace projection）的权威要求。`collect_lexical_candidates` 按排序后的候选顺序保留每个候选的 `record.commit_sequence.0`，`run_compile` 通过 `gate_candidates_with_activation_policy_and_cursors` 将真实提交序号传入 `ActivationPolicyEngine`。只有 `authority_verified == true`、`commit_log_max_sequence == 0` 且全部三个权威水位线为零时才授予 `KnownEmptyInitialStore`；当候选 Cursor 可用且 commit-log snapshot 上界为正数时，使用 `RequireCommittedWithinSnapshot { snapshot_cursor: CanonicalCommitCursor(commit_log_max_sequence) }`，严格要求 `required_commit_cursor <= candidate.canonical_cursor <= snapshot_cursor`（低于 `required_commit_cursor`、高于 `snapshot_cursor` 或为零均以 `CommitCursorLag` fail closed），同时允许多个 Memory 在同一已验证 commit_log snapshot 内以不同的正数提交序号保持准入；其他情况使用 `RequirePositive`，零 Cursor 仍 fail closed。Authority revalidation 比较 `commit_log_max_sequence`，两条失败路径调用 `cleanup_compile_artifacts` 清理 output 与 sidecar。
 ### 3.5 不可破坏的不变量
 
 1. Forget Fence 优先于任何认知激活、排序、归档和归纳操作。
@@ -379,9 +386,9 @@ Activation Evaluation
 
 **[OPEN]** E 侧候选抽取与规范化流程不等于 D 已经完成 ConflictSet 的权威创建、更新、裁决和关闭。
 
-**[NOT IMPLEMENTED]** 当前基线没有可核实的正式 Rust `ConflictSet` struct/type。Owner 决策中 D 拥有 ConflictSet 生命周期，不等于代码已有该类型。
+**[已实现]** `memory-domain` 已有正式 Rust `ConflictSet` 与 `CandidateProposition` 类型；`conflict_set_and_supersedes.rs` 的 12 个集成测试及相关单元测试为其领域行为提供了测试证据。
 
-**[NOT IMPLEMENTED]** 当前基线没有可核实的正式 Rust `CandidateProposition` 或 `ConflictCandidate` canonical 类型。候选结构只能作为实现提案。
+**[OPEN]** `ConflictSet` 与 `CandidateProposition` 的领域实现不代表持久化权威存储或跨层生产全路径接入已完成，仍须在存储与编译链路分别核实。
 
 **[OPEN]** `EpistemicStatus::Disputed` 是认识状态，不是 ConflictSet 实体；不能用它替代多方冲突成员、证据、作用域和裁决历史。
 
@@ -476,7 +483,7 @@ D ConflictSet Lifecycle
 Canonical Commit
 ```
 
-**[NOT IMPLEMENTED]** 上图中的 `Conflict Candidate` 与 `ConflictSet` 是候选模型，不代表已有 Rust 类型或完整状态机。
+**[PARTIAL]** Conflict Candidate / ConflictSet 的 Rust 领域模型及运行时契约已落地。`CandidateProposition`、`ConflictSet` 和相关状态转换 API 已实现，并有测试覆盖成员添加、裁决、关闭、反序列化不变量及状态约束。上述实现证明的是领域模型与运行时契约，不代表 D 权威持久化存储或生产全路径接入已经完成；这两项仍为 `[OPEN]`。
 
 **[OPEN]** 冲突未解决时，应保留竞争证据，不得由 Runtime 排序分数静默选择唯一真值。
 
@@ -494,7 +501,7 @@ Canonical Commit
 
 **[OPEN]** `ContextSnapshot` 与 `apply_change_set` 的 clone-based successor、base version 检查及 context version 递增，不等于持久化、不可变、可恢复的 Context Version 聚合。
 
-**[NOT IMPLEMENTED]** 当前基线尚未核实到一个具备完整持久化提交语义的 `ContextVersion` 聚合类型。`ContextVersionId`、`ContextHead` 不能单独证明该聚合已实现。
+**[PARTIAL]** SQLite 持久化层已实现 `ContextVersion` 聚合：`crates/memory-storage-sqlite/src/context_version_store.rs` 提供 `SqliteContextVersionStore`、不可变 `ImmutableContextVersion`，并通过 `PinnedTruthRef` 固定精确的 `FactRevisionRef`、`ClaimRevisionRef` 与 `ConflictSetId`。实现包含 parent-chain 与 cursor 单调性约束、Forget-Fence 防复活，以及对损坏版本 fail-closed 的 `CorruptedVersion` 处理；`crates/memory-storage-sqlite/tests/context_version_persistence.rs` 包含 16 个集成测试（含 `canonical_commit_id` 持久化非空标识符——注：尚待与 `canonical_commits` 权威表联验、强制 `conflict_set_version` 精确版本、`permission_epoch` 单调性及 5 列元信息交叉校验）。**生产调用链尚未收敛**：`memory-context` / `memory-compiler` / `brain-cli` 的调用点接线仍待完成，因此不能据此认定端到端 ContextVersion 生产路径已实现。
 
 **[OPEN]** `06-memory-context/context-version-immutability-decision.md` 记录了不可变 Context Version 的方向，但精确版本 Owner Acceptance / Normative Approval 仍待完成。
 
@@ -557,9 +564,9 @@ pub struct IndexWatermark {
 
 **[已实现]** `search_fts5` 已有 `Strict` / `NonStrict` 行为：Strict 在判断为 stale 时返回 `StaleVersion`；NonStrict 可以返回结果，并将完整性标记为 `Partial`。
 
-**[NOT IMPLEMENTED]** TEC-007 向量索引在当前仓库基线中没有可核实的完整实现。它是目标混合检索架构的候选组成，不得写成已经可运行的向量检索后端。
+**[PARTIAL]** TEC-007 已有 SQLite 向量索引后端实现：`crates/memory-storage-sqlite/src/vector_index.rs` 提供 `SqliteVectorIndex`、`VectorWatermark`、`VectorDocument` 与 `VectorSearchQuery`。实现包含 Scope-before-LIMIT、Forget-Fence suppression 与防复活、六维水位线约束、snapshot upper-bound filtering，以及对损坏条目 fail-closed 的 `CorruptedEntry` 处理；`crates/memory-storage-sqlite/tests/vector_index_contract.rs` 包含 10 个集成测试（含单调水位线防回退/未验证清 gap 拒绝、防旧版本覆盖及维度不匹配 fail-closed）。**生产调用链尚未收敛**：`memory-context` / `memory-compiler` / `brain-cli` 的调用点接线及跨索引生产门禁仍待完成，因此不能将其表述为已接入生产路径的完整混合检索后端。
 
-**[NOT IMPLEMENTED]** 统一 `DerivedIndexWatermark`、统一 FTS5/Vector generation 协议和 `VerifiedIndexGeneration` 尚未在当前基线得到完整实现证据。
+**[PARTIAL]** `DerivedIndexWatermark`、`VerifiedIndexGeneration` 及 FTS5 / Vector 双分区验证的 Rust 运行时契约已落地。`VerifiedReadContext` 已覆盖隔离身份、Scope、Permission Epoch、Forget Fence、Canonical Commit 和 Index Generation 六个维度，并验证 FTS5 与 Vector 分区的水位及代际一致性。上述实现证明的是运行时类型与验证契约，不代表 D 权威持久化存储、TEC-007 向量后端或生产全路径接入已经完成；这些能力仍为 `[OPEN]`。
 
 ### 5.2 FTS5 水位线缺陷与收敛修复
 
@@ -612,9 +619,7 @@ Return candidates
 3. I PermissionEpoch。
 4. Index Generation 及其验证状态。
 
-**[NOT IMPLEMENTED]** `DerivedIndexWatermark` 作为统一跨索引强类型尚未实现。
-
-**[NOT IMPLEMENTED]** `VerifiedIndexGeneration` 作为可验证、可发布的索引代次证明尚未实现。
+**[PARTIAL]** `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 已在 `crates/memory-runtime/src/verified_read.rs` 落地运行时双分区（`Fts5` / `Vector`）校验契约与测试；这不等于生产跨索引自愈闭环与发布验证已完整实现。TEC-007 向量后端及其生产接入仍为 `[OPEN]`。
 
 **[已实现]** FTS5 自身有 `IndexWatermark`，但它只有 generation、canonical cursor、lifecycle cursor、partition 和 schema version；不能被误认为完整的 D/I 四维水位线。
 
@@ -650,7 +655,7 @@ DETECT DRIFT
            ACTIVE
 ```
 
-**[NOT IMPLEMENTED]** 上述完整自愈状态机、跨索引统一 quarantine、shadow rebuild、验证后原子切换和持续重试机制尚未得到当前代码证明。
+**[PARTIAL]** `IndexHealingController` 已实现并通过 13 项 `e2e18_*` 测试覆盖统一 quarantine、完整分区清单校验、catch-up、shadow rebuild、验证及 generation 单调递增的控制器级原子切换；`conflict_set_persistence.rs` 现有 10 项集成测试，覆盖持久化、并发、图损坏及读取路径损坏。生产调用点接线、真实索引后端的 shadow rebuild 与物理原子切换，以及持续重试机制，尚未得到当前代码证明。
 
 ---
 
@@ -661,21 +666,21 @@ DETECT DRIFT
 | E2E-01 | L3 同进程 Fast Path | 同进程类型化调用不依赖 BMCP 序列化，并保留授权与 Scope 检查 | `PARTIAL` — `MemoryStore`、Context 与 Adapter 组件已存在；统一 Runtime 未闭合 |
 | E2E-02 | L4 BMCP 1.2.17 | Envelope 按唯一 Phase 1 基线校验，未知/非法分支拒绝 | `EXISTING` — `unified_1_2_17.rs` 校验器 |
 | E2E-03 | Fast Path / Protocol Path 语义分离 | 传输 Accepted 不等于 Canonical Commit 或 Applied | `PARTIAL` — Adapter 阶段区分存在；跨 Owner 完整回执链待验 |
-| E2E-04 | 多实例 Principal/Tenant 隔离 | 不同主体不能读取或共享对方工作集 | `MISSING` — 六维统一运行时门禁未证明 |
+| E2E-04 | 多实例 Principal/Tenant 隔离 | 不同主体不能读取或共享对方工作集 | `PARTIAL` — `IsolationKey` 与运行时读取上下文已有测试；多实例生产隔离及全路径门禁未证明 |
 | E2E-05 | Scope 隔离 | Scope 不匹配时读、写、发布和检索均拒绝 | `PARTIAL` — Store 与 FTS5 有局部 Scope 校验；全路径闭环待验 |
 | E2E-06 | I PermissionEpoch | Epoch 更新后旧授权/旧工作集不得继续服务 | `PARTIAL` — 权威投影字段存在；运行时全路径复核待验 |
 | E2E-07 | D ForgetFenceGeneration | Forget 后旧代次不可读取、发布或重新生成 | `PARTIAL` — Memory/Version Fence 与 Target 投影已存在；派生闭包待验 |
 | E2E-08 | D Commit Cursor | 读取和索引水位线不得回退，且与 D 权威提交位置一致 | `PARTIAL` — 局部水位线单调性存在；统一 D Cursor 契约待验 |
-| E2E-09 | 六维安全组合 | Principal、Scope、PermissionEpoch、FenceGeneration、CommitCursor、VerifiedIndexGeneration 全部满足才允许服务 | `MISSING` — 统一六维门禁未实现/未证明 |
+| E2E-09 | 六维安全组合 | Principal、Scope、PermissionEpoch、FenceGeneration、CommitCursor、VerifiedIndexGeneration 全部满足才允许服务 | `PARTIAL` — `VerifiedReadContext` 运行时实现及测试已通过；生产全路径接入与权威存储闭环未证明 |
 | E2E-10 | Forget 与 Cognitive Lifecycle 分离 | 归档、降权、归纳不触发 Forget；Forget 优先于激活 | `PARTIAL` — MemoryLifecycle 与 Fence 有实现；Activation Policy 执行闭环待验 |
 | E2E-11 | Forget anti-resurrection | Forget 后提交、重放、恢复不得静默恢复旧 Revision/Claim | `PARTIAL` — Forget 相关 E2E 已有；Fact/Claim 全链路待验 |
 | E2E-12 | Fact/Claim Revision | Claim Revision、Fact Revision 与来源证据保持可追溯 | `PARTIAL` — 领域类型存在；跨对象权威裁定待验 |
-| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `MISSING` — 当前基线未核实 ConflictSet Rust 类型 |
-| E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — FactOutcome/Revision 部分存在；typed Supersedes 闭环待验 |
-| E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — Memory Version Pinning 与 Context Snapshot 存在；持久化 ContextVersion 未证明 |
+| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `PARTIAL` — `memory-domain` `ConflictSet` 领域模型及测试已实现；`memory-storage-sqlite::SqliteConflictStore` 已提供 `IMMEDIATE` 事务、乐观 `version` 锁、加载/保存时 fail-closed `validate()` 和 10 项持久化集成测试；生产调用点接入及 D 权威全路径闭环仍待验 |
+| E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — `ConflictSet` / `TypedSupersedes` 领域实现及测试已通过；`SqliteConflictStore::record_supersedes` 已实现 BFS 环检测并有持久化集成测试；`verified_suppression_pipeline` 已组合六维验证、候选准入、抑制检查点与结果交付；生产调用点接入及全路径闭环仍待验 |
+| E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — SQLite `ContextVersion` 持久化、精确 Fact/Claim Revision 与 ConflictSet pinning、parent-chain/cursor 单调性及 Forget-Fence 防复活已实现，并有 16 个集成测试（含 `canonical_commit_id` 非空标识符——尚待 `canonical_commits` 权威表联验、强制 `conflict_set_version`、`permission_epoch` 单调性及列一致性校验）；`memory-context` / `memory-compiler` / `brain-cli` 生产调用点接线仍待完成 |
 | E2E-16 | FTS5 Scope-before-LIMIT | Scope 与 Forget 过滤在 LIMIT 前作用于候选集合 | `EXISTING` — PR #2087 已修复并附带 `idx_03` 回归测试 |
-| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `MISSING` — TEC-007 与统一 DerivedIndexWatermark 未实现 |
-| E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `MISSING` — 完整自愈闭环与生产恢复证据未建立 |
+| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `PARTIAL` — `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 运行时双分区校验已落地；TEC-007 SQLite 向量索引后端及其 Scope、Forget-Fence、六维水位线和 snapshot upper-bound 约束已有 10 个集成测试（含单调水位线、防旧写覆盖与维度校验）；生产调用点接线与跨索引生产门禁仍待完成 |
+| E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `PARTIAL` — `IndexHealingController` 已实现漂移检测、追赶、shadow rebuild、验证及原子代次切换状态转换，并强制 Forget Fence / PermissionEpoch anti-resurrection；13 项 `e2e18_*` 测试已覆盖；生产调用点接入、真实索引后端编排及生产恢复证据仍待验 |
 
 ---
 
@@ -699,5 +704,13 @@ DETECT DRIFT
 | Phase 1 Owner Rulings | PR #2078、PR #2081；`13-engineering-decisions/decision-register.md` |
 | FTS5 Admission / D Authority | `10-storage-consistency/storage-physical-consistency-contract.md` |
 | Existing E2E | `crates/brain-cli/tests/f_tc_contract_matrix.rs`; `e2e_vs_01_five_layer_vertical_slice.rs`; `e2e_full_pipeline.rs` |
+| ConflictSet Domain | `crates/memory-domain/src/conflict_set.rs::ConflictSet`, `ConflictMember`, `TypedSupersedes`; `crates/memory-domain/tests/conflict_set_and_supersedes.rs` |
+| ConflictSet SQLite Persistence | `crates/memory-storage-sqlite/src/conflict_store.rs::SqliteConflictStore`, `record_supersedes`; `crates/memory-storage-sqlite/tests/conflict_set_persistence.rs`（10 项集成测试） |
+| Verified Suppression Pipeline | `crates/memory-runtime/src/lib.rs::verified_suppression_pipeline` 及其 4 项测试；组合 `VerifiedReadContext::verify_with_partitions`、`admit_candidates`、`apply_suppression_checkpoint`、`emit_results` |
+| Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；13 项 `e2e18_*` 测试 |
+| ContextVersion SQLite Persistence | `crates/memory-storage-sqlite/src/context_version_store.rs::SqliteContextVersionStore`, `ImmutableContextVersion`, `PinnedTruthRef`; `crates/memory-storage-sqlite/tests/context_version_persistence.rs`（16 项集成测试） |
+| TEC-007 Vector Index SQLite Backend | `crates/memory-storage-sqlite/src/vector_index.rs::SqliteVectorIndex`, `VectorWatermark`, `VectorDocument`, `VectorSearchQuery`; `crates/memory-storage-sqlite/tests/vector_index_contract.rs`（10 项集成测试） |
+| Wave 4 — Activation Policy Engine | `crates/memory-runtime/src/activation_policy.rs::ActivationPolicyEngine`, `ActivationGateContext`, `ActivationDecision`, `ActivationAuditRecord`; `crates/memory-runtime/tests/activation_policy_contract.rs` (Authority、Missing/behind/equal/ahead Fence cursor、candidate identity、threshold boundary 与 zero-token budget 契约测试)；`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy_and_cursors` (非空 identity Scope、完整 candidate Scope-set containment、`require_candidate_fence_proof: true`、`forget_fence_cursor: Some(active_forget_fence_cursor)`、从批次级 active Fence Cursor 合成候选级 Fence proof（逐候选历史 Fence proof 仍为 `[OPEN]`）；通过双存储 `fenced_memory_ids` 执行候选 Forget exclusion；FTS5 completeness gap、conflict/explicit-recall flags 与 warning propagation)。`read_authority_snapshot`、`validate_candidate_fences`、`merge_authority_snapshot` 分别读取 `SqliteMemoryStorage` 和 `AuthoritativeForgetFence`，合并 Fence/Commit/Epoch 最大值及 fenced Memory ID 并集；双存储读取不是原子跨库快照，存在残余并发竞态。Namespace projection/fence 按 `ScopeRef.namespace_key` 查询；`run_compile` 在输出写入和 delivery 前分别重读并校验双存储 authority snapshot（缩小 TOCTOU，但不构成原子跨库快照）。`is_canonical_target_fenced` 同时检查 `canonical_forget_fences` 与 `authoritative_canonical_fences`。provisional `ActivationFeatures` 从候选 `evidence_refs`、`epistemic_qualifiers` 和 `rendered_content` 派生，完整校准仍为 `[OPEN]`。候选 `permission_epoch` 固定为 `PermissionEpoch::new(0)`，无逐候选持久化 epoch 时对正数 required epoch fail closed。Storage-side `apply_authoritative_forget_fence` D-issuance authentication 与 `scope_allowed` / `scope_set_contains_all` harmonization 仍为 `[OPEN]`。`persist_activation_audit` 使用 `OpenOptions::create(true).append(true)` 追加 JSONL；该文件不具备防篡改、fsync 或多进程帧原子性保证。多层 `memory-context` / `bmcp-server` 生产接线及规范化权重校准仍为 `[OPEN]`；optimistic feature defaults 不是实测事实。`read_authority_snapshot` 读取 `max_commit_sequence()` 并记录 `commit_log_max_sequence` 作为已验证 snapshot 上界，而不将其并入 `required_commit_cursor`；候选真实 `record.commit_sequence.0` 满足 `required_commit_cursor <= candidate.canonical_cursor <= commit_log_max_sequence` 时使用 `RequireCommittedWithinSnapshot`（低于 required、高于 snapshot 或为零均以 `CommitCursorLag` fail closed），支持多个 Memory 以不同正数提交序号同时准入。`KnownEmptyInitialStore` 仅在 `authority_verified && commit_log_max_sequence == 0 && 0/0/0` 时授予；无候选 Cursor 或无有效 snapshot 上界时仍使用 `RequirePositive`。两条 revalidation 失败路径比较 `commit_log_max_sequence` 并由 `cleanup_compile_artifacts` 清理 output/sidecar，报告非 `NotFound` 清理错误。 |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。
+

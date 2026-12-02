@@ -1,7 +1,9 @@
 //! Deterministic Agent Integration reference model.
 //!
-//! This crate does not perform model inference, network transport, persistence,
-//! BMCP negotiation, or production telemetry.
+//! This crate provides in-process reference models for adapter capability
+//! enforcement, context delivery lifecycle, and Session H negotiation state.
+//! The negotiation model does not implement BMCP wire encoding, authentication,
+//! network transport, model inference, persistence, or production telemetry.
 
 pub mod capability;
 use memory_context::{validate_snapshot, ContextError, ContextSnapshot};
@@ -10,6 +12,15 @@ use std::ffi::OsStr;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+
+pub mod applied_attestation;
+pub mod currentness;
+pub mod negotiation;
+pub use applied_attestation::{
+    managed_region_digest, verify_managed_region_digest, AttestationAuthority, AttestationError,
+    AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState,
+    DeliveryIdentity,
+};
 
 /// Capability tier demonstrated by an adapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -123,6 +134,46 @@ pub enum AdapterError {
     /// The durable session record could not be read, decoded, or written.
     Persistence {
         reason: String,
+    },
+    /// Negotiation message ID failed the visible-ASCII/length contract.
+    InvalidNegotiationMessageId {
+        reason: &'static str,
+    },
+    /// A message ID was already used by this registry.
+    DuplicateNegotiationMessageId {
+        message_id: String,
+    },
+    /// The request schema version differs from the registry's configured version.
+    UnsupportedNegotiationSchema {
+        expected: u32,
+        received: u32,
+    },
+    /// The negotiation request contains an invalid declaration.
+    InvalidNegotiationRequest {
+        reason: &'static str,
+    },
+    /// An acknowledgement does not match its request or handshake state.
+    InvalidAcknowledgement {
+        reason: &'static str,
+    },
+    /// A handshake was completed more than once.
+    HandshakeAlreadyCompleted,
+    /// No accepted conformance evidence is available for authorization.
+    MissingConformanceEvidence,
+    /// The requested operation was not declared by the Adapter.
+    OperationNotDeclared,
+    /// A delivery-side currentness reference or evidence reference is invalid.
+    InvalidCurrentnessWitness {
+        field: &'static str,
+        reason: &'static str,
+    },
+    /// The delivery-side witness does not establish current ForgetFence state.
+    ///
+    /// Indeterminate observations, including cross-authority observations and
+    /// observations from a future generation, are not current.
+    ForgetFenceNotCurrent {
+        observed_generation: u64,
+        current_generation: u64,
     },
 }
 
@@ -453,6 +504,8 @@ impl DeliveryPayload {
 pub enum ApplyOutcome {
     Applied,
     AlreadyApplied,
+    MaterializedLocally,
+    AlreadyMaterializedLocally,
 }
 
 /// Delivery lifecycle states (inference-boundary-model.md §5).
@@ -648,7 +701,7 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
 
         if let Some(applied) = state.applied.as_ref() {
             if snapshot.version == applied.version && snapshot == *applied {
-                return Ok(ApplyOutcome::AlreadyApplied);
+                return Ok(ApplyOutcome::AlreadyMaterializedLocally);
             }
         }
         let current = state.applied.as_ref().map_or(0, |applied| applied.version);
@@ -668,7 +721,7 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
             });
         }
         state.applied = Some(snapshot);
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
@@ -767,7 +820,7 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
 
         if let Some(applied) = state.applied.as_ref() {
             if snapshot.version == applied.version && snapshot == *applied {
-                return Ok(ApplyOutcome::AlreadyApplied);
+                return Ok(ApplyOutcome::AlreadyMaterializedLocally);
             }
         }
         let current = state.applied.as_ref().map_or(0, |applied| applied.version);
@@ -788,7 +841,7 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
         }
         state.applied = Some(snapshot);
         self.persist(session_id)?;
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
@@ -1092,12 +1145,12 @@ mod tests {
         let payload = DeliveryPayload::from_snapshot(&test_snapshot(1, "same")).unwrap();
         assert_eq!(
             adapter.apply("session-a", payload.clone()),
-            Ok(ApplyOutcome::Applied)
+            Ok(ApplyOutcome::MaterializedLocally)
         );
         let before = adapter.applied_snapshot("session-a").unwrap().clone();
         assert_eq!(
             adapter.apply("session-a", payload),
-            Ok(ApplyOutcome::AlreadyApplied)
+            Ok(ApplyOutcome::AlreadyMaterializedLocally)
         );
         assert_eq!(adapter.applied_snapshot("session-a"), Some(&before));
         assert_eq!(

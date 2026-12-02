@@ -1,0 +1,57 @@
+work_item_id: AID-2026-734
+title: "Give the unnamed brain-cli store a nonce so a reused pid cannot adopt it"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Naming and test change inside brain-cli. No CLI argument, subcommand, exit code, schema, or validation-semantics change; --store remains the only way to share a store."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+scope:
+  objective: "Make the default temporary database name unique per run so a later process that reuses the pid cannot adopt a leftover store."
+  in_scope: ["Add a wall-clock nanosecond stamp and a monotonic per-process counter to the default database name.", "Replace the empty-directory cleanup assertion with a polluted-directory assertion covering adoption, deletion and sidecar cleanup.", "Add a constructor-level unit test for the same property."]
+  out_of_scope: ["CLI arguments, subcommands and exit codes.", "The --store path.", "Schema or validation semantics.", "CI configuration.", "Cargo.lock."]
+  contract: "An unnamed run owns only the database it created: it must not open a pid-only leftover, must leave that file byte-identical, and must remove its own database and sidecars on exit."
+evidence: "14-ai-development/work-items/AID-2026-734/session-evidence.md"
+documentation:
+  - {path: "crates/brain-cli/src/main.rs", relationship: implementation}
+  - {path: "crates/brain-cli/tests/compile_persists_store.rs", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2026-734/prompt-v1.md", relationship: reference}
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-734/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-734/prompt-v1.md"
+    executed_prompt_sha256: "4c83160c6ecce6cdef510988ce4755e411ea1959c637c4345e3b78f084ec9ac5"
+    executed_prompt_bytes: 2938
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+implementation:
+  status: IN_PROGRESS
+  summary: "Default database names now carry pid + nanos + monotonic seq, so a pid-reusing process cannot open a predecessor's store; CLI arguments are untouched. The regression test seeds three pid-only leftovers, runs two unnamed compiles, and asserts exit 0 twice, unchanged leftover bytes, and a directory whose remaining entries are exactly the leftover list. Deliberate pid-only revert fails with 'an unnamed run must never adopt the pid-only path'. origin/main 818b700c93 merged before the carrier was added."
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/compile_persists_store.rs"
+    - "14-ai-development/work-items/AID-2026-734/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-734/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-734/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests: ["cargo test -p brain-cli: exit 0; all targets passed / 0 failed (per-target counts NOT_RECORDED)", "cargo fmt --all -- --check: exit 0", "cargo clippy -p brain-cli --all-targets -- -D warnings: exit 0", "deliberate pid-only revert: 1 failed, message 'an unnamed run must never adopt the pid-only path'; restored tree green", "cargo metadata --locked --format-version 1: LOCKED_EXIT=101 — main's existing lock drift (818b700c93 #2132 added a bmcp-server dependency to brain-cli/Cargo.toml without regenerating Cargo.lock); Cargo.lock not edited, regenerated or committed; repair owned by fix/cargo-lock-brain-cli-bmcp-server", "PASS: branch committed and pushed to origin/fix/invoke-store-name-nonce", "NOT_RECORDED: no exact-Head CI; no independent review; no Owner acceptance"]
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

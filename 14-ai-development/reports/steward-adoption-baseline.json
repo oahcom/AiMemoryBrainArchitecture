@@ -1,6 +1,6 @@
 {
-    "classified": 1274,
-    "governed": 1639,
+    "classified": 1393,
+    "governed": 1800,
     "missing": [
         "00-governance/architecture-invariants.md",
         "00-governance/design-principles.md",
@@ -9,10 +9,6 @@
         "00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md",
         "00-governance/reports/bilingual-baseline-remediation-report.md",
         "03-memory-brain/forget-fence-operation-and-publication-gate.md",
-        "06-memory-context/context-implementation-coverage.md",
-        "06-memory-context/context-implementation-coverage.zh-CN.md",
-        "07-agent-integration/adapter-capability-tiers.md",
-        "07-agent-integration/adapter-capability-tiers.zh-CN.md",
         "14-ai-development/AI-EXEC-002.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md",
@@ -359,9 +355,9 @@
         "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
     ],
     "normative_status": {
-        "Informative": 1007,
-        "Normative": 267
+        "Informative": 1115,
+        "Normative": 278
     },
-    "pin": "4046c3068551f82a9fc85db3aa59c98c62c1985f",
-    "present": 919
+    "pin": "df8a0fdbc981e1db6f931b300176b79e2a47ae68",
+    "present": 1042
 }

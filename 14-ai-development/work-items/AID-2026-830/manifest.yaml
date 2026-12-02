@@ -1,0 +1,151 @@
+work_item_id: AID-2026-830
+title: "fix(ci): add --prune to the work-item index renderer"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change gives scripts/render_work_item_index.py the first deletion path it
+  has ever had. Everything else about it stays append-only and read-only: the
+  default render, the dry run and --check all keep their current behaviour and
+  output byte for byte. The deletion itself is defined as a set difference
+  (a row whose AID has no work-item directory), skips every row whose directory
+  exists, never rewrites a cell, and aborts instead of acting when a single pass
+  would drop more than five rows -- a mass deletion is a wrong working tree far
+  more often than it is a real batch of removed work items. The residual R2
+  exposure is the usual one for a mutation: the only way to lose an editorial
+  row is to invoke --write --prune against a tree that is missing directories,
+  and the ceiling bounds how much a single mistake can remove.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9e9aa5312f73d95ee08eb85c78c7fa78ca183e7b"
+
+scope:
+  objective: >-
+    Close the one-directional behaviour of the work-item index renderer. It
+    appended a row for a directory that had none, but never removed a row whose
+    directory was gone, and --check could not see the difference because both
+    sides of its comparison came from the same append-only render. INDEX.md:525
+    on main still registers AID-2026-823, a directory that does not exist (the
+    row left behind when the item was renumbered to AID-2026-828). Add an
+    explicit --prune mode that deletes exactly those rows, with a safety valve,
+    and prove with tests that no row backed by a directory can be deleted.
+  in_scope:
+    - "scripts/render_work_item_index.py"
+    - "scripts/test_render_work_item_index.py"
+    - "14-ai-development/work-items/AID-2026-830/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** (this is not an authz change; authz work stays in its own PR)."
+    - "Any other scripts/ci/** gate or checker, including claim_work_item.py."
+    - "The --check contract (it still reports missing rows only)."
+    - "Table layout, column order, header text and editorial prose of any row."
+  contract:
+    - >-
+      Default behaviour (`render`, dry run, `--write`, `--check`) is unchanged
+      byte for byte; without --prune the renderer still only appends.
+    - >-
+      --prune deletes a row only when its AID has no
+      `14-ai-development/work-items/AID-*` directory at all.
+    - >-
+      A row whose directory exists is never deleted by --prune, whatever its
+      cells say; no cell is rewritten, no row is reordered, the header is
+      untouched.
+    - >-
+      --prune without --write is a dry run and writes nothing; --check combined
+      with --prune is a usage error (exit 2), so --check can never delete.
+    - >-
+      A single pass that would delete more than MAX_PRUNE_ROWS (5) rows is
+      refused with exit 3 and the index is left untouched.
+
+evidence: "14-ai-development/work-items/AID-2026-830/session-evidence.md"
+
+documentation:
+  - path: "scripts/render_work_item_index.py"
+    relationship: implementation
+  - path: "scripts/test_render_work_item_index.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-830/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-830/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
+    executed_prompt_sha256: "af206aaefe9e1c13d139e4570cb3e25019caab7692767b15d41d9b0ac44c809a"
+    executed_prompt_bytes: 4360
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book actually dispatched to this
+      subagent; the ChatGPT-side original ruling request is NOT_AVAILABLE in
+      this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    scripts/render_work_item_index.py gained an optional prune pass. It scans
+    the table, takes the set of AID directories under
+    14-ai-development/work-items, and drops the rows whose AID is absent from
+    that set, leaving every other byte of the file alone; the append path for
+    missing rows then runs on the pruned text, so one invocation both removes a
+    phantom row and registers a new directory. The ceiling is MAX_PRUNE_ROWS = 5
+    and a larger pass raises PruneRefused, which the CLI turns into exit 3
+    without writing. --prune alone prints the diff (exit 1 when it would change
+    anything); --check rejects a --prune combination as a usage error so the
+    missing-only meaning of --check cannot drift. Eight tests were added to the
+    renderer's existing test file.
+  files_changed:
+    - "scripts/render_work_item_index.py"
+    - "scripts/test_render_work_item_index.py"
+    - "14-ai-development/work-items/AID-2026-830/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-830/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS (local): python -X utf8 -m pytest
+      scripts/test_render_work_item_index.py -q -- 15 tests (7 pre-existing,
+      8 new), exit 0.
+    - >-
+      PASS (local): python -X utf8 scripts/render_work_item_index.py --check --
+      exit 0, "INDEX.md is up to date with 331 work-item directories".
+    - >-
+      PASS (local): python -X utf8 scripts/render_work_item_index.py --prune --
+      dry run reports the single phantom AID-2026-823 row and writes nothing.
+    - >-
+      KNOWN PRE-EXISTING RED, not from this change:
+      scripts/ci/check_test_reachability.py exits 1 on origin/main at
+      187786243b already, naming scripts/ci/test_red_required_merges_debt.py
+      (shipped unwired by #2151). Reproduced on a pristine origin/main tree with
+      this change stashed.
+    - >-
+      NOT_RECORDED: exact-head GitHub Actions results, independent review and
+      Owner acceptance.
+
+prompt_file: "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
+prompt_sha256: "af206aaefe9e1c13d139e4570cb3e25019caab7692767b15d41d9b0ac44c809a"
+prompt_bytes: 4360
+prompt_file_blob_sha: "6bb6a449bb538d3dafe61829661c6e5a1fd2b4a4"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

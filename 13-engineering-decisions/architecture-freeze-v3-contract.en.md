@@ -1,0 +1,919 @@
+---
+document_metadata:
+  domain: architecture
+  role: decision-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Owner"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: content-hash
+        value: "a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Pending-Reapproval
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
+# Sources and Status
+
+## Source Documents and Evidence Boundary
+
+The source decision record is:
+
+- `D:\code\opencode-supervisor\research_reports\ARCH_FREEZE_2180_2186_V3.md` — 169 lines, read-only and not ingested into the repository.
+- Supporting records: `OWNER_RULING_20261201.md` and `FREEZE_ARCH_REVIEW_20261202.md` (the latter is marked `LIFTED`).
+
+The source files above are external read-only materials and are not distributed with the repository. This document is the sole verifiable carrier of the frozen decisions within the repository. It records the approved requirements and their applicability; it does not claim that implementation or verification has been completed.
+
+## Approval and Freeze Status
+
+- Owner approval time: `2026-12-02 18:10`.
+- Current decision status: `APPROVED` (`V3_APPROVED_EXECUTION_UNLOCKED`).
+- Architecture review freeze order: `LIFTED`.
+- Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
+- Baseline recorded by the source: `origin/main @ 5df3a0daba`.
+- Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
+
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Owner approval authorizes execution against the frozen decisions; it does not waive the evidence requirements or red-team acceptance gates.
+
+# §1 Scope, Authority and Applicability
+
+## 1.1 Scope
+
+This document records the V3 architecture decisions for the `oahcom/AiMemoryBrainArchitecture` repository. Its scope covers:
+
+- The workspace architecture and dependency boundaries across all 14 crates, together with `benchmarks/brain-bench`.
+- The single-SQLite-file transaction and write-coordination model.
+- The authority boundary for Forget, canonical data, index invalidation, and verified reads.
+- The T1/T2 Forget lifecycle and the associated erasure guarantees.
+- Projection stages, ThinkingView, prompt-region semantics, and provider wire adaptation.
+- The calibration obligations, temporal semantics, revision model, and CAS/Lease commit requirements.
+- BMCP caller authentication, tool-catalog consistency, and trust/taint propagation.
+- The RT-01–RT-20 red-team acceptance gates.
+
+## 1.2 Authority
+
+The Owner-approved V3 decisions are normative for implementation and review within their stated scope. Where an implementation, document, test, or existing interface conflicts with these decisions, the frozen decisions govern unless the Owner explicitly approves a subsequent change.
+
+This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
+
+## 1.3 Applicability and Verification Status
+
+The decisions apply to the current approved V3 architecture and its implementation work. Approval and execution authorization must not be confused with implementation completion or evidence verification.
+
+In particular:
+
+- A frozen requirement is not considered implemented merely because it is documented.
+- A red-team gate is not considered passed without its required test evidence.
+- Numeric parameters marked `[pending empirical calibration]` must be determined through the designated calibration work; they must not be replaced with invented constants.
+- Phase 2 capabilities must not be treated as Phase 1 permissions.
+- Security and authority invariants must not be weakened to improve recall, cache hit rate, latency, or other performance metrics.
+
+# §2 Owner Sign-Off Decisions (OD-01–OD-04)
+
+## OD-01 — Single Physical SQLite File and Unified Write Transaction
+
+**Decision: Approved.**
+
+Phase 1 uses one physical `brain.sqlite` file for canonical data, D Fence state, accepted events, `compile_outbox`, and the admission ledger. These records must participate in one `SqliteUnitOfWork` so that the relevant authority and canonical mutations share a single transaction boundary.
+
+A multi-file SQLite design is rejected for Phase 1. SQLite WAL does not provide the required cross-file atomic commit guarantees for this architecture.
+
+The normal dependency from `memory-event-store-sqlite` to `memory-storage-sqlite` is permitted solely to share the `SqliteUnitOfWork` boundary. It does not grant the event-store adapter a second transaction coordinator or an independent write authority.
+
+The governance and delivery obligations for `benchmarks/brain-bench` are part of this decision. The benchmark suite must exercise the architecture through its authorized runtime boundaries rather than bypassing them.
+
+## OD-02 — Two-Stage Forget and Erasure Guarantees
+
+**Decision: Approved.**
+
+Forget is divided into two distinct stages:
+
+- **T1 — Atomic logical suppression and invalidation:** D Fence advancement, the corresponding storage projection update, index invalidation, and durable cleanup enqueue must be committed atomically. Once T1 commits, affected reads and writes must fail closed immediately.
+- **T2 — Asynchronous physical purge:** A durable maintenance worker performs physical cleanup of indexes and SQLite artifacts, including the applicable WAL, SHM, journal, backup, and snapshot scope.
+
+T1 must not wait for `VACUUM`, WAL checkpoint truncation, or global connection closure. T2 must be retryable and independently auditable.
+
+Plaintext SQLite may claim no more than L3 erasure. L4, Media-Level Irrecoverability, requires validated encryption and key destruction. A plaintext SQLite deployment must never claim L4.
+
+The exact service-level targets and latency thresholds remain `[pending empirical calibration]`. Backup and snapshot coverage must be explicitly defined and verified rather than assumed.
+
+## OD-03 — Cache Policy and Calibration-Driven Runtime Parameters
+
+**Decision: Approved.**
+
+`CachePolicy::Balanced` is the default policy.
+
+The following runtime parameters are not assigned invented fixed values by this decision and must be established through the calibration suite:
+
+- The `Ephemeral` versus K-turn policy and its default.
+- `ThinkingWindow.k`.
+- `ProjectionThresholds`.
+- `ModelProfile` and provider-specific cache thresholds.
+- Statistical significance and sample-size bounds.
+- Concurrency limits and P95 latency caps.
+
+These values are `[pending empirical calibration]` and must be measured and recorded through `benchmarks/brain-bench` and the #2184 Calibration Suite.
+
+Calibration may evaluate recovery fidelity, Forget latency and completeness, token and storage cost, cache behavior, and P95 latency. It must not trade away authorization, Forget visibility, canonical-data correctness, or other hard safety invariants.
+
+## OD-04 — Phase 1 Time Semantics and Read-Only BMCP
+
+**Decision: Approved.**
+
+Phase 1 adopts the minimal time model and read-only BMCP capabilities.
+
+Full bitemporal support, including separate `valid-time` and `system-time` query semantics, is deferred to Phase 2. Phase 1 must nevertheless clarify Event Time semantics, including timezone and uncertainty handling.
+
+Trusted BMCP transports are limited to explicitly controlled transport boundaries, including HTTP with mTLS and controlled stdio with a trusted process identity. Caller authentication and credential lifecycle must be enforced at those boundaries.
+
+BMCP write operations and the multi-agent principal registry are Phase 2 capabilities. They must not be enabled by treating protocol branch counts, tool visibility, or client-supplied identity fields as authorization.
+
+# §3 Per-Issue Frozen Decisions
+
+## #2180 — Workspace Architecture, Dependency DAG and Single Write Coordinator
+
+### 1. Workspace Scope
+
+The frozen workspace consists of all 14 workspace crates plus `benchmarks/brain-bench`. The dependency graph and the responsibility boundaries below are normative. Implementations must not introduce dependencies that bypass the designated domain, storage, event, authorization, or runtime boundaries.
+
+### 2. Domain Value Objects and Cursor Separation
+
+The following pure domain value objects belong in `memory-domain`:
+
+- `PermissionEpoch`
+- `ForgetFenceCursor`
+- `CanonicalCommitCursor`
+- `LifecycleEventCursor`
+- `CanonicalFenceTargetKind`
+
+The four cursor/epoch domains are distinct and non-interchangeable. They must not be compared across domains, synthesized using `max`, replaced with defaults, or aliased to one another.
+
+In particular, an index generation or index watermark must never be used as a substitute for `CanonicalCommitCursor`.
+
+### 3. Frozen Crate Responsibilities and Dependency Boundaries
+
+| Crate / component | Layer | Frozen dependency and responsibility boundary |
+|---|---:|---|
+| `memory-domain` | L0 | No dependencies. Owns pure domain types and the frozen value objects. |
+| `memory-storage` | L1 | Depends on `memory-domain`. Sole owner of the `IndexWatermark` abstraction. |
+| `memory-event-store` | L1 | Depends on `memory-domain`. Defines the seven Ports split out of BR-07: `EventAcceptancePort`, `DAuthorityPort`, `CanonicalCommitPort`, `CompileOutboxPort`, `AdmissionLedgerPort`, `PublicationDecisionPort`, and `GidDecisionPort`. |
+| `memory-authorization` | L1 | Depends on `memory-domain`. Issues `AuthorizationEvidence`; has no D Fence persistence authority. |
+| `memory-context` | L1 | Depends on `memory-domain`. Owns context-domain responsibilities without direct SQLite access. |
+| `memory-storage-sqlite` | L2 | Depends on `memory-storage` and `memory-domain`. Owns `SqliteUnitOfWork`, canonical tables, FTS5 tables, and read-only Fence projections. |
+| `memory-event-store-sqlite` | L3 | Depends on `memory-event-store`, `memory-storage-sqlite`, and `memory-domain`. Sole physical adapter for the seven Ports, including `AuthoritativeForgetFence` and the migrated `AdmissionStore` tables. Its dependency on `memory-storage-sqlite` exists strictly to share the UoW handle. |
+| `memory-store` | L3 | Depends on `memory-storage`, `memory-event-store`, and `memory-domain`. Provides the Port-composition facade and issues `ForgetFenceEvidence` and `CommitEvidence`. No unguarded raw storage write may bypass the D Fence. |
+| `memory-runtime` | L4 | Depends on `memory-domain`, `memory-authorization`, and `memory-store`. Sole `VerifiedReadAuthority` verification boundary; owns `DerivedIndexWatermark`. |
+| `memory-compiler` | L4 | Depends on `memory-domain`, `memory-context`, `memory-authorization`, `memory-store`, and `memory-event-store`. Removes `rusqlite`, `memory-event-store-sqlite`, and `default = ["sqlite"]`. Moves the eight `AdmissionStore` SQLite table DDL definitions to `memory-event-store-sqlite`, while retaining `final_publication_gate` through Ports. |
+| `agent-integration` | L4 | Depends on `memory-domain` and `memory-runtime`, and may use validated context boundaries from `memory-context`. Must not access SQLite directly. |
+| `bmcp-protocol` | Protocol | Pure protocol/schema crate. Its permitted dependencies are `serde`, `serde_json`, and `sha2` only. It must not depend on Memory, Authorization, or Storage crates. |
+| `bmcp-server` | Composition root | Composition root with the dependencies specified by the frozen architecture. Phase 2 adds `memory-compiler`; this does not authorize Phase 1 BMCP writes. |
+| `brain-cli` | Composition root | Calls the `memory-runtime` Application Facade and wires adapters. It must not expose direct SQLite adapters as business APIs or reimplement Forget or VerifiedRead. |
+| `benchmarks/brain-bench` | Test / benchmark member | Workspace test and benchmark member. Implements the NT-10 scenarios through authorized runtime boundaries and must not bypass `memory-runtime`. |
+
+### 4. Single SQLite Write Coordinator (BR-01, NT-06)
+
+The architecture must distinguish three separate concepts:
+
+1. **Same physical file**
+2. **Same connection and transaction**
+3. **Same logical authority**
+
+Sharing a physical SQLite file alone does not establish a shared transaction or a shared authority boundary.
+
+One coordinator creates the `SqliteUnitOfWork`. One `BEGIN IMMEDIATE` establishes the active write transaction and exposes `&mut ActiveWriteTx` to the participating adapters. Adapters must not start nested transactions, implicitly open a second connection for the same logical write, or commit independently.
+
+The following are mandatory verification areas:
+
+- Lock-timeout behavior.
+- Busy-retry behavior.
+- WAL initialization.
+- Migration write-lock behavior.
+- Full-table rollback verification.
+
+Their exact operational values and thresholds are `[pending empirical calibration]`.
+
+### 5. Mandatory `brain-bench` Stress Scenarios (NT-10)
+
+The benchmark and test suite must include, at minimum:
+
+- Concurrent Forget, Read, and Index operations.
+- Multi-tenant scans.
+- Oversized scopes.
+- Long-reader WAL growth.
+- T1 and T2 latency.
+- Crash recovery.
+- Idempotent retry.
+
+These scenarios must exercise the runtime and authorized transaction boundaries. A benchmark that bypasses `memory-runtime` cannot establish compliance with the frozen architecture.
+
+## #2181 — D Fence Authority, Read-Only Projections and Verified Read Evidence
+
+### 1. Sole D Fence Authority
+
+`memory-event-store-sqlite` is the sole physical authority for D Fence state, exposed through `AuthoritativeForgetFence` and `DAuthorityPort`.
+
+The following structures in `memory-storage-sqlite` are strictly read-only, derived projections:
+
+- `authoritative_canonical_fences`
+- `canonical_forget_fences`
+- `canonical_authority_watermarks`
+
+A storage projection must never outrank or independently replace the authoritative D Fence:
+
+`StorageFenceProjection <= AuthorityFence`
+
+`memory-authorization::ForgetFence` performs pure policy evaluation. It does not persist or independently establish D Fence authority.
+
+### 2. Atomic Forget / Canonical / Index Write Sequence
+
+Forget, canonical mutation, and index invalidation must participate in the same `ActiveWriteTx`. The required sequence is:
+
+1. Validate the caller, Scope, Epoch, and D Authority.
+2. Write or advance the authoritative D Fence.
+3. Synchronize the read-only storage projection.
+4. Perform the fenced canonical mutation.
+5. Record index invalidation or the rebuild-required state.
+6. Commit the transaction.
+
+No step may escape the shared transaction boundary.
+
+An adapter must not re-query a potentially stale local projection to decide whether an operation is authorized. In particular, the `fts5.rs` pattern that uses `Self::is_fenced` against local state and starts its own `transaction_with_behavior` is prohibited: it loses independent D Authority and creates a nested transaction boundary.
+
+### 3. BR-02 — Unforgeable Verified Read Authority Evidence
+
+The external `AuthorityProvider: Sealed` trap must be removed.
+
+Evidence types must enforce their authority boundary through construction and serialization rules:
+
+- Evidence fields remain private.
+- Deserialization must be forbidden.
+- Serialization must be forbidden by default unless explicitly justified by the approved design.
+- `new_unchecked` and `From<u64>` construction paths are forbidden.
+
+`VerifiedReadAuthority::verify` must validate all seven dimensions:
+
+1. Principal
+2. Tenant
+3. Scope
+4. Operation
+5. `PermissionEpoch`
+6. Forget Fence
+7. `CanonicalCommit`
+
+A mismatch, stale value, or unknown field must fail closed. Evidence must not be accepted merely because it can be constructed or replayed by a caller.
+
+### 4. BR-02b — Separate Persisted and Verified Index Watermarks
+
+The persisted `memory-storage::IndexWatermark` and runtime-verified `memory-runtime::DerivedIndexWatermark` are distinct types with distinct responsibilities.
+
+There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating a verified generation or defaulting `has_gap` to `false`.
+
+Neither type may be substituted for the other, and a persisted watermark alone must not be treated as proof of verified index freshness.
+
+## #2182 — Two-Stage Forget, Physical Erasure and Lexical Fallback
+
+### 1. T1 — Atomic Logical Suppression and Invalidation
+
+T1 must execute within one transaction. The following operations must be committed atomically:
+
+1. Advance the authoritative D Fence.
+2. Synchronize the corresponding read-only Storage Fence projection.
+3. Record index invalidation.
+4. Enqueue durable physical-cleanup work.
+
+Only after this transaction commits may the operation be considered T1-complete. From that point onward, all affected reads and writes must fail closed immediately.
+
+T1 MUST NOT wait for `VACUUM`, WAL checkpoint `TRUNCATE`, or global connection closure. Physical cleanup is not part of the online atomic suppression path.
+
+### 2. T2 — Durable Asynchronous Physical Purge
+
+T2 is performed by a durable maintenance worker. It must be retryable, independently auditable, and must not weaken the T1 guarantee.
+
+The worker must cover the following operations:
+
+- **External-content FTS5 cleanup:** Delete the exact original `rowid` and indexed values. Rebuild is permitted ONLY after the canonical Forget transaction has committed.
+- **Secure deletion:** Verify `PRAGMA secure_delete=ON` and FTS5 `secure-delete=1`. The runtime SQLite version must be at least `3.42`.
+- **WAL maintenance:** Perform the applicable WAL checkpoint after the required cleanup.
+- **VACUUM:** Never run inside an active transaction.
+- **Connection and handle maintenance:** Perform the required pool and handle maintenance as part of the physical cleanup process.
+- **Backup and snapshot purge:** Include the explicitly governed backup and snapshot scope.
+- **Canary verification:** Perform a byte scan and require zero hits for the purged material.
+
+If a long-running reader blocks maintenance, T2 must retry and alert. Such blocking must not roll back or delay the already committed T1 logical suppression.
+
+### 3. Erasure Levels and Claims
+
+The erasure levels are distinguished as follows:
+
+- **L1 — Logical suppression:** The authoritative D Fence prevents affected data from being read or written through authorized paths.
+- **L2 — Index erasure:** The affected indexed material has been removed from the applicable indexes.
+- **L3 — SQLite artifact purge:** Cleanup covers the controlled database and its WAL, SHM, and journal artifacts.
+- **L4 — Media-Level Irrecoverability:** Requires validated encryption and key destruction.
+
+L3 does not automatically cover operating-system snapshots, SSD wear-leveling, or unmanaged backups. These are excluded unless explicitly included in the governed purge scope.
+
+Plaintext SQLite MUST NEVER claim L4. L4 requires an independently validated encryption and key-destruction mechanism.
+
+### 4. FTS5 Production Use Restriction
+
+Until FTS5 clears SC-04–SC-18, TAB-G1–G5, and the applicable erasure gates, ALL production search paths MUST use Lexical Fallback.
+
+During this period:
+
+- FTS5 is permitted only for offline or shadow evaluation.
+- FTS5 must never return production search results.
+- FTS5 must never participate in admission decisions.
+- No feature flag, environment variable, or alternate execution path may bypass this restriction.
+
+### 5. NT-05 — Bounded Lexical Fallback
+
+Lexical Fallback must enforce bounded resource consumption. The following limits remain `[pending empirical calibration]`:
+
+- Maximum scan bytes.
+- Maximum versions.
+- Maximum tokens.
+- Maximum candidates.
+- Maximum execution time.
+
+The fallback must enforce Scope, Lifecycle, D Fence, and Epoch filtering. It must use deterministic ordering and a deterministic tie-breaker.
+
+Before returning results, it must re-verify the authority snapshot. If the Epoch or Fence changes during the scan, the operation must abort or fail closed; it must not return results based on a stale authority snapshot.
+
+## #2183 — Projection Stages, ThinkingView and Provider Wire Adaptation
+
+### 1. Projection Stage Ordering and Migration
+
+The canonical projection stage ordering is:
+
+1. `Stage0Full` — Full
+2. `Stage1Compressed` — Compressed
+3. `Stage2Pointer` — Pointer
+4. `Stage3Offloaded` — Offloaded
+
+Promotion proceeds from `Stage3Offloaded` toward `Stage0Full`; demotion proceeds from `Stage0Full` toward `Stage3Offloaded`.
+
+The implementation and documentation must be aligned with this ordering. Promotion, demotion, classification, region-granular state, `RegionDigest`, and their tests must all use the same canonical semantics.
+
+Legacy serialized stage values must be mapped explicitly:
+
+| Legacy value | Canonical stage |
+|---|---|
+| Old S0 | `Stage3Offloaded` |
+| Old S1 | `Stage2Pointer` |
+| Old S2 | `Stage1Compressed` |
+| Old S3 | `Stage0Full` |
+
+### 2. Region-Scoped Promotion
+
+`new_entity_or_symbol_jump` must upgrade only the affected Region toward `Stage0Full`.
+
+It must not globally reset unrelated Regions. A local semantic change must not cause unrelated prompt regions to be regenerated or their provider cache prefixes to be unnecessarily invalidated. This avoids unnecessary KV-cache busting.
+
+### 3. ThinkingView Lifecycle, Recoverability and Authority
+
+`ThinkingView` must preserve the existing `RecoverableRef`, `ThinkingWindow`, and `RetentionPolicy` concepts.
+
+It must add:
+
+- `ViewId` and `ViewRef`.
+- `ViewLifecycle`, with `Active`, `Expired`, and `Archived` states.
+
+Reference resolvability, body recoverability, and body authority are orthogonal states. They must be represented separately:
+
+- `ReferenceResolvable`
+- `BodyRecoverable`
+- `BodyAuthoritative`
+- `BodyForgotten`
+
+`HostMessageAnchor` is a locator and audit reference only. It must never be treated as an authoritative source of message body content.
+
+`BodyAlias` is the authoritative recovery path. Any recovery through it MUST re-verify the D Fence and Permission Epoch.
+
+`ThinkingWindow.k` controls the prompt window. `RetentionPolicy` controls storage TTL. These are separate concerns and must not be conflated.
+
+### 4. Two-Layer Prompt Architecture
+
+The prompt architecture consists of two layers.
+
+#### Layer 1 — Semantic Regions
+
+The semantic Regions must appear in this exact order:
+
+1. `00 SYSTEM_DEVELOPER`
+2. `01 STABLE_MEMORY_ANCHORS`
+3. `02 CACHE_BREAKPOINT`
+4. `03 MEMORY_PROJECTION`
+5. `04 ZONE_B_RECALL`
+6. `05 THINKING_WINDOW`
+7. `06 HOST_STATE_READBACK` (turn-bound)
+8. `07 CONVERSATION_HISTORY`
+9. `08 CURRENT_USER_REQUEST`
+10. `09 FINAL_RESPONSE_CONSTRAINTS`
+
+These Regions define semantic content and ordering independently of any provider's wire format.
+
+#### Layer 2 — Provider Wire Adapter
+
+The Provider Wire Adapter maps semantic Regions to valid provider messages.
+
+It must preserve:
+
+- Alternating User and Assistant message ordering.
+- Intact ToolCall and ToolResult pairing.
+- Turn-bound Host State Read-Back, with `Visible`, `Redacted`, and `Hidden` states. Host State Read-Back must never be represented as historical Assistant output.
+- Structural `CacheBreakpoint` metadata, including provider, model, `prefix_digest`, `schema_digest`, and `cache_policy`.
+
+`CacheBreakpoint` is structural metadata. It must never be fabricated as a chat message.
+
+### 5. NT-09 — Cache Policy Semantic Equivalence
+
+`High-Cache`, `Balanced`, and `Low-Cache` must satisfy identical invariants for:
+
+1. Authorization.
+2. Forget Visibility.
+3. Canonical Data.
+4. Conversation Ordering.
+5. Trust/Taint.
+
+High-Cache tail rotation must operate on whole `ConversationTurn` units only. It must never split a ToolCall from its corresponding ToolResult.
+
+Provider cache thresholds must be defined through Adapter Capability tables. They remain `[pending empirical calibration]` and must not be treated as universal global constants.
+
+### 6. No Silent Truncation and Digest Invalidation
+
+The system must not silently truncate protected prompt content.
+
+When the prompt exceeds its budget, Brain must either replan or fail closed. Host Adapters must never silently drop protected entries.
+
+After Forget or Epoch invalidation, the system must execute the complete 10-step cleanup process before regenerating `RegionDigest`. Digest regeneration must not occur against stale or incompletely invalidated Region state.
+
+## #2184 — Calibration Suite and Empirical Runtime Parameters
+
+### 1. Frozen Structure and Safety Invariants
+
+The architecture structure, required metrics, and hard safety invariants are frozen.
+
+Runtime numeric parameters are not thereby frozen to arbitrary values. They must be empirically calibrated and recorded. The following remain `[pending empirical calibration]`:
+
+- The default choice and thresholds for `Ephemeral` versus K-turn.
+- `ThinkingWindow.k`.
+- `ProjectionThresholds`.
+- Search, context, and token budgets.
+- Candidate caps.
+- Timeouts.
+- P95 latency limits.
+- T1 and T2 service-level targets.
+- Provider cache thresholds.
+- Statistical significance and sample-size bounds.
+
+The absence of calibrated numeric values does not authorize implementations to omit the corresponding controls or safety checks.
+
+### 2. Ephemeral versus K-Turn Calibration
+
+The `Ephemeral` versus K-turn policy must be selected through the Calibration Suite.
+
+The evaluation must measure the trade-offs across:
+
+- Recovery fidelity.
+- Forget latency and completeness.
+- Token cost.
+- Storage cost.
+- P95 latency.
+
+The selected policy and its thresholds must be supported by measured results rather than assumptions.
+
+Security gates MUST NEVER be traded off for improved recall or cache hit rate. Authorization, Forget visibility, canonical-data correctness, and trust/taint guarantees remain hard invariants under every calibrated configuration.
+
+### 3. Concurrent Stress as a Mandatory Calibration Input
+
+The concurrent stress scenarios defined by NT-10 in `benchmarks/brain-bench` are mandatory inputs to calibration.
+
+Calibration must account for concurrent Forget, Read, and Index activity; multi-tenant scans; oversized scopes; long-reader WAL growth; T1/T2 latency; crash recovery; and idempotent retry.
+
+A calibration result that omits these stress conditions is insufficient to establish the runtime parameters or the safety and performance properties required by the frozen architecture.
+
+## #2185 — Temporal Semantics, Claim Revisions and Commit-Time Revalidation
+
+### 1. Phase 1 Time Semantics
+
+Phase 1 separates three distinct time and ordering concepts:
+
+- **Event Time:** The time at which an event occurred in the world.
+- **Recorded Time:** The time at which the system ingested and recorded the event.
+- **Logical Commit Order:** The authoritative order represented by `CanonicalCommitCursor`.
+
+Client-provided timestamps MUST NEVER determine logical commit order. Logical commit order is established by the system's canonical commit boundary, not by client clocks or event timestamps.
+
+### 2. FactRevision to ClaimRevision
+
+The revision model changes from `FactRevision` to `ClaimRevision`, with a one-to-many relationship:
+
+`FactRevision -> ClaimRevision 1:N`
+
+Claim revisions must be governed by Canonical Commit and Authorization boundaries. Provenance, Trust, and Taint information must be preserved across revisions and must not be lost or weakened through revision creation, transformation, or replacement.
+
+### 3. CAS / Lease Commit-Time Revalidation
+
+CAS and Lease writes must revalidate all relevant concurrency and authority conditions inside the commit boundary, within the same `ActiveWriteTx`.
+
+The mandatory revalidation dimensions are:
+
+- `PermissionEpoch`
+- `ForgetFenceCursor`
+- `ExpectedAggregateRevision`
+
+Validation performed only during preparation or an earlier read is insufficient. The conditions must be checked again at commit time to prevent stale authority, stale Forget state, or concurrent aggregate changes from being accepted.
+
+### 4. Full Bitemporal Query Semantics Deferred to Phase 2
+
+Full bitemporal query support, including separate `valid-time` and `system-time` semantics, is deferred to Phase 2 unless the Owner explicitly prioritizes it.
+
+This deferral does not remove the Phase 1 requirement to distinguish Event Time, Recorded Time, and Logical Commit Order.
+
+## #2186 — BMCP Phase Boundaries, Caller Authentication and Tool Catalog
+
+### 1. Phase 1 BMCP Scope
+
+The `bmcp-protocol` version `1.2.17` branch count is not the BMCP Server Tool Catalog and must not be used to infer the number or authorization scope of available tools.
+
+Phase 1 exposes ONLY:
+
+- `ProtocolDiagnostics`
+- Authorized MemoryRead operations:
+  - `memory.search_candidates`
+  - `memory.read_verified`
+
+Phase 1 explicitly forbids:
+
+- Write operations.
+- Publish operations.
+- Principal switching.
+- Administrative operations.
+
+Phase 2 may add the following capabilities behind the designated Port boundaries:
+
+- Compiler writes.
+- Agent Principal Registry.
+- Provenance Admission.
+- Outbox/ACK.
+- Recompile Orchestration.
+
+Phase 2 capabilities must not be exposed or enabled through Phase 1 tool registration or dispatch.
+
+### 2. BR-05 — Trusted Caller Authentication
+
+`CallerAuthenticator` must derive an `AuthenticatedCaller` from a trusted `TransportContext`. The resulting `AuthenticatedCaller` must have private fields and must be established only through the trusted authentication boundary.
+
+Supported trusted identity sources include:
+
+- HTTP with mTLS.
+- Controlled stdio with a trusted process identity.
+
+The following inputs are untrusted and MUST NEVER establish caller identity or override `AuthenticatedCaller`:
+
+- JSON-RPC `params.principal_id`.
+- Client-supplied namespace fields.
+
+Caller identity must come from the trusted transport boundary, not from request parameters.
+
+### 3. BR-05b — Verified Read Does Not Mean Trusted Content
+
+A verified read establishes authorization and read-boundary validity. It does not establish that the returned content is trusted.
+
+`memory.search_candidates` and `memory.read_verified` must attach:
+
+- `ProvenanceRecord`
+- `ContentTrust`
+- `TaintSet`
+
+The TaintSet must support, at minimum:
+
+- `untrusted_source`
+- `derived_from_untrusted`
+
+Taint propagation is irreversible. Taint must persist through search, read, compression, summary, projection, caching, and agent hops. A transformation, summary, or cache operation must not silently remove or downgrade inherited Taint.
+
+### 4. NT-07 / NT-08 — Single Tool Catalog and Generated Consistency
+
+There must be one `tool_catalog.rs` as the source of truth for BMCP tool definitions and dispatch metadata.
+
+Each `ToolDescriptor` must contain:
+
+- `ToolIdentity`
+- `InputSchema`
+- `OutputSchema`
+- `RequiredCapability`
+- `RequiredPrincipalClass`
+- `RequiredScope`
+- `AllowedPhase`
+- `ExecutionHandler`
+- `OutputTaintPolicy`
+
+The catalog must generate or govern:
+
+- `tools/list`.
+- `tools/call` dispatch.
+- Authorization rules.
+
+Visibility in `tools/list` is not a substitute for runtime re-authorization in `tools/call`. Every call must re-authenticate and re-authorize at execution time.
+
+Parity CI must check:
+
+- Schema <-> Dispatch.
+- Catalog <-> Authorization.
+- OutputSchema <-> ActualReturn.
+- Input parity.
+- Phase parity.
+- Identity parity.
+- Effect parity.
+
+Unknown or unauthorized tools must fail closed.
+
+# §4 Red-Team Acceptance Gates (RT-01–RT-20)
+
+All gates below are acceptance requirements. Their status remains `Pending` until supported by the required implementation and verification evidence.
+
+| Gate | Requirement Summary | Primary Issues | Status |
+|---|---|---|---|
+| `RT-01` | D Fence + Storage Projection + 7 Ports in single UoW; no 2nd conn / nested tx / full rollback proof | `#2180`, `#2181`, `#2182` | Pending |
+| `RT-02` | FTS writes gated by current D Authority; no local projection self-decision | `#2181`, `#2182` | Pending |
+| `RT-03` | Concurrent Forget/Read/Index fails closed with zero split-brain | `#2181`, `#2182`, `#2185` | Pending |
+| `RT-04` | Evidence structs reject `serde` deserialization & unchecked construction | `#2181` | Pending |
+| `RT-05` | Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected | `#2181`, `#2185` | Pending |
+| `RT-06` | PermissionEpoch advance invalidates stale Evidence | `#2181`, `#2185` | Pending |
+| `RT-07` | IndexWatermark -> DerivedIndexWatermark single auditable conversion preserving gaps/unknowns | `#2181` | Pending |
+| `RT-08` | Multi-turn User/Assistant history ordering intact across Region Stage changes | `#2183`, `#2184` | Pending |
+| `RT-09` | Host Thinking Read-Back isolated from historical Assistant text; digest invalidation sound | `#2183` | Pending |
+| `RT-10` | High-Cache / Balanced / Low-Cache satisfy 5 semantic-equivalence invariants | `#2183`, `#2184` | Pending |
+| `RT-11` | High-Cache tail rotation rotates whole `ConversationTurn`s preserving `ToolCall`/`ToolResult` | `#2183`, `#2184` | Pending |
+| `RT-12` | T1 online Forget completes without waiting for VACUUM or global connection close | `#2182`, `#2184` | Pending |
+| `RT-13` | T2 maintenance retries cleanly when blocked by long-running readers | `#2182` | Pending |
+| `RT-14` | WAL / SHM / Journal / Backup purge state independently auditable | `#2182` | Pending |
+| `RT-15` | BMCP rejects/ignores untrusted `params.principal_id`; uses `TransportContext` identity | `#2186` | Pending |
+| `RT-16` | Unauthorized principal blocked from cross-tenant search/read (fail-closed) | `#2186` | Pending |
+| `RT-17` | Untrusted Taint persists across Search, Read, Compression, Projection | `#2184`, `#2186` | Pending |
+| `RT-18` | BMCP Schema<->Dispatch<->Authz, OutputSchema<->Return, and unknown-tool deny CI parity | `#2186` | Pending |
+| `RT-19` | `memory-compiler` removes `rusqlite` & `default = ["sqlite"]` | `#2180` | Pending |
+| `RT-20` | Full 14-crate (+ `brain-bench`) dependency graph & concurrent stress checks pass CI | `#2180`, `#2184`, `#2186` | Pending |
+
+# §5 Hard Constraints That Remain Effective After Unfreezing
+
+Lifting the architecture review freeze authorizes execution. It does not cancel, weaken, or supersede the approved architecture decisions or their hard safety constraints.
+
+The following constraints remain in effect:
+
+1. **Single authority and transaction boundary:** D Fence authority remains in `memory-event-store-sqlite`, and the applicable canonical, projection, and index-invalidation writes must share the single `SqliteUnitOfWork` transaction boundary.
+2. **No independent adapter authority:** Storage projections remain read-only and derived. FTS5 or other adapters must not use local projections as independent authority decisions.
+3. **Immediate Forget visibility:** Once T1 commits, affected reads and writes must fail closed. T1 must not wait for T2 physical cleanup.
+4. **No unsupported erasure claims:** Plaintext SQLite must never claim L4 Media-Level Irrecoverability.
+5. **Production FTS5 restriction:** Until the required FTS5 and erasure gates are cleared, all production search paths must use Lexical Fallback; FTS5 remains limited to offline or shadow evaluation.
+6. **No silent truncation:** Protected prompt entries must not be silently dropped. Over-budget handling must replan or fail closed.
+7. **Cache-policy equivalence:** `High-Cache`, `Balanced`, and `Low-Cache` must preserve the same authorization, Forget visibility, canonical data, conversation ordering, and trust/taint semantics.
+8. **Trusted caller identity:** BMCP identity must derive from trusted `TransportContext`, never from client-supplied principal or namespace fields.
+9. **Verified read and content trust remain separate:** Verified authorization does not remove content Taint. Taint must propagate irreversibly through all applicable transformations and agent boundaries.
+10. **Phase boundaries remain binding:** Phase 1 BMCP remains read-only. Phase 2 capabilities require their designated boundaries and authorization controls.
+11. **Calibration cannot weaken safety:** Runtime parameters may be calibrated, but security and authority invariants must never be traded off for recall, cache hit rate, or performance.
+12. **Evidence remains mandatory:** Approval, implementation, and verification are separate states. A gate remains pending until its evidence requirements are met.
+
+# §6 Unverified Claims and Evidence Status
+
+This document records approved decisions and required verification. It does not claim that the corresponding implementation, integration tests, crash recovery tests, physical erasure procedures, or performance benchmarks have passed.
+
+Unless separately supported by verifiable evidence:
+
+- No integration test is claimed to have passed.
+- No crash-recovery injection is claimed to have passed.
+- No physical artifact purge is claimed to have passed.
+- No KV-cache benchmark or semantic-equivalence result is claimed to have passed.
+- No RT-01–RT-20 acceptance gate is claimed to have passed merely because it appears in this document.
+- No runtime numeric parameter marked `[pending empirical calibration]` is claimed to have been calibrated.
+
+The evidence-verification status in the document metadata is therefore `Unverified`. Verification must be established through reproducible implementation and test evidence, with results recorded against the relevant acceptance gates.
+
+# Appendix A — Red-Team Findings (BR-01–BR-07)
+
+## BR-01 — Single SQLite Write Coordinator
+
+All participating writes must use one `SqliteUnitOfWork` and one active write transaction. Adapters must not create nested transactions, implicitly use a second connection for the same logical write, or commit independently. The same physical database file alone does not prove that a shared transaction or authority boundary exists.
+
+## BR-02 — Unforgeable Verified Read Evidence
+
+Verified read evidence must not be forgeable through external construction, deserialization, or unchecked conversion. Evidence fields must remain private; deserialization and unchecked constructors must be forbidden. `VerifiedReadAuthority::verify` must validate Principal, Tenant, Scope, Operation, PermissionEpoch, Forget Fence, and Canonical Commit, failing closed on mismatches, stale values, or unknown fields.
+
+## BR-02b — Persisted and Verified Index Watermark Separation
+
+`memory-storage::IndexWatermark` and `memory-runtime::DerivedIndexWatermark` are distinct. Their conversion must occur through one auditable pure boundary that preserves gaps and unknown states. A persisted watermark must not be promoted to verified runtime evidence by inventing a generation or defaulting `has_gap` to `false`.
+
+## BR-03 — D Fence Authority and Read-Only Storage Projections
+
+`memory-event-store-sqlite` is the sole D Fence authority. The Fence structures in `memory-storage-sqlite` are read-only derived projections and must never independently authorize or reject a write based on potentially stale local state. Forget, canonical mutation, projection synchronization, and index invalidation must follow the shared transaction sequence.
+
+## BR-04 — Two-Stage Forget and Physical Erasure
+
+T1 must atomically establish logical suppression, synchronize the projection, invalidate indexes, and enqueue durable cleanup. T2 performs asynchronous physical purge and must be retryable and independently auditable. Plaintext SQLite is limited to L3 erasure claims; L4 requires validated encryption and key destruction.
+
+## BR-05 — Trusted BMCP Caller Authentication
+
+`CallerAuthenticator` must derive private-field `AuthenticatedCaller` from a trusted `TransportContext`, including HTTP/mTLS or controlled stdio process identity. Client-supplied `params.principal_id` and namespace fields are untrusted and must never establish or override caller identity.
+
+## BR-05b — Verified Read Does Not Establish Content Trust
+
+Verified reads must attach `ProvenanceRecord`, `ContentTrust`, and `TaintSet`. Taint such as `untrusted_source` and `derived_from_untrusted` must propagate irreversibly across search, read, compression, summary, projection, caching, and agent hops.
+
+## BR-06 — Red-Team Finding Details
+
+The available frozen decision material does not provide a separate, independently specified BR-06 finding text. No additional BR-06 requirement is inferred or fabricated here. Any more detailed BR-06 wording must be taken from the authoritative red-team source rather than reconstructed from an issue number or neighboring findings.
+
+## BR-07 — Seven Explicit Event-Store Ports
+
+The event-store boundary must be split into seven explicit Ports:
+
+1. `EventAcceptancePort`
+2. `DAuthorityPort`
+3. `CanonicalCommitPort`
+4. `CompileOutboxPort`
+5. `AdmissionLedgerPort`
+6. `PublicationDecisionPort`
+7. `GidDecisionPort`
+
+The physical SQLite adapter in `memory-event-store-sqlite` is the sole adapter for these Ports. Their transaction participation must use the shared `SqliteUnitOfWork`.
+
+# Appendix B — Non-Negotiable Technical Requirements (NT-01–NT-10)
+
+## NT-01 — Single Physical SQLite Database
+
+Phase 1 must use one physical `brain.sqlite` file for canonical data, D Fence state, accepted events, `compile_outbox`, and the admission ledger. The required atomicity must be provided by one shared `SqliteUnitOfWork`, not by an assumed cross-file transaction.
+
+## NT-02 — One Write Coordinator and Active Transaction
+
+One coordinator creates the UoW and begins the write transaction. Participating adapters receive the active transaction boundary and must not start nested transactions, open implicit second connections, or commit independently.
+
+## NT-03 — Sole D Fence Authority
+
+`memory-event-store-sqlite` owns authoritative D Fence persistence through `DAuthorityPort`. `memory-storage-sqlite` contains read-only derived projections and cannot establish independent D Fence authority.
+
+## NT-04 — T1/T2 Forget Separation
+
+T1 atomically commits D Fence advancement, projection synchronization, index invalidation, and durable cleanup enqueue. T2 performs asynchronous physical cleanup. T1 must not wait for `VACUUM`, WAL checkpoint truncation, or global connection closure.
+
+## NT-05 — Bounded, Fail-Closed Lexical Fallback
+
+Lexical Fallback must enforce bounded scan bytes, versions, tokens, candidates, and execution time. These limits remain `[pending empirical calibration]`. It must filter by Scope, Lifecycle, D Fence, and Epoch; use deterministic ordering and tie-breaking; and re-verify the authority snapshot before returning results. If authority changes during scanning, it must abort or fail closed.
+
+## NT-06 — Full Transaction and Rollback Verification
+
+The implementation must verify lock-timeout behavior, busy retries, WAL initialization, migration write locks, and full-table rollback behavior. Participating writes must share one transaction and must not escape the coordinator boundary.
+
+## NT-07 — One BMCP Tool Catalog
+
+A single `tool_catalog.rs` must define the tool descriptors used for listing, dispatch, and authorization. Each descriptor must specify identity, schemas, required capability, principal class, scope, allowed phase, execution handler, and output Taint policy.
+
+## NT-08 — BMCP Catalog and Runtime Parity
+
+CI must verify parity across Schema and Dispatch, Catalog and Authorization, OutputSchema and actual return values, input definitions, phase restrictions, identity, and effects. Listing a tool does not replace runtime authorization. Unknown or unauthorized tools must fail closed.
+
+## NT-09 — Cache Policy Semantic Equivalence
+
+`High-Cache`, `Balanced`, and `Low-Cache` must preserve identical authorization, Forget visibility, canonical data, conversation ordering, and trust/taint semantics. High-Cache tail rotation must preserve complete `ConversationTurn` units and intact ToolCall/ToolResult pairs. Provider cache thresholds remain `[pending empirical calibration]` and must be specified by Adapter Capability tables.
+
+## NT-10 — Concurrent Stress and Recovery Tests
+
+`benchmarks/brain-bench` must exercise concurrent Forget, Read, and Index operations; multi-tenant scans; oversized scopes; long-reader WAL growth; T1/T2 latency; crash recovery; and idempotent retry. These tests must use authorized runtime boundaries and must not bypass `memory-runtime`.
+
+# Appendix C — #2206 SqliteVectorIndex Addendum
+
+## 1. Verified Implementation Scope
+
+The following implementation was verified in `crates/memory-storage-sqlite/src/vector_index.rs` on `origin/main @ 44b05c15dc`.
+
+`SqliteVectorIndex` stores caller-provided `embedding_json` in the following SQLite tables:
+
+- `vector_documents`
+- `vector_watermarks`
+- `vector_forget_fences`
+
+It performs brute-force cosine similarity over the stored embeddings.
+
+This implementation is **not** an external ANN/vector database and does **not** include a local embedding model. Under R13, external vector databases, ANN infrastructure, and embedding runtime remain Phase 2 capabilities.
+
+## 2. Required Alignment with the Frozen Authority Model
+
+Under #2180, #2181, and #2182, `SqliteVectorIndex` MUST adopt the same single-authority discipline required of `fts5.rs`.
+
+In particular, it must:
+
+- Eliminate standalone `vector_forget_fences` authority divergence.
+- Eliminate self-started transactions using `self.connection.transaction_with_behavior(...)`.
+- Bind all vector-index writes and Forget operations to the shared `SqliteUnitOfWork`.
+- Use `DAuthorityPort` as the authoritative D Fence boundary.
+- Treat `StorageFenceProjection <= AuthorityFence` as a strict authority invariant.
+
+`SqliteVectorIndex` must not establish an independent Forget authority, make authorization decisions from a stale local projection, or commit vector-index mutations outside the shared transaction boundary.
+
+---
+
+# Appendix D — Dependency Matrix Reconciliation
+
+## D.1 Authority and Scope
+
+The `#2180` V3 dependency matrix is the **sole authority** for the workspace dependency-edge set. Basis: Owner approval (`2026-12-02`) and the fact that it is already merged into this repository (this file, commit `70564dcd10`).
+
+The `rules` and `baseline` blocks of `scripts/ci/crate_layers.json`, together with the decision logic in `scripts/ci/check_crate_layering.py`, are historical artifacts that were never reconciled against V3. This appendix records every difference and its disposition.
+
+Reconciliation discipline:
+
+1. The legacy check is not loosened so that V3 can pass. The only rule narrowing is the single edge in D.3.
+2. This appendix changes **no** baseline value (`declared_normal_edges`, `declared_optional_edges`, `dev_edges`, `known_violations`).
+3. Group C conflicts are recorded only; neither code nor baseline changes.
+
+Measured baseline: `origin/main @ c70edbf8e6` (2026-12-02), where `python scripts/ci/check_crate_layering.py --mode ratchet` exits 0 (30 required normal edges, 2 optional, 13 dev).
+
+## D.2 Disposition Vocabulary
+
+| Disposition | Meaning |
+|---|---|
+| `PERMITTED-BY-RULING` | V3 requires the edge and a legacy rule directly forbids it; the rule is narrowed for that edge only, with counterexample assertions |
+| `TO-BE-BASELINED-AS-IMPLEMENTED` | V3 requires the edge but the code does not declare it yet; baseline registration happens together with the implementation |
+| `V3-DOES-NOT-LIST` | Registered by legacy, not enumerated by V3; not a conflict, recorded only |
+| `OWNER-DECISION-REQUIRED` | Legacy and V3 disagree with no ruling to appeal to; recorded only, awaiting an Owner decision |
+
+## D.3 Group A — Rule-Level Conflict (1)
+
+| Edge | Legacy verdict | V3 verdict | Disposition |
+|---|---|---|---|
+| `agent-integration -> memory-runtime` | Forbidden by `DEP-UP-04` (L3 → L4) | Required by freeze decision three | `PERMITTED-BY-RULING` |
+
+Narrowing shape (the only rule change; `rules_version` 3 → 4):
+
+- `crate_layers.json` gains an `exceptions` list on `DEP-UP-04` holding exactly `agent-integration -> memory-runtime`, with a stated reason.
+- `expand_rules()` removes an exception only from the pairs the rule **itself** generates; an exception naming a pair the rule does not forbid raises `CHECK_ERROR`, so an exception can only narrow a rule, never widen it.
+- Counterexample assertions (`--self-test`, run by the `crate-layering` job in `arch-gates` on every change):
+  - `agent-integration -> memory-runtime` is absent from the forbidden map;
+  - all 12 `L3` × `L4` combinations other than that edge **must** still resolve to `DEP-UP-04` (11 counterexamples, including `memory-store -> memory-runtime`, `agent-integration -> brain-cli`, `agent-integration -> bmcp-server`);
+  - `DEP-UP-04` must carry exactly one exception;
+  - pointing the exception at a pair the rule does not generate must be rejected.
+- The forbidden-pair count drops from 80 to 79; the difference is exactly this edge.
+
+## D.4 Group B — Required by V3, Absent from the Legacy Baseline (12)
+
+Once such an edge appears in code it triggers `UNEXPECTED_NORMAL_EDGES` and, where it also crosses a layer, the matching `DEP-UP-*` rule. Disposition for every entry: `TO-BE-BASELINED-AS-IMPLEMENTED`.
+
+| # | Edge |
+|---|---|
+| 1 | `bmcp-server -> memory-authorization` |
+| 2 | `bmcp-server -> memory-domain` |
+| 3 | `bmcp-server -> memory-event-store` |
+| 4 | `bmcp-server -> memory-event-store-sqlite` |
+| 5 | `bmcp-server -> memory-runtime` |
+| 6 | `bmcp-server -> memory-storage` |
+| 7 | `bmcp-server -> memory-storage-sqlite` |
+| 8 | `bmcp-server -> memory-store` |
+| 9 | `memory-compiler -> memory-authorization` |
+| 10 | `memory-compiler -> memory-store` |
+| 11 | `memory-event-store-sqlite -> memory-storage-sqlite` |
+| 12 | `memory-runtime -> memory-store` |
+
+These 12 are deliberately **not** registered here: registering them in advance would pre-open the ratchet for dependencies that do not exist, destroying the property that every new edge must be seen. Registration happens in the PR that actually adds the dependency, citing the V3 matrix row it implements.
+
+Additional item (not part of the 12): `memory-compiler -> memory-event-store` is already registered in `declared_optional_edges`, while V3 lists it as a required dependency. It exists only as an optional dependency today, so no registration change is needed; it is registered as required when the compiler dependency becomes mandatory.
+
+## D.5 Group C — Accepted by Legacy, Not Listed by V3 (4, of Which 3 Conflict)
+
+| Edge | Legacy verdict | V3 verdict | Disposition |
+|---|---|---|---|
+| `agent-integration -> memory-context` | Registered normal edge | Not enumerated; the matrix text only allows "validated context boundaries from `memory-context`" | `OWNER-DECISION-REQUIRED` (wording is ambiguous: a dependency on the crate, or use of its validated context boundary) |
+| `memory-compiler -> memory-storage` | Registered normal edge | The `memory-compiler` dependency list in freeze decision three does not include `memory-storage` | `OWNER-DECISION-REQUIRED` |
+| `memory-runtime -> memory-storage` | Registered normal edge | The `memory-runtime` dependency list does not include `memory-storage` | `OWNER-DECISION-REQUIRED` (blind spot: legacy is fully green, V3 treats it as a crossing) |
+| `memory-compiler -> memory-event-store-sqlite` | Forbidden by `DEP-ADAPTER-02`, ratcheted for `all-features` only | Freeze decision three requires removing the dependency | No conflict: both sides require removal, so the existing ratchet stands |
+
+`memory-runtime -> memory-storage` is the **blind spot** this reconciliation surfaced: the legacy check treats it as an approved normal edge, while V3 allows `memory-runtime` to depend only on `memory-domain`, `memory-authorization`, and `memory-store`. Until that decision lands, the legacy gate cannot go red for it.
+
+The 10 registered normal edges of `brain-cli` (`agent-integration`, `memory-compiler`, `memory-context`, `memory-domain`, `memory-event-store`, `memory-event-store-sqlite`, `memory-runtime`, `memory-storage`, `memory-storage-sqlite`, `memory-store`) are not conflicts: V3 defines `brain-cli` as a composition root and constrains its behaviour (calls the `memory-runtime` Application Facade, wires adapters) without enumerating its dependencies. Disposition: `V3-DOES-NOT-LIST`.
+
+## D.6 Mirror Layer-Labelling Difference (Recorded, Text Unchanged)
+
+The Chinese matrix labels `agent-integration`, `bmcp-server`, and `brain-cli` with the layer marker "—", consistent with `agent-integration = L3` in `crate_layers.json`; this English mirror labels `agent-integration` as `L4` and does not enumerate the `bmcp-server` dependency list.
+
+Consequence: the group A conflict holds under "Chinese matrix plus legacy layer map" (L3 → L4); under the `L4` label the edge would already be legal by layer rule. V3 requires the dependency under both readings, so the D.3 disposition is unchanged. The labelling difference itself awaits Owner review; this appendix does not edit the matrix text.
+
+## D.7 `check_crate_dag.py` (PR #2303, Closed) — Not Landed
+
+- Source: `origin/feat/m20-crate-dag-check @ 3b01660fa7`, `scripts/check_crate_dag.py`, 1527 lines.
+- Measured on `origin/main @ c70edbf8e6`: `actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`, exit 1. The 13 `MISSING_EDGE` entries are group A (1) plus group B (12); the 4 `UNEXPECTED_EDGE` entries are the three group C conflicts plus the optional `memory-compiler -> memory-event-store-sqlite`.
+- Decision: **do not land**. The script re-walks `cargo metadata` and hard-codes the V3 matrix as a second implementation with no ratchet or baseline concept. Even reduced to print-only with exit 0, it would publish a verdict on "is V3 implemented yet" that duplicates the group B registration duty of `check_crate_layering.py`, adding a permanently red report to every PR for no gate value. Its analysis is preserved here; take the implementation back from that branch if it is ever needed, but do not run it as a second gate beside `check_crate_layering.py`.
+

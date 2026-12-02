@@ -7,7 +7,7 @@ fn candidate(memory: &str, version: &str, scope: &str, epoch: u64) -> CandidateR
         scope_id: scope.into(),
         canonical_cursor: CanonicalCommitCursor(10),
         forget_fence_cursor: None,
-        permission_epoch: PermissionEpoch(epoch),
+        permission_epoch: PermissionEpoch::new(epoch),
     }
 }
 
@@ -31,7 +31,7 @@ fn authority(fence: u64, fenced: &[&str], epoch: u64) -> SuppressionAuthoritySta
     SuppressionAuthorityState::Current {
         active_fence_cursor: ForgetFenceCursor(fence),
         fenced_memory_ids: fenced.iter().map(|s| (*s).into()).collect(),
-        current_permission_epoch: PermissionEpoch(epoch),
+        current_permission_epoch: PermissionEpoch::new(epoch),
     }
 }
 

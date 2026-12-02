@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import tempfile
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
@@ -47,6 +50,466 @@ class FakeGitHubAPI:
 
     def get_pull_body(self, pull_number):
         return self.live_body
+
+
+class FakeHTTPResponse:
+    def __init__(self, body, headers=None):
+        self.body = body
+        self.headers = headers or Message()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def read(self):
+        return self.body
+
+
+class GitHubAPIRequestTests(unittest.TestCase):
+    def make_api(self):
+        return binding.GitHubAPI(
+            token="test-token",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            api_url="https://api.github.com",
+        )
+
+    def make_http_error(self, status, body, headers=None):
+        response_headers = Message()
+        for name, value in (headers or {}).items():
+            response_headers[name] = value
+
+        return urllib.error.HTTPError(
+            url="https://api.github.com/test",
+            code=status,
+            msg="mock failure",
+            hdrs=response_headers,
+            fp=io.BytesIO(body),
+        )
+
+    def test_403_is_retried_and_eventually_succeeds(self):
+        api = self.make_api()
+        forbidden = self.make_http_error(
+            403,
+            b'{"message":"temporary secondary rate limit"}',
+            {
+                "X-RateLimit-Limit": "5000",
+                "X-RateLimit-Remaining": "4999",
+                "X-RateLimit-Reset": "123456",
+                "X-RateLimit-Resource": "core",
+            },
+        )
+        success = FakeHTTPResponse(b'{"ok":true}')
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=[forbidden, success],
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep") as mocked_sleep:
+                result, _ = api.request("GET", "/test")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(mocked_urlopen.call_count, 2)
+        mocked_sleep.assert_called_once_with(1.0)
+
+    def test_429_uses_exponential_backoff_and_fails_closed(self):
+        api = self.make_api()
+        errors = [
+            self.make_http_error(
+                429,
+                b'{"message":"rate limit exceeded"}',
+                {
+                    "X-RateLimit-Limit": "5000",
+                    "X-RateLimit-Remaining": "0",
+                    "X-RateLimit-Reset": "123456",
+                    "X-RateLimit-Resource": "core",
+                    "Retry-After": "5",
+                },
+            )
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=errors,
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep") as mocked_sleep:
+                with self.assertRaises(binding.BindingError) as context:
+                    api.request("GET", "/test")
+
+        self.assertEqual(
+            mocked_urlopen.call_count,
+            binding.HTTP_MAX_RETRIES + 1,
+        )
+        self.assertEqual(
+            [call.args[0] for call in mocked_sleep.call_args_list],
+            [1.0, 4.0, 16.0],
+        )
+
+        message = str(context.exception)
+        self.assertIn("HTTP 429", message)
+        self.assertIn("rate limit exceeded", message)
+        self.assertIn("X-RateLimit-Limit", message)
+        self.assertIn("X-RateLimit-Remaining", message)
+        self.assertIn("X-RateLimit-Reset", message)
+        self.assertIn("X-RateLimit-Resource", message)
+        self.assertIn("Retry-After", message)
+        self.assertIn("exhausted 3 retries", message)
+
+    def test_403_exhaustion_includes_bounded_response_body(self):
+        api = self.make_api()
+        body = b"x" * 1024
+        errors = [
+            self.make_http_error(403, body)
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=errors,
+        ):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.BindingError) as context:
+                    api.request("GET", "/test")
+
+        message = str(context.exception)
+        self.assertIn("HTTP 403", message)
+        self.assertIn("exhausted 3 retries", message)
+        self.assertIn("x" * binding.HTTP_DIAGNOSTIC_BODY_BYTES, message)
+        self.assertNotIn("x" * (binding.HTTP_DIAGNOSTIC_BODY_BYTES + 1), message)
+
+    def test_non_retryable_http_error_fails_without_retry(self):
+        api = self.make_api()
+        error = self.make_http_error(
+            404,
+            b'{"message":"Not Found"}',
+        )
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=error,
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep") as mocked_sleep:
+                with self.assertRaises(binding.BindingError) as context:
+                    api.request("GET", "/test")
+
+        self.assertEqual(mocked_urlopen.call_count, 1)
+        mocked_sleep.assert_not_called()
+        self.assertIn("HTTP 404", str(context.exception))
+
+    def test_exhausted_quota_raises_rate_limit_exhausted(self):
+        api = self.make_api()
+        errors = [
+            self.make_http_error(403, b'{"message":"API rate limit exceeded"}')
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=errors,
+        ):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.RateLimitExhausted) as context:
+                    api.request("GET", "/test")
+
+        self.assertIn("quota exhausted", str(context.exception))
+
+    def test_get_pull_body_prefers_graphql(self):
+        api = self.make_api()
+        graphql = FakeHTTPResponse(
+            b'{"data":{"repository":{"pullRequest":{"body":"from graphql"}}}}'
+        )
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=[graphql],
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep"):
+                body = api.get_pull_body(7)
+
+        self.assertEqual(body, "from graphql")
+        self.assertEqual(mocked_urlopen.call_count, 1)
+        requested = mocked_urlopen.call_args_list[0].args[0]
+        self.assertTrue(requested.full_url.endswith("/graphql"))
+
+    def test_get_pull_body_falls_back_to_rest_on_graphql_errors(self):
+        api = self.make_api()
+        graphql = FakeHTTPResponse(b'{"errors":[{"message":"unsupported"}]}')
+        rest = FakeHTTPResponse(b'{"body":"from rest"}')
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=[graphql, rest],
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep"):
+                body = api.get_pull_body(7)
+
+        self.assertEqual(body, "from rest")
+        self.assertEqual(mocked_urlopen.call_count, 2)
+        requested = mocked_urlopen.call_args_list[1].args[0]
+        self.assertIn("/pulls/7", requested.full_url)
+
+    def test_check_run_lookup_omits_server_side_check_name_filter(self):
+        api = self.make_api()
+        requested_paths = []
+
+        def fake_request(method, path, payload=None):
+            requested_paths.append((method, path))
+
+            if "/commits/" in path and "/check-runs" in path:
+                return (
+                    {
+                        "check_runs": [
+                            {
+                                "id": 12345,
+                                "name": binding.CHECK_RUN_NAME,
+                                "head_sha": "a" * 40,
+                                "output": {"summary": "existing summary"},
+                            },
+                            {
+                                "id": 99999,
+                                "name": "Another check",
+                                "head_sha": "a" * 40,
+                                "output": {"summary": "unrelated"},
+                            },
+                        ]
+                    },
+                    {},
+                )
+
+            if "/actions/runs/" in path:
+                return (
+                    {
+                        "jobs": [
+                            {
+                                "name": binding.CHECK_RUN_NAME,
+                                "check_run_url": (
+                                    "https://api.github.com/repos/"
+                                    "oahcom/AiMemoryBrainArchitecture/"
+                                    "check-runs/12345"
+                                ),
+                            }
+                        ]
+                    },
+                    {},
+                )
+
+            raise AssertionError(f"unexpected request: {method} {path}")
+
+        with patch.object(api, "request", side_effect=fake_request):
+            check_run_id, summary = api.find_current_check_run(
+                head_sha="a" * 40,
+                run_id="987654",
+                run_attempt="1",
+                check_name=binding.CHECK_RUN_NAME,
+            )
+
+        self.assertEqual(check_run_id, 12345)
+        self.assertEqual(summary, "existing summary")
+        self.assertEqual(len(requested_paths), 2)
+
+        check_run_path = requested_paths[0][1]
+        self.assertIn("/commits/" + "a" * 40 + "/check-runs", check_run_path)
+        self.assertIn("per_page=100", check_run_path)
+        self.assertNotIn("check_name=", check_run_path)
+
+    def test_check_run_lookup_filters_by_identity_after_pagination(self):
+        api = self.make_api()
+        requested_paths = []
+
+        first_page_path = (
+            "/repos/oahcom/AiMemoryBrainArchitecture/commits/"
+            + "a" * 40
+            + "/check-runs?per_page=100"
+        )
+        second_page_url = (
+            "https://api.github.com/repos/"
+            "oahcom/AiMemoryBrainArchitecture/commits/"
+            + "a" * 40
+            + "/check-runs?per_page=100&page=2"
+        )
+
+        def fake_request(method, path, payload=None):
+            requested_paths.append(path)
+
+            if path == first_page_path:
+                return (
+                    {
+                        "check_runs": [
+                            {
+                                "id": 99999,
+                                "name": binding.CHECK_RUN_NAME,
+                                "head_sha": "b" * 40,
+                                "output": {"summary": "wrong SHA"},
+                            }
+                        ]
+                    },
+                    {
+                        "Link": (
+                            f'<{second_page_url}>; rel="next", '
+                            '<https://api.github.com/last>; rel="last"'
+                        )
+                    },
+                )
+
+            if path.endswith("page=2"):
+                return (
+                    {
+                        "check_runs": [
+                            {
+                                "id": 12345,
+                                "name": binding.CHECK_RUN_NAME,
+                                "head_sha": "a" * 40,
+                                "output": {"summary": "correct summary"},
+                            },
+                            {
+                                "id": 88888,
+                                "name": "Unrelated check",
+                                "head_sha": "a" * 40,
+                                "output": {"summary": "wrong name"},
+                            },
+                        ]
+                    },
+                    {},
+                )
+
+            if "/actions/runs/" in path:
+                return (
+                    {
+                        "jobs": [
+                            {
+                                "name": binding.CHECK_RUN_NAME,
+                                "check_run_url": (
+                                    "https://api.github.com/repos/"
+                                    "oahcom/AiMemoryBrainArchitecture/"
+                                    "check-runs/12345"
+                                ),
+                            }
+                        ]
+                    },
+                    {},
+                )
+
+            raise AssertionError(f"unexpected request: {method} {path}")
+
+        with patch.object(api, "request", side_effect=fake_request):
+            check_run_id, summary = api.find_current_check_run(
+                head_sha="a" * 40,
+                run_id="987654",
+                run_attempt="1",
+                check_name=binding.CHECK_RUN_NAME,
+            )
+
+        self.assertEqual(check_run_id, 12345)
+        self.assertEqual(summary, "correct summary")
+        self.assertEqual(len(requested_paths), 3)
+        self.assertEqual(requested_paths[0], first_page_path)
+        self.assertEqual(requested_paths[1], second_page_url.removeprefix(
+            "https://api.github.com"
+        ))
+        self.assertIn("/actions/runs/987654/attempts/1/jobs", requested_paths[2])
+
+    def test_check_run_lookup_rejects_non_unique_current_job(self):
+        api = self.make_api()
+
+        def fake_request(method, path, payload=None):
+            if "/commits/" in path:
+                return (
+                    {
+                        "check_runs": [
+                            {
+                                "id": 12345,
+                                "name": binding.CHECK_RUN_NAME,
+                                "head_sha": "a" * 40,
+                                "output": {"summary": ""},
+                            }
+                        ]
+                    },
+                    {},
+                )
+
+            return (
+                {
+                    "jobs": [
+                        {
+                            "name": binding.CHECK_RUN_NAME,
+                            "check_run_url": (
+                                "https://api.github.com/check-runs/12345"
+                            ),
+                        },
+                        {
+                            "name": binding.CHECK_RUN_NAME,
+                            "check_run_url": (
+                                "https://api.github.com/check-runs/12345"
+                            ),
+                        },
+                    ]
+                },
+                {},
+            )
+
+        with patch.object(api, "request", side_effect=fake_request):
+            with self.assertRaises(binding.BindingError):
+                api.find_current_check_run(
+                    "a" * 40,
+                    "987654",
+                    "1",
+                    binding.CHECK_RUN_NAME,
+                )
+
+    def test_check_run_lookup_rejects_pagination_origin_escape(self):
+        api = self.make_api()
+
+        def fake_request(method, path, payload=None):
+            return (
+                {"check_runs": []},
+                {
+                    "Link": (
+                        '<https://attacker.example/check-runs?page=2>; rel="next"'
+                    )
+                },
+            )
+
+        with patch.object(api, "request", side_effect=fake_request):
+            with self.assertRaises(binding.BindingError):
+                api.find_current_check_run(
+                    "a" * 40,
+                    "987654",
+                    "1",
+                    binding.CHECK_RUN_NAME,
+                )
+
+    def test_check_run_lookup_rejects_repeated_pagination_url(self):
+        api = self.make_api()
+        repeated_url = (
+            "https://api.github.com/repos/"
+            "oahcom/AiMemoryBrainArchitecture/commits/"
+            + "a" * 40
+            + "/check-runs?per_page=100"
+        )
+
+        def fake_request(method, path, payload=None):
+            return (
+                {"check_runs": []},
+                {"Link": f'<{repeated_url}>; rel="next"'},
+            )
+
+        with patch.object(api, "request", side_effect=fake_request):
+            with self.assertRaises(binding.BindingError):
+                api.find_current_check_run(
+                    "a" * 40,
+                    "987654",
+                    "1",
+                    binding.CHECK_RUN_NAME,
+                )
 
 
 class InputBindingTests(unittest.TestCase):
@@ -94,7 +557,7 @@ class InputBindingTests(unittest.TestCase):
         }
 
     def test_digest_is_sha256_of_exact_utf8_body(self):
-        body = "Bilingual manifest: 完整\n"
+        body = "Bilingual manifest: 瀹屾暣\n"
         expected = hashlib.sha256(body.encode("utf-8")).hexdigest()
         self.assertEqual(binding.body_digest(body), expected)
 
@@ -159,7 +622,6 @@ class InputBindingTests(unittest.TestCase):
                 with self.assertRaises(binding.BindingError):
                     binding.finalize(api)
 
-
     def test_merge_group_capture_snapshots_queue_digest(self):
         with tempfile.TemporaryDirectory() as tempdir:
             output = Path(tempdir) / "merge-group-capture.json"
@@ -211,7 +673,7 @@ class InputBindingTests(unittest.TestCase):
             gate_output = runner_temp / "merge-group-members.json"
             fresh_output = runner_temp / "merge-group-finalize.json"
 
-            document = self.write_candidate_output(capture_output)
+            self.write_candidate_output(capture_output)
             self.write_candidate_output(gate_output)
             expected_digest = binding.queue_digest_from_file(capture_output)
 

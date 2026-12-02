@@ -2,6 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -230,6 +231,10 @@ Tier 1／2 的插入操作仅限于受管理区域；Tier 3 的结果属于不�
 ## 12. 接口与待决事项
 
 - **Session H：** 协商 Schema、消息 ID、确认机制和符合性握手。
+  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的五维命名空间 `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`；不得使用消息 ID 替代任何命名空间维度，也不得替代整个命名空间身份。
+  - **CANDIDATE：** 重放处置必须使用 H 的回执状态 `DUPLICATE`。协商层不得仅因 `message_id` 重复就将其判定为协议错误。重复 ID 关联相同声明时，应通过该回执状态处置；只有同一 ID 被绑定到不同声明时，才构成冲突。
+  - **CANDIDATE：** "Agent and Session are request/authorization attributes, not implicit namespace dimensions"。不得将 Agent 身份或 Session 身份隐式添加为 H 幂等命名空间的维度。
+  - **CANDIDATE：** BMCP 1.2.17 仍是提议中的候选基线；canonical current version 为 **NOT DECLARED**。本文仅声明 Session H 的身份与重放形状义务，不声明其符合或一致于 BMCP 1.2.17。
 - **Session G：** 上下文操作、版本协调、部分应用语义、Applied 记录。
 - **Session I：** 本地缓存保留期限、撤销、离线缓冲、审计。
 - **OPEN：** Tier 2 覆盖范围应采用百分比，还是逐请求记录。**CANDIDATE：** 逐请求记录具有权威性。
@@ -244,6 +249,10 @@ Tier 1／2 的插入操作仅限于受管理区域；Tier 3 的结果属于不�
 - **DECIDED：** 任何 Tier 都不保证模型理解。
 - **DECIDED：** 能力声明必须具有符合性证据；失败会触发显式降级。
 - **OPEN：** 线上协商属于 Session H 的职责范围。
+- **CANDIDATE：** 记忆条目生命周期阶段（`Stage 0..3`）、适配器能力层级（`CapabilityTier Tier1..3`）和上下文放置层级（`ContextTier P0..P3`）是三个不同概念，MUST NOT 相互替代：Stage 描述条目的渐进生命周期/退化状态；CapabilityTier 描述适配器能够证明的能力；ContextTier 描述条目在上下文投影中的放置优先级。
+- **CANDIDATE：** Stage 迁移若改变活跃投影（内容、位置、表示形态或成员），MUST 递增 `context_version`。若仅内部计时器变化且活跃投影保持不变，则 MUST NOT 递增。
+- **CANDIDATE：** 缓存策略档位（`High-Cache`、`Balanced`、`Low-Cache`）属于宿主/装配策略，MUST NOT 改变 `CapabilityTier` 判定。`High-Cache` 档禁止在缓存前缀内执行位置降级。
+- **CANDIDATE：** 生命周期阶段、缓存策略边界、缓存击穿成本和退场召回提示见[上下文渐进退化与缓存策略](context-staging-and-cache-policy.md)。
 
 ## 14. 可执行操作绑定（参考模型契约）
 

@@ -3,7 +3,8 @@ name: Architecture document management gate
 # This job is read-only and re-fetches the current target base before evaluating
 # uniqueness, so concurrent pull requests do not need a global serial decision.
 # Branch freshness vs base requires an out-of-date PR to catch up and rerun
-# this workflow, including its required contexts, after synchronization.
+# this workflow after synchronization. Which contexts are required is recorded
+# in scripts/ci/config/main-required-contexts.json, not here.
 # We abandon global serialization, which never actually held: the single pending
 # slot replaced queued runs. Keep running decisions safe within each pull request.
 concurrency:
@@ -16,7 +17,13 @@ on:
     paths:
       - "14-ai-development/**"
       - "00-governance/**"
+      - "[0-1][0-9]-*/**"
+      - "docs/**"
       - "scripts/check_document_management.py"
+      - "scripts/check_bilingual_docs.py"
+      - "scripts/test_check_document_management.py"
+      - "scripts/supersession_index.py"
+      - "scripts/render_work_item_index.py"
       - "scripts/ci/**"
       - ".github/workflows/document-management.yml"
   merge_group:

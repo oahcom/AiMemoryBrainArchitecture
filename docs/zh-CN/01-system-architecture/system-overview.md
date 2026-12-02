@@ -13,13 +13,13 @@ document_metadata:
         value: "7584657d4dd81eca2e1a94b8c647825fe7282eb60274892e1c28ef092dae4e60"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: ed071263a18962ecc1d6265f2b10e883815f829d. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System architecture overview guide"
@@ -256,5 +256,101 @@ Global Forget Completion Decision
 6. 各模块 Owner 的详细规范
 7. [技术架构总览](../13-engineering-decisions/technology-architecture-overview.md)
 
+## 10. 实现映射
+
+| 实现位置 | 证据 | 状态 |
+|---|---|---|
+| `01-system-architecture/` | 架构规范源文件已经存在，可用于建立映射。 | ASSET PRESENT |
+| `02-domain-model/` | 领域规范描述了预期的记忆语义和职责边界。 | DOCUMENTED |
+| `03-memory-brain/` | 规范源索引和阅读伴随文档已经存在。 | ASSET PRESENT |
+| `crates/` | 尚未独立确认完整的架构到代码符合性。 | UNKNOWN |
+
+## 11. 偏差登记
+
+| ID | 要求 | 证据 | 状态 |
+|---|---|---|---|
+| A-DEV-01 | 架构职责必须映射到实际实现证据。 | 文档确立了预期边界，但尚未建立完整实现符合性证据。 | NOT ESTABLISHED |
+| A-DEV-02 | 定量目标必须有代表性工作负载和硬件基线。 | 规范源明确将这些目标保留为 OPEN。 | OPEN BY DESIGN |
+
+## 12. 未实现与未验证事项
+
+| ID | 事项 | 关闭条件 |
+|---|---|---|
+| A-OPEN-01 | 完整的架构到实现交叉映射。 | 记录每个组件的准确源码路径、符号、测试和经审查的 Commit 证据。 |
+| A-OPEN-02 | 跨组件一致性和运行时保证。 | 取得相关 Owner 独立复审的集成证据。 |
+| A-OPEN-03 | 定量性能和硬件目标。 | 定义代表性工作负载、硬件基线和验收标准。 |
+| A-OPEN-04 | 保留策略和物理擦除保证。 | 取得相关子系统 Owner 与治理方的证据和接受。 |
+
+## 13. 责任与所有权
+
+| 责任 | 角色 | 人员指派 |
+|---|---|---|
+| 架构和跨组件边界 | A — 架构 | NEEDS-HUMAN |
+| 领域模型 | B — 领域模型 | NEEDS-HUMAN |
+| Agent 集成 | C — Agent 集成 | NEEDS-HUMAN |
+| Memory Brain | D — 记忆脑 | NEEDS-HUMAN |
+| 编译器 | E — 编译器 | NEEDS-HUMAN |
+| 上下文 | G — 上下文 | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| 安全治理 | I — 安全治理 | NEEDS-HUMAN |
+
 ---
 **English counterpart:** [System Architecture Overview](../../en/01-system-architecture/system-overview.md)
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| 规范记忆的身份、实体、关系、证据与时间语义 | memory-domain | memory-domain src/lib.rs: Memory | IMPLEMENTED |
+| 事件接入、编译阶段、溯源信息与发布准入 | memory-compiler | memory-compiler src/lib.rs: accepted_event_from | IMPLEMENTED |
+| 持久化事件接收与处理状态 | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| 规范记忆持久化与提交生命周期 | memory-store, memory-storage, memory-storage-sqlite | memory-store src/lib.rs: MemoryStore | PARTIAL |
+| 事件持久化、负载恢复与权威 Forget Fence | memory-event-store-sqlite | memory-event-store-sqlite src/lib.rs: SqliteEventStore | PARTIAL |
+| 有作用域、带版本的上下文、预算与充分性报告 | memory-context | memory-context src/lib.rs: ContextSnapshot | IMPLEMENTED |
+| 上下文包组装、隔离与 Adapter 应用 | agent-integration | agent-integration src/lib.rs: RequestAssembler | IMPLEMENTED |
+| BMCP 协议验证、分发与统一 1.2.17 信封 | bmcp-protocol, bmcp-server | bmcp-protocol src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | IMPLEMENTED |
+| 授权、作用域与权限决策 | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| CLI 集成与端到端纵向切片执行 | brain-cli | brain-cli src/main.rs | IMPLEMENTED |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| 规范记忆负责身份、生命周期、认知状态与时间限定 | 已提供领域类型、声明身份分类、修订注册表与溯源图 | NONE | crates/memory-domain/tests/phase2_acceptance.rs |
+| 摄取确认与同步语义整合相互分离 | 已表示已接收事件和分阶段编译执行；现有证据未能证明端到端时序保证 | PARTIAL | crates/memory-compiler/tests/authorization_authority.rs |
+| 规范记忆具有持久性和权威性 | 已存在存储门面与 SQLite 存储实现；尚未证明完整的存储一致性 | PARTIAL | crates/memory-store/tests/sqlite_integration.rs |
+| Forget 操作协调规范数据、派生数据与权威 Fence | 已存在事件存储 SQLite Fence 和上下文排除测试；尚未证明所有执行 Owner 的全局完成证据 | PARTIAL | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
+| Brain 拥有激活策略，Adapter 将 Agent 原生遥测转换为规范格式 | 已实现上下文交付与 Adapter 组装；尚未证明激活策略的完整性 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
+| 上下文变更在下一推理边界应用，且不覆盖受保护区域 | 已实现受管理区域隔离与写入验证；尚未证明完整的外部 Agent 推理边界行为 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| agent-integration 中 Forget 后的交付撤销 | 交付撤销是首个 crates PR 的明确要求；现有证据尚未证明该功能完成 | CRATES/C | MO-1 |
+| CORE_CODE(crates) 代码覆盖率至少达到 60% | 未提供覆盖率测量或符合要求的结果 | Architecture Owner | MO-2 |
+| Pillar B E2E-VS-01 纵向切片 | 存在专用测试，但尚未证明完整的里程碑验收 | CRATES/B | MO-3 |
+| BMCP 1.2.17 最终 Schema、Crate 与一致性验证 | 已存在统一信封验证和一致性测试；尚未证明最终里程碑验收 | CRATES/BMCP | MO-4 |
+| 十份入口文档中的四个实现章节 | 尚无证据证明十份入口文档全部完成 | ARCH_DOC | MO-5 |
+| 将治理工作缩减至最多一个 META_GOV PR | 未提供 PR 数量或治理精简的证据 | META_GOV | MO-6 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| 整体架构决策与跨支柱一致性 | Architecture Owner | 01-system-architecture/responsibility-matrix.md |
+| 规范记忆领域、身份与生命周期 | CRATES/B | 01-system-architecture/responsibility-matrix.md |
+| 规范记忆权威性、版本与 Forget Fence | D | 01-system-architecture/responsibility-matrix.md |
+| 上下文包组装与 Adapter 应用 | CRATES/C | 01-system-architecture/responsibility-matrix.md |
+| 记忆编译器、摄取与发布生命周期 | CRATES/E | 01-system-architecture/responsibility-matrix.md |
+| 记忆运行时检索与激活 | CRATES/F | 01-system-architecture/responsibility-matrix.md |
+| 上下文管理、交付与预算 | CRATES/G | 01-system-architecture/responsibility-matrix.md |
+| BMCP 协议 Schema、信封验证与一致性 | H Owner | 08-bmcp-protocol/protocol-index.md |
+| 安全、授权与治理 | META_GOV | 01-system-architecture/responsibility-matrix.md |
+| CLI 集成与纵向切片验证 | CRATES/CLI | e2e_vs_01_vertical_slice.rs |
+| 文档同步与入口文档完整性 | ARCH_DOC | 01-system-architecture/system-overview.md |
+| 治理元数据与 PR 精简 | META_GOV | 01-system-architecture/responsibility-matrix.md |

@@ -18,7 +18,7 @@ document_metadata:
         value: "cd20c8069baa8084e37083559115ba71ec3a11eb42889b490b7db986de9912c3"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -27,7 +27,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -273,3 +273,62 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 Each Owner MUST explicitly record acceptance or requested changes, the exact reviewed revision, and verifiable acceptance evidence. H and Architecture Owner protocol-level ratification MUST be recorded separately wherever protocol schemas or cross-document architecture decisions are affected.
 
 Until the required approvals and evidence are recorded, all cross-owner interfaces remain CANDIDATE and PENDING. This Addendum MUST NOT independently authorize implementation claims of frozen cross-owner contracts, production conformance, or completed Forget guarantees.
+
+## Implementation mapping
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Runtime session lifecycle (§5) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Recall request admission and immutable request state (§5, §19) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Channel routing and scheduling (§6, §7) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Multi-channel fusion, deduplication, and ranking (§7) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Per-channel and per-candidate completeness/freshness vectors (§10) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Working Set and Runtime cache semantics (§5, §11) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Activation recommendations and cancellation (§4, §12) | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Authorization request and decision types (§9) | memory-authorization | `AuthorizationAuthority`, `AuthorizationRequest`, `AuthorizationDecision`, `VerifiedAuthorization` in `crates/memory-authorization/src/lib.rs` | PARTIAL |
+| Canonical memory access and revision writes (§7, §8) | memory-store | `MemoryStore<S: MemoryStorage>`, `RevisionWrite` in `crates/memory-store/src/lib.rs` | PARTIAL |
+| Storage commit and change-feed primitives (§7, §10) | memory-storage | `MemoryStorage`, `CommitRequest`, `CommitReceipt`, `ChangeRecord`, `ChangePage` in `crates/memory-storage/src/lib.rs` | PARTIAL |
+| Event-store persistence primitives (§7, §8) | memory-event-store, memory-event-store-sqlite | `crates/memory-event-store/src/lib.rs`; `crates/memory-event-store-sqlite/` | PARTIAL |
+| Context budget selection and delivery lifecycle observability (§13, §14) | memory-context | `BudgetVector`, `select_within_budget`, `build_context`, `build_budget_sufficiency_report` in `crates/memory-context/src/budget.rs`, `crates/memory-context/src/lib.rs`, `crates/memory-context/src/observability.rs` | PARTIAL |
+| Agent request assembly and context delivery (§15) | agent-integration | `RequestAssembler`, `ContextDeliveryAdapter`, `DeliveryPayload`, `AppliedAttestation` in `crates/agent-integration/src/lib.rs` | PARTIAL |
+
+## Deviations
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| §1: Recall is deterministic by default and does not synchronously invoke a large LLM. | No Runtime/Recall implementation exists to enforce or demonstrate this behavior. | PARTIAL | NOT VERIFIED |
+| §4: Recall returns RetrievalResult, CandidateMemory, and ActivationRecommendation without producing ContextVersion. | No corresponding Runtime result types exist; adjacent context construction is implemented independently. | PARTIAL | `crates/memory-context/src/lib.rs` |
+| §5: Runtime maintains RuntimeSession, immutable RecallRequest, and WorkingSetEntry. | No Runtime crate or corresponding types exist. | PARTIAL | NOT VERIFIED |
+| §7: Agent-to-Runtime-to-I/D/E request sequence completes authorization, canonical checks, channel retrieval, fusion, and return. | Authorization and canonical storage primitives exist, but the Runtime orchestration and channel sequence are absent. | PARTIAL | `crates/memory-authorization/src/lib.rs`; `crates/memory-store/src/lib.rs` |
+| §8: Scope-before-Candidate and independent authorization of edges, targets, and evidence are mandatory. | Authorization primitives exist, but no verified Runtime candidate-admission execution point establishes these invariants. | PARTIAL | `crates/memory-authorization/src/lib.rs` |
+| §9: Scope and Permission are both required; authorization failure is fail-closed. | Capability validation and unavailable-authority types exist; end-to-end Recall enforcement is not implemented. | PARTIAL | `crates/memory-authorization/src/lib.rs`; `crates/memory-compiler/tests/authorization_authority.rs` |
+| §10–§11: Exact version/generation freshness and authorization-aware cache keys are mandatory. | Storage revisions and context budget primitives exist; per-channel freshness vectors and Runtime cache validation do not. | PARTIAL | `crates/memory-store/src/lib.rs`; `crates/memory-context/src/budget.rs` |
+| §12–§14: Failure handling, calibrated performance budgets, and privacy-safe observability are required. | Context budget and delivery lifecycle reporting exist, but Runtime fallback, numerical calibration, and Runtime trace coverage are not verified. | PARTIAL | `crates/memory-context/src/observability.rs` |
+| §19: Admission, exact-hit canonical revalidation, final serialization, and G handoff require repeated authorization and Forget-fence checks. | Adjacent authorization, Forget exclusion, and context delivery tests exist; the complete Runtime checkpoint sequence is not implemented. | PARTIAL | `crates/memory-context/tests/forget_excludes_from_context.rs`; `crates/agent-integration/tests/context_snapshot_delivery.rs` |
+
+## Unimplemented items
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Runtime crate and session lifecycle | No `memory-runtime` crate or Runtime session implementation exists among the 13 crates. | CRATES/Runtime | MO-1 |
+| RecallRequest and RetrievalResult types | Runtime request, candidate, result, and activation contracts have no implemented types. | CRATES/Runtime | MO-1 |
+| Scope-before-Candidate execution point | Authorization primitives exist, but no Runtime execution point enforces scope admission before candidate retrieval. | CRATES/Runtime | MO-2 |
+| Per-channel watermark and freshness vectors | No Runtime implementation tracks channel-specific completeness, freshness, and stale/partial results. | CRATES/Runtime | MO-2 |
+| Runtime cache and Working Set | No authorization-aware Recall cache or Runtime Working Set implementation exists. | CRATES/Runtime | MO-2 |
+| Recall cancellation | No Runtime cancellation lifecycle or cancellation checkpoints are implemented. | CRATES/Runtime | MO-2 |
+| ActivationRecommendation | No Runtime activation recommendation generation or return path exists. | CRATES/Runtime | MO-2 |
+| §16 negative consistency matrix | Cross-user, Agent, instance, task, and environment isolation; revocation races; concurrent Forget; watermark lag; and lazy prompt-injection scenarios lack a verified Runtime negative-test matrix. | CRATES/Runtime | MO-3 |
+| §13 numerical performance-budget calibration | Numerical thresholds remain TO_VALIDATE; no P95/P99 performance commitment is established. | Architecture Owner | MO-3 |
+| §15 interface freeze | D/E/I-to-F interfaces remain provisional and have not reached a verified frozen implementation contract. | Architecture Owner | MO-4 |
+| Phase3 Contract Freeze Addendum cross-Owner acceptance | The addendum remains CANDIDATE and has not received cross-Owner acceptance. | Architecture Owner | MO-5 |
+
+## Responsible Owner
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Runtime session, Recall contract and request admission | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/` |
+| Cross-pillar interface and acceptance decisions | Architecture Owner | Owner Ruling 2026-12-01 |
+| Authorization and permission-epoch primitives consumed by Runtime | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
+| Canonical read and storage commit primitives consumed by Runtime | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
+| Context budget and delivery primitives consumed by Runtime | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
+| Entry-document consistency and governance metadata | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
